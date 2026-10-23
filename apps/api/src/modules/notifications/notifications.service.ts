@@ -7,24 +7,30 @@ import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_M
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId, type NotificationsJob, type PushJob, QUEUE_NAMES } from '@queue/core';
-import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
+import { jobId } from '@queue/core';
 import {
-  CHAT_EVENTS,
-  type MessageSentEvent,
+  NOTIFICATIONS_JOBS,
+  NOTIFICATIONS_QUEUE,
+  type NotificationsJob,
+  type PushJob,
+} from './jobs/notifications.jobs';
+import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth';
+import {
   CALL_EVENTS,
   type CallMissedEvent,
   type CallRingingEvent,
-} from '@modules/chats/chats.events';
-import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
+  CHAT_EVENTS,
+  type MessageSentEvent,
+} from '@modules/chats';
 import {
   MATCH_EVENTS,
+  MATCH_EXPIRY,
   type MatchCreatedEvent,
   type MatchExtendedEvent,
-} from '@modules/matches/matches.events';
-import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/moderation.events';
-import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+} from '@modules/matches';
+import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation';
+import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { NotificationError } from './notifications.errors';
 import type { UpdateNotificationPreferencesInput } from './dtos/update-notification-preferences.input';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
@@ -45,7 +51,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly limiter: RateLimiterService,
-    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue<NotificationsJob>,
+    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<NotificationsJob>,
   ) {}
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
@@ -282,8 +288,8 @@ export class NotificationsService {
 
   private async enqueue(job: PushJob, key: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.notifications.push, job, {
-        jobId: jobId(JOB_NAMES.notifications.push, key),
+      await this.queue.add(NOTIFICATIONS_JOBS.push, job, {
+        jobId: jobId(NOTIFICATIONS_JOBS.push, key),
         ...(delay && { delay }),
       });
     } catch (error) {

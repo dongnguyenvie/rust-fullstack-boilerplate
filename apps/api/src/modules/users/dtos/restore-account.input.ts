@@ -1,7 +1,7 @@
 import { Field, InputType } from '@nestjs/graphql';
 import { Type } from 'class-transformer';
 import { IsString, MaxLength, ValidateNested } from 'class-validator';
-import { DeviceInput } from '@modules/auth/dtos/member-auth.dto';
+import { DeviceInput } from '@modules/auth';
 
 @InputType()
 export class RestoreAccountInput {

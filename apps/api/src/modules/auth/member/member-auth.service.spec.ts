@@ -11,8 +11,8 @@ import {
 } from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
 import { AUTH_EVENTS } from '../auth.events';
-import { AuthError } from '../auth.errors';
-import { phoneUserEmail } from '../utils/email.util';
+import { AuthError } from '@core/auth/auth.errors';
+import { phoneUserEmail } from '@shared/utils/email.util';
 import { MemberAuthService } from './member-auth.service';
 
 // jose ships ESM only; the verifiers are mocked here, so the import is stubbed.

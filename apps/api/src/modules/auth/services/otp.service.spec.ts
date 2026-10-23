@@ -2,7 +2,7 @@ import { AuthErrorCode, OTP } from '@repo/core';
 import { createConfigFake, createRedisServiceFake } from '@test/index';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import type { RedisService } from '@core/redis/redis.service';
-import { AuthError } from '../auth.errors';
+import { AuthError } from '@core/auth/auth.errors';
 import { OtpService } from './otp.service';
 
 describe('OtpService', () => {

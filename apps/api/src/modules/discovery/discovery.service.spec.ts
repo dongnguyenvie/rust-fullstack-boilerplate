@@ -1,8 +1,8 @@
 import { DiscoveryErrorCode, MemberStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { ProfilesService } from '@modules/profiles/profiles.service';
-import { PassportService } from '@modules/users/passport';
+import { ProfilesService } from '@modules/profiles';
+import { PassportService } from '@modules/users';
 import {
   buildUser,
   createPrismaMock,

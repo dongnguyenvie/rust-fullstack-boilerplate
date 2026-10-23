@@ -1,6 +1,7 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
 import { PageInfo } from '@shared/dtos/cursor-output.factory';
-import { LikePreview, LikesYouProfile } from './match.dto';
+import { LikePreview } from '@modules/photos';
+import { LikesYouProfile } from './match.dto';
 
 @ObjectType()
 export class LikesYouOutput {

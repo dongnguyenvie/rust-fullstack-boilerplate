@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { IAppConfig } from '@core/config/configuration';
 import { S3Service } from '@core/s3/s3.service';
-import { screeningJpeg } from '@modules/photos/photo-image';
+import { screeningJpeg } from '@modules/photos';
 import { MODERATION_RULES, SCREENING_DEFAULTS, ScreeningProviderName } from '../moderation.constants';
 import type {
   FaceVerificationInput,

@@ -14,8 +14,8 @@ import {
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
-import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
+import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
+import { MATCH_EXPIRY } from '@modules/matches';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
 import { NotificationsService } from './notifications.service';
 
@@ -45,7 +45,7 @@ describe('NotificationsService', () => {
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
         { token: RateLimiterService, useValue: limiter },
-        { token: getQueueToken(QUEUE_NAMES.notifications), useValue: queue },
+        { token: getQueueToken(NOTIFICATIONS_QUEUE), useValue: queue },
       ],
     );
     service = module.get(NotificationsService);
@@ -53,7 +53,7 @@ describe('NotificationsService', () => {
 
   afterEach(useRealClock);
 
-  const pushes = () => queue.named(JOB_NAMES.notifications.push);
+  const pushes = () => queue.named(NOTIFICATIONS_JOBS.push);
 
   describe('registerPushToken', () => {
     it('NTF-7: refuses a token that is not an Expo push token (INVALID_PUSH_TOKEN)', async () => {

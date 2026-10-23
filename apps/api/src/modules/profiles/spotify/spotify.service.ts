@@ -8,7 +8,7 @@ import { Prisma, type ConnectedAccount } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { ProfileError } from '../profiles.errors';
 import { SPOTIFY_RULES } from '../profiles.constants';
 import {

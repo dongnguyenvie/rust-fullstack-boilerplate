@@ -1,6 +1,7 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
   SetMetadata,
   UnauthorizedException,
@@ -11,8 +12,8 @@ import { Reflector } from '@nestjs/core';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthErrorCode } from '@repo/core';
-import { AuthError } from '@modules/auth/auth.errors';
-import { ConsentService } from '@modules/auth/services/consent.service';
+import { AuthError } from '../auth/auth.errors';
+import { CONSENT_CHECKER, type ConsentChecker } from '../auth/consent.port';
 import type { MemberPrincipal } from '../auth/principals';
 
 export const SKIP_CONSENT_KEY = 'auth:skipConsent';
@@ -41,7 +42,7 @@ export class MemberAuthGuard extends AuthGuard('member-jwt') {
 export class ConsentGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly consents: ConsentService,
+    @Inject(CONSENT_CHECKER) private readonly consents: ConsentChecker,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {

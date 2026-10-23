@@ -2,11 +2,10 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { DiscoveryErrorCode, MemberStatus, PaidFeature, TOP_PICKS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
-import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
-import { PhotosService } from '@modules/photos';
-import { ProfilesService } from '@modules/profiles/profiles.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { DISCOVERY_JOBS, DISCOVERY_QUEUE } from '../jobs/discovery.jobs';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ProfilesService } from '@modules/profiles';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import {
   buildPhoto,
   createPrismaMock,
@@ -107,7 +106,7 @@ describe('TopPicksService', () => {
         { token: PhotosService, useValue: photos },
         { token: LikesBlurService, useValue: blur },
         { token: ENTITLEMENT_SERVICE, useValue: entitlements },
-        { token: getQueueToken(QUEUE_NAMES.discovery), useValue: queue },
+        { token: getQueueToken(DISCOVERY_QUEUE), useValue: queue },
       ],
     );
     service = module.get(TopPicksService);
@@ -129,7 +128,7 @@ describe('TopPicksService', () => {
       expect(upsert).toHaveBeenCalledWith(
         expect.any(String),
         { pattern: `0 ${TOP_PICKS.refreshHour} * * *`, tz: TOP_PICKS.timeZone },
-        { name: JOB_NAMES.discovery.topPicks, data: {} },
+        { name: DISCOVERY_JOBS.topPicks, data: {} },
       );
     });
 
@@ -148,7 +147,7 @@ describe('TopPicksService', () => {
         .mockResolvedValueOnce(first as never)
         .mockResolvedValueOnce([{ id: 'u100' }] as never);
       expect(await service.runDaily()).toBe(101);
-      const batches = queue.named(JOB_NAMES.discovery.topPicksBatch);
+      const batches = queue.named(DISCOVERY_JOBS.topPicksBatch);
       expect(batches.map((b) => (b.data as { viewerIds: string[] }).viewerIds.length)).toEqual([100, 1]);
       const where = (prisma.user.findMany.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
       expect(where).toMatchObject({

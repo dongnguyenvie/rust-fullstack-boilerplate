@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
 import { BundledCitiesGeocodingProvider, GEOCODING_PROVIDER } from './geocoding';
 import { PassportResolver } from './passport.resolver';
 import { PassportService } from './passport.service';
@@ -10,7 +9,6 @@ import { PassportService } from './passport.service';
  * show the city instead of a distance; the deck reads `passports` in SQL.
  */
 @Module({
-  imports: [SubscriptionsModule],
   providers: [
     PassportService,
     PassportResolver,

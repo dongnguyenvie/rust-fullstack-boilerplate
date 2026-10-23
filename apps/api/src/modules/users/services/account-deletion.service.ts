@@ -5,17 +5,17 @@ import { Queue } from 'bullmq';
 import { AuthProvider, MemberStatus, UserErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@queue/core';
-import { ConsentService } from '@modules/auth/services/consent.service';
-import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
-import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
+import { jobId } from '@queue/core';
+import { type RevokeAppleGrantJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from '../jobs/users.jobs';
+import { ConsentService, redeemRestoreToken } from '@modules/auth';
+import { ClientMeta, DeviceInfo, SessionService } from '@core/auth/session.service';
+import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { UserError } from '../users.errors';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
-import { redeemRestoreToken } from './restore-token';
 import { UnderageBlockService } from './underage-block.service';
 
 /** One job per (user, purge date): a re-scheduled purge never collides with the job that re-schedules it. */
-const purgeJobId = (userId: string, at: Date) => jobId(JOB_NAMES.users.purgeAccount, userId, at.getTime());
+const purgeJobId = (userId: string, at: Date) => jobId(USERS_JOBS.purgeAccount, userId, at.getTime());
 
 /**
  * Delete and restore (ACC-60..64). Deletion is a status change; the data stays
@@ -34,7 +34,7 @@ export class AccountDeletionService {
     private readonly consents: ConsentService,
     private readonly underage: UnderageBlockService,
     private readonly events: EventEmitter2,
-    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue<UsersJob>,
+    @InjectQueue(USERS_QUEUE) private readonly queue: Queue<UsersJob>,
   ) {}
 
   /** ACC-60: no OTP or password. Allowed for suspended and banned accounts too (ACC-64). */
@@ -143,7 +143,7 @@ export class AccountDeletionService {
   async schedulePurge(userId: string, at: Date) {
     const jobId = purgeJobId(userId, at);
     await this.queue.add(
-      JOB_NAMES.users.purgeAccount,
+      USERS_JOBS.purgeAccount,
       { userId },
       {
         jobId,
@@ -189,7 +189,7 @@ export class AccountDeletionService {
   /** ACC-63: queued so a failing Apple call is retried and never blocks the deletion. */
   async scheduleAppleRevoke(job: RevokeAppleGrantJob) {
     try {
-      await this.queue.add(JOB_NAMES.users.revokeAppleGrant, job, {
+      await this.queue.add(USERS_JOBS.revokeAppleGrant, job, {
         attempts: 10,
         backoff: { type: 'exponential', delay: 60_000 },
       });

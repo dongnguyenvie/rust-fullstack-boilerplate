@@ -1,0 +1,34 @@
+import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
+import { Job } from 'bullmq';
+import { MATCHES_JOBS, MATCHES_QUEUE, type MatchesJob } from './matches.jobs';
+import { MatchExpiryService } from '../services/match-expiry.service';
+
+/** Worker for the `matches` queue: the expiry at `expires_at` (MAT-62). Retries come from the queue defaults. */
+@Processor(MATCHES_QUEUE)
+export class MatchesProcessor extends WorkerHost {
+  private readonly logger = new Logger(MatchesProcessor.name);
+
+  constructor(private readonly expiry: MatchExpiryService) {
+    super();
+  }
+
+  async process(job: Job<MatchesJob>): Promise<unknown> {
+    if (job.name === MATCHES_JOBS.expire) return this.expiry.expire(job.data);
+
+    this.logger.warn(`Unknown matches job ${job.name}`);
+    return null;
+  }
+
+  @OnWorkerEvent('failed')
+  onFailed(job: Job | undefined, error: Error): void {
+    const label = job ? `${job.name} (${job.id})` : 'before it could be read';
+    this.logger.error(`Matches job ${label} failed: ${error?.message ?? error}`, error?.stack);
+  }
+
+  /** An unhandled `error` on the worker would be fatal; a Redis blip must not take the API down. */
+  @OnWorkerEvent('error')
+  onError(error: Error): void {
+    this.logger.error(`Matches worker error: ${error?.message ?? error}`);
+  }
+}

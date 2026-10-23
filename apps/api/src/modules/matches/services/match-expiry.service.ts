@@ -4,8 +4,8 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type ExpireMatchJob, JOB_NAMES, jobId, type MatchesJob, QUEUE_NAMES } from '@queue/core';
-import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
+import { jobId } from '@queue/core';
+import { type ExpireMatchJob, MATCHES_JOBS, MATCHES_QUEUE, type MatchesJob } from '../jobs/matches.jobs';
 import { MatchModel } from '../dtos/match.dto';
 import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '../matches.events';
@@ -25,7 +25,7 @@ export class MatchExpiryService {
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
     private readonly matches: MatchesService,
-    @InjectQueue(QUEUE_NAMES.matches) private readonly queue: Queue<MatchesJob>,
+    @InjectQueue(MATCHES_QUEUE) private readonly queue: Queue<MatchesJob>,
   ) {}
 
   @OnEvent(MATCH_EVENTS.created)
@@ -33,9 +33,8 @@ export class MatchExpiryService {
     if (expiresAt) await this.schedule(matchId, expiresAt);
   }
 
-  /** MAT-61: the first visible message keeps the match for good. */
-  @OnEvent(CHAT_EVENTS.messageSent)
-  async onMessageSent({ matchId }: MessageSentEvent): Promise<void> {
+  /** MAT-61: the first visible message keeps the match for good. Chats calls it on `chats.messageSent` (ENG-473). */
+  async onMessageSent({ matchId }: { matchId: string }): Promise<void> {
     try {
       await this.prisma.match.updateMany({
         where: { id: matchId, expiresAt: { not: null } },
@@ -107,8 +106,8 @@ export class MatchExpiryService {
   private async schedule(matchId: string, expiresAt: Date): Promise<void> {
     const at = expiresAt.getTime();
     try {
-      await this.queue.add(JOB_NAMES.matches.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
-        jobId: jobId(JOB_NAMES.matches.expire, matchId, at),
+      await this.queue.add(MATCHES_JOBS.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
+        jobId: jobId(MATCHES_JOBS.expire, matchId, at),
         delay: Math.max(0, at - Date.now()),
       });
     } catch (error) {

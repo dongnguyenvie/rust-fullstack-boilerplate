@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Match, Prisma, Swipe } from '@core/prisma/generated';
 import { SwipeAction } from '@repo/core';
-import type { SwipeMatcher, SwipeMatchRef } from '@modules/swipes/swipe.matcher';
+import type { SwipeMatcher, SwipeMatchRef } from '@modules/swipes';
 import { canExtend, MatchesService, orderedPair, type MatchCreation } from '../matches.service';
 
 /** What the swipe response carries for a match; `SwipeMatchResolver` reads the extra fields (MAT-10). */

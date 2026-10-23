@@ -10,20 +10,8 @@ import {
 } from '@repo/core';
 import { CacheService } from '@core/cache/cache.service';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { type EntitlementService } from '@core/entitlements/entitlement.port';
 import { ENTITLEMENT_CACHE } from '../subscriptions.constants';
-
-/**
- * SUB-4: what a member's plan grants, computed server-side (P7.3). Swipes,
- * likes-you and anything paid ask through this token.
- */
-export const ENTITLEMENT_SERVICE = Symbol('ENTITLEMENT_SERVICE');
-
-export interface EntitlementService {
-  planOf(userId: string): Promise<SubscriptionTier>;
-  has(userId: string, entitlement: PaidFeature): Promise<boolean>;
-  /** Allowance for the member's plan; `null` = unlimited. */
-  quota(userId: string, kind: QuotaKind): Promise<number | null>;
-}
 
 interface CachedPlan {
   plan: SubscriptionTier;

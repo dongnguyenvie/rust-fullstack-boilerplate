@@ -10,7 +10,8 @@ import {
   UserFlagType,
 } from '@repo/core';
 import type { PhotoReview } from '@core/prisma/generated';
-import { JOB_NAMES, jobId } from '@queue/core';
+import { jobId } from '@queue/core';
+import { MODERATION_JOBS } from '../jobs/moderation.jobs';
 import {
   buildPhoto,
   buildPhotoReview,
@@ -22,8 +23,8 @@ import {
   uuid,
   type PrismaMock,
 } from '@test/index';
-import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos/photos.events';
-import { SAFETY_EVENTS } from '@modules/safety/safety.events';
+import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos';
+import { SAFETY_EVENTS } from '@modules/safety';
 import { MODERATION_EVENTS } from '../moderation.events';
 import { SCREENING_REASONS } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';
@@ -147,9 +148,9 @@ describe('PhotoScreeningService', () => {
       });
       expect(queue.jobs).toEqual([
         {
-          name: JOB_NAMES.moderation.photoScreening,
+          name: MODERATION_JOBS.photoScreening,
           data: { reviewId: 'review-1' },
-          opts: { jobId: jobId(JOB_NAMES.moderation.photoScreening, 'review-1'), priority: 10 },
+          opts: { jobId: jobId(MODERATION_JOBS.photoScreening, 'review-1'), priority: 10 },
         },
       ]);
     });

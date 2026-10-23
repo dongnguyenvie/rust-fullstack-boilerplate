@@ -11,7 +11,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { ContactKind, ReportContext, ReportReason } from '@repo/core';
-import { PhotoModel } from '@modules/photos/dtos/photo.dto';
+import { PhotoModel } from '@modules/photos';
 import { SAFETY_RULES } from '../safety.constants';
 
 @InputType()

@@ -4,12 +4,16 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
-import { BAN_LIST_CHECKER, BanListChecker } from '@modules/auth/services/ban-list.checker';
-import { IdentityTokenService, type VerifiedIdentity } from '@modules/auth/services/identity-token.service';
-import { MemberAuthService } from '@modules/auth/member/member-auth.service';
-import { OtpService } from '@modules/auth/services/otp.service';
-import { PhoneOtpService } from '@modules/auth/services/phone-otp.service';
-import { canonicalEmail, isValidEmail, normalizeEmail, phoneUserEmail } from '@modules/auth/utils/email.util';
+import {
+  BAN_LIST_CHECKER,
+  BanListChecker,
+  IdentityTokenService,
+  MemberAuthService,
+  OtpService,
+  PhoneOtpService,
+  type VerifiedIdentity,
+} from '@modules/auth';
+import { canonicalEmail, isValidEmail, normalizeEmail, phoneUserEmail } from '@shared/utils/email.util';
 import { UserError } from '../users.errors';
 import { EMAIL_CHANGE_TTL_S } from '../users.constants';
 import { AccountDeletionService } from './account-deletion.service';

@@ -6,9 +6,15 @@ import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { DevicePlatform, MemberStatus, SwipeAction, CallStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, type NotificationsJob, type PushJob, QUEUE_NAMES, type ReceiptsJob } from '@queue/core';
-import { ChatsService } from '@modules/chats/chats.service';
-import { VerificationStatus } from '@modules/moderation/verification.constants';
+import {
+  NOTIFICATIONS_JOBS,
+  NOTIFICATIONS_QUEUE,
+  type NotificationsJob,
+  type PushJob,
+  type ReceiptsJob,
+} from '../jobs/notifications.jobs';
+import { ChatsService } from '@modules/chats';
+import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
 import {
   ANDROID_CHANNELS,
@@ -49,7 +55,7 @@ export class PushDeliveryService {
     private readonly redis: RedisService,
     private readonly chats: ChatsService,
     config: ConfigService,
-    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue<NotificationsJob>,
+    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<NotificationsJob>,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
   ) {
     this.expo = new Expo({ accessToken: config.get<string>('push.expoAccessToken') });
@@ -119,7 +125,7 @@ export class PushDeliveryService {
 
     await this.disableTokens(rejected);
     if (sent.length) {
-      await this.queue.add(JOB_NAMES.notifications.receipts, { tickets: sent } satisfies ReceiptsJob, {
+      await this.queue.add(NOTIFICATIONS_JOBS.receipts, { tickets: sent } satisfies ReceiptsJob, {
         delay: NOTIFICATION_LIMITS.receiptsDelayMs,
       });
     }

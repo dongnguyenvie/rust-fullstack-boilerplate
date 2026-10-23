@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { PresignedUploadModel } from '@modules/files/dtos/files.dto';
+import { PresignedUploadModel } from '@modules/files';
 
 @ObjectType()
 export class CreateSupportScreenshotUploadOutput {

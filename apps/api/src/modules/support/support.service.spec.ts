@@ -8,9 +8,9 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { encodeCursor } from '@shared/pagination/cursor';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import { FilesService } from '@modules/files/files.service';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
+import { FilesService } from '@modules/files';
 import {
   buildAdminAccount,
   buildSupportRequest,

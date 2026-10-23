@@ -1,5 +1,5 @@
 import { Field, Int, ObjectType } from '@nestjs/graphql';
-import { LikePreview } from '@modules/matches/dtos/match.dto';
+import { LikePreview } from '@modules/photos';
 import { DeckCard } from './deck.dto';
 
 /** DIS-125: today's Top Picks. Without `TOP_PICKS` only the first pick is a card; the rest are blurred tiles. */

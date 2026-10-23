@@ -1,7 +1,7 @@
 import { AdminErrorCode, AdminStatus, RoleName } from '@repo/core';
 import { buildAdminAccount, createPrismaMock, type PrismaMock } from '@test/index';
 import type { StaffPrincipal } from '@core/auth/principals';
-import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminError } from '../admin.errors';
 
 jest.mock('./admin-auth.service', () => ({

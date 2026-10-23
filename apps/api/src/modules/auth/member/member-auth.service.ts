@@ -12,7 +12,7 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { issueRestoreToken } from '@modules/users/services/restore-token';
+import { issueRestoreToken } from '../services/restore-token';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
 import {
   AUTH_EVENTS,
@@ -20,9 +20,9 @@ import {
   type SignedOutEverywhereEvent,
   type SignedUpEvent,
 } from '../auth.events';
-import { AuthError } from '../auth.errors';
-import { assertSignInAllowed, DELETION_GRACE_DAYS } from '../utils/account-status';
-import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '../utils/email.util';
+import { AuthError } from '@core/auth/auth.errors';
+import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@core/auth/account-status';
+import { canonicalEmail, isPhoneUserEmail, phoneUserEmail } from '@shared/utils/email.util';
 import { BAN_LIST_CHECKER, BanListChecker, type BanListQuery } from '../services/ban-list.checker';
 import {
   SANCTION_APPEALS,
@@ -34,7 +34,7 @@ import { AppleGrantService } from '../services/apple-grant.service';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
 import { PhoneOtpService } from '../services/phone-otp.service';
-import { ClientMeta, DeviceInfo, SessionService } from '../services/session.service';
+import { ClientMeta, DeviceInfo, SessionService } from '@core/auth/session.service';
 
 interface VerifiedSignIn {
   provider: AuthProvider;

@@ -3,3 +3,8 @@ export { PhotosService } from './photos.service';
 export * from './photos.constants';
 export * from './photos.events';
 export { ProfileVideosService } from './services/profile-videos.service';
+export { LikesBlurService } from './services/likes-blur.service';
+export { LikePreview } from './dtos/like-preview.dto';
+export { PhotoModel } from './dtos/photo.dto';
+export { ProfileVideoModel } from './dtos/profile-video.dto';
+export { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from './photo-image';

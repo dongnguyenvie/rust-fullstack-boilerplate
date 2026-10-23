@@ -6,15 +6,15 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { DiscoveryExclusions } from '@modules/discovery';
 import { BLOCK_CHECKER, ProfilesService, type BlockChecker } from '@modules/profiles';
-import { PhotosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import type { PageInfo } from '@shared/dtos/cursor-output.factory';
 import { paginate } from '@shared/pagination/paginate';
-import { LikePreview, LikesYouProfile, MatchModel } from './dtos/match.dto';
+import { LikePreview } from '@modules/photos';
+import { LikesYouProfile, MatchModel } from './dtos/match.dto';
 import type { LikesYouOutput } from './dtos/likes-you.output';
 import type { MatchesOutput } from './dtos/matches.output';
-import { LikesBlurService } from './services/likes-blur.service';
 import { decodeLikesCursor, decodeMatchCursor, type LikesCursor, type MatchCursor } from './matches.cursor';
 import {
   LIKES_YOU_PAGE_MAX,

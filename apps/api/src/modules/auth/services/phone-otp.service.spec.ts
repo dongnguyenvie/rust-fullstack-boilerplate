@@ -1,6 +1,6 @@
 import { AuthErrorCode } from '@repo/core';
 import { createConfigFake } from '@test/index';
-import { AuthError } from '../auth.errors';
+import { AuthError } from '@core/auth/auth.errors';
 import { OtpService } from './otp.service';
 import { PhoneOtpService } from './phone-otp.service';
 

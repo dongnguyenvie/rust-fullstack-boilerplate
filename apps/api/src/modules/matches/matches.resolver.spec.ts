@@ -1,7 +1,7 @@
 import { PubSubService } from '@core/graphql/pubsub.service';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { ProfilesService } from '@modules/profiles';
-import type { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';
+import type { SwipeMatch } from '@modules/swipes';
 import { createPubSubFake, createTestingModule, TEST_NOW } from '@test/index';
 import { MATCH_TOPICS } from './matches.events';
 import { MatchesResolver } from './matches.resolver';

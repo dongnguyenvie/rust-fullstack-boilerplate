@@ -1,8 +1,8 @@
 import { BoostSource, ConsumableKind, DiscoveryErrorCode, MemberStatus, QuotaKind } from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { BalanceService } from '@modules/subscriptions';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import {
   buildUser,
   createPrismaMock,

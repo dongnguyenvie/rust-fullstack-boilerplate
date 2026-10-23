@@ -15,7 +15,7 @@ import {
 import { Prisma, type StoreTransaction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { BalanceService } from './consumables/balance.service';
 import { ConsumablesService } from './consumables/consumables.service';
 import { SubscriptionEntitlementService } from './entitlements';

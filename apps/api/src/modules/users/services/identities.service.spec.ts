@@ -12,11 +12,13 @@ import type { Identity } from '@core/prisma';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { EMAIL_SERVICE } from '@core/email/email.service.interface';
-import { BAN_LIST_CHECKER } from '@modules/auth/services/ban-list.checker';
-import { IdentityTokenService } from '@modules/auth/services/identity-token.service';
-import { MemberAuthService } from '@modules/auth/member/member-auth.service';
-import { OtpService } from '@modules/auth/services/otp.service';
-import { PhoneOtpService } from '@modules/auth/services/phone-otp.service';
+import {
+  BAN_LIST_CHECKER,
+  IdentityTokenService,
+  MemberAuthService,
+  OtpService,
+  PhoneOtpService,
+} from '@modules/auth';
 import { EMAIL_CHANGE_TTL_S } from '../users.constants';
 import { AccountDeletionService } from './account-deletion.service';
 import { IdentitiesService } from './identities.service';

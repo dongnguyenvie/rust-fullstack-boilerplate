@@ -15,12 +15,8 @@ import type { ConversationMember, Message, Prisma } from '@core/prisma/generated
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { isUniqueViolation } from '@shared/utils/unique-violation.util';
-import { FilesService } from '@modules/files/files.service';
-import {
-  MATCH_EVENTS,
-  type MatchCreatedEvent,
-  type MatchUnmatchedEvent,
-} from '@modules/matches/matches.events';
+import { FilesService } from '@modules/files';
+import { MATCH_EVENTS, type MatchCreatedEvent, type MatchUnmatchedEvent } from '@modules/matches';
 import { BLOCK_CHECKER, type BlockChecker, ProfilesService } from '@modules/profiles';
 import { CHAT_LIMITS, CHAT_PHOTO_TYPES, CHAT_VOICE_TYPES } from './chats.constants';
 import {

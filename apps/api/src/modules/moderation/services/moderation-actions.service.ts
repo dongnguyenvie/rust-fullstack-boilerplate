@@ -13,12 +13,13 @@ import {
 } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
-import { SessionService, type ClientMeta } from '@modules/auth/services/session.service';
+import { jobId } from '@queue/core';
+import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
+import { SessionService, type ClientMeta } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
-import { UserFlagResolution } from '@modules/safety/safety.constants';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { UserFlagResolution } from '@modules/safety';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { AdminAddBanEntryInput } from '../dtos/admin-add-ban-entry.input';
 import type { AdminBanEntriesOutput } from '../dtos/admin-ban-entries.output';
 import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
@@ -63,7 +64,7 @@ export class ModerationActionsService {
     private readonly matches: MatchesService,
     private readonly banList: ModerationBanListChecker,
     private readonly events: EventEmitter2,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
+    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   /**
@@ -213,10 +214,10 @@ export class ModerationActionsService {
     if (action.type === ModerationActionType.SUSPEND && action.expiresAt) {
       steps.push(
         this.queue.add(
-          JOB_NAMES.moderation.endSuspension,
+          MODERATION_JOBS.endSuspension,
           { userId: action.userId, actionId: action.id },
           {
-            jobId: jobId(JOB_NAMES.moderation.endSuspension, action.id),
+            jobId: jobId(MODERATION_JOBS.endSuspension, action.id),
             delay: Math.max(0, action.expiresAt.getTime() - Date.now()),
           },
         ),

@@ -15,10 +15,10 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { FilesService } from '@modules/files/files.service';
-import { PhotosService } from '@modules/photos/photos.service';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { FilesService } from '@modules/files';
+import { PhotosService } from '@modules/photos';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {
   buildAdminAccount,
   buildPhoto,

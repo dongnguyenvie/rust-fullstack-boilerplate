@@ -13,9 +13,9 @@ import {
 } from '@repo/core';
 import type { Boost } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { BalanceService } from '@modules/subscriptions';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { BoostRun, BoostStatus } from '../dtos/boost.dto';
 import { DiscoveryError } from '../discovery.errors';
 

@@ -22,23 +22,25 @@ import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
-import type { ClientMeta } from '@modules/auth/services/session.service';
-import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
-import { ChatsService } from '@modules/chats/chats.service';
-import { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from '@modules/photos/photo-image';
+import { jobId } from '@queue/core';
+import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
+import type { ClientMeta } from '@core/auth/session.service';
+import { CHAT_EVENTS, type ChatPhotoPendingEvent, ChatsService } from '@modules/chats';
 import {
+  dHash,
+  hammingDistance,
+  normalizeOriginal,
   PHOTO_EVENTS,
-  VIDEO_EVENTS,
+  PhotosService,
   type PhotoUploadedEvent,
+  ProfileVideosService,
+  screeningJpeg,
+  VIDEO_EVENTS,
   type VideoUploadedEvent,
-} from '@modules/photos/photos.events';
-import { PhotosService } from '@modules/photos/photos.service';
-import { ProfileVideosService } from '@modules/photos/services/profile-videos.service';
-import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+} from '@modules/photos';
+import { type ReportedEvent, SAFETY_EVENTS, SafetyFlagsService } from '@modules/safety';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminPhotoQueueOutput } from '../dtos/admin-photo-queue.output';
 import { PhotoQueueItem } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
@@ -112,7 +114,7 @@ export class PhotoScreeningService {
     private readonly claims: QueueClaimsService,
     @Inject(PHOTO_SCREENING_PROVIDER) private readonly provider: PhotoScreeningProvider,
     @Inject(VIDEO_SCREENING_PROVIDER) private readonly videoProvider: VideoScreeningProvider,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
+    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   // ---- intake ------------------------------------------------------------
@@ -223,11 +225,11 @@ export class PhotoScreeningService {
 
   private async add(review: Pick<PhotoReview, 'id' | 'priority'>): Promise<void> {
     await this.queue.add(
-      JOB_NAMES.moderation.photoScreening,
+      MODERATION_JOBS.photoScreening,
       { reviewId: review.id },
       // MOD-3: 3 attempts from the queue defaults; the job id makes a re-add a no-op.
       {
-        jobId: jobId(JOB_NAMES.moderation.photoScreening, review.id),
+        jobId: jobId(MODERATION_JOBS.photoScreening, review.id),
         priority: review.priority === ModerationPriority.URGENT ? 1 : 10,
       },
     );
@@ -247,7 +249,7 @@ export class PhotoScreeningService {
         take: 500,
       });
       for (const review of stuck) {
-        const job = await this.queue.getJob(jobId(JOB_NAMES.moderation.photoScreening, review.id));
+        const job = await this.queue.getJob(jobId(MODERATION_JOBS.photoScreening, review.id));
         if (job && !(await job.isFailed())) continue;
         await job?.remove();
         await this.add(review);

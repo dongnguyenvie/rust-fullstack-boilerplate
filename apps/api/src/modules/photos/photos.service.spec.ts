@@ -13,7 +13,7 @@ import {
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { PHOTO_EVENTS } from './photos.events';
 import { PhotosService } from './photos.service';
 

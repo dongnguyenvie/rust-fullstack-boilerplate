@@ -1,7 +1,7 @@
 import { Args, Mutation, Resolver } from '@nestjs/graphql';
 import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
+import type { ClientMeta } from '@core/auth/session.service';
 import { SubmitBanAppealInput } from './dtos/submit-ban-appeal.input';
 import { SubmitBanAppealOutput } from './dtos/submit-ban-appeal.output';
 import { MODERATION_RULES } from './moderation.constants';

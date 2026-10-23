@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '@core/prisma/prisma.service';
-import type { BlockChecker } from '@modules/profiles/block.checker';
+import type { BlockChecker } from '@modules/profiles';
 
 /**
  * P2.1, SAF-2: the real `BLOCK_CHECKER`. A pair is blocked when either member

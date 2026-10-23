@@ -3,7 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FileFeatureType, PROFILE_VIDEO_LIMITS, PhotoErrorCode, PhotoModerationStatus } from '@repo/core';
 import type { Prisma, ProfileVideo } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import {
   ConfirmVideoUploadInput,
   CreateVideoUploadInput,

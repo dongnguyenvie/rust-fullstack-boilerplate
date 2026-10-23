@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { FilesModule } from '@modules/files/files.module';
+import { FilesModule } from '@modules/files';
 import { PhotosService } from './photos.service';
 import { PhotosResolver } from './photos.resolver';
 import { ProfileVideosResolver } from './photos-videos.resolver';

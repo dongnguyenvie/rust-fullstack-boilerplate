@@ -7,7 +7,7 @@ import {
   ReportDecision,
 } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
-import { AdminAccessService } from '@modules/admin/services/admin-access.service';
+import type { StaffAccess } from '@core/auth/staff-access.port';
 import { AdminAppealResolver } from './moderation-admin-appeals.resolver';
 import { AdminVerificationResolver } from './moderation-admin-verification.resolver';
 import { AppealResolver } from './moderation-appeals.resolver';
@@ -60,13 +60,13 @@ describe('moderation resolvers', () => {
       actions as unknown as ModerationActionsService,
       claims as unknown as QueueClaimsService,
       flags as unknown as FlagQueueService,
-      access as unknown as AdminAccessService,
+      access as unknown as StaffAccess,
     );
     notices = new ModerationNoticesResolver(actions as unknown as ModerationActionsService);
     appealResolver = new AppealResolver(appeals as unknown as AppealsService);
     adminAppeals = new AdminAppealResolver(
       appeals as unknown as AppealsService,
-      access as unknown as AdminAccessService,
+      access as unknown as StaffAccess,
     );
     memberVerification = new VerificationResolver(verification as unknown as VerificationService);
     adminVerification = new AdminVerificationResolver(verification as unknown as VerificationService);

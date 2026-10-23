@@ -3,8 +3,8 @@ import { DevicePlatform, PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
+import type { ClientMeta } from '@core/auth/session.service';
 
 import { AppConfigService } from './app-config.service';
 import { AdminAppConfigOutput } from './dtos/admin-app-config.output';

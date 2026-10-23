@@ -21,9 +21,8 @@ import type { DiscoveryPreference, Profile, ProfilePrompt, Prisma } from '@core/
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
 import { assertNoContactInfo } from '@shared/validators/no-contact-info.validator';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { PassportService, toPlace } from '@modules/users/passport';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
+import { PassportService, toPlace, USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { BLOCK_CHECKER, type BlockChecker } from './block.checker';
 import { DiscoverySettings, MyProfile, ProfilePromptAnswer, PublicProfile } from './dtos/profile.dto';
 import { ProfilePromptInput, UpdateProfileInput } from './dtos/update-profile.input';

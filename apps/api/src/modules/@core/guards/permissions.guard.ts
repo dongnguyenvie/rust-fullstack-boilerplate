@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { ModuleRef, Reflector } from '@nestjs/core';
 import { ROLE_PERMISSIONS } from '@repo/core';
-import { AdminAccessService } from '@modules/admin/services/admin-access.service';
+import { STAFF_ACCESS, type StaffAccess } from '../auth/staff-access.port';
 import type { StaffPrincipal } from '../auth/principals';
 
 export const PERMISSIONS_KEY = 'permissions';
@@ -25,7 +25,7 @@ export class PermissionsGuard implements CanActivate {
     const user = this.getUser(context);
     if (!user) throw new ForbiddenException('Not authenticated');
 
-    const access = this.moduleRef.get(AdminAccessService, { strict: false });
+    const access = this.moduleRef.get<symbol, StaffAccess>(STAFF_ACCESS, { strict: false });
     // ADM-20: a temporary password blocks every admin operation but the password change.
     access.assertPasswordChanged(user, context.getHandler().name);
 

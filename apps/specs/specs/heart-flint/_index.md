@@ -233,7 +233,7 @@ When a value changes, change the core export and this table in the same commit.
 ## API module map
 
 Every folder in `apps/api/src/modules/`, with what it owns, its spec and its BullMQ
-queue (names in `@queue/core/job-names.ts`; processors in `@queue/<name>/`, ENG-102). Spec files are named by feature and modules by noun, so one spec can cover
+queue (declared in `<module>/jobs/<queue>.jobs.ts`, worker `<module>/jobs/<queue>.processor.ts`, ENG-476). Spec files are named by feature and modules by noun, so one spec can cover
 several modules.
 
 | Module | Owns | Spec | Queue |

@@ -1,5 +1,5 @@
 import { Field, ID, ObjectType } from '@nestjs/graphql';
-import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
+import { PublicProfile } from '@modules/profiles';
 
 /** MAT-10 "It's a match" payload and one row of the match list. */
 @ObjectType('Match')
@@ -15,12 +15,6 @@ export class MatchModel {
   @Field(() => Date, { nullable: true }) expiresAt: Date | null;
   /** MAT-64: `extendMatch` would succeed now. */
   @Field() canExtend: boolean;
-}
-
-/** MAT-27: a server-blurred tile. No user id, name, age or original photo URL. */
-@ObjectType()
-export class LikePreview {
-  @Field(() => String, { nullable: true }) imageUrl: string | null;
 }
 
 @ObjectType()

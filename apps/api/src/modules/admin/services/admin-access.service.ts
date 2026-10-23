@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { type PermissionKey, AdminErrorCode } from '@repo/core';
-import { AdminAuditService } from './admin-audit.service';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminError } from '../admin.errors';
-import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { StaffPrincipal } from '@core/auth/principals';
+import type { StaffAccess } from '@core/auth/staff-access.port';
 import { ADMIN_PASSWORD_CHANGE_OPERATIONS } from '../admin.constants';
 
 /**
@@ -12,7 +13,7 @@ import { ADMIN_PASSWORD_CHANGE_OPERATIONS } from '../admin.constants';
  * resolver or service so a refusal is audited exactly like a `PermissionsGuard` refusal (ADM-6).
  */
 @Injectable()
-export class AdminAccessService {
+export class AdminAccessService implements StaffAccess {
   constructor(private readonly audit: AdminAuditService) {}
 
   /** Same rule as `PermissionsGuard`: the role's set from `ROLE_PERMISSIONS`. */

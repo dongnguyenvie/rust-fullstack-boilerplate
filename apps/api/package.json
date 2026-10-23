@@ -21,6 +21,7 @@
     "schema:generate": "ts-node -r tsconfig-paths/register scripts/generate-schema.ts",
     "check:dto": "ts-node -r tsconfig-paths/register scripts/check-dto-names.ts",
     "check:user-data": "ts-node -r tsconfig-paths/register scripts/check-user-data.ts",
+    "check:structure": "ts-node scripts/check-structure.ts",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
