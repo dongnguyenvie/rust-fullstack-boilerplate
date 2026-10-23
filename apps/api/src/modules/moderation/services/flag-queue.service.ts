@@ -3,9 +3,7 @@ import { ModerationErrorCode, ModerationPriority, UserFlagType } from '@repo/cor
 import type { UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { ClientMeta } from '@core/auth/session.service';
-import { SafetyService } from '@modules/safety/safety.service';
-import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { UserFlagResolution } from '@modules/safety/safety.constants';
+import { SafetyFlagsService, SafetyService, UserFlagResolution } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminFlagQueueOutput } from '../dtos/admin-flag-queue.output';

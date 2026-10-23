@@ -10,8 +10,7 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { SafetyService } from '@modules/safety/safety.service';
-import { UserFlagResolution } from '@modules/safety/safety.constants';
+import { SafetyService, UserFlagResolution } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {

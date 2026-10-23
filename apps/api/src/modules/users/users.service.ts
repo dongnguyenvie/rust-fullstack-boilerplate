@@ -20,7 +20,7 @@ import {
 } from '@repo/core';
 import type { User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { ConsentService } from '@modules/auth/services/consent.service';
+import { ConsentService } from '@modules/auth';
 import { PhotosService, PHOTOS_MIN } from '@modules/photos';
 import { assertNoContactInfo } from '@shared/validators/no-contact-info.validator';
 import { UserError } from './users.errors';

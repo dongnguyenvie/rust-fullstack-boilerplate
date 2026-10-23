@@ -1,5 +1,5 @@
 import { Field, ObjectType } from '@nestjs/graphql';
-import { AuthPayload } from '@modules/auth/dtos/member-auth.dto';
+import { AuthPayload } from '@modules/auth';
 
 @ObjectType()
 export class RestoreAccountOutput {

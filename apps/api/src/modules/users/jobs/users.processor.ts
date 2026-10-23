@@ -2,7 +2,7 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
 import { type BuildDataExportJob, type PurgeAccountJob, type RevokeAppleGrantJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from './users.jobs';
-import { AppleGrantService } from '@modules/auth/services/apple-grant.service';
+import { AppleGrantService } from '@modules/auth';
 import { DataExportService } from '../services/data-export.service';
 import { AccountPurgeJob } from './account-purge.job';
 

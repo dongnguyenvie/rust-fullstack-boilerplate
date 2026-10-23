@@ -3,8 +3,8 @@ import { NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
 import { MARKETING_QUEUE } from './jobs/marketing.jobs';
 import { MarketingProcessor } from './jobs/marketing.processor';
 import { NotificationsProcessor } from './jobs/notifications.processor';
-import { ChatsModule } from '@modules/chats/chats.module';
-import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { ChatsModule } from '@modules/chats';
+import { ProfilesModule } from '@modules/profiles';
 import { AdminCampaignsResolver } from './marketing/marketing-admin.resolver';
 import { CampaignsService } from './marketing/campaigns.service';
 import { EmailEventsController } from './marketing/email-events.controller';
@@ -22,10 +22,10 @@ import { registerQueue } from '@queue/core';
  * Expo push for new match, new message and Super Like (notifications.md).
  * Listens to `match.created`, `message.sent` and `swipe.superLiked`, and to
  * sign-out and account events to drop tokens. The worker is
- * `@queue/notifications`.
+ * `jobs/notifications.processor.ts`.
  *
  * Also marketing email (notifications.md "Marketing email"): consent, campaigns, the one-click
- * unsubscribe and provider events, worker `@queue/marketing`.
+ * unsubscribe and provider events, worker `jobs/marketing.processor.ts`.
  */
 @Module({
   imports: [

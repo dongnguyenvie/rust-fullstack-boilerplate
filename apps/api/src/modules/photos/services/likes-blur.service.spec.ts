@@ -2,7 +2,7 @@ import sharp from 'sharp';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { createTestingModule, uuid } from '@test/index';
-import { LIKES_YOU_BLUR_WIDTH_PX } from '../matches.constants';
+import { LIKES_YOU_BLUR_WIDTH_PX } from '../photos.constants';
 import { LikesBlurService } from './likes-blur.service';
 
 describe('LikesBlurService', () => {

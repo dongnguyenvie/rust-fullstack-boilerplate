@@ -3,7 +3,7 @@ import { AuthErrorCode, ConsentDocument } from '@repo/core';
 import type { ConsentChecker } from '@core/auth/consent.port';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { LegalDocumentsService } from '@modules/app-config/legal-documents.service';
+import { LegalDocumentsService } from '@modules/app-config';
 import { AuthError } from '@core/auth/auth.errors';
 import type { ClientMeta } from '@core/auth/session.service';
 

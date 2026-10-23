@@ -1,5 +1,5 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
-import { PublicProfile } from '@modules/profiles/dtos/profile.dto';
+import { PublicProfile } from '@modules/profiles';
 import { CallLog, VideoCallSettings } from './call.dto';
 import { MessageKind, MessageStatus } from '@repo/core';
 

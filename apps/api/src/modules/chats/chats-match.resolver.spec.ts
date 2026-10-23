@@ -1,6 +1,6 @@
 import type { MemberPrincipal } from '@core/auth/principals';
-import type { MatchModel } from '@modules/matches/dtos/match.dto';
-import type { SwipeMatch } from '@modules/swipes/dtos/swipe.dto';
+import type { MatchModel } from '@modules/matches';
+import type { SwipeMatch } from '@modules/swipes';
 import { ChatsMatchResolver, ChatsSwipeMatchResolver } from './chats-match.resolver';
 import type { ChatsService } from './chats.service';
 

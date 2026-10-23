@@ -10,8 +10,7 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { SUBSCRIPTION_EVENTS, type SubscriptionEvent } from '@modules/subscriptions/subscriptions.events';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
 import { UserError } from '../users.errors';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { PassportStatus, Place, PLACE_SEARCH_DEFAULT, PLACE_SEARCH_MAX } from './dtos/passport.dto';
@@ -159,9 +158,11 @@ export class PassportService {
     return result;
   }
 
-  /** DIS-115: a plan back to Free sends the member home; recents stay. */
-  @OnEvent(SUBSCRIPTION_EVENTS.ended)
-  async onSubscriptionEnded({ userId }: SubscriptionEvent): Promise<void> {
+  /**
+   * DIS-115: a plan back to Free sends the member home; recents stay. The subscriptions module
+   * calls it on `subscriptions.ended` (a higher module reacting, ENG-473).
+   */
+  async onSubscriptionEnded({ userId }: { userId: string }): Promise<void> {
     try {
       await this.prisma.passport.deleteMany({ where: { userId } });
     } catch (error) {

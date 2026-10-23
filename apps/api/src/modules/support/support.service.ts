@@ -4,7 +4,7 @@ import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { decodeCursor } from '@shared/pagination/cursor';
 import { paginate } from '@shared/pagination/paginate';
 import { SupportError } from './support.errors';

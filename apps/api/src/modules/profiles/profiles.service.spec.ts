@@ -1,8 +1,8 @@
 import { ErrorCode, MemberStatus, PaidFeature, ProfileErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { PhotosService, ProfileVideosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
-import { PassportService } from '@modules/users/passport';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
+import { PassportService } from '@modules/users';
 import {
   buildPhoto,
   buildProfile,

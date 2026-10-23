@@ -17,7 +17,7 @@ import { jobId } from '@queue/core';
 import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
 import { SessionService, type ClientMeta } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
-import { UserFlagResolution } from '@modules/safety/safety.constants';
+import { UserFlagResolution } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { AdminAddBanEntryInput } from '../dtos/admin-add-ban-entry.input';

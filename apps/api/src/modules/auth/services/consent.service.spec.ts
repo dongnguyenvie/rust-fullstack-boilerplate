@@ -1,7 +1,7 @@
 import { AuthErrorCode, ConsentDocument } from '@repo/core';
 import { createPrismaMock, createRedisServiceFake, type PrismaMock } from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
-import type { LegalDocumentsService } from '@modules/app-config/legal-documents.service';
+import type { LegalDocumentsService } from '@modules/app-config';
 import { ConsentService } from './consent.service';
 
 const current = { termsVersion: '3', privacyVersion: '2' };

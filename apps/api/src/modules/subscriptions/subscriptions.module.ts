@@ -1,7 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ScheduleModule } from '@nestjs/schedule';
 import { AppStoreWebhookController } from './app-store-webhook.controller';
-import { ENTITLEMENT_SERVICE, SubscriptionEntitlementService } from './entitlements';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
+import { SubscriptionEntitlementService } from './entitlements';
 import { BalanceService } from './consumables/balance.service';
 import { ConsumablesService } from './consumables/consumables.service';
 import { CodeAttemptsService } from './services/code-attempts.service';
@@ -20,17 +21,22 @@ import { SubscriptionsResolver } from './subscriptions.resolver';
 import { AdminSubscriptionsResolver } from './subscriptions-admin.resolver';
 import { SubscriptionsService } from './subscriptions.service';
 import { SubscriptionsAnalyticsListener } from './subscriptions-analytics.listener';
+import { SubscriptionsPassportListener } from './subscriptions-passport.listener';
+import { PassportModule } from '@modules/users';
 
 /**
  * Plus / Gold products, App Store and Google Play verification and notifications, and the real
- * `ENTITLEMENT_SERVICE` that swipes (limits, rewind, super likes) and matches
- * (likes-you) inject. Real money only goes through the stores (P7).
+ * `ENTITLEMENT_SERVICE` (`@core/entitlements` port) that swipes (limits, rewind, super likes),
+ * matches (likes-you) and passport inject. Global so modules below it get the port without
+ * importing it (ENG-473). Real money only goes through the stores (P7).
  */
+@Global()
 @Module({
-  imports: [ScheduleModule.forRoot()],
+  imports: [ScheduleModule.forRoot(), PassportModule],
   controllers: [AppStoreWebhookController, GooglePlayWebhookController],
   providers: [
     SubscriptionsAnalyticsListener,
+    SubscriptionsPassportListener,
     SubscriptionsService,
     SubscriptionsResolver,
     AdminSubscriptionsResolver,

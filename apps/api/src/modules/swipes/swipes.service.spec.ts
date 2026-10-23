@@ -15,8 +15,8 @@ import type { Swipe, SwipeRewind, User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
-import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { BalanceService } from '@modules/subscriptions';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import {
   buildUser,
   createEventsSpy,

@@ -4,7 +4,7 @@ import { UserFlagType } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import type { SwipeGuard } from '@modules/swipes/swipe.guard';
+import type { SwipeGuard } from '@modules/swipes';
 import { RATE_LIMITS, SAFETY_RULES } from '../safety.constants';
 import { SAFETY_EVENTS, type CapReachedEvent, type SwipeCheckpointEvent } from '../safety.events';
 

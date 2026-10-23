@@ -8,7 +8,7 @@ import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { jobId } from '@queue/core';
 import { type CallTimeoutJob, CHATS_JOBS, CHATS_QUEUE, type ChatsJob } from '../jobs/chats.jobs';
-import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
+import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches';
 import { ACTIVE_CALL_STATUSES, CALL_LIMITS } from '../calls.constants';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
 import { ChatsService, videoCallSettings } from '../chats.service';

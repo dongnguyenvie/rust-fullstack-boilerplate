@@ -3,8 +3,7 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { CHAT_EVENTS, type SentAnywayEvent, type SpamSuspectedEvent } from '@modules/chats/chats.events';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { SAFETY_RULES, UserFlagResolution } from '../safety.constants';
 import {
   SAFETY_EVENTS,
@@ -124,8 +123,8 @@ export class SafetyFlagsService {
     );
   }
 
-  @OnEvent(CHAT_EVENTS.spamSuspected)
-  async onSpamSuspected({ userId, conversationId }: SpamSuspectedEvent): Promise<void> {
+  /** CHA-32: chats calls it on `chats.spamSuspected` (ENG-473). */
+  async onSpamSuspected({ userId, conversationId }: { userId: string; conversationId: string }): Promise<void> {
     await this.safely(() =>
       this.raise(userId, UserFlagType.RATE_LIMITED, ModerationPriority.NORMAL, {
         cap: 'messages.spam',
@@ -134,9 +133,19 @@ export class SafetyFlagsService {
     );
   }
 
-  /** CHA-65, CHA-66: count the "Send anyway" (ids only) and flag at 5 within 7 days. */
-  @OnEvent(CHAT_EVENTS.sentAnyway)
-  async onSentAnyway({ userId, conversationId, messageId }: SentAnywayEvent): Promise<void> {
+  /**
+   * CHA-65, CHA-66: count the "Send anyway" (ids only) and flag at 5 within 7 days. Chats calls it
+   * on `chats.sentAnyway` (ENG-473).
+   */
+  async onSentAnyway({
+    userId,
+    conversationId,
+    messageId,
+  }: {
+    userId: string;
+    conversationId: string;
+    messageId: string;
+  }): Promise<void> {
     await this.safely(async () => {
       await this.prisma.offensiveSendConfirmation.create({ data: { userId, conversationId, messageId } });
       const windowDays = SAFETY_RULES.sentAnywayWindowDays;

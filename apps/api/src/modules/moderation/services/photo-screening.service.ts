@@ -25,19 +25,9 @@ import { storageKeys } from '@core/s3/storage-keys';
 import { jobId } from '@queue/core';
 import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
 import type { ClientMeta } from '@core/auth/session.service';
-import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
-import { ChatsService } from '@modules/chats/chats.service';
-import { dHash, hammingDistance, normalizeOriginal, screeningJpeg } from '@modules/photos/photo-image';
-import {
-  PHOTO_EVENTS,
-  VIDEO_EVENTS,
-  type PhotoUploadedEvent,
-  type VideoUploadedEvent,
-} from '@modules/photos/photos.events';
-import { PhotosService } from '@modules/photos/photos.service';
-import { ProfileVideosService } from '@modules/photos/services/profile-videos.service';
-import { SafetyFlagsService } from '@modules/safety/services/safety-flags.service';
-import { SAFETY_EVENTS, type ReportedEvent } from '@modules/safety/safety.events';
+import { CHAT_EVENTS, type ChatPhotoPendingEvent, ChatsService } from '@modules/chats';
+import { dHash, hammingDistance, normalizeOriginal, PHOTO_EVENTS, PhotosService, type PhotoUploadedEvent, ProfileVideosService, screeningJpeg, VIDEO_EVENTS, type VideoUploadedEvent } from '@modules/photos';
+import { type ReportedEvent, SAFETY_EVENTS, SafetyFlagsService } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminPhotoQueueOutput } from '../dtos/admin-photo-queue.output';

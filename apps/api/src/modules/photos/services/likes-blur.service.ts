@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { LIKES_YOU_BLUR_SIGMA, LIKES_YOU_BLUR_WIDTH_PX } from '../matches.constants';
+import { LIKES_YOU_BLUR_SIGMA, LIKES_YOU_BLUR_WIDTH_PX } from '../photos.constants';
 
 /**
  * Server-made blurred thumbnails for the free likes-you view (MAT-27). The

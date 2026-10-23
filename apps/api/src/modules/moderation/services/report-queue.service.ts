@@ -17,9 +17,7 @@ import type { Report } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import type { ClientMeta } from '@core/auth/session.service';
-import { SafetyService } from '@modules/safety/safety.service';
-import type { ChatSnapshot, ProfileSnapshot } from '@modules/safety/services/report-evidence.service';
-import { OPEN_REPORT_STATUSES, UserFlagResolution } from '@modules/safety/safety.constants';
+import { type ChatSnapshot, OPEN_REPORT_STATUSES, type ProfileSnapshot, SafetyService, UserFlagResolution } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {

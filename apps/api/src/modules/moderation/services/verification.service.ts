@@ -18,10 +18,10 @@ import type { VerificationRequest } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import type { ClientMeta } from '@core/auth/session.service';
-import { FilesService } from '@modules/files/files.service';
-import { PhotosService } from '@modules/photos/photos.service';
-import { isBadgeValid } from '@modules/profiles/profiles.constants';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { FilesService } from '@modules/files';
+import { PhotosService } from '@modules/photos';
+import { isBadgeValid } from '@modules/profiles';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type {

@@ -3,10 +3,9 @@ import { DiscoveryErrorCode, MemberStatus, PaidFeature, TOP_PICKS } from '@repo/
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { DISCOVERY_JOBS, DISCOVERY_QUEUE } from '../jobs/discovery.jobs';
-import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
-import { PhotosService } from '@modules/photos';
-import { ProfilesService } from '@modules/profiles/profiles.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ProfilesService } from '@modules/profiles';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import {
   buildPhoto,
   createPrismaMock,

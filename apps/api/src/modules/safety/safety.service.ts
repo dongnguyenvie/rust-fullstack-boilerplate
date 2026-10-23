@@ -15,7 +15,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { MatchEndedReason, MatchesService, orderedPair } from '@modules/matches';
 import { ProfilesService } from '@modules/profiles';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { ReportableContact, ReportUserInput } from './dtos/safety.dto';
 import { SafetyError } from './safety.errors';
 import {

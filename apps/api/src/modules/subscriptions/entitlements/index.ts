@@ -1,5 +1,1 @@
-export {
-  ENTITLEMENT_SERVICE,
-  SubscriptionEntitlementService,
-  type EntitlementService,
-} from './entitlement.service';
+export { SubscriptionEntitlementService } from './entitlement.service';

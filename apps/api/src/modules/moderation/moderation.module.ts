@@ -1,13 +1,13 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Module } from '@core/s3/s3.module';
 import { ModerationProcessor } from './jobs/moderation.processor';
 import { MODERATION_QUEUE } from './jobs/moderation.jobs';
-import { FilesModule } from '@modules/files/files.module';
-import { ChatsModule } from '@modules/chats/chats.module';
-import { MatchesModule } from '@modules/matches/matches.module';
-import { PhotosModule } from '@modules/photos/photos.module';
-import { SafetyModule } from '@modules/safety/safety.module';
+import { FilesModule } from '@modules/files';
+import { ChatsModule } from '@modules/chats';
+import { MatchesModule } from '@modules/matches';
+import { PhotosModule } from '@modules/photos';
+import { SafetyModule } from '@modules/safety';
 import { ScreeningProviderName } from './moderation.constants';
 import { ModerationResolver } from './moderation.resolver';
 import { ModerationNoticesResolver } from './moderation-notices.resolver';
@@ -33,13 +33,17 @@ import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 import { ModerationCron } from './jobs/moderation.cron';
+import { ModerationAppealOffers } from './providers/appeal-offers.provider';
+import { BAN_LIST_CHECKER, SANCTION_APPEALS } from '@modules/auth';
 import { registerQueue } from '@queue/core';
 
 /**
  * Photo screening, the report and photo queues, sanctions and the ban list
- * (moderation.md). Auth binds `BAN_LIST_CHECKER` to `ModerationBanListChecker`
- * with `useClass`, so nothing imports this module back.
+ * (moderation.md). It binds auth's ports `BAN_LIST_CHECKER` (ACC-70..73) and
+ * `SANCTION_APPEALS` (MOD-81) and is global so auth gets them without importing
+ * this module (ENG-473).
  */
+@Global()
 @Module({
   imports: [
     registerQueue(MODERATION_QUEUE),
@@ -89,6 +93,8 @@ import { registerQueue } from '@queue/core';
       },
     },
     ModerationBanListChecker,
+    { provide: BAN_LIST_CHECKER, useExisting: ModerationBanListChecker },
+    { provide: SANCTION_APPEALS, useClass: ModerationAppealOffers },
     QueueClaimsService,
     VerificationService,
     ModerationCron,
@@ -105,6 +111,6 @@ import { registerQueue } from '@queue/core';
     AdminAppealResolver,
     ModerationProcessor,
   ],
-  exports: [ModerationActionsService, PhotoScreeningService],
+  exports: [ModerationActionsService, PhotoScreeningService, BAN_LIST_CHECKER, SANCTION_APPEALS],
 })
 export class ModerationModule {}

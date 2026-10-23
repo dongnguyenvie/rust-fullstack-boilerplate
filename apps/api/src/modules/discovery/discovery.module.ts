@@ -2,11 +2,10 @@ import { Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
 import { DISCOVERY_QUEUE } from './jobs/discovery.jobs';
 import { DiscoveryProcessor } from './jobs/discovery.processor';
-import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
-import { PhotosModule } from '@modules/photos/photos.module';
-import { ProfilesModule } from '@modules/profiles/profiles.module';
-import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
-import { PassportModule } from '@modules/users/passport/passport.module';
+import { LikesBlurService, PhotosModule } from '@modules/photos';
+import { ProfilesModule } from '@modules/profiles';
+import { SubscriptionsModule } from '@modules/subscriptions';
+import { PassportModule } from '@modules/users';
 import { BoostService } from './services/boost.service';
 import { DiscoveryExclusions } from './providers/discovery-exclusion.provider';
 import { DiscoveryResolver } from './discovery.resolver';
@@ -22,7 +21,7 @@ import { registerQueue } from '@queue/core';
  * (DIS-100..105), whose allowance is the plan's `BOOSTS` quota. Passport
  * (DIS-113, DIS-114) moves the viewer and travellers to their passport city.
  * Explore decks (DIS-130..132) are the deck with a theme filter; Top Picks
- * (DIS-120..126) run daily on the `discovery` queue, worker in `@queue/discovery`,
+ * (DIS-120..126) run daily on the `discovery` queue, worker in `jobs/discovery.processor.ts`,
  * and blur locked tiles with the likes-you blur (its own instance here).
  */
 @Module({

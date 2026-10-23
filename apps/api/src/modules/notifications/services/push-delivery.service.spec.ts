@@ -15,8 +15,8 @@ import {
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type PushJob } from '../jobs/notifications.jobs';
-import { ChatsService } from '@modules/chats/chats.service';
-import { VerificationStatus } from '@modules/moderation/verification.constants';
+import { ChatsService } from '@modules/chats';
+import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER } from '@modules/profiles';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from '../notifications.constants';
 import { PushDeliveryService } from './push-delivery.service';

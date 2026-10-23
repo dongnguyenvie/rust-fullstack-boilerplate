@@ -5,12 +5,13 @@ import { preProcessFile } from 'typescript';
 /**
  * API structure gate (engineering.md, "API structure", ENG-470..489). Reads every non-spec
  * `.ts` file under `src/` and fails on:
- *  - infra -> domain: `@core`, `@shared`, `@queue` (and `@generated-dto`) import a domain module;
+ *  - infra -> domain: `@core`, `@shared` or `@queue` imports a domain module;
  *  - deep import: a module imports another module other than through `@modules/<name>`
  *    (its `index.ts`), or imports itself through `@modules/<self>/…` instead of a relative path;
  *  - layer: a module imports a module that is not in a lower layer of LAYERS;
  *  - cycle: the module graph has a cycle (printed as a path);
  *  - unlisted: a domain module folder that is not in LAYERS.
+ * `src/@generated-dto` is Prisma output (ENG-125): it is not checked, and importing it is free.
  * Prints each violation and the total; exits 1 when there are any.
  */
 
@@ -20,18 +21,22 @@ import { preProcessFile } from 'typescript';
  */
 const LAYERS: string[][] = [
   ['files', 'app-config'],
+  ['auth', 'photos', 'support'],
   ['users'],
-  ['auth', 'photos'],
+  ['subscriptions'],
   ['profiles'],
+  ['discovery'],
+  ['swipes'],
+  ['matches'],
   ['safety'],
-  ['discovery', 'swipes', 'matches', 'subscriptions'],
   ['chats'],
-  ['moderation', 'notifications', 'support'],
+  ['moderation'],
+  ['notifications'],
   ['admin'],
 ];
 
 /** Infrastructure folders: they import each other and never a domain module (ENG-470). */
-const INFRA = new Set(['@core', '@shared', '@queue', '@generated-dto']);
+const INFRA = new Set(['@core', '@shared', '@queue']);
 
 const SRC = resolve(__dirname, '../src');
 const MODULES = join(SRC, 'modules');
@@ -41,7 +46,6 @@ const ALIASES: [string, string][] = [
   ['@queue/', join(MODULES, '@queue')],
   ['@shared/', join(MODULES, '@shared')],
   ['@modules/', MODULES],
-  ['@generated-dto/', join(SRC, '@generated-dto')],
 ];
 
 function walk(dir: string, out: string[] = []): string[] {
@@ -64,10 +68,9 @@ function resolveSpecifier(from: string, specifier: string): string | null {
   return null;
 }
 
-/** The folder that owns a path: a module name, an infra folder, or null (composition root). */
+/** The folder that owns a path: a module name, an infra folder, or null (composition root, generated DTOs). */
 function ownerOf(path: string): string | null {
   const rel = relative(SRC, path).split(sep);
-  if (rel[0] === '@generated-dto') return '@generated-dto';
   if (rel[0] !== 'modules' || rel.length < 2) return null;
   return rel[1] ?? null;
 }

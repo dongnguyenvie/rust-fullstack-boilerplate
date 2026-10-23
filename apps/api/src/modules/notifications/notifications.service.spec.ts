@@ -15,7 +15,7 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
-import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
+import { MATCH_EXPIRY } from '@modules/matches';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
 import { NotificationsService } from './notifications.service';
 

@@ -1,12 +1,8 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AppConfigModule } from '@modules/app-config/app-config.module';
+import { AppConfigModule } from '@modules/app-config';
 import { AppleGrantService } from '../services/apple-grant.service';
-import { ModerationAppealOffers } from '@modules/moderation/providers/appeal-offers.provider';
-import { ModerationBanListChecker } from '@modules/moderation/services/ban-list.checker';
-import { BAN_LIST_CHECKER } from '../services/ban-list.checker';
 import { ConsentService } from '../services/consent.service';
-import { SANCTION_APPEALS } from '../providers/sanction-appeals.provider';
 import { IdentityTokenService } from '../services/identity-token.service';
 import { OtpService } from '../services/otp.service';
 import { PhoneOtpService } from '../services/phone-otp.service';
@@ -52,10 +48,6 @@ import { AuthAnalyticsListener } from '../auth-analytics.listener';
     { provide: CONSENT_CHECKER, useExisting: ConsentService },
     MemberAuthService,
     MemberAuthResolver,
-    // The moderation ban list (ACC-70..73); it needs only global providers.
-    { provide: BAN_LIST_CHECKER, useClass: ModerationBanListChecker },
-    // MOD-81: the appeal token on a banned / suspended sign-in; same constraint.
-    { provide: SANCTION_APPEALS, useClass: ModerationAppealOffers },
   ],
   exports: [
     ConsentService,
@@ -65,7 +57,6 @@ import { AuthAnalyticsListener } from '../auth-analytics.listener';
     IdentityTokenService,
     AppleGrantService,
     MemberAuthService,
-    BAN_LIST_CHECKER,
   ],
 })
 export class MemberAuthModule {}

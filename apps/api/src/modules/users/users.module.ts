@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { USERS_QUEUE } from './jobs/users.jobs';
-import { FilesModule } from '@modules/files/files.module';
-import { PhotosModule } from '@modules/photos/photos.module';
+import { FilesModule } from '@modules/files';
+import { PhotosModule } from '@modules/photos';
 import { PassportModule } from './passport/passport.module';
 import { DataExportCron } from './jobs/data-export.cron';
 import { AccountPurgeCron } from './jobs/account-purge.cron';

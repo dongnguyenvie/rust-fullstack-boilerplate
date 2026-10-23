@@ -4,8 +4,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { DiscoveryExclusions } from '@modules/discovery';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
-import { PhotosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { tryDecodeCursor } from '@shared/pagination/cursor';
 import {
@@ -24,7 +24,6 @@ import { LIKES_YOU_PREVIEW_COUNT, MATCH_EXPIRY, MatchEndedReason } from './match
 import { MATCH_EVENTS, MATCH_TOPICS } from './matches.events';
 import { MatchError } from './matches.errors';
 import { canExtend, MatchesService, orderedPair } from './matches.service';
-import { LikesBlurService } from './services/likes-blur.service';
 
 type Profile = { userId: string };
 

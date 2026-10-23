@@ -4,8 +4,7 @@ import { MemberStatus, AppealStatus, ModerationActionType } from '@repo/core';
 import type { BanAppeal, ModerationAction } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { BAN_LIST_CHECKER, type BanListQuery } from '@modules/auth/services/ban-list.checker';
-import type { AppealOffer, SanctionAppeals } from '@modules/auth/providers/sanction-appeals.provider';
+import { type AppealOffer, BAN_LIST_CHECKER, type BanListQuery, type SanctionAppeals } from '@modules/auth';
 import { MODERATION_RULES, UNAPPEALABLE_REASON } from '../moderation.constants';
 import type { ModerationBanListChecker } from '../services/ban-list.checker';
 

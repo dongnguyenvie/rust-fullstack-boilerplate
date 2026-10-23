@@ -9,23 +9,12 @@ import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
 import { jobId } from '@queue/core';
 import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type NotificationsJob, type PushJob } from './jobs/notifications.jobs';
-import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
-import {
-  CHAT_EVENTS,
-  type MessageSentEvent,
-  CALL_EVENTS,
-  type CallMissedEvent,
-  type CallRingingEvent,
-} from '@modules/chats/chats.events';
-import { MATCH_EXPIRY } from '@modules/matches/matches.constants';
-import {
-  MATCH_EVENTS,
-  type MatchCreatedEvent,
-  type MatchExtendedEvent,
-} from '@modules/matches/matches.events';
-import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation/moderation.events';
-import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes/swipes.events';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
+import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth';
+import { CALL_EVENTS, type CallMissedEvent, type CallRingingEvent, CHAT_EVENTS, type MessageSentEvent } from '@modules/chats';
+import { MATCH_EVENTS, MATCH_EXPIRY, type MatchCreatedEvent, type MatchExtendedEvent } from '@modules/matches';
+import { VERIFICATION_EVENTS, type VerificationDecidedEvent } from '@modules/moderation';
+import { SWIPE_EVENTS, type SwipeEvent } from '@modules/swipes';
+import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
 import { NotificationError } from './notifications.errors';
 import type { UpdateNotificationPreferencesInput } from './dtos/update-notification-preferences.input';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';

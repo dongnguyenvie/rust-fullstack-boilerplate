@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SUPPORT_QUEUE } from './jobs/support.jobs';
-import { FilesModule } from '@modules/files/files.module';
+import { FilesModule } from '@modules/files';
 import { SupportProcessor } from './jobs/support.processor';
 import { SupportMailService } from './support-mail.service';
 import { SupportResolver } from './support.resolver';

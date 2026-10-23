@@ -25,7 +25,7 @@ import {
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
 import { CHAT_EVENTS, CHAT_TOPICS } from './chats.events';
 import { ChatError } from './chats.errors';

@@ -1,8 +1,7 @@
 import { Field, ID, Int, ObjectType } from '@nestjs/graphql';
 import { Smoking, Drinking, Workout, Pets, Diet, Zodiac, Religion, Gender, LookingFor } from '@repo/core';
-import { PhotoModel } from '@modules/photos/dtos/photo.dto';
-import { ProfileVideoModel } from '@modules/photos/dtos/profile-video.dto';
-import { Place } from '@modules/users/passport';
+import { PhotoModel, ProfileVideoModel } from '@modules/photos';
+import { Place } from '@modules/users';
 import { PublicSpotify } from '../spotify/dtos/spotify.dto';
 
 /** PRO-141: one answered prompt; the question text comes from `PROFILE_PROMPTS` in `@repo/core`. */

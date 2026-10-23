@@ -23,8 +23,8 @@ import {
   uuid,
   type PrismaMock,
 } from '@test/index';
-import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos/photos.events';
-import { SAFETY_EVENTS } from '@modules/safety/safety.events';
+import { PHOTO_EVENTS, VIDEO_EVENTS } from '@modules/photos';
+import { SAFETY_EVENTS } from '@modules/safety';
 import { MODERATION_EVENTS } from '../moderation.events';
 import { SCREENING_REASONS } from '../moderation.constants';
 import { decodeOffset, encodeOffset } from '../moderation.cursor';

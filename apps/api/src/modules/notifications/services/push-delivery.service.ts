@@ -7,8 +7,8 @@ import { DevicePlatform, MemberStatus, SwipeAction, CallStatus } from '@repo/cor
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type NotificationsJob, type PushJob, type ReceiptsJob } from '../jobs/notifications.jobs';
-import { ChatsService } from '@modules/chats/chats.service';
-import { VerificationStatus } from '@modules/moderation/verification.constants';
+import { ChatsService } from '@modules/chats';
+import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
 import {
   ANDROID_CHANNELS,

@@ -15,12 +15,10 @@ import {
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { DISCOVERY_JOBS, DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/discovery.jobs';
-import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
-import { PhotosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
-import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
-import { ProfilesService } from '@modules/profiles/profiles.service';
-import { PASSPORT_PLANS } from '@modules/users/passport';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
+import { PASSPORT_PLANS, USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
+import { ProfilesService } from '@modules/profiles';
 import { topPicksQuery, type TopPickRow } from '../deck.query';
 import {
   MIN_APPROVED_PHOTOS,
@@ -38,7 +36,7 @@ import type { TopPicksOutput } from '../dtos/top-picks.output';
 /**
  * Top Picks (DIS-120..126): a daily set per member, scored in the database over
  * the same candidates as the deck at rung 0. The daily job fans out into batches
- * on the `discovery` queue (worker in `@queue/discovery`); a viewer with no live
+ * on the `discovery` queue (worker in `jobs/discovery.processor.ts`); a viewer with no live
  * set gets one on demand.
  */
 @Injectable()

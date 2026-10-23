@@ -15,8 +15,8 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { FilesService } from '@modules/files/files.service';
-import { PhotosService } from '@modules/photos/photos.service';
+import { FilesService } from '@modules/files';
+import { PhotosService } from '@modules/photos';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {

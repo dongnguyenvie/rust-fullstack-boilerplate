@@ -6,7 +6,6 @@ import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { jobId } from '@queue/core';
 import { type ExpireMatchJob, MATCHES_JOBS, MATCHES_QUEUE, type MatchesJob } from '../jobs/matches.jobs';
-import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
 import { MatchModel } from '../dtos/match.dto';
 import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '../matches.events';
@@ -34,9 +33,8 @@ export class MatchExpiryService {
     if (expiresAt) await this.schedule(matchId, expiresAt);
   }
 
-  /** MAT-61: the first visible message keeps the match for good. */
-  @OnEvent(CHAT_EVENTS.messageSent)
-  async onMessageSent({ matchId }: MessageSentEvent): Promise<void> {
+  /** MAT-61: the first visible message keeps the match for good. Chats calls it on `chats.messageSent` (ENG-473). */
+  async onMessageSent({ matchId }: { matchId: string }): Promise<void> {
     try {
       await this.prisma.match.updateMany({
         where: { id: matchId, expiresAt: { not: null } },
