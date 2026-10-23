@@ -8,7 +8,8 @@ import {
   type MarketingJob,
   type MarketingSendJob,
 } from './marketing.jobs';
-import { CampaignsService } from '../marketing/campaigns.service';
+import { CampaignDeliveryService } from '../marketing/campaign-delivery.service';
+import { CampaignDispatchService } from '../marketing/campaign-dispatch.service';
 import { MARKETING_LIMITS } from '../marketing/marketing.constants';
 
 /**
@@ -19,16 +20,19 @@ import { MARKETING_LIMITS } from '../marketing/marketing.constants';
 export class MarketingProcessor extends WorkerHost {
   private readonly logger = new Logger(MarketingProcessor.name);
 
-  constructor(private readonly campaigns: CampaignsService) {
+  constructor(
+    private readonly dispatcher: CampaignDispatchService,
+    private readonly delivery: CampaignDeliveryService,
+  ) {
     super();
   }
 
   async process(job: Job<MarketingJob>): Promise<unknown> {
     if (job.name === MARKETING_JOBS.dispatchCampaign)
-      return this.campaigns.dispatch(job.data as DispatchCampaignJob);
+      return this.dispatcher.dispatch(job.data as DispatchCampaignJob);
     if (job.name === MARKETING_JOBS.send) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-      return this.campaigns.send(job.data as MarketingSendJob, lastAttempt);
+      return this.delivery.send(job.data as MarketingSendJob, lastAttempt);
     }
 
     this.logger.warn(`Unknown marketing job ${job.name}`);

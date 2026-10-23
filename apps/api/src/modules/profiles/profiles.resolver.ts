@@ -14,15 +14,19 @@ import { UpdateDiscoverySettingsOutput } from './dtos/update-discovery-settings.
 import { UpdateProfileInput } from './dtos/update-profile.input';
 import { UpdateProfileOutput } from './dtos/update-profile.output';
 import { ProfilesService } from './profiles.service';
+import { MyProfileService } from './services/my-profile.service';
 
 @Resolver(() => MyProfile)
 export class ProfilesResolver {
-  constructor(private readonly profiles: ProfilesService) {}
+  constructor(
+    private readonly myProfiles: MyProfileService,
+    private readonly profiles: ProfilesService,
+  ) {}
 
   @MemberGuard()
   @Query(() => MyProfileOutput)
   async myProfile(@CurrentUser() user: MemberPrincipal): Promise<MyProfileOutput> {
-    return { profile: await this.profiles.myProfile(user.id) };
+    return { profile: await this.myProfiles.myProfile(user.id) };
   }
 
   /** PRO-30..37; text fields go through the contact-info rules (PRO-70..74). */
@@ -32,7 +36,7 @@ export class ProfilesResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: UpdateProfileInput,
   ): Promise<UpdateProfileOutput> {
-    return { profile: await this.profiles.updateProfile(user.id, input) };
+    return { profile: await this.myProfiles.updateProfile(user.id, input) };
   }
 
   @MemberGuard()
@@ -54,13 +58,13 @@ export class ProfilesResolver {
   @MemberGuard()
   @Mutation(() => PauseProfileOutput)
   async pauseProfile(@CurrentUser() user: MemberPrincipal): Promise<PauseProfileOutput> {
-    return { profile: await this.profiles.pauseProfile(user.id) };
+    return { profile: await this.myProfiles.pauseProfile(user.id) };
   }
 
   @MemberGuard()
   @Mutation(() => ResumeProfileOutput)
   async resumeProfile(@CurrentUser() user: MemberPrincipal): Promise<ResumeProfileOutput> {
-    return { profile: await this.profiles.resumeProfile(user.id) };
+    return { profile: await this.myProfiles.resumeProfile(user.id) };
   }
 
   /** Another member's public view; `NOT_FOUND` when inactive or a blocked pair (P2.1, P3.4). */

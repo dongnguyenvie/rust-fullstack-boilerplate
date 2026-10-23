@@ -22,6 +22,7 @@ import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS } from '../matches.events';
 import { MatchError } from '../matches.errors';
 import { MatchesService } from '../matches.service';
+import { MatchReaderService } from './match-reader.service';
 import { MatchExpiryService } from './match-expiry.service';
 
 const inHours = (h: number) => new Date(TEST_NOW.getTime() + h * HOUR_MS);
@@ -46,6 +47,7 @@ describe('MatchExpiryService', () => {
         { token: PrismaService, useValue: prisma },
         { token: EventEmitter2, useValue: events },
         { token: MatchesService, useValue: matches },
+        { token: MatchReaderService, useValue: matches },
         { token: getQueueToken(MATCHES_QUEUE), useValue: queue },
       ],
     );

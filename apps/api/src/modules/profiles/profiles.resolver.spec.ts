@@ -3,6 +3,7 @@ import type { MemberPrincipal } from '@core/auth/principals';
 import { MemberAuthGuard } from '@core/guards/member-auth.guard';
 import { ProfilesResolver } from './profiles.resolver';
 import type { ProfilesService } from './profiles.service';
+import type { MyProfileService } from './services/my-profile.service';
 
 describe('ProfilesResolver', () => {
   const profiles = {
@@ -19,7 +20,10 @@ describe('ProfilesResolver', () => {
 
   // @MemberGuard() pulls in the auth guards' providers, so the resolver is built directly (ENG-444).
   beforeEach(() => {
-    resolver = new ProfilesResolver(profiles as unknown as ProfilesService);
+    resolver = new ProfilesResolver(
+      profiles as unknown as MyProfileService,
+      profiles as unknown as ProfilesService,
+    );
   });
 
   it('wraps the own profile in `profile` for read, update, pause and resume (PRO-30, PRO-60, PRO-63)', async () => {

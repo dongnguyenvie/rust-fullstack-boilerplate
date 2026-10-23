@@ -8,7 +8,7 @@ import {
   uuid,
   type PrismaMock,
 } from '@test/index';
-import { MatchesService } from '../matches.service';
+import { MatchCreationService } from './match-creation.service';
 import { MatchesSwipeMatcher, type MatchRef } from './matches-swipe.matcher';
 
 const swipe = (o: Partial<Swipe> = {}): Swipe =>
@@ -30,7 +30,7 @@ describe('MatchesSwipeMatcher', () => {
     prisma = createPrismaMock();
     const module = await createTestingModule(
       [MatchesSwipeMatcher],
-      [{ token: MatchesService, useValue: matches }],
+      [{ token: MatchCreationService, useValue: matches }],
     );
     matcher = module.get(MatchesSwipeMatcher);
   });

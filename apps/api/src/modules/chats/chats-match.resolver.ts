@@ -4,17 +4,21 @@ import type { MemberPrincipal } from '@core/auth/principals';
 import { MatchModel } from '@modules/matches';
 import { SwipeMatch } from '@modules/swipes';
 import { ChatsService } from './chats.service';
+import { ConversationLifecycleService } from './services/conversation-lifecycle.service';
 import { ChatMessage } from './dtos/chat.dto';
 
 /** MAT-21: the conversation fields on a match list row and on "It's a match". Owned by chats. */
 @Resolver(() => MatchModel)
 export class ChatsMatchResolver {
-  constructor(private readonly chats: ChatsService) {}
+  constructor(
+    private readonly chats: ChatsService,
+    private readonly lifecycle: ConversationLifecycleService,
+  ) {}
 
   /** Null once the match has ended. */
   @ResolveField(() => ID, { nullable: true })
   conversationId(@CurrentUser() user: MemberPrincipal, @Parent() match: MatchModel): Promise<string | null> {
-    return this.chats.conversationForMatch(user.id, match.id);
+    return this.lifecycle.conversationForMatch(user.id, match.id);
   }
 
   /** Null for a new match with no message yet (MAT-20). */
@@ -35,10 +39,10 @@ export class ChatsMatchResolver {
 /** MAT-10: "Send a message" on the swipe response opens this conversation. */
 @Resolver(() => SwipeMatch)
 export class ChatsSwipeMatchResolver {
-  constructor(private readonly chats: ChatsService) {}
+  constructor(private readonly lifecycle: ConversationLifecycleService) {}
 
   @ResolveField(() => ID, { nullable: true })
   conversationId(@CurrentUser() user: MemberPrincipal, @Parent() match: SwipeMatch): Promise<string | null> {
-    return this.chats.conversationForMatch(user.id, match.matchId);
+    return this.lifecycle.conversationForMatch(user.id, match.matchId);
   }
 }

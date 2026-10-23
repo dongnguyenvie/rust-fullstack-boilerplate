@@ -14,7 +14,13 @@ import {
   OFFENSIVE_TEXT_CLASSIFIER,
   WordListClassifier,
 } from './classifier/offensive-text.classifier';
+import { ChatAccessService } from './services/chat-access.service';
 import { ChatLimitsService } from './services/chat-limits.service';
+import { ChatMediaService } from './services/chat-media.service';
+import { ChatMessagesService } from './services/chat-messages.service';
+import { ChatPresenceService } from './services/chat-presence.service';
+import { ChatRetentionService } from './services/chat-retention.service';
+import { ConversationLifecycleService } from './services/conversation-lifecycle.service';
 import { GIF_PROVIDER, GiphyGifProvider, StubGifProvider } from './providers/gif.provider';
 import { CallsService } from './services/calls.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
@@ -39,6 +45,13 @@ import { registerQueue } from '@queue/core';
     ChatsAnalyticsListener,
     ChatsReactionsListener,
     ChatsService,
+    // Before CallsService: the `match.unmatched` listeners keep their registration order.
+    ConversationLifecycleService,
+    ChatAccessService,
+    ChatMessagesService,
+    ChatMediaService,
+    ChatPresenceService,
+    ChatRetentionService,
     ChatsResolver,
     ChatsMatchResolver,
     ChatsSwipeMatchResolver,
@@ -78,6 +91,15 @@ import { registerQueue } from '@queue/core';
         config.get<string>('chats.offensiveText.provider') === 'http' ? http : words,
     },
   ],
-  exports: [ChatsService, CallsService],
+  exports: [
+    ChatsService,
+    ConversationLifecycleService,
+    ChatAccessService,
+    ChatMessagesService,
+    ChatMediaService,
+    ChatPresenceService,
+    ChatRetentionService,
+    CallsService,
+  ],
 })
 export class ChatsModule {}

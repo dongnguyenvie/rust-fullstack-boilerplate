@@ -11,7 +11,7 @@ import {
   ClearableField,
   ModerationActionType,
 } from '@repo/core';
-import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
+import type { ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { jobId } from '@queue/core';
 import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
@@ -20,15 +20,11 @@ import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution } from '@modules/safety';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
-import type { AdminAddBanEntryInput } from '../dtos/admin-add-ban-entry.input';
-import type { AdminBanEntriesOutput } from '../dtos/admin-ban-entries.output';
 import type { AdminModerateUserInput } from '../dtos/admin-moderate-user.input';
-import type { AdminRemoveBanEntryInput } from '../dtos/admin-remove-ban-entry.input';
-import { BanEntryModel, ModerationActionModel, ModerationNotice } from '../dtos/moderation.dto';
+import { ModerationActionModel } from '../dtos/moderation.dto';
 import { ModerationError } from '../moderation.errors';
-import { BanEntryKind, CLEARABLE_COLUMN, MODERATION_RULES } from '../moderation.constants';
+import { CLEARABLE_COLUMN, MODERATION_RULES } from '../moderation.constants';
 import { MODERATION_EVENTS, type ModerationActionEvent } from '../moderation.events';
-import { decodeOffset, encodeOffset } from '../moderation.cursor';
 import { ModerationBanListChecker } from './ban-list.checker';
 
 const AUDIT_ACTION: Record<ModerationActionType, AdminAuditAction> = {
@@ -39,19 +35,18 @@ const AUDIT_ACTION: Record<ModerationActionType, AdminAuditAction> = {
   [ModerationActionType.CLEAR_CONTENT]: AdminAuditAction.USER_CLEAR_CONTENT,
 };
 
-/** Actions the member is told about once on next open (MOD-33). */
-const NOTICE_TYPES: string[] = [ModerationActionType.WARN, ModerationActionType.CLEAR_CONTENT];
-
 /** Statuses a sanction moves away from, and `restore` moves back from. */
 const SANCTIONED: string[] = [MemberStatus.SUSPENDED, MemberStatus.BANNED, MemberStatus.HIDDEN];
 
 type Tx = Prisma.TransactionClient;
 
 /**
- * Warn, suspend, ban and restore (moderation.md Actions), the member's warning
- * notices, and the ban-list screens (MOD-20..24). Every action commits with its
- * audit entry and its ban-list rows in one transaction (MOD-17, MOD-20);
- * session revocation, ending matches and the expiry job follow the commit.
+ * Warn, suspend, ban, restore and clear content (moderation.md Actions) and the
+ * member's action history. Every action commits with its audit entry and its
+ * ban-list rows in one transaction (MOD-17, MOD-20); session revocation, ending
+ * matches and the expiry job follow the commit. The end of a suspension is
+ * `SuspensionExpiryService`, the member's notices `ModerationNoticesService`,
+ * the ban-list screens (MOD-21..23) `BanListService`.
  */
 @Injectable()
 export class ModerationActionsService {
@@ -260,72 +255,7 @@ export class ModerationActionsService {
     return { field, value };
   }
 
-  // ---- suspension expiry -------------------------------------------------
-
-  /** Ends a suspension at `until`, matches intact. A later suspension or a restore makes an old job a no-op. */
-  async endSuspension(userId: string, actionId?: string): Promise<boolean> {
-    const now = new Date();
-    return this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { id: userId },
-        select: { status: true, suspendedUntil: true, deletedAt: true, statusBeforeDeletion: true },
-      });
-      if (!user) return false;
-      const status = user.deletedAt ? user.statusBeforeDeletion : user.status;
-      if (status !== MemberStatus.SUSPENDED || !user.suspendedUntil || user.suspendedUntil > now)
-        return false;
-      if (actionId) {
-        const latest = await tx.moderationAction.findFirst({
-          where: { userId, type: ModerationActionType.SUSPEND },
-          orderBy: { createdAt: 'desc' },
-          select: { id: true },
-        });
-        if (latest && latest.id !== actionId) return false;
-      }
-      await tx.user.update({
-        where: { id: userId },
-        data: user.deletedAt
-          ? { statusBeforeDeletion: MemberStatus.ACTIVE, suspendedUntil: null }
-          : { status: MemberStatus.ACTIVE, suspendedUntil: null },
-      });
-      await this.audit.record(
-        {
-          actorId: null,
-          action: AdminAuditAction.USER_RESTORE,
-          entityType: AdminAuditEntity.USER,
-          entityId: userId,
-          before: { status: MemberStatus.SUSPENDED, suspendedUntil: user.suspendedUntil },
-          after: {
-            status: MemberStatus.ACTIVE,
-            suspendedUntil: null,
-            reason: 'suspension_expired',
-            actionId: actionId ?? null,
-          },
-        },
-        tx,
-      );
-      return true;
-    });
-  }
-
-  /** Backstop for lost expiry jobs. */
-  async sweepExpiredSuspensions(): Promise<void> {
-    try {
-      const rows = await this.prisma.user.findMany({
-        where: {
-          suspendedUntil: { lte: new Date() },
-          OR: [{ status: MemberStatus.SUSPENDED }, { statusBeforeDeletion: MemberStatus.SUSPENDED }],
-        },
-        select: { id: true },
-        take: 500,
-      });
-      for (const { id } of rows) await this.endSuspension(id);
-    } catch (error) {
-      this.logger.warn(`Suspension sweep failed: ${(error as Error).message}`);
-    }
-  }
-
-  // ---- history and notices -----------------------------------------------
+  // ---- history -----------------------------------------------------------
 
   async history(userId: string): Promise<ModerationActionModel[]> {
     const rows = await this.prisma.moderationAction.findMany({
@@ -336,30 +266,7 @@ export class ModerationActionsService {
     return rows.map(toActionOutput);
   }
 
-  /** Warnings and cleared-content notices not yet acknowledged, oldest first; the app shows them one by one on open. */
-  async notices(userId: string): Promise<ModerationNotice[]> {
-    const rows = await this.prisma.moderationAction.findMany({
-      where: { userId, type: { in: NOTICE_TYPES }, acknowledgedAt: null },
-      orderBy: { createdAt: 'asc' },
-      select: { id: true, type: true, field: true, createdAt: true },
-    });
-    return rows.map((row) => ({
-      id: row.id,
-      type: row.type as ModerationActionType,
-      field: (row.field as ClearableField | null) ?? null,
-      createdAt: row.createdAt,
-    }));
-  }
-
-  async acknowledge(userId: string, actionId: string): Promise<boolean> {
-    await this.prisma.moderationAction.updateMany({
-      where: { id: actionId, userId, type: { in: NOTICE_TYPES }, acknowledgedAt: null },
-      data: { acknowledgedAt: new Date() },
-    });
-    return true;
-  }
-
-  // ---- ban list ----------------------------------------------------------
+  // ---- ban list entries of an action -------------------------------------
 
   /** MOD-20: every identity value of the member; values already listed keep their original row. */
   private async writeBanEntries(
@@ -396,102 +303,6 @@ export class ModerationActionsService {
     });
     return result.count;
   }
-
-  async banEntries(first = 20, after?: string | null): Promise<AdminBanEntriesOutput> {
-    const take = Math.min(Math.max(first, 1), MODERATION_RULES.pageSizeMax);
-    const skip = decodeOffset(after);
-    const rows = await this.prisma.banEntry.findMany({
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      skip,
-      take: take + 1,
-    });
-    const page = rows.slice(0, take);
-    const hasNextPage = rows.length > take;
-    const actorIds = [...new Set(page.map((r) => r.actorId).filter((id): id is string => !!id))];
-    const staff = actorIds.length
-      ? await this.prisma.adminAccount.findMany({
-          where: { id: { in: actorIds } },
-          select: { id: true, email: true },
-        })
-      : [];
-    const emailOf = new Map(staff.map((s) => [s.id, s.email]));
-    return {
-      data: page.map((row) => toBanEntryOutput(row, row.actorId ? (emailOf.get(row.actorId) ?? null) : null)),
-      pageInfo: {
-        hasNextPage,
-        hasPreviousPage: skip > 0,
-        startCursor: page.length ? encodeOffset(skip) : null,
-        endCursor: hasNextPage ? encodeOffset(skip + take) : null,
-      },
-    };
-  }
-
-  /** MOD-23: hashed on the way in; an already-listed value returns its existing row. */
-  async addBanEntry(actorId: string, input: AdminAddBanEntryInput, meta: ClientMeta): Promise<BanEntryModel> {
-    const valueHash = this.banList.hashRaw(input.kind, input.value);
-    const row = await this.prisma.$transaction(async (tx) => {
-      const existing = await tx.banEntry.findUnique({ where: { valueHash } });
-      if (existing) return existing;
-      const created = await tx.banEntry.create({
-        data: { kind: input.kind, valueHash, reason: input.reason.trim(), note: input.note.trim(), actorId },
-      });
-      await this.audit.record(
-        {
-          actorId,
-          action: AdminAuditAction.BAN_LIST_ADD,
-          entityType: AdminAuditEntity.BAN_ENTRY,
-          entityId: created.id,
-          after: {
-            kind: created.kind,
-            hashPrefix: prefix(valueHash),
-            reason: created.reason,
-            note: created.note,
-          },
-          actorIp: meta.ip,
-          userAgent: meta.userAgent,
-        },
-        tx,
-      );
-      return created;
-    });
-    const actor = row.actorId
-      ? await this.prisma.adminAccount.findUnique({ where: { id: row.actorId }, select: { email: true } })
-      : null;
-    return toBanEntryOutput(row, actor?.email ?? null);
-  }
-
-  /** MOD-22: manual removal with a note, audited. */
-  async removeBanEntry(actorId: string, input: AdminRemoveBanEntryInput, meta: ClientMeta): Promise<boolean> {
-    await this.prisma.$transaction(async (tx) => {
-      const row = await tx.banEntry.findUnique({ where: { id: input.id } });
-      if (!row) throw new ModerationError(ModerationErrorCode.NOT_FOUND);
-      await tx.banEntry.delete({ where: { id: row.id } });
-      await this.audit.record(
-        {
-          actorId,
-          action: AdminAuditAction.BAN_LIST_REMOVE,
-          entityType: AdminAuditEntity.BAN_ENTRY,
-          entityId: row.id,
-          before: {
-            kind: row.kind,
-            hashPrefix: prefix(row.valueHash),
-            reason: row.reason,
-            userId: row.userId,
-            actionId: row.actionId,
-          },
-          after: { note: input.note.trim() },
-          actorIp: meta.ip,
-          userAgent: meta.userAgent,
-        },
-        tx,
-      );
-    });
-    return true;
-  }
-}
-
-function prefix(hash: string): string {
-  return hash.slice(0, 12);
 }
 
 export function toActionOutput(row: ModerationAction): ModerationActionModel {
@@ -506,20 +317,6 @@ export function toActionOutput(row: ModerationAction): ModerationActionModel {
     actorId: row.actorId,
     reportId: row.reportId,
     acknowledgedAt: row.acknowledgedAt,
-    createdAt: row.createdAt,
-  };
-}
-
-function toBanEntryOutput(row: BanEntry, actorEmail: string | null): BanEntryModel {
-  return {
-    id: row.id,
-    kind: row.kind as BanEntryKind,
-    hashPrefix: prefix(row.valueHash),
-    reason: row.reason,
-    userId: row.userId,
-    actorId: row.actorId,
-    actorEmail,
-    actionId: row.actionId,
     createdAt: row.createdAt,
   };
 }

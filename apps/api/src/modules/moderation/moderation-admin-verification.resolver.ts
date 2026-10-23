@@ -9,12 +9,12 @@ import { AdminReviewVerificationInput } from './dtos/admin-review-verification.i
 import { AdminReviewVerificationOutput } from './dtos/admin-review-verification.output';
 import { AdminVerificationQueueInput } from './dtos/admin-verification-queue.input';
 import { AdminVerificationQueueOutput } from './dtos/admin-verification-queue.output';
-import { VerificationService } from './services/verification.service';
+import { VerificationReviewService } from './services/verification-review.service';
 
 /** Selfie verification (MOD-60..70): the moderator queue. */
 @Resolver()
 export class AdminVerificationResolver {
-  constructor(private readonly verification: VerificationService) {}
+  constructor(private readonly verification: VerificationReviewService) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.PHOTO_REVIEW] })
   @Query(() => AdminVerificationQueueOutput)

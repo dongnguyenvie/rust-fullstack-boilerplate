@@ -2,7 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { Match, Prisma, Swipe } from '@core/prisma/generated';
 import { SwipeAction } from '@repo/core';
 import type { SwipeMatcher, SwipeMatchRef } from '@modules/swipes';
-import { canExtend, MatchesService, orderedPair, type MatchCreation } from '../matches.service';
+import { MatchCreationService } from './match-creation.service';
+import { canExtend, orderedPair, type MatchCreation } from '../utils/matches.util';
 
 /** What the swipe response carries for a match; `SwipeMatchResolver` reads the extra fields (MAT-10). */
 export interface MatchRef extends SwipeMatchRef {
@@ -19,7 +20,7 @@ export interface MatchRef extends SwipeMatchRef {
 /** Binds `SWIPE_MATCHER`: swipes call it inside the swipe transaction (MAT-1..3). */
 @Injectable()
 export class MatchesSwipeMatcher implements SwipeMatcher {
-  constructor(private readonly matches: MatchesService) {}
+  constructor(private readonly matches: MatchCreationService) {}
 
   async onPositiveSwipe(tx: Prisma.TransactionClient, swipe: Swipe): Promise<MatchRef | null> {
     const creation = await this.matches.createIfMutual(

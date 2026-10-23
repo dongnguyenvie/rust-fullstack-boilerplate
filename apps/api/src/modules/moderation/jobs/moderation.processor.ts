@@ -8,8 +8,8 @@ import {
   type ModerationJob,
   type ScreenPhotoJob,
 } from './moderation.jobs';
-import { ModerationActionsService } from '../services/moderation-actions.service';
 import { PhotoScreeningService } from '../services/photo-screening.service';
+import { SuspensionExpiryService } from '../services/suspension-expiry.service';
 
 /**
  * Worker for the `moderation` queue: the `photo-screening` job (MOD-3, 3
@@ -22,7 +22,7 @@ export class ModerationProcessor extends WorkerHost {
 
   constructor(
     private readonly screening: PhotoScreeningService,
-    private readonly actions: ModerationActionsService,
+    private readonly suspensions: SuspensionExpiryService,
   ) {
     super();
   }
@@ -34,7 +34,7 @@ export class ModerationProcessor extends WorkerHost {
     }
     if (job.name === MODERATION_JOBS.endSuspension) {
       const data = job.data as EndSuspensionJob;
-      return this.actions.endSuspension(data.userId, data.actionId);
+      return this.suspensions.endSuspension(data.userId, data.actionId);
     }
 
     this.logger.warn(`Unknown moderation job ${job.name}`);

@@ -2,9 +2,10 @@ import { Logger } from '@nestjs/common';
 import { RedisService } from '@core/redis/redis.service';
 import { cronLockKey } from '@queue/core';
 import { createRedisServiceFake, createTestingModule } from '@test/index';
-import { ModerationActionsService } from '../services/moderation-actions.service';
-import { PhotoScreeningService } from '../services/photo-screening.service';
+import { PhotoScreeningIntakeService } from '../services/photo-screening-intake.service';
+import { RejectedPhotosService } from '../services/rejected-photos.service';
 import { QueueClaimsService } from '../services/queue-claims.service';
+import { SuspensionExpiryService } from '../services/suspension-expiry.service';
 import { VerificationService } from '../services/verification.service';
 import { ModerationCron } from './moderation.cron';
 
@@ -23,8 +24,9 @@ describe('ModerationCron', () => {
     const module = await createTestingModule(
       [ModerationCron],
       [
-        { token: ModerationActionsService, useValue: actions },
-        { token: PhotoScreeningService, useValue: screening },
+        { token: SuspensionExpiryService, useValue: actions },
+        { token: PhotoScreeningIntakeService, useValue: screening },
+        { token: RejectedPhotosService, useValue: screening },
         { token: QueueClaimsService, useValue: claims },
         { token: VerificationService, useValue: verification },
         { token: RedisService, useValue: redis },
