@@ -14,6 +14,8 @@
     "lint": "turbo run lint",
     "lint:names": "ls-lint",
     "format": "prettier --write .",
+    "gen:page": "node scripts/gen-web.mjs page",
+    "gen:feature": "node scripts/gen-web.mjs feature",
     "format:check": "prettier --check .",
     "setup": "node scripts/setup.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
