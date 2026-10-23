@@ -1,7 +1,9 @@
-import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants';
 import { createTestingModule } from '@test/index';
 import { SubscriptionsService } from '../subscriptions.service';
 import { SubscriptionsExpiryCron } from './subscriptions-expiry.cron';
+
+// The metadata key `@Cron` writes; @nestjs/schedule 12 no longer exposes its internals.
+const SCHEDULE_CRON_OPTIONS = 'SCHEDULE_CRON_OPTIONS';
 
 describe('SubscriptionsExpiryCron (SUB-15)', () => {
   let cron: SubscriptionsExpiryCron;

@@ -1,5 +1,5 @@
 import { ChatErrorCode, MessageKind } from '@repo/core';
-import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql/dist/graphql.constants';
+import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql';
 import { buildMessage, createPubSubFake, TEST_NOW, useFixedClock, useRealClock } from '@test/index';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { CHAT_TOPICS } from './chats.events';
