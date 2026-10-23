@@ -10,7 +10,7 @@ import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
 import { AdminAuthService, hashPassword } from './admin-auth.service';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { AdminError } from '../admin.errors';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 
 type AdminRow = NonNullable<Awaited<ReturnType<PrismaService['adminAccount']['findUnique']>>>;
 

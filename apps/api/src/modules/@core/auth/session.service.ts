@@ -3,10 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'crypto';
 import { AuthErrorCode, DAY_MS } from '@repo/core';
-import { PrismaService } from '@core/prisma/prisma.service';
-import { RedisService } from '@core/redis/redis.service';
-import { AuthError } from '../auth.errors';
-import { assertSignInAllowed } from '../utils/account-status';
+import { PrismaService } from '../prisma/prisma.service';
+import { RedisService } from '../redis/redis.service';
+import { AuthError } from './auth.errors';
+import { assertSignInAllowed } from './account-status';
 
 /** How long a "this session is live" answer is trusted; revocation deletes the entry at once. */
 const ACTIVE_CACHE_TTL_S = 60;

@@ -1,8 +1,7 @@
 import { createHash } from 'crypto';
 import { createRedisServiceFake } from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
-import { RESTORE_TOKEN_TTL_S } from '../users.constants';
-import { issueRestoreToken, redeemRestoreToken } from './restore-token';
+import { issueRestoreToken, redeemRestoreToken, RESTORE_TOKEN_TTL_S } from './restore-token';
 
 const storedKey = (token: string) => `account-restore:${createHash('sha256').update(token).digest('hex')}`;
 

@@ -9,8 +9,8 @@ import {
   useRealClock,
   type PrismaMock,
 } from '@test/index';
-import type { RedisService } from '@core/redis/redis.service';
-import { AuthError } from '../auth.errors';
+import type { RedisService } from '../redis/redis.service';
+import { AuthError } from './auth.errors';
 import { SessionService } from './session.service';
 
 const device = { deviceId: 'dev-1', platform: 'IOS', deviceName: 'iPhone', appVersion: '1.0.0' };

@@ -25,7 +25,7 @@ import {
 } from '@queue/core';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 import { decodeCursor } from '@shared/pagination/cursor';
 import { paginate } from '@shared/pagination/paginate';
 import type { AdminCampaignsInput } from './dtos/admin-campaigns.input';

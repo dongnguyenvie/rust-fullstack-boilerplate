@@ -1,4 +1,4 @@
-import { isPhoneUserEmail } from '@modules/auth/utils/email.util';
+import { isPhoneUserEmail } from '@shared/utils/email.util';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';

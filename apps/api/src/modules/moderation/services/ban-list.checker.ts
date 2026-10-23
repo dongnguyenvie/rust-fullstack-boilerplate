@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import type { BanEntry, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import type { BanListChecker, BanListQuery } from '@modules/auth/services/ban-list.checker';
-import { canonicalEmail } from '@modules/auth/utils/email.util';
+import { canonicalEmail } from '@shared/utils/email.util';
 import {
   canonicalPhone,
   hashIdentityValue,

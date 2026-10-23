@@ -1,5 +1,5 @@
 import { AuthErrorCode, MemberStatus, DAY_MS } from '@repo/core';
-import { AuthError } from '../auth.errors';
+import { AuthError } from './auth.errors';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from './account-status';
 
 const now = new Date('2026-03-15T09:00:00Z');

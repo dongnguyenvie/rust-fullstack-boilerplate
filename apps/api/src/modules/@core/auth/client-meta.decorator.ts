@@ -1,6 +1,6 @@
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
-import type { ClientMeta } from '../services/session.service';
+import type { ClientMeta } from './session.service';
 
 interface RequestLike {
   ip?: string;

@@ -3,9 +3,9 @@ import { PermissionKey, ModerationActionType, QueueItemType, ReportDecision } fr
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
 import { AdminAccessService } from '@modules/admin/services/admin-access.service';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAddBanEntryInput } from './dtos/admin-add-ban-entry.input';
 import { AdminAddBanEntryOutput } from './dtos/admin-add-ban-entry.output';
 import { AdminBanEntriesInput } from './dtos/admin-ban-entries.input';

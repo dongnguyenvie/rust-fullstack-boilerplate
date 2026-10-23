@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntitlementSource, SubscriptionTier, SubscriptionErrorCode } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
 import { CodeAttemptsService } from '../services/code-attempts.service';

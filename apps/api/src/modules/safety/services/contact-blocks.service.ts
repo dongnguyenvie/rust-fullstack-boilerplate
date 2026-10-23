@@ -5,7 +5,7 @@ import { createHash } from 'crypto';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { AuthProvider, SafetyErrorCode, ContactKind } from '@repo/core';
-import { normalizeEmail } from '@modules/auth/utils/email.util';
+import { normalizeEmail } from '@shared/utils/email.util';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users/users.events';
 import { ContactBlockSummary, SyncContactBlocksInput } from '../dtos/safety.dto';
 import { ContactBlockConfigOutput } from '../dtos/contact-block-config.output';

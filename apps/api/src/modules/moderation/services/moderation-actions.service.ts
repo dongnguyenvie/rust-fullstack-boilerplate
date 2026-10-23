@@ -14,7 +14,7 @@ import {
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
-import { SessionService, type ClientMeta } from '@modules/auth/services/session.service';
+import { SessionService, type ClientMeta } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution } from '@modules/safety/safety.constants';
 import { AdminAuditService } from '@modules/admin/services/admin-audit.service';

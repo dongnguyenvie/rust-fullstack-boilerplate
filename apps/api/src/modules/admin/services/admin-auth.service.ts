@@ -14,7 +14,7 @@ import type { StaffPrincipal } from '@core/auth/principals';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { decryptString, encryptString } from '@core/crypto/aes-gcm.util';
 import { AdminTotpService } from './admin-totp.service';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAuditService } from './admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '../admin-audit-vocabulary';
 import { AdminError } from '../admin.errors';

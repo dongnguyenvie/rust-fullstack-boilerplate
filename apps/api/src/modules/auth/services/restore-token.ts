@@ -1,12 +1,14 @@
 import { createHash, randomBytes } from 'crypto';
 import type { RedisService } from '@core/redis/redis.service';
-import { RESTORE_TOKEN_TTL_S } from '../users.constants';
+
+/** ACC-62: lifetime of the restore token handed out with ACCOUNT_PENDING_DELETION. */
+export const RESTORE_TOKEN_TTL_S = 15 * 60;
 
 /**
  * ACC-62: a deleted account cannot sign in, so the sign-in that hits
  * `ACCOUNT_PENDING_DELETION` hands out a short-lived, single-use restore token
  * proving the caller just authenticated as that user. `restoreAccount` redeems it.
- * Plain functions so the auth module can issue one without importing UsersModule.
+ * Plain functions: auth issues one, the users module's `restoreAccount` redeems it.
  */
 const key = (token: string) => `account-restore:${createHash('sha256').update(token).digest('hex')}`;
 

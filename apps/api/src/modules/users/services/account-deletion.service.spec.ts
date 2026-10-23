@@ -13,10 +13,10 @@ import {
 } from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, jobId } from '@queue/core';
-import { DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
+import { DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { USER_EVENTS } from '../users.events';
 import { AccountDeletionService } from './account-deletion.service';
-import { issueRestoreToken } from './restore-token';
+import { issueRestoreToken } from '@modules/auth/services/restore-token';
 
 const purgeJobId = (userId: string, at: Date) => jobId(JOB_NAMES.users.purgeAccount, userId, at.getTime());
 

@@ -7,11 +7,11 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { JOB_NAMES, jobId, QUEUE_NAMES, type RevokeAppleGrantJob, type UsersJob } from '@queue/core';
 import { ConsentService } from '@modules/auth/services/consent.service';
-import { ClientMeta, DeviceInfo, SessionService } from '@modules/auth/services/session.service';
-import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@modules/auth/utils/account-status';
+import { ClientMeta, DeviceInfo, SessionService } from '@core/auth/session.service';
+import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { UserError } from '../users.errors';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
-import { redeemRestoreToken } from './restore-token';
+import { redeemRestoreToken } from '@modules/auth/services/restore-token';
 import { UnderageBlockService } from './underage-block.service';
 
 /** One job per (user, purge date): a re-scheduled purge never collides with the job that re-schedules it. */

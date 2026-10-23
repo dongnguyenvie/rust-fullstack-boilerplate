@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import { AuthErrorCode } from '@repo/core';
-import { DomainError } from '@core/errors/domain-error';
+import { DomainError } from '../errors/domain-error';
 
 const STATUS: Record<AuthErrorCode, HttpStatus> = {
   [AuthErrorCode.INVALID_EMAIL]: HttpStatus.BAD_REQUEST,
