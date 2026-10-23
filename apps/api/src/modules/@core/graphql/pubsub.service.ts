@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { RedisPubSub } from 'graphql-redis-subscriptions';
+import { RedisPubSub, type PubSubRedisOptions } from 'graphql-redis-subscriptions';
 import Redis from 'ioredis';
 
 /** The member a subscription event is for; carried in every payload so one topic serves all members. */
@@ -38,7 +38,12 @@ export class PubSubService implements OnModuleDestroy {
     for (const client of [this.publisher, this.subscriber]) {
       client.on('error', (err) => this.logger.error(`Pub/sub Redis error: ${err.message}`));
     }
-    this.pubsub = new RedisPubSub({ publisher: this.publisher, subscriber: this.subscriber });
+    // graphql-redis-subscriptions is typed against ioredis 5; the client API it calls is unchanged in 6.
+    type Client = NonNullable<PubSubRedisOptions['publisher']>;
+    this.pubsub = new RedisPubSub({
+      publisher: this.publisher as unknown as Client,
+      subscriber: this.subscriber as unknown as Client,
+    });
   }
 
   /** Fire and forget: a realtime miss must never fail the request that caused it. */
