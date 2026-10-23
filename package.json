@@ -28,7 +28,7 @@
     "check:dto": "pnpm --filter api schema:generate && pnpm --filter api check:dto",
     "test:api": "pnpm --filter api test",
     "verify": "pnpm typecheck:all && pnpm test:api",
-    "typecheck:all": "pnpm check:graphql && pnpm check:deps && pnpm check:errors && pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm check:dto && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
+    "typecheck:all": "pnpm check:graphql && pnpm check:deps && pnpm check:web-structure && pnpm check:errors && pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm check:dto && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
   },
   "devDependencies": {
     "@ls-lint/ls-lint": "^2.3.1",

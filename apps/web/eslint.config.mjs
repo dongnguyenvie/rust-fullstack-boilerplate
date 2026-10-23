@@ -1,13 +1,15 @@
 import { config } from '@repo/eslint-config/base';
+import pluginVue from 'eslint-plugin-vue';
+import tseslint from 'typescript-eslint';
+import vueParser from 'vue-eslint-parser';
 
 /**
- * Lints the TypeScript surface of the Nuxt app: composables, stores, utils,
- * config, middleware, plugins.
+ * Lints the Nuxt app: the TypeScript files and the `.vue` single-file components.
  *
- * `.vue` single-file components are deliberately excluded — linting them needs
- * `eslint-plugin-vue` + `vue-eslint-parser`, which the workspace's shared
- * config does not carry yet. Until that rollout happens, `check-types` (vue-tsc)
- * is the gate that covers component code.
+ * Components get only the quiet `eslint-plugin-vue` rules that back R6 (every
+ * component tag is imported, nothing imported unused); `check-types` (vue-tsc)
+ * stays the gate for component types. Web-only: the shared config carries no
+ * Vue plugin.
  */
 export default [
   ...config,
@@ -37,6 +39,28 @@ export default [
     },
   },
   {
-    ignores: ['**/*.vue', '.nuxt/**', '.output/**', 'app/graphql/__generated__/**', 'node_modules/**'],
+    files: ['**/*.vue'],
+    plugins: { vue: pluginVue },
+    processor: pluginVue.processors['.vue'],
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: {
+        parser: tseslint.parser,
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        extraFileExtensions: ['.vue'],
+      },
+    },
+    rules: {
+      // vue-i18n's global `<i18n-t>` and Nuxt's `<NuxtPage>` / `<NuxtLayout>` in app.vue are the only globals.
+      'vue/no-undef-components': ['error', { ignorePatterns: ['^i18n-t$', '^I18nT$'] }],
+      'vue/no-unused-components': 'error',
+      'vue/no-unused-vars': 'error',
+      // vue-tsc resolves names in components; DOM globals are not listed for `.vue`.
+      'no-undef': 'off',
+    },
+  },
+  {
+    ignores: ['.nuxt/**', '.output/**', 'app/graphql/__generated__/**', 'node_modules/**'],
   },
 ];
