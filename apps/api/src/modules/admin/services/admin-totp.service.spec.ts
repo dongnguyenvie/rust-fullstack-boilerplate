@@ -1,8 +1,11 @@
-import { authenticator } from 'otplib';
+import { createGuardrails, generateSync } from 'otplib';
 import { AdminTotpService } from './admin-totp.service';
 
 describe('AdminTotpService', () => {
   const service = new AdminTotpService();
+  // The service's secrets are 10 bytes, under otplib's default 16-byte minimum.
+  const totpCode = (secret: string) =>
+    generateSync({ secret, guardrails: createGuardrails({ MIN_SECRET_BYTES: 10 }) });
 
   it('ACC-82: generates a base32 secret and an otpauth URI for Heart Flint', () => {
     const secret = service.generateSecret();
@@ -21,7 +24,7 @@ describe('AdminTotpService', () => {
 
   it('ACC-82: accepts the current code and rejects a wrong one', () => {
     const secret = service.generateSecret();
-    const code = authenticator.generate(secret);
+    const code = totpCode(secret);
     expect(service.verifyToken(secret, code)).toBe(true);
     expect(service.verifyTokenWithWindow(secret, code)).toBe(true);
     const wrong = code === '000000' ? '000001' : '000000';
@@ -32,7 +35,7 @@ describe('AdminTotpService', () => {
     const secret = service.generateSecret();
     const now = Date.now();
     jest.spyOn(Date, 'now').mockReturnValue(now);
-    const previous = authenticator.clone().generate(secret);
+    const previous = totpCode(secret);
     const spy = jest.spyOn(Date, 'now');
     spy.mockReturnValue(now + 30_000);
     expect(service.verifyTokenWithWindow(secret, previous)).toBe(true);
