@@ -3,6 +3,18 @@ import { MoreHorizontal } from 'lucide-vue-next';
 import { RoleName, AdminStatus } from '~/graphql';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { AdminAccountRow } from '~/features/admin-accounts/composables/use-admin-accounts';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 const props = defineProps<{
   accounts: AdminAccountRow[];

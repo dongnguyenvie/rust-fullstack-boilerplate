@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
+import { Card } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 /** Signed-in devices of the member (ADM-17). */
 defineProps<{ user: AdminUserDetail }>();

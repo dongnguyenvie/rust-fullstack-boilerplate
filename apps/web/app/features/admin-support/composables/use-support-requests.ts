@@ -8,6 +8,7 @@ import {
 import { adminRequest } from '~/features/admin/admin-client';
 import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
+import { reactive, ref } from 'vue';
 
 export type SupportRequestRow = SupportRequestFieldsFragment;
 

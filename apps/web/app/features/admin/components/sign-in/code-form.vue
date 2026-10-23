@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+
 /**
  * One code field for both TOTP steps: a 6-digit authenticator code, or (when
  * `allowRecovery`) one of the recovery codes (ACC-82).

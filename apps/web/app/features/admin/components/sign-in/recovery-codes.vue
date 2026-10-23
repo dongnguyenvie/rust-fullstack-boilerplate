@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next';
+import { ref } from 'vue';
+import { Button } from '~/shared/ui/button';
+import { Checkbox } from '~/shared/ui/checkbox';
 
 /** Shown once after enrolment: the 10 single-use recovery codes (ACC-82). */
 const props = defineProps<{ codes: string[] }>();

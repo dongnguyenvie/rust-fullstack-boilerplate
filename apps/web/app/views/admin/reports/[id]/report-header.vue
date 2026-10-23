@@ -3,6 +3,14 @@ import { ChevronDown, ChevronRight } from 'lucide-vue-next';
 import { ModerationActionType, ReportStatus, ModerationPriority } from '~/graphql';
 import type { AdminReportDetail } from '~/features/admin-queues/composables/use-admin-report';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
 
 /** Heading, status and signal badges; Dismiss, Take action and Next (MOD-14). */
 defineProps<{

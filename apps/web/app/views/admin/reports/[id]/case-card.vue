@@ -2,6 +2,9 @@
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { AdminReportDetail } from '~/features/admin-queues/composables/use-admin-report';
+import { useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 
 /** The case: target, reporter, reasons, context, dates and details (MOD-14). */
 defineProps<{ report: AdminReportDetail; targetName: string }>();

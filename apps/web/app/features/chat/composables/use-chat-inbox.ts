@@ -10,6 +10,7 @@ import {
 import { emitChatEvent } from '../chat-events';
 import { storeToRefs } from 'pinia';
 import { useChatStore } from '../chat-store';
+import { computed } from 'vue';
 
 /**
  * The member's conversation list (CHA-21..23) and unread badge (CHA-20),

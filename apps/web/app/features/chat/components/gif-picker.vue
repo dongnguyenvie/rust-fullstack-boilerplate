@@ -3,6 +3,12 @@ import { watchDebounced } from '@vueuse/core';
 import { Search } from 'lucide-vue-next';
 import { GIF_SEARCH_DEBOUNCE_MS, type ChatGif } from '../chat-types';
 import { useGifSearch } from '../composables/use-gif-search';
+import { watch } from 'vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * The GIF picker (CHA-72, CHA-75): trending on open, a search debounced by

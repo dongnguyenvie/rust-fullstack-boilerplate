@@ -4,6 +4,12 @@ import { Locale, type LegalDocumentType } from '~/graphql';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
 import { fetchLegalDocument } from '../legal-api';
 import { renderMarkdown } from '../render-markdown';
+import { computed } from 'vue';
+import { setResponseStatus, useAsyncData, useI18n, useRequestEvent } from '#imports';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
 
 const props = defineProps<{
   type: LegalDocumentType;

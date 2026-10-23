@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/unsubscribe/view.vue';
+import { definePageMeta, useRoute } from '#imports';
 
 /**
  * Marketing email opt-out from the footer link (notifications.md MKT-15): no sign-in, the signed

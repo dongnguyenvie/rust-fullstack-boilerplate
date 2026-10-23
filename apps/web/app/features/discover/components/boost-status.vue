@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Zap } from 'lucide-vue-next';
 import { useBoost } from '../composables/use-boost';
+import { computed, watch } from 'vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
 
 /**
  * DIS-107: a running Boost with its countdown, the summary once it ended (dismissable),

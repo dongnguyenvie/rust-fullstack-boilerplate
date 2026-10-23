@@ -14,6 +14,7 @@ import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/c
 import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';
+import { computed, onScopeDispose, ref } from 'vue';
 
 /** A file on its way up: shown as a tile with a progress ring until it becomes a photo. */
 export interface PendingUpload {

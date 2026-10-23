@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/ban-list/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Ban list (admin.md Screens, moderation.md MOD-21..23, `ban_list:read`): hash prefix, type,

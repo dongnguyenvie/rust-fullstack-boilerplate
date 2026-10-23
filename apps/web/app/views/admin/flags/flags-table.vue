@@ -3,6 +3,12 @@ import { ROUTES } from '~/core/navigation/routes';
 import { ModerationPriority } from '~/graphql';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
 import type { FlagQueueRow, useFlagQueue } from '~/features/admin-queues/composables/use-flag-queue';
+import { NuxtLink } from '#components';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 defineProps<{
   rows: FlagQueueRow[];

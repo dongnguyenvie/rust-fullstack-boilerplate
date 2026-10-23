@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/verifications/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Selfie verification queue (admin.md Screens, MOD-66): the selfie, the pose it

@@ -11,6 +11,7 @@ import {
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import { callApi, issueSession, routeError, type ApiAuthPayload } from '~/core/session/server/session-api';
 import { SIGN_IN_METHODS, type SignInMethod, type SignInRequest } from '~/core/session/session-types';
+import { useRuntimeConfig } from '#imports';
 
 /** The API mutation behind a sign-in method: runs its typed document and reads the `AuthPayload` out of the result. */
 type SignInOperation = (event: H3Event, input: Record<string, unknown>) => Promise<ApiAuthPayload>;

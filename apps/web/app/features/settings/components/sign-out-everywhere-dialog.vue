@@ -1,4 +1,14 @@
 <script setup lang="ts">
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+
 /**
  * ACC-130: "Sign out everywhere" ends every session, this one included,
  * so it asks first; it sits right under "Sign out" and is easy to hit.

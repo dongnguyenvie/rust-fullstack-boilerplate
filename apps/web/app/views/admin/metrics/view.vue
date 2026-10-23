@@ -6,6 +6,15 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { useAdminMetrics } from '~/features/admin-metrics/composables/use-admin-metrics';
 import { RANGE_PRESETS, type RangePreset } from '~/features/admin-metrics/metrics-range';
 import { downloadCsv, metricsCsv } from '~/features/admin-metrics/metrics-format';
+import { computed, onMounted, watch } from 'vue';
+import { useHead, useI18n } from '#imports';
+import AdminMetricsMetricCard from '~/features/admin-metrics/components/metric-card.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
 
 /** Metrics dashboard (ADM-40..48, `metrics:read`): KPI tiles with change vs previous period, a chart per metric, CSV. */
 const { t } = useI18n();

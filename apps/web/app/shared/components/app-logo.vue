@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
+import { NuxtLink } from '#components';
+import SharedBrandMark from '~/shared/components/brand-mark.vue';
 
 /** `label` replaces the brand name (the admin console passes its own name). */
 withDefaults(defineProps<{ to?: string; compact?: boolean; label?: string }>(), {

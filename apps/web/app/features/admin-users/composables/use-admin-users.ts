@@ -8,6 +8,7 @@ import {
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { adminRequest } from '../../admin/admin-client';
 import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
+import { reactive, ref } from 'vue';
 
 export type AdminUserRow = AdminUsersQuery['adminUsers']['data'][number];
 

@@ -2,6 +2,12 @@
 import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import type { DeckMatch } from '~/features/discover/composables/use-deck';
+import { onMounted, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import DiscoverBoostStatus from '~/features/discover/components/boost-status.vue';
+import DiscoverDeck from '~/features/discover/components/deck.vue';
+import DiscoverPassportPicker from '~/features/discover/components/passport-picker.vue';
+import DiscoverSectionTabs from '~/features/discover/components/section-tabs.vue';
 
 const { t } = useI18n();
 useHead({ title: () => t('discover.title') });

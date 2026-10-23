@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useColorMode } from '#imports';
+
 /**
  * APP-3a: light, dark or the system theme. Kept on the device only
  * (`nuxt-color-mode` in localStorage); the desktop rail and the public header

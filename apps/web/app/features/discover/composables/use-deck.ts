@@ -15,6 +15,7 @@ import {
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
 import { useSafety } from '~/features/safety/composables/use-safety';
+import { computed, ref, watch } from 'vue';
 
 /** DIS-12: page size, and how few unswiped cards trigger the next page. */
 const PAGE_SIZE = 10;

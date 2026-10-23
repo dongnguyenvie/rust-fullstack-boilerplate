@@ -1,4 +1,5 @@
 import { resolveApiUrls } from '../api-url';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * API URLs from runtime config (NUXT_PUBLIC_API_ENDPOINT, NUXT_PUBLIC_USE_SSL).

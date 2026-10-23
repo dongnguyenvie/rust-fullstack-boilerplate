@@ -4,6 +4,11 @@ import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import { useOtpRequest } from '../composables/use-otp-request';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
+import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
+import { PinInput, PinInputGroup, PinInputSlot } from '~/shared/ui/pin-input';
 
 const CODE_LENGTH = OTP.codeLength;
 /** After these the challenge is dead; only a new code helps (ACC-4, ACC-6). */

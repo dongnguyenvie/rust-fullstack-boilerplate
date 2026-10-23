@@ -9,6 +9,7 @@ import {
   type MySpotifyFieldsFragment,
 } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref } from 'vue';
 
 /**
  * The member's Spotify connection (PRO-160..166). Connect is a full-page

@@ -3,6 +3,19 @@ import { AppealDecision } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { SANCTION_RULES } from '~/features/admin/admin-moderation';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Label } from '~/shared/ui/label';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * Uphold or overturn an appeal (MOD-85, MOD-86) with an internal note of at

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { promptText } from '@repo/core';
+import { useI18n } from '#imports';
 
 /** PRO-143: one answered prompt: the question small, the answer large. */
 defineProps<{ promptKey: string; answer: string }>();

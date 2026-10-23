@@ -1,3 +1,6 @@
+import { useCookie, useI18n } from '#imports';
+import { LOCALE_COOKIE } from '~/shared/utils/constants';
+
 const ONE_YEAR_S = 60 * 60 * 24 * 365;
 
 /**

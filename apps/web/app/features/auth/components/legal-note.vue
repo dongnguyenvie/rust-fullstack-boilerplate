@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
+import { NuxtLink } from '#components';
 </script>
 
 <template>

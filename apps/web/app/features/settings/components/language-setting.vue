@@ -2,6 +2,9 @@
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useAccountLocale } from '../composables/use-account-locale';
+import { ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useLocalePreference } from '~/shared/composables/use-locale-preference';
 
 /**
  * APP-3 / WEB-12a: the UI switches at once and the choice is kept on the

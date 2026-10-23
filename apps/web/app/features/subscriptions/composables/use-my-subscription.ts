@@ -7,6 +7,7 @@ import {
   type MySubscriptionQuery,
 } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { onMounted, ref } from 'vue';
 
 /**
  * The member's plan (SUB-4). Bought in the app, so the web only reads it and

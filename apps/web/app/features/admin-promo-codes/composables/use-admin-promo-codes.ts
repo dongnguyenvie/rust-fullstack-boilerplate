@@ -7,6 +7,7 @@ import {
 import { adminRequest } from '~/features/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import type { PromoCodeForm } from '../promo-code-form';
+import { ref } from 'vue';
 
 export type AdminPromoCodeRow = AdminPromoCodeFieldsFragment;
 

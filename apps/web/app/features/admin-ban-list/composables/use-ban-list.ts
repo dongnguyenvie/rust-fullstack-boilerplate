@@ -8,6 +8,7 @@ import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { adminRequest } from '~/features/admin/admin-client';
 import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
 import type { BanEntryForm } from '../ban-entry-form';
+import { ref } from 'vue';
 
 export type BanEntryRow = BanEntryFieldsFragment;
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/flags/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Flags queue (admin.md Screens, MOD-39, ADM-33): unresolved automatic flags,

@@ -2,6 +2,11 @@
 import { AUDIT_ACTIONS } from '~/features/admin-audit/admin-audit-actions';
 import { useAuditActionLabel } from '~/features/admin-audit/composables/use-audit-action-label';
 import type { AuditLogFilters } from '~/features/admin-audit/composables/use-audit-log';
+import { computed } from 'vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
 
 const filters = defineModel<AuditLogFilters>('filters', { required: true });
 const emit = defineEmits<{ search: []; clear: [] }>();

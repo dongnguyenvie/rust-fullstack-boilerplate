@@ -6,6 +6,13 @@ import { useAuthFailureMessage } from '~/features/auth/composables/use-auth-fail
 import { useAcceptConsent } from '~/features/auth/composables/use-accept-consent';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
+import { ref } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import AuthCard from '~/features/auth/components/auth-card.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Checkbox } from '~/shared/ui/checkbox';
 
 const props = defineProps<{ redirect?: unknown }>();
 

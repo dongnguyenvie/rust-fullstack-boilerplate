@@ -1,3 +1,7 @@
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import { useFormat } from '~/shared/composables/use-format';
+
 /** Dates, enum labels and language names in the console, in the admin's UI language. `—` for a missing value. */
 export function useAdminFormat() {
   const { t, te, locale } = useI18n();

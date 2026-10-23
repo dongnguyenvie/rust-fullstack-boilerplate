@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { RotateCw, WifiOff } from 'lucide-vue-next';
+import { Button } from '~/shared/ui/button';
 
 // A failed request and an empty result set are different things. Saying
 // "nobody new nearby" when the network dropped sends the member off to widen

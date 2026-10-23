@@ -1,6 +1,7 @@
 import { useMutation } from 'villus';
 import { RedeemPromoCodeDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 /** SUB-29: redeem a server promo code; the caller refetches the plan on success. */
 export function useRedeemPromo() {

@@ -1,4 +1,6 @@
 import { useNow } from '@vueuse/core';
+import { computed } from 'vue';
+import { formatDuration } from '~/shared/utils/format-duration';
 
 /**
  * ENG-144: a live label for a future ISO timestamp (a code's resend, the daily

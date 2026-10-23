@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { renderMarkdown } from '~/features/legal/render-markdown';
+import { computed } from 'vue';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
+import { Textarea } from '~/shared/ui/textarea';
 
 /** Markdown source with a preview rendered exactly as the public legal pages render it (APP-9). */
 defineProps<{ id?: string }>();

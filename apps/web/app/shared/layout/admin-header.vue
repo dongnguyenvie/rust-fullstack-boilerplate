@@ -1,5 +1,11 @@
 <script setup lang="ts">
 import { PanelLeft } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import SharedColorModeToggle from '~/shared/components/color-mode-toggle.vue';
+import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
+import LayoutProfileDropdownMenu from '~/shared/layout/profile-dropdown-menu.vue';
+import { Button } from '~/shared/ui/button';
 
 const props = defineProps<{
   /** Drives the toggle button's accessible name — the label names the action

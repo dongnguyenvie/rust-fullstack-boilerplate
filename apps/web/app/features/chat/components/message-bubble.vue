@@ -5,6 +5,17 @@ import { formatCallDuration } from '~/features/calls/calls-types';
 import { apiFailure, WebErrorCode } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ChatBubble } from '../chat-types';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import ChatVoiceBubble from '~/features/chat/components/voice-bubble.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
 
 /**
  * One message: text with line breaks kept, a photo that opens the lightbox,

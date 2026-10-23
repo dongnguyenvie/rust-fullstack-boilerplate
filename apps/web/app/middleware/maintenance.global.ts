@@ -1,5 +1,6 @@
 import { APP_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import { fetchMaintenance } from '~/features/marketing/maintenance-api';
+import { defineNuxtRouteMiddleware, navigateTo } from '#imports';
 
 /**
  * While the API is in maintenance mode the member app area shows the

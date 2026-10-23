@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 /**
  * Ant Design's pagination shape: numbered pages with an outlined current

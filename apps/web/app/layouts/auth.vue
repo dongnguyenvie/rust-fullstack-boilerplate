@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { useHead } from '#imports';
+import SharedAppAlerts from '~/shared/components/app-alerts.vue';
+import SharedAppLogo from '~/shared/components/app-logo.vue';
+import SharedColorModeToggle from '~/shared/components/color-mode-toggle.vue';
+import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
+
 useHead({ htmlAttrs: { class: 'theme-app' } });
 </script>
 

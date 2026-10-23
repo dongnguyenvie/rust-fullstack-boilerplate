@@ -6,6 +6,17 @@ import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
 import type { ActionResult } from '~/core/graphql/graphql-errors';
 import type { SupportRequestRow } from '../composables/use-support-requests';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Checkbox } from '~/shared/ui/checkbox';
+import { Label } from '~/shared/ui/label';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '~/shared/ui/sheet';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * One support ticket (APP-19, ADM-32): requester, member link when signed in,

@@ -4,6 +4,8 @@ import { Pause, Play } from 'lucide-vue-next';
 import { ignoreError } from '~/core/analytics/report-error';
 import { SIGNED_URL_FRESH_MS } from '../chat-types';
 import { claimPlayback, releasePlayback } from '../voice-playback';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { formatDuration } from '~/shared/utils/format-duration';
 
 /**
  * A voice note (CHA-83, CHA-85): play / pause, the waveform bars filling

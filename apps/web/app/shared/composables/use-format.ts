@@ -1,3 +1,6 @@
+import { useI18n } from '#imports';
+import { formatDuration } from '~/shared/utils/format-duration';
+
 /**
  * ENG-143, ENG-144: the one place the web formats dates and durations, in the
  * current UI language. Moments (sent at, signed in at, ends at) show in the

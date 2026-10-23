@@ -4,6 +4,10 @@ import type { LegalDocumentType, Locale } from '~/graphql';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { useLegalDocuments } from '~/features/admin-legal/composables/use-legal-documents';
 import { LEGAL_LOCALES, LEGAL_TYPES } from '~/features/admin-legal/legal-options';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 defineProps<{ loading: boolean; current: ReturnType<typeof useLegalDocuments>['current'] }>();
 const emit = defineEmits<{ edit: [type: LegalDocumentType, locale: Locale] }>();

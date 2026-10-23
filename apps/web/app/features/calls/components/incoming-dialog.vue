@@ -3,6 +3,12 @@ import { useCalls } from '../composables/use-calls';
 import { Phone, PhoneOff } from 'lucide-vue-next';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { callPhoto, type CallItem } from '../calls-types';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
+import { Button } from '~/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '~/shared/ui/dialog';
 
 /**
  * CHA-118: a call ringing for me, over any `/app` page — the caller's first

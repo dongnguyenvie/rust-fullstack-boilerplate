@@ -3,6 +3,12 @@ import { DISCOVERY_LIMITS } from '@repo/core';
 import { Gender } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { useDiscoverySettings } from '../composables/use-discovery-settings';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Label } from '~/shared/ui/label';
+import { Slider } from '~/shared/ui/slider';
+import { Switch } from '~/shared/ui/switch';
 
 /**
  * Discovery settings (PRO-50..53): distance and age range sliders that save

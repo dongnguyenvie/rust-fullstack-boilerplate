@@ -6,6 +6,10 @@ import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 import { useIdentityLinks } from '../composables/use-identity-links';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
 
 /**
  * ACC-20..22, ACC-106: the linked identities with Unlink (refused for the last

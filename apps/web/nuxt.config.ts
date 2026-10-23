@@ -73,7 +73,7 @@ export default defineNuxtConfig({
     port: 3001,
   },
 
-  modules: ['@pinia/nuxt', 'shadcn-nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n', '@sentry/nuxt/module'],
+  modules: ['@pinia/nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n', '@sentry/nuxt/module'],
 
   // ENG-3 / ENG-6: hidden source maps are generated for the client and, when
   // SENTRY_AUTH_TOKEN is set (CI release step only), uploaded then deleted from
@@ -159,48 +159,14 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
   },
 
-  shadcn: {
-    prefix: '',
-    componentDir: './app/shared/ui',
-  },
-
   css: ['~/assets/css/main.css'],
 
-  // Feature modules register their components here as they land
-  // (e.g. `{ path: '~/features/discover/components', prefix: 'Discover' }`).
-  components: [
-    { path: '~/shared/components', prefix: 'Shared' },
-    { path: '~/shared/layout', prefix: 'Layout' },
-    { path: '~/features/marketing/components', prefix: 'Marketing' },
-    { path: '~/features/legal/components', prefix: 'Legal' },
-    { path: '~/features/support/components', prefix: 'Support' },
-    { path: '~/features/auth/components', prefix: 'Auth' },
-    { path: '~/features/onboarding/components', prefix: 'Onboarding' },
-    { path: '~/features/photos/components', prefix: 'Photos' },
-    { path: '~/features/profile/components', prefix: 'Profile' },
-    { path: '~/features/profile-card/components', prefix: 'ProfileCard' },
-    { path: '~/features/discover/components', prefix: 'Discover' },
-    { path: '~/features/settings/components', prefix: 'Settings' },
-    { path: '~/features/matches/components', prefix: 'Matches' },
-    { path: '~/features/chat/components', prefix: 'Chat' },
-    { path: '~/features/calls/components', prefix: 'Calls' },
-    { path: '~/features/subscriptions/components', prefix: 'Subscriptions' },
-    { path: '~/features/safety/components', prefix: 'Safety' },
-    { path: '~/features/admin/components', prefix: 'Admin' },
-    { path: '~/features/admin-users/components', prefix: 'AdminUsers' },
-    { path: '~/features/admin-accounts/components', prefix: 'AdminAccounts' },
-    { path: '~/features/admin-queues/components', prefix: 'AdminQueues' },
-    { path: '~/features/admin-legal/components', prefix: 'AdminLegal' },
-    { path: '~/features/admin-support/components', prefix: 'AdminSupport' },
-    { path: '~/features/admin-metrics/components', prefix: 'AdminMetrics' },
-  ],
-
-  // ENG-382: only the app-wide `shared/composables`, `shared/utils` and the
-  // shell stores in `core/shell` are auto-imported. A feature's composables are
-  // imported by path, so nothing a feature exports leaks into the global namespace.
-  imports: {
-    dirs: ['shared/composables', 'shared/utils', 'core/shell'],
-  },
+  // R6 / ENG-382: nothing is auto-imported or auto-registered. Every file imports
+  // what it uses: Vue from 'vue', Nuxt and module composables from '#imports',
+  // Nuxt components from '#components', the rest by path. `$t` in a template is
+  // vue-i18n's global property and needs no import.
+  components: { dirs: [] },
+  imports: { autoImport: false },
 
   runtimeConfig: {
     public: {

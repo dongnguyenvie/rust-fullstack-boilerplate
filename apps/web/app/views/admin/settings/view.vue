@@ -6,6 +6,13 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { raisesMinimum, SEMVER_PATTERN } from '~/features/admin-config/app-version';
 import { useAdminAppConfig, type AppConfig } from '~/features/admin-config/composables/use-admin-app-config';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import AdminConfirmDialog from '~/features/admin/components/confirm-dialog.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { Button } from '~/shared/ui/button';
 
 /**
  * App config (APP-21..28, ADM-30, `app_config:write`): min / latest version

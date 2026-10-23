@@ -8,6 +8,14 @@ import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphq
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useSessionStore } from '~/core/session/session-store';
 import { submitSupportRequest, supportRequestHeaders, uploadSupportScreenshot } from '../support-api';
+import { computed, onBeforeUnmount, ref } from 'vue';
+import { useI18n } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Textarea } from '~/shared/ui/textarea';
 
 // APP-20b: what the API takes for SUPPORT_SCREENSHOT (HEIC is left out: browsers cannot preview it).
 const SCREENSHOT_TYPES = ['image/jpeg', 'image/png', 'image/webp'];

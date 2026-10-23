@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { PUBLIC_FOOTER_LINKS, ROUTES } from '~/core/navigation/routes';
+import { useLocalePath } from '#imports';
+import { NuxtLink } from '#components';
+import SharedAppLogo from '~/shared/components/app-logo.vue';
 
 const year = new Date().getFullYear();
 const localePath = useLocalePath();

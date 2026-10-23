@@ -2,6 +2,9 @@
 import { Laptop, Smartphone } from 'lucide-vue-next';
 import { DevicePlatform } from '~/graphql';
 import type { AccountSettingsState } from '../composables/use-account-settings';
+import { computed } from 'vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
 
 /** ACC-35: active sessions with device, platform and last use; any but this one can be ended. */
 const props = defineProps<{ state: AccountSettingsState }>();

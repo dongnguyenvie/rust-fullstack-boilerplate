@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import QRCode from 'qrcode';
 import { reportError } from '~/core/analytics/report-error';
+import { ref, watchEffect } from 'vue';
 
 /** A QR code for a store link, drawn in the browser as an SVG data URL. */
 const props = defineProps<{ url: string; label: string }>();

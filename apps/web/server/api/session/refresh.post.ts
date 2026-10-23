@@ -8,6 +8,7 @@ import {
   readRefreshToken,
   routeError,
 } from '~/core/session/server/session-api';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * POST /api/session/refresh — rotates the refresh token in the cookie and

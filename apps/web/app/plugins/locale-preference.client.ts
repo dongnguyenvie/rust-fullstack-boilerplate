@@ -1,3 +1,6 @@
+import { defineNuxtPlugin, useCookie, useNuxtApp, useRequestURL } from '#imports';
+import { LOCALE_COOKIE } from '~/shared/utils/constants';
+
 /**
  * Re-applies the language saved by the switcher (see useLocalePreference).
  * Uses `$i18n` rather than the composable: useI18n() needs a component setup.

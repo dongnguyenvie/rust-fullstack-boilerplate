@@ -3,6 +3,10 @@ import { Check, Heart, MessageCircle, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
 import HeroSection from './hero-section.vue';
+import { useI18n, useLocalePath } from '#imports';
+import { NuxtLink } from '#components';
+import MarketingStoreBadges from '~/features/marketing/components/store-badges.vue';
+import { Button } from '~/shared/ui/button';
 
 const { t } = useI18n();
 const localePath = useLocalePath();

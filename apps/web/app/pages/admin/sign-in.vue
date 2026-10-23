@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/sign-in/view.vue';
+import { definePageMeta, useRoute } from '#imports';
 
 /**
  * Admin sign-in (ACC-81, ACC-82): email + password, then an authenticator or

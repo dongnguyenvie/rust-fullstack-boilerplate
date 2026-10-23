@@ -1,4 +1,6 @@
 import type { ApiFailure } from '../graphql-errors';
+import { useI18n } from '#imports';
+import { useFormat } from '~/shared/composables/use-format';
 
 /**
  * ENG-96 / ENG-97: the translated text for a failure. Tries `<ns>.errors.<CODE>`,

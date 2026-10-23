@@ -5,6 +5,11 @@ import { AppealDecision, AppealStatus } from '~/graphql';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { AppealQueueRow } from '~/features/admin-queues/composables/use-appeal-queue';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
 
 /** One appeal: the member's message, the original action, the reports against them, and the uphold / overturn buttons. */
 defineProps<{

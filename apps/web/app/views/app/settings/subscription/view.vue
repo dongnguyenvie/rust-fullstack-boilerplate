@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import SubscriptionsSubscriptionCard from '~/features/subscriptions/components/subscription-card.vue';
+import { Button } from '~/shared/ui/button';
 
 /** Settings → Subscription: plan status and where to manage it (WEB-16). */
 const { t } = useI18n();

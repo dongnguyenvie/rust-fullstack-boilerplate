@@ -2,6 +2,13 @@
 import type { NuxtError } from '#app';
 import { FileQuestion, TriangleAlert } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
+import { computed } from 'vue';
+import { clearError, useHead, useI18n, useLocalePath } from '#imports';
+import { NuxtLayout } from '#components';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import { useTitleTemplate } from '~/shared/composables/use-title-template';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
 
 /**
  * WEB-12g: every unknown URL and every unhandled error lands here, inside the

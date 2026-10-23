@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+
 defineProps<{
   platform: 'Ios' | 'Android';
   minError: string | null;

@@ -6,6 +6,12 @@ import { useAuthFailureMessage } from '~/features/auth/composables/use-auth-fail
 import { usePendingRestore } from '~/features/auth/composables/use-pending-restore';
 import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
+import { computed, onMounted, ref } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import AuthCard from '~/features/auth/components/auth-card.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
 
 const { t } = useI18n();
 const fmt = useFormat();

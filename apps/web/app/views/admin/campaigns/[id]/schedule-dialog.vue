@@ -1,5 +1,17 @@
 <script setup lang="ts">
 import type { CampaignSegment } from '~/graphql';
+import { ref } from 'vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
 
 /** Schedule (MKT-11): now, or a local date-time up to 30 days ahead; emits the chosen moment. */
 defineProps<{ audience: number | null; segment: CampaignSegment; busy: boolean }>();

@@ -19,6 +19,16 @@ import CaseCard from './case-card.vue';
 import ReportHeader from './report-header.vue';
 import SanctionsCard from './sanctions-card.vue';
 import TargetReportsCard from './target-reports-card.vue';
+import { computed, ref } from 'vue';
+import { useHead, useI18n, useRoute, useRouter } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import AdminQueuesDismissDialog from '~/features/admin-queues/components/dismiss-dialog.vue';
+import AdminQueuesReportEvidence from '~/features/admin-queues/components/report-evidence.vue';
+import AdminUsersActionDialog from '~/features/admin-users/components/action-dialog.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /**
  * Report case (admin.md Screens, MOD-14, ADM-28): reporter and target, reasons,

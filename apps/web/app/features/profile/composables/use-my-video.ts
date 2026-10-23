@@ -10,6 +10,7 @@ import {
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { putWithProgress } from '~/features/photos/put-with-progress';
 import { readVideoMetadata, VideoFileError, type VideoMetadata } from '../video-metadata';
+import { computed, ref } from 'vue';
 
 /**
  * The member's profile video (PRO-150..154): `myVideo`, and the upload flow

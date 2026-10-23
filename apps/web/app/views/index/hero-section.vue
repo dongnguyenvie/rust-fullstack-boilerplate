@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { Check, Heart, ShieldCheck, Sparkles, Star, User } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
+import { NuxtLink } from '#components';
+import MarketingDemoNotice from '~/features/marketing/components/demo-notice.vue';
+import MarketingStoreBadges from '~/features/marketing/components/store-badges.vue';
+import { Button } from '~/shared/ui/button';
+import { Chip } from '~/shared/ui/chip';
 
 /** Social-proof dots: decorative tiles in the semantic colours, no stock faces. */
 const proofDots = [

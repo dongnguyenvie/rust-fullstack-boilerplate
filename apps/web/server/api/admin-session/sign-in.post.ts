@@ -3,6 +3,7 @@ import { AdminSignInDocument } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
 import type { AdminSignInBody, AdminSignInChallenge } from '~/features/admin/session/admin-session-types';
 import { callApi, routeError } from '~/core/session/server/session-api';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * POST /api/admin-session/sign-in — the password step (ACC-81). Answers the

@@ -1,5 +1,8 @@
 import type { AdminMetric } from '~/graphql';
 import type { MetricSeries } from './use-admin-metrics';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import { useFormat } from '~/shared/composables/use-format';
 
 /** Labels and number formats of the dashboard, in the admin's UI language. */
 export function useMetricsFormat() {

@@ -3,6 +3,13 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-vue-next';
 import { PROMPT_LIMITS, promptText } from '@repo/core';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { charCount, type ProfileErrorKey, type PromptAnswer } from '../profile-form';
+import { computed, nextTick, ref } from 'vue';
+import { useI18n } from '#imports';
+import ProfileFieldError from '~/features/profile/components/field-error.vue';
+import ProfilePromptPickerDialog from '~/features/profile/components/prompt-picker-dialog.vue';
+import { Button } from '~/shared/ui/button';
+import { Label } from '~/shared/ui/label';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * PRO-144: up to 3 answered prompts. Each row has the question in the current

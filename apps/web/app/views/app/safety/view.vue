@@ -4,6 +4,14 @@ import { useSafety } from '~/features/safety/composables/use-safety';
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ReportContext } from '~/graphql';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * Safety center (WEB-70): report someone the member was matched with in the

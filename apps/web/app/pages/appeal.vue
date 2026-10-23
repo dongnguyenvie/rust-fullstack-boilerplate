@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/appeal/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * MOD-89: sign-in was refused with `ACCOUNT_BANNED` or `ACCOUNT_SUSPENDED`.

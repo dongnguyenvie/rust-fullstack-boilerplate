@@ -4,6 +4,20 @@ import { RoleName } from '~/graphql';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import type { AdminInvite } from '../composables/use-admin-accounts';
+import { computed, ref, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
 
 /**
  * Invite an admin (admin.md Admin accounts): email and role. The temporary

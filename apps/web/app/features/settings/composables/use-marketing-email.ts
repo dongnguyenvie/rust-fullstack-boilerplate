@@ -5,6 +5,7 @@ import {
   SetMarketingEmailOptInDocument,
 } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 /**
  * MKT-4: the marketing email consent. Settings switches it at once and

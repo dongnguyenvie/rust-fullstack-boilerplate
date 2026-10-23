@@ -8,6 +8,17 @@ import { ReportContext } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { matchExpiry, timeLeftParts, toCard } from '~/features/matches/matches-types';
+import { computed, onMounted, ref } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import MatchesUnmatchDialog from '~/features/matches/components/unmatch-dialog.vue';
+import ProfileCardFullProfile from '~/features/profile-card/components/full-profile.vue';
+import SafetyActionsMenu from '~/features/safety/components/actions-menu.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 const { t } = useI18n();
 const errorMessage = useErrorMessage('matches');

@@ -10,6 +10,7 @@ import { adminRequest } from '~/features/admin/admin-client';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import type { RangePreset } from '../metrics-range';
+import { computed, ref } from 'vue';
 
 export type AdminMetricsData = AdminMetricsQuery['adminMetrics'];
 export type MetricResult = AdminMetricsData['metrics'][number];

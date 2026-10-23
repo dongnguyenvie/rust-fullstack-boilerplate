@@ -1,6 +1,8 @@
 import { useMutation } from 'villus';
 import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
 import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
 
 /** ACC-47 / ACC-48 / ACC-101: `requestEmailChange` sends a code to the new address, `confirmEmailChange` applies it. */
 export function useEmailChange() {

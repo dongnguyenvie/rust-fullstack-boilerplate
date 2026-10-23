@@ -5,6 +5,11 @@ import { ROUTES } from '~/core/navigation/routes';
 import { useMarkMatchSeen } from '../composables/use-mark-match-seen';
 import { useMyMatchCard } from '../composables/use-my-match-card';
 import { mainPhoto } from '../matches-types';
+import { computed, watch } from 'vue';
+import { NuxtLink } from '#components';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
+import { Button } from '~/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
 
 /**
  * "It's a match" (MAT-10, MAT-11): both photos, "Send a message" and "Keep

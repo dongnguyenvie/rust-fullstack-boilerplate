@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 /**
  * MAT-67: countdown ring around a new-match avatar (mockup section 05). The
  * arc is the time left out of the window, clockwise from the top, over a

@@ -5,6 +5,16 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
 import { usePhotoQueue, type PhotoQueueRow } from '~/features/admin-queues/composables/use-photo-queue';
 import PhotoCard from './photo-card.vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import AdminQueuesPhotoRejectDialog from '~/features/admin-queues/components/photo-reject-dialog.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { Button } from '~/shared/ui/button';
+import { Checkbox } from '~/shared/ui/checkbox';
 
 /**
  * Photo review queue (admin.md Screens, MOD-14, ADM-29): a grid with the

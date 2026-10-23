@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/app/profile/preview/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * PRO-40: my card and full profile exactly as the deck shows them (prompts,

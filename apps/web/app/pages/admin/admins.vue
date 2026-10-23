@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/admins/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Admin accounts (admin.md Admin accounts, `admin:write`): list, invite,

@@ -5,6 +5,11 @@ import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import type { DeckMatch } from '~/features/discover/composables/use-deck';
 import { EXPLORE_THEME_ICONS } from '~/features/discover/explore-themes';
+import { computed } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import DiscoverDeck from '~/features/discover/components/deck.vue';
+import { Button } from '~/shared/ui/button';
 
 const props = defineProps<{ theme: string }>();
 const theme = computed(() => {

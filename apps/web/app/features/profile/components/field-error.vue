@@ -2,6 +2,9 @@
 import { ErrorCode } from '@repo/core';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
 
 /** The translated message for one field's failure (PRO-38a, PRO-74, ENG-97), or nothing. */
 const props = defineProps<{ failure?: ApiFailure; id?: string }>();

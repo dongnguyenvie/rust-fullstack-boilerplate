@@ -4,6 +4,10 @@ import { AdminMetric } from '~/graphql';
 import type { MetricResult } from '../composables/use-admin-metrics';
 import { changeRatio, HIGHER_IS_WORSE } from '../metrics-format';
 import { useMetricsFormat } from '../composables/use-metrics-format';
+import { computed } from 'vue';
+import AdminMetricsLineChart from '~/features/admin-metrics/components/line-chart.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 
 /** One metric: the KPI tile (period value, change vs previous period) over its line chart (ADM-46, ADM-47). */
 const props = defineProps<{ result: MetricResult; dates: string[]; platformFiltered: boolean }>();

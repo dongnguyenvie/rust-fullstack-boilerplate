@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { INTERESTS, PROFILE_LIMITS } from '@repo/core';
 import { chipVariants } from '~/shared/ui/chip';
+import { computed } from 'vue';
 
 /** PRO-31 / PRO-37: up to 5 keys from the fixed catalog, labels from `profile.interests.<key>`. */
 const selected = defineModel<string[]>({ required: true });

@@ -4,6 +4,9 @@ import {
   useNotificationPreferences,
   type NotificationPreferenceKey as Key,
 } from '../composables/use-notification-preferences';
+import { onMounted } from 'vue';
+import { pushAlert } from '~/core/shell/alerts-store';
+import { Switch } from '~/shared/ui/switch';
 
 const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 

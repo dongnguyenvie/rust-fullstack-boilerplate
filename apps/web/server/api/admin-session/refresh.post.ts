@@ -7,6 +7,7 @@ import {
   readAdminRefreshToken,
 } from '~/features/admin/session/server/admin-session-api';
 import { callApi, routeError } from '~/core/session/server/session-api';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * POST /api/admin-session/refresh — rotates the admin refresh token and

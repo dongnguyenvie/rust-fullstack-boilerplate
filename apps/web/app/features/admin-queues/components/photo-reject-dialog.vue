@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { PHOTO_REJECT_REASONS } from '~/features/admin/admin-moderation';
+import { Button } from '~/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
 
 /** Pick the rejection reason (ADM-29): click, or press its number (1–9, 0 for the tenth). */
 const emit = defineEmits<{ reject: [reason: string] }>();

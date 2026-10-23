@@ -5,6 +5,11 @@ import DocumentsTable from './documents-table.vue';
 import EditorCard, { type LegalDraft } from './editor-card.vue';
 import { useLegalDocuments } from '~/features/admin-legal/composables/use-legal-documents';
 import { RECONSENT_TYPES } from '~/features/admin-legal/legal-options';
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import AdminConfirmDialog from '~/features/admin/components/confirm-dialog.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
 
 /**
  * Legal documents (APP-8..11, ADM-31, `app_config:write`): the current

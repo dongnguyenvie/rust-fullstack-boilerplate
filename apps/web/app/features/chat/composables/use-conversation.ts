@@ -39,6 +39,7 @@ import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
 import { useChatInbox } from './use-chat-inbox';
 import { onChatEvent } from '../chat-events';
 import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
+import { computed, onBeforeUnmount, onMounted, ref, type Ref, watch } from 'vue';
 
 /** One of my messages that the server has not confirmed yet (CHA-9). */
 interface LocalMessage {

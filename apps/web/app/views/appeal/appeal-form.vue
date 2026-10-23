@@ -3,6 +3,11 @@ import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
 import { useBanAppeal } from '~/features/auth/composables/use-ban-appeal';
 import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Label } from '~/shared/ui/label';
+import { Textarea } from '~/shared/ui/textarea';
 
 const props = defineProps<{ appealToken: string }>();
 const emit = defineEmits<{ sent: [] }>();

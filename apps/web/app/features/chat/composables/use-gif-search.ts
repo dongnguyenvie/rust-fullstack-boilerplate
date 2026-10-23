@@ -1,6 +1,8 @@
 import { SearchGifsDocument, TrendingGifsDocument } from '~/graphql';
 import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { GIF_PAGE, type ChatGif } from '../chat-types';
+import { ref } from 'vue';
+import { useI18n } from '#imports';
 
 /**
  * CHA-72, CHA-75: GIFs for the picker, trending while `query` is empty and a

@@ -9,6 +9,10 @@ import { MEMBER_STATUS_BADGE } from '~/features/admin-users/admin-users-status';
 import { useAdminUsers, type AdminUserRow } from '~/features/admin-users/composables/use-admin-users';
 import { badgeCell, badgeListCell } from '~/features/admin/ag-grid';
 import FiltersBar from './filters-bar.vue';
+import { computed, onMounted, watch } from 'vue';
+import { useHead, useI18n, useRouter } from '#imports';
+import AdminDataGrid from '~/features/admin/components/data-grid.vue';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 
 /** Member search (ADM-8..10): id, email, first name, Google/Apple subject or report id; status, tier and flag filters. */
 const { t } = useI18n();

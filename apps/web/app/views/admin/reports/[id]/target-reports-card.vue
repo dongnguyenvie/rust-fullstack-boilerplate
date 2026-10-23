@@ -2,6 +2,10 @@
 import { ReportStatus } from '~/graphql';
 import type { AdminReportDetail } from '~/features/admin-queues/composables/use-admin-report';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import { Card, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 /** Every other report on the target, open ones first; a row opens that report. */
 const props = defineProps<{ report: AdminReportDetail; targetName: string; otherOpenCount: number }>();

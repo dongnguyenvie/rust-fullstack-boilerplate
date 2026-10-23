@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/account/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Your admin account: who you are and a password change. An invited admin

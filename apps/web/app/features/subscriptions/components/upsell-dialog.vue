@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import type { UpsellEntry } from '../subscriptions-types';
+import { watch } from 'vue';
+import SubscriptionsUpsellPanel from '~/features/subscriptions/components/upsell-panel.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 /**
  * "Get it in the app" for like and super-like limits, rewind, likes-you, hide age / distance, incognito, Boost and Passport.

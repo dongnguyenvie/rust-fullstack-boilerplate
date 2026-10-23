@@ -2,6 +2,7 @@
 import { EXPLORE_THEME_KEYS } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import { EXPLORE_THEME_ICONS } from '../explore-themes';
+import { NuxtLink } from '#components';
 
 /** DIS-130, DIS-134: the Explore catalog as tiles; each opens that theme's deck. */
 </script>

@@ -7,6 +7,17 @@ import {
   useSupportRequests,
   type SupportRequestRow,
 } from '~/features/admin-support/composables/use-support-requests';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useHead, useI18n } from '#imports';
+import AdminSupportRequestSheet from '~/features/admin-support/components/request-sheet.vue';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { Badge } from '~/shared/ui/badge';
+import { Card } from '~/shared/ui/card';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /** Support inbox (APP-19, APP-20, ADM-32, `support:read`): safety first, then longest waiting; status and category filters. */
 const { t } = useI18n();

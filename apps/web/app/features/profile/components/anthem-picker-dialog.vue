@@ -5,6 +5,11 @@ import type { SpotifyTrackFieldsFragment } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useSpotifyTracks } from '../composables/use-spotify-tracks';
+import { computed, ref, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
 
 /** PRO-162: pick the anthem from my top tracks, or search the Spotify catalog. */
 const props = defineProps<{ currentId: string | null }>();

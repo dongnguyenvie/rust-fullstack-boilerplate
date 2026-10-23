@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { OnboardingStep } from '~/graphql';
 import type { OnboardingState } from '~/features/onboarding/composables/use-onboarding';
+import OnboardingBirthdayStep from '~/features/onboarding/components/birthday-step.vue';
+import OnboardingGenderStep from '~/features/onboarding/components/gender-step.vue';
+import OnboardingInterestedInStep from '~/features/onboarding/components/interested-in-step.vue';
+import OnboardingLocationStep from '~/features/onboarding/components/location-step.vue';
+import OnboardingNameStep from '~/features/onboarding/components/name-step.vue';
+import OnboardingPhotosStep from '~/features/onboarding/components/photos-step.vue';
 
 defineProps<{ state: OnboardingState; stepKey: string }>();
 </script>

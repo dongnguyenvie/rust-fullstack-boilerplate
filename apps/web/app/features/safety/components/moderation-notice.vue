@@ -3,6 +3,20 @@ import { ROUTES } from '~/core/navigation/routes';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useModerationNotices } from '../composables/use-moderation-notices';
+import { computed, ref } from 'vue';
+import { useI18n, useLocalePath } from '#imports';
+import { NuxtLink } from '#components';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 /**
  * Moderator warnings (MOD-36..38): checked after sign-in (the app layout mounts

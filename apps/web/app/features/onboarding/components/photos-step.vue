@@ -2,6 +2,9 @@
 import { PHOTO_LIMITS } from '@repo/core';
 import { useMyPhotos } from '~/features/photos/composables/use-my-photos';
 import type { OnboardingState } from '../composables/use-onboarding';
+import { onMounted } from 'vue';
+import PhotosPhotoGrid from '~/features/photos/components/photo-grid.vue';
+import { Button } from '~/shared/ui/button';
 
 const props = defineProps<{ state: OnboardingState }>();
 

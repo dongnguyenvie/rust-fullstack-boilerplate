@@ -8,6 +8,17 @@ import { SwipeAction } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
 import type { LimitKind } from '../composables/use-deck';
+import { computed, onMounted, ref, watch } from 'vue';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import DiscoverLimitDialog from '~/features/discover/components/limit-dialog.vue';
+import DiscoverProfileSheet from '~/features/discover/components/profile-sheet.vue';
+import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * Today's Top Picks (DIS-124..126, DIS-134). With Gold every pick is a card

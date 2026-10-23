@@ -4,6 +4,22 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { SANCTION_RULES } from '~/features/admin/admin-moderation';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useResolveReport } from '../composables/use-resolve-report';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * Dismiss a report (MOD-15, MOD-31): `no_action` or `not_a_violation` (which

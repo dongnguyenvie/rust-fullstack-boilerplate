@@ -18,6 +18,10 @@ import {
   type CallJoin,
   type CallSession,
 } from '../calls-types';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { setInterval, useHead, useI18n } from '#imports';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
+import { Button } from '~/shared/ui/button';
 
 /**
  * The call screen (CHA-119), full screen over the app: the other member

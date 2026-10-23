@@ -19,6 +19,14 @@ import CancelDialog from './cancel-dialog.vue';
 import CampaignStats from './campaign-stats.vue';
 import PreviewDialog from './preview-dialog.vue';
 import ScheduleDialog from './schedule-dialog.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useHead, useI18n, useRouter } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
 
 /**
  * Campaign editor (admin.md ADM-34, notifications.md MKT-7..13). `new` creates a draft.

@@ -6,6 +6,7 @@ import {
   type MyDataExportQuery,
 } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 /**
  * Settings → Download my data (ACC-140..145): the latest export with its status, a request (one per

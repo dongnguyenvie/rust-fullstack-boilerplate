@@ -2,6 +2,13 @@
 import { useMounted } from '@vueuse/core';
 import { PUBLIC_NAV, ROUTES } from '~/core/navigation/routes';
 import { useSessionStore } from '~/core/session/session-store';
+import { computed } from 'vue';
+import { useLocalePath, useRoute } from '#imports';
+import { NuxtLink } from '#components';
+import SharedAppLogo from '~/shared/components/app-logo.vue';
+import SharedColorModeToggle from '~/shared/components/color-mode-toggle.vue';
+import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
+import { Button } from '~/shared/ui/button';
 
 const route = useRoute();
 const localePath = useLocalePath();

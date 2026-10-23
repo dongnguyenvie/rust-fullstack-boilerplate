@@ -8,6 +8,8 @@ import {
 } from '~/core/graphql/subscription-client';
 import { restoreSession, setSessionExpiredHandler } from '~/core/session/session';
 import { useSessionStore } from '~/core/session/session-store';
+import { watch } from 'vue';
+import { defineNuxtPlugin, useRouter } from '#imports';
 
 /**
  * Client-only: installs the villus client, restores the member session from

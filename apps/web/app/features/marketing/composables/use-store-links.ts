@@ -1,3 +1,5 @@
+import { useRuntimeConfig } from '#imports';
+
 export type StoreKey = 'appStore' | 'playStore';
 
 /**

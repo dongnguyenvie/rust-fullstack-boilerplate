@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { FIRST_NAME_MAX, FIRST_NAME_PATTERN } from '@repo/core';
 import type { OnboardingState } from '../composables/use-onboarding';
+import { ref } from 'vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
 
 const props = defineProps<{ state: OnboardingState }>();
 

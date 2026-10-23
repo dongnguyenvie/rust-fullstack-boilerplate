@@ -3,6 +3,16 @@ import { EntitlementStatus, SubscriptionStore, EntitlementSource, SubscriptionTi
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
+import { computed, ref } from 'vue';
+import { useI18n } from '#imports';
+import SubscriptionsUpsellPanel from '~/features/subscriptions/components/upsell-panel.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /** Settings → Subscription (SUB web section): status only, nothing to buy. */
 const { t } = useI18n();

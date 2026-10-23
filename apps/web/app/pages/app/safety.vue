@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/app/safety/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Safety center (WEB-70): report someone the member was matched with in the

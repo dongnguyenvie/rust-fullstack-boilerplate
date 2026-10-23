@@ -7,6 +7,14 @@ import { useAdminPermissions } from '~/features/admin/composables/use-admin-perm
 import { useFlagQueue, type FlagQueueRow } from '~/features/admin-queues/composables/use-flag-queue';
 import DismissDialog from './dismiss-dialog.vue';
 import FlagsTable from './flags-table.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useHead, useI18n, useRoute, useRouter } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Tabs, TabsList, TabsTrigger } from '~/shared/ui/tabs';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /**
  * Flags queue (admin.md Screens, MOD-39, ADM-33): unresolved automatic flags,

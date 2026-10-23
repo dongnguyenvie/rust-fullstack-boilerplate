@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
+
 /** A small dependency-free line chart (ADM-47): one line per series, hover shows the day's values. */
 export interface ChartLine {
   key: string;

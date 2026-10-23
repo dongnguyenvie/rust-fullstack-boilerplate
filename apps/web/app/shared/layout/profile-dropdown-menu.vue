@@ -3,6 +3,18 @@ import { KeyRound, LogOut } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { adminSignOut } from '~/features/admin/session/admin-session';
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import { computed } from 'vue';
+import { useRouter } from '#imports';
+import { NuxtLink } from '#components';
+import { Button } from '~/shared/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
 
 const store = useAdminSessionStore();
 const router = useRouter();

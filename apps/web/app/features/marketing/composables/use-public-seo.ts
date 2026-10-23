@@ -1,4 +1,5 @@
 import { localizedPath, unprefixedPath } from '../public-paths';
+import { useHead, useI18n, useRoute, useRuntimeConfig } from '#imports';
 
 interface PublicSeoInput {
   /** Already translated, without the brand suffix. */

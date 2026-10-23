@@ -3,6 +3,22 @@ import { SANCTION_REASONS, SANCTION_RULES } from '~/features/admin/admin-moderat
 import { BAN_ENTRY_KINDS, emptyBanEntryForm } from '~/features/admin-ban-list/ban-entry-form';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, reactive, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Textarea } from '~/shared/ui/textarea';
 
 const open = defineModel<boolean>('open', { required: true });
 defineProps<{ saving: boolean; failure: ApiFailure | null }>();

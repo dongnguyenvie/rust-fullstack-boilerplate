@@ -1,5 +1,43 @@
 <script setup lang="ts">
 import { Heart, Star, TriangleAlert, X } from 'lucide-vue-next';
+import { Alert, AlertDescription, AlertTitle } from '~/shared/ui/alert';
+import { Avatar, AvatarFallback } from '~/shared/ui/avatar';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Checkbox } from '~/shared/ui/checkbox';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '~/shared/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Separator } from '~/shared/ui/separator';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '~/shared/ui/sheet';
+import { Skeleton } from '~/shared/ui/skeleton';
+import { Switch } from '~/shared/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '~/shared/ui/tooltip';
 
 const tableRows = [
   { member: 'Linh, 27', status: 'Resolved', reports: '1' },

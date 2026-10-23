@@ -4,6 +4,7 @@ import { CallChangedDocument, type CallChangedSubscription } from '~/graphql';
 import { getSubscriptionClient } from '~/core/graphql/subscription-client';
 import { CALL_RING_MS } from '../calls-types';
 import { useCalls } from './use-calls';
+import { onBeforeUnmount, onMounted, watch } from 'vue';
 
 /**
  * CHA-118: how a call reaches the web, which has no push. One `callChanged`

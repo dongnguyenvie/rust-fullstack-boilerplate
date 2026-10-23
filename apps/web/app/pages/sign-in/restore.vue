@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/sign-in/restore/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * ACC-62 / ACC-125 / WEB-30: "Restore your account?" with the purge date.

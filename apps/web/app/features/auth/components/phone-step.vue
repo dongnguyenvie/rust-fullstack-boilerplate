@@ -4,6 +4,11 @@ import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { PhoneChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useOtpRequest } from '../composables/use-otp-request';
+import { ref } from 'vue';
+import AuthPhoneField from '~/features/auth/components/phone-field.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Label } from '~/shared/ui/label';
 
 const emit = defineEmits<{ sent: [challenge: PhoneChallenge] }>();
 

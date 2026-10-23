@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { UserFlagType } from '~/graphql';
 import type { FlagQueueRow } from '~/features/admin-queues/composables/use-flag-queue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 defineProps<{ flag: FlagQueueRow | null; saving: boolean }>();
 const open = defineModel<boolean>('open', { required: true });

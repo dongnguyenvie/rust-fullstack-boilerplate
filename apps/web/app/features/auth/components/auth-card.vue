@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ShieldCheck } from 'lucide-vue-next';
+import SharedBrandMark from '~/shared/components/brand-mark.vue';
 
 /**
  * Sign-in card shell (mockup section 03): 52px gradient tile, display title,

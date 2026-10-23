@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { Locale } from '~/graphql';
 import { CAMPAIGN_SEGMENTS, type CampaignForm } from '~/features/admin-campaigns/campaign-form';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
+import { Textarea } from '~/shared/ui/textarea';
 
 /** Name, segment with live audience (MKT-8), EN / VI content tabs, CTA URL; Preview and Test send. */
 defineProps<{ editable: boolean; audience: number | null; busy: boolean; complete: boolean }>();

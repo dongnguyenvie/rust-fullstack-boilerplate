@@ -6,6 +6,7 @@
  * dead link.
  */
 import { useStoreLinks } from '../composables/use-store-links';
+import { Button } from '~/shared/ui/button';
 
 withDefaults(defineProps<{ align?: 'center' | 'start' }>(), { align: 'center' });
 

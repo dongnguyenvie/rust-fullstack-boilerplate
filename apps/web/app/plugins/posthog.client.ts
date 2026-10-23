@@ -1,5 +1,7 @@
 import { identifyMember, initAnalytics, resetMember, trackPageView } from '~/core/analytics/analytics';
 import { useSessionStore } from '~/core/session/session-store';
+import { watch } from 'vue';
+import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports';
 
 /**
  * Client-only PostHog (ENG-9, ENG-10): autocapture off, page views on route

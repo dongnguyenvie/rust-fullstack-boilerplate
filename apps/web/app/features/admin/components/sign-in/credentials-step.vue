@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+
 /** Step 1 of admin sign-in: email + password (ACC-81). */
 defineProps<{ busy: boolean; error: string | null }>();
 const emit = defineEmits<{ submit: [email: string, password: string] }>();

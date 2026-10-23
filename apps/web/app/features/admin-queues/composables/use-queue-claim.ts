@@ -7,6 +7,8 @@ import {
 } from '~/graphql';
 import { adminRequest } from '~/features/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { type MaybeRefOrGetter, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue';
+import { setInterval } from '#imports';
 
 /** Re-claim well inside the 30-minute lock (MOD-12a) while the tab is visible; an idle tab lets it lapse. */
 const REFRESH_MS = 10 * 60 * 1000;

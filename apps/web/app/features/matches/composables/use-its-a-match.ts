@@ -1,6 +1,7 @@
 import type { ItsAMatch } from '../matches-types';
 import { storeToRefs } from 'pinia';
 import { useMatchesStore } from '../matches-store';
+import { computed } from 'vue';
 
 /**
  * The "It's a match" queue (MAT-11). The swipe result (second swiper) and the

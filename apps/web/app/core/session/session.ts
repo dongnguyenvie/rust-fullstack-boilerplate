@@ -3,6 +3,7 @@ import { fetchStatus } from '~/core/graphql/graphql-errors';
 import { deviceHeaders, sessionDevice } from './device';
 import { useSessionStore } from './session-store';
 import type { ClientSession, SignInMethod, SignInRequest } from './session-types';
+import { $fetch } from '~~/.nuxt/fetch';
 
 /**
  * Member session lifecycle in the browser. The refresh token lives in an

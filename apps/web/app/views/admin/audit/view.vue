@@ -7,6 +7,10 @@ import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { useAuditLog, type AuditLogRow } from '~/features/admin-audit/composables/use-audit-log';
 import DetailSheet from './detail-sheet.vue';
 import FiltersBar from './filters-bar.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useHead, useI18n } from '#imports';
+import AdminDataGrid from '~/features/admin/components/data-grid.vue';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 
 /** Audit log (admin.md Audit log, `audit:read`): filter by actor, target, action and date range; a row opens its before / after. */
 const props = withDefaults(defineProps<{ target?: string; actor?: string }>(), { target: '', actor: '' });

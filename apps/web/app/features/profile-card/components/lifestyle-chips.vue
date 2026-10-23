@@ -2,6 +2,8 @@
 import { LIFESTYLE_FIELDS, type LifestyleField } from '@repo/core';
 import { Cigarette, Dumbbell, HandHeart, PawPrint, Salad, Sparkles, Wine } from 'lucide-vue-next';
 import type { ProfileCardData } from '../profile-card-types';
+import { computed } from 'vue';
+import { Chip } from '~/shared/ui/chip';
 
 /** PRO-86: one icon chip per set lifestyle field, in PRO-80 order. */
 const props = defineProps<{ profile: Pick<ProfileCardData, LifestyleField> }>();

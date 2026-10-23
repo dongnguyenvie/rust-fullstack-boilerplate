@@ -5,6 +5,15 @@ import { useAdminAccount } from '~/features/admin/composables/use-admin-account'
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Alert, AlertDescription, AlertTitle } from '~/shared/ui/alert';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
 
 /**
  * Your admin account: who you are and a password change. An invited admin

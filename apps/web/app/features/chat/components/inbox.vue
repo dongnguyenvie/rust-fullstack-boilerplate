@@ -2,6 +2,14 @@
 import { useChatInbox } from '../composables/use-chat-inbox';
 import { MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
+import { computed } from 'vue';
+import { NuxtLink } from '#components';
+import ChatConversationList from '~/features/chat/components/conversation-list.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedInlineError from '~/shared/components/inline-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /** The conversation list pane (WEB-56): the whole screen on phones, the left pane from 768 px. */
 defineProps<{ activeId?: string | null }>();

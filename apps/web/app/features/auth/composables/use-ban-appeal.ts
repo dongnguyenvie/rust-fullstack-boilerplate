@@ -1,6 +1,7 @@
 import { useMutation } from 'villus';
 import { SubmitBanAppealDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { useI18n } from '#imports';
 
 /** MOD-89: files the appeal with the single-use token the refused sign-in handed back. */
 export function useBanAppeal() {

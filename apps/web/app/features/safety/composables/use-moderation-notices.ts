@@ -6,6 +6,7 @@ import {
   type MyModerationNoticesQuery,
 } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, onMounted, ref } from 'vue';
 
 /**
  * MOD-36..38: the member's unacknowledged moderator warnings, checked on

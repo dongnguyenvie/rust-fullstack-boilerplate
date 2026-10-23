@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useHead, useI18n } from '#imports';
+import DiscoverSectionTabs from '~/features/discover/components/section-tabs.vue';
+import DiscoverTopPicksGrid from '~/features/discover/components/top-picks-grid.vue';
+
 const { t } = useI18n();
 useHead({ title: () => t('discover.topPicks.title') });
 </script>

@@ -2,6 +2,7 @@ import { ErrorCode } from '@repo/core';
 import { useQuery } from 'villus';
 import { DiscoverMyProfileDocument, TopPicksDocument, type TopPicksQuery } from '~/graphql';
 import { operationFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 export type TopPicksStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
 

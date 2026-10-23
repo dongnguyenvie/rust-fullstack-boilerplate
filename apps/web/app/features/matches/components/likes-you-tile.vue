@@ -2,6 +2,8 @@
 import { Heart } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { likesCountLabel } from '../matches-types';
+import { computed } from 'vue';
+import { NuxtLink } from '#components';
 
 /**
  * The Likes-you tile at the head of the new matches row (MAT-26): the count

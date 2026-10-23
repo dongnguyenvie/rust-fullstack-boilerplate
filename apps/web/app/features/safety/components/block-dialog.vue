@@ -3,6 +3,18 @@ import { ErrorCode } from '@repo/core';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { SafetyTarget } from '../safety-types';
 import { useBlockUser } from '../composables/use-block-user';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 /**
  * SAF-1..7: confirm, then `blockUser`. Silent for the other member and

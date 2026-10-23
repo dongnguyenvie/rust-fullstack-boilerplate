@@ -4,6 +4,9 @@ import { ImagePlus, X } from 'lucide-vue-next';
 import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
+import { computed, ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
 
 /**
  * The 3 × 3 photo grid: photos in position order (the first is the main

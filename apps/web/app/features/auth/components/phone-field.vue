@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { usePhoneCountries } from '../composables/use-phone-countries';
+import { watch } from 'vue';
+import { Input } from '~/shared/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
 
 /** ACC-153: country picker (allowed countries only) next to the national-number input. */
 const props = defineProps<{ id: string; invalid?: boolean; describedby?: string; placeholder?: string }>();

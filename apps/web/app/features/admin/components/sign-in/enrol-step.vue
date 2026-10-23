@@ -2,6 +2,9 @@
 import QRCode from 'qrcode';
 import { reportError } from '~/core/analytics/report-error';
 import type { AdminTotpSetup } from '../../session/admin-session-types';
+import { computed, ref, watch } from 'vue';
+import AdminSignInCodeForm from '~/features/admin/components/sign-in/code-form.vue';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /** First sign-in: scan the otpauth URI (or type the secret), then confirm one code (ACC-82). */
 const props = defineProps<{ setup: AdminTotpSetup; busy: boolean; error: string | null }>();

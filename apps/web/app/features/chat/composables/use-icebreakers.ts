@@ -1,5 +1,7 @@
 import { useQuery } from 'villus';
 import { IcebreakersDocument } from '~/graphql';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
 
 /** CHA-50: three suggested openers for an empty conversation, in the UI locale. */
 export function useIcebreakers(conversationId: () => string) {

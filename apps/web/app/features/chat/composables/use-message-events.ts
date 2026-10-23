@@ -11,6 +11,8 @@ import { getSubscriptionClient } from '~/core/graphql/subscription-client';
 import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
 import { emitChatEvent } from '../chat-events';
 import { useChatInbox } from './use-chat-inbox';
+import { onBeforeUnmount, onMounted, watch, watchEffect } from 'vue';
+import { useTitlePrefix } from '~/shared/composables/use-title-prefix';
 
 /**
  * Live chat for the whole member app (CHA-13, CHA-15): one `messageAdded` and

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
+import { useRoute } from '#imports';
+import { NuxtLink } from '#components';
 
 /** DIS-134: "For you · Top Picks · Explore" on top of each Discover section. */
 const route = useRoute();

@@ -5,6 +5,23 @@ import { useResolveReport } from '~/features/admin-queues/composables/use-resolv
 import { useModerateUser } from '../composables/use-moderate-user';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { SANCTION_REASONS, SANCTION_RULES } from '../../admin/admin-moderation';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * Warn / clear content / suspend / ban / restore (ADM-13, MOD-16): reason key

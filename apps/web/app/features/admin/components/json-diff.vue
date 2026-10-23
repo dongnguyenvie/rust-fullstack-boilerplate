@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
+
 /**
  * Before / after of an audit event (admin.md Audit log). Top-level keys are
  * compared; changed ones are highlighted, the rest are shown dimmed so the

@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
+import { computed } from 'vue';
+import { useHead, useI18n } from '#imports';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import { Card } from '~/shared/ui/card';
 
 /**
  * Skeleton page: a title plus an empty state, both from i18n. Every route in

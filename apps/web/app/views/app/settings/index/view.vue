@@ -8,6 +8,16 @@ import { useProfilePause } from '~/features/profile/composables/use-profile-paus
 import { useAccountSettings } from '~/features/settings/composables/use-account-settings';
 import AccountColumn from './account-column.vue';
 import DiscoveryColumn from './discovery-column.vue';
+import { computed, onMounted, ref } from 'vue';
+import { navigateTo, useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SettingsDeleteAccountDialog from '~/features/settings/components/delete-account-dialog.vue';
+import SettingsEmailChangeDialog from '~/features/settings/components/email-change-dialog.vue';
+import SettingsPhoneChangeDialog from '~/features/settings/components/phone-change-dialog.vue';
+import SettingsSignOutEverywhereDialog from '~/features/settings/components/sign-out-everywhere-dialog.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
 
 /**
  * Settings: discovery and pause on the left, language and account on the

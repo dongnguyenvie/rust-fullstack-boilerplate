@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from 'villus';
 import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 export type NotificationPreferenceKey = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
 

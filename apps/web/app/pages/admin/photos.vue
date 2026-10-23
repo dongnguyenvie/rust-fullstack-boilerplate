@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/photos/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Photo review queue (admin.md Screens, MOD-14, ADM-29): a grid with the

@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from 'villus';
 import { ApplyInviteCodeDocument, MyInviteDocument, type MyInviteQuery } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { onMounted, ref } from 'vue';
 
 /** Invite a friend (SUB-31..36): the member's link and progress, and entering someone else's code. */
 export function useInvite() {

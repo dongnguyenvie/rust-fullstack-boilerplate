@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/reports/[id]/view.vue';
+import { definePageMeta, useRoute } from '#imports';
 
 /**
  * Report case (admin.md Screens, MOD-14, ADM-28): reporter and target, reasons,

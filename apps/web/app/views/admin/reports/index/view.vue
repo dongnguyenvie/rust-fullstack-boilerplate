@@ -8,6 +8,11 @@ import { useReportQueue, type ReportQueueRow } from '~/features/admin-queues/com
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
 import { badgeCell, badgeListCell } from '~/features/admin/ag-grid';
 import FiltersBar from './filters-bar.vue';
+import { computed, onMounted, watch } from 'vue';
+import { useHead, useI18n, useRoute, useRouter } from '#imports';
+import AdminDataGrid from '~/features/admin/components/data-grid.vue';
+import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /**
  * Report queue (admin.md Screens, MOD-31, ADM-28): the API's order (auto-hidden

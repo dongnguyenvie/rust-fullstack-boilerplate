@@ -2,6 +2,7 @@ import { useMutation, useQuery } from 'villus';
 import { PauseProfileDocument, ProfileMeDocument, ResumeProfileDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
+import { computed, ref } from 'vue';
 
 /**
  * Pause / resume (PRO-60..64). The switch flips at once and rolls back on a

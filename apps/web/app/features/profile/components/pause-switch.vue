@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { useProfilePause } from '../composables/use-profile-pause';
+import { computed } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Switch } from '~/shared/ui/switch';
 
 /** PRO-60..63: pause with what it means, so nobody pauses by surprise. */
 const props = defineProps<{ state: ReturnType<typeof useProfilePause> }>();

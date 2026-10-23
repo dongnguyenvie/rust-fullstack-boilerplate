@@ -1,4 +1,14 @@
 <script setup lang="ts">
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+
 /** A yes / no step before an admin change that is hard to undo. */
 defineProps<{ title: string; body: string; confirmLabel: string; destructive?: boolean; busy?: boolean }>();
 const emit = defineEmits<{ confirm: [] }>();

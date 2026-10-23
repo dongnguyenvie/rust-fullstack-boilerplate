@@ -9,6 +9,7 @@ import {
 import { onAppEvent } from '~/core/events/app-events';
 import { toCard } from '../matches-types';
 import { useItsAMatch } from './use-its-a-match';
+import { onMounted } from 'vue';
 
 /** MAT-12: on app open, replay "It's a match" for at most this many unseen matches; the rest keep the "new" dot. */
 const REPLAY_MAX = 3;

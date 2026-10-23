@@ -3,6 +3,7 @@ import { initAdminClient } from '~/features/admin/admin-client';
 import { screenPermission } from '~/features/admin/admin-permissions';
 import { restoreAdminSession, setAdminSessionExpiredHandler } from '~/features/admin/session/admin-session';
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import { defineNuxtRouteMiddleware, navigateTo, useRouter } from '#imports';
 
 /**
  * Admin console guard. Member routes are handled by member-auth.global.ts;

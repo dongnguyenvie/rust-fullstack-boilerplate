@@ -3,6 +3,21 @@ import { ErrorCode, OTP } from '@repo/core';
 import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useEmailChange } from '../composables/use-email-change';
+import { computed, ref, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { PinInput, PinInputGroup, PinInputSlot } from '~/shared/ui/pin-input';
 
 /**
  * ACC-47 / ACC-48 / ACC-101: new address → 6-digit code sent there →

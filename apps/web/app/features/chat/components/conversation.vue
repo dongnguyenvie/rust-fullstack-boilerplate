@@ -7,6 +7,32 @@ import { ROUTES } from '~/core/navigation/routes';
 import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useHead, useI18n, useRouter } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import ChatComposer from '~/features/chat/components/composer.vue';
+import ChatIcebreakers from '~/features/chat/components/icebreakers.vue';
+import ChatMessageBubble from '~/features/chat/components/message-bubble.vue';
+import ChatPhotoLightbox from '~/features/chat/components/photo-lightbox.vue';
+import SafetyActionsMenu from '~/features/safety/components/actions-menu.vue';
+import SharedInlineError from '~/shared/components/inline-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { DropdownMenuItem } from '~/shared/ui/dropdown-menu';
+import { Skeleton } from '~/shared/ui/skeleton';
+import { Switch } from '~/shared/ui/switch';
 
 /**
  * The chat screen (WEB-59..65): header with the match, messages with day

@@ -2,6 +2,25 @@
 import { Music, X } from 'lucide-vue-next';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useSpotify } from '../composables/use-spotify';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import ProfileCardSpotifyArtists from '~/features/profile-card/components/spotify-artists.vue';
+import ProfileCardSpotifyTrack from '~/features/profile-card/components/spotify-track.vue';
+import ProfileAnthemPickerDialog from '~/features/profile/components/anthem-picker-dialog.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * PRO-166: the Edit profile "Spotify" section: Connect, or the top artists, the

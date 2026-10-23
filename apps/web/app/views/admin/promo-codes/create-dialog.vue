@@ -2,6 +2,20 @@
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { PROMO_PLANS, type PromoCodeForm } from '~/features/admin-promo-codes/promo-code-form';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
 
 defineProps<{ saving: boolean; failure: ApiFailure | null }>();
 const open = defineModel<boolean>('open', { required: true });

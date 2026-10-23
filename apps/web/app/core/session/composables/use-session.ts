@@ -1,6 +1,7 @@
 import { storeToRefs } from 'pinia';
 import { signIn, signOut } from '../session';
 import { useSessionStore } from '../session-store';
+import { computed } from 'vue';
 
 /**
  * Member session for pages and route middleware. `status` is `loading` only

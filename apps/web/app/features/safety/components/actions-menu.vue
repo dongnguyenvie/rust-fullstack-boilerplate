@@ -2,6 +2,16 @@
 import { useSafety } from '../composables/use-safety';
 import { Ban, EllipsisVertical, Flag } from 'lucide-vue-next';
 import type { SafetyTarget } from '../safety-types';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
+import { Button } from '~/shared/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
 
 /**
  * The "…" menu with Block and Report (SAF-1, SAF-9) for the full profile,

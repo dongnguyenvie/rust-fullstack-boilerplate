@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/campaigns/[id]/view.vue';
+import { definePageMeta, useRoute } from '#imports';
 
 /**
  * Campaign editor (admin.md ADM-34, notifications.md MKT-7..13). `new` creates a draft.

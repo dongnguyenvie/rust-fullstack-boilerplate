@@ -4,6 +4,10 @@ import { ADMIN_NAV_ICONS } from '~/core/navigation/nav-icons';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/features/admin-queues/queue-api';
 import { openReportCount } from '~/features/admin-queues/queue-format';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useRoute } from '#imports';
+import { NuxtLink } from '#components';
+import SharedAppLogo from '~/shared/components/app-logo.vue';
 
 defineProps<{
   collapsed: boolean;

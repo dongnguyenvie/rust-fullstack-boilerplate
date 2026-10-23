@@ -2,6 +2,8 @@
 import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
 import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/core/navigation/routes';
 import { APP_NAV_ICONS } from '~/core/navigation/nav-icons';
+import { useRoute } from '#imports';
+import { NuxtLink } from '#components';
 
 // CHA-20: the unread badge on the Chat tab.
 const chatUnread = useChatInbox().unreadLabel;

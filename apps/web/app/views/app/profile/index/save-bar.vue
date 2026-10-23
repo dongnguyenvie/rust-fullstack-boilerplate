@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { useProfileEditor } from '~/features/profile/composables/use-profile-editor';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
 
 /** Sticky save bar for the profile form (`#profile-form`): discard and save. */
 defineProps<{ editor: ReturnType<typeof useProfileEditor>; errorMessage: string | null }>();

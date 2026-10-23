@@ -9,6 +9,7 @@ import {
 import { adminRequest } from '~/features/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { LEGAL_LOCALES, LEGAL_TYPES } from '../legal-options';
+import { ref } from 'vue';
 
 export type LegalDocumentRow = AdminLegalDocumentFieldsFragment;
 

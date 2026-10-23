@@ -9,6 +9,7 @@ import {
 } from '~/graphql';
 import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { signOut } from '~/core/session/session';
+import { ref } from 'vue';
 
 /**
  * Account settings (ACC-20..22, ACC-35..38, ACC-60): email, sign-in methods,

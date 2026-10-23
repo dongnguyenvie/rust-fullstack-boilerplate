@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/app/profile/index/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Edit profile: photos, video and Spotify on the left, fields on the right

@@ -1,3 +1,6 @@
+import { useHead } from '#imports';
+import { useTitlePrefix } from '~/shared/composables/use-title-prefix';
+
 /**
  * ENG-260: the one `<title>` template. Pages set only their own title
  * (`useHead({ title })`); the template appends the suffix (`brand.name` from

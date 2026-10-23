@@ -2,6 +2,10 @@
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
+import { useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { Card, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 /** Reports the member received and made (ADM-17). */
 defineProps<{ user: AdminUserDetail }>();

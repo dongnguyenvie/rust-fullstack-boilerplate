@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { useHead, useI18n } from '#imports';
+import DiscoverExploreThemes from '~/features/discover/components/explore-themes.vue';
+import DiscoverSectionTabs from '~/features/discover/components/section-tabs.vue';
+
 const { t } = useI18n();
 useHead({ title: () => t('discover.explore.title') });
 </script>

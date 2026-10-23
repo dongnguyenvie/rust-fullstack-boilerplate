@@ -7,6 +7,14 @@ import { useBanList, type BanEntryRow } from '~/features/admin-ban-list/composab
 import AddDialog from './add-dialog.vue';
 import BanTable from './ban-table.vue';
 import RemoveDialog from './remove-dialog.vue';
+import { computed, onMounted, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
 
 /**
  * Ban list (admin.md Screens, moderation.md MOD-21..23, `ban_list:read`): hash prefix, type,

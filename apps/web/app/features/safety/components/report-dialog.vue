@@ -6,6 +6,21 @@ import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
 import { useReportUser } from '../composables/use-report-user';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Label } from '~/shared/ui/label';
+import { Textarea } from '~/shared/ui/textarea';
 
 /**
  * SAF-9..17: reason → optional note (required for "Something else") →

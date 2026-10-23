@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { useUnmatch } from '../composables/use-unmatch';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { pushAlert } from '~/core/shell/alerts-store';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 /**
  * Unmatch after a confirm (MAT-30..32). Silent for the other member; cannot

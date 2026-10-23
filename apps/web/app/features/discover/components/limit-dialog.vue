@@ -1,6 +1,18 @@
 <script setup lang="ts">
 import { Heart, Star } from 'lucide-vue-next';
 import type { LimitKind } from '../composables/use-deck';
+import { ref, watch } from 'vue';
+import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
 
 /**
  * Out of likes (DIS-31) or super likes (DIS-41): a live countdown to the reset.

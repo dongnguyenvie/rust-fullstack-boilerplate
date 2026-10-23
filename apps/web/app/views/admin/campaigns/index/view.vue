@@ -5,6 +5,16 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { useAdminCampaigns } from '~/features/admin-campaigns/composables/use-admin-campaigns';
 import { STATUS_VARIANT } from '~/features/admin-campaigns/campaign-form';
+import { onMounted } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 /** Campaign list (admin.md ADM-34, notifications.md MKT-7..19): newest first with state and counts. */
 const { t } = useI18n();

@@ -2,6 +2,10 @@
 import { emitAppEvent } from '~/core/events/app-events';
 import { useSafety } from '../composables/use-safety';
 import type { SafetyTarget } from '../safety-types';
+import { computed, ref, watch } from 'vue';
+import { navigateTo } from '#imports';
+import SafetyBlockDialog from '~/features/safety/components/block-dialog.vue';
+import SafetyReportDialog from '~/features/safety/components/report-dialog.vue';
 
 /**
  * The block and report dialogs, mounted once in the app layout (WEB-67).

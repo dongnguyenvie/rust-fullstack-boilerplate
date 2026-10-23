@@ -6,6 +6,7 @@ import { hasErrorCode, HttpErrorCode, type ActionResult } from '~/core/graphql/g
 import { postGraphQL, replyResult } from '~/core/graphql/post-graphql';
 import { getAdminAccessToken, refreshAdminSession } from './session/admin-session';
 import { useAdminSessionStore } from './session/admin-session-store';
+import { navigateTo } from '#imports';
 
 /**
  * GraphQL for the admin console. Separate from the member villus client on

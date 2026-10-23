@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { useHead } from '#imports';
+import SharedAppAlerts from '~/shared/components/app-alerts.vue';
+import LayoutPublicFooter from '~/shared/layout/public-footer.vue';
+import LayoutPublicHeader from '~/shared/layout/public-header.vue';
+
 // Public pages: landing, legal, support. Scope class on <html> too, so
 // teleported UI (dialogs, dropdowns) rendered outside this tree resolves the
 // same tokens.

@@ -3,6 +3,15 @@ import { useMatches } from '../composables/use-matches';
 import { useLikesYou } from '../composables/use-likes-you';
 import { useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
+import { computed, ref } from 'vue';
+import { NuxtLink } from '#components';
+import MatchesExpiryRing from '~/features/matches/components/expiry-ring.vue';
+import MatchesLikesYouTile from '~/features/matches/components/likes-you-tile.vue';
+import SharedInlineError from '~/shared/components/inline-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
 
 /**
  * Desktop sidebar (≥ 1024 px) like Tinder web: Matches and Messages tabs next

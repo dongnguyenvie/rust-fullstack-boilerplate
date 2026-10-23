@@ -2,6 +2,12 @@
 import { DataExportStatus } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useDataExport } from '../composables/use-data-export';
+import { computed, onMounted } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /** ACC-145: "Download my data" with the status of the latest export. */
 const settingsError = useErrorMessage('settings');

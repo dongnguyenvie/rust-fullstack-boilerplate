@@ -2,6 +2,8 @@
 import { AgGridVue } from 'ag-grid-vue3';
 import type { ColDef } from 'ag-grid-community';
 import { adminGridTheme, registerAdminGridModules } from '~/features/admin/ag-grid';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Card, CardContent } from '~/shared/ui/card';
 
 /**
  * The one mount recipe for an admin data table: card shell, loading spinner,

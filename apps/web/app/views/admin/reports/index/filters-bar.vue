@@ -2,6 +2,10 @@
 import { ReportReason, ReportStatus } from '~/graphql';
 import { openReportCount, statusCount } from '~/features/admin-queues/queue-format';
 import type { QueueCounts } from '~/features/admin-queues/queue-api';
+import { computed } from 'vue';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '~/shared/ui/tabs';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /** Status tabs with counts (Open, Actioned, Dismissed) and the reason filter (MOD-31). */
 defineProps<{ counts: QueueCounts | null }>();

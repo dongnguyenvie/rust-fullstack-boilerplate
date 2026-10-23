@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '~/shared/ui/dialog';
+
 /** A chat photo full size; Escape or a click outside closes it. */
 const url = defineModel<string | null>('url', { required: true });
 const open = computed({

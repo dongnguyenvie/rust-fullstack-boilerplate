@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
+import { useI18n } from '#imports';
+import SupportRequestForm from '~/features/support/components/request-form.vue';
+import { Card, CardContent } from '~/shared/ui/card';
 
 const { t } = useI18n();
 usePublicSeo(() => ({ title: t('support.title'), description: t('support.description') }));

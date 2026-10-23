@@ -5,6 +5,8 @@
 import ComponentGallery from './component-gallery.vue';
 import SwatchGrid from './swatch-grid.vue';
 import TypeScale from './type-scale.vue';
+import { onMounted, onUnmounted } from 'vue';
+import { createError } from '#imports';
 
 if (!import.meta.dev) {
   throw createError({ statusCode: 404, statusMessage: 'Page not found' });

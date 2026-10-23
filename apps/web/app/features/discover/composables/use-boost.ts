@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from 'villus';
 import { DismissBoostSummaryDocument, MyBoostDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed } from 'vue';
 
 /** DIS-107: my running Boost, or the summary of the last one until dismissed. */
 export function useBoost() {

@@ -4,6 +4,20 @@ import type { BanEntryRow } from '~/features/admin-ban-list/composables/use-ban-
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref, watch } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Label } from '~/shared/ui/label';
+import { Textarea } from '~/shared/ui/textarea';
 
 const open = defineModel<boolean>('open', { required: true });
 const props = defineProps<{ row: BanEntryRow | null; saving: boolean; failure: ApiFailure | null }>();

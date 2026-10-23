@@ -3,6 +3,10 @@ import { Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import type { VerificationQueueRow } from '~/features/admin-queues/composables/use-verification-queue';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { NuxtLink } from '#components';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
 
 /** The verification request on screen: pose, selfie next to the member's photos, approve / reject. */
 defineProps<{

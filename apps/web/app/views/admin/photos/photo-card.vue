@@ -5,6 +5,12 @@ import { PhotoReviewKind, ModerationPriority } from '~/graphql';
 import type { PhotoQueueRow } from '~/features/admin-queues/composables/use-photo-queue';
 import { percent } from '~/features/admin-queues/queue-format';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { computed } from 'vue';
+import { NuxtLink } from '#components';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import { Checkbox } from '~/shared/ui/checkbox';
 
 /** One photo / video in the review grid: screening labels, owner link, select, approve and reject. */
 const props = defineProps<{

@@ -4,6 +4,14 @@ import { ROUTES } from '~/core/navigation/routes';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useMyCardPreview } from '~/features/profile/composables/use-my-card-preview';
 import { useMyPhotos } from '~/features/photos/composables/use-my-photos';
+import { computed, onMounted, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import ProfileCardFullProfile from '~/features/profile-card/components/full-profile.vue';
+import ProfileCard from '~/features/profile-card/components/profile-card.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * PRO-40: my card and full profile exactly as the deck shows them (prompts,

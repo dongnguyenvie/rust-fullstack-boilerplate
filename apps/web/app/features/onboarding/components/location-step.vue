@@ -4,6 +4,10 @@ import { MemberConsentSource } from '~/graphql';
 import { useMarketingEmail } from '~/features/settings/composables/use-marketing-email';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { deviceTimeZone } from '../onboarding-steps';
+import { ref } from 'vue';
+import { Alert, AlertDescription, AlertTitle } from '~/shared/ui/alert';
+import { Button } from '~/shared/ui/button';
+import { Checkbox } from '~/shared/ui/checkbox';
 
 const props = defineProps<{ state: OnboardingState }>();
 

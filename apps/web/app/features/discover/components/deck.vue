@@ -9,6 +9,19 @@ import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useDeck, type DeckMatch } from '../composables/use-deck';
 import { useUpdateLocation } from '../composables/use-update-location';
 import type SwipeCard from './swipe-card.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useHead } from '#imports';
+import { NuxtLink } from '#components';
+import { pushAlert } from '~/core/shell/alerts-store';
+import DiscoverActionBar from '~/features/discover/components/action-bar.vue';
+import DiscoverLimitDialog from '~/features/discover/components/limit-dialog.vue';
+import DiscoverProfileSheet from '~/features/discover/components/profile-sheet.vue';
+import DiscoverRewindUpsellDialog from '~/features/discover/components/rewind-upsell-dialog.vue';
+import DiscoverSwipeCard from '~/features/discover/components/swipe-card.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * The Discover deck (DIS-10..54, WEB-1..7): the top three cards, the action

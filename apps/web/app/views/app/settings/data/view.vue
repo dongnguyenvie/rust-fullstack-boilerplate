@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import SettingsDataExportCard from '~/features/settings/components/data-export-card.vue';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent } from '~/shared/ui/card';
 
 /** Settings → Download my data (ACC-145); the "your data is ready" email links here (ACC-142). */
 const { t } = useI18n();

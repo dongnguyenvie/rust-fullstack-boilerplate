@@ -1,5 +1,15 @@
 <script setup lang="ts">
 import { Languages } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { useLocalePreference } from '~/shared/composables/use-locale-preference';
+import { Button } from '~/shared/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '~/shared/ui/dropdown-menu';
 
 /** EN / VI switcher. The URL never changes; the choice is saved per device. */
 const { locale, locales, choose } = useLocalePreference();

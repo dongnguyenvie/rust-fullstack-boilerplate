@@ -3,6 +3,10 @@ import { MessageKind } from '~/graphql';
 import { ImageOff } from 'lucide-vue-next';
 import type { AdminReportDetail } from '../composables/use-admin-report';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
+import { computed } from 'vue';
+import { Badge } from '~/shared/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
+import { formatDuration } from '~/shared/utils/format-duration';
 
 /** Shapes the API stores (safety report-evidence.service); read defensively, they are JSON. */
 interface ProfileSnapshot {

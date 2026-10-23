@@ -2,6 +2,8 @@ import { useMutation } from 'villus';
 import { RequestEmailOtpDocument, RequestPhoneOtpDocument } from '~/graphql';
 import { operationFailure, type ActionResult } from '~/core/graphql/graphql-errors';
 import type { EmailChallenge, PhoneChallenge } from '../auth-types';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
 
 /** ACC-1, ACC-7, ACC-150: sends a sign-in code by email or SMS, first time or "Send a new code", in the UI locale. */
 export function useOtpRequest() {

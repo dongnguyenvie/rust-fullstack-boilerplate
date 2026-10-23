@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { MemberStatus, SubscriptionTier } from '~/graphql';
 import { MEMBER_STATUSES } from '~/features/admin-users/admin-users-status';
+import { computed } from 'vue';
+import SharedSearchInput from '~/shared/components/search-input.vue';
+import { Checkbox } from '~/shared/ui/checkbox';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';
+import { parseEnum } from '~/shared/utils/parse-enum';
 
 /** Search box, status and tier selects, open-report and flagged checkboxes (ADM-8..10). */
 const query = defineModel<string>('query', { required: true });

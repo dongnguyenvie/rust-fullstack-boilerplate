@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Search } from 'lucide-vue-next';
+import { Input } from '~/shared/ui/input';
 
 /**
  * The search box, presentational only: icon + input + the focus-ring recipe

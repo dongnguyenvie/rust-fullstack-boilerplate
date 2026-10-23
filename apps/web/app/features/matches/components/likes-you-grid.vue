@@ -6,6 +6,15 @@ import { useSwipe } from '~/features/discover/composables/use-swipe';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
+import { computed, ref } from 'vue';
+import { pushAlert } from '~/core/shell/alerts-store';
+import DiscoverProfileSheet from '~/features/discover/components/profile-sheet.vue';
+import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedInlineError from '~/shared/components/inline-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * Likes you (MAT-25..29, MAT-44). Free and Plus: the count and up to 10

@@ -5,6 +5,12 @@ import { AppealStatus } from '~/graphql';
 import { usePendingAppeal } from '~/features/auth/composables/use-pending-appeal';
 import { useSessionStore } from '~/core/session/session-store';
 import AppealForm from './appeal-form.vue';
+import { computed, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { useFormat } from '~/shared/composables/use-format';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
 
 /** Sanction reason keys with a label (admin's SANCTION_REASONS); anything else reads "Other". */
 const REASONS = [

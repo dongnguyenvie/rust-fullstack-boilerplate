@@ -5,6 +5,16 @@ import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { useAdminPromoCodes } from '~/features/admin-promo-codes/composables/use-admin-promo-codes';
 import { emptyPromoCodeForm } from '~/features/admin-promo-codes/promo-code-form';
 import CreateDialog from './create-dialog.vue';
+import { onMounted, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import { Card } from '~/shared/ui/card';
+import { Switch } from '~/shared/ui/switch';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';
 
 /** Promo codes (subscriptions.md SUB-28): redeemed / max, expiry and the active switch, plus a create form. */
 const { t } = useI18n();

@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, ShieldAlert } from 'lucide-vue-next';
+import { NuxtLink } from '#components';
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/features/admin-queues/queue-api';
 import { openReportCount } from '~/features/admin-queues/queue-format';
 import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { computed, onMounted, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
 
 /** Admin home (admin.md Screens, MOD-92, MOD-39): open items per queue, the oldest item's age, my claims. */
 const { t } = useI18n();
 const { can } = useAdminPermissions();
 const age = useQueueAge();
-const NuxtLink = resolveComponent('NuxtLink');
 
 useHead({ title: () => t('admin.queues.dashboard.title') });
 

@@ -12,6 +12,16 @@ import PhotosTab from './photos-tab.vue';
 import ProfileTab from './profile-tab.vue';
 import ReportsTab from './reports-tab.vue';
 import SessionsTab from './sessions-tab.vue';
+import { computed, ref } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import AdminUsersActionDialog from '~/features/admin-users/components/action-dialog.vue';
+import AdminUsersMemberStatusBadge from '~/features/admin-users/components/member-status-badge.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Alert, AlertDescription } from '~/shared/ui/alert';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
 
 /** User detail (admin.md Screens, ADM-17, ADM-19): account, photos, reports, moderation history, sessions; sanction actions. */
 const props = defineProps<{ id: string }>();

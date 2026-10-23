@@ -6,6 +6,19 @@ import type { PlaceFieldsFragment } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { usePassport } from '../composables/use-passport';
+import { computed, ref, watch } from 'vue';
+import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
 
 /**
  * DIS-117: the location chip on Discover ("My location" or the passport city) and

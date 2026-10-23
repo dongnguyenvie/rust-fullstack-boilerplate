@@ -14,6 +14,7 @@ import {
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';
+import { computed, ref } from 'vue';
 
 function failureOf(error: CombinedError | null): ApiFailure {
   return error ? operationFailure(error) : apiFailure(WebErrorCode.NETWORK);

@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMarketingEmail } from '../composables/use-marketing-email';
+import { onMounted } from 'vue';
+import { pushAlert } from '~/core/shell/alerts-store';
+import { Switch } from '~/shared/ui/switch';
 
 /** MKT-4: the marketing email switch, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');

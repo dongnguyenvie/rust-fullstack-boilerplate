@@ -2,6 +2,7 @@
 import { BadgeCheck } from 'lucide-vue-next';
 import { MemberVerificationStatus } from '~/graphql';
 import { useVerificationStatus } from '../composables/use-verification-status';
+import { computed } from 'vue';
 
 /** PRO-133: web shows the verification state only; the selfie is taken in the mobile app. */
 const { verification } = useVerificationStatus();

@@ -1,6 +1,8 @@
 import { MESSAGE_LIMITS } from '@repo/core';
 import { ignoreError } from '~/core/analytics/report-error';
 import type { VoiceNote } from '../chat-types';
+import { onBeforeUnmount, ref } from 'vue';
+import { setInterval } from '#imports';
 
 /** How often the analyser is read while recording. */
 const METER_INTERVAL_MS = 100;

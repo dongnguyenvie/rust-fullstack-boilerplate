@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Loader2 } from 'lucide-vue-next';
+import { computed } from 'vue';
 
 // ENG-146: the one loading spinner. Inside a button or next to a progress
 // label it is decoration (the text says what is happening); `pane` centres it

@@ -4,6 +4,11 @@ import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { EmailChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useOtpRequest } from '../composables/use-otp-request';
+import { ref } from 'vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
 
 const props = defineProps<{ initialEmail?: string }>();
 const emit = defineEmits<{ sent: [challenge: EmailChallenge] }>();

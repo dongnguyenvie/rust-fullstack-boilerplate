@@ -7,6 +7,7 @@ import {
 import { adminRequest } from '~/features/admin/admin-client';
 import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 export type FlagQueueRow = AdminFlagQueueQuery['adminFlagQueue']['data'][number];
 

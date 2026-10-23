@@ -3,6 +3,8 @@ import { apiFailure, WebErrorCode, type ActionResult, type ApiFailure } from '~/
 import { isAppleCancel, signInWithAppleJs, type AppleSignInResult } from '../apple-sign-in';
 import { isFacebookCancel, loadFacebookSdk, loginWithFacebookJs } from '../facebook-login';
 import { renderGoogleButton } from '../google-identity';
+import { ref } from 'vue';
+import { useI18n, useRuntimeConfig } from '#imports';
 
 /**
  * ENG-306: Google, Apple and Facebook for sign-in and for linking in Settings. Which

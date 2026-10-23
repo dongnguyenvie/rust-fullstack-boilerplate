@@ -3,6 +3,9 @@ import { useMediaQuery } from '@vueuse/core';
 import { Heart, Star, X } from 'lucide-vue-next';
 import { ReportContext, SwipeAction } from '~/graphql';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import ProfileCardFullProfile from '~/features/profile-card/components/full-profile.vue';
+import SafetyActionsMenu from '~/features/safety/components/actions-menu.vue';
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from '~/shared/ui/sheet';
 
 /**
  * The top card's full profile: a side panel from `md` up, a bottom sheet on

@@ -5,6 +5,10 @@ import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import { useSocialProviders } from '../composables/use-social-providers';
+import { onMounted, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
 
 /**
  * Google (Google's own rendered button), Apple (popup) and Facebook (JS SDK popup). Either is hidden

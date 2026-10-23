@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { Check, Search } from 'lucide-vue-next';
 import { PROFILE_PROMPTS, promptText } from '@repo/core';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from '#imports';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
+import { Input } from '~/shared/ui/input';
 
 /** PRO-144: the active prompts from the core catalog; ones already answered are disabled. */
 const props = defineProps<{ used: readonly string[] }>();

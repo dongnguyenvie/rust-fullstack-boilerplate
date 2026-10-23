@@ -11,6 +11,8 @@ import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
 import { AppealStatus } from '~/graphql';
 import { useSession } from '~/core/session/composables/use-session';
+import { ref } from 'vue';
+import { navigateTo, useRoute } from '#imports';
 
 /**
  * One sign-in, whatever the method: sends the current consent (ACC-120: the

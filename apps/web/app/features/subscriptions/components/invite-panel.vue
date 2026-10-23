@@ -2,6 +2,14 @@
 import { useClipboard } from '@vueuse/core';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useInvite } from '../composables/use-invite';
+import { computed, ref, watch } from 'vue';
+import { useRoute } from '#imports';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /** Invite a friend (SUB-36): the member's link with Copy, reward progress and entering a friend's code. */
 const errorMessage = useErrorMessage('subscriptions.invite');

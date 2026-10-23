@@ -3,6 +3,12 @@ import { useVoiceRecorder } from '../composables/use-voice-recorder';
 import { MESSAGE_LIMITS } from '@repo/core';
 import { ImagePlus, Mic, SendHorizontal, X } from 'lucide-vue-next';
 import type { ChatGif, VoiceNote } from '../chat-types';
+import { computed, nextTick, ref } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import ChatGifPicker from '~/features/chat/components/gif-picker.vue';
+import { Button } from '~/shared/ui/button';
+import { formatDuration } from '~/shared/utils/format-duration';
 
 /**
  * The message box (WEB-62): `Enter` sends, `Shift+Enter` breaks the line

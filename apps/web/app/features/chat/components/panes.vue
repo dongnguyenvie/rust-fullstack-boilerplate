@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import ChatInbox from '~/features/chat/components/inbox.vue';
+
 /**
  * WEB-56: the chat area. From 768 px the list and the conversation sit side
  * by side; on phones the list is the page and a conversation replaces it.

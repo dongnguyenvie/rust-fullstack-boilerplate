@@ -6,6 +6,7 @@ import {
   type UpdateDiscoverySettingsInput,
 } from '~/graphql';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 /**
  * Discovery settings (PRO-50..56). Each control saves on its own when the

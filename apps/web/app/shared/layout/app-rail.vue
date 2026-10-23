@@ -2,6 +2,11 @@
 import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
 import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/core/navigation/routes';
 import { APP_NAV_ICONS, DISCOVER_NAV_ICONS } from '~/core/navigation/nav-icons';
+import { useRoute } from '#imports';
+import { NuxtLink } from '#components';
+import SharedAppLogo from '~/shared/components/app-logo.vue';
+import SharedColorModeToggle from '~/shared/components/color-mode-toggle.vue';
+import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
 
 // CHA-20: the unread badge on the Chat tab.
 const chatUnread = useChatInbox().unreadLabel;

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { VERIFICATION_REJECT_REASONS } from '~/features/admin/admin-moderation';
+import { Button } from '~/shared/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
 
 /** Pick the rejection reason (MOD-65): click, or press its number. */
 const emit = defineEmits<{ reject: [reason: string] }>();

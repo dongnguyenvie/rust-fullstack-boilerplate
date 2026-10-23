@@ -4,6 +4,23 @@ import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import { PhotoModerationStatus } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMyVideo } from '../composables/use-my-video';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from '#imports';
+import { pushAlert } from '~/core/shell/alerts-store';
+import SharedFormError from '~/shared/components/form-error.vue';
+import SharedLoadError from '~/shared/components/load-error.vue';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Badge } from '~/shared/ui/badge';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
  * PRO-154: the Edit profile "Video" section. The clip plays muted and looped

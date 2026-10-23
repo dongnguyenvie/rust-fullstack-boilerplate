@@ -6,6 +6,12 @@ import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { unsubscribeMarketingEmail } from '~/features/marketing/unsubscribe-api';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
+import { ref } from 'vue';
+import { useHead, useI18n, useLocalePath } from '#imports';
+import { NuxtLink } from '#components';
+import SharedSpinner from '~/shared/components/spinner.vue';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent } from '~/shared/ui/card';
 
 const props = defineProps<{ token: string }>();
 

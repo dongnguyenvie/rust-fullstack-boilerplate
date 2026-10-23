@@ -1,3 +1,5 @@
+import { computed, ref } from 'vue';
+
 /**
  * Page numbers over a cursor-paged API: remembers the `after` cursor that
  * opened each page, so Previous goes back without the API paging backwards.

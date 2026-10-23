@@ -2,6 +2,10 @@
 import { ROUTES } from '~/core/navigation/routes';
 import { CallStatus, MessageKind } from '~/graphql';
 import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types';
+import { useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { useFormat } from '~/shared/composables/use-format';
+import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
 
 /**
  * CHA-21, CHA-22: conversations with at least one message, latest first —

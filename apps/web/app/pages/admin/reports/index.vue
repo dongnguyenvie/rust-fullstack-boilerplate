@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/reports/index/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * Report queue (admin.md Screens, MOD-31, ADM-28): the API's order (auto-hidden

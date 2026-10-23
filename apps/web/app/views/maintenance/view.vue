@@ -4,6 +4,11 @@ import { APP_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import { fetchMaintenance, type MaintenanceState } from '~/features/marketing/maintenance-api';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
 import { useSessionStore } from '~/core/session/session-store';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { navigateTo, setInterval, useI18n } from '#imports';
+import SharedEmptyState from '~/shared/components/empty-state.vue';
+import { useFormat } from '~/shared/composables/use-format';
+import { Card } from '~/shared/ui/card';
 
 const RETRY_MS = 30_000;
 

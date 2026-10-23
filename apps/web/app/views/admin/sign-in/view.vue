@@ -5,6 +5,16 @@ import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-err
 import { adminSignIn, adminTotpSetup, adminVerifyTotp } from '~/features/admin/session/admin-session';
 import type { AdminTotpSetup } from '~/features/admin/session/admin-session-types';
 import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref } from 'vue';
+import { useHead, useI18n, useRouter } from '#imports';
+import AdminSignInCodeForm from '~/features/admin/components/sign-in/code-form.vue';
+import AdminSignInCredentialsStep from '~/features/admin/components/sign-in/credentials-step.vue';
+import AdminSignInEnrolStep from '~/features/admin/components/sign-in/enrol-step.vue';
+import AdminSignInRecoveryCodes from '~/features/admin/components/sign-in/recovery-codes.vue';
+import SharedBrandMark from '~/shared/components/brand-mark.vue';
+import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
+import { useTitleTemplate } from '~/shared/composables/use-title-template';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '~/shared/ui/card';
 
 /**
  * Admin sign-in (ACC-81, ACC-82): email + password, then an authenticator or

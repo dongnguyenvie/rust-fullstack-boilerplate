@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import View from '~/views/admin/settings/view.vue';
+import { definePageMeta } from '#imports';
 
 /**
  * App config (APP-21..28, ADM-30, `app_config:write`): min / latest version

@@ -10,6 +10,13 @@ import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useOnboarding } from '~/features/onboarding/composables/use-onboarding';
 import { ONBOARDING_STEPS } from '~/features/onboarding/onboarding-steps';
 import StepForm from './step-form.vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { navigateTo, useHead, useI18n, useRoute } from '#imports';
+import { NuxtLink } from '#components';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { Button } from '~/shared/ui/button';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Skeleton } from '~/shared/ui/skeleton';
 
 const { t } = useI18n();
 const route = useRoute();

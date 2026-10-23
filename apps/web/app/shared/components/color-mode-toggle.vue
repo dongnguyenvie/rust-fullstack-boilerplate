@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Moon, Sun } from 'lucide-vue-next';
+import { useColorMode } from '#imports';
+import { Button } from '~/shared/ui/button';
 
 const colorMode = useColorMode();
 

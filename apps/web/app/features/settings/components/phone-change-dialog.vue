@@ -3,6 +3,21 @@ import { ErrorCode, OTP } from '@repo/core';
 import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { usePhoneChange } from '../composables/use-phone-change';
+import { computed, ref, watch } from 'vue';
+import AuthPhoneField from '~/features/auth/components/phone-field.vue';
+import SharedFormError from '~/shared/components/form-error.vue';
+import { useCountdown } from '~/shared/composables/use-countdown';
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+import { Label } from '~/shared/ui/label';
+import { PinInput, PinInputGroup, PinInputSlot } from '~/shared/ui/pin-input';
 
 /**
  * ACC-156: new number → 6-digit SMS code sent there → `confirmPhoneChange`.

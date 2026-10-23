@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed, watch } from 'vue';
+
 /**
  * A member's photos one at a time, with a segment bar per photo. Clicking the
  * left or right half steps back or forward; the index is a model so the deck

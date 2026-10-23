@@ -1,5 +1,12 @@
 <script setup lang="ts">
 import { onKeyStroke, useMediaQuery } from '@vueuse/core';
+import { computed, ref, watch } from 'vue';
+import { useHead, useI18n, useRoute } from '#imports';
+import { useAppStore } from '~/core/shell/app-store';
+import SharedAppAlerts from '~/shared/components/app-alerts.vue';
+import { useTitleTemplate } from '~/shared/composables/use-title-template';
+import LayoutAdminHeader from '~/shared/layout/admin-header.vue';
+import LayoutAdminSidebar from '~/shared/layout/admin-sidebar.vue';
 
 const appStore = useAppStore();
 const route = useRoute();

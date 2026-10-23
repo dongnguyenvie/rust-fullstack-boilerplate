@@ -6,6 +6,7 @@ import {
 } from '~/graphql';
 import { adminRequest } from '~/features/admin/admin-client';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { ref } from 'vue';
 
 export type AppConfig = AppConfigFieldsFragment;
 

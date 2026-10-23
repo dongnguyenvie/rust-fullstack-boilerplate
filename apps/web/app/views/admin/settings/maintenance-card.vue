@@ -1,4 +1,10 @@
 <script setup lang="ts">
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
+import { Input } from '~/shared/ui/input';
+import { Label } from '~/shared/ui/label';
+import { Switch } from '~/shared/ui/switch';
+import { Textarea } from '~/shared/ui/textarea';
+
 const enabled = defineModel<boolean>('enabled', { required: true });
 const messageEn = defineModel<string>('messageEn', { required: true });
 const messageVi = defineModel<string>('messageVi', { required: true });

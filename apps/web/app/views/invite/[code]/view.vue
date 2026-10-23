@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
+import { computed } from 'vue';
+import { useHead, useI18n } from '#imports';
+import { NuxtLink } from '#components';
+import { Button } from '~/shared/ui/button';
 
 const props = defineProps<{ code: string }>();
 const { t } = useI18n();

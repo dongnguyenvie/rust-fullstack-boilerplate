@@ -9,6 +9,7 @@ import {
 } from '~/graphql';
 import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed, ref } from 'vue';
 
 const SEARCH_FIRST = 15;
 

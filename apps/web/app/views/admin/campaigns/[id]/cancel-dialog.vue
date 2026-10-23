@@ -1,4 +1,14 @@
 <script setup lang="ts">
+import { Button } from '~/shared/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '~/shared/ui/dialog';
+
 /** Cancel a scheduled campaign: it goes back to draft (MKT-11). */
 defineProps<{ busy: boolean }>();
 const open = defineModel<boolean>('open', { required: true });

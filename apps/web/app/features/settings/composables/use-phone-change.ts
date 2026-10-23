@@ -1,6 +1,8 @@
 import { useMutation } from 'villus';
 import { ConfirmPhoneChangeDocument, Locale, RequestPhoneChangeDocument } from '~/graphql';
 import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { computed } from 'vue';
+import { useI18n } from '#imports';
 
 /** ACC-156: `requestPhoneChange` texts a code to the new number, `confirmPhoneChange` applies it. */
 export function usePhoneChange() {
