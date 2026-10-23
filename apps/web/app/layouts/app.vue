@@ -7,9 +7,11 @@
 // the matches page, which shows the same lists, and the chat pages, which
 // bring their own list). Pages with `fill: true` (chat) take the whole area.
 import { ROUTES } from '~/core/navigation/routes';
+import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
 
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();
+const inbox = useChatInbox();
 const showMatchesSidebar = computed(
   () =>
     route.path !== ROUTES.app.matches &&
@@ -21,7 +23,14 @@ const showMatchesSidebar = computed(
 <template>
   <div class="theme-app flex min-h-[100dvh] bg-background">
     <LayoutAppRail class="hidden md:flex" />
-    <MatchesSidebar v-if="showMatchesSidebar" class="hidden lg:flex" />
+    <MatchesSidebar v-if="showMatchesSidebar" class="hidden lg:flex">
+      <template #messages>
+        <ChatConversationList v-if="inbox.items.value.length" :items="inbox.items.value" />
+        <p v-else class="px-2 py-8 text-center text-sm text-muted-foreground">
+          {{ $t('matches.empty.messagesBody') }}
+        </p>
+      </template>
+    </MatchesSidebar>
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Clears the fixed tab bar: h-16 plus the home-indicator inset. -->
       <main

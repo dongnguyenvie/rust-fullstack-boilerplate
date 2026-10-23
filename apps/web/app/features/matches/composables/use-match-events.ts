@@ -6,6 +6,7 @@ import {
   type MatchCreatedSubscription,
   type MatchRemovedSubscription,
 } from '~/graphql';
+import { onAppEvent } from '~/core/events/app-events';
 import { toCard } from '../matches-types';
 import { useItsAMatch } from './use-its-a-match';
 
@@ -19,6 +20,10 @@ const REPLAY_MAX = 3;
  */
 export function useMatchEvents() {
   const itsAMatch = useItsAMatch();
+
+  // A swipe made the match, or a block emptied some lists: discover and safety only raise the event.
+  onAppEvent('match.found', (match) => itsAMatch.show(match));
+  onAppEvent('user.blocked', () => itsAMatch.changed());
 
   const unseen = useQuery({ query: UnseenMatchesDocument, fetchOnMount: false });
   onMounted(async () => {

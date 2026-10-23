@@ -6,6 +6,7 @@ import {
   type MessageAddedSubscription,
   type MessageUnsentSubscription,
 } from '~/graphql';
+import { onAppEvent } from '~/core/events/app-events';
 import { getSubscriptionClient } from '~/core/graphql/subscription-client';
 import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
 import { emitChatEvent } from '../chat-events';
@@ -22,6 +23,16 @@ import { useChatInbox } from './use-chat-inbox';
 export function useMessageEvents() {
   const inbox = useChatInbox();
   const itsAMatch = useItsAMatch();
+
+  // Raised by calls (CHA-101, CHA-102) and safety (SAF-3), which never import the inbox.
+  onAppEvent('chat.videoCalls', ({ conversationId, videoCalls }) =>
+    inbox.applyVideoCalls(conversationId, videoCalls),
+  );
+  onAppEvent('user.blocked', ({ userId }) => {
+    for (const conversation of inbox.items.value.filter((item) => item.otherUserId === userId)) {
+      inbox.remove(conversation.id);
+    }
+  });
 
   useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>(
     { query: MessageAddedDocument, variables: { input: {} } },

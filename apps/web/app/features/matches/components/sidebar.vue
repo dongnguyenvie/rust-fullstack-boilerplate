@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
 import { useMatches } from '../composables/use-matches';
 import { useLikesYou } from '../composables/use-likes-you';
 import { useNow } from '@vueuse/core';
@@ -8,10 +7,10 @@ import { mainPhoto, matchExpiry, matchTileTo } from '../matches-types';
 /**
  * Desktop sidebar (≥ 1024 px) like Tinder web: Matches and Messages tabs next
  * to the nav rail on every member page, so a match is one click away while
- * swiping.
+ * swiping. The Messages tab is the `messages` slot, filled by the app layout
+ * with the chat list, so matches never imports chat.
  */
 const matches = useMatches();
-const inbox = useChatInbox();
 const likes = useLikesYou();
 const tab = ref<'matches' | 'messages'>('matches');
 // MAT-67: countdown ring and "Expires soon" on new matches.
@@ -116,10 +115,7 @@ const likesImage = computed(() => {
         </TabsContent>
 
         <TabsContent v-else value="messages" class="mt-0">
-          <ChatConversationList v-if="inbox.items.value.length" :items="inbox.items.value" />
-          <p v-else class="px-2 py-8 text-center text-sm text-muted-foreground">
-            {{ $t('matches.empty.messagesBody') }}
-          </p>
+          <slot name="messages" />
         </TabsContent>
       </div>
     </Tabs>

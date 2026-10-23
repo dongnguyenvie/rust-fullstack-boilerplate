@@ -87,3 +87,10 @@ export function countLabel(count: number): string {
 export function newClientMessageId(): string {
   return crypto.randomUUID();
 }
+
+declare module '~/core/events/app-events' {
+  interface AppEvents {
+    /** CHA-101, CHA-102: the video call switches of a conversation changed (raised by calls). */
+    'chat.videoCalls': { conversationId: string; videoCalls: ChatConversationItem['videoCalls'] };
+  }
+}

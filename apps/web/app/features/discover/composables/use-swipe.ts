@@ -2,7 +2,7 @@ import { ErrorCode } from '@repo/core';
 import { useMutation } from 'villus';
 import { SwipeDocument, type SwipeAction } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
+import { emitAppEvent } from '~/core/events/app-events';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
 
 /**
@@ -12,14 +12,13 @@ import type { ProfileCardData } from '~/features/profile-card/profile-card-types
  */
 export function useSwipe() {
   const mutation = useMutation(SwipeDocument);
-  const itsAMatch = useItsAMatch();
 
   async function swipe(card: ProfileCardData, action: SwipeAction): Promise<ApiFailure | null> {
     const { data, error } = await mutation.execute({ input: { targetId: card.userId, action } });
     if (data) {
       const match = data.swipe.match;
       if (match) {
-        itsAMatch.show({
+        emitAppEvent('match.found', {
           matchId: match.matchId,
           conversationId: match.conversationId ?? null,
           isSuperLike: match.isSuperLike,

@@ -26,7 +26,7 @@ import {
   type CallNotice,
   type CallSession,
 } from '../calls-types';
-import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
+import { emitAppEvent } from '~/core/events/app-events';
 import { storeToRefs } from 'pinia';
 import { useCallsStore } from '../calls-store';
 
@@ -43,7 +43,6 @@ type CallEvent = CallChangedSubscription['callChanged'];
 export function useCalls() {
   // The client installed by the graphql plugin; also usable from event callbacks.
   const client = useGraphQLClient();
-  const inbox = useChatInbox();
   const { graphqlUrl } = useApiConfig();
 
   const { session, incoming, closeTimer } = storeToRefs(useCallsStore());
@@ -193,14 +192,18 @@ export function useCalls() {
       return error && operationFailure(error).code === WebErrorCode.NETWORK
         ? apiFailure(WebErrorCode.NETWORK)
         : apiFailure(WebErrorCode.VIDEO_CALLS_UNCHANGED);
-    inbox.applyVideoCalls(conversationId, data.setVideoCalls.videoCalls);
+    emitAppEvent('chat.videoCalls', { conversationId, videoCalls: data.setVideoCalls.videoCalls });
     return null;
   }
 
   /** CHA-118: one `callChanged` delivery. */
   function applyEvent(event: CallEvent) {
     if (event.type === CallEventType.SETTINGS_CHANGED) {
-      if (event.videoCalls) inbox.applyVideoCalls(event.conversationId, event.videoCalls);
+      if (event.videoCalls)
+        emitAppEvent('chat.videoCalls', {
+          conversationId: event.conversationId,
+          videoCalls: event.videoCalls,
+        });
       return;
     }
     const call = event.call ?? null;

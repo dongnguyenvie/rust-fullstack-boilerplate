@@ -71,3 +71,10 @@ export interface ItsAMatch {
   isSuperLike: boolean;
   other: ProfileCardData;
 }
+
+declare module '~/core/events/app-events' {
+  interface AppEvents {
+    /** A swipe made a match (MAT-10): the "It's a match" dialog shows it. */
+    'match.found': ItsAMatch;
+  }
+}

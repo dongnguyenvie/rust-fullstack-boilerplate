@@ -24,3 +24,10 @@ export interface SafetyTarget {
 }
 
 export type SafetyDialog = { kind: 'block' | 'report'; target: SafetyTarget };
+
+declare module '~/core/events/app-events' {
+  interface AppEvents {
+    /** The API blocked this person (SAF-3): every feature drops them from its lists. */
+    'user.blocked': { userId: string };
+  }
+}
