@@ -5,6 +5,7 @@ import { SubscriptionsModule } from '@modules/subscriptions';
 import { PassportModule } from '@modules/users';
 import { ProfilesResolver } from './profiles.resolver';
 import { ProfilesService } from './profiles.service';
+import { MyProfileService } from './services/my-profile.service';
 import { SPOTIFY_API, SpotifyWebApi, StubSpotifyApi } from './spotify/spotify.api';
 import { SpotifyController } from './spotify/spotify.controller';
 import { SpotifyResolver } from './spotify/spotify.resolver';
@@ -23,6 +24,7 @@ import { SpotifyCron } from './spotify/spotify.cron';
   controllers: [SpotifyController],
   providers: [
     ProfilesService,
+    MyProfileService,
     ProfilesResolver,
     SpotifyWebApi,
     StubSpotifyApi,
