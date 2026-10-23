@@ -28,7 +28,8 @@ export function setAdminSessionExpiredHandler(handler: () => void) {
 
 /** Refresh tokens rotate, and a replayed one revokes the session: one refresh at a time across tabs. */
 function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
-  if (typeof navigator !== 'undefined' && navigator.locks) return navigator.locks.request(REFRESH_LOCK, task);
+  if (typeof navigator !== 'undefined' && navigator.locks)
+    return navigator.locks.request(REFRESH_LOCK, task) as Promise<T>;
   return task();
 }
 

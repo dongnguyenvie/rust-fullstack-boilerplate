@@ -122,8 +122,7 @@ export class IdentityTokenService {
       access_token: `${appId}|${appSecret}`,
     });
     const data = debug.data as
-      | { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number }
-      | undefined;
+      { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number } | undefined;
     const nowS = Math.floor(Date.now() / 1000);
     if (!data?.is_valid || data.app_id !== appId || !data.user_id) throw new Error('invalid token');
     if (data.expires_at && data.expires_at <= nowS) throw new Error('expired');

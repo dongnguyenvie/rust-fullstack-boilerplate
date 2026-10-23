@@ -30,7 +30,7 @@ export function setSessionExpiredHandler(handler: () => void) {
  */
 function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
   if (typeof navigator !== 'undefined' && navigator.locks) {
-    return navigator.locks.request(REFRESH_LOCK, task);
+    return navigator.locks.request(REFRESH_LOCK, task) as Promise<T>;
   }
   return task();
 }
