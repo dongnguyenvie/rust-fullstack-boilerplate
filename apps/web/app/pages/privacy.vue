@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { LegalDocumentType } from '~/graphql';
+import View from '~/views/privacy/view.vue';
 
 definePageMeta({ layout: 'default' });
 </script>
 
 <template>
-  <LegalDocumentView :type="LegalDocumentType.PRIVACY" page-key="privacy" />
+  <View />
 </template>

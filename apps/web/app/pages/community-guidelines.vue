@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { LegalDocumentType } from '~/graphql';
+import View from '~/views/community-guidelines/view.vue';
 
 definePageMeta({ layout: 'default' });
 </script>
 
 <template>
-  <LegalDocumentView :type="LegalDocumentType.COMMUNITY_GUIDELINES" page-key="communityGuidelines" />
+  <View />
 </template>

@@ -171,7 +171,6 @@ export default defineNuxtConfig({
   components: [
     { path: '~/shared/components', prefix: 'Shared' },
     { path: '~/shared/layout', prefix: 'Layout' },
-    { path: '~/shared/design-system', prefix: 'DesignSystem' },
     { path: '~/features/marketing/components', prefix: 'Marketing' },
     { path: '~/features/legal/components', prefix: 'Legal' },
     { path: '~/features/support/components', prefix: 'Support' },
