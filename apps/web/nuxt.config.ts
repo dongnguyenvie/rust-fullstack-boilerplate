@@ -207,4 +207,10 @@ export default defineNuxtConfig({
   typescript: {
     strict: true,
   },
+
+  // Typed router (unplugin-vue-router): route names, params and paths come from
+  // app/pages, and `ROUTES` (core/navigation/routes.ts) is checked against them (ENG-385).
+  experimental: {
+    typedPages: true,
+  },
 });

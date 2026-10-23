@@ -29,7 +29,7 @@ useHead({
 });
 
 function goHome() {
-  void clearError({ redirect: localePath(ROUTES.public.home) });
+  void clearError({ redirect: localePath({ path: ROUTES.public.home }) });
 }
 </script>
 

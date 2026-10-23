@@ -1,4 +1,23 @@
 import { PermissionKey } from '@repo/core';
+import type { RouteMap } from 'vue-router';
+
+/**
+ * Every path the typed router knows, from the files in app/pages (`experimental.typedPages`).
+ * The Nitro project also compiles this file (server routes import the public paths) without the
+ * router types; there `RoutePath` is `string` and any path passes.
+ */
+type RoutePath = RouteMap[keyof RouteMap]['path'];
+type StaticPath = string extends RoutePath ? string : Exclude<RoutePath, `${string}:${string}`>;
+type ParamPath = string extends RoutePath ? string : Exclude<RoutePath, StaticPath>;
+
+/** A path that exists in app/pages: a typo or a removed page is a compile error (ENG-385). */
+const page = <P extends StaticPath>(path: P): P => path;
+
+/** A `[param]` page's path builder, from the pattern the typed router generates (`/admin/users/:id()`). */
+const pageWith =
+  <P extends ParamPath>(pattern: P) =>
+  (value: string): string =>
+    String(pattern).replace(/:\w+\(\)/, value);
 
 /**
  * Centralized route path registry.
@@ -10,80 +29,80 @@ import { PermissionKey } from '@repo/core';
 export const ROUTES = {
   /** Anyone, signed in or not. */
   public: {
-    home: '/',
-    terms: '/terms',
-    privacy: '/privacy',
-    communityGuidelines: '/community-guidelines',
-    support: '/support',
-    maintenance: '/maintenance',
+    home: page('/'),
+    terms: page('/terms'),
+    privacy: page('/privacy'),
+    communityGuidelines: page('/community-guidelines'),
+    support: page('/support'),
+    maintenance: page('/maintenance'),
   },
   auth: {
-    signIn: '/sign-in',
+    signIn: page('/sign-in'),
     /** New ToS / Privacy versions to accept (ACC-27). */
-    consent: '/sign-in/consent',
+    consent: page('/sign-in/consent'),
     /** Restore an account pending deletion (ACC-62, WEB-30). */
-    restore: '/sign-in/restore',
+    restore: page('/sign-in/restore'),
     /** Banned / suspended sign-in: reason and appeal form (MOD-89). */
-    appeal: '/appeal',
+    appeal: page('/appeal'),
   },
   /** First-run profile setup; members in status ONBOARDING only. */
   onboarding: {
-    home: '/onboarding',
+    home: page('/onboarding'),
   },
   /** The web version of the member app — needs a session. */
   app: {
-    discover: '/app/discover',
-    matches: '/app/matches',
-    matchDetail: (id: string) => `/app/matches/${id}`,
-    chats: '/app/chats',
-    chatDetail: (id: string) => `/app/chats/${id}`,
-    likes: '/app/likes',
+    discover: page('/app/discover'),
+    matches: page('/app/matches'),
+    matchDetail: pageWith('/app/matches/:id()'),
+    chats: page('/app/chats'),
+    chatDetail: pageWith('/app/chats/:id()'),
+    likes: page('/app/likes'),
     /** Today's Top Picks (DIS-134). */
-    topPicks: '/app/top-picks',
+    topPicks: page('/app/top-picks'),
     /** Explore themes and one theme's deck (DIS-134). */
-    explore: '/app/explore',
-    exploreTheme: (theme: string) => `/app/explore/${theme}`,
-    profile: '/app/profile',
-    profilePreview: '/app/profile/preview',
-    settings: '/app/settings',
-    settingsSubscription: '/app/settings/subscription',
+    explore: page('/app/explore'),
+    exploreTheme: pageWith('/app/explore/:theme()'),
+    profile: page('/app/profile'),
+    profilePreview: page('/app/profile/preview'),
+    settings: page('/app/settings'),
+    settingsSubscription: page('/app/settings/subscription'),
     /** Invite a friend: link, progress, enter a code (SUB-36). */
-    invite: '/app/invite',
+    invite: page('/app/invite'),
     /** Download my data; the export-ready email links here (ACC-142). */
-    settingsData: '/app/settings/data',
+    settingsData: page('/app/settings/data'),
     /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
-    safety: '/app/safety',
+    safety: page('/app/safety'),
   },
   /** Admin console — needs a session with an admin role. */
   admin: {
     /** Email + password, then TOTP (ACC-81, ACC-82); outside the console guard. */
-    signIn: '/admin/sign-in',
+    signIn: page('/admin/sign-in'),
     /** The signed-in admin's own password; forced while `mustChangePassword`. */
-    account: '/admin/account',
-    dashboard: '/admin',
-    reports: '/admin/reports',
-    reportDetail: (id: string) => `/admin/reports/${id}`,
-    photos: '/admin/photos',
-    verifications: '/admin/verifications',
+    account: page('/admin/account'),
+    dashboard: page('/admin'),
+    reports: page('/admin/reports'),
+    reportDetail: pageWith('/admin/reports/:id()'),
+    photos: page('/admin/photos'),
+    verifications: page('/admin/verifications'),
     /** Ban and suspension appeals (MOD-84). */
-    appeals: '/admin/appeals',
-    flags: '/admin/flags',
-    users: '/admin/users',
-    userDetail: (id: string) => `/admin/users/${id}`,
-    banList: '/admin/ban-list',
-    audit: '/admin/audit',
-    metrics: '/admin/metrics',
+    appeals: page('/admin/appeals'),
+    flags: page('/admin/flags'),
+    users: page('/admin/users'),
+    userDetail: pageWith('/admin/users/:id()'),
+    banList: page('/admin/ban-list'),
+    audit: page('/admin/audit'),
+    metrics: page('/admin/metrics'),
     /** Marketing email campaigns (ADM-34); `new` opens an empty draft. */
-    campaigns: '/admin/campaigns',
-    campaignDetail: (id: string) => `/admin/campaigns/${id}`,
+    campaigns: page('/admin/campaigns'),
+    campaignDetail: pageWith('/admin/campaigns/:id()'),
     /** Server promo codes (SUB-28). */
-    promoCodes: '/admin/promo-codes',
-    support: '/admin/support',
+    promoCodes: page('/admin/promo-codes'),
+    support: page('/admin/support'),
     /** Versions, store URLs, maintenance (ADM-30). */
-    settings: '/admin/settings',
+    settings: page('/admin/settings'),
     /** Legal document versions (ADM-31). */
-    legal: '/admin/legal',
-    admins: '/admin/admins',
+    legal: page('/admin/legal'),
+    admins: page('/admin/admins'),
   },
 } as const;
 

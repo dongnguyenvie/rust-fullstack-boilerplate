@@ -14,14 +14,14 @@ const localePath = useLocalePath();
       class="mx-auto flex max-w-6xl flex-col gap-5 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6"
     >
       <div class="flex flex-col gap-2">
-        <SharedAppLogo :to="localePath(ROUTES.public.home)" />
+        <SharedAppLogo :to="localePath({ path: ROUTES.public.home })" />
         <p class="text-sm text-muted-foreground">{{ $t('footer.copyright', { year }) }}</p>
       </div>
       <nav :aria-label="$t('footer.label')">
         <ul class="flex flex-wrap gap-x-5 gap-y-2">
           <li v-for="link in PUBLIC_FOOTER_LINKS" :key="link.to">
             <NuxtLink
-              :to="localePath(link.to)"
+              :to="localePath({ path: link.to })"
               class="text-sm font-semibold text-soft-foreground hover:text-foreground"
             >
               {{ $t(link.labelKey) }}

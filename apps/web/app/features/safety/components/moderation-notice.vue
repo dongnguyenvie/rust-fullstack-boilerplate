@@ -58,7 +58,7 @@ async function acknowledge() {
         <DialogDescription>{{ body }}</DialogDescription>
       </DialogHeader>
       <NuxtLink
-        :to="localePath(ROUTES.public.communityGuidelines)"
+        :to="localePath({ path: ROUTES.public.communityGuidelines })"
         target="_blank"
         rel="noopener"
         class="text-sm font-medium text-primary underline underline-offset-4"

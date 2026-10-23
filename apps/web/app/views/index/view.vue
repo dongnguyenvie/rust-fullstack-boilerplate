@@ -63,7 +63,7 @@ const promises = ['block', 'report', 'verified', 'private'] as const;
           </h2>
           <p class="mt-3 text-soft-foreground">{{ $t('marketing.safety.body') }}</p>
           <Button as-child variant="link" class="mt-2 h-auto px-0">
-            <NuxtLink :to="localePath(ROUTES.public.communityGuidelines)">{{
+            <NuxtLink :to="localePath({ path: ROUTES.public.communityGuidelines })">{{
               $t('marketing.safety.link')
             }}</NuxtLink>
           </Button>

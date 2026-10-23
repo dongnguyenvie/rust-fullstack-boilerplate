@@ -59,7 +59,7 @@ async function confirm() {
           </Button>
         </template>
         <NuxtLink
-          :to="localePath(ROUTES.public.home)"
+          :to="localePath({ path: ROUTES.public.home })"
           class="block text-sm text-muted-foreground hover:underline"
           >{{ $t('marketing.unsubscribe.home') }}</NuxtLink
         >
