@@ -15,12 +15,15 @@ import { ModerationNoticesResolver } from './moderation-notices.resolver';
 import { ModerationResolver } from './moderation.resolver';
 import { VerificationResolver } from './moderation-verification.resolver';
 import { AppealsService } from './services/appeals.service';
+import { BanListService } from './services/ban-list.service';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
-import { PhotoScreeningService } from './services/photo-screening.service';
+import { ModerationNoticesService } from './services/moderation-notices.service';
+import { PhotoReviewQueueService } from './services/photo-review-queue.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
-import { VerificationService } from './services/verification.service';
+import { VerificationReviewService } from './services/verification-review.service';
+import { VerificationSubmissionService } from './services/verification-submission.service';
 
 const fns = <K extends string>(...names: K[]) =>
   Object.fromEntries(names.map((n) => [n, jest.fn()])) as Record<K, jest.Mock>;
@@ -55,21 +58,22 @@ describe('moderation resolvers', () => {
   // Constructed directly: compiling them in a module would build their route guards (ConsentGuard, rate limits).
   beforeEach(() => {
     moderation = new ModerationResolver(
-      photos as unknown as PhotoScreeningService,
+      photos as unknown as PhotoReviewQueueService,
       reports as unknown as ReportQueueService,
       actions as unknown as ModerationActionsService,
+      actions as unknown as BanListService,
       claims as unknown as QueueClaimsService,
       flags as unknown as FlagQueueService,
       access as unknown as StaffAccess,
     );
-    notices = new ModerationNoticesResolver(actions as unknown as ModerationActionsService);
+    notices = new ModerationNoticesResolver(actions as unknown as ModerationNoticesService);
     appealResolver = new AppealResolver(appeals as unknown as AppealsService);
     adminAppeals = new AdminAppealResolver(
       appeals as unknown as AppealsService,
       access as unknown as StaffAccess,
     );
-    memberVerification = new VerificationResolver(verification as unknown as VerificationService);
-    adminVerification = new AdminVerificationResolver(verification as unknown as VerificationService);
+    memberVerification = new VerificationResolver(verification as unknown as VerificationSubmissionService);
+    adminVerification = new AdminVerificationResolver(verification as unknown as VerificationReviewService);
   });
 
   describe('ModerationResolver', () => {

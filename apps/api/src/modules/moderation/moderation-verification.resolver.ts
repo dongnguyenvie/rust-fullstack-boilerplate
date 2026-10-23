@@ -8,12 +8,12 @@ import { MyVerificationOutput } from './dtos/my-verification.output';
 import { StartVerificationOutput } from './dtos/start-verification.output';
 import { SubmitVerificationInput } from './dtos/submit-verification.input';
 import { SubmitVerificationOutput } from './dtos/submit-verification.output';
-import { VerificationService } from './services/verification.service';
+import { VerificationSubmissionService } from './services/verification-submission.service';
 
 /** Selfie verification (MOD-60..70): the member's flow. The moderator queue is `AdminVerificationResolver`. */
 @Resolver()
 export class VerificationResolver {
-  constructor(private readonly verification: VerificationService) {}
+  constructor(private readonly verification: VerificationSubmissionService) {}
 
   @MemberGuard()
   @Query(() => MyVerificationOutput)

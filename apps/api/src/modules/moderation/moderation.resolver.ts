@@ -36,9 +36,10 @@ import { AdminResolveReportInput } from './dtos/admin-resolve-report.input';
 import { AdminResolveReportOutput } from './dtos/admin-resolve-report.output';
 import { AdminReviewPhotoInput } from './dtos/admin-review-photo.input';
 import { AdminReviewPhotoOutput } from './dtos/admin-review-photo.output';
+import { BanListService } from './services/ban-list.service';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
-import { PhotoScreeningService } from './services/photo-screening.service';
+import { PhotoReviewQueueService } from './services/photo-review-queue.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 
@@ -63,9 +64,10 @@ const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
 @Resolver()
 export class ModerationResolver {
   constructor(
-    private readonly photos: PhotoScreeningService,
+    private readonly photos: PhotoReviewQueueService,
     private readonly reports: ReportQueueService,
     private readonly actions: ModerationActionsService,
+    private readonly banList: BanListService,
     private readonly claims: QueueClaimsService,
     private readonly flags: FlagQueueService,
     @Inject(STAFF_ACCESS) private readonly access: StaffAccess,
@@ -206,7 +208,7 @@ export class ModerationResolver {
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_READ] })
   @Query(() => AdminBanEntriesOutput)
   adminBanEntries(@Args('input') input: AdminBanEntriesInput): Promise<AdminBanEntriesOutput> {
-    return this.actions.banEntries(input.first, input.after);
+    return this.banList.banEntries(input.first, input.after);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
@@ -216,7 +218,7 @@ export class ModerationResolver {
     @Args('input') input: AdminAddBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminAddBanEntryOutput> {
-    return { entry: await this.actions.addBanEntry(user.id, input, meta) };
+    return { entry: await this.banList.addBanEntry(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
@@ -226,6 +228,6 @@ export class ModerationResolver {
     @Args('input') input: AdminRemoveBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminRemoveBanEntryOutput> {
-    return { ok: await this.actions.removeBanEntry(user.id, input, meta) };
+    return { ok: await this.banList.removeBanEntry(user.id, input, meta) };
   }
 }
