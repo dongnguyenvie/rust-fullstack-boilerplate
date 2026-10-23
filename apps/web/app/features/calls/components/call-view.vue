@@ -2,7 +2,7 @@
 import { useCalls } from '../composables/use-calls';
 import { useSafety } from '~/features/safety';
 import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
-import { useEventListener, useNow } from '@vueuse/core';
+import { useEventListener, useIntervalFn, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
@@ -281,7 +281,7 @@ watch(
   { immediate: true },
 );
 
-const now = useNow({ interval: 1000 });
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 1000) });
 const elapsed = computed(() => {
   const answeredAt = call.value.answeredAt;
   if (!ongoing.value || !answeredAt) return null;

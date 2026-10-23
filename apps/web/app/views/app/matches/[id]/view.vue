@@ -7,7 +7,7 @@ import {
   toCard,
   MatchesUnmatchDialog,
 } from '~/features/matches';
-import { useNow } from '@vueuse/core';
+import { useIntervalFn, useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ReportContext } from '~/graphql';
@@ -46,7 +46,7 @@ onMounted(() => {
 
 // MAT-67: "Expires in {time}" and, once per match, "Extend 24 h".
 // MAT-67: match countdowns move once a minute.
-const now = useNow({ interval: 60_000 });
+const now = useNow({ scheduler: (cb) => useIntervalFn(cb, 60_000) });
 const expiry = computed(() => (match.value ? matchExpiry(match.value, now.value.getTime()) : null));
 const expiresInLabel = computed(() => {
   if (!expiry.value || expiry.value.leftMs <= 0) return null;

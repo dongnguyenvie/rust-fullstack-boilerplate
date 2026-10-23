@@ -36,6 +36,8 @@ export const adminGridTheme = themeQuartz.withParams({
   wrapperBorder: false,
   wrapperBorderRadius: 0,
   fontFamily: 'inherit',
+  // v36 defaults to 400; the page's own weight is what the tables were designed against.
+  fontWeight: 'inherit',
   fontSize: 12,
   headerFontSize: 11,
   rowHoverColor: 'color-mix(in oklch, var(--accent) 60%, transparent)',
