@@ -14,6 +14,7 @@ import { SentryApolloPlugin } from './sentry-apollo.plugin';
 })
 export class ObservabilityModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes('*');
+    // Express 5 path syntax: `{*splat}` is every route (a bare `*` makes Nest warn and convert it).
+    consumer.apply(RequestIdMiddleware).forRoutes('{*splat}');
   }
 }
