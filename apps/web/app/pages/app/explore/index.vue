@@ -1,17 +1,9 @@
 <script setup lang="ts">
-definePageMeta({ layout: 'app' });
+import View from '~/views/app/explore/index/view.vue';
 
-const { t } = useI18n();
-useHead({ title: () => t('discover.explore.title') });
+definePageMeta({ layout: 'app' });
 </script>
 
 <template>
-  <section class="flex flex-col gap-4 px-4 py-4 sm:px-6 md:py-8">
-    <DiscoverSectionTabs />
-    <div>
-      <h1 class="text-2xl font-extrabold">{{ $t('discover.explore.title') }}</h1>
-      <p class="text-sm text-muted-foreground">{{ $t('discover.explore.subtitle') }}</p>
-    </div>
-    <DiscoverExploreThemes />
-  </section>
+  <View />
 </template>
