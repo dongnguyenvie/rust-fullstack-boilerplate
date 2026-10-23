@@ -8,11 +8,13 @@ generator client {
 }
 
 generator nestgraphql {
-  provider    = "node node_modules/prisma-nestjs-graphql"
+  provider    = "node node_modules/prisma-nestjs-graphql/bin.mjs"
   output      = "../../src/@generated-dto"
   emitBlocks  = ["models"]
   purgeOutput = true
   reExport    = Single
+  // v23 made relation lists `[T!]!`; keep them `[T!]` as before.
+  typeListNullable = true
 }
 
 datasource db {

@@ -1,4 +1,4 @@
-import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql/dist/graphql.constants';
+import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql';
 import { CallEventType } from '@repo/core';
 import { createPubSubFake } from '@test/index';
 import type { MemberPrincipal } from '@core/auth/principals';

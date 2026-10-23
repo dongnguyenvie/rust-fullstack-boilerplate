@@ -74,7 +74,7 @@ export class GraphqlConfigService implements GqlOptionsFactory {
 
       // Introspection + sandbox in non-production
       introspection: !isProduction,
-      playground: false,
+      graphiql: false,
 
       // Disable CSRF prevention in dev so browser can access Apollo Sandbox at /graphql
       csrfPrevention: isProduction,
