@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
-import { JOB_NAMES, type MatchesJob } from '@queue/core';
-import { MatchExpiryService } from '@modules/matches/services/match-expiry.service';
+import { MATCHES_JOBS, type MatchesJob } from './matches.jobs';
+import { MatchExpiryService } from '../services/match-expiry.service';
 import { createTestingModule } from '@test/index';
 import { MatchesProcessor } from './matches.processor';
 
@@ -20,7 +20,7 @@ describe('MatchesProcessor', () => {
 
   it('MAT-62: runs matches.expire with the job data', async () => {
     const data = { matchId: 'm1', expiresAt: 123 };
-    expect(await processor.process(job(JOB_NAMES.matches.expire, data))).toBe(true);
+    expect(await processor.process(job(MATCHES_JOBS.expire, data))).toBe(true);
     expect(expiry.expire).toHaveBeenCalledWith(data);
   });
 
@@ -31,7 +31,7 @@ describe('MatchesProcessor', () => {
 
   it('logs failures and worker errors without throwing', () => {
     expect(() => processor.onFailed(undefined, new Error('x'))).not.toThrow();
-    expect(() => processor.onFailed(job(JOB_NAMES.matches.expire, {}), new Error('x'))).not.toThrow();
+    expect(() => processor.onFailed(job(MATCHES_JOBS.expire, {}), new Error('x'))).not.toThrow();
     expect(() => processor.onError(new Error('redis'))).not.toThrow();
   });
 });

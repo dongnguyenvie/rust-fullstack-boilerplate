@@ -2,11 +2,11 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { type MailJob, QUEUE_NAMES } from '@queue/core';
-import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
+import { MAIL_QUEUE, type MailJob } from './mail.jobs';
+import { MAIL_SENDER, type MailSender } from './mail-sender';
 
 /** Renders and sends one queued mail. Throwing makes BullMQ retry with the queue's backoff. */
-@Processor(QUEUE_NAMES.mail)
+@Processor(MAIL_QUEUE)
 export class MailProcessor extends WorkerHost {
   private readonly logger = new Logger(MailProcessor.name);
 

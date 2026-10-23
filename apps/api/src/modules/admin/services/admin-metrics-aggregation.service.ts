@@ -4,7 +4,8 @@ import { Queue } from 'bullmq';
 import { addCalendarDays, dateOnlyToDate, dayjs, todayInTimeZone, AdminMetric } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, jobId, type MetricsJob, QUEUE_NAMES } from '@queue/core';
+import { jobId } from '@queue/core';
+import { METRICS_JOBS, METRICS_QUEUE, type MetricsJob } from '../jobs/metrics.jobs';
 import {
   METRICS_BACKFILL,
   METRICS_DAILY_SCHEDULE,
@@ -37,7 +38,7 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
 
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue(QUEUE_NAMES.metrics) private readonly queue: Queue<MetricsJob>,
+    @InjectQueue(METRICS_QUEUE) private readonly queue: Queue<MetricsJob>,
   ) {}
 
   /** ADM-41 schedule and ADM-42 first backfill. A Redis outage must not stop the API from starting. */
@@ -46,13 +47,13 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
       await this.queue.upsertJobScheduler(
         METRICS_DAILY_SCHEDULE.id,
         { pattern: METRICS_DAILY_SCHEDULE.pattern, tz: METRICS_TIME_ZONE },
-        { name: JOB_NAMES.metrics.daily, data: {} },
+        { name: METRICS_JOBS.daily, data: {} },
       );
       if ((await this.prisma.dailyMetric.count()) === 0) {
         await this.queue.add(
-          JOB_NAMES.metrics.backfill,
+          METRICS_JOBS.backfill,
           { days: METRICS_BACKFILL.days },
-          { jobId: jobId(JOB_NAMES.metrics.backfill, 'once') },
+          { jobId: jobId(METRICS_JOBS.backfill, 'once') },
         );
       }
     } catch (error) {

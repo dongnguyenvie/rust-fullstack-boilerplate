@@ -14,7 +14,7 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import { DISCOVERY_JOBS, DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/discovery.jobs';
 import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
 import { PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
@@ -54,7 +54,7 @@ export class TopPicksService implements OnApplicationBootstrap {
     private readonly photos: PhotosService,
     private readonly blur: LikesBlurService,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
-    @InjectQueue(QUEUE_NAMES.discovery) private readonly queue: Queue<DiscoveryJob>,
+    @InjectQueue(DISCOVERY_QUEUE) private readonly queue: Queue<DiscoveryJob>,
   ) {}
 
   /** DIS-120: the daily run. A Redis outage must not stop the API from starting. */
@@ -63,7 +63,7 @@ export class TopPicksService implements OnApplicationBootstrap {
       await this.queue.upsertJobScheduler(
         TOP_PICKS_SCHEDULE_ID,
         { pattern: `0 ${TOP_PICKS.refreshHour} * * *`, tz: TOP_PICKS.timeZone },
-        { name: JOB_NAMES.discovery.topPicks, data: {} },
+        { name: DISCOVERY_JOBS.topPicks, data: {} },
       );
     } catch (error) {
       this.logger.warn(`Could not schedule the Top Picks job: ${(error as Error)?.message ?? error}`);
@@ -91,7 +91,7 @@ export class TopPicksService implements OnApplicationBootstrap {
       });
       if (!rows.length) break;
       const viewerIds = rows.map((r) => r.id);
-      await this.queue.add(JOB_NAMES.discovery.topPicksBatch, { viewerIds });
+      await this.queue.add(DISCOVERY_JOBS.topPicksBatch, { viewerIds });
       total += viewerIds.length;
       after = viewerIds[viewerIds.length - 1];
       if (rows.length < TOP_PICKS_BATCH_SIZE) break;

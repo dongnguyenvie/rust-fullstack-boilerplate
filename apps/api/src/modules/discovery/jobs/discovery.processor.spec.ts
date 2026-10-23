@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
-import { JOB_NAMES, type DiscoveryJob } from '@queue/core';
-import type { TopPicksService } from '@modules/discovery/services/top-picks.service';
+import { DISCOVERY_JOBS, type DiscoveryJob } from './discovery.jobs';
+import type { TopPicksService } from '../services/top-picks.service';
 import { DiscoveryProcessor } from './discovery.processor';
 
 describe('DiscoveryProcessor', () => {
@@ -10,18 +10,18 @@ describe('DiscoveryProcessor', () => {
     ({ name, data, id: '1' }) as unknown as Job<DiscoveryJob>;
 
   it('DIS-120: the daily job fans out', async () => {
-    expect(await processor.process(job(JOB_NAMES.discovery.topPicks))).toBe(3);
+    expect(await processor.process(job(DISCOVERY_JOBS.topPicks))).toBe(3);
   });
 
   it('DIS-120: a batch job computes its viewers', async () => {
-    expect(await processor.process(job(JOB_NAMES.discovery.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(
+    expect(await processor.process(job(DISCOVERY_JOBS.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(
       2,
     );
     expect(topPicks.runBatch).toHaveBeenCalledWith(['a', 'b']);
   });
 
   it('a batch without viewers runs an empty batch', async () => {
-    await processor.process(job(JOB_NAMES.discovery.topPicksBatch));
+    await processor.process(job(DISCOVERY_JOBS.topPicksBatch));
     expect(topPicks.runBatch).toHaveBeenCalledWith([]);
   });
 

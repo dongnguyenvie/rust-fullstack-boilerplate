@@ -1,11 +1,11 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { JOB_NAMES, type MetricsJob, QUEUE_NAMES } from '@queue/core';
-import { AdminMetricsAggregationService } from '@modules/admin/services/admin-metrics-aggregation.service';
+import { METRICS_JOBS, METRICS_QUEUE, type MetricsJob } from './metrics.jobs';
+import { AdminMetricsAggregationService } from '../services/admin-metrics-aggregation.service';
 
 /** Worker for the `metrics` queue: the nightly aggregates (ADM-41) and the first backfill (ADM-42). */
-@Processor(QUEUE_NAMES.metrics)
+@Processor(METRICS_QUEUE)
 export class MetricsProcessor extends WorkerHost {
   private readonly logger = new Logger(MetricsProcessor.name);
 
@@ -14,8 +14,8 @@ export class MetricsProcessor extends WorkerHost {
   }
 
   async process(job: Job<MetricsJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.metrics.daily) return this.aggregation.runDaily();
-    if (job.name === JOB_NAMES.metrics.backfill) return this.aggregation.backfill(job.data.days ?? 1);
+    if (job.name === METRICS_JOBS.daily) return this.aggregation.runDaily();
+    if (job.name === METRICS_JOBS.backfill) return this.aggregation.backfill(job.data.days ?? 1);
 
     this.logger.warn(`Unknown metrics job ${job.name}`);
     return null;

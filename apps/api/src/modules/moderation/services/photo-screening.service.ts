@@ -22,7 +22,8 @@ import type { PhotoReview, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
+import { jobId } from '@queue/core';
+import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
 import type { ClientMeta } from '@core/auth/session.service';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats/chats.events';
 import { ChatsService } from '@modules/chats/chats.service';
@@ -112,7 +113,7 @@ export class PhotoScreeningService {
     private readonly claims: QueueClaimsService,
     @Inject(PHOTO_SCREENING_PROVIDER) private readonly provider: PhotoScreeningProvider,
     @Inject(VIDEO_SCREENING_PROVIDER) private readonly videoProvider: VideoScreeningProvider,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
+    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   // ---- intake ------------------------------------------------------------
@@ -223,11 +224,11 @@ export class PhotoScreeningService {
 
   private async add(review: Pick<PhotoReview, 'id' | 'priority'>): Promise<void> {
     await this.queue.add(
-      JOB_NAMES.moderation.photoScreening,
+      MODERATION_JOBS.photoScreening,
       { reviewId: review.id },
       // MOD-3: 3 attempts from the queue defaults; the job id makes a re-add a no-op.
       {
-        jobId: jobId(JOB_NAMES.moderation.photoScreening, review.id),
+        jobId: jobId(MODERATION_JOBS.photoScreening, review.id),
         priority: review.priority === ModerationPriority.URGENT ? 1 : 10,
       },
     );
@@ -247,7 +248,7 @@ export class PhotoScreeningService {
         take: 500,
       });
       for (const review of stuck) {
-        const job = await this.queue.getJob(jobId(JOB_NAMES.moderation.photoScreening, review.id));
+        const job = await this.queue.getJob(jobId(MODERATION_JOBS.photoScreening, review.id));
         if (job && !(await job.isFailed())) continue;
         await job?.remove();
         await this.add(review);

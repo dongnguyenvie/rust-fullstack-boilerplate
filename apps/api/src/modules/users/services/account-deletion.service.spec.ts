@@ -12,13 +12,14 @@ import {
   type QueueFake,
 } from '@test/index';
 import type { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId } from '@queue/core';
+import { jobId } from '@queue/core';
+import { USERS_JOBS } from '../jobs/users.jobs';
 import { DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { USER_EVENTS } from '../users.events';
 import { AccountDeletionService } from './account-deletion.service';
 import { issueRestoreToken } from '@modules/auth/services/restore-token';
 
-const purgeJobId = (userId: string, at: Date) => jobId(JOB_NAMES.users.purgeAccount, userId, at.getTime());
+const purgeJobId = (userId: string, at: Date) => jobId(USERS_JOBS.purgeAccount, userId, at.getTime());
 
 /** Minimal BullMQ job handle for `getJob`. */
 const jobHandle = (state: { active?: boolean; failed?: boolean } = {}) => ({
@@ -113,7 +114,7 @@ describe('AccountDeletionService', () => {
       prisma.user.findUnique.mockResolvedValue({ status: MemberStatus.ACTIVE } as never);
       const { purgeAt } = await service.deleteAccount('u1');
 
-      const [job] = queue.named(JOB_NAMES.users.purgeAccount);
+      const [job] = queue.named(USERS_JOBS.purgeAccount);
       expect(job?.data).toEqual({ userId: 'u1' });
       expect(job?.opts).toMatchObject({
         jobId: purgeJobId('u1', purgeAt),
@@ -140,7 +141,7 @@ describe('AccountDeletionService', () => {
           where: expect.objectContaining({ userId: 'u1', provider: AuthProvider.APPLE }),
         }),
       );
-      expect(queue.named(JOB_NAMES.users.revokeAppleGrant).map((j) => j.data)).toEqual([
+      expect(queue.named(USERS_JOBS.revokeAppleGrant).map((j) => j.data)).toEqual([
         { refreshTokenEnc: 'enc', clientId: 'com.app' },
       ]);
     });
@@ -148,14 +149,14 @@ describe('AccountDeletionService', () => {
     it('ACC-63: queues no Apple revoke without an Apple grant', async () => {
       prisma.user.findUnique.mockResolvedValue({ status: MemberStatus.ACTIVE } as never);
       await service.deleteAccount('u1');
-      expect(queue.named(JOB_NAMES.users.revokeAppleGrant)).toHaveLength(0);
+      expect(queue.named(USERS_JOBS.revokeAppleGrant)).toHaveLength(0);
     });
 
     it('ACC-63: a failing Apple revoke enqueue does not block the deletion', async () => {
       prisma.user.findUnique.mockResolvedValue({ status: MemberStatus.ACTIVE } as never);
       prisma.identity.findFirst.mockResolvedValue({ refreshTokenEnc: 'enc', clientId: 'com.app' } as never);
       queue.add.mockImplementation(async (name: string, data: unknown, opts?: Record<string, unknown>) => {
-        if (name === JOB_NAMES.users.revokeAppleGrant) throw new Error('redis down');
+        if (name === USERS_JOBS.revokeAppleGrant) throw new Error('redis down');
         queue.jobs.push({ name, data, opts });
         return { id: '1', name, data, opts };
       });
@@ -213,7 +214,7 @@ describe('AccountDeletionService', () => {
       const now = clock.now();
       await service.deleteUnderage('u1', identities);
 
-      const [job] = queue.named(JOB_NAMES.users.purgeAccount);
+      const [job] = queue.named(USERS_JOBS.purgeAccount);
       expect(job?.opts).toMatchObject({ jobId: purgeJobId('u1', now), delay: 0 });
       expect(events.named(USER_EVENTS.deleted)).toHaveLength(1);
     });
@@ -221,7 +222,7 @@ describe('AccountDeletionService', () => {
     it('ACC-63: queues the Apple revoke for an underage Apple account', async () => {
       prisma.identity.findFirst.mockResolvedValue({ refreshTokenEnc: 'enc', clientId: 'com.app' } as never);
       await service.deleteUnderage('u1', identities);
-      expect(queue.named(JOB_NAMES.users.revokeAppleGrant)).toHaveLength(1);
+      expect(queue.named(USERS_JOBS.revokeAppleGrant)).toHaveLength(1);
     });
 
     it('P1.2: a failed block leaves nothing scheduled or emitted', async () => {
@@ -458,7 +459,7 @@ describe('AccountDeletionService', () => {
             : undefined) as never);
 
       expect(await service.requeueOverduePurges()).toBe(2);
-      expect(queue.named(JOB_NAMES.users.purgeAccount)).toEqual([
+      expect(queue.named(USERS_JOBS.purgeAccount)).toEqual([
         expect.objectContaining({
           data: { userId: 'missing' },
           opts: expect.objectContaining({ jobId: purgeJobId('missing', at), delay: 0 }),

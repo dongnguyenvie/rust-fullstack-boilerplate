@@ -1,8 +1,8 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
-import { QUEUE_NAMES } from '@queue/core';
-import { MarketingProcessor } from '@queue/marketing/marketing.processor';
-import { NotificationsProcessor } from '@queue/notifications/notifications.processor';
+import { NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
+import { MARKETING_QUEUE } from './jobs/marketing.jobs';
+import { MarketingProcessor } from './jobs/marketing.processor';
+import { NotificationsProcessor } from './jobs/notifications.processor';
 import { ChatsModule } from '@modules/chats/chats.module';
 import { ProfilesModule } from '@modules/profiles/profiles.module';
 import { AdminCampaignsResolver } from './marketing/marketing-admin.resolver';
@@ -16,6 +16,7 @@ import { NotificationsCron } from './jobs/notifications.cron';
 import { NotificationsResolver } from './notifications.resolver';
 import { NotificationsService } from './notifications.service';
 import { PushDeliveryService } from './services/push-delivery.service';
+import { registerQueue } from '@queue/core';
 
 /**
  * Expo push for new match, new message and Super Like (notifications.md).
@@ -28,7 +29,7 @@ import { PushDeliveryService } from './services/push-delivery.service';
  */
 @Module({
   imports: [
-    BullModule.registerQueue({ name: QUEUE_NAMES.notifications }, { name: QUEUE_NAMES.marketing }),
+    registerQueue(NOTIFICATIONS_QUEUE, MARKETING_QUEUE),
     ChatsModule,
     ProfilesModule,
   ],

@@ -14,7 +14,7 @@ import { EMAIL_SERVICE } from '@core/email/email.service.interface';
 import { MAIL_SENDER } from '@core/email/mail-sender';
 import type { Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import { MARKETING_JOBS, MARKETING_QUEUE } from '../jobs/marketing.jobs';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { encodeCursor } from '@shared/pagination/cursor';
@@ -99,7 +99,7 @@ describe('CampaignsService', () => {
         { token: UnsubscribeTokenService, useValue: tokens },
         { token: EMAIL_SERVICE, useValue: email },
         { token: MAIL_SENDER, useValue: sender },
-        { token: getQueueToken(QUEUE_NAMES.marketing), useValue: queue },
+        { token: getQueueToken(MARKETING_QUEUE), useValue: queue },
         {
           token: ConfigService,
           useValue: createConfigFake({ publicWebUrl: WEB, publicApiUrl: API, 'mail.marketingFrom': FROM }),
@@ -343,9 +343,9 @@ describe('CampaignsService', () => {
       await service.schedule(ADMIN_ID, 'c1', at, META);
 
       const jobId = `marketing:dispatch-campaign:c1-${at.getTime()}`;
-      expect(queue.named(JOB_NAMES.marketing.dispatchCampaign)).toEqual([
+      expect(queue.named(MARKETING_JOBS.dispatchCampaign)).toEqual([
         {
-          name: JOB_NAMES.marketing.dispatchCampaign,
+          name: MARKETING_JOBS.dispatchCampaign,
           data: { campaignId: 'c1' },
           opts: { jobId, delay: 2 * DAY_MS },
         },
@@ -511,9 +511,9 @@ describe('CampaignsService', () => {
         where: { campaignId: 'c1', userId: { in: ['u500'] }, status: CampaignDeliveryStatus.QUEUED },
         select: { id: true },
       });
-      expect(queue.named(JOB_NAMES.marketing.send)).toEqual(
+      expect(queue.named(MARKETING_JOBS.send)).toEqual(
         ['d1', 'd2', 'd3'].map((id) => ({
-          name: JOB_NAMES.marketing.send,
+          name: MARKETING_JOBS.send,
           data: { deliveryId: id },
           opts: { jobId: `marketing:send:${id}` },
         })),

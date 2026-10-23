@@ -1,22 +1,16 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import {
-  type EndSuspensionJob,
-  JOB_NAMES,
-  type ModerationJob,
-  QUEUE_NAMES,
-  type ScreenPhotoJob,
-} from '@queue/core';
-import { ModerationActionsService } from '@modules/moderation/services/moderation-actions.service';
-import { PhotoScreeningService } from '@modules/moderation/services/photo-screening.service';
+import { type EndSuspensionJob, MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob, type ScreenPhotoJob } from './moderation.jobs';
+import { ModerationActionsService } from '../services/moderation-actions.service';
+import { PhotoScreeningService } from '../services/photo-screening.service';
 
 /**
  * Worker for the `moderation` queue: the `photo-screening` job (MOD-3, 3
  * attempts from the queue defaults; the last one fails closed, MOD-6) and the
  * end of a suspension.
  */
-@Processor(QUEUE_NAMES.moderation)
+@Processor(MODERATION_QUEUE)
 export class ModerationProcessor extends WorkerHost {
   private readonly logger = new Logger(ModerationProcessor.name);
 
@@ -28,11 +22,11 @@ export class ModerationProcessor extends WorkerHost {
   }
 
   async process(job: Job<ModerationJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.moderation.photoScreening) {
+    if (job.name === MODERATION_JOBS.photoScreening) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       return this.screening.run((job.data as ScreenPhotoJob).reviewId, lastAttempt);
     }
-    if (job.name === JOB_NAMES.moderation.endSuspension) {
+    if (job.name === MODERATION_JOBS.endSuspension) {
       const data = job.data as EndSuspensionJob;
       return this.actions.endSuspension(data.userId, data.actionId);
     }

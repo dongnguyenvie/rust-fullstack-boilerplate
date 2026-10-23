@@ -1,11 +1,11 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import { type DiscoveryJob, JOB_NAMES, QUEUE_NAMES } from '@queue/core';
-import { TopPicksService } from '@modules/discovery/services/top-picks.service';
+import { DISCOVERY_JOBS, DISCOVERY_QUEUE, type DiscoveryJob } from './discovery.jobs';
+import { TopPicksService } from '../services/top-picks.service';
 
 /** Worker for the `discovery` queue: the daily Top Picks fan-out and its batches (DIS-120). Retries come from the queue defaults. */
-@Processor(QUEUE_NAMES.discovery)
+@Processor(DISCOVERY_QUEUE)
 export class DiscoveryProcessor extends WorkerHost {
   private readonly logger = new Logger(DiscoveryProcessor.name);
 
@@ -14,8 +14,8 @@ export class DiscoveryProcessor extends WorkerHost {
   }
 
   async process(job: Job<DiscoveryJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.discovery.topPicks) return this.topPicks.runDaily();
-    if (job.name === JOB_NAMES.discovery.topPicksBatch)
+    if (job.name === DISCOVERY_JOBS.topPicks) return this.topPicks.runDaily();
+    if (job.name === DISCOVERY_JOBS.topPicksBatch)
       return this.topPicks.runBatch(job.data.viewerIds ?? []);
 
     this.logger.warn(`Unknown discovery job ${job.name}`);

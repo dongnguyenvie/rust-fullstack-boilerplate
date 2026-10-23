@@ -2,14 +2,14 @@ import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Inject, Logger } from '@nestjs/common';
 import type { Job } from 'bullmq';
 import { renderEmail } from '@repo/email';
-import { QUEUE_NAMES, type SupportJob } from '@queue/core';
+import { SUPPORT_QUEUE, type SupportJob } from './support.jobs';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 
 /**
  * Renders a support mail and hands it to the shared `MailSender`. Throwing
  * makes BullMQ retry with the queue's backoff.
  */
-@Processor(QUEUE_NAMES.support)
+@Processor(SUPPORT_QUEUE)
 export class SupportProcessor extends WorkerHost {
   private readonly logger = new Logger(SupportProcessor.name);
 

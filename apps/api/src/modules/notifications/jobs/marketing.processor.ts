@@ -1,21 +1,15 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import {
-  type DispatchCampaignJob,
-  JOB_NAMES,
-  type MarketingJob,
-  type MarketingSendJob,
-  QUEUE_NAMES,
-} from '@queue/core';
-import { CampaignsService } from '@modules/notifications/marketing/campaigns.service';
-import { MARKETING_LIMITS } from '@modules/notifications/marketing/marketing.constants';
+import { type DispatchCampaignJob, MARKETING_JOBS, MARKETING_QUEUE, type MarketingJob, type MarketingSendJob } from './marketing.jobs';
+import { CampaignsService } from '../marketing/campaigns.service';
+import { MARKETING_LIMITS } from '../marketing/marketing.constants';
 
 /**
  * Worker for the `marketing` queue (MKT-12): the delayed campaign dispatch and one send per member,
  * throttled so a large campaign does not flood the SMTP provider. Retries come from the queue defaults.
  */
-@Processor(QUEUE_NAMES.marketing, { limiter: { max: MARKETING_LIMITS.sendsPerSecond, duration: 1000 } })
+@Processor(MARKETING_QUEUE, { limiter: { max: MARKETING_LIMITS.sendsPerSecond, duration: 1000 } })
 export class MarketingProcessor extends WorkerHost {
   private readonly logger = new Logger(MarketingProcessor.name);
 
@@ -24,9 +18,9 @@ export class MarketingProcessor extends WorkerHost {
   }
 
   async process(job: Job<MarketingJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.marketing.dispatchCampaign)
+    if (job.name === MARKETING_JOBS.dispatchCampaign)
       return this.campaigns.dispatch(job.data as DispatchCampaignJob);
-    if (job.name === JOB_NAMES.marketing.send) {
+    if (job.name === MARKETING_JOBS.send) {
       const lastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
       return this.campaigns.send(job.data as MarketingSendJob, lastAttempt);
     }

@@ -2,13 +2,13 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable } from '@nestjs/common';
 import type { EmailTemplateName, EmailTemplates } from '@repo/email';
 import type { Queue } from 'bullmq';
-import { JOB_NAMES, type MailJob, QUEUE_NAMES } from '@queue/core';
+import { MAIL_JOBS, MAIL_QUEUE, type MailJob } from './mail.jobs';
 import type { IEmailService, SendEmailOptions } from './email.service.interface';
 
 /** Producer for the `mail` queue. Throws if Redis rejects the job, so callers know the mail was not queued. */
 @Injectable()
 export class EmailService implements IEmailService {
-  constructor(@InjectQueue(QUEUE_NAMES.mail) private readonly queue: Queue<MailJob>) {}
+  constructor(@InjectQueue(MAIL_QUEUE) private readonly queue: Queue<MailJob>) {}
 
   sendOtp(to: string, code: string, expiresInMinutes: number, locale: 'en' | 'vi' = 'en'): Promise<void> {
     return this.send('otp-code', to, { code, expiresInMinutes, locale }, { highPriority: true });
@@ -22,7 +22,7 @@ export class EmailService implements IEmailService {
   ): Promise<void> {
     // `.invalid` is the placeholder of phone-only members and purged accounts: nobody to mail.
     if (to.endsWith('.invalid')) return;
-    await this.queue.add(JOB_NAMES.mail.send, { template, to, props } as MailJob, {
+    await this.queue.add(MAIL_JOBS.send, { template, to, props } as MailJob, {
       priority: options.highPriority ? 1 : undefined,
     });
   }

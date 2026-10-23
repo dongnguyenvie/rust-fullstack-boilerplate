@@ -11,10 +11,10 @@ import { ErrorsInterceptor } from '@core/interceptors/errors.interceptor';
 import { TransformResponseInterceptor } from '@core/interceptors/transform-response.interceptor';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { QUEUE_NAMES } from '@queue/core';
 import type { Queue } from 'bullmq';
 import { FakeS3 } from './fake-s3';
 import { MailSink } from './mail-sink';
+import { registeredQueueNames } from '@queue/core';
 
 export interface E2eApp {
   app: INestApplication;
@@ -76,7 +76,7 @@ export async function bootApp(): Promise<E2eApp> {
 
 /** Lets running BullMQ jobs finish so closing the app never cuts one off mid-transaction (delayed jobs are left). */
 async function drainQueues(app: INestApplication) {
-  const queues = Object.values(QUEUE_NAMES).map((name) =>
+  const queues = registeredQueueNames().map((name) =>
     app.get<Queue>(getQueueToken(name), { strict: false }),
   );
   for (let attempt = 0; attempt < 50; attempt++) {

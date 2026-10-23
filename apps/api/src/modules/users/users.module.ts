@@ -1,14 +1,13 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
-import { QUEUE_NAMES } from '@queue/core';
+import { USERS_QUEUE } from './jobs/users.jobs';
 import { FilesModule } from '@modules/files/files.module';
 import { PhotosModule } from '@modules/photos/photos.module';
 import { PassportModule } from './passport/passport.module';
 import { DataExportCron } from './jobs/data-export.cron';
 import { AccountPurgeCron } from './jobs/account-purge.cron';
 import { AccountPurgeJob } from './jobs/account-purge.job';
-import { UsersProcessor } from '@queue/users/users.processor';
+import { UsersProcessor } from './jobs/users.processor';
 import { AccountDeletionService } from './services/account-deletion.service';
 import { DataExportService } from './services/data-export.service';
 import { IdentitiesService } from './services/identities.service';
@@ -17,6 +16,7 @@ import { LastActiveInterceptor } from './last-active.interceptor';
 import { UsersResolver } from './users.resolver';
 import { UsersService } from './users.service';
 import { UsersAnalyticsListener } from './users-analytics.listener';
+import { registerQueue } from '@queue/core';
 
 /**
  * Member account: onboarding basics, locale, identities and change email,
@@ -24,7 +24,7 @@ import { UsersAnalyticsListener } from './users-analytics.listener';
  * global member auth module. Passport (DIS-110..115) is the `passport/` sub-module.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: QUEUE_NAMES.users }), PhotosModule, FilesModule, PassportModule],
+  imports: [registerQueue(USERS_QUEUE), PhotosModule, FilesModule, PassportModule],
   providers: [
     UsersAnalyticsListener,
     UsersService,

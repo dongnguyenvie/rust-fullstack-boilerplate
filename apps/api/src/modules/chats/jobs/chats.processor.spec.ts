@@ -1,6 +1,6 @@
 import type { Job } from 'bullmq';
-import { JOB_NAMES, type ChatsJob } from '@queue/core';
-import type { CallsService } from '@modules/chats/services/calls.service';
+import { CHATS_JOBS, type ChatsJob } from './chats.jobs';
+import type { CallsService } from '../services/calls.service';
 import { ChatsProcessor } from './chats.processor';
 
 const job = (name: string, data: unknown) => ({ name, id: '1', data }) as unknown as Job<ChatsJob>;
@@ -12,7 +12,7 @@ describe('ChatsProcessor', () => {
   it('CHA-110, CHA-113: runs the call timeout job and returns whether it changed the call', async () => {
     calls.timeout.mockResolvedValue(true);
     await expect(
-      processor.process(job(JOB_NAMES.chats.callTimeout, { callId: 'k1', kind: 'ring' })),
+      processor.process(job(CHATS_JOBS.callTimeout, { callId: 'k1', kind: 'ring' })),
     ).resolves.toBe(true);
     expect(calls.timeout).toHaveBeenCalledWith({ callId: 'k1', kind: 'ring' });
   });
@@ -25,7 +25,7 @@ describe('ChatsProcessor', () => {
   it('a failing job propagates so BullMQ records it', async () => {
     calls.timeout.mockRejectedValue(new Error('db down'));
     await expect(
-      processor.process(job(JOB_NAMES.chats.callTimeout, { callId: 'k1', kind: 'limit' })),
+      processor.process(job(CHATS_JOBS.callTimeout, { callId: 'k1', kind: 'limit' })),
     ).rejects.toThrow('db down');
   });
 

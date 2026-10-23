@@ -15,14 +15,8 @@ import { EMAIL_SERVICE, type IEmailService } from '@core/email/email.service.int
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { Prisma, type Campaign } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import {
-  type DispatchCampaignJob,
-  JOB_NAMES,
-  jobId,
-  type MarketingJob,
-  type MarketingSendJob,
-  QUEUE_NAMES,
-} from '@queue/core';
+import { jobId } from '@queue/core';
+import { type DispatchCampaignJob, MARKETING_JOBS, MARKETING_QUEUE, type MarketingJob, type MarketingSendJob } from '../jobs/marketing.jobs';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { ClientMeta } from '@core/auth/session.service';
@@ -69,7 +63,7 @@ export class CampaignsService {
     private readonly tokens: UnsubscribeTokenService,
     @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
     @Inject(MAIL_SENDER) private readonly sender: MailSender,
-    @InjectQueue(QUEUE_NAMES.marketing) private readonly queue: Queue<MarketingJob>,
+    @InjectQueue(MARKETING_QUEUE) private readonly queue: Queue<MarketingJob>,
     config: ConfigService,
   ) {
     this.webBase = config.getOrThrow<string>('publicWebUrl');
@@ -198,9 +192,9 @@ export class CampaignsService {
     if (Number.isNaN(at) || at < now - 60_000 || at > now + MARKETING_LIMITS.maxScheduleAheadDays * DAY_MS) {
       throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
-    const dispatchJobId = jobId(JOB_NAMES.marketing.dispatchCampaign, id, at);
+    const dispatchJobId = jobId(MARKETING_JOBS.dispatchCampaign, id, at);
     await this.queue.add(
-      JOB_NAMES.marketing.dispatchCampaign,
+      MARKETING_JOBS.dispatchCampaign,
       { campaignId: id } satisfies DispatchCampaignJob,
       {
         jobId: dispatchJobId,
@@ -304,9 +298,9 @@ export class CampaignsService {
       });
       await this.queue.addBulk(
         queued.map((d) => ({
-          name: JOB_NAMES.marketing.send,
+          name: MARKETING_JOBS.send,
           data: { deliveryId: d.id } satisfies MarketingSendJob,
-          opts: { jobId: jobId(JOB_NAMES.marketing.send, d.id) },
+          opts: { jobId: jobId(MARKETING_JOBS.send, d.id) },
         })),
       );
       if (batch.length < MARKETING_LIMITS.dispatchBatch) break;

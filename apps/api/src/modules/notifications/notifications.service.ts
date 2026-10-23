@@ -7,7 +7,8 @@ import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_M
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, jobId, type NotificationsJob, type PushJob, QUEUE_NAMES } from '@queue/core';
+import { jobId } from '@queue/core';
+import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type NotificationsJob, type PushJob } from './jobs/notifications.jobs';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth/auth.events';
 import {
   CHAT_EVENTS,
@@ -45,7 +46,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly limiter: RateLimiterService,
-    @InjectQueue(QUEUE_NAMES.notifications) private readonly queue: Queue<NotificationsJob>,
+    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<NotificationsJob>,
   ) {}
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
@@ -282,8 +283,8 @@ export class NotificationsService {
 
   private async enqueue(job: PushJob, key: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.notifications.push, job, {
-        jobId: jobId(JOB_NAMES.notifications.push, key),
+      await this.queue.add(NOTIFICATIONS_JOBS.push, job, {
+        jobId: jobId(NOTIFICATIONS_JOBS.push, key),
         ...(delay && { delay }),
       });
     } catch (error) {

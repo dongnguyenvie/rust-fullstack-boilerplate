@@ -1,8 +1,7 @@
-import { BullModule } from '@nestjs/bullmq';
 import { forwardRef, Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { QUEUE_NAMES } from '@queue/core';
-import { MatchesProcessor } from '@queue/matches/matches.processor';
+import { MATCHES_QUEUE } from './jobs/matches.jobs';
+import { MatchesProcessor } from './jobs/matches.processor';
 import { DiscoveryModule } from '@modules/discovery/discovery.module';
 import { PhotosModule } from '@modules/photos/photos.module';
 import { ProfilesModule } from '@modules/profiles/profiles.module';
@@ -16,6 +15,7 @@ import { MatchesResolver } from './matches.resolver';
 import { MatchesService } from './matches.service';
 import { SwipeMatchResolver } from './matches-swipe-match.resolver';
 import { MatchesAnalyticsListener } from './matches-analytics.listener';
+import { registerQueue } from '@queue/core';
 
 /**
  * Mutual-like matches, likes-you, unmatch and the match realtime events.
@@ -25,7 +25,7 @@ import { MatchesAnalyticsListener } from './matches-analytics.listener';
  */
 @Module({
   imports: [
-    BullModule.registerQueue({ name: QUEUE_NAMES.matches }),
+    registerQueue(MATCHES_QUEUE),
     DiscoveryModule,
     PhotosModule,
     ProfilesModule,

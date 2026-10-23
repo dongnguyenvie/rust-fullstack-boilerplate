@@ -1,8 +1,7 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { QUEUE_NAMES } from '@queue/core';
-import { DiscoveryProcessor } from '@queue/discovery/discovery.processor';
+import { DISCOVERY_QUEUE } from './jobs/discovery.jobs';
+import { DiscoveryProcessor } from './jobs/discovery.processor';
 import { LikesBlurService } from '@modules/matches/services/likes-blur.service';
 import { PhotosModule } from '@modules/photos/photos.module';
 import { ProfilesModule } from '@modules/profiles/profiles.module';
@@ -14,6 +13,7 @@ import { DiscoveryResolver } from './discovery.resolver';
 import { DiscoveryService } from './discovery.service';
 import { IncognitoDiscoveryProvider } from './providers/incognito-discovery.provider';
 import { TopPicksService } from './services/top-picks.service';
+import { registerQueue } from '@queue/core';
 
 /**
  * The card deck. Swipes, matches and safety register a `DiscoveryExclusionProvider`
@@ -27,7 +27,7 @@ import { TopPicksService } from './services/top-picks.service';
  */
 @Module({
   imports: [
-    BullModule.registerQueue({ name: QUEUE_NAMES.discovery }),
+    registerQueue(DISCOVERY_QUEUE),
     ProfilesModule,
     PhotosModule,
     S3Module,

@@ -1,9 +1,8 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Module } from '@core/s3/s3.module';
-import { ModerationProcessor } from '@queue/moderation/moderation.processor';
-import { QUEUE_NAMES } from '@queue/core';
+import { ModerationProcessor } from './jobs/moderation.processor';
+import { MODERATION_QUEUE } from './jobs/moderation.jobs';
 import { FilesModule } from '@modules/files/files.module';
 import { ChatsModule } from '@modules/chats/chats.module';
 import { MatchesModule } from '@modules/matches/matches.module';
@@ -34,6 +33,7 @@ import { PhotoScreeningService } from './services/photo-screening.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 import { ModerationCron } from './jobs/moderation.cron';
+import { registerQueue } from '@queue/core';
 
 /**
  * Photo screening, the report and photo queues, sanctions and the ban list
@@ -42,7 +42,7 @@ import { ModerationCron } from './jobs/moderation.cron';
  */
 @Module({
   imports: [
-    BullModule.registerQueue({ name: QUEUE_NAMES.moderation }),
+    registerQueue(MODERATION_QUEUE),
     FilesModule,
     ChatsModule,
     MatchesModule,

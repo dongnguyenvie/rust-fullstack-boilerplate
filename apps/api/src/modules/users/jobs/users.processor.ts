@@ -1,20 +1,13 @@
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
-import {
-  type BuildDataExportJob,
-  JOB_NAMES,
-  type PurgeAccountJob,
-  QUEUE_NAMES,
-  type RevokeAppleGrantJob,
-  type UsersJob,
-} from '@queue/core';
+import { type BuildDataExportJob, type PurgeAccountJob, type RevokeAppleGrantJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from './users.jobs';
 import { AppleGrantService } from '@modules/auth/services/apple-grant.service';
-import { DataExportService } from '@modules/users/services/data-export.service';
-import { AccountPurgeJob } from '@modules/users/jobs/account-purge.job';
+import { DataExportService } from '../services/data-export.service';
+import { AccountPurgeJob } from './account-purge.job';
 
 /** Worker for the `users` queue: the delayed account purge (ACC-61), the Apple grant revoke (ACC-63) and the data export build (ACC-141). */
-@Processor(QUEUE_NAMES.users)
+@Processor(USERS_QUEUE)
 export class UsersProcessor extends WorkerHost {
   private readonly logger = new Logger(UsersProcessor.name);
 
@@ -27,14 +20,14 @@ export class UsersProcessor extends WorkerHost {
   }
 
   async process(job: Job<UsersJob>): Promise<unknown> {
-    if (job.name === JOB_NAMES.users.purgeAccount)
+    if (job.name === USERS_JOBS.purgeAccount)
       return this.purge.run((job.data as PurgeAccountJob).userId);
-    if (job.name === JOB_NAMES.users.revokeAppleGrant) {
+    if (job.name === USERS_JOBS.revokeAppleGrant) {
       const data = job.data as RevokeAppleGrantJob;
       return this.appleGrant.revoke(data.refreshTokenEnc, data.clientId);
     }
 
-    if (job.name === JOB_NAMES.users.buildDataExport)
+    if (job.name === USERS_JOBS.buildDataExport)
       return this.dataExport.build((job.data as BuildDataExportJob).exportId);
 
     this.logger.warn(`Unknown users job ${job.name}`);
@@ -46,7 +39,7 @@ export class UsersProcessor extends WorkerHost {
     const label = job ? `${job.name} (${job.id})` : 'before it could be read';
     this.logger.error(`Users job ${label} failed: ${error?.message ?? error}`, error?.stack);
     // ACC-144: the last attempt of an export marks it failed so the member can ask again.
-    if (job?.name === JOB_NAMES.users.buildDataExport && job.attemptsMade >= (job.opts.attempts ?? 1)) {
+    if (job?.name === USERS_JOBS.buildDataExport && job.attemptsMade >= (job.opts.attempts ?? 1)) {
       void this.dataExport.markFailed((job.data as BuildDataExportJob).exportId).catch(() => undefined);
     }
   }

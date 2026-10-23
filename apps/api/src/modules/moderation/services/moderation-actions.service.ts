@@ -13,7 +13,8 @@ import {
 } from '@repo/core';
 import type { BanEntry, ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, jobId, type ModerationJob, QUEUE_NAMES } from '@queue/core';
+import { jobId } from '@queue/core';
+import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
 import { SessionService, type ClientMeta } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution } from '@modules/safety/safety.constants';
@@ -63,7 +64,7 @@ export class ModerationActionsService {
     private readonly matches: MatchesService,
     private readonly banList: ModerationBanListChecker,
     private readonly events: EventEmitter2,
-    @InjectQueue(QUEUE_NAMES.moderation) private readonly queue: Queue<ModerationJob>,
+    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
   ) {}
 
   /**
@@ -213,10 +214,10 @@ export class ModerationActionsService {
     if (action.type === ModerationActionType.SUSPEND && action.expiresAt) {
       steps.push(
         this.queue.add(
-          JOB_NAMES.moderation.endSuspension,
+          MODERATION_JOBS.endSuspension,
           { userId: action.userId, actionId: action.id },
           {
-            jobId: jobId(JOB_NAMES.moderation.endSuspension, action.id),
+            jobId: jobId(MODERATION_JOBS.endSuspension, action.id),
             delay: Math.max(0, action.expiresAt.getTime() - Date.now()),
           },
         ),

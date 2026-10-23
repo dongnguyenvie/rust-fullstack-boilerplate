@@ -18,7 +18,7 @@ import {
 import type { CallSession } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, QUEUE_NAMES } from '@queue/core';
+import { CHATS_JOBS, CHATS_QUEUE } from '../jobs/chats.jobs';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload } from '../chats.events';
 import { ChatError } from '../chats.errors';
 import { ChatsService } from '../chats.service';
@@ -170,7 +170,7 @@ describe('CallsService', () => {
         { token: PubSubService, useValue: pubsub },
         { token: EventEmitter2, useValue: events },
         { token: VIDEO_PROVIDER, useValue: video },
-        { token: getQueueToken(QUEUE_NAMES.chats), useValue: queue },
+        { token: getQueueToken(CHATS_QUEUE), useValue: queue },
       ],
     );
     service = module.get(CallsService);
@@ -245,9 +245,9 @@ describe('CallsService', () => {
       });
       expect(table.get(call.id)).toMatchObject({ provider: 'stub', room: `call_${call.id}` });
       expect(video.createRoom).toHaveBeenCalledWith(`call_${call.id}`);
-      expect(queue.named(JOB_NAMES.chats.callTimeout)).toEqual([
+      expect(queue.named(CHATS_JOBS.callTimeout)).toEqual([
         {
-          name: JOB_NAMES.chats.callTimeout,
+          name: CHATS_JOBS.callTimeout,
           data: { callId: call.id, kind: 'ring' },
           opts: { jobId: `chats:call-timeout:${call.id}-ring`, delay: 30 * SECOND },
         },

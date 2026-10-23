@@ -1,8 +1,7 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChatsProcessor } from '@queue/chats/chats.processor';
-import { QUEUE_NAMES } from '@queue/core';
+import { ChatsProcessor } from './jobs/chats.processor';
+import { CHATS_QUEUE } from './jobs/chats.jobs';
 import { FilesModule } from '@modules/files/files.module';
 import { ProfilesModule } from '@modules/profiles/profiles.module';
 import { ChatsCallsResolver } from './chats-calls.resolver';
@@ -23,6 +22,7 @@ import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
 import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './providers/video.provider';
 import { ChatsAnalyticsListener } from './chats-analytics.listener';
+import { registerQueue } from '@queue/core';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
@@ -31,7 +31,7 @@ import { ChatsAnalyticsListener } from './chats-analytics.listener';
  * Video calls between the two members (CHA-100..120) live here too.
  */
 @Module({
-  imports: [FilesModule, ProfilesModule, BullModule.registerQueue({ name: QUEUE_NAMES.chats })],
+  imports: [FilesModule, ProfilesModule, registerQueue(CHATS_QUEUE)],
   providers: [
     ChatsAnalyticsListener,
     ChatsService,
