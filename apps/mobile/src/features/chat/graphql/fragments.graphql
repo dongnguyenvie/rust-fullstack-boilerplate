@@ -1,0 +1,55 @@
+# One GIF from the provider (CHA-72, CHA-73).
+fragment GifFields on Gif {
+  id
+  url
+  stillUrl
+  width
+  height
+  title
+}
+
+# One message as the chat screen and the list preview show it (CHA-5, CHA-11).
+fragment ChatMessageFields on ChatMessage {
+  id
+  conversationId
+  clientMessageId
+  senderId
+  kind
+  text
+  photoUrl
+  gif {
+    ...GifFields
+  }
+  voiceUrl
+  voiceDurationMs
+  voiceWaveform
+  call {
+    id
+    status
+    durationS
+  }
+  unsentAt
+  unsendableUntil
+  mine
+  status
+  createdAt
+}
+
+# One row of the conversation list, also the chat screen header (CHA-22).
+fragment ChatConversationFields on ChatConversation {
+  id
+  matchId
+  otherUserId
+  lastMessageAt
+  unreadCount
+  otherLastReadMessageId
+  videoCalls {
+    ...VideoCallSettingsFields
+  }
+  lastMessage {
+    ...ChatMessageFields
+  }
+  other {
+    ...PublicProfileFields
+  }
+}

@@ -1,20 +1,17 @@
-import { closeConversation } from '@/features/chat';
-import { removeMatch } from '@/features/matches';
 import { createEmitter } from '@/lib/store';
 
 export type BlockedMember = { userId: string; matchId?: string | null; conversationId?: string | null };
 
-const blocked = createEmitter<[userId: string]>();
+const blocked = createEmitter<[member: BlockedMember]>();
 
 /**
- * After a block or a report (SAF-3, SAF-10): the member leaves the match list and the
- * conversation list at once, and every listener (the Discover deck) drops them. The
- * server's `matchRemoved` and the likes-you refetch on focus cover the rest.
+ * After a block or a report (SAF-3, SAF-10): every list that shows the member drops them at once
+ * through `onMemberBlocked` (the match list and the conversation list from their stores, the
+ * Discover deck), so safety imports none of those features (ENG-498). The server's `matchRemoved`
+ * and the likes-you refetch on focus cover the rest.
  */
 export function memberBlocked({ userId, matchId = null, conversationId = null }: BlockedMember) {
-  if (matchId) removeMatch(matchId);
-  if (matchId || conversationId) closeConversation({ matchId, conversationId });
-  blocked.emit(userId);
+  blocked.emit({ userId, matchId, conversationId });
 }
 
 export const onMemberBlocked = blocked.on;

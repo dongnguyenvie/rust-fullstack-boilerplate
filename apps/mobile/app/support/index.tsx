@@ -1,8 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
-import { isSupportCategory, SupportForm } from '@/features/support';
+import { SupportScreen } from '@/features/support';
 
-/** Contact support / Send feedback (APP-15, APP-16); `?category=FEEDBACK` preselects. */
-export default function SupportScreen() {
+export default function SupportRoute() {
   const { category } = useLocalSearchParams<{ category?: string }>();
-  return <SupportForm initialCategory={isSupportCategory(category) ? category : undefined} />;
+  return <SupportScreen category={category} />;
 }

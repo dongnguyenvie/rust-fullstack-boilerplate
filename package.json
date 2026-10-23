@@ -19,7 +19,7 @@
     "format:check": "prettier --check .",
     "setup": "node scripts/setup.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
-    "check:i18n": "node scripts/check-web-i18n.mjs",
+    "check:i18n": "node scripts/check-web-i18n.mjs && pnpm --filter mobile lint:i18n",
     "check:graphql": "node scripts/check-web-graphql.mjs && node apps/mobile/scripts/check-graphql.mjs",
     "check:deps": "node scripts/check-web-deps.mjs",
     "check:web-structure": "node scripts/check-web-structure.mjs",

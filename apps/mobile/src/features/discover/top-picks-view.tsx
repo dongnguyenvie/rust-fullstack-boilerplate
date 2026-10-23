@@ -47,7 +47,7 @@ export function TopPicksView() {
       void picks.refresh();
     }, [picks.refresh]),
   );
-  useEffect(() => onMemberBlocked(picks.remove), [picks.remove]);
+  useEffect(() => onMemberBlocked(({ userId }) => picks.remove(userId)), [picks.remove]);
   const safety = useSafetyFlow();
 
   const toPaywall = () => router.push(routes.paywall('top_picks', 'GOLD'));

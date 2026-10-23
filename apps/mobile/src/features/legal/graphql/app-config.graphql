@@ -1,0 +1,22 @@
+query LegalDocumentVersions {
+  legalDocumentVersions {
+    versions {
+      type
+      version
+      publishedAt
+    }
+  }
+}
+
+query LegalDocument($input: LegalDocumentInput!) {
+  legalDocument(input: $input) {
+    document {
+      id
+      type
+      locale
+      version
+      publishedAt
+      content
+    }
+  }
+}

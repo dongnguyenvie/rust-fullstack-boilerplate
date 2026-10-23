@@ -1,0 +1,45 @@
+# PRO-150..154: the owner's profile video in any moderation status.
+fragment ProfileVideoFields on ProfileVideo {
+  id
+  url
+  durationMs
+  width
+  height
+  contentType
+  sizeBytes
+  moderationStatus
+  rejectionReason
+  createdAt
+}
+
+query MyVideo {
+  myVideo {
+    video {
+      ...ProfileVideoFields
+    }
+  }
+}
+
+mutation CreateVideoUpload($input: CreateVideoUploadInput!) {
+  createVideoUpload(input: $input) {
+    upload {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {
+  confirmVideoUpload(input: $input) {
+    video {
+      ...ProfileVideoFields
+    }
+  }
+}
+
+mutation DeleteVideo {
+  deleteVideo {
+    ok
+  }
+}

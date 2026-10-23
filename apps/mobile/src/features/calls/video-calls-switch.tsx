@@ -8,8 +8,9 @@ import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { ignoreError } from '@/lib/observability';
 import { useThemeColors } from '@/lib/use-theme-colors';
+import { storageKey } from '@/lib/brand';
 
-const DISMISS_KEY = 'hf.videoCallBanner.dismissed.';
+const DISMISS_KEY = storageKey('videoCallBanner.dismissed.');
 
 /** CHA-100: my switch, as a line of the chat header menu. */
 export function VideoCallsSwitch({

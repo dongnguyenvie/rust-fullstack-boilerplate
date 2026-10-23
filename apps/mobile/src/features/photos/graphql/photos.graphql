@@ -1,0 +1,47 @@
+fragment PhotoFields on Photo {
+  id
+  url
+  position
+  width
+  height
+  moderationStatus
+}
+
+query MyPhotos {
+  myPhotos {
+    photos {
+      ...PhotoFields
+    }
+  }
+}
+
+mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {
+  createPhotoUpload(input: $input) {
+    upload {
+      uploadId
+      uploadUrl
+    }
+  }
+}
+
+mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {
+  confirmPhotoUpload(input: $input) {
+    photo {
+      ...PhotoFields
+    }
+  }
+}
+
+mutation DeletePhoto($input: DeletePhotoInput!) {
+  deletePhoto(input: $input) {
+    ok
+  }
+}
+
+mutation ReorderPhotos($input: ReorderPhotosInput!) {
+  reorderPhotos(input: $input) {
+    photos {
+      ...PhotoFields
+    }
+  }
+}
