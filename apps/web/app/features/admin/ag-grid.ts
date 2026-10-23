@@ -81,8 +81,8 @@ export function registerAdminGridModules(): void {
 // vertical-centering trick) lives here once instead.
 
 import { defineComponent, h, type PropType } from 'vue';
-import Badge from '~/components/ui/badge/Badge.vue';
-import type { BadgeTone } from '~/components/ui/badge';
+import Badge from '~/shared/ui/badge/Badge.vue';
+import type { BadgeTone } from '~/shared/ui/badge';
 
 export interface CellParams<T> {
   data?: T;

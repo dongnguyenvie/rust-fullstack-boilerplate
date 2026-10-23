@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Heart, MessageCircle, ShieldCheck, Sparkles, Star, User } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
 
 definePageMeta({ layout: 'default' });

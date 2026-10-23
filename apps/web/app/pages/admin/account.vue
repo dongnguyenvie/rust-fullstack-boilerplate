@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useAdminAccount } from '~/features/admin/composables/use-admin-account';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';

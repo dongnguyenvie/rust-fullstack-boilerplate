@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, X } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useMyCardPreview } from '~/features/profile/composables/use-my-card-preview';
 import { useMyPhotos } from '~/features/photos/composables/use-my-photos';

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useChatInbox } from '../composables/use-chat-inbox';
 import { MessageCircle } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 /** The conversation list pane (WEB-56): the whole screen on phones, the left pane from 768 px. */
 defineProps<{ activeId?: string | null }>();

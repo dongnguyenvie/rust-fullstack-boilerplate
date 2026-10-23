@@ -3,7 +3,7 @@
  * Web i18n gate (ENG-84, ENG-87, ENG-88): `apps/web/i18n/locales/en.json` and `vi.json`
  * carry the same keys, every literal key the code passes to `t()` / `$t()` /
  * `te()` / `tm()` exists, no locale key is left unreferenced, and no `.vue`
- * template outside `components/ui` and the dev-only design system carries bare
+ * template outside `shared/ui` and the dev-only design system carries bare
  * text (a text node or a static `alt` / `placeholder` / `title` / `aria-label` /
  * `label` with letters in it). Single-character brand glyphs and HTML entities
  * are allowed. Every message also compiles with vue-i18n's message compiler: a
@@ -30,8 +30,7 @@ const WEB = join(REPO_ROOT, 'apps/web');
 const LOCALES = join(WEB, 'i18n/locales');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'graphql', 'i18n', 'public']);
 /** Bare-string scan only: shadcn primitives and the dev-only `/design-system` gallery (fixture copy). */
-const BARE_TEXT_EXEMPT =
-  /(^|\/)(components\/ui|components\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
+const BARE_TEXT_EXEMPT = /(^|\/)(shared\/ui|shared\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
 
 /** vue-i18n's own compiler, reached through the web app's dependency chain (no extra dependency). */
 function messageCompiler() {

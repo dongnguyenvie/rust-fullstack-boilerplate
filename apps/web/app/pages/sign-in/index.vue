@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import type { CodeChallenge } from '~/features/auth/auth-types';
 import { useSocialProviders } from '~/features/auth/composables/use-social-providers';
 

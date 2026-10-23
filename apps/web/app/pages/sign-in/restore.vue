@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useSession } from '~/core/session/composables/use-session';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { nextMemberRoute } from '~/features/auth/auth-redirect';
 import { useAuthFailureMessage } from '~/features/auth/composables/use-auth-failure-message';
 import { usePendingRestore } from '~/features/auth/composables/use-pending-restore';

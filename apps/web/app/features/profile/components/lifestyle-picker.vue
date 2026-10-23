@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { LIFESTYLE_FIELDS, type Lifestyle } from '@repo/core';
-import { chipVariants } from '~/components/ui/chip';
+import { chipVariants } from '~/shared/ui/chip';
 
 /** PRO-85: one single-choice chip row per lifestyle field; "Prefer not to say" is null (PRO-82). */
 const value = defineModel<Lifestyle>({ required: true });

@@ -2,7 +2,7 @@
 import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
 import { isExploreTheme } from '@repo/core';
 import { ArrowLeft } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import type { DeckMatch } from '~/features/discover/composables/use-deck';
 import { EXPLORE_THEME_ICONS } from '~/features/discover/explore-themes';
 

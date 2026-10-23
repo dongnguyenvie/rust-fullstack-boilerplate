@@ -3,7 +3,7 @@ import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
 import { useMatches } from '~/features/matches/composables/use-matches';
 import { useLikesYou } from '~/features/matches/composables/use-likes-you';
 import { Heart, MessageCircle } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { mainPhoto } from '~/features/matches/matches-types';
 
 definePageMeta({ layout: 'app' });

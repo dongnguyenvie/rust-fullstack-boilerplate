@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app';
 import { FileQuestion, TriangleAlert } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 /**
  * WEB-12g: every unknown URL and every unhandled error lands here, inside the

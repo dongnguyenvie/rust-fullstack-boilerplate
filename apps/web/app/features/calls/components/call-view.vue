@@ -5,7 +5,7 @@ import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
 import { useEventListener, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { CallStatus, ReportContext } from '~/graphql';
 import { reportError } from '~/core/analytics/report-error';
 import {

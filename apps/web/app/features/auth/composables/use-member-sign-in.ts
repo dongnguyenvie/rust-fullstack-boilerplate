@@ -1,6 +1,6 @@
 import { ErrorCode } from '@repo/core';
 import type { CombinedError } from 'villus';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { fetchFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';

@@ -37,9 +37,9 @@ Both scopes use Plus Jakarta Sans for UI text and Fraunces for display headings
 
 - `@nuxtjs/color-mode` (`classSuffix: ''`) toggles `.dark` on `<html>`; the
   preference persists in `localStorage` (`nuxt-color-mode`).
-- Toggle: `components/shared/color-mode-toggle.vue`.
+- Toggle: `shared/components/color-mode-toggle.vue`.
 - Tokens flip by themselves. Never write `dark:bg-gray-800`-style variants in app
-  code; `dark:` variants inside stock `components/ui/*` are fine because they
+  code; `dark:` variants inside stock `shared/ui/*` are fine because they
   reference tokens.
 
 ## Rules
@@ -53,6 +53,6 @@ Both scopes use Plus Jakarta Sans for UI text and Fraunces for display headings
 4. Font sizes come from the named scale (`text-2xs`, `text-13`, …, ENG-141); an
    arbitrary size is allowed only for a one-off display size, in rem.
 5. Text pairings pass WCAG AA (4.5:1). Check a new pairing before adding it.
-6. Stock shadcn files in `components/ui/*` stay as generated; the
+6. Stock shadcn files in `shared/ui/*` stay as generated; the
    `/design-system` viewer may use inline `style="background: var(--…)"` because its
    token names are dynamic.

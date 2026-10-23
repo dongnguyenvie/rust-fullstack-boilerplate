@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { AppealStatus } from '~/graphql';
 import { useBanAppeal } from '~/features/auth/composables/use-ban-appeal';
 import { usePendingAppeal } from '~/features/auth/composables/use-pending-appeal';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { adminSignIn, adminTotpSetup, adminVerifyTotp } from '~/features/admin/session/admin-session';
 import type { AdminTotpSetup } from '~/features/admin/session/admin-session-types';

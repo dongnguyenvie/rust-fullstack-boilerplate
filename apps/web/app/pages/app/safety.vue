@@ -2,7 +2,7 @@
 import { useReportableContacts } from '~/features/safety/composables/use-reportable-contacts';
 import { useSafety } from '~/features/safety/composables/use-safety';
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ReportContext } from '~/graphql';
 
 definePageMeta({ layout: 'app' });

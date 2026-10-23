@@ -3,7 +3,7 @@ import { useCalls } from '~/features/calls/composables/use-calls';
 import { useConversation } from '../composables/use-conversation';
 import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';

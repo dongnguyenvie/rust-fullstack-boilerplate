@@ -1,7 +1,7 @@
 import { AnalyticsEvent, type AnalyticsEventName, type AnalyticsEventProperties } from '@repo/core';
 import * as Sentry from '@sentry/nuxt';
 import posthog from 'posthog-js';
-import { ADMIN_ROUTES_PREFIX } from '~/config/routes';
+import { ADMIN_ROUTES_PREFIX } from '~/core/navigation/routes';
 
 const CONSENT_KEY = 'hf_analytics_consent';
 

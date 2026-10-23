@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { Ban, Plus, Trash2 } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { SANCTION_REASONS, SANCTION_RULES } from '~/features/admin/admin-moderation';

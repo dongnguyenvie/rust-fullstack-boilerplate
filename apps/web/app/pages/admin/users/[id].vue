@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft, ImageOff } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ModerationActionType, PhotoModerationStatus } from '~/graphql';
 import { useAuditActionLabel } from '~/features/admin-audit/composables/use-audit-action-label';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';

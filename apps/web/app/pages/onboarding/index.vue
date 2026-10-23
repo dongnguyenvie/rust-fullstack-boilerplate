@@ -2,7 +2,7 @@
 import { useSession } from '~/core/session/composables/use-session';
 import { ErrorCode } from '@repo/core';
 import { ChevronLeft } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { OnboardingStep } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { safeRedirect } from '~/features/auth/auth-redirect';

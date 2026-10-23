@@ -1,4 +1,4 @@
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 /** Every indexable public page, unprefixed — the sitemap reads this. */
 export const PUBLIC_PATHS: readonly string[] = [

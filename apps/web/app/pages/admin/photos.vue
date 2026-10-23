@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Check, Images, X } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ModerationDecision, PhotoReviewKind, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';

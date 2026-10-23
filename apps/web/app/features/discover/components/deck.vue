@@ -2,7 +2,7 @@
 import { ErrorCode } from '@repo/core';
 import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { Compass, MapPin, PauseCircle, Sparkles } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { SwipeAction } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';

@@ -1,5 +1,5 @@
 import type { PermissionKey } from '@repo/core';
-import { ADMIN_NAV, ROUTES } from '~/config/routes';
+import { ADMIN_NAV, ROUTES } from '~/core/navigation/routes';
 
 /**
  * Per-screen permissions (admin.md Screens). The screen's permission is the

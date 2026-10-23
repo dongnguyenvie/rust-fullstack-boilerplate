@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { CallStatus, MessageKind } from '~/graphql';
 import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types';
 

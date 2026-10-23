@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 /** DIS-134: "For you · Top Picks · Explore" on top of each Discover section. */
 const route = useRoute();

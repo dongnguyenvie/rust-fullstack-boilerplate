@@ -9,7 +9,7 @@ is in [`SUMMARY.md`](../SUMMARY.md); conventions and the worker workflow are in
 | Path | What | Read first |
 |---|---|---|
 | `apps/api` | NestJS + GraphQL (Apollo) + Prisma + Postgres + Redis + BullMQ, port 7001 | `src/modules/@core`, `src/modules/auth` |
-| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console under `/admin`, port 3001 | `features/<feature>/`, `pages/` |
+| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console under `/admin`, port 3001 | `app/` srcDir: `pages/`, `features/<feature>/`, `shared/`, `core/` |
 | `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | `app/` (routes), `src/features/<feature>/` |
 | `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/heart-flint/_index.md` |
 | `packages/core` | Enums and constants shared by api, web and mobile | `src/index.ts` |

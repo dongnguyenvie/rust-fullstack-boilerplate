@@ -2,7 +2,7 @@
 import { AuthProvider } from '~/graphql';
 import { useSession } from '~/core/session/composables/use-session';
 import { ArrowLeft } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useDiscoverySettings } from '~/features/profile/composables/use-discovery-settings';
 import { useProfilePause } from '~/features/profile/composables/use-profile-pause';
 import { useAccountSettings } from '~/features/settings/composables/use-account-settings';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { SupportRequestStatus } from '~/graphql';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';

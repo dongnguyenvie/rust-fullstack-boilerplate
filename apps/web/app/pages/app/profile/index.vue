@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PHOTO_LIMITS } from '@repo/core';
 import { Eye, Settings } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useMyPhotos } from '~/features/photos/composables/use-my-photos';
 import { useProfileEditor } from '~/features/profile/composables/use-profile-editor';

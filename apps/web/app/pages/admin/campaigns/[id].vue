@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { CampaignStatus, Locale } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';

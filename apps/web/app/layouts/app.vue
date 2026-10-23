@@ -6,7 +6,7 @@
 // From `lg` up a matches / messages sidebar sits next to the rail (except on
 // the matches page, which shows the same lists, and the chat pages, which
 // bring their own list). Pages with `fill: true` (chat) take the whole area.
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();

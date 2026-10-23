@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CheckCircle2 } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ErrorCode } from '@repo/core';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';

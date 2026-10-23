@@ -1,6 +1,6 @@
 import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { ErrorCode } from '@repo/core';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useApiConfig } from '~/core/graphql/composables/use-api-config';
 import { hasErrorCode, HttpErrorCode, type ActionResult } from '~/core/graphql/graphql-errors';
 import { postGraphQL, replyResult } from '~/core/graphql/post-graphql';

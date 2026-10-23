@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { useModerationNotices } from '../composables/use-moderation-notices';

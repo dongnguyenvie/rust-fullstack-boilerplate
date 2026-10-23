@@ -2,7 +2,7 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { useDebounceFn } from '@vueuse/core';
 import { Users } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { MemberStatus, SubscriptionTier } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';

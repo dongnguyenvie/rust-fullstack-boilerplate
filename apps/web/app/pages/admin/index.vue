@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, ShieldAlert } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
 import { fetchQueueCounts, type QueueCounts } from '~/features/admin-queues/queue-api';
 import { openReportCount } from '~/features/admin-queues/queue-format';

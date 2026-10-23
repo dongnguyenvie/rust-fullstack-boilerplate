@@ -1,4 +1,4 @@
-import type { SoftBadge } from '~/components/ui/badge';
+import type { SoftBadge } from '~/shared/ui/badge';
 import { CampaignSegment, CampaignStatus, type AdminCreateCampaignInput } from '~/graphql';
 import type { AdminCampaignRow } from './composables/use-admin-campaigns';
 

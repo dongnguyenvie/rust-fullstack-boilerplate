@@ -1,4 +1,4 @@
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useApiConfig } from '~/core/graphql/composables/use-api-config';
 import { createGraphQLClient } from '~/core/graphql/graphql-client';
 import {

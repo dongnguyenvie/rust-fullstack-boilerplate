@@ -28,7 +28,7 @@ file records how the shell implements them. Phase: 🟢 MVP.
 
 | ID | Rule |
 |---|---|
-| WSH-1 | Routes are the table above. Paths live in `apps/web/app/config/routes.ts`; nothing else hard-codes them. |
+| WSH-1 | Routes are the table above. Paths live in `apps/web/app/core/navigation/routes.ts`; nothing else hard-codes them. |
 
 ## Access rules
 
@@ -132,7 +132,7 @@ console, denser); `.dark` flips both. Control heights come from scope tokens
 member scope, 32 / 36 / 40px in admin. A `theme-admin:` Tailwind variant tunes
 shared components for the console.
 
-### Base components (`apps/web/app/components/ui`)
+### Base components (`apps/web/app/shared/ui`)
 
 - **Button** variants: `primary` (brand gradient, one per screen), `plum`
   (plum gradient), `outline` (the mockup's "ghost": card fill, 1.5px border,

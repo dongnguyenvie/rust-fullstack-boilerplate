@@ -1,4 +1,4 @@
-import { APP_ROUTES_PREFIX, ROUTES } from '~/config/routes';
+import { APP_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import type { ClientSession } from '~/core/session/session-types';
 
 /** Member status of an account that has not finished onboarding (API `MemberStatus`). */

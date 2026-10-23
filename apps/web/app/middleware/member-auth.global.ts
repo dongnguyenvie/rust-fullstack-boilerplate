@@ -1,4 +1,4 @@
-import { APP_ROUTES_PREFIX, ONBOARDING_ROUTES_PREFIX, ROUTES } from '~/config/routes';
+import { APP_ROUTES_PREFIX, ONBOARDING_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import { nextMemberRoute, ONBOARDING_STATUS, safeRedirect } from '~/features/auth/auth-redirect';
 import { useSessionStore } from '~/core/session/session-store';
 

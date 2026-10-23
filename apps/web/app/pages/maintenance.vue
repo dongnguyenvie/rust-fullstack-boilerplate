@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Wrench } from 'lucide-vue-next';
-import { APP_ROUTES_PREFIX, ROUTES } from '~/config/routes';
+import { APP_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import { fetchMaintenance, type MaintenanceState } from '~/features/marketing/maintenance-api';
 import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
 import { useSessionStore } from '~/core/session/session-store';

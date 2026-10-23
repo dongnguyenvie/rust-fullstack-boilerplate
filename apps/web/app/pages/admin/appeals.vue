@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { Check, Gavel, RotateCcw } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { AppealDecision, AppealStatus } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useAdminFormat } from '~/features/admin/composables/use-admin-format';

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 
 /** Public landing page of an invite link (SUB-36): shows the code and sends the visitor to sign in. */
 const route = useRoute();

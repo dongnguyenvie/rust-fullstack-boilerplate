@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Heart } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { likesCountLabel } from '../matches-types';
 
 /**

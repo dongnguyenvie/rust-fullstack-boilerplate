@@ -3,7 +3,7 @@ import { useSwipe } from '../composables/use-swipe';
 import { useTopPicks } from '../composables/use-top-picks';
 import { ErrorCode } from '@repo/core';
 import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { SwipeAction } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ProfileCardData } from '~/features/profile-card/profile-card-types';

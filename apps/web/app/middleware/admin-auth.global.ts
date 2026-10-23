@@ -1,4 +1,4 @@
-import { ADMIN_ROUTES_PREFIX, ROUTES } from '~/config/routes';
+import { ADMIN_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import { initAdminClient } from '~/features/admin/admin-client';
 import { screenPermission } from '~/features/admin/admin-permissions';
 import { restoreAdminSession, setAdminSessionExpiredHandler } from '~/features/admin/session/admin-session';

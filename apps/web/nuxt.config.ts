@@ -99,7 +99,7 @@ export default defineNuxtConfig({
   // sign-in stay unprefixed (`pages` below) and follow the saved choice.
   // No browser detection (APP-2): the first visit is English, and a choice
   // made in the language switcher is kept in the `hf_locale` cookie
-  // (composables/use-locale-preference.ts).
+  // (app/shared/composables/use-locale-preference.ts).
   i18n: {
     defaultLocale: 'en',
     strategy: 'prefix_except_default',
@@ -161,7 +161,7 @@ export default defineNuxtConfig({
 
   shadcn: {
     prefix: '',
-    componentDir: './app/components/ui',
+    componentDir: './app/shared/ui',
   },
 
   css: ['~/assets/css/main.css'],
@@ -169,7 +169,9 @@ export default defineNuxtConfig({
   // Feature modules register their components here as they land
   // (e.g. `{ path: '~/features/discover/components', prefix: 'Discover' }`).
   components: [
-    { path: '~/components' },
+    { path: '~/shared/components', prefix: 'Shared' },
+    { path: '~/shared/layout', prefix: 'Layout' },
+    { path: '~/shared/design-system', prefix: 'DesignSystem' },
     { path: '~/features/marketing/components', prefix: 'Marketing' },
     { path: '~/features/legal/components', prefix: 'Legal' },
     { path: '~/features/support/components', prefix: 'Support' },
@@ -194,11 +196,11 @@ export default defineNuxtConfig({
     { path: '~/features/admin-metrics/components', prefix: 'AdminMetrics' },
   ],
 
-  // ENG-382: only the app-wide `composables/` and `stores/` (plus Nuxt's own
-  // `utils/`) are auto-imported. A module's composables are imported by path,
-  // so nothing a feature exports leaks into the global namespace.
+  // ENG-382: only the app-wide `shared/composables`, `shared/utils` and the
+  // shell stores in `core/shell` are auto-imported. A feature's composables are
+  // imported by path, so nothing a feature exports leaks into the global namespace.
   imports: {
-    dirs: ['composables', 'stores'],
+    dirs: ['shared/composables', 'shared/utils', 'core/shell'],
   },
 
   runtimeConfig: {

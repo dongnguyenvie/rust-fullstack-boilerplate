@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
 import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
 import { useReportQueue, type ReportQueueRow } from '~/features/admin-queues/composables/use-report-queue';

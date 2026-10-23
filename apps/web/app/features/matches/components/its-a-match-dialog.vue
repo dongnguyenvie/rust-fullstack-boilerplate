@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useItsAMatch } from '../composables/use-its-a-match';
 import { Star } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { useMarkMatchSeen } from '../composables/use-mark-match-seen';
 import { useMyMatchCard } from '../composables/use-my-match-card';
 import { mainPhoto } from '../matches-types';

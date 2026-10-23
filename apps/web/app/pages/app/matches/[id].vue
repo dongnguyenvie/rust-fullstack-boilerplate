@@ -3,7 +3,7 @@ import { useMatch } from '~/features/matches/composables/use-match';
 import { useMarkMatchSeen } from '~/features/matches/composables/use-mark-match-seen';
 import { useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
-import { ROUTES } from '~/config/routes';
+import { ROUTES } from '~/core/navigation/routes';
 import { ReportContext } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';

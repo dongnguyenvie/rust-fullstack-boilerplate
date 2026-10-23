@@ -1,4 +1,4 @@
-import type { SoftBadge } from '~/components/ui/badge';
+import type { SoftBadge } from '~/shared/ui/badge';
 import { MemberStatus } from '~/graphql';
 
 /** Pill per member status (ACC status table): sanctions read as danger, inactive states as muted. */
