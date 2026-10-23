@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { PROFILE_LIMITS } from '@repo/core';
 import { Gender, LookingFor } from '~/graphql';
-import type { UpsellEntry } from '~/features/subscriptions/subscriptions-types';
+import { type UpsellEntry, SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import type { useProfileEditor } from '../composables/use-profile-editor';
 import { charCount } from '../profile-form';
 import { computed, ref } from 'vue';
-import ProfileFieldError from '~/features/profile/components/field-error.vue';
-import ProfileInterestPicker from '~/features/profile/components/interest-picker.vue';
-import ProfileLifestylePicker from '~/features/profile/components/lifestyle-picker.vue';
-import ProfilePromptsEditor from '~/features/profile/components/prompts-editor.vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import ProfileFieldError from './field-error.vue';
+import ProfileInterestPicker from './interest-picker.vue';
+import ProfileLifestylePicker from './lifestyle-picker.vue';
+import ProfilePromptsEditor from './prompts-editor.vue';
 import { Input } from '~/shared/ui/input';
 import { Label } from '~/shared/ui/label';
 import { Switch } from '~/shared/ui/switch';

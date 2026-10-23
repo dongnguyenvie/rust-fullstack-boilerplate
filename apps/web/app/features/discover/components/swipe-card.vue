@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { SwipeAction } from '~/graphql';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import { type ProfileCardData, ProfileCard } from '~/features/profile-card';
 import { computed, ref, watch } from 'vue';
-import ProfileCard from '~/features/profile-card/components/profile-card.vue';
 
 /**
  * One card of the deck (WEB-1). The top card follows the pointer (mouse,

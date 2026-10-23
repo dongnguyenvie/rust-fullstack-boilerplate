@@ -6,14 +6,14 @@ import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-nex
 import { ROUTES } from '~/core/navigation/routes';
 import { SwipeAction } from '~/graphql';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import type { ProfileCardData } from '~/features/profile-card';
 import type { LimitKind } from '../composables/use-deck';
 import { computed, onMounted, ref, watch } from 'vue';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
-import DiscoverLimitDialog from '~/features/discover/components/limit-dialog.vue';
-import DiscoverProfileSheet from '~/features/discover/components/profile-sheet.vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import DiscoverLimitDialog from './limit-dialog.vue';
+import DiscoverProfileSheet from './profile-sheet.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import { useCountdown } from '~/shared/composables/use-countdown';

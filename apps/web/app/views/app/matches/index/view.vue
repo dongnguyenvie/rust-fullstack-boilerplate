@@ -1,15 +1,11 @@
 <script setup lang="ts">
-import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
-import { useMatches } from '~/features/matches/composables/use-matches';
-import { useLikesYou } from '~/features/matches/composables/use-likes-you';
+import { useChatInbox, ChatConversationList } from '~/features/chat';
+import { useMatches, useLikesYou, mainPhoto, MatchesNewMatchesRow } from '~/features/matches';
 import { Heart, MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { mainPhoto } from '~/features/matches/matches-types';
 import { computed } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import ChatConversationList from '~/features/chat/components/conversation-list.vue';
-import MatchesNewMatchesRow from '~/features/matches/components/new-matches-row.vue';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedInlineError from '~/shared/components/inline-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';

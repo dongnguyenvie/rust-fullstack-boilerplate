@@ -2,7 +2,7 @@
 import { Check, Copy } from 'lucide-vue-next';
 import { RoleName } from '~/graphql';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
+import { useAdminErrorMessage } from '~/features/admin';
 import type { AdminInvite } from '../composables/use-admin-accounts';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

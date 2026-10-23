@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import type { useDiscoverySettings } from '~/features/profile/composables/use-discovery-settings';
-import type { useProfilePause } from '~/features/profile/composables/use-profile-pause';
+import {
+  type useDiscoverySettings,
+  type useProfilePause,
+  ProfileDiscoverySettingsForm,
+  ProfilePauseSwitch,
+} from '~/features/profile';
 import { NuxtLink } from '#components';
-import ProfileDiscoverySettingsForm from '~/features/profile/components/discovery-settings-form.vue';
-import ProfilePauseSwitch from '~/features/profile/components/pause-switch.vue';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
 import { Skeleton } from '~/shared/ui/skeleton';

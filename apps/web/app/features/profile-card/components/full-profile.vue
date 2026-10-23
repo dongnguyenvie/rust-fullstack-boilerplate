@@ -4,10 +4,10 @@ import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
 import { distanceLabelKm, passportCity, profileStream, type ProfileCardData } from '../profile-card-types';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from '#imports';
-import ProfileCardLifestyleChips from '~/features/profile-card/components/lifestyle-chips.vue';
-import ProfileCardPromptCard from '~/features/profile-card/components/prompt-card.vue';
-import ProfileCardSpotifyArtists from '~/features/profile-card/components/spotify-artists.vue';
-import ProfileCardSpotifyTrack from '~/features/profile-card/components/spotify-track.vue';
+import ProfileCardLifestyleChips from './lifestyle-chips.vue';
+import ProfileCardPromptCard from './prompt-card.vue';
+import ProfileCardSpotifyArtists from './spotify-artists.vue';
+import ProfileCardSpotifyTrack from './spotify-track.vue';
 import { Chip } from '~/shared/ui/chip';
 
 /**

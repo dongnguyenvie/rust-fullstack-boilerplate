@@ -2,7 +2,7 @@
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
 import type { UpsellEntry } from '../subscriptions-types';
 import { watch } from 'vue';
-import SubscriptionsUpsellPanel from '~/features/subscriptions/components/upsell-panel.vue';
+import SubscriptionsUpsellPanel from './upsell-panel.vue';
 import { Button } from '~/shared/ui/button';
 import {
   Dialog,

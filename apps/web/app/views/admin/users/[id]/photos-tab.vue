@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ImageOff } from 'lucide-vue-next';
 import { PhotoModerationStatus } from '~/graphql';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
+import { useAdminFormat } from '~/features/admin';
+import type { AdminUserDetail } from '~/features/admin-users';
 import { Badge } from '~/shared/ui/badge';
 import { Card } from '~/shared/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';

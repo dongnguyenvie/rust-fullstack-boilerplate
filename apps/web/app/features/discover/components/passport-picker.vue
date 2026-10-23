@@ -7,7 +7,7 @@ import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { usePassport } from '../composables/use-passport';
 import { computed, ref, watch } from 'vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Button } from '~/shared/ui/button';
 import {

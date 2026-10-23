@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
+import { usePublicSeo } from '~/features/marketing';
 import { useI18n } from '#imports';
-import SupportRequestForm from '~/features/support/components/request-form.vue';
+import { SupportRequestForm } from '~/features/support';
 import { Card, CardContent } from '~/shared/ui/card';
 
 const { t } = useI18n();

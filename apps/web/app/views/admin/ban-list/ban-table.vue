@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Trash2 } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import type { BanEntryRow } from '~/features/admin-ban-list/composables/use-ban-list';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
+import type { BanEntryRow } from '~/features/admin-ban-list';
+import { useAdminFormat } from '~/features/admin';
 import type { Ref } from 'vue';
 import { NuxtLink } from '#components';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';

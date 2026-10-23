@@ -1,6 +1,6 @@
 import { AdminUserDocument, type AdminUserQuery } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '../../admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import { type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
 
 export type AdminUserDetail = AdminUserQuery['adminUser']['user'];

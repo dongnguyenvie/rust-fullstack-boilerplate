@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { useProfileEditor } from '~/features/profile/composables/use-profile-editor';
+import type { useProfileEditor } from '~/features/profile';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Button } from '~/shared/ui/button';
 

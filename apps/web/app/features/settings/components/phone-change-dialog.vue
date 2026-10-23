@@ -4,7 +4,7 @@ import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { usePhoneChange } from '../composables/use-phone-change';
 import { computed, ref, watch } from 'vue';
-import AuthPhoneField from '~/features/auth/components/phone-field.vue';
+import { AuthPhoneField } from '~/features/auth';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { useCountdown } from '~/shared/composables/use-countdown';
 import { Button } from '~/shared/ui/button';

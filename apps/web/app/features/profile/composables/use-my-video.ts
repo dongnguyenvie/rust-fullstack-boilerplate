@@ -8,7 +8,7 @@ import {
   type MyVideoFieldsFragment,
 } from '~/graphql';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { putWithProgress } from '~/features/photos/put-with-progress';
+import { putWithProgress } from '~/features/photos';
 import { readVideoMetadata, VideoFileError, type VideoMetadata } from '../video-metadata';
 import { computed, ref } from 'vue';
 

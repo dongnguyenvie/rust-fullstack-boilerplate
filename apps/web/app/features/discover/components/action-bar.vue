@@ -2,7 +2,7 @@
 import { Heart, RotateCcw, Star, X, Zap } from 'lucide-vue-next';
 import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql';
 import { computed, ref } from 'vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import { useCountdown } from '~/shared/composables/use-countdown';
 
 /**

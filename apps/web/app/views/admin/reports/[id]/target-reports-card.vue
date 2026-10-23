@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ReportStatus } from '~/graphql';
-import type { AdminReportDetail } from '~/features/admin-queues/composables/use-admin-report';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { type AdminReportDetail, useQueueAge } from '~/features/admin-queues';
 import { computed } from 'vue';
 import { useI18n } from '#imports';
 import { Card, CardHeader, CardTitle } from '~/shared/ui/card';

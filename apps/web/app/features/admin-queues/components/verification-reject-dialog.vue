@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { VERIFICATION_REJECT_REASONS } from '~/features/admin/admin-moderation';
+import { VERIFICATION_REJECT_REASONS } from '~/features/admin';
 import { Button } from '~/shared/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
 

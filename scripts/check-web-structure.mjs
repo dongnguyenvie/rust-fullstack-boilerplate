@@ -4,14 +4,16 @@
  * `apps/web/app/` (srcDir) plus `apps/web/server/`:
  *
  * R1  every `app/pages/<X>.vue` has `app/views/<X>/view.vue`; a page imports only `#imports`, `#app`,
- *     `vue` and its own view; a `view.vue` with no page is an orphan (see ORPHAN_VIEWS).
+ *     `vue`, `ROUTES` (for `definePageMeta`) and its own view; a `view.vue` with no page is an orphan (see ORPHAN_VIEWS).
  * R2  a view folder (dir holding `view.vue`) imports no other view folder and no `*Document` from `~/graphql`.
  * R4  outside `features/<x>/` only the barrel `~/features/<x>` may be imported (see ALLOW_DEEP); inside a
  *     feature use relative imports; a relative import never escapes into another feature.
- * R5  `shared/` and `core/` import no `features/` or `views/`; `features/` imports no `views/`;
+ * R5  `shared/` and `core/` import no `features/`, `views/` or `shell/`; `features/` imports no `views/` or
+ *     `shell/` (the layout parts that compose features);
  *     the feature import graph has no cycle.
  * R6  `nuxt.config.ts` sets `imports.autoImport: false` and `components.dirs: []`; every component tag in
- *     a `.vue` template has an import binding (or local registration) in that file's script.
+ *     a `.vue` template has an import binding (or local registration) in that file's script; vue-i18n's
+ *     global `<i18n-t>` is exempt like `$t`.
  *
  * Usage: node scripts/check-web-structure.mjs [--root <dir>]   (default root: apps/web; exits 1 on any violation)
  */
@@ -23,11 +25,14 @@ import { fileURLToPath } from 'node:url';
 /** Views that deliberately have no page of their own (path of the view folder under `views/`). */
 const ORPHAN_VIEWS = new Set([]);
 /** Deep imports allowed anywhere, as paths under `app/` without extension (R4). */
-const ALLOW_DEEP = new Set(['features/admin/ag-grid']);
-/** Deep imports allowed from `server/**`: any resolved path containing `/server/` (R4). */
-const SERVER_PATH = /(^|\/)server(\/|$)/;
+const ALLOW_DEEP = new Set(['features/admin/ag-grid', 'features/admin/components/data-grid.vue']);
+/**
+ * `server/**` (Nitro) may import any `.ts` file of a feature directly: a barrel also re-exports
+ * `.vue` components, which the Nitro bundle does not compile (R4).
+ */
+const SERVER_DEEP = /\.ts$|^[^.]+$/;
 /** Specifiers a page may import besides its view (R1). */
-const PAGE_ALLOWED = new Set(['#imports', '#app', 'vue']);
+const PAGE_ALLOWED = new Set(['#imports', '#app', 'vue', '~/core/navigation/routes']);
 /** Vue built-ins that need no import (R6), compared as lowercase without dashes. */
 const BUILT_INS = new Set(
   [
@@ -39,6 +44,8 @@ const BUILT_INS = new Set(
     'template',
     'teleport',
     'suspense',
+    // vue-i18n registers it globally, like `$t`
+    'i18n-t',
   ].map((n) => n.replace(/-/g, '')),
 );
 const SKIP_DIRS = new Set(['__generated__', '.nuxt', '.output', 'node_modules', '.data', '.nitro', '.cache']);
@@ -252,7 +259,7 @@ for (const f of consumers) {
             `relative import '${i.spec}' escapes into feature '${y}'; use ~/features/${y}`,
           );
         else if (deep) {
-          const allowed = ALLOW_DEEP.has(stripExt(r)) || (inServer && SERVER_PATH.test(r));
+          const allowed = ALLOW_DEEP.has(stripExt(r)) || (inServer && SERVER_DEEP.test(r));
           if (!allowed)
             report(
               f.shown,
@@ -266,10 +273,17 @@ for (const f of consumers) {
         }
       }
     }
-    if ((topDir === 'shared' || topDir === 'core') && (r.startsWith('features/') || r.startsWith('views/')))
-      report(f.shown, 'R5', `${topDir}/ imports '${i.spec}'; shared and core import no features or views`);
-    if (topDir === 'features' && r.startsWith('views/'))
-      report(f.shown, 'R5', `feature imports view '${i.spec}'`);
+    if (
+      (topDir === 'shared' || topDir === 'core') &&
+      (r.startsWith('features/') || r.startsWith('views/') || r.startsWith('shell/'))
+    )
+      report(
+        f.shown,
+        'R5',
+        `${topDir}/ imports '${i.spec}'; shared and core import no features, views or shell`,
+      );
+    if (topDir === 'features' && (r.startsWith('views/') || r.startsWith('shell/')))
+      report(f.shown, 'R5', `feature imports '${i.spec}'; features import no views or shell`);
   }
 }
 

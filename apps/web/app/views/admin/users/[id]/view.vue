@@ -2,11 +2,14 @@
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ModerationActionType } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import { ACTION_PERMISSION, availableActions } from '~/features/admin/admin-moderation';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
-import { useAdminUser } from '~/features/admin-users/composables/use-admin-user';
+import {
+  useAdminErrorMessage,
+  useAdminFormat,
+  ACTION_PERMISSION,
+  availableActions,
+  useAdminPermissions,
+} from '~/features/admin';
+import { useAdminUser, AdminUsersActionDialog, AdminUsersMemberStatusBadge } from '~/features/admin-users';
 import ModerationTab from './moderation-tab.vue';
 import PhotosTab from './photos-tab.vue';
 import ProfileTab from './profile-tab.vue';
@@ -15,8 +18,6 @@ import SessionsTab from './sessions-tab.vue';
 import { computed, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import AdminUsersActionDialog from '~/features/admin-users/components/action-dialog.vue';
-import AdminUsersMemberStatusBadge from '~/features/admin-users/components/member-status-badge.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 import { Badge } from '~/shared/ui/badge';

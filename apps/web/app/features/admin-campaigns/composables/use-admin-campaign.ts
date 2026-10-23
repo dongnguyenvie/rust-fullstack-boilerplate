@@ -12,7 +12,7 @@ import {
   type CampaignSegment,
   type Locale,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
 import type { AdminCampaignRow } from './use-admin-campaigns';
 

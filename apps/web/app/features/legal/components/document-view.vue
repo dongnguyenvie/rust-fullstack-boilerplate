@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { FileText } from 'lucide-vue-next';
 import { Locale, type LegalDocumentType } from '~/graphql';
-import { usePublicSeo } from '~/features/marketing/composables/use-public-seo';
+import { usePublicSeo } from '~/features/marketing';
 import { fetchLegalDocument } from '../legal-api';
 import { renderMarkdown } from '../render-markdown';
 import { computed } from 'vue';

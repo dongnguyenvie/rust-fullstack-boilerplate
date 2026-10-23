@@ -1,15 +1,14 @@
 <script setup lang="ts">
 import { LifeBuoy } from 'lucide-vue-next';
 import { SupportCategory, SupportRequestStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
+import { useAdminErrorMessage, useAdminFormat } from '~/features/admin';
 import {
   useSupportRequests,
   type SupportRequestRow,
-} from '~/features/admin-support/composables/use-support-requests';
+  AdminSupportRequestSheet,
+} from '~/features/admin-support';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useHead, useI18n } from '#imports';
-import AdminSupportRequestSheet from '~/features/admin-support/components/request-sheet.vue';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';

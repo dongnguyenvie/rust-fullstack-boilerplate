@@ -3,18 +3,19 @@ import { PHOTO_LIMITS } from '@repo/core';
 import { Eye, Settings } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import { useMyPhotos } from '~/features/photos/composables/use-my-photos';
-import { useProfileEditor } from '~/features/profile/composables/use-profile-editor';
+import { useMyPhotos, PhotosPhotoGrid } from '~/features/photos';
+import {
+  useProfileEditor,
+  ProfileDetailsForm,
+  ProfileSpotifyCard,
+  ProfileVerificationStatus,
+  ProfileVideoCard,
+} from '~/features/profile';
 import SaveBar from './save-bar.vue';
 import { computed, onMounted } from 'vue';
 import { onBeforeRouteLeave, useHead, useI18n, useRoute, useRouter } from '#imports';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
-import PhotosPhotoGrid from '~/features/photos/components/photo-grid.vue';
-import ProfileDetailsForm from '~/features/profile/components/profile-details-form.vue';
-import ProfileSpotifyCard from '~/features/profile/components/spotify-card.vue';
-import ProfileVerificationStatus from '~/features/profile/components/verification-status.vue';
-import ProfileVideoCard from '~/features/profile/components/video-card.vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import { Button } from '~/shared/ui/button';

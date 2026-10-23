@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { AUDIT_ACTIONS } from '~/features/admin-audit/admin-audit-actions';
-import { useAuditActionLabel } from '~/features/admin-audit/composables/use-audit-action-label';
-import type { AuditLogFilters } from '~/features/admin-audit/composables/use-audit-log';
+import { AUDIT_ACTIONS, useAuditActionLabel, type AuditLogFilters } from '~/features/admin-audit';
 import { computed } from 'vue';
 import { Button } from '~/shared/ui/button';
 import { Input } from '~/shared/ui/input';

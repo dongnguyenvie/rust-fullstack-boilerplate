@@ -2,7 +2,7 @@
 import { MessageKind } from '~/graphql';
 import { ImageOff } from 'lucide-vue-next';
 import type { AdminReportDetail } from '../composables/use-admin-report';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
+import { useAdminFormat } from '~/features/admin';
 import { computed } from 'vue';
 import { Badge } from '~/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';

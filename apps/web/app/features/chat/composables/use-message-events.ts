@@ -8,7 +8,7 @@ import {
 } from '~/graphql';
 import { onAppEvent } from '~/core/events/app-events';
 import { getSubscriptionClient } from '~/core/graphql/subscription-client';
-import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
+import { useItsAMatch } from '~/features/matches';
 import { emitChatEvent } from '../chat-events';
 import { useChatInbox } from './use-chat-inbox';
 import { onBeforeUnmount, onMounted, watch, watchEffect } from 'vue';

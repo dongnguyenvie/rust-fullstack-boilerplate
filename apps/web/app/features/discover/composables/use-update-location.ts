@@ -1,7 +1,7 @@
 import { useMutation } from 'villus';
 import { UpdateLocationDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { deviceTimeZone } from '~/features/onboarding/onboarding-steps';
+import { deviceTimeZone } from '~/features/onboarding';
 
 /** DIS-24: stores the location the browser supplied, as in onboarding (PRO-8). */
 export function useUpdateLocation() {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { MessagesSquare } from 'lucide-vue-next';
 import { useHead, useI18n } from '#imports';
-import ChatPanes from '~/features/chat/components/panes.vue';
+import { ChatPanes } from '~/features/chat';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 
 const { t } = useI18n();

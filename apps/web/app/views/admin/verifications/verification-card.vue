@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import type { VerificationQueueRow } from '~/features/admin-queues/composables/use-verification-queue';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { type VerificationQueueRow, useQueueAge } from '~/features/admin-queues';
 import { NuxtLink } from '#components';
 import { Badge } from '~/shared/ui/badge';
 import { Button } from '~/shared/ui/button';

@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { LegalDocumentType, Locale } from '~/graphql';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { useLegalDocuments } from '~/features/admin-legal/composables/use-legal-documents';
-import { LEGAL_LOCALES, LEGAL_TYPES, RECONSENT_TYPES } from '~/features/admin-legal/legal-options';
+import { useAdminFormat } from '~/features/admin';
+import {
+  type useLegalDocuments,
+  LEGAL_LOCALES,
+  LEGAL_TYPES,
+  RECONSENT_TYPES,
+  AdminLegalMarkdownEditor,
+} from '~/features/admin-legal';
 import { computed } from 'vue';
-import AdminLegalMarkdownEditor from '~/features/admin-legal/components/markdown-editor.vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 import { Button } from '~/shared/ui/button';

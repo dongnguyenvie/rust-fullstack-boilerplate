@@ -7,19 +7,15 @@
 // the matches page, which shows the same lists, and the chat pages, which
 // bring their own list). Pages with `fill: true` (chat) take the whole area.
 import { ROUTES } from '~/core/navigation/routes';
-import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
+import { useChatInbox, ChatConversationList, ChatListener } from '~/features/chat';
 import { computed } from 'vue';
 import { useHead, useRoute } from '#imports';
-import CallsListener from '~/features/calls/components/listener.vue';
-import ChatConversationList from '~/features/chat/components/conversation-list.vue';
-import ChatListener from '~/features/chat/components/listener.vue';
-import MatchesListener from '~/features/matches/components/listener.vue';
-import MatchesSidebar from '~/features/matches/components/sidebar.vue';
-import SafetyHost from '~/features/safety/components/host.vue';
-import SafetyModerationNotice from '~/features/safety/components/moderation-notice.vue';
+import { CallsListener } from '~/features/calls';
+import { MatchesListener, MatchesSidebar } from '~/features/matches';
+import { SafetyHost, SafetyModerationNotice } from '~/features/safety';
 import SharedAppAlerts from '~/shared/components/app-alerts.vue';
-import LayoutAppRail from '~/shared/layout/app-rail.vue';
-import LayoutAppTabBar from '~/shared/layout/app-tab-bar.vue';
+import LayoutAppRail from '~/shell/app-rail.vue';
+import LayoutAppTabBar from '~/shell/app-tab-bar.vue';
 
 useHead({ htmlAttrs: { class: 'theme-app' } });
 const route = useRoute();

@@ -4,7 +4,7 @@ import { MatchesDocument } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import type { MatchItem } from '../matches-types';
 import { useItsAMatch } from './use-its-a-match';
-import { useSafety } from '~/features/safety/composables/use-safety';
+import { useSafety } from '~/features/safety';
 import { computed, onMounted, ref, watch } from 'vue';
 
 /** MAT-22: page size of the match list. */

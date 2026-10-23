@@ -1,18 +1,12 @@
 <script setup lang="ts">
 import { UserPlus } from 'lucide-vue-next';
 import type { RoleName } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import {
-  useAdminAccounts,
-  type AdminAccountRow,
-} from '~/features/admin-accounts/composables/use-admin-accounts';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import { useAdminErrorMessage, useAdminSessionStore, AdminConfirmDialog } from '~/features/admin';
+import { useAdminAccounts, type AdminAccountRow, AdminAccountsInviteDialog } from '~/features/admin-accounts';
 import AccountsTable from './accounts-table.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminAccountsInviteDialog from '~/features/admin-accounts/components/invite-dialog.vue';
-import AdminConfirmDialog from '~/features/admin/components/confirm-dialog.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 import { Button } from '~/shared/ui/button';
 

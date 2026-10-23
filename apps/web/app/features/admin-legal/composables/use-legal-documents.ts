@@ -6,7 +6,7 @@ import {
   type AdminLegalDocumentFieldsFragment,
   type AdminPublishLegalDocumentInput,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { LEGAL_LOCALES, LEGAL_TYPES } from '../legal-options';
 import { ref } from 'vue';

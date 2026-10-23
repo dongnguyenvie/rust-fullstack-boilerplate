@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Apple, Mail, Phone } from 'lucide-vue-next';
 import { AuthProvider } from '~/graphql';
-import { useSocialProviders } from '~/features/auth/composables/use-social-providers';
+import { useSocialProviders } from '~/features/auth';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';

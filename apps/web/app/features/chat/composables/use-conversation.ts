@@ -19,7 +19,7 @@ import {
 import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
 import { reportError } from '~/core/analytics/report-error';
 import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { putWithProgress } from '~/features/photos/put-with-progress';
+import { putWithProgress } from '~/features/photos';
 import {
   CHAT_PHOTO_TYPE,
   CLOSED_CODES,
@@ -38,7 +38,7 @@ import {
 import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
 import { useChatInbox } from './use-chat-inbox';
 import { onChatEvent } from '../chat-events';
-import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
+import { useItsAMatch } from '~/features/matches';
 import { computed, onBeforeUnmount, onMounted, ref, type Ref, watch } from 'vue';
 
 /** One of my messages that the server has not confirmed yet (CHA-9). */

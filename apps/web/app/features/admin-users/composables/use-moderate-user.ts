@@ -1,6 +1,6 @@
 import { AdminModerateUserDocument, type SanctionInput } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '../../admin/admin-client';
+import { adminRequest } from '~/features/admin';
 
 /** Warn / clear content / suspend / ban / restore a member from their page (ADM-13, MOD-16). */
 export function useModerateUser() {

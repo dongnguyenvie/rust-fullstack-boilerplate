@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { AppealDecision } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { SANCTION_RULES } from '~/features/admin/admin-moderation';
+import { useAdminErrorMessage, SANCTION_RULES } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

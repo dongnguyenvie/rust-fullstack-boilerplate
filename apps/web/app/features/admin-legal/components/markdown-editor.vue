@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { renderMarkdown } from '~/features/legal/render-markdown';
+import { renderMarkdown } from '~/features/legal';
 import { computed } from 'vue';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/shared/ui/tabs';
 import { Textarea } from '~/shared/ui/textarea';

@@ -3,18 +3,22 @@ import { PermissionKey } from '@repo/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
 import {
+  useAdminErrorMessage,
+  useAdminFormat,
   ACTION_PERMISSION,
   REPORT_REASON_SANCTION,
   availableActions,
-} from '~/features/admin/admin-moderation';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
-import { useAdminReport } from '~/features/admin-queues/composables/use-admin-report';
-import { useQueueClaim } from '~/features/admin-queues/composables/use-queue-claim';
-import { nextOpenReportId } from '~/features/admin-queues/queue-api';
+  useAdminPermissions,
+  useAdminSessionStore,
+} from '~/features/admin';
+import {
+  useAdminReport,
+  useQueueClaim,
+  nextOpenReportId,
+  AdminQueuesDismissDialog,
+  AdminQueuesReportEvidence,
+} from '~/features/admin-queues';
 import CaseCard from './case-card.vue';
 import ReportHeader from './report-header.vue';
 import SanctionsCard from './sanctions-card.vue';
@@ -23,9 +27,7 @@ import { computed, ref } from 'vue';
 import { useHead, useI18n, useRoute, useRouter } from '#imports';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminQueuesDismissDialog from '~/features/admin-queues/components/dismiss-dialog.vue';
-import AdminQueuesReportEvidence from '~/features/admin-queues/components/report-evidence.vue';
-import AdminUsersActionDialog from '~/features/admin-users/components/action-dialog.vue';
+import { AdminUsersActionDialog } from '~/features/admin-users';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 import { parseEnum } from '~/shared/utils/parse-enum';

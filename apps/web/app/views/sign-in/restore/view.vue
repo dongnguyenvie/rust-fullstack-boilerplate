@@ -1,14 +1,11 @@
 <script setup lang="ts">
 import { useSession } from '~/core/session/composables/use-session';
 import { ROUTES } from '~/core/navigation/routes';
-import { nextMemberRoute } from '~/features/auth/auth-redirect';
-import { useAuthFailureMessage } from '~/features/auth/composables/use-auth-failure-message';
-import { usePendingRestore } from '~/features/auth/composables/use-pending-restore';
+import { nextMemberRoute, useAuthFailureMessage, usePendingRestore, AuthCard } from '~/features/auth';
 import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import { computed, onMounted, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
-import AuthCard from '~/features/auth/components/auth-card.vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { useFormat } from '~/shared/composables/use-format';
 import { Button } from '~/shared/ui/button';

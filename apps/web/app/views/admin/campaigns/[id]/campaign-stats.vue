@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminCampaignRow } from '~/features/admin-campaigns/composables/use-admin-campaigns';
+import { useAdminFormat } from '~/features/admin';
+import type { AdminCampaignRow } from '~/features/admin-campaigns';
 import { Card, CardContent } from '~/shared/ui/card';
 
 /** Delivery counts of a scheduled, sending or sent campaign (MKT-19). */

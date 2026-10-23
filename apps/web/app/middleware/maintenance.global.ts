@@ -1,5 +1,5 @@
 import { APP_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
-import { fetchMaintenance } from '~/features/marketing/maintenance-api';
+import { fetchMaintenance } from '~/features/marketing';
 import { defineNuxtRouteMiddleware, navigateTo } from '#imports';
 
 /**

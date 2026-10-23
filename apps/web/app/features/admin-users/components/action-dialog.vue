@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { ClearableField, ModerationActionType } from '~/graphql';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useResolveReport } from '~/features/admin-queues/composables/use-resolve-report';
+import { useResolveReport } from '~/features/admin-queues';
 import { useModerateUser } from '../composables/use-moderate-user';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { SANCTION_REASONS, SANCTION_RULES } from '../../admin/admin-moderation';
+import { useAdminErrorMessage, SANCTION_REASONS, SANCTION_RULES } from '~/features/admin';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';

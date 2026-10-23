@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Locale } from '~/graphql';
-import { CAMPAIGN_SEGMENTS, type CampaignForm } from '~/features/admin-campaigns/campaign-form';
+import { CAMPAIGN_SEGMENTS, type CampaignForm } from '~/features/admin-campaigns';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent } from '~/shared/ui/card';

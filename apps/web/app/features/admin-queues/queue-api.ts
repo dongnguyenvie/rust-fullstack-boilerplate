@@ -4,7 +4,7 @@ import {
   type AdminModerationQueueCountsQuery,
   type ReportReason,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
+import { adminRequest } from '~/features/admin';
 
 /** MOD-31: page size of the report queue. */
 const PAGE_SIZE = 25;

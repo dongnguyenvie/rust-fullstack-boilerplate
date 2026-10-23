@@ -6,8 +6,7 @@ import {
   todayInTimeZone,
 } from '@repo/core';
 import { AdminMetric, AdminMetricsDocument, type AdminMetricsQuery, type DevicePlatform } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
+import { adminRequest, useAdminPermissions } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import type { RangePreset } from '../metrics-range';
 import { computed, ref } from 'vue';

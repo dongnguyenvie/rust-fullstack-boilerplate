@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MemberStatus, SubscriptionTier } from '~/graphql';
-import { MEMBER_STATUSES } from '~/features/admin-users/admin-users-status';
+import { MEMBER_STATUSES } from '~/features/admin-users';
 import { computed } from 'vue';
 import SharedSearchInput from '~/shared/components/search-input.vue';
 import { Checkbox } from '~/shared/ui/checkbox';

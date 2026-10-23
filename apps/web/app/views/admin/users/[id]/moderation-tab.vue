@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { useAuditActionLabel } from '~/features/admin-audit/composables/use-audit-action-label';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
-import AdminJsonDiff from '~/features/admin/components/json-diff.vue';
+import { useAuditActionLabel } from '~/features/admin-audit';
+import { useAdminFormat, AdminJsonDiff } from '~/features/admin';
+import type { AdminUserDetail } from '~/features/admin-users';
 import { Badge } from '~/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';

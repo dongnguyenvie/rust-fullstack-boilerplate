@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { Ban, Plus } from 'lucide-vue-next';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
-import { useBanList, type BanEntryRow } from '~/features/admin-ban-list/composables/use-ban-list';
+import { useAdminErrorMessage, useAdminPermissions } from '~/features/admin';
+import { useBanList, type BanEntryRow } from '~/features/admin-ban-list';
 import AddDialog from './add-dialog.vue';
 import BanTable from './ban-table.vue';
 import RemoveDialog from './remove-dialog.vue';

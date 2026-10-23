@@ -5,7 +5,7 @@ import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
 import { computed, ref } from 'vue';
 import { useI18n } from '#imports';
-import SubscriptionsUpsellPanel from '~/features/subscriptions/components/upsell-panel.vue';
+import SubscriptionsUpsellPanel from './upsell-panel.vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import { useFormat } from '~/shared/composables/use-format';

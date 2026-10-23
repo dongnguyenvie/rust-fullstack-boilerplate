@@ -4,8 +4,7 @@ import {
   type ReportReason,
   type ReportStatus,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
-import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
+import { adminRequest, useCursorPages } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { fetchQueueCounts, type QueueCounts } from '../queue-api';
 import { reactive, ref } from 'vue';

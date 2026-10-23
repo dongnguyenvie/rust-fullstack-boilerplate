@@ -2,9 +2,8 @@
 import { Check, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { AppealDecision, AppealStatus } from '~/graphql';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AppealQueueRow } from '~/features/admin-queues/composables/use-appeal-queue';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { useAdminFormat } from '~/features/admin';
+import { type AppealQueueRow, useQueueAge } from '~/features/admin-queues';
 import { useI18n } from '#imports';
 import { NuxtLink } from '#components';
 import { Badge } from '~/shared/ui/badge';

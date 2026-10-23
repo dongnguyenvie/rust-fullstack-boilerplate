@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
 import { CallStatus, MessageKind } from '~/graphql';
-import { formatCallDuration } from '~/features/calls/calls-types';
+import { formatCallDuration } from '~/features/calls';
 import { apiFailure, WebErrorCode } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import type { ChatBubble } from '../chat-types';
 import { computed } from 'vue';
 import { useI18n } from '#imports';
-import ChatVoiceBubble from '~/features/chat/components/voice-bubble.vue';
+import ChatVoiceBubble from './voice-bubble.vue';
 import { useFormat } from '~/shared/composables/use-format';
 import { Button } from '~/shared/ui/button';
 import {

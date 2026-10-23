@@ -5,7 +5,7 @@ import type { MetricResult } from '../composables/use-admin-metrics';
 import { changeRatio, HIGHER_IS_WORSE } from '../metrics-format';
 import { useMetricsFormat } from '../composables/use-metrics-format';
 import { computed } from 'vue';
-import AdminMetricsLineChart from '~/features/admin-metrics/components/line-chart.vue';
+import AdminMetricsLineChart from './line-chart.vue';
 import { Badge } from '~/shared/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 

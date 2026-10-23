@@ -8,7 +8,7 @@ import { apiRequest } from '~/core/graphql/api-request';
 import { apiFailure, WebErrorCode, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { deviceHeaders } from '~/core/session/device';
 import { getAccessToken } from '~/core/session/session';
-import { putWithProgress } from '~/features/photos/put-with-progress';
+import { putWithProgress } from '~/features/photos';
 
 /**
  * A signed-in request is linked to the member by the bearer token; signed

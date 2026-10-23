@@ -2,17 +2,17 @@
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { CampaignStatus, Locale } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminCampaign } from '~/features/admin-campaigns/composables/use-admin-campaign';
-import { type AdminCampaignRow } from '~/features/admin-campaigns/composables/use-admin-campaigns';
+import { useAdminErrorMessage } from '~/features/admin';
 import {
+  useAdminCampaign,
+  type AdminCampaignRow,
   STATUS_VARIANT,
   campaignToForm,
   emptyCampaignForm,
   formToInput,
   isEditable,
   type CampaignForm,
-} from '~/features/admin-campaigns/campaign-form';
+} from '~/features/admin-campaigns';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import CampaignFormSection from './campaign-form-section.vue';
 import CancelDialog from './cancel-dialog.vue';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useCalls } from '../composables/use-calls';
-import { useSafety } from '~/features/safety/composables/use-safety';
+import { useSafety } from '~/features/safety';
 import type { BackgroundProcessorWrapper } from '@livekit/track-processors';
 import { useEventListener, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';

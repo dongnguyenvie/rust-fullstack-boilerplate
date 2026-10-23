@@ -2,8 +2,7 @@
 import { Check, Heart, ShieldCheck, Sparkles, Star, User } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { NuxtLink } from '#components';
-import MarketingDemoNotice from '~/features/marketing/components/demo-notice.vue';
-import MarketingStoreBadges from '~/features/marketing/components/store-badges.vue';
+import { MarketingDemoNotice, MarketingStoreBadges } from '~/features/marketing';
 import { Button } from '~/shared/ui/button';
 import { Chip } from '~/shared/ui/chip';
 

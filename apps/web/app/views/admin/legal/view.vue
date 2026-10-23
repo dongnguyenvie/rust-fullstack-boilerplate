@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { LegalDocumentType, Locale } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
+import { useAdminErrorMessage, AdminConfirmDialog } from '~/features/admin';
 import DocumentsTable from './documents-table.vue';
 import EditorCard, { type LegalDraft } from './editor-card.vue';
-import { useLegalDocuments } from '~/features/admin-legal/composables/use-legal-documents';
-import { RECONSENT_TYPES } from '~/features/admin-legal/legal-options';
+import { useLegalDocuments, RECONSENT_TYPES } from '~/features/admin-legal';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminConfirmDialog from '~/features/admin/components/confirm-dialog.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 
 /**

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useHead, useI18n } from '#imports';
-import MatchesLikesYouGrid from '~/features/matches/components/likes-you-grid.vue';
+import { MatchesLikesYouGrid } from '~/features/matches';
 
 const { t } = useI18n();
 useHead({ title: () => t('matches.likesYou.title') });

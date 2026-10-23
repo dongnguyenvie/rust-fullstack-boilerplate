@@ -4,7 +4,7 @@ import {
   type DismissReason,
   type SanctionInput,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 
 /** Closing a report (MOD-15, MOD-31, ADM-28): dismiss it, or sanction the member, which closes every open report on them. */

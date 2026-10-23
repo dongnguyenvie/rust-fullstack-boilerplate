@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import { useAuditActionLabel } from '~/features/admin-audit/composables/use-audit-action-label';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AuditLogRow } from '~/features/admin-audit/composables/use-audit-log';
+import { useAuditActionLabel, type AuditLogRow } from '~/features/admin-audit';
+import { useAdminFormat, AdminJsonDiff } from '~/features/admin';
 import { NuxtLink } from '#components';
-import AdminJsonDiff from '~/features/admin/components/json-diff.vue';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '~/shared/ui/sheet';
 
 defineProps<{ selected: AuditLogRow | null }>();

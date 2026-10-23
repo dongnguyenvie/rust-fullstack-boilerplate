@@ -1,16 +1,18 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import type { CodeChallenge } from '~/features/auth/auth-types';
-import { useSocialProviders } from '~/features/auth/composables/use-social-providers';
+import {
+  type CodeChallenge,
+  useSocialProviders,
+  AuthCard,
+  AuthCodeStep,
+  AuthEmailStep,
+  AuthLegalNote,
+  AuthPhoneStep,
+  AuthProviderButtons,
+} from '~/features/auth';
 import { ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import AuthCard from '~/features/auth/components/auth-card.vue';
-import AuthCodeStep from '~/features/auth/components/code-step.vue';
-import AuthEmailStep from '~/features/auth/components/email-step.vue';
-import AuthLegalNote from '~/features/auth/components/legal-note.vue';
-import AuthPhoneStep from '~/features/auth/components/phone-step.vue';
-import AuthProviderButtons from '~/features/auth/components/provider-buttons.vue';
 import { Separator } from '~/shared/ui/separator';
 
 const { t } = useI18n();

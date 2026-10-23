@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { useReportableContacts } from '~/features/safety/composables/use-reportable-contacts';
-import { useSafety } from '~/features/safety/composables/use-safety';
+import { useReportableContacts, useSafety } from '~/features/safety';
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ReportContext } from '~/graphql';

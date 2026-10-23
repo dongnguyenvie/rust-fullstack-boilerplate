@@ -2,7 +2,7 @@
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import { AppealStatus } from '~/graphql';
-import { usePendingAppeal } from '~/features/auth/composables/use-pending-appeal';
+import { usePendingAppeal } from '~/features/auth';
 import { useSessionStore } from '~/core/session/session-store';
 import AppealForm from './appeal-form.vue';
 import { computed, ref } from 'vue';

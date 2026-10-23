@@ -2,15 +2,13 @@
 import { PermissionKey } from '@repo/core';
 import { Gavel } from 'lucide-vue-next';
 import { AppealDecision, AppealStatus } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
-import { useAppealQueue } from '~/features/admin-queues/composables/use-appeal-queue';
+import { useAdminErrorMessage, useAdminPermissions } from '~/features/admin';
+import { useAppealQueue, AdminQueuesAppealDecisionDialog } from '~/features/admin-queues';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import AppealCard from './appeal-card.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminQueuesAppealDecisionDialog from '~/features/admin-queues/components/appeal-decision-dialog.vue';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';

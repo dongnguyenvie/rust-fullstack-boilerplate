@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { DismissReason } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { SANCTION_RULES } from '~/features/admin/admin-moderation';
+import { useAdminErrorMessage, SANCTION_RULES } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { useResolveReport } from '../composables/use-resolve-report';
 import { computed, ref, watch } from 'vue';

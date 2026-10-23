@@ -3,7 +3,7 @@ import { useMutation } from 'villus';
 import { SwipeDocument, type SwipeAction } from '~/graphql';
 import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { emitAppEvent } from '~/core/events/app-events';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import type { ProfileCardData } from '~/features/profile-card';
 
 /**
  * A swipe on a card outside the deck (Top Picks DIS-124..126, Likes you

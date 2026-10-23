@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { useItsAMatch } from '~/features/matches/composables/use-its-a-match';
+import { useItsAMatch } from '~/features/matches';
 import { isExploreTheme } from '@repo/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import type { DeckMatch } from '~/features/discover/composables/use-deck';
-import { EXPLORE_THEME_ICONS } from '~/features/discover/explore-themes';
+import { type DeckMatch, EXPLORE_THEME_ICONS, DiscoverDeck } from '~/features/discover';
 import { computed } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import DiscoverDeck from '~/features/discover/components/deck.vue';
 import { Button } from '~/shared/ui/button';
 
 const props = defineProps<{ theme: string }>();

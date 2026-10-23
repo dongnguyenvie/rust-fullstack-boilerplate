@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
-import { useAdminAccount } from '~/features/admin/composables/use-admin-account';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import { useAdminAccount, useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { computed, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';

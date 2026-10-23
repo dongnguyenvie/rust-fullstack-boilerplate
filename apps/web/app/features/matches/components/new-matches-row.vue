@@ -3,8 +3,8 @@ import { useNow } from '@vueuse/core';
 import { mainPhoto, matchExpiry, matchTileTo, type MatchItem } from '../matches-types';
 import { computed } from 'vue';
 import { NuxtLink } from '#components';
-import MatchesExpiryRing from '~/features/matches/components/expiry-ring.vue';
-import MatchesLikesYouTile from '~/features/matches/components/likes-you-tile.vue';
+import MatchesExpiryRing from './expiry-ring.vue';
+import MatchesLikesYouTile from './likes-you-tile.vue';
 
 /**
  * MAT-20 "New matches": matches with no message yet as a horizontal row of

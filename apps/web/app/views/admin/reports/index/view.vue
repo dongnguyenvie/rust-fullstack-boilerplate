@@ -3,14 +3,13 @@ import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useReportQueue, type ReportQueueRow } from '~/features/admin-queues/composables/use-report-queue';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { useAdminErrorMessage } from '~/features/admin';
+import AdminDataGrid from '~/features/admin/components/data-grid.vue';
+import { useReportQueue, type ReportQueueRow, useQueueAge } from '~/features/admin-queues';
 import { badgeCell, badgeListCell } from '~/features/admin/ag-grid';
 import FiltersBar from './filters-bar.vue';
 import { computed, onMounted, watch } from 'vue';
 import { useHead, useI18n, useRoute, useRouter } from '#imports';
-import AdminDataGrid from '~/features/admin/components/data-grid.vue';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import { parseEnum } from '~/shared/utils/parse-enum';
 

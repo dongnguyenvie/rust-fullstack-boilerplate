@@ -5,8 +5,7 @@ import {
   type SupportCategory,
   type SupportRequestFieldsFragment,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
-import { useCursorPages } from '~/features/admin/composables/use-cursor-pages';
+import { adminRequest, useCursorPages } from '~/features/admin';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
 import { reactive, ref } from 'vue';
 

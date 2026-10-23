@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { KeyRound, LogOut } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { adminSignOut } from '~/features/admin/session/admin-session';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import { adminSignOut, useAdminSessionStore } from '~/features/admin';
 import { computed } from 'vue';
 import { useRouter } from '#imports';
 import { NuxtLink } from '#components';

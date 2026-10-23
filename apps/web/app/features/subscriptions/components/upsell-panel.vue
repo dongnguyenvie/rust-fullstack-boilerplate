@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { Check } from 'lucide-vue-next';
-import { useStoreLinks } from '~/features/marketing/composables/use-store-links';
-import MarketingStoreBadges from '~/features/marketing/components/store-badges.vue';
-import SubscriptionsStoreQr from '~/features/subscriptions/components/store-qr.vue';
+import { useStoreLinks, MarketingStoreBadges } from '~/features/marketing';
+import SubscriptionsStoreQr from './store-qr.vue';
 
 /**
  * What Plus and Gold unlock and where to get the app (WEB-16): store badges

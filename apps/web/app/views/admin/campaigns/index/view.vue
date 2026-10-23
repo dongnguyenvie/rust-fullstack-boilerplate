@@ -1,10 +1,8 @@
 <script setup lang="ts">
 import { Mail, Plus } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import { useAdminCampaigns } from '~/features/admin-campaigns/composables/use-admin-campaigns';
-import { STATUS_VARIANT } from '~/features/admin-campaigns/campaign-form';
+import { useAdminErrorMessage, useAdminFormat } from '~/features/admin';
+import { useAdminCampaigns, STATUS_VARIANT } from '~/features/admin-campaigns';
 import { onMounted } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';

@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { Plus, Ticket } from 'lucide-vue-next';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import { useAdminPromoCodes } from '~/features/admin-promo-codes/composables/use-admin-promo-codes';
-import { emptyPromoCodeForm } from '~/features/admin-promo-codes/promo-code-form';
+import { useAdminErrorMessage, useAdminFormat } from '~/features/admin';
+import { useAdminPromoCodes, emptyPromoCodeForm } from '~/features/admin-promo-codes';
 import CreateDialog from './create-dialog.vue';
 import { onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';

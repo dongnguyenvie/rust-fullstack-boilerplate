@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 
 /** Rewind needs Plus or Gold (DIS-51): points to the app (WEB-16). */
 const open = defineModel<boolean>('open', { required: true });

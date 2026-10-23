@@ -2,9 +2,8 @@
 import { useMediaQuery } from '@vueuse/core';
 import { Heart, Star, X } from 'lucide-vue-next';
 import { ReportContext, SwipeAction } from '~/graphql';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
-import ProfileCardFullProfile from '~/features/profile-card/components/full-profile.vue';
-import SafetyActionsMenu from '~/features/safety/components/actions-menu.vue';
+import { type ProfileCardData, ProfileCardFullProfile } from '~/features/profile-card';
+import { SafetyActionsMenu } from '~/features/safety';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '~/shared/ui/sheet';
 
 /**

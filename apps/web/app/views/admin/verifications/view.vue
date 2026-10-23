@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { BadgeCheck } from 'lucide-vue-next';
 import { QueueItemType, ModerationDecision } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
-import { useQueueClaim } from '~/features/admin-queues/composables/use-queue-claim';
-import { useVerificationQueue } from '~/features/admin-queues/composables/use-verification-queue';
+import { useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
+import {
+  useQueueClaim,
+  useVerificationQueue,
+  AdminQueuesVerificationRejectDialog,
+} from '~/features/admin-queues';
 import VerificationCard from './verification-card.vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminQueuesVerificationRejectDialog from '~/features/admin-queues/components/verification-reject-dialog.vue';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';

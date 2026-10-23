@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import SettingsDataExportCard from '~/features/settings/components/data-export-card.vue';
+import { SettingsDataExportCard } from '~/features/settings';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent } from '~/shared/ui/card';
 

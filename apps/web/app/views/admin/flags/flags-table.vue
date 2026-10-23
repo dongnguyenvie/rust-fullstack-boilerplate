@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
 import { ModerationPriority } from '~/graphql';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
-import type { FlagQueueRow, useFlagQueue } from '~/features/admin-queues/composables/use-flag-queue';
+import { useQueueAge, type FlagQueueRow, type useFlagQueue } from '~/features/admin-queues';
 import { NuxtLink } from '#components';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import { Badge } from '~/shared/ui/badge';

@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import type { useAccountSettings } from '~/features/settings/composables/use-account-settings';
-import SettingsAnalyticsSetting from '~/features/settings/components/analytics-setting.vue';
-import SettingsAppearanceSetting from '~/features/settings/components/appearance-setting.vue';
-import SettingsLanguageSetting from '~/features/settings/components/language-setting.vue';
-import SettingsMarketingEmailSetting from '~/features/settings/components/marketing-email-setting.vue';
-import SettingsNotificationPreferencesSetting from '~/features/settings/components/notification-preferences-setting.vue';
-import SettingsSessionsList from '~/features/settings/components/sessions-list.vue';
-import SettingsSignInMethods from '~/features/settings/components/sign-in-methods.vue';
+import {
+  type useAccountSettings,
+  SettingsAnalyticsSetting,
+  SettingsAppearanceSetting,
+  SettingsLanguageSetting,
+  SettingsMarketingEmailSetting,
+  SettingsNotificationPreferencesSetting,
+  SettingsSessionsList,
+  SettingsSignInMethods,
+} from '~/features/settings';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 import { Separator } from '~/shared/ui/separator';

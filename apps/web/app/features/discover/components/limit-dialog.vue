@@ -2,7 +2,7 @@
 import { Heart, Star } from 'lucide-vue-next';
 import type { LimitKind } from '../composables/use-deck';
 import { ref, watch } from 'vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import { useCountdown } from '~/shared/composables/use-countdown';
 import { Button } from '~/shared/ui/button';
 import {

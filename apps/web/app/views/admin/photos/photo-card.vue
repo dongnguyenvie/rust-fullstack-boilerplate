@@ -2,9 +2,7 @@
 import { Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { PhotoReviewKind, ModerationPriority } from '~/graphql';
-import type { PhotoQueueRow } from '~/features/admin-queues/composables/use-photo-queue';
-import { percent } from '~/features/admin-queues/queue-format';
-import { useQueueAge } from '~/features/admin-queues/composables/use-queue-age';
+import { type PhotoQueueRow, percent, useQueueAge } from '~/features/admin-queues';
 import { computed } from 'vue';
 import { NuxtLink } from '#components';
 import { Badge } from '~/shared/ui/badge';

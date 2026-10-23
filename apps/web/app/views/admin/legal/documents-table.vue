@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { Pencil } from 'lucide-vue-next';
 import type { LegalDocumentType, Locale } from '~/graphql';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { useLegalDocuments } from '~/features/admin-legal/composables/use-legal-documents';
-import { LEGAL_LOCALES, LEGAL_TYPES } from '~/features/admin-legal/legal-options';
+import { useAdminFormat } from '~/features/admin';
+import { type useLegalDocuments, LEGAL_LOCALES, LEGAL_TYPES } from '~/features/admin-legal';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Button } from '~/shared/ui/button';
 import { Card } from '~/shared/ui/card';

@@ -2,13 +2,12 @@
 import { ArrowLeft, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useMyCardPreview } from '~/features/profile/composables/use-my-card-preview';
-import { useMyPhotos } from '~/features/photos/composables/use-my-photos';
+import { useMyCardPreview } from '~/features/profile';
+import { useMyPhotos } from '~/features/photos';
 import { computed, onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import ProfileCardFullProfile from '~/features/profile-card/components/full-profile.vue';
-import ProfileCard from '~/features/profile-card/components/profile-card.vue';
+import { ProfileCardFullProfile, ProfileCard } from '~/features/profile-card';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import { Button } from '~/shared/ui/button';
 import { Skeleton } from '~/shared/ui/skeleton';

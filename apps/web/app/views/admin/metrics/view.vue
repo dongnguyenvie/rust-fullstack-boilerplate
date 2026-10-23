@@ -2,13 +2,17 @@
 import { calendarDateRange } from '@repo/core';
 import { Download } from 'lucide-vue-next';
 import { DevicePlatform } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminMetrics } from '~/features/admin-metrics/composables/use-admin-metrics';
-import { RANGE_PRESETS, type RangePreset } from '~/features/admin-metrics/metrics-range';
-import { downloadCsv, metricsCsv } from '~/features/admin-metrics/metrics-format';
+import { useAdminErrorMessage } from '~/features/admin';
+import {
+  useAdminMetrics,
+  RANGE_PRESETS,
+  type RangePreset,
+  downloadCsv,
+  metricsCsv,
+  AdminMetricsMetricCard,
+} from '~/features/admin-metrics';
 import { computed, onMounted, watch } from 'vue';
 import { useHead, useI18n } from '#imports';
-import AdminMetricsMetricCard from '~/features/admin-metrics/components/metric-card.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Alert, AlertDescription } from '~/shared/ui/alert';
 import { Button } from '~/shared/ui/button';

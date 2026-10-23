@@ -1,7 +1,7 @@
 import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import type { ProfileCardData } from '~/features/profile-card';
 
 export type MatchItem = MatchFieldsFragment;
 

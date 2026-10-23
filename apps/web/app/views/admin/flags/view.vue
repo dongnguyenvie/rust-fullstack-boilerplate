@@ -2,9 +2,8 @@
 import { PermissionKey } from '@repo/core';
 import { ShieldAlert } from 'lucide-vue-next';
 import { UserFlagType } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
-import { useFlagQueue, type FlagQueueRow } from '~/features/admin-queues/composables/use-flag-queue';
+import { useAdminErrorMessage, useAdminPermissions } from '~/features/admin';
+import { useFlagQueue, type FlagQueueRow } from '~/features/admin-queues';
 import DismissDialog from './dismiss-dialog.vue';
 import FlagsTable from './flags-table.vue';
 import { computed, onMounted, ref, watch } from 'vue';

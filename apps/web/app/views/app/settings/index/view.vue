@@ -3,19 +3,20 @@ import { AuthProvider } from '~/graphql';
 import { useSession } from '~/core/session/composables/use-session';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { useDiscoverySettings } from '~/features/profile/composables/use-discovery-settings';
-import { useProfilePause } from '~/features/profile/composables/use-profile-pause';
-import { useAccountSettings } from '~/features/settings/composables/use-account-settings';
+import { useDiscoverySettings, useProfilePause } from '~/features/profile';
+import {
+  useAccountSettings,
+  SettingsDeleteAccountDialog,
+  SettingsEmailChangeDialog,
+  SettingsPhoneChangeDialog,
+  SettingsSignOutEverywhereDialog,
+} from '~/features/settings';
 import AccountColumn from './account-column.vue';
 import DiscoveryColumn from './discovery-column.vue';
 import { computed, onMounted, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
-import SettingsDeleteAccountDialog from '~/features/settings/components/delete-account-dialog.vue';
-import SettingsEmailChangeDialog from '~/features/settings/components/email-change-dialog.vue';
-import SettingsPhoneChangeDialog from '~/features/settings/components/phone-change-dialog.vue';
-import SettingsSignOutEverywhereDialog from '~/features/settings/components/sign-out-everywhere-dialog.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import { Button } from '~/shared/ui/button';
 

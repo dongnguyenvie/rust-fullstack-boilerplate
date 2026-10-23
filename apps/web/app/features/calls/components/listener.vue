@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useCallEvents } from '../composables/use-call-events';
 import { useCalls } from '../composables/use-calls';
-import CallsCallView from '~/features/calls/components/call-view.vue';
-import CallsIncomingDialog from '~/features/calls/components/incoming-dialog.vue';
+import CallsCallView from './call-view.vue';
+import CallsIncomingDialog from './incoming-dialog.vue';
 
 /**
  * Video calls for the whole member app (CHA-118), mounted once in the app

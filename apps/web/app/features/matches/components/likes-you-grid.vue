@@ -2,14 +2,13 @@
 import { useLikesYou } from '../composables/use-likes-you';
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
 import { SwipeAction } from '~/graphql';
-import { useSwipe } from '~/features/discover/composables/use-swipe';
+import { useSwipe, DiscoverProfileSheet } from '~/features/discover';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-import type { ProfileCardData } from '~/features/profile-card/profile-card-types';
+import type { ProfileCardData } from '~/features/profile-card';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
 import { computed, ref } from 'vue';
 import { pushAlert } from '~/core/shell/alerts-store';
-import DiscoverProfileSheet from '~/features/discover/components/profile-sheet.vue';
-import SubscriptionsUpsellDialog from '~/features/subscriptions/components/upsell-dialog.vue';
+import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedInlineError from '~/shared/components/inline-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';

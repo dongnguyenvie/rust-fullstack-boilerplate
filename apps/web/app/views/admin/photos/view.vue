@@ -1,14 +1,12 @@
 <script setup lang="ts">
 import { Images } from 'lucide-vue-next';
 import { ModerationDecision } from '~/graphql';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
-import { usePhotoQueue, type PhotoQueueRow } from '~/features/admin-queues/composables/use-photo-queue';
+import { useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
+import { usePhotoQueue, type PhotoQueueRow, AdminQueuesPhotoRejectDialog } from '~/features/admin-queues';
 import PhotoCard from './photo-card.vue';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import AdminQueuesPhotoRejectDialog from '~/features/admin-queues/components/photo-reject-dialog.vue';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedPaginationControls from '~/shared/components/pagination-controls.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';

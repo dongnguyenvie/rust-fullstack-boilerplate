@@ -4,7 +4,7 @@ import { MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { computed } from 'vue';
 import { NuxtLink } from '#components';
-import ChatConversationList from '~/features/chat/components/conversation-list.vue';
+import ChatConversationList from './conversation-list.vue';
 import SharedEmptyState from '~/shared/components/empty-state.vue';
 import SharedInlineError from '~/shared/components/inline-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';

@@ -1,5 +1,5 @@
 import { APP_ROUTES_PREFIX, ONBOARDING_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
-import { nextMemberRoute, ONBOARDING_STATUS, safeRedirect } from '~/features/auth/auth-redirect';
+import { nextMemberRoute, ONBOARDING_STATUS, safeRedirect } from '~/features/auth';
 import { useSessionStore } from '~/core/session/session-store';
 import { defineNuxtRouteMiddleware, navigateTo } from '#imports';
 

@@ -1,8 +1,6 @@
 <script setup lang="ts">
-import { SANCTION_RULES } from '~/features/admin/admin-moderation';
-import type { BanEntryRow } from '~/features/admin-ban-list/composables/use-ban-list';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
+import { SANCTION_RULES, useAdminErrorMessage, useAdminFormat } from '~/features/admin';
+import type { BanEntryRow } from '~/features/admin-ban-list';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

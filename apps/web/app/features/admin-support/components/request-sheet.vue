@@ -2,8 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import { SupportRequestStatus } from '~/graphql';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import { useAdminPermissions } from '~/features/admin/composables/use-admin-permissions';
+import { useAdminFormat, useAdminPermissions } from '~/features/admin';
 import type { ActionResult } from '~/core/graphql/graphql-errors';
 import type { SupportRequestRow } from '../composables/use-support-requests';
 import { computed, ref, watch } from 'vue';

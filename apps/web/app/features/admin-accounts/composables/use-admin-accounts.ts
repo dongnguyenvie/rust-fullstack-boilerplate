@@ -9,7 +9,7 @@ import {
   type RoleName,
 } from '~/graphql';
 import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '../../admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import { ref } from 'vue';
 
 export type AdminAccountRow = AdminAccountFieldsFragment;

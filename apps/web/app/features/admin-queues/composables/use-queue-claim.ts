@@ -5,7 +5,7 @@ import {
   type QueueClaimFieldsFragment,
   type QueueItemType,
 } from '~/graphql';
-import { adminRequest } from '~/features/admin/admin-client';
+import { adminRequest } from '~/features/admin';
 import type { ApiFailure } from '~/core/graphql/graphql-errors';
 import { type MaybeRefOrGetter, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue';
 import { setInterval } from '#imports';

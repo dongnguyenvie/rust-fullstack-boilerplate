@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
+import { useAdminFormat } from '~/features/admin';
+import type { AdminUserDetail } from '~/features/admin-users';
 import { useI18n } from '#imports';
 import { NuxtLink } from '#components';
 import { Card, CardHeader, CardTitle } from '~/shared/ui/card';

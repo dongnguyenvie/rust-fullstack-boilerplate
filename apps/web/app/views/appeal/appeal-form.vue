@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
-import { useBanAppeal } from '~/features/auth/composables/use-ban-appeal';
+import { useBanAppeal } from '~/features/auth';
 import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
 import { ref } from 'vue';

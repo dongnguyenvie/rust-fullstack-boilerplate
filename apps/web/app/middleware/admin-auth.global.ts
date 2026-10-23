@@ -1,8 +1,11 @@
 import { ADMIN_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
-import { initAdminClient } from '~/features/admin/admin-client';
-import { screenPermission } from '~/features/admin/admin-permissions';
-import { restoreAdminSession, setAdminSessionExpiredHandler } from '~/features/admin/session/admin-session';
-import { useAdminSessionStore } from '~/features/admin/session/admin-session-store';
+import {
+  initAdminClient,
+  screenPermission,
+  restoreAdminSession,
+  setAdminSessionExpiredHandler,
+  useAdminSessionStore,
+} from '~/features/admin';
 import { defineNuxtRouteMiddleware, navigateTo, useRouter } from '#imports';
 
 /**

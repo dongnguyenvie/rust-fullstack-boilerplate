@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
-import { useAdminErrorMessage } from '~/features/admin/composables/use-admin-error-message';
-import { adminSignIn, adminTotpSetup, adminVerifyTotp } from '~/features/admin/session/admin-session';
-import type { AdminTotpSetup } from '~/features/admin/session/admin-session-types';
+import {
+  useAdminErrorMessage,
+  adminSignIn,
+  adminTotpSetup,
+  adminVerifyTotp,
+  type AdminTotpSetup,
+  AdminSignInCodeForm,
+  AdminSignInCredentialsStep,
+  AdminSignInEnrolStep,
+  AdminSignInRecoveryCodes,
+} from '~/features/admin';
 import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
 import { computed, ref } from 'vue';
 import { useHead, useI18n, useRouter } from '#imports';
-import AdminSignInCodeForm from '~/features/admin/components/sign-in/code-form.vue';
-import AdminSignInCredentialsStep from '~/features/admin/components/sign-in/credentials-step.vue';
-import AdminSignInEnrolStep from '~/features/admin/components/sign-in/enrol-step.vue';
-import AdminSignInRecoveryCodes from '~/features/admin/components/sign-in/recovery-codes.vue';
 import SharedBrandMark from '~/shared/components/brand-mark.vue';
 import SharedLanguageSwitcher from '~/shared/components/language-switcher.vue';
 import { useTitleTemplate } from '~/shared/composables/use-title-template';

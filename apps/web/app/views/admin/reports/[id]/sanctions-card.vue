@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminReportDetail } from '~/features/admin-queues/composables/use-admin-report';
+import { useAdminFormat } from '~/features/admin';
+import type { AdminReportDetail } from '~/features/admin-queues';
 import { Badge } from '~/shared/ui/badge';
 import { Card, CardHeader, CardTitle } from '~/shared/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/shared/ui/table';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { useAdminFormat } from '~/features/admin/composables/use-admin-format';
-import type { AdminUserDetail } from '~/features/admin-users/composables/use-admin-user';
+import { useAdminFormat } from '~/features/admin';
+import type { AdminUserDetail } from '~/features/admin-users';
 import { Card, CardContent, CardHeader, CardTitle } from '~/shared/ui/card';
 
 /** Account, profile and activity counts of one member (ADM-17). */

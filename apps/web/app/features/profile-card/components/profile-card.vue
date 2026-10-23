@@ -2,7 +2,7 @@
 import { BriefcaseBusiness, Check, Info, MapPin, Plane } from 'lucide-vue-next';
 import { distanceLabelKm, passportCity, type ProfileCardData } from '../profile-card-types';
 import { computed } from 'vue';
-import ProfileCardPhotoCarousel from '~/features/profile-card/components/photo-carousel.vue';
+import ProfileCardPhotoCarousel from './photo-carousel.vue';
 
 /**
  * The deck card (DIS-13): photos, then name, age, job and distance over a

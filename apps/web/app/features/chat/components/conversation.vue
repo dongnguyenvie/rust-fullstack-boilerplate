@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useCalls } from '~/features/calls/composables/use-calls';
+import { useCalls } from '~/features/calls';
 import { useConversation } from '../composables/use-conversation';
 import { useDocumentVisibility, useIntersectionObserver, useNow, useWindowFocus } from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
@@ -11,11 +11,11 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useHead, useI18n, useRouter } from '#imports';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
-import ChatComposer from '~/features/chat/components/composer.vue';
-import ChatIcebreakers from '~/features/chat/components/icebreakers.vue';
-import ChatMessageBubble from '~/features/chat/components/message-bubble.vue';
-import ChatPhotoLightbox from '~/features/chat/components/photo-lightbox.vue';
-import SafetyActionsMenu from '~/features/safety/components/actions-menu.vue';
+import ChatComposer from './composer.vue';
+import ChatIcebreakers from './icebreakers.vue';
+import ChatMessageBubble from './message-bubble.vue';
+import ChatPhotoLightbox from './photo-lightbox.vue';
+import { SafetyActionsMenu } from '~/features/safety';
 import SharedInlineError from '~/shared/components/inline-error.vue';
 import SharedLoadError from '~/shared/components/load-error.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';

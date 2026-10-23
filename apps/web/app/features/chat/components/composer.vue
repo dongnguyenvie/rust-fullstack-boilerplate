@@ -6,7 +6,7 @@ import type { ChatGif, VoiceNote } from '../chat-types';
 import { computed, nextTick, ref } from 'vue';
 import { useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
-import ChatGifPicker from '~/features/chat/components/gif-picker.vue';
+import ChatGifPicker from './gif-picker.vue';
 import { Button } from '~/shared/ui/button';
 import { formatDuration } from '~/shared/utils/format-duration';
 

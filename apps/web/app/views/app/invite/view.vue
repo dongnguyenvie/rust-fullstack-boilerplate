@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import SubscriptionsInvitePanel from '~/features/subscriptions/components/invite-panel.vue';
+import { SubscriptionsInvitePanel } from '~/features/subscriptions';
 import { Button } from '~/shared/ui/button';
 
 /** Invite a friend: link, progress and entering a friend's code (SUB-36). */
