@@ -107,7 +107,7 @@ export function DiscoverScreen({ theme }: { theme?: ExploreThemeKey }) {
   }
 
   // SAF-3: a member blocked or reported anywhere leaves the deck at once.
-  useEffect(() => onMemberBlocked(deck.remove), [deck.remove]);
+  useEffect(() => onMemberBlocked(({ userId }) => deck.remove(userId)), [deck.remove]);
   const safety = useSafetyFlow();
   /** From the full profile: close it first, then the block confirm or the report sheet. */
   function fromSheet(card: DeckCard, action: 'block' | 'report') {

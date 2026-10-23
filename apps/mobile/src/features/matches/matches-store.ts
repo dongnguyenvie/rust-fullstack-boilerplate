@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
 import { fireAndForget, readApiError, type ApiError } from '@/lib/graphql';
 import { MarkMatchSeenDocument, MatchesDocument } from '@/graphql';
+import { onMemberBlocked } from '@/features/safety';
 import { createStore } from '@/lib/store';
 import type { Match } from './types';
 
@@ -121,6 +122,13 @@ export function patchMatch(matchId: string, patch: Partial<Pick<Match, 'expiresA
 export function findMatch(matchId: string): Match | undefined {
   return store.get().items.find((m) => m.id === matchId);
 }
+
+// SAF-3, SAF-10: a blocked or reported member leaves the list at once; a block from a call knows
+// only the conversation, so the match is found by it.
+onMemberBlocked(({ matchId, conversationId }) => {
+  const id = matchId ?? store.get().items.find((m) => m.conversationId === conversationId)?.id;
+  if (id) removeMatch(id);
+});
 
 /**
  * The match list (MAT-20..23), shared by the Matches tab, the match profile and the

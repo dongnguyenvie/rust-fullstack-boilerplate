@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
 import { readApiError, type ApiError } from '@/lib/graphql';
 import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
+import { onVideoCallsChanged } from '@/features/calls';
+import { onMemberBlocked } from '@/features/safety';
 import { createEmitter, createStore } from '@/lib/store';
 import type { Conversation, ChatMessage } from './types';
 
@@ -155,8 +157,19 @@ export function closeConversation({
 
 export const onConversationClosed = closed.on;
 
+// SAF-3, SAF-10: a blocked or reported member's conversation leaves the list at once; a block from
+// a call knows only the conversation.
+onMemberBlocked(({ matchId, conversationId }) => {
+  if (!matchId && !conversationId) return;
+  const listed = conversationId ? findConversation(conversationId) : undefined;
+  closeConversation({ matchId: matchId ?? listed?.matchId ?? null, conversationId });
+});
+
+// CHA-101, CHA-102: a video-call switch heard by calls updates the list row.
+onVideoCallsChanged((conversationId, videoCalls) => patchConversation(conversationId, { videoCalls }));
+
 /** CHA-102: a switch change from `callEvents` or my own `setVideoCalls`. */
-export function patchConversation(conversationId: string, patch: Partial<Conversation>) {
+function patchConversation(conversationId: string, patch: Partial<Conversation>) {
   if (!store.get().items.some((c) => c.id === conversationId)) return;
   store.set({ items: store.get().items.map((c) => (c.id === conversationId ? { ...c, ...patch } : c)) });
 }

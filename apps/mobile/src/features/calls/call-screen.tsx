@@ -12,7 +12,6 @@ import { ReportContext, CallStatus } from '@repo/core';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { Avatar } from '@/components/ui/avatar';
-import { findConversation } from '@/features/chat';
 
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
 import { FINAL_STATUSES, markCallLeft, setScreenCall, useCall } from './calls-store';
@@ -252,7 +251,7 @@ export function CallScreen({ callId }: { callId: string }) {
     void end();
     setReporting({
       userId: call.outgoing ? call.calleeId : call.callerId,
-      matchId: findConversation(call.conversationId)?.matchId ?? null,
+      matchId: null,
       conversationId: call.conversationId,
       name: call.other?.firstName ?? '',
       context: ReportContext.CHAT,

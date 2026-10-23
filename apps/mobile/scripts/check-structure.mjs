@@ -48,6 +48,13 @@ const FAMILIES = new Set([
   'src/features/profile-card/profile-extras.tsx',
 ]);
 
+/** A route file may import only these (ENG-490); a feature only through its barrel. */
+const ROUTE_IMPORTS = /^(expo-router|@repo\/core|@\/lib\/routes|@\/features\/[^/]+)$/;
+/** Lines a route file may have (ENG-490): params, a guard and one screen fit in less. */
+const ROUTE_LINES = 15;
+/** Feature graph for ENG-498: feature -> features its files import. */
+const featureEdges = new Map();
+
 for (const { rel, text } of files) {
   const name = rel
     .split('/')
@@ -55,6 +62,47 @@ for (const { rel, text } of files) {
     .replace(/\.(ts|tsx)$/, '');
   const from = imports(text);
   const inApp = rel.startsWith('app/');
+
+  // ENG-490: a route reads its params and renders one feature screen; layouts and `+` files are wiring.
+  if (inApp && !/(^|\/)(_layout|\+[^/]+)\.tsx$/.test(rel)) {
+    const lines = text.trimEnd().split('\n').length;
+    if (lines > ROUTE_LINES) report(rel, 'ENG-490', `${lines} lines; a route has at most ${ROUTE_LINES}`);
+    for (const f of from)
+      if (!ROUTE_IMPORTS.test(f))
+        report(
+          rel,
+          'ENG-490',
+          `imports ${f}; a route imports expo-router, @repo/core, @/lib/routes and feature barrels`,
+        );
+    for (const m of text.matchAll(/\b(use[A-Z]\w*)\(/g))
+      if (m[1] !== 'useLocalSearchParams') report(rel, 'ENG-490', `calls ${m[1]}; move it into the screen`);
+    const reexport = /^export \{ (\w+Screen) as default \} from '@\/features\/[^/']+';$/m.exec(text);
+    const tags = new Set(
+      [...text.matchAll(/(?<![\w)\]])<([A-Z][\w.]*)/g)].map((m) => m[1]).filter((n) => n !== 'Redirect'),
+    );
+    const rendered = [...tags];
+    if (!reexport && (rendered.length !== 1 || !/Screen$/.test(rendered[0])))
+      report(
+        rel,
+        'ENG-490',
+        `renders ${rendered.join(', ') || 'nothing'}; a route renders one <XScreen> from a feature barrel (or a <Redirect>)`,
+      );
+  }
+
+  // ENG-491: route params are read in app/ and passed to the screen as props.
+  if (!inApp && /\buseLocalSearchParams\b/.test(text))
+    report(rel, 'ENG-491', 'reads useLocalSearchParams; the route reads params and passes them as props');
+
+  // ENG-498: collect the feature graph; cycles are reported after the loop.
+  const own = /^src\/features\/([^/]+)\//.exec(rel)?.[1];
+  if (own)
+    for (const f of from) {
+      const other = /^@\/features\/([^/]+)/.exec(f)?.[1];
+      if (other && other !== own) {
+        if (!featureEdges.has(own)) featureEdges.set(own, new Map());
+        if (!featureEdges.get(own).has(other)) featureEdges.get(own).set(other, rel);
+      }
+    }
 
   // ENG-374: colour values only in src/lib/colors.ts.
   if (rel !== 'src/lib/colors.ts') {
@@ -137,6 +185,25 @@ for (const { rel, text } of files) {
       report(rel, 'ENG-392', `exports ${components.join(', ')}; name the file after its main component`);
   }
 }
+
+// ENG-498: features import each other one way; a cycle names the files that close it.
+const done = new Set();
+const cycles = new Set();
+function visit(feature, path) {
+  if (path.includes(feature)) {
+    const loop = [...path.slice(path.indexOf(feature)), feature];
+    const via = loop.slice(0, -1).map((f, i) => featureEdges.get(f).get(loop[i + 1]));
+    const key = [...loop.slice(1)].sort().join();
+    if (cycles.has(key)) return;
+    cycles.add(key);
+    report(via[0], 'ENG-498', `feature cycle ${loop.join(' -> ')} (via ${via.join(', ')})`);
+    return;
+  }
+  if (done.has(feature)) return;
+  for (const next of featureEdges.get(feature)?.keys() ?? []) visit(next, [...path, feature]);
+  done.add(feature);
+}
+for (const feature of featureEdges.keys()) visit(feature, []);
 
 if (problems.length) {
   console.error(

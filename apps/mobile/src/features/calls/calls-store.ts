@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { CallStatus } from '@repo/core';
-import { patchConversation } from '@/features/chat';
 import { routes } from '@/lib/routes';
-import { createStore } from '@/lib/store';
+import { createEmitter, createStore } from '@/lib/store';
 import type { Call, CallJoin, VideoCalls } from './types';
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
@@ -41,10 +40,15 @@ export function putCall(call: Call, join?: CallJoin | null) {
   });
 }
 
+const videoCallsChanged = createEmitter<[conversationId: string, videoCalls: VideoCalls]>();
+
+/** The conversation list patches its row from here, so calls imports no chat code (ENG-498). */
+export const onVideoCallsChanged = videoCallsChanged.on;
+
 /** CHA-101, CHA-102: the switches from `callEvents` or my own `setVideoCalls`; also patches the list row. */
 export function putVideoCalls(conversationId: string, videoCalls: VideoCalls) {
   store.set({ videoCalls: { ...store.get().videoCalls, [conversationId]: videoCalls } });
-  patchConversation(conversationId, { videoCalls });
+  videoCallsChanged.emit(conversationId, videoCalls);
 }
 
 export function useCall(callId: string) {

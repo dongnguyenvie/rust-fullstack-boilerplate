@@ -1,2 +1,1 @@
-export { isSupportCategory } from './categories';
-export { SupportForm } from './support-form';
+export { SupportScreen } from './support-screen';
