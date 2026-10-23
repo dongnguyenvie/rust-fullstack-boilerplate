@@ -3,7 +3,7 @@
 Design tokens and theming rules for `apps/web`. The visual reference is
 [`mockups/heart-flint-redesign.html`](../mockups/heart-flint-redesign.html).
 
-- **Single source of truth:** `apps/web/assets/css/main.css` (Tailwind v4, CSS-first:
+- **Single source of truth:** `apps/web/app/assets/css/main.css` (Tailwind v4, CSS-first:
   there is no `tailwind.config.*`; everything is declared in CSS via `@theme`). Its
   header comment is the authoritative description of the palette ("Ember & Plum").
 - **Live preview:** `/design-system` (dev only) renders every token, the type scale

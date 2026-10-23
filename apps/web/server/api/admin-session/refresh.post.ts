@@ -5,7 +5,7 @@ import {
   clearAdminRefreshCookie,
   issueAdminSession,
   readAdminRefreshToken,
-} from '~/modules/admin/session/server/admin-session-api';
+} from '~/features/admin/session/server/admin-session-api';
 import { callApi, routeError } from '~/core/session/server/session-api';
 
 /**

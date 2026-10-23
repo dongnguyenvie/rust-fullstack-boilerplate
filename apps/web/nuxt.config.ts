@@ -46,7 +46,7 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
     build: {
       // AG Grid community core minifies to ~670 kB even with only the modules
-      // this app registers (see modules/admin/ag-grid.ts) — isolated in its own chunk
+      // this app registers (see app/features/admin/ag-grid.ts) — isolated in its own chunk
       // below, loaded only by admin grid pages and cached independently.
       chunkSizeWarningLimit: 700,
       rollupOptions: {
@@ -58,10 +58,11 @@ export default defineNuxtConfig({
           defaultHandler(warning);
         },
         output: {
-          manualChunks: {
-            'ag-grid': ['ag-grid-community', 'ag-grid-vue3'],
-            graphql: ['graphql'],
-            lucide: ['lucide-vue-next'],
+          // Vite 8 (Rolldown) only takes the function form.
+          manualChunks(id: string) {
+            if (/node_modules\/(ag-grid-community|ag-grid-vue3)\//.test(id)) return 'ag-grid';
+            if (/node_modules\/graphql\//.test(id)) return 'graphql';
+            if (/node_modules\/lucide-vue-next\//.test(id)) return 'lucide';
           },
         },
       },
@@ -86,7 +87,7 @@ export default defineNuxtConfig({
   },
 
   // Dark mode: toggles the `.dark` class on <html>; preference persists in
-  // localStorage ('nuxt-color-mode'). Tokens in assets/css/main.css react to it.
+  // localStorage ('nuxt-color-mode'). Tokens in app/assets/css/main.css react to it.
   colorMode: {
     classSuffix: '',
     preference: 'light',
@@ -160,37 +161,37 @@ export default defineNuxtConfig({
 
   shadcn: {
     prefix: '',
-    componentDir: './components/ui',
+    componentDir: './app/components/ui',
   },
 
   css: ['~/assets/css/main.css'],
 
   // Feature modules register their components here as they land
-  // (e.g. `{ path: '~/modules/discover/components', prefix: 'Discover' }`).
+  // (e.g. `{ path: '~/features/discover/components', prefix: 'Discover' }`).
   components: [
     { path: '~/components' },
-    { path: '~/modules/marketing/components', prefix: 'Marketing' },
-    { path: '~/modules/legal/components', prefix: 'Legal' },
-    { path: '~/modules/support/components', prefix: 'Support' },
-    { path: '~/modules/auth/components', prefix: 'Auth' },
-    { path: '~/modules/onboarding/components', prefix: 'Onboarding' },
-    { path: '~/modules/photos/components', prefix: 'Photos' },
-    { path: '~/modules/profile/components', prefix: 'Profile' },
-    { path: '~/modules/profile-card/components', prefix: 'ProfileCard' },
-    { path: '~/modules/discover/components', prefix: 'Discover' },
-    { path: '~/modules/settings/components', prefix: 'Settings' },
-    { path: '~/modules/matches/components', prefix: 'Matches' },
-    { path: '~/modules/chat/components', prefix: 'Chat' },
-    { path: '~/modules/calls/components', prefix: 'Calls' },
-    { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
-    { path: '~/modules/safety/components', prefix: 'Safety' },
-    { path: '~/modules/admin/components', prefix: 'Admin' },
-    { path: '~/modules/admin-users/components', prefix: 'AdminUsers' },
-    { path: '~/modules/admin-accounts/components', prefix: 'AdminAccounts' },
-    { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
-    { path: '~/modules/admin-legal/components', prefix: 'AdminLegal' },
-    { path: '~/modules/admin-support/components', prefix: 'AdminSupport' },
-    { path: '~/modules/admin-metrics/components', prefix: 'AdminMetrics' },
+    { path: '~/features/marketing/components', prefix: 'Marketing' },
+    { path: '~/features/legal/components', prefix: 'Legal' },
+    { path: '~/features/support/components', prefix: 'Support' },
+    { path: '~/features/auth/components', prefix: 'Auth' },
+    { path: '~/features/onboarding/components', prefix: 'Onboarding' },
+    { path: '~/features/photos/components', prefix: 'Photos' },
+    { path: '~/features/profile/components', prefix: 'Profile' },
+    { path: '~/features/profile-card/components', prefix: 'ProfileCard' },
+    { path: '~/features/discover/components', prefix: 'Discover' },
+    { path: '~/features/settings/components', prefix: 'Settings' },
+    { path: '~/features/matches/components', prefix: 'Matches' },
+    { path: '~/features/chat/components', prefix: 'Chat' },
+    { path: '~/features/calls/components', prefix: 'Calls' },
+    { path: '~/features/subscriptions/components', prefix: 'Subscriptions' },
+    { path: '~/features/safety/components', prefix: 'Safety' },
+    { path: '~/features/admin/components', prefix: 'Admin' },
+    { path: '~/features/admin-users/components', prefix: 'AdminUsers' },
+    { path: '~/features/admin-accounts/components', prefix: 'AdminAccounts' },
+    { path: '~/features/admin-queues/components', prefix: 'AdminQueues' },
+    { path: '~/features/admin-legal/components', prefix: 'AdminLegal' },
+    { path: '~/features/admin-support/components', prefix: 'AdminSupport' },
+    { path: '~/features/admin-metrics/components', prefix: 'AdminMetrics' },
   ],
 
   // ENG-382: only the app-wide `composables/` and `stores/` (plus Nuxt's own

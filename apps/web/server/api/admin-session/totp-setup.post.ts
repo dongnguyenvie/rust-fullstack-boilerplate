@@ -1,7 +1,7 @@
 import { defineEventHandler, readBody } from 'h3';
 import { AdminSetupTotpDocument } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
-import type { AdminChallengeBody, AdminTotpSetup } from '~/modules/admin/session/admin-session-types';
+import type { AdminChallengeBody, AdminTotpSetup } from '~/features/admin/session/admin-session-types';
 import { callApi, routeError } from '~/core/session/server/session-api';
 
 /** POST /api/admin-session/totp-setup — first sign-in: the otpauth URI to scan (ACC-82). */

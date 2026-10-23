@@ -14,7 +14,7 @@ app stores (SUMMARY.md principle 7), so there is no payment-processor code.
 | Path | What |
 |---|---|
 | `apps/api` | NestJS + GraphQL (Apollo) + Prisma 7 + Postgres + Redis + BullMQ, port 7001 |
-| `apps/web` | Nuxt 3 + shadcn-vue + Tailwind: web version of the app (swipe, matches, chat, profile), public legal pages, admin console |
+| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web version of the app (swipe, matches, chat, profile), public legal pages, admin console |
 | `apps/mobile` | Expo (latest SDK) + Expo Router + NativeWind + React Native Reusables |
 | `apps/specs` | Spec hub (markdown), port 3002 |
 | `packages/core` | Shared enums and constants used by api, web and mobile |
@@ -33,8 +33,8 @@ app stores (SUMMARY.md principle 7), so there is no payment-processor code.
   tables and columns snake_case via `@@map` / `@map`. Full rules: engineering.md *Prisma schema* (ENG-120..130).
   No cross-module foreign keys: a new model is listed in `users/user-data.registry.ts`
   (`pnpm --filter api check:user-data`).
-- Web: feature code under `apps/web/modules/<feature>/`; routes in `apps/web/pages/`.
-  GraphQL documents only in `apps/web/graphql/<group>/*.graphql`, one group per API module (ENG-131);
+- Web: feature code under `apps/web/app/features/<feature>/`; routes in `apps/web/app/pages/`.
+  GraphQL documents only in `apps/web/app/graphql/<group>/*.graphql`, one group per API module (ENG-131);
   codegen writes `graphql/__generated__/`, app code imports `~/graphql`. No inline `graphql(`/`gql`
   documents and no hand-written payload types (`pnpm check:graphql`, part of `typecheck:all`).
   Only public pages get a `/vi/` prefix: every new `/app/**` or `/admin/**` page needs an

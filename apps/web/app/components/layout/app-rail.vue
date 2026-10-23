@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { useChatInbox } from '~/features/chat/composables/use-chat-inbox';
+import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/config/routes';
+import { APP_NAV_ICONS, DISCOVER_NAV_ICONS } from '~/config/nav-icons';
+
+// CHA-20: the unread badge on the Chat tab.
+const chatUnread = useChatInbox().unreadLabel;
+
+const route = useRoute();
+
+function isActive(path: string) {
+  return route.path === path || route.path.startsWith(`${path}/`);
+}
+</script>
+
+<template>
+  <aside class="sticky top-0 h-[100dvh] w-64 shrink-0 flex-col border-r border-border bg-card px-3 py-5">
+    <div class="px-2">
+      <SharedAppLogo :to="ROUTES.app.discover" />
+    </div>
+
+    <nav class="mt-6 flex-1" :aria-label="$t('nav.app.label')">
+      <ul class="space-y-1">
+        <li v-for="item in APP_NAV" :key="item.to">
+          <NuxtLink
+            :to="item.to"
+            class="flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-bold transition-colors"
+            :class="
+              isActive(item.to)
+                ? 'bg-accent text-accent-foreground'
+                : 'text-soft-foreground hover:bg-muted hover:text-foreground'
+            "
+            :aria-current="isActive(item.to) ? 'page' : undefined"
+          >
+            <component :is="APP_NAV_ICONS[item.icon]" class="size-5" />
+            {{ $t(item.labelKey) }}
+            <span
+              v-if="item.to === ROUTES.app.chats && chatUnread"
+              class="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-2xs font-extrabold text-white"
+              :aria-label="$t('chat.unreadBadge', { count: chatUnread })"
+            >
+              {{ chatUnread }}
+            </span>
+          </NuxtLink>
+          <!-- DIS-134: Top Picks and Explore sit under Discover. -->
+          <ul v-if="item.to === ROUTES.app.discover" class="mt-1 space-y-1">
+            <li v-for="sub in DISCOVER_NAV" :key="sub.to">
+              <NuxtLink
+                :to="sub.to"
+                class="flex items-center gap-3 rounded-full py-2 pl-7 pr-3 text-sm font-semibold transition-colors"
+                :class="
+                  isActive(sub.to)
+                    ? 'bg-accent text-accent-foreground'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                "
+                :aria-current="isActive(sub.to) ? 'page' : undefined"
+              >
+                <component :is="DISCOVER_NAV_ICONS[sub.icon]" class="size-4" />
+                {{ $t(sub.labelKey) }}
+              </NuxtLink>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <div class="flex items-center gap-1 px-1">
+      <SharedLanguageSwitcher />
+      <SharedColorModeToggle />
+    </div>
+  </aside>
+</template>

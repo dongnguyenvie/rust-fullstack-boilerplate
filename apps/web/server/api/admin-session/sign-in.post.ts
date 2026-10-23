@@ -1,7 +1,7 @@
 import { defineEventHandler, readBody } from 'h3';
 import { AdminSignInDocument } from '~/graphql';
 import { WebErrorCode } from '~/core/graphql/graphql-errors';
-import type { AdminSignInBody, AdminSignInChallenge } from '~/modules/admin/session/admin-session-types';
+import type { AdminSignInBody, AdminSignInChallenge } from '~/features/admin/session/admin-session-types';
 import { callApi, routeError } from '~/core/session/server/session-api';
 
 /**

@@ -37,6 +37,6 @@ export default [
     },
   },
   {
-    ignores: ['**/*.vue', '.nuxt/**', '.output/**', 'graphql/__generated__/**', 'node_modules/**'],
+    ignores: ['**/*.vue', '.nuxt/**', '.output/**', 'app/graphql/__generated__/**', 'node_modules/**'],
   },
 ];

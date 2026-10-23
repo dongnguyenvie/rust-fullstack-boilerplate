@@ -3,7 +3,7 @@ import { AdminSignOutDocument } from '~/graphql';
 import {
   clearAdminRefreshCookie,
   readAdminRefreshToken,
-} from '~/modules/admin/session/server/admin-session-api';
+} from '~/features/admin/session/server/admin-session-api';
 import { callApi } from '~/core/session/server/session-api';
 
 /**
