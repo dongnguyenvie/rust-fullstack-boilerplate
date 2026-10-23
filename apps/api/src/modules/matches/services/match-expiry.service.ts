@@ -10,7 +10,9 @@ import { MatchModel } from '../dtos/match.dto';
 import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '../matches.events';
 import { MatchError } from '../matches.errors';
-import { canExtend, MatchesService } from '../matches.service';
+import { MatchesService } from '../matches.service';
+import { MatchReaderService } from './match-reader.service';
+import { canExtend } from '../utils/matches.util';
 
 /**
  * Expiring matches (MAT-60..65): the delayed `matches.expire` job per expiry
@@ -25,6 +27,7 @@ export class MatchExpiryService {
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
     private readonly matches: MatchesService,
+    private readonly reader: MatchReaderService,
     @InjectQueue(MATCHES_QUEUE) private readonly queue: Queue<MatchesJob>,
   ) {}
 
@@ -47,7 +50,7 @@ export class MatchExpiryService {
 
   /** MAT-64: +24 h, once per match, either member, before it is due. */
   async extend(viewerId: string, matchId: string): Promise<MatchModel> {
-    const match = await this.matches.activeMatch(viewerId, matchId);
+    const match = await this.reader.activeMatch(viewerId, matchId);
     const now = new Date();
     if (!canExtend(match, now)) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);
     const expiresAt = new Date(match.expiresAt!.getTime() + MATCH_EXPIRY.extendMs);
@@ -66,7 +69,7 @@ export class MatchExpiryService {
     };
     this.events.emit(MATCH_EVENTS.extended, event);
     await this.schedule(match.id, expiresAt);
-    return this.matches.matchOutput(viewerId, match.id);
+    return this.reader.matchOutput(viewerId, match.id);
   }
 
   /**

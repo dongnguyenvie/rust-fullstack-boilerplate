@@ -8,7 +8,10 @@ import { ProfilesModule } from '@modules/profiles';
 import { SubscriptionsModule } from '@modules/subscriptions';
 import { SWIPE_MATCHER } from '@modules/swipes';
 import { MatchExpiryCron } from './jobs/match-expiry.cron';
+import { LikesYouService } from './services/likes-you.service';
+import { MatchCreationService } from './services/match-creation.service';
 import { MatchExpiryService } from './services/match-expiry.service';
+import { MatchReaderService } from './services/match-reader.service';
 import { MatchesSwipeMatcher } from './services/matches-swipe.matcher';
 import { MatchesResolver } from './matches.resolver';
 import { MatchesService } from './matches.service';
@@ -36,6 +39,9 @@ import { registerQueue } from '@queue/core';
   providers: [
     MatchesAnalyticsListener,
     MatchesService,
+    MatchReaderService,
+    MatchCreationService,
+    LikesYouService,
     MatchesResolver,
     SwipeMatchResolver,
     MatchesSwipeMatcher,
