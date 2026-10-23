@@ -11,6 +11,7 @@ import { preProcessFile } from 'typescript';
  *  - layer: a module imports a module that is not in a lower layer of LAYERS;
  *  - cycle: the module graph has a cycle (printed as a path);
  *  - unlisted: a domain module folder that is not in LAYERS.
+ * It also warns (without failing) on a service or resolver over SIZE_WARN_LINES (ENG-481).
  * `src/@generated-dto` is Prisma output (ENG-125): it is not checked, and importing it is free.
  * Prints each violation and the total; exits 1 when there are any.
  */
@@ -34,6 +35,9 @@ const LAYERS: string[][] = [
   ['notifications'],
   ['admin'],
 ];
+
+/** A `*.service.ts` / `*.resolver.ts` longer than this is split by use case (ENG-481); a warning, not a failure. */
+const SIZE_WARN_LINES = 450;
 
 /** Infrastructure folders: they import each other and never a domain module (ENG-470). */
 const INFRA = new Set(['@core', '@shared', '@queue']);
@@ -79,6 +83,7 @@ const layerOf = new Map<string, number>();
 LAYERS.forEach((layer, i) => layer.forEach((name) => layerOf.set(name, i)));
 
 const violations: string[] = [];
+const warnings: string[] = [];
 const graph = new Map<string, Set<string>>();
 /** One example import per module edge, for the cycle report. */
 const edgeExample = new Map<string, string>();
@@ -93,7 +98,15 @@ for (const file of walk(SRC)) {
   const owner = ownerOf(file);
   if (!owner) continue;
   const where = relative(SRC, file);
-  const { importedFiles } = preProcessFile(readFileSync(file, 'utf8'), true, true);
+  const source = readFileSync(file, 'utf8');
+  if (/\.(service|resolver)\.ts$/.test(file)) {
+    const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
+    if (lines > SIZE_WARN_LINES)
+      warnings.push(
+        `size: ${where} has ${lines} lines (over ${SIZE_WARN_LINES}); split it by use case (ENG-481)`,
+      );
+  }
+  const { importedFiles } = preProcessFile(source, true, true);
   for (const { fileName: specifier } of importedFiles) {
     const target = resolveSpecifier(file, specifier);
     if (!target) continue;
@@ -156,6 +169,8 @@ for (const start of graph.keys()) {
   }
 }
 
+for (const w of warnings) console.log(`warning ${w}`);
+if (warnings.length) console.log(`${warnings.length} size warnings (not failing).`);
 for (const v of violations) console.log(v);
 console.log(`\n${violations.length} API structure violations.`);
 console.log(`Layers (lowest first): ${LAYERS.map((l) => l.join(' ')).join(' -> ')}`);

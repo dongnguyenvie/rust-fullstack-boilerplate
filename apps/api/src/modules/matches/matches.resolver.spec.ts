@@ -7,7 +7,9 @@ import { MATCH_TOPICS } from './matches.events';
 import { MatchesResolver } from './matches.resolver';
 import { SwipeMatchResolver } from './matches-swipe-match.resolver';
 import { MatchesService } from './matches.service';
+import { LikesYouService } from './services/likes-you.service';
 import { MatchExpiryService } from './services/match-expiry.service';
+import { MatchReaderService } from './services/match-reader.service';
 
 const user = { id: 'viewer' } as MemberPrincipal;
 
@@ -30,6 +32,8 @@ describe('MatchesResolver', () => {
       [MatchesResolver],
       [
         { token: MatchesService, useValue: matches },
+        { token: MatchReaderService, useValue: matches },
+        { token: LikesYouService, useValue: matches },
         { token: MatchExpiryService, useValue: expiry },
         { token: PubSubService, useValue: pubsub },
       ],

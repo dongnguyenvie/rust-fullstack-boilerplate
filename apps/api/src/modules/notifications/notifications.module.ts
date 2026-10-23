@@ -7,6 +7,12 @@ import { ChatsModule } from '@modules/chats';
 import { ProfilesModule } from '@modules/profiles';
 import { AdminCampaignsResolver } from './marketing/marketing-admin.resolver';
 import { CampaignsService } from './marketing/campaigns.service';
+import { CampaignAudienceService } from './marketing/campaign-audience.service';
+import { CampaignContentService } from './marketing/campaign-content.service';
+import { CampaignDeliveryService } from './marketing/campaign-delivery.service';
+import { CampaignDispatchService } from './marketing/campaign-dispatch.service';
+import { CampaignPreviewService } from './marketing/campaign-preview.service';
+import { CampaignReaderService } from './marketing/campaign-reader.service';
 import { EmailEventsController } from './marketing/email-events.controller';
 import { SesSnsAdapter } from './marketing/ses-sns.adapter';
 import { MarketingConsentService } from './marketing/marketing-consent.service';
@@ -39,7 +45,13 @@ import { registerQueue } from '@queue/core';
     NotificationsProcessor,
     UnsubscribeTokenService,
     MarketingConsentService,
+    CampaignReaderService,
+    CampaignAudienceService,
+    CampaignContentService,
     CampaignsService,
+    CampaignPreviewService,
+    CampaignDeliveryService,
+    CampaignDispatchService,
     MarketingResolver,
     AdminCampaignsResolver,
     MarketingProcessor,

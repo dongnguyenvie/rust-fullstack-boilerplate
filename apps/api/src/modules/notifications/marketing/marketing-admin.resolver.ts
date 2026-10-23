@@ -23,23 +23,31 @@ import { AdminTestSendCampaignInput } from './dtos/admin-test-send-campaign.inpu
 import { AdminTestSendCampaignOutput } from './dtos/admin-test-send-campaign.output';
 import { AdminUpdateCampaignInput } from './dtos/admin-update-campaign.input';
 import { AdminUpdateCampaignOutput } from './dtos/admin-update-campaign.output';
+import { CampaignAudienceService } from './campaign-audience.service';
+import { CampaignPreviewService } from './campaign-preview.service';
+import { CampaignReaderService } from './campaign-reader.service';
 import { CampaignsService } from './campaigns.service';
 
 /** `/admin/campaigns` (ADM-34, MKT-7..13, MKT-19). Every mutation is audited by the service. */
 @Resolver()
 export class AdminCampaignsResolver {
-  constructor(private readonly campaigns: CampaignsService) {}
+  constructor(
+    private readonly campaigns: CampaignsService,
+    private readonly reader: CampaignReaderService,
+    private readonly audience: CampaignAudienceService,
+    private readonly previews: CampaignPreviewService,
+  ) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
   @Query(() => AdminCampaignsOutput)
   adminCampaigns(@Args('input') input: AdminCampaignsInput): Promise<AdminCampaignsOutput> {
-    return this.campaigns.list(input);
+    return this.reader.list(input);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
   @Query(() => AdminCampaignOutput)
   async adminCampaign(@Args('input') input: AdminCampaignInput): Promise<AdminCampaignOutput> {
-    return { campaign: await this.campaigns.get(input.id) };
+    return { campaign: await this.reader.get(input.id) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
@@ -47,13 +55,13 @@ export class AdminCampaignsResolver {
   async adminCampaignAudience(
     @Args('input') input: AdminCampaignAudienceInput,
   ): Promise<AdminCampaignAudienceOutput> {
-    return { count: await this.campaigns.audienceSize(input.segment) };
+    return { count: await this.audience.audienceSize(input.segment) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
   @Query(() => AdminCampaignPreviewOutput)
   adminCampaignPreview(@Args('input') input: AdminCampaignPreviewInput): Promise<AdminCampaignPreviewOutput> {
-    return this.campaigns.preview(input.id, input.locale);
+    return this.previews.preview(input.id, input.locale);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })
@@ -83,7 +91,7 @@ export class AdminCampaignsResolver {
     @Args('input') input: AdminTestSendCampaignInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminTestSendCampaignOutput> {
-    return { ok: await this.campaigns.testSend(user.id, input.id, input.locale, meta) };
+    return { ok: await this.previews.testSend(user.id, input.id, input.locale, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.CAMPAIGN_WRITE] })

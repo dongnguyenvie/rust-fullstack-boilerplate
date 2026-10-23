@@ -5,7 +5,7 @@ import { PubSubService } from '@core/graphql/pubsub.service';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { CHAT_LIMITS } from './chats.constants';
-import { ChatsService, toChatMessage } from './chats.service';
+import { ChatsService } from './chats.service';
 import { ChatMessage, ConversationReadReceipt } from './dtos/chat.dto';
 import { ConversationInput } from './dtos/conversation.input';
 import { ConversationOutput } from './dtos/conversation.output';
@@ -41,6 +41,11 @@ import { UnreadSummaryOutput } from './dtos/unread-summary.output';
 import { UnsendMessageInput } from './dtos/unsend-message.input';
 import { UnsendMessageOutput } from './dtos/unsend-message.output';
 import { ChatError } from './chats.errors';
+import { ChatAccessService } from './services/chat-access.service';
+import { ChatMediaService } from './services/chat-media.service';
+import { ChatMessagesService } from './services/chat-messages.service';
+import { ChatPresenceService } from './services/chat-presence.service';
+import { toChatMessage } from './utils/chats.util';
 import { GifsService } from './services/gifs.service';
 import {
   CHAT_TOPICS,
@@ -60,6 +65,10 @@ function recipientOf(payload: { recipientId?: string }, context: SocketContext):
 export class ChatsResolver {
   constructor(
     private readonly chats: ChatsService,
+    private readonly chatAccess: ChatAccessService,
+    private readonly chatMessages: ChatMessagesService,
+    private readonly media: ChatMediaService,
+    private readonly presence: ChatPresenceService,
     private readonly gifs: GifsService,
     private readonly pubsub: PubSubService,
   ) {}
@@ -120,14 +129,14 @@ export class ChatsResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: CreateChatVoiceUploadInput,
   ) {
-    return this.chats.createVoiceUpload(user.id, input);
+    return this.media.createVoiceUpload(user.id, input);
   }
 
   /** CHA-90..92: own message, within 15 minutes; `UNSEND_EXPIRED` after. */
   @MemberGuard()
   @Mutation(() => UnsendMessageOutput)
   async unsendMessage(@CurrentUser() user: MemberPrincipal, @Args('input') input: UnsendMessageInput) {
-    return { message: await this.chats.unsendMessage(user.id, input.messageId) };
+    return { message: await this.chatMessages.unsendMessage(user.id, input.messageId) };
   }
 
   /** CHA-7 step 1: presigned PUT for a private chat photo. */
@@ -137,14 +146,14 @@ export class ChatsResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: CreateChatPhotoUploadInput,
   ) {
-    return this.chats.createPhotoUpload(user.id, input);
+    return this.media.createPhotoUpload(user.id, input);
   }
 
   /** CHA-5..9: text, photo, GIF or voice note; idempotent on `clientMessageId`; rate limited (CHA-30..32); `CONFIRM_REQUIRED` (CHA-60). */
   @MemberGuard()
   @Mutation(() => SendMessageOutput)
   async sendMessage(@CurrentUser() user: MemberPrincipal, @Args('input') input: SendMessageInput) {
-    return { message: await this.chats.sendMessage(user.id, input) };
+    return { message: await this.chatMessages.sendMessage(user.id, input) };
   }
 
   /** CHA-17: only moves forward. */
@@ -154,14 +163,14 @@ export class ChatsResolver {
     @CurrentUser() user: MemberPrincipal,
     @Args('input') input: MarkConversationReadInput,
   ) {
-    return { receipt: await this.chats.markRead(user.id, input.conversationId, input.messageId) };
+    return { receipt: await this.presence.markRead(user.id, input.conversationId, input.messageId) };
   }
 
   /** CHA-19: ephemeral, expires after 5 s without a refresh. */
   @MemberGuard()
   @Mutation(() => SetTypingOutput)
   async setTyping(@CurrentUser() user: MemberPrincipal, @Args('input') input: SetTypingInput) {
-    return { ok: await this.chats.setTyping(user.id, input.conversationId, input.isTyping) };
+    return { ok: await this.presence.setTyping(user.id, input.conversationId, input.isTyping) };
   }
 
   /**
@@ -180,7 +189,7 @@ export class ChatsResolver {
       if (!userId) return false;
       if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId)
         return false;
-      return this.chats.canAccess(userId, payload.conversationId);
+      return this.chatAccess.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: MessageAddedPayload) => ({ message: fromPayload(payload) }),
   })
@@ -202,7 +211,7 @@ export class ChatsResolver {
       if (!userId) return false;
       if (variables.input?.conversationId && variables.input.conversationId !== payload.conversationId)
         return false;
-      return this.chats.canAccess(userId, payload.conversationId);
+      return this.chatAccess.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: MessageAddedPayload) => ({ message: fromPayload(payload) }),
   })
@@ -226,7 +235,7 @@ export class ChatsResolver {
     ) {
       const userId = recipientOf(payload, context);
       if (!userId || variables.input?.conversationId !== payload.conversationId) return false;
-      return this.chats.canAccess(userId, payload.conversationId);
+      return this.chatAccess.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: TypingEventPayload) => ({
       conversationId: payload.conversationId,
@@ -237,7 +246,7 @@ export class ChatsResolver {
   async typingChanged(@CurrentUser() user: MemberPrincipal, @Args('input') input: TypingChangedInput) {
     await this.assertAccess(user.id, input.conversationId);
     return withPresence(this.pubsub.asyncIterator(CHAT_TOPICS.typing), (viewing) =>
-      this.chats.markViewing(user.id, input.conversationId, viewing),
+      this.presence.markViewing(user.id, input.conversationId, viewing),
     );
   }
 
@@ -252,7 +261,7 @@ export class ChatsResolver {
     ) {
       const userId = recipientOf(payload, context);
       if (!userId || variables.input?.conversationId !== payload.conversationId) return false;
-      return this.chats.canAccess(userId, payload.conversationId);
+      return this.chatAccess.canAccess(userId, payload.conversationId);
     },
     resolve: (payload: ReadPayload) => ({
       receipt: {
@@ -269,18 +278,19 @@ export class ChatsResolver {
   /** Short-lived signed URL, null for text. */
   @ResolveField(() => String, { nullable: true })
   photoUrl(@Parent() message: ChatMessage) {
-    return this.chats.photoUrl(message);
+    return this.media.photoUrl(message);
   }
 
   /** CHA-82: short-lived signed URL of a voice note, null otherwise. */
   @ResolveField(() => String, { nullable: true })
   voiceUrl(@Parent() message: ChatMessage) {
-    return this.chats.voiceUrl(message);
+    return this.media.voiceUrl(message);
   }
 
   /** CHA-29: subscribing to a conversation the member cannot reach is `NOT_FOUND`. */
   private async assertAccess(userId: string, conversationId: string): Promise<void> {
-    if (!(await this.chats.canAccess(userId, conversationId))) throw new ChatError(ChatErrorCode.NOT_FOUND);
+    if (!(await this.chatAccess.canAccess(userId, conversationId)))
+      throw new ChatError(ChatErrorCode.NOT_FOUND);
   }
 }
 

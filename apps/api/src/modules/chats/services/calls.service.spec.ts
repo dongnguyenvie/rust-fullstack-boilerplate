@@ -21,10 +21,11 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { CHATS_JOBS, CHATS_QUEUE } from '../jobs/chats.jobs';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload } from '../chats.events';
 import { ChatError } from '../chats.errors';
-import { ChatsService } from '../chats.service';
 import { StubVideoProvider, VIDEO_PROVIDER } from '../providers/video.provider';
 import { CallsService, toCall } from './calls.service';
+import { ChatAccessService } from './chat-access.service';
 import { ChatLimitsService } from './chat-limits.service';
+import { ChatMessagesService } from './chat-messages.service';
 
 const CALLER = '00000000-0000-4000-8000-00000000000a';
 const CALLEE = '00000000-0000-4000-8000-00000000000b';
@@ -122,7 +123,7 @@ describe('CallsService', () => {
   const chats = { access: jest.fn(), canAccess: jest.fn(), addCallLog: jest.fn() };
   const limits = { consumeCallStart: jest.fn() };
 
-  /** `ChatsService.access` for a reachable conversation; both switches on unless said otherwise. */
+  /** `ChatAccessService.access` for a reachable conversation; both switches on unless said otherwise. */
   function reachable(callerOn = true, calleeOn = true) {
     chats.access.mockImplementation(async (userId: string) => {
       const otherId = userId === CALLER ? CALLEE : CALLER;
@@ -165,7 +166,8 @@ describe('CallsService', () => {
       [CallsService],
       [
         { token: PrismaService, useValue: prisma },
-        { token: ChatsService, useValue: chats },
+        { token: ChatAccessService, useValue: chats },
+        { token: ChatMessagesService, useValue: chats },
         { token: ChatLimitsService, useValue: limits },
         { token: PubSubService, useValue: pubsub },
         { token: EventEmitter2, useValue: events },

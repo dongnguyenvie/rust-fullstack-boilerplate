@@ -25,11 +25,21 @@ import { StubFaceVerificationProvider } from './providers/stub-face-verification
 import { VerificationResolver } from './moderation-verification.resolver';
 import { AdminVerificationResolver } from './moderation-admin-verification.resolver';
 import { VerificationService } from './services/verification.service';
+import { VerificationDecisionService } from './services/verification-decision.service';
+import { VerificationReviewService } from './services/verification-review.service';
+import { VerificationSubmissionService } from './services/verification-submission.service';
 import { AppealsService } from './services/appeals.service';
 import { ModerationBanListChecker } from './services/ban-list.checker';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
+import { BanListService } from './services/ban-list.service';
+import { ModerationNoticesService } from './services/moderation-notices.service';
+import { SuspensionExpiryService } from './services/suspension-expiry.service';
 import { PhotoScreeningService } from './services/photo-screening.service';
+import { PhotoScreeningIntakeService } from './services/photo-screening-intake.service';
+import { PhotoDecisionService } from './services/photo-decision.service';
+import { PhotoReviewQueueService } from './services/photo-review-queue.service';
+import { RejectedPhotosService } from './services/rejected-photos.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 import { ModerationCron } from './jobs/moderation.cron';
@@ -97,13 +107,23 @@ import { registerQueue } from '@queue/core';
     { provide: SANCTION_APPEALS, useClass: ModerationAppealOffers },
     QueueClaimsService,
     VerificationService,
+    VerificationDecisionService,
+    VerificationReviewService,
+    VerificationSubmissionService,
     ModerationCron,
     VerificationResolver,
     AdminVerificationResolver,
     PhotoScreeningService,
+    PhotoScreeningIntakeService,
+    PhotoDecisionService,
+    PhotoReviewQueueService,
+    RejectedPhotosService,
     ReportQueueService,
     FlagQueueService,
     ModerationActionsService,
+    SuspensionExpiryService,
+    ModerationNoticesService,
+    BanListService,
     ModerationResolver,
     ModerationNoticesResolver,
     AppealsService,
@@ -111,6 +131,18 @@ import { registerQueue } from '@queue/core';
     AdminAppealResolver,
     ModerationProcessor,
   ],
-  exports: [ModerationActionsService, PhotoScreeningService, BAN_LIST_CHECKER, SANCTION_APPEALS],
+  exports: [
+    ModerationActionsService,
+    SuspensionExpiryService,
+    ModerationNoticesService,
+    BanListService,
+    PhotoScreeningService,
+    PhotoScreeningIntakeService,
+    PhotoDecisionService,
+    PhotoReviewQueueService,
+    RejectedPhotosService,
+    BAN_LIST_CHECKER,
+    SANCTION_APPEALS,
+  ],
 })
 export class ModerationModule {}

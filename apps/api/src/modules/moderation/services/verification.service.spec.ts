@@ -37,10 +37,16 @@ import { VERIFICATION_EVENTS } from '../moderation.events';
 import { FACE_VERIFICATION_PROVIDER } from '../providers/face-verification.provider';
 import { VerificationStatus } from '../verification.constants';
 import { QueueClaimsService } from './queue-claims.service';
+import { VerificationDecisionService } from './verification-decision.service';
+import { VerificationReviewService } from './verification-review.service';
+import { VerificationSubmissionService } from './verification-submission.service';
 import { VerificationService } from './verification.service';
 
 describe('VerificationService', () => {
   let service: VerificationService;
+  let submission: VerificationSubmissionService;
+  let reviewService: VerificationReviewService;
+  let decision: VerificationDecisionService;
   let prisma: PrismaMock;
   let events: ReturnType<typeof createEventsSpy>;
   let config: Record<string, unknown>;
@@ -66,7 +72,12 @@ describe('VerificationService', () => {
     events = createEventsSpy();
     config = {};
     const module = await createTestingModule(
-      [VerificationService],
+      [
+        VerificationService,
+        VerificationSubmissionService,
+        VerificationReviewService,
+        VerificationDecisionService,
+      ],
       [
         { token: PrismaService, useValue: prisma },
         { token: ConfigService, useValue: createConfigFake(config) },
@@ -80,6 +91,9 @@ describe('VerificationService', () => {
       ],
     );
     service = module.get(VerificationService);
+    submission = module.get(VerificationSubmissionService);
+    reviewService = module.get(VerificationReviewService);
+    decision = module.get(VerificationDecisionService);
     s3.createPresignedDownloadUrl.mockImplementation(async ({ key }: { key: string }) => ({
       url: `https://s3.test/${key}`,
     }));
@@ -103,7 +117,7 @@ describe('VerificationService', () => {
     });
 
     it('picks one of the six poses, drops older STARTED requests and creates a STARTED request', async () => {
-      const result = await service.start(member.id);
+      const result = await submission.start(member.id);
 
       expect(result.id).toBe('req-1');
       expect(Object.values(VerificationPose)).toContain(result.pose);
@@ -117,11 +131,11 @@ describe('VerificationService', () => {
 
     it('NOT_ELIGIBLE unless the member is active', async () => {
       prisma.user.findUnique.mockResolvedValue(buildUser({ status: MemberStatus.SUSPENDED }));
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_ELIGIBLE,
       });
       prisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_ELIGIBLE,
       });
     });
@@ -131,7 +145,7 @@ describe('VerificationService', () => {
         verifiedAt: TEST_NOW,
         verifiedPhotoIds: [main.id],
       } as never);
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_VERIFIED,
       });
     });
@@ -141,26 +155,26 @@ describe('VerificationService', () => {
         verifiedAt: TEST_NOW,
         verifiedPhotoIds: ['old-photo'],
       } as never);
-      await expect(service.start(member.id)).resolves.toMatchObject({ id: 'req-1' });
+      await expect(submission.start(member.id)).resolves.toMatchObject({ id: 'req-1' });
     });
 
     it('ALREADY_PENDING while a request waits for a decision', async () => {
       prisma.verificationRequest.findFirst.mockResolvedValue({ id: 'pending' } as never);
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_PENDING,
       });
     });
 
     it('NO_APPROVED_PHOTO without an approved profile photo', async () => {
       prisma.photo.findFirst.mockResolvedValue(null);
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.NO_APPROVED_PHOTO,
       });
     });
 
     it('TOO_MANY_ATTEMPTS after 5 rejections in 24 h', async () => {
       prisma.verificationRequest.count.mockResolvedValue(5);
-      await expect(service.start(member.id)).rejects.toMatchObject({
+      await expect(submission.start(member.id)).rejects.toMatchObject({
         code: ModerationErrorCode.TOO_MANY_ATTEMPTS,
       });
       expect(prisma.verificationRequest.count).toHaveBeenCalledWith({
@@ -184,7 +198,7 @@ describe('VerificationService', () => {
         expiresAt: TEST_NOW,
       });
 
-      const upload = await service.createUpload(member.id, 'req-1', 'image/jpeg', 1000);
+      const upload = await submission.createUpload(member.id, 'req-1', 'image/jpeg', 1000);
 
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -204,13 +218,13 @@ describe('VerificationService', () => {
 
     it("NOT_FOUND for another member's request, ALREADY_RESOLVED once submitted", async () => {
       prisma.verificationRequest.findFirst.mockResolvedValueOnce(null);
-      await expect(service.createUpload(member.id, 'req-1', 'image/jpeg', 1)).rejects.toMatchObject({
+      await expect(submission.createUpload(member.id, 'req-1', 'image/jpeg', 1)).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_FOUND,
       });
       prisma.verificationRequest.findFirst.mockResolvedValueOnce(
         buildVerificationRequest({ status: 'PENDING' }),
       );
-      await expect(service.createUpload(member.id, 'req-1', 'image/jpeg', 1)).rejects.toMatchObject({
+      await expect(submission.createUpload(member.id, 'req-1', 'image/jpeg', 1)).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_RESOLVED,
       });
     });
@@ -239,7 +253,7 @@ describe('VerificationService', () => {
     });
 
     it('confirms the upload, attaches it, snapshots the approved photo ids and queues the request', async () => {
-      await service.submit(member.id, 'req-1');
+      await submission.submit(member.id, 'req-1');
 
       expect(files.confirmUpload).toHaveBeenCalledWith(started.fileId, member.id);
       expect(files.attach).toHaveBeenCalledWith(started.fileId, member.id, prisma);
@@ -258,7 +272,7 @@ describe('VerificationService', () => {
       }: {
         where: { id?: string };
       }) => (where.id ? { ...started, status: 'PENDING' } : null)) as never);
-      await expect(service.submit(member.id, 'req-1')).resolves.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).resolves.toMatchObject({
         status: MemberVerificationStatus.NONE,
       });
       expect(files.confirmUpload).not.toHaveBeenCalled();
@@ -269,29 +283,29 @@ describe('VerificationService', () => {
         ...started,
         fileId: null,
       })) as never);
-      await expect(service.submit(member.id, 'req-1')).rejects.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).rejects.toMatchObject({
         code: ModerationErrorCode.UPLOAD_MISSING,
       });
 
       files.confirmUpload.mockRejectedValueOnce(new BadRequestException('not uploaded'));
-      await expect(service.submit(member.id, 'req-1')).rejects.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).rejects.toMatchObject({
         code: ModerationErrorCode.UPLOAD_MISSING,
       });
 
       files.attach.mockResolvedValueOnce(false);
-      await expect(service.submit(member.id, 'req-1')).rejects.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).rejects.toMatchObject({
         code: ModerationErrorCode.UPLOAD_MISSING,
       });
     });
 
     it('rethrows an unexpected confirm failure', async () => {
       files.confirmUpload.mockRejectedValueOnce(new Error('s3 down'));
-      await expect(service.submit(member.id, 'req-1')).rejects.toThrow('s3 down');
+      await expect(submission.submit(member.id, 'req-1')).rejects.toThrow('s3 down');
     });
 
     it('NO_APPROVED_PHOTO when no approved photo is left to snapshot', async () => {
       photos.visiblePhotos.mockResolvedValue(new Map());
-      await expect(service.submit(member.id, 'req-1')).rejects.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).rejects.toMatchObject({
         code: ModerationErrorCode.NO_APPROVED_PHOTO,
       });
     });
@@ -302,7 +316,7 @@ describe('VerificationService', () => {
       }: {
         where: { id?: string };
       }) => (where.id ? started : { id: 'other' })) as never);
-      await expect(service.submit(member.id, 'req-1')).rejects.toMatchObject({
+      await expect(submission.submit(member.id, 'req-1')).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_PENDING,
       });
     });
@@ -317,7 +331,7 @@ describe('VerificationService', () => {
       );
       prisma.verificationRequest.count.mockResolvedValue(2);
 
-      await expect(service.mine(member.id)).resolves.toEqual({
+      await expect(submission.mine(member.id)).resolves.toEqual({
         status: MemberVerificationStatus.REJECTED,
         badge: false,
         verifiedAt: null,
@@ -334,7 +348,7 @@ describe('VerificationService', () => {
       prisma.photo.findFirst.mockResolvedValue({ id: main.id } as never);
       prisma.verificationRequest.findFirst.mockResolvedValue(null);
       prisma.verificationRequest.count.mockResolvedValue(7);
-      await expect(service.mine(member.id)).resolves.toMatchObject({
+      await expect(submission.mine(member.id)).resolves.toMatchObject({
         status: 'NONE',
         badge: true,
         verifiedAt: TEST_NOW,
@@ -363,7 +377,7 @@ describe('VerificationService', () => {
         { userId: member.id, _count: { _all: 2 } },
       ] as never);
 
-      const page = await service.queue();
+      const page = await reviewService.queue();
 
       expect(prisma.verificationRequest.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -401,7 +415,7 @@ describe('VerificationService', () => {
     });
 
     it('approves: sets verified_at and the photo snapshot in the same transaction, audits, ends the claim and emits the decision', async () => {
-      await service.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta);
+      await reviewService.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta);
 
       expect(claims.assertFree).toHaveBeenCalledWith(moderator.id, QueueItemType.VERIFICATION, ['req-1']);
       expect(prisma.verificationRequest.updateMany).toHaveBeenCalledWith({
@@ -435,7 +449,7 @@ describe('VerificationService', () => {
     });
 
     it('rejects with a reason key and leaves the profile alone', async () => {
-      await service.review(moderator.id, 'req-1', ModerationDecision.REJECT, ' pose_mismatch ', meta);
+      await reviewService.review(moderator.id, 'req-1', ModerationDecision.REJECT, ' pose_mismatch ', meta);
       expect(prisma.verificationRequest.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({ status: 'REJECTED', reason: 'pose_mismatch' }),
@@ -450,12 +464,12 @@ describe('VerificationService', () => {
 
     it('REASON_REQUIRED for a reject without a known reason key', async () => {
       await expect(
-        service.review(moderator.id, 'req-1', ModerationDecision.REJECT, null, meta),
+        reviewService.review(moderator.id, 'req-1', ModerationDecision.REJECT, null, meta),
       ).rejects.toMatchObject({
         code: ModerationErrorCode.REASON_REQUIRED,
       });
       await expect(
-        service.review(moderator.id, 'req-1', ModerationDecision.REJECT, 'ugly', meta),
+        reviewService.review(moderator.id, 'req-1', ModerationDecision.REJECT, 'ugly', meta),
       ).rejects.toMatchObject({
         code: ModerationErrorCode.REASON_REQUIRED,
       });
@@ -464,26 +478,26 @@ describe('VerificationService', () => {
     it('NOT_FOUND, ALREADY_RESOLVED for a decided request or a lost race, CLAIMED from the claim check', async () => {
       prisma.verificationRequest.findUnique.mockResolvedValueOnce(null);
       await expect(
-        service.review(moderator.id, 'x', ModerationDecision.APPROVE, null, meta),
+        reviewService.review(moderator.id, 'x', ModerationDecision.APPROVE, null, meta),
       ).rejects.toMatchObject({
         code: ModerationErrorCode.NOT_FOUND,
       });
       prisma.verificationRequest.findUnique.mockResolvedValueOnce({ ...pending, status: 'APPROVED' });
       await expect(
-        service.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
+        reviewService.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
       ).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_RESOLVED,
       });
       prisma.verificationRequest.updateMany.mockResolvedValueOnce({ count: 0 });
       await expect(
-        service.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
+        reviewService.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
       ).rejects.toMatchObject({
         code: ModerationErrorCode.ALREADY_RESOLVED,
       });
       const claimed = Object.assign(new Error('claimed'), { code: ModerationErrorCode.CLAIMED });
       claims.assertFree.mockRejectedValueOnce(claimed);
       await expect(
-        service.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
+        reviewService.review(moderator.id, 'req-1', ModerationDecision.APPROVE, null, meta),
       ).rejects.toBe(claimed);
     });
   });
@@ -505,14 +519,14 @@ describe('VerificationService', () => {
 
     it('is off by default: every request waits for a moderator', async () => {
       delete config['moderation.faceVerification.autoApprove'];
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
       expect(provider.verify).not.toHaveBeenCalled();
     });
 
     it('approves with method AUTOMATIC and no moderator at exactly one face and similarity ≥ 95', async () => {
       provider.verify.mockResolvedValue({ provider: 'stub', faces: 1, similarity: 95 });
 
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
 
       expect(prisma.verificationRequest.update).toHaveBeenCalledWith({
         where: { id: 'req-1' },
@@ -536,29 +550,29 @@ describe('VerificationService', () => {
       ['low similarity', { faces: 1, similarity: 94.9 }],
     ])('leaves the request pending on %s (never rejects)', async (_name, result) => {
       provider.verify.mockResolvedValue({ provider: 'stub', ...result });
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
       expect(prisma.verificationRequest.updateMany).not.toHaveBeenCalled();
     });
 
     it('uses VERIFICATION_AUTO_APPROVE_AT when set', async () => {
       config['moderation.faceVerification.autoApproveAt'] = 80;
       provider.verify.mockResolvedValue({ provider: 'stub', faces: 1, similarity: 85 });
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
       expect(prisma.verificationRequest.updateMany).toHaveBeenCalled();
     });
 
     it('fails closed to manual on a provider error', async () => {
       jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       provider.verify.mockRejectedValue(new Error('rekognition down'));
-      await expect(service.onSubmitted({ requestId: 'req-1' })).resolves.toBeUndefined();
+      await expect(decision.onSubmitted({ requestId: 'req-1' })).resolves.toBeUndefined();
       expect(prisma.verificationRequest.updateMany).not.toHaveBeenCalled();
     });
 
     it('skips a request no longer pending or with no approved reference left', async () => {
       prisma.verificationRequest.findUnique.mockResolvedValueOnce({ ...pending, status: 'APPROVED' });
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
       prisma.photo.findMany.mockResolvedValueOnce([]);
-      await service.onSubmitted({ requestId: 'req-1' });
+      await decision.onSubmitted({ requestId: 'req-1' });
       expect(provider.verify).not.toHaveBeenCalled();
     });
   });

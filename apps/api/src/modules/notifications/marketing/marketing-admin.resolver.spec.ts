@@ -1,6 +1,9 @@
 import { CampaignSegment, Locale } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { createTestingModule } from '@test/index';
+import { CampaignAudienceService } from './campaign-audience.service';
+import { CampaignPreviewService } from './campaign-preview.service';
+import { CampaignReaderService } from './campaign-reader.service';
 import { CampaignsService } from './campaigns.service';
 import { AdminCampaignsResolver } from './marketing-admin.resolver';
 
@@ -24,7 +27,12 @@ describe('AdminCampaignsResolver (ADM-34)', () => {
   beforeEach(async () => {
     const module = await createTestingModule(
       [AdminCampaignsResolver],
-      [{ token: CampaignsService, useValue: campaigns }],
+      [
+        { token: CampaignsService, useValue: campaigns },
+        { token: CampaignReaderService, useValue: campaigns },
+        { token: CampaignAudienceService, useValue: campaigns },
+        { token: CampaignPreviewService, useValue: campaigns },
+      ],
     );
     resolver = module.get(AdminCampaignsResolver);
   });
