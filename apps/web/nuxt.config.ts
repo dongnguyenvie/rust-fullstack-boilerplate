@@ -46,8 +46,11 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
     build: {
       // AG Grid community core minifies to ~670 kB even with only the modules
-      // this app registers (see app/features/admin/ag-grid.ts) — isolated in its own chunk
-      // below, loaded only by admin grid pages and cached independently.
+      // this app registers (see app/features/admin/ag-grid.ts). Only the grid views
+      // import it (by path, never through the admin barrel), so Rolldown's own
+      // splitting keeps it in a chunk those views share. No manual chunks: Rolldown
+      // pulls a group's dependencies (the Vue runtime) into it, and the app entry
+      // then loaded the AG Grid chunk on every page.
       chunkSizeWarningLimit: 700,
       rollupOptions: {
         // Third-party dists (@vueuse/core) carry misplaced /* #__PURE__ */
@@ -56,14 +59,6 @@ export default defineNuxtConfig({
         onwarn(warning, defaultHandler) {
           if (warning.code === 'INVALID_ANNOTATION' && warning.id?.includes('node_modules')) return;
           defaultHandler(warning);
-        },
-        output: {
-          // Vite 8 (Rolldown) only takes the function form.
-          manualChunks(id: string) {
-            if (/node_modules\/(ag-grid-community|ag-grid-vue3)\//.test(id)) return 'ag-grid';
-            if (/node_modules\/graphql\//.test(id)) return 'graphql';
-            if (/node_modules\/lucide-vue-next\//.test(id)) return 'lucide';
-          },
         },
       },
     },

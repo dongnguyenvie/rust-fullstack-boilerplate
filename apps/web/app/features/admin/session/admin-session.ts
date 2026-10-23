@@ -7,7 +7,6 @@ import type {
   AdminSignInChallenge,
   AdminTotpSetup,
 } from './admin-session-types';
-import { $fetch } from '~~/.nuxt/fetch';
 
 /**
  * Admin session lifecycle in the browser, mirroring core/session/session.ts
