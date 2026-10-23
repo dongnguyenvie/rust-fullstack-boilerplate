@@ -1,17 +1,3 @@
-query AppStatus($platform: DevicePlatform!, $version: String!) {
-  appStatus(platform: $platform, version: $version) {
-    forceUpdate
-    softUpdate
-    storeUrl
-    maintenance {
-      enabled
-      messageEn
-      messageVi
-      endsAt
-    }
-  }
-}
-
 query LegalDocumentVersions {
   legalDocumentVersions {
     versions {

@@ -1,17 +1,3 @@
-# CHA-118: my call events and switch changes.
-subscription CallChanged {
-  callChanged {
-    type
-    conversationId
-    call {
-      ...CallFields
-    }
-    videoCalls {
-      ...VideoCallSettingsFields
-    }
-  }
-}
-
 # All my conversations (no `conversationId`): feeds the list, the badge and the open chat.
 subscription MessageAdded($input: MessageAddedInput!) {
   messageAdded(input: $input) {

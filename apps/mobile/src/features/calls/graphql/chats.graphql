@@ -1,3 +1,42 @@
+# One video call as the call screen shows it (chat.md Video call, CHA-108).
+fragment CallFields on Call {
+  id
+  conversationId
+  callerId
+  calleeId
+  status
+  endReason
+  outgoing
+  createdAt
+  answeredAt
+  endedAt
+  durationS
+  other {
+    userId
+    firstName
+    photos {
+      id
+      url
+    }
+  }
+}
+
+# CHA-104, CHA-105: how to reach the provider room; `url` is null for the stub (CHA-106).
+fragment CallJoinFields on CallJoin {
+  provider
+  url
+  token
+  room
+  expiresAt
+}
+
+# CHA-101: both video call switches of a conversation.
+fragment VideoCallSettingsFields on VideoCallSettings {
+  mine
+  theirs
+  unlocked
+}
+
 # CHA-100..102: my switch in one conversation.
 mutation SetVideoCalls($input: SetVideoCallsInput!) {
   setVideoCalls(input: $input) {
@@ -55,50 +94,25 @@ mutation KeepCallAlive($input: KeepCallAliveInput!) {
   }
 }
 
-mutation SendMessage($input: SendMessageInput!) {
-  sendMessage(input: $input) {
-    message {
-      ...ChatMessageFields
+# CHA-118: my ringing or ongoing call, read on start, foreground and reconnect.
+query ActiveCall {
+  activeCall {
+    call {
+      ...CallFields
     }
   }
 }
 
-mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
-  createChatPhotoUpload(input: $input) {
-    uploadId
-    uploadUrl
-  }
-}
-
-# CHA-82: private presigned PUT for a voice note.
-mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
-  createChatVoiceUpload(input: $input) {
-    uploadId
-    uploadUrl
-  }
-}
-
-# CHA-90: the placeholder comes back with `unsentAt` set and no content.
-mutation UnsendMessage($input: UnsendMessageInput!) {
-  unsendMessage(input: $input) {
-    message {
-      ...ChatMessageFields
+# CHA-118: my call events and switch changes.
+subscription CallChanged {
+  callChanged {
+    type
+    conversationId
+    call {
+      ...CallFields
     }
-  }
-}
-
-mutation MarkConversationRead($input: MarkConversationReadInput!) {
-  markConversationRead(input: $input) {
-    receipt {
-      conversationId
-      userId
-      lastReadMessageId
+    videoCalls {
+      ...VideoCallSettingsFields
     }
-  }
-}
-
-mutation SetTyping($input: SetTypingInput!) {
-  setTyping(input: $input) {
-    ok
   }
 }

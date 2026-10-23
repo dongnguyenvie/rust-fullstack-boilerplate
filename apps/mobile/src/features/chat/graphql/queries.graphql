@@ -1,12 +1,3 @@
-# CHA-118: my ringing or ongoing call, read on start, foreground and reconnect.
-query ActiveCall {
-  activeCall {
-    call {
-      ...CallFields
-    }
-  }
-}
-
 query Conversations($input: ConversationsInput!) {
   conversations(input: $input) {
     data {

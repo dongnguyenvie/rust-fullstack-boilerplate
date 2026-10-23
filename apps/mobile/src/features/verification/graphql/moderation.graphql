@@ -1,30 +1,3 @@
-mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
-  submitBanAppeal(input: $input) {
-    appeal {
-      id
-      status
-    }
-  }
-}
-
-# MOD-33: unacknowledged warnings, oldest first; no reason or note.
-query MyModerationNotices {
-  myModerationNotices {
-    notices {
-      id
-      type
-      createdAt
-    }
-  }
-}
-
-# MOD-33: the "I understand"; idempotent.
-mutation AcknowledgeModerationNotice($input: AcknowledgeModerationNoticeInput!) {
-  acknowledgeModerationNotice(input: $input) {
-    ok
-  }
-}
-
 fragment MyVerificationFields on MyVerification {
   status
   badge
