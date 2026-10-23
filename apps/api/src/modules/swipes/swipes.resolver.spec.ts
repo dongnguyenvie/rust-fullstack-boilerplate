@@ -1,6 +1,9 @@
 import { SwipeAction } from '@repo/core';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { SwipesResolver } from './swipes.resolver';
+import { SentLikesService } from './services/sent-likes.service';
+import { SwipeLimitsService } from './services/swipe-limits.service';
+import { SwipeRewindService } from './services/swipe-rewind.service';
 import { SwipesService } from './swipes.service';
 import { createTestingModule } from '@test/index';
 
@@ -15,7 +18,15 @@ describe('SwipesResolver', () => {
   let resolver: SwipesResolver;
 
   beforeEach(async () => {
-    const module = await createTestingModule([SwipesResolver], [{ token: SwipesService, useValue: swipes }]);
+    const module = await createTestingModule(
+      [SwipesResolver],
+      [
+        { token: SwipesService, useValue: swipes },
+        { token: SwipeRewindService, useValue: swipes },
+        { token: SentLikesService, useValue: swipes },
+        { token: SwipeLimitsService, useValue: swipes },
+      ],
+    );
     resolver = module.get(SwipesResolver);
   });
 
