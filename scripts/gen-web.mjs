@@ -273,9 +273,13 @@ function addRoutesEntry(plan, parsed) {
   )
     name += 'Detail';
   const path = urlOf(segments);
-  const value = params.length
-    ? `(${params.map((p) => `${p}: string`).join(', ')}) => \`${path}\``
-    : `'${path}'`;
+  // `page()` / `pageWith()` type the path against app/pages (ENG-385); `pageWith` takes one param.
+  const value =
+    params.length === 0
+      ? `page('${path}')`
+      : params.length === 1
+        ? `pageWith('${path.replace(/\$\{(\w+)\}/g, ':$1()')}')`
+        : `(${params.map((p) => `${p}: string`).join(', ')}) => \`${path}\``;
   const entry = `${name}: ${value},`;
   const snippet = `ROUTES.${group}: ${entry}`;
   if (!existsSync(plan.path(ROUTES_FILE)))

@@ -33,7 +33,10 @@ app stores (SUMMARY.md principle 7), so there is no payment-processor code.
   tables and columns snake_case via `@@map` / `@map`. Full rules: engineering.md *Prisma schema* (ENG-120..130).
   No cross-module foreign keys: a new model is listed in `users/user-data.registry.ts`
   (`pnpm --filter api check:user-data`).
-- Web: feature code under `apps/web/app/features/<feature>/`; routes in `apps/web/app/pages/`.
+- Web (Nuxt 4, srcDir `apps/web/app/`): `pages → views → features → shared → core`. A page only renders
+  `views/<same path>/view.vue`; features are imported only through `~/features/<x>` (their `index.ts`);
+  no auto-imports, every file imports what it uses. New page / feature: `pnpm gen:page` / `pnpm gen:feature`.
+  `pnpm check:web-structure` (in `typecheck:all`) enforces it; map and reasons in `docs/web-architecture.md`.
   GraphQL documents only in `apps/web/app/features/<feature>/graphql/*.graphql` (app-wide ones in
   `app/core/graphql/documents/`, ENG-131); codegen writes `app/graphql/__generated__/`, app code imports `~/graphql`. No inline `graphql(`/`gql`
   documents and no hand-written payload types (`pnpm check:graphql`, part of `typecheck:all`).
