@@ -6,7 +6,8 @@ people nearby one card at a time, and when two people both swipe right they
 
 - Product scope, MVP vs later, and business-logic principles: [`SUMMARY.md`](SUMMARY.md)
 - Business spec: [`apps/specs/specs/heart-flint/_index.md`](apps/specs/specs/heart-flint/_index.md)
-- Conventions and the multi-worker git workflow: [`CLAUDE.md`](CLAUDE.md)
+- Conventions (agent entry point): [`CLAUDE.md`](CLAUDE.md); other agents: [`AGENTS.md`](AGENTS.md)
+- How to work (setup, spec first, generators, gates, commits): [`docs/workflow.md`](docs/workflow.md)
 - Where to find what: [`docs/codebase-summary.md`](docs/codebase-summary.md)
 
 ## Stack
@@ -14,8 +15,8 @@ people nearby one card at a time, and when two people both swipe right they
 | Layer    | Technology                                                                 |
 | -------- | -------------------------------------------------------------------------- |
 | API      | NestJS · GraphQL (Apollo) · Prisma 7 · PostgreSQL · Redis · BullMQ          |
-| Web      | Nuxt 3 (Vue 3) · shadcn-vue · Tailwind: web app, legal pages, admin console |
-| Mobile   | Expo · Expo Router · NativeWind · React Native Reusables                    |
+| Web      | Nuxt 4 (Vue 3) · shadcn-vue · Tailwind 4: web app, legal pages, admin console |
+| Mobile   | Expo SDK 58 · Expo Router · NativeWind · React Native Reusables             |
 | Specs    | Markdown spec hub (React + Vite)                                            |
 | Storage  | S3-compatible object storage for photos (MinIO in dev)                      |
 | Monorepo | Turborepo · pnpm workspaces                                                 |
@@ -35,9 +36,9 @@ people nearby one card at a time, and when two people both swipe right they
 │   ├── eslint-config
 │   ├── jest-config
 │   └── typescript-config
-├── docs             # code standards, design guidelines, codebase summary
+├── docs             # architecture per app, workflow, code standards, design guidelines
 ├── mockups          # heart-flint-redesign.html: visual reference for web and mobile
-└── scripts          # setup.mjs, hf-sync.sh, lint-spec.mjs, check-*.mjs
+└── scripts          # gen/ (pnpm gen), check-*.mjs, lint-spec.mjs, setup.mjs, hf-sync.sh
 ```
 
 ## Prerequisites
@@ -121,16 +122,18 @@ pnpm --filter @repo/specs dev    # :3002 spec hub
 
 ## Checks
 
-MVP phase: no tests and no build in the workflow. The gate is typecheck of the
-apps you touched:
+No `build` and no tests in feature work (tests only in test tickets). Before a commit:
 
 ```bash
-pnpm --filter api typecheck
+pnpm format && pnpm format:check
+pnpm --filter api typecheck      # the typecheck of each app you touched
 pnpm --filter web check-types
 pnpm --filter mobile typecheck
-pnpm typecheck:all               # all of the above (builds @repo/core first)
+pnpm typecheck:all               # all typechecks plus the structure, GraphQL, DTO, deps and errors gates
 pnpm lint:names                  # kebab-case file and folder names
 ```
+
+Which other gate a change needs (i18n, spec, docs, generators): [`docs/workflow.md`](docs/workflow.md).
 
 ## Deploy
 
