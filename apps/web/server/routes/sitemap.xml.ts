@@ -1,5 +1,6 @@
 import { defineEventHandler, setHeader } from 'h3';
-import { PUBLIC_PATHS, localizedPath } from '~/modules/marketing/public-paths';
+import { PUBLIC_PATHS, localizedPath } from '~/features/marketing/public-paths';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * Sitemap of the public pages, each listed once per language with `hreflang`

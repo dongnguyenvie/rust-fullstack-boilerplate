@@ -1,4 +1,5 @@
 import { defineEventHandler, setHeader } from 'h3';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * Served from a route rather than a static file so each deployment answers

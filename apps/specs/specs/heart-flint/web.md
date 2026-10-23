@@ -81,7 +81,7 @@ as mobile; this file lists only what is different or web-specific.
 ## Tokens and the API client
 
 How the web holds the member session ([Accounts](/specs/heart-flint/accounts#sessions)).
-Code: `apps/web/core/session`, `apps/web/core/graphql`, `apps/web/server/api/session`.
+Code: `apps/web/app/core/session`, `apps/web/app/core/graphql`, `apps/web/server/api/session`.
 
 | Rule | Value |
 |---|---|
@@ -107,7 +107,7 @@ Code: `apps/web/core/session`, `apps/web/core/graphql`, `apps/web/server/api/ses
 
 ## Sign-in screens
 
-Code: `apps/web/modules/auth`, `apps/web/pages/sign-in`. Same rules as mobile
+Code: `apps/web/app/features/auth`, `apps/web/app/pages/sign-in`. Same rules as mobile
 (ACC-120 to ACC-123); web specifics:
 
 | Rule | Value |
@@ -122,7 +122,7 @@ Code: `apps/web/modules/auth`, `apps/web/pages/sign-in`. Same rules as mobile
 
 ## Photo upload
 
-Code: `apps/web/modules/photos` (`useMyPhotos()`, `PhotosPhotoGrid`), shared by
+Code: `apps/web/app/features/photos` (`useMyPhotos()`, `PhotosPhotoGrid`), shared by
 onboarding and the profile editor.
 
 | Rule | Value |
@@ -134,7 +134,7 @@ onboarding and the profile editor.
 
 ## Onboarding
 
-Code: `apps/web/pages/onboarding/index.vue`, `apps/web/modules/onboarding`. Same
+Code: `apps/web/app/pages/onboarding/index.vue`, `apps/web/app/features/onboarding`. Same
 steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
 
 | Rule | Value |
@@ -148,8 +148,8 @@ steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
 
 ## Profile and settings
 
-Code: `apps/web/pages/app/profile/**`, `apps/web/pages/app/settings/**`,
-`apps/web/modules/{profile,profile-card,settings}`. Same fields and rules as mobile
+Code: `apps/web/app/pages/app/profile/**`, `apps/web/app/pages/app/settings/**`,
+`apps/web/app/features/{profile,profile-card,settings}`. Same fields and rules as mobile
 ([Profile](/specs/heart-flint/profile), [Accounts](/specs/heart-flint/accounts)).
 
 | Rule | Value |
@@ -170,8 +170,8 @@ Admin console tokens (ACC-84) are separate and not handled here.
 
 ## Matches, likes you and unmatch
 
-Code: `apps/web/pages/app/matches/**`, `apps/web/pages/app/likes.vue`,
-`apps/web/modules/matches`. Same rules as mobile ([Matching](/specs/heart-flint/matching)).
+Code: `apps/web/app/pages/app/matches/**`, `apps/web/app/pages/app/likes.vue`,
+`apps/web/app/features/matches`. Same rules as mobile ([Matching](/specs/heart-flint/matching)).
 
 | Rule | Value |
 |---|---|
@@ -185,7 +185,7 @@ Code: `apps/web/pages/app/matches/**`, `apps/web/pages/app/likes.vue`,
 
 ## Chat
 
-Code: `apps/web/pages/app/chats/**`, `apps/web/modules/chat`. Same rules as mobile
+Code: `apps/web/app/pages/app/chats/**`, `apps/web/app/features/chat`. Same rules as mobile
 ([Chat](/specs/heart-flint/chat)).
 
 | Rule | Value |

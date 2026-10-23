@@ -3,8 +3,9 @@ import { AdminSignOutDocument } from '~/graphql';
 import {
   clearAdminRefreshCookie,
   readAdminRefreshToken,
-} from '~/modules/admin/session/server/admin-session-api';
+} from '~/features/admin/session/server/admin-session-api';
 import { callApi } from '~/core/session/server/session-api';
+import { useRuntimeConfig } from '#imports';
 
 /**
  * POST /api/admin-session/sign-out — ends this admin session. The browser

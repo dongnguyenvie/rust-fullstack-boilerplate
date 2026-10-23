@@ -9,7 +9,7 @@ dist
 
 # Generated files
 apps/api/src/@generated-dto
-apps/web/graphql/__generated__
+apps/web/app/graphql/__generated__
 apps/mobile/src/graphql/__generated__
 apps/api/schema.gql
 

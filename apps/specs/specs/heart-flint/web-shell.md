@@ -28,7 +28,7 @@ file records how the shell implements them. Phase: 🟢 MVP.
 
 | ID | Rule |
 |---|---|
-| WSH-1 | Routes are the table above. Paths live in `apps/web/config/routes.ts`; nothing else hard-codes them. |
+| WSH-1 | Routes are the table above. Paths live in `apps/web/app/core/navigation/routes.ts`; nothing else hard-codes them. |
 
 ## Access rules
 
@@ -79,7 +79,7 @@ A reload restores it through that cookie.
 ## Design tokens
 
 "Ember & Plum" (reference: `mockups/heart-flint-redesign.html`, sections 01 and
-07), defined once in `apps/web/assets/css/main.css`:
+07), defined once in `apps/web/app/assets/css/main.css`:
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
@@ -132,7 +132,7 @@ console, denser); `.dark` flips both. Control heights come from scope tokens
 member scope, 32 / 36 / 40px in admin. A `theme-admin:` Tailwind variant tunes
 shared components for the console.
 
-### Base components (`apps/web/components/ui`)
+### Base components (`apps/web/app/shared/ui`)
 
 - **Button** variants: `primary` (brand gradient, one per screen), `plum`
   (plum gradient), `outline` (the mockup's "ghost": card fill, 1.5px border,
@@ -149,7 +149,7 @@ shared components for the console.
   extra-bold; status pills in admin tables and detail pages. Lookup tables
   type their entries as `SoftBadge` and spread them onto `<Badge>` or a grid
   `badgeCell`.
-- **Admin data grid** (`apps/web/modules/admin/ag-grid.ts`): AG Grid Quartz on the tokens:
+- **Admin data grid** (`apps/web/app/features/admin/ag-grid.ts`): AG Grid Quartz on the tokens:
   header on `secondary` with 11px extra-bold muted labels, plum-50 hover and
   selection, no outer border (the card draws it), gridlines on both axes.
   `row-class` needs `RowStyleModule`, registered with the other modules.

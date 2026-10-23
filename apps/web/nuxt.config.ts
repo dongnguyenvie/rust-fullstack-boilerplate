@@ -46,8 +46,11 @@ export default defineNuxtConfig({
     plugins: [tailwindcss()],
     build: {
       // AG Grid community core minifies to ~670 kB even with only the modules
-      // this app registers (see modules/admin/ag-grid.ts) — isolated in its own chunk
-      // below, loaded only by admin grid pages and cached independently.
+      // this app registers (see app/features/admin/ag-grid.ts). Only the grid views
+      // import it (by path, never through the admin barrel), so Rolldown's own
+      // splitting keeps it in a chunk those views share. No manual chunks: Rolldown
+      // pulls a group's dependencies (the Vue runtime) into it, and the app entry
+      // then loaded the AG Grid chunk on every page.
       chunkSizeWarningLimit: 700,
       rollupOptions: {
         // Third-party dists (@vueuse/core) carry misplaced /* #__PURE__ */
@@ -57,13 +60,6 @@ export default defineNuxtConfig({
           if (warning.code === 'INVALID_ANNOTATION' && warning.id?.includes('node_modules')) return;
           defaultHandler(warning);
         },
-        output: {
-          manualChunks: {
-            'ag-grid': ['ag-grid-community', 'ag-grid-vue3'],
-            graphql: ['graphql'],
-            lucide: ['lucide-vue-next'],
-          },
-        },
       },
     },
   },
@@ -72,7 +68,7 @@ export default defineNuxtConfig({
     port: 3001,
   },
 
-  modules: ['@pinia/nuxt', 'shadcn-nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n', '@sentry/nuxt/module'],
+  modules: ['@pinia/nuxt', '@nuxtjs/color-mode', '@nuxtjs/i18n', '@sentry/nuxt/module'],
 
   // ENG-3 / ENG-6: hidden source maps are generated for the client and, when
   // SENTRY_AUTH_TOKEN is set (CI release step only), uploaded then deleted from
@@ -86,7 +82,7 @@ export default defineNuxtConfig({
   },
 
   // Dark mode: toggles the `.dark` class on <html>; preference persists in
-  // localStorage ('nuxt-color-mode'). Tokens in assets/css/main.css react to it.
+  // localStorage ('nuxt-color-mode'). Tokens in app/assets/css/main.css react to it.
   colorMode: {
     classSuffix: '',
     preference: 'light',
@@ -98,7 +94,7 @@ export default defineNuxtConfig({
   // sign-in stay unprefixed (`pages` below) and follow the saved choice.
   // No browser detection (APP-2): the first visit is English, and a choice
   // made in the language switcher is kept in the `hf_locale` cookie
-  // (composables/use-locale-preference.ts).
+  // (app/shared/composables/use-locale-preference.ts).
   i18n: {
     defaultLocale: 'en',
     strategy: 'prefix_except_default',
@@ -158,47 +154,14 @@ export default defineNuxtConfig({
     detectBrowserLanguage: false,
   },
 
-  shadcn: {
-    prefix: '',
-    componentDir: './components/ui',
-  },
-
   css: ['~/assets/css/main.css'],
 
-  // Feature modules register their components here as they land
-  // (e.g. `{ path: '~/modules/discover/components', prefix: 'Discover' }`).
-  components: [
-    { path: '~/components' },
-    { path: '~/modules/marketing/components', prefix: 'Marketing' },
-    { path: '~/modules/legal/components', prefix: 'Legal' },
-    { path: '~/modules/support/components', prefix: 'Support' },
-    { path: '~/modules/auth/components', prefix: 'Auth' },
-    { path: '~/modules/onboarding/components', prefix: 'Onboarding' },
-    { path: '~/modules/photos/components', prefix: 'Photos' },
-    { path: '~/modules/profile/components', prefix: 'Profile' },
-    { path: '~/modules/profile-card/components', prefix: 'ProfileCard' },
-    { path: '~/modules/discover/components', prefix: 'Discover' },
-    { path: '~/modules/settings/components', prefix: 'Settings' },
-    { path: '~/modules/matches/components', prefix: 'Matches' },
-    { path: '~/modules/chat/components', prefix: 'Chat' },
-    { path: '~/modules/calls/components', prefix: 'Calls' },
-    { path: '~/modules/subscriptions/components', prefix: 'Subscriptions' },
-    { path: '~/modules/safety/components', prefix: 'Safety' },
-    { path: '~/modules/admin/components', prefix: 'Admin' },
-    { path: '~/modules/admin-users/components', prefix: 'AdminUsers' },
-    { path: '~/modules/admin-accounts/components', prefix: 'AdminAccounts' },
-    { path: '~/modules/admin-queues/components', prefix: 'AdminQueues' },
-    { path: '~/modules/admin-legal/components', prefix: 'AdminLegal' },
-    { path: '~/modules/admin-support/components', prefix: 'AdminSupport' },
-    { path: '~/modules/admin-metrics/components', prefix: 'AdminMetrics' },
-  ],
-
-  // ENG-382: only the app-wide `composables/` and `stores/` (plus Nuxt's own
-  // `utils/`) are auto-imported. A module's composables are imported by path,
-  // so nothing a feature exports leaks into the global namespace.
-  imports: {
-    dirs: ['composables', 'stores'],
-  },
+  // R6 / ENG-382: nothing is auto-imported or auto-registered. Every file imports
+  // what it uses: Vue from 'vue', Nuxt and module composables from '#imports',
+  // Nuxt components from '#components', the rest by path. `$t` in a template is
+  // vue-i18n's global property and needs no import.
+  components: { dirs: [] },
+  imports: { autoImport: false },
 
   runtimeConfig: {
     public: {
@@ -238,5 +201,11 @@ export default defineNuxtConfig({
 
   typescript: {
     strict: true,
+  },
+
+  // Typed router (unplugin-vue-router): route names, params and paths come from
+  // app/pages, and `ROUTES` (core/navigation/routes.ts) is checked against them (ENG-385).
+  experimental: {
+    typedPages: true,
   },
 });

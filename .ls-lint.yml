@@ -31,6 +31,18 @@ ls:
     .ts: kebab-case | regex:^_layout$ | regex:^\+[a-z-]+$ | regex:^\[.*\]$
     .tsx: kebab-case | regex:^_layout$ | regex:^\+[a-z-]+$ | regex:^\[.*\]$
 
+  apps/web/app:
+    # [id] / [theme] are Nuxt dynamic segments (pages/ and the matching views/ folders).
+    .dir: kebab-case | regex:^\[.*\]$
+    .ts: kebab-case
+    .vue: kebab-case | regex:^\[.*\]$
+    .css: kebab-case
+    .graphql: kebab-case
+
+  apps/web/server:
+    .dir: kebab-case
+    .ts: kebab-case | regex:^[a-z-]+\.(get|post|put|delete)$ | regex:^[a-z-]+\.xml$ | regex:^[a-z-]+\.txt$
+
   apps/specs/src:
     .dir: kebab-case
     .ts: kebab-case
@@ -62,4 +74,7 @@ ignore:
   - apps/api/src/modules/@core/prisma/generated
   - apps/mobile/.expo
   - apps/mobile/src/graphql/__generated__
+  - apps/web/app/graphql/__generated__
+  # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)
+  - apps/web/app/shared/ui
   - apps/api/prisma/migrations

@@ -1,16 +1,16 @@
 #!/usr/bin/env node
 /**
  * Web GraphQL layout gate (ENG-131): every document lives in a `.graphql` file
- * under `apps/web/graphql/<group>/`. Fails on a `.graphql` / `.gql` file
- * anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
+ * in `apps/web/app/features/<feature>/graphql/` or `apps/web/app/core/graphql/documents/`.
+ * Fails on a `.graphql` / `.gql` file anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
  * `.ts` / `.vue` / `.js` / `.mjs` file, or an import of a `.graphql` file or of
- * `graphql/__generated__` from outside `apps/web/graphql/` (app code imports `~/graphql`).
+ * `graphql/__generated__` from outside `apps/web/app/graphql/` (app code imports `~/graphql`).
  * ENG-386: a `.vue` file (page, layout, component) never imports a `*Document`;
  * it calls a module composable that runs the operation.
  * ENG-431..433 (one transport per context): no `villus` import in a `.vue` file,
  * `getActiveClient` only in `useGraphQLClient`, no type arguments on
- * `executeQuery` / `executeMutation`, `adminRequest` only in `modules/admin*`,
- * `print()` only in `core/graphql/post-graphql.ts`, `resolveApiUrls` only in
+ * `executeQuery` / `executeMutation`, `adminRequest` only in `app/features/admin*`,
+ * `print()` only in `app/core/graphql/post-graphql.ts`, `resolveApiUrls` only in
  * `useApiConfig` and the server `callApi`, and no `cachePolicy` anywhere. A
  * composable never returns `load` / `reload` / `fetch` / `execute` / `loadOlder`
  * (it exposes `refresh()`, `loadMore()`, `refresh<What>()`, ENG-433).
@@ -39,7 +39,7 @@ const INLINE = [
 const TRANSPORT = [
   {
     re: /\bgetActiveClient\b/,
-    allow: ['core/graphql/composables/use-graphql-client.ts'],
+    allow: ['app/core/graphql/composables/use-graphql-client.ts'],
     what: 'getActiveClient (use useGraphQLClient(), ENG-431)',
   },
   {
@@ -49,20 +49,20 @@ const TRANSPORT = [
   },
   {
     re: /\badminRequest\s*\(/,
-    allow: ['modules/admin'],
-    what: 'adminRequest outside modules/admin* (ENG-431)',
+    allow: ['app/features/admin'],
+    what: 'adminRequest outside features/admin* (ENG-431)',
   },
   {
     re: /\bprint\s*\(/,
-    allow: ['core/graphql/post-graphql.ts'],
+    allow: ['app/core/graphql/post-graphql.ts'],
     what: 'print() of a document outside postGraphQL (ENG-431)',
   },
   {
     re: /\bresolveApiUrls\b/,
     allow: [
-      'core/graphql/api-url.ts',
-      'core/graphql/composables/use-api-config.ts',
-      'core/session/server/session-api.ts',
+      'app/core/graphql/api-url.ts',
+      'app/core/graphql/composables/use-api-config.ts',
+      'app/core/session/server/session-api.ts',
     ],
     what: 'resolveApiUrls (browser code uses useApiConfig(), ENG-432)',
   },
@@ -83,10 +83,12 @@ const findings = [];
 for (const file of walk(WEB)) {
   // POSIX separators so the checks also work on Windows (relative() returns backslashes there)
   const rel = relative(WEB, file).split(sep).join('/');
-  const inGraphql = rel.startsWith('graphql/');
+  const inGraphql = rel.startsWith('app/graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!inGraphql || rel.startsWith('graphql/__generated__/'))
-      findings.push(`${rel}: GraphQL document outside apps/web/graphql/<group>/`);
+    if (!/^app\/(features\/[\w-]+\/graphql|core\/graphql\/documents)\/[\w-]+\.graphql$/.test(rel))
+      findings.push(
+        `${rel}: GraphQL document outside features/<feature>/graphql/ or core/graphql/documents/`,
+      );
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts') continue;

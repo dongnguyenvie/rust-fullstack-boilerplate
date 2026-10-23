@@ -5,6 +5,7 @@ import {
   sentryEnvironment,
   tracesSampleRate,
 } from '~/core/analytics/sentry-scrub';
+import { useRuntimeConfig } from '#imports';
 
 // ENG-8: no DSN, no Sentry.
 const config = useRuntimeConfig().public;

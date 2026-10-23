@@ -1,9 +1,0 @@
-import type { Ref } from 'vue';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
-
-/** The translated text for a sign-in failure (`auth.errors.<CODE>`, ENG-97), or `null` when there is none. */
-export function useAuthFailureMessage(failure: Ref<ApiFailure | null>) {
-  const message = useErrorMessage('auth');
-  return computed(() => message(failure.value));
-}
