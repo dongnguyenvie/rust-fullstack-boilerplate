@@ -38,14 +38,8 @@
     "prettier": "^3.2.5",
     "turbo": "^2.9.4"
   },
-  "packageManager": "pnpm@8.15.5",
+  "packageManager": "pnpm@10.34.8",
   "engines": {
     "node": ">=24"
-  },
-  "pnpm": {
-    "overrides": {
-      "@types/react": "19.2.18",
-      "@types/react-dom": "19.2.7"
-    }
   }
 }

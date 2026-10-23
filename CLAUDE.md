@@ -71,8 +71,10 @@ Full rules: `apps/specs/specs/heart-flint/engineering.md` (ENG-58..66).
 - Tests (API only, ENG-440..446): feature work still gates on `typecheck:all`. A test ticket gates on
   `pnpm --filter api test` (`pnpm verify` = typecheck:all + tests). Specs sit next to the file as
   `<name>.spec.ts`, use the toolkit in `apps/api/test/` (`@test/index`), and touch no network or real DB.
-- One `@types/react` / `@types/react-dom` version for the whole workspace, pinned in
-  root `package.json` `pnpm.overrides`. Bump it there, never per package.
+- One `react` / `react-dom` / `@types/react` / `@types/react-dom` version for the whole workspace, pinned in
+  `pnpm-workspace.yaml` `overrides` (pnpm 10 ignores `pnpm.*` in `package.json`). Bump it there, never per package.
+  Dependency build scripts run only for the packages in `onlyBuiltDependencies` in the same file.
+- Toolchain: Node 24.22 (`.nvmrc`), pnpm 10 (`packageManager` in root `package.json`).
 - Schema changes are migrations (ENG-400): edit `prisma/schema/*.prisma`, run
   `pnpm --filter api db:migrate -- --name <what>` against your local DB, commit the new
   `apps/api/prisma/migrations/` folder with the schema change. Never `prisma db push`.
