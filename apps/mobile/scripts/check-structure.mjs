@@ -87,11 +87,30 @@ for (const { rel, text } of files) {
   for (const m of text.matchAll(/useQuery\(\{[^]*?\}\)/g))
     if (!m[0].includes('requestPolicy')) report(rel, 'ENG-371', 'useQuery without a requestPolicy');
 
-  // ENG-378: another feature only through its barrel.
+  // ENG-378: another feature only through its barrel; src/i18n merges each feature's messages (ENG-494).
   for (const f of from) {
     const deep = /^@\/features\/([^/]+)\/./.exec(f);
-    if (deep && !rel.startsWith(`src/features/${deep[1]}/`))
+    const messages = rel.startsWith('src/i18n/') && /^@\/features\/[^/]+\/i18n\/(en|vi)$/.test(f);
+    if (deep && !messages && !rel.startsWith(`src/features/${deep[1]}/`))
       report(rel, 'ENG-378', `imports ${f}; use @/features/${deep[1]}`);
+  }
+
+  // ENG-493: a message file holds messages only; nothing but src/i18n reads it.
+  if (
+    /^src\/(features\/[^/]+\/)?i18n\/(shell\/)?(en|vi)\.ts$/.test(rel) &&
+    !rel.startsWith('src/i18n/en') &&
+    !rel.startsWith('src/i18n/vi')
+  )
+    for (const f of from)
+      if (f !== './en') report(rel, 'ENG-493', `imports ${f}; a message file imports only the type of ./en`);
+  if (!rel.startsWith('src/i18n/'))
+    for (const f of from)
+      if (/\/i18n\/(en|vi)$/.test(f)) report(rel, 'ENG-493', `imports ${f}; read messages through t()`);
+
+  // ENG-497: the brand (name, link scheme, storage-key prefix) is written only in src/lib/brand.ts and messages.
+  if (rel !== 'src/lib/brand.ts' && !/^src\/(features\/[^/]+\/)?i18n\//.test(rel)) {
+    const brand = /heart[ -]?flint|['"`]hf\./i.exec(text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, ''));
+    if (brand) report(rel, 'ENG-497', `brand value ${brand[0]}; use src/lib/brand.ts`);
   }
 
   // ENG-392: hook files are named after their hook, hooks live in hook, store or context files.

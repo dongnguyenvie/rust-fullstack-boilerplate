@@ -2,8 +2,9 @@ import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { appVersion, platform } from '@/lib/app-info';
+import { storageKey } from '@/lib/brand';
 
-const DEVICE_ID_KEY = 'hf.deviceId';
+const DEVICE_ID_KEY = storageKey('deviceId');
 
 let deviceId: string | null = null;
 

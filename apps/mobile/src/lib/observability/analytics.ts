@@ -5,9 +5,10 @@ import PostHog from 'posthog-react-native';
 import { appVersion, platform } from '@/lib/app-info';
 import { ENVIRONMENT, POSTHOG_HOST, POSTHOG_KEY } from '@/lib/config';
 import { ignoreError } from './report-error';
+import { storageKey } from '@/lib/brand';
 
 /** ENG-11: analytics is off until the member accepts "Help improve the app"; the choice is kept on device. */
-const CONSENT_KEY = 'hf.analyticsConsent';
+const CONSENT_KEY = storageKey('analyticsConsent');
 
 const client = POSTHOG_KEY
   ? new PostHog(POSTHOG_KEY, {

@@ -2,9 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AppStatusQuery } from '@/graphql';
 import { ignoreError } from '@/lib/observability';
 import { createStore } from '@/lib/store';
+import { storageKey } from '@/lib/brand';
 
-const CACHE_KEY = 'hf.appStatus';
-const DISMISS_KEY = 'hf.softUpdateDismissed';
+const CACHE_KEY = storageKey('appStatus');
+const DISMISS_KEY = storageKey('softUpdateDismissed');
 /** APP-23: the soft-update banner comes back at most once per 7 days. */
 const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
 
