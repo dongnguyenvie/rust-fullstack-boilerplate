@@ -19,6 +19,7 @@ import { SubscriptionsReconcileService } from './services/subscriptions-reconcil
 import { SubscriptionsResolver } from './subscriptions.resolver';
 import { AdminSubscriptionsResolver } from './subscriptions-admin.resolver';
 import { SubscriptionsService } from './subscriptions.service';
+import { SubscriptionsAnalyticsListener } from './subscriptions-analytics.listener';
 
 /**
  * Plus / Gold products, App Store and Google Play verification and notifications, and the real
@@ -29,6 +30,7 @@ import { SubscriptionsService } from './subscriptions.service';
   imports: [ScheduleModule.forRoot()],
   controllers: [AppStoreWebhookController, GooglePlayWebhookController],
   providers: [
+    SubscriptionsAnalyticsListener,
     SubscriptionsService,
     SubscriptionsResolver,
     AdminSubscriptionsResolver,

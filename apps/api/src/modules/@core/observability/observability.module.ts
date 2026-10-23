@@ -1,13 +1,15 @@
 import { Global, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { AnalyticsListener } from './analytics/analytics.listener';
 import { PosthogService } from './analytics/posthog.service';
 import { RequestIdMiddleware } from './request-id.middleware';
 import { SentryApolloPlugin } from './sentry-apollo.plugin';
 
-/** Sentry error reporting (`instrument.ts` initialises it) and PostHog funnel events (engineering.md). */
+/**
+ * Sentry error reporting (`instrument.ts` initialises it) and the PostHog client. Each domain module maps
+ * its own events to funnel events in a `<module>-analytics.listener.ts` (ENG-42).
+ */
 @Global()
 @Module({
-  providers: [PosthogService, AnalyticsListener, SentryApolloPlugin],
+  providers: [PosthogService, SentryApolloPlugin],
   exports: [PosthogService],
 })
 export class ObservabilityModule implements NestModule {

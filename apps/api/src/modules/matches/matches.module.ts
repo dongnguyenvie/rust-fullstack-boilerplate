@@ -15,6 +15,7 @@ import { MatchesSwipeMatcher } from './services/matches-swipe.matcher';
 import { MatchesResolver } from './matches.resolver';
 import { MatchesService } from './matches.service';
 import { SwipeMatchResolver } from './matches-swipe-match.resolver';
+import { MatchesAnalyticsListener } from './matches-analytics.listener';
 
 /**
  * Mutual-like matches, likes-you, unmatch and the match realtime events.
@@ -33,6 +34,7 @@ import { SwipeMatchResolver } from './matches-swipe-match.resolver';
     forwardRef(() => SwipesModule),
   ],
   providers: [
+    MatchesAnalyticsListener,
     MatchesService,
     MatchesResolver,
     SwipeMatchResolver,

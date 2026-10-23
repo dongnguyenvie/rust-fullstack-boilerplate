@@ -16,6 +16,7 @@ import { TwilioSmsProvider } from '../providers/twilio-sms.provider';
 import { CONSENT_CHECKER } from '@core/auth/consent.port';
 import { MemberAuthResolver } from './member-auth.resolver';
 import { MemberAuthService } from './member-auth.service';
+import { AuthAnalyticsListener } from '../auth-analytics.listener';
 
 /**
  * Member sign-in (OTP, Apple, Google, consent, ban list). Global so other modules reach its
@@ -28,6 +29,7 @@ import { MemberAuthService } from './member-auth.service';
     AppConfigModule,
   ],
   providers: [
+    AuthAnalyticsListener,
     OtpService,
     PhoneOtpService,
     StubSmsProvider,

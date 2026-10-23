@@ -22,6 +22,7 @@ import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
 import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './providers/video.provider';
+import { ChatsAnalyticsListener } from './chats-analytics.listener';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
@@ -32,6 +33,7 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './provi
 @Module({
   imports: [FilesModule, ProfilesModule, BullModule.registerQueue({ name: QUEUE_NAMES.chats })],
   providers: [
+    ChatsAnalyticsListener,
     ChatsService,
     ChatsResolver,
     ChatsMatchResolver,

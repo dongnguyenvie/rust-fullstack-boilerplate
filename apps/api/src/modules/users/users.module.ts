@@ -16,6 +16,7 @@ import { UnderageBlockService } from './services/underage-block.service';
 import { LastActiveInterceptor } from './last-active.interceptor';
 import { UsersResolver } from './users.resolver';
 import { UsersService } from './users.service';
+import { UsersAnalyticsListener } from './users-analytics.listener';
 
 /**
  * Member account: onboarding basics, locale, identities and change email,
@@ -25,6 +26,7 @@ import { UsersService } from './users.service';
 @Module({
   imports: [BullModule.registerQueue({ name: QUEUE_NAMES.users }), PhotosModule, FilesModule, PassportModule],
   providers: [
+    UsersAnalyticsListener,
     UsersService,
     IdentitiesService,
     AccountDeletionService,
