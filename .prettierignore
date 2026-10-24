@@ -3,6 +3,7 @@ node_modules
 
 # Build output
 dist
+apps/api/dist-worker
 .nuxt
 .output
 .turbo

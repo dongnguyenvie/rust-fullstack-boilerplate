@@ -211,7 +211,9 @@ By default one API process runs the GraphQL server and every worker (`JOBS_WORKE
 them apart, set `JOBS_WORKERS=off` on the API instances (they still enqueue, but run no worker and
 register no schedule) and run worker processes with `pnpm --filter api start:worker`
 (`pnpm --filter api dev:worker` while developing): `src/worker.ts` boots the same handlers without
-an HTTP server (ENG-488). `ProcessorsModule` is imported once per process (ENG-487).
+an HTTP server (ENG-488). `dev:worker` builds into `dist-worker/` (`tsconfig.worker.json`), so it
+runs beside a `dev` API started with `JOBS_WORKERS=off`. `ProcessorsModule` is imported once per
+process (ENG-487).
 
 ### React to another module's event
 

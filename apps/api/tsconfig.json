@@ -12,5 +12,8 @@
       "@generated-dto/*": ["./src/@generated-dto/*"],
       "@test/*": ["./test/*"]
     }
-  }
+  },
+  // An explicit list replaces tsc's default (which skips only outDir): dist-worker/ holds the
+  // `dev:worker` build's .d.ts copies of src.
+  "exclude": ["node_modules", "dist", "dist-worker"]
 }

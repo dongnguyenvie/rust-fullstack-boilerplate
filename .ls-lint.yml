@@ -65,6 +65,7 @@ ls:
 ignore:
   - node_modules
   - dist
+  - apps/api/dist-worker
   - .next
   - .turbo
   - .claude
