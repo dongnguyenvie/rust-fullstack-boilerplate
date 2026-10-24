@@ -5,10 +5,12 @@
   "scripts": {
     "postinstall": "prisma generate && node scripts/format-generated.mjs",
     "dev": "nest start --watch",
+    "dev:worker": "nest start --watch --entryFile worker",
     "build": "nest build",
     "start": "nest start",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/main",
+    "start:worker": "node dist/worker",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\"",
     "prisma:generate": "prisma generate && node scripts/format-generated.mjs",
     "db:migrate": "prisma migrate dev",
