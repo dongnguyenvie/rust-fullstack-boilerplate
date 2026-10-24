@@ -20,8 +20,9 @@ dev commands are in [`README.md`](../README.md).
 
 ## API modules
 
-Infrastructure modules carry an `@` prefix (`@core`, `@shared`, `@queue`) and never import a
-domain module. Domain modules, lowest layer first (ENG-471): `files`, `app-config` → `auth`,
+Infrastructure modules carry an `@` prefix (`@core`, `@shared`, `@jobs`) and never import a
+domain module (`@jobs/processors`, the workers, is the one top-layer exception, ENG-470); every queue,
+producer, schedule and worker is in `@jobs` (ENG-482). Domain modules, lowest layer first (ENG-471): `files`, `app-config` → `auth`,
 `photos`, `support` → `users` → `subscriptions` → `profiles` → `discovery` → `swipes` → `matches`
 → `safety` → `chats` → `moderation` → `notifications` → `admin`. Prisma has one schema file per
 module in `apps/api/prisma/schema/<module>.prisma`.

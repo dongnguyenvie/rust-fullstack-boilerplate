@@ -7,16 +7,17 @@ conventions*, *Prisma schema*, *Migrations and seed*, *API tests*). Workflow: `d
 
 ## Rules that matter most
 
-1. `@core`, `@shared` and `@queue` never import a domain module (ENG-470).
+1. `@core`, `@shared` and `@jobs` never import a domain module; `@jobs/processors` is the top
+   layer and imports barrels only (ENG-470, ENG-487).
 2. A module imports only modules of a lower layer in `LAYERS` (`scripts/check-structure.ts`);
    no cycles, no `forwardRef` between modules (ENG-471, ENG-472).
 3. A lower module that needs a higher one declares a port (interface + `Symbol` token); the higher
    module binds it and is `@Global()` (ENG-473). A higher module's event that must change lower data
    is handled by the higher module calling a method the lower one exports (ENG-474).
 4. Another module is imported only through its barrel `@modules/<module>`; inside a module, relative
-   paths; infrastructure only through `@core/*`, `@shared/*`, `@queue/*` (ENG-354, ENG-475).
+   paths; infrastructure only through `@core/*`, `@shared/*`, `@jobs/*` (ENG-354, ENG-475).
 5. Module layout and file suffixes: `<m>.module.ts`, `.resolver.ts`, `.service.ts`, `.constants.ts`,
-   `.errors.ts`, `.events.ts`, `dtos/`, `services/`, `providers/`, `jobs/`, `utils/` (ENG-350,
+   `.errors.ts`, `.events.ts`, `dtos/`, `services/`, `providers/`, `utils/` (ENG-350,
    ENG-351, ENG-479). GraphQL classes live in `dtos/` (ENG-352).
 6. A service or resolver past ~300 lines is split into `services/<use-case>.service.ts`; the
    original class keeps the methods other modules call (ENG-481).
@@ -29,8 +30,10 @@ conventions*, *Prisma schema*, *Migrations and seed*, *API tests*). Workflow: `d
    ENG-355).
 9. Every client-visible refusal is a `DomainError` subclass with a code from `ErrorCode` in
    `@repo/core` (ENG-51..57).
-10. Queues: the owning module declares `jobs/<queue>.jobs.ts` and `jobs/<queue>.processor.ts`, typed
-    `Queue<XJob>`, ids from `jobId()`; queue and job names never change (ENG-102, ENG-103, ENG-476).
+10. Jobs: `@jobs` owns every lane. Queue and job names in `QUEUES`, payloads, `SCHEDULES` and ids from
+    `jobId()` are contracts; a service sends through `<Lane>Producer`, never a `Queue`; a thin handler
+    calls one service method; no `@Cron`, no `bullmq` import outside `@jobs`. Queue names, job names
+    and scheduler ids never change (ENG-102, ENG-103, ENG-476, ENG-482..488).
 11. Events are `<X>_EVENTS` constants in `<m>.events.ts` (`<module>.<pastTense>`), never raw strings
     (ENG-91).
 12. Env vars go through `@core/config/configuration.ts`, `env-validation.ts` and `.env.example`;
@@ -49,7 +52,7 @@ conventions*, *Prisma schema*, *Migrations and seed*, *API tests*). Workflow: `d
 pnpm gen api:module <name>                      # + db:migrate, prisma:generate
 pnpm gen api:operation <module> <fooBar> [--mutation] [--admin] [--paged] [--service <use-case>]
 pnpm gen api:service <module> <use-case>
-pnpm gen api:job <module> <job-name> [--service <use-case>]
+pnpm gen api:job <lane> <job> --service <service-file-stem> [--module <domain-module>] [--cron "<pattern>"]
 pnpm gen api:event <module> <pastTenseCamel> [--listen <module>]
 pnpm gen api:port <name> [--area <core-area>] [--bind <module>]
 pnpm gen core:enum <Name> --values A,B --area <file>
@@ -62,6 +65,7 @@ pnpm gen core:enum <Name> --values A,B --area <file>
 ```sh
 pnpm --filter api typecheck
 pnpm --filter api check:structure     # ENG-480
+pnpm --filter api start:worker        # worker-only process, with JOBS_WORKERS=off on the API (ENG-488)
 pnpm check:dto                        # regenerates schema.gql, must report 0
 pnpm --filter api check:user-data     # after adding a model
 pnpm lint:names
