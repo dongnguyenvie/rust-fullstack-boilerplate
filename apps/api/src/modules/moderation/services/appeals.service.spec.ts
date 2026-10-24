@@ -12,8 +12,8 @@ import {
 import { EMAIL_SERVICE } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { AdminAuditService } from '@modules/admin/services/admin-audit.service';
-import { AdminAuditAction, AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { AdminAuditService } from '@core/audit/admin-audit.service';
+import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import {
   buildAdminAccount,
   buildBanAppeal,

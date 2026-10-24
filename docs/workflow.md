@@ -1,0 +1,147 @@
+# Workflow
+
+How to take a task from start to commit in this repo. The rules are in
+`apps/specs/specs/heart-flint/engineering.md` *Workflow* (ENG-530..537); this page is the order and
+the commands. Where code goes in each app: [`api-architecture.md`](api-architecture.md),
+[`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md).
+
+## 1. Toolchain and setup (ENG-530)
+
+- Node 24.22 (`.nvmrc`) and pnpm 10 (`packageManager` in the root `package.json`). If the shell's
+  default Node is older, put a v24 first on `PATH` (`nvm use` reads `.nvmrc`).
+- A fresh machine: `pnpm run setup` (env files, dev containers, install, Prisma client, migrations,
+  seed; see the root `README.md`).
+- After every pull, rebase or branch switch:
+
+  ```sh
+  pnpm install        # when pnpm-lock.yaml changed
+  pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api prisma:generate
+  ```
+
+  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist` and
+  need the generated Prisma client; a stale one shows up as hundreds of unrelated type errors.
+
+## 2. Spec first (ENG-531)
+
+1. Find the rule in `apps/specs/specs/heart-flint/` (start at `_index.md`). Engineering rules are in
+   `engineering.md`.
+2. If the change adds behaviour the spec does not describe, write the rule first, in the same
+   commit as the code. A new rule takes the next free ID of its section (`_index.md` *Spec
+   conventions*); never renumber or reuse one.
+3. `pnpm lint:spec` must report 0 duplicate definitions (ENG-92..94).
+4. Code cites the rule IDs it implements (`// MAT-61`, `(ENG-473)`).
+
+## 3. Generators first (ENG-510)
+
+A building block a generator covers is generated, never hand-written or copied from a neighbour:
+
+```sh
+pnpm gen --help                 # every target with an example
+pnpm gen <target> --help        # one target
+pnpm gen <target> <args> --dry  # the plan, nothing written
+```
+
+Targets: `api:module`, `api:service`, `api:operation`, `api:job`, `api:event`, `api:port`,
+`web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`, `web:graphql`,
+`mobile:feature`, `mobile:screen`, `mobile:graphql`, `core:enum`. Run the follow-ups each one
+prints under `next:` (migration, codegen, spec lines), then replace the `TODO: spec reference`
+comments. A change to a generator, a structure gate or a rule a template follows also passes
+`pnpm gen:check` (ENG-516, ENG-517).
+
+## 4. Gates before a commit (ENG-532)
+
+Always:
+
+```sh
+pnpm format && pnpm format:check
+```
+
+Markdown is excluded from Prettier (it breaks spec tables): format `.md` by hand.
+
+Then the typecheck of each app you touched, and `pnpm typecheck:all` before you sync:
+
+| Touched | Command |
+|---|---|
+| `apps/api` | `pnpm --filter api typecheck`, `pnpm --filter api check:structure`, `pnpm check:dto` |
+| `apps/web` | `pnpm --filter web check-types`, `pnpm check:web-structure` |
+| `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
+| `packages/email` | `pnpm --filter @repo/email check-types` |
+| everything | `pnpm typecheck:all` (builds `@repo/core` first) |
+
+And when the change:
+
+| Change | Command |
+|---|---|
+| adds or renames files | `pnpm lint:names` |
+| touches UI text | `pnpm check:i18n` |
+| edits spec rules | `pnpm lint:spec` |
+| edits docs | `pnpm check:docs` |
+| adds a Prisma model | `pnpm --filter api check:user-data` |
+| edits the Prisma schema | `pnpm --filter api db:migrate -- --name <what>`, commit the migration (ENG-400) |
+| edits a generator or gate | `pnpm gen:check` |
+
+No `build`, no dev server and no tests in feature work; tests run only in test tickets
+(`pnpm --filter api test`, `pnpm verify`; ENG-440, ENG-441). A web smoke of every page
+(member OTP and admin TOTP sign-in) is `pnpm e2e:web`; prerequisites in `scripts/e2e-web/README.md`.
+
+## 5. Commit (ENG-533)
+
+```
+api(matches): create match once on mutual like
+
+NOL-123
+```
+
+- `<area>: <what>`, area = app and module (`api(chats)`, `web(admin-users)`, `mobile(settings)`,
+  `spec(engineering)`, `docs`, `scripts(gen)`).
+- The Linear key on its own line when a ticket exists.
+- Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
+- One logical step per commit; a schema change carries its migration folder.
+
+## 6. Sync with other workers (ENG-537)
+
+When the ticket's gates pass, `scripts/hf-sync.sh` rebases your branch on `origin/master` and
+pushes it to `master`, retrying if another worker pushed first. On a conflict keep both sides'
+intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and commit the result, then rerun
+the script. Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
+`packages/core`, root config, `LAYERS`) stay minimal and additive.
+
+## Dependencies (ENG-534, ENG-535)
+
+- Change a version by name and exact version only:
+  `pnpm --filter <pkg> add <name>@<version>`, or edit the `package.json` and run `pnpm install`.
+- Never `pnpm dedupe`, `pnpm up -r`, or `pnpm update` without package names.
+- A major bump starts from the package's migration guide. If it is blocked (peer range, unreleased
+  version, native rebuild), leave the old version and say why.
+- `react`, `react-dom`, `@types/react`, `@types/react-dom`: one version, in `pnpm-workspace.yaml`
+  `overrides`. Bump them there, never in an app's `package.json`.
+- A dependency with an install script runs it only if it is listed in `onlyBuiltDependencies`
+  (same file).
+- A native dependency in `apps/mobile` means the dev client must be rebuilt
+  (`pnpm --filter mobile ios`); say so in your report.
+- `apps/web` lists only packages it uses (`pnpm check:deps`, ENG-262); mobile's unused
+  dependencies fail `pnpm --filter mobile lint:unused` (ENG-393).
+
+## Docs (ENG-536)
+
+- Rules live in the spec; docs explain the map and cite rule IDs. When a rule, a command or a
+  folder changes, the docs that name it change in the same commit.
+- A doc names only commands that exist in a `package.json` or under `scripts/`.
+- A link that cites code by line, `[text](` + `../<path>:<line>)`, must resolve: `pnpm check:docs`.
+- Entry points for agents: the root `CLAUDE.md` (every session), `apps/api/CLAUDE.md`,
+  `apps/web/CLAUDE.md`, `apps/mobile/CLAUDE.md` (when working in that app), `AGENTS.md` (other
+  agents). Keep them short; they point here and to the architecture docs.
+
+## Known traps
+
+| Trap | What happened | Rule |
+|---|---|---|
+| `pnpm dedupe` across the workspace | `react` 19.3.0 and `react-dom` 19.3.1 split; `@repo/email` stopped rendering and OTP mail failed silently | ENG-534 |
+| Two copies of `vue` | vue-i18n augmented the wrong copy and every `$t` failed typecheck; bump `vue` in `apps/web/package.json` + `pnpm install` | ENG-535 |
+| `apps/specs` on another Vite major than Nuxt | `nuxt.config.ts` fails on the Tailwind plugin type | ENG-535 |
+| Vite 8 `manualChunks` | a chunk group pulled the Vue runtime in, so every page loaded AG Grid; the web config has none | [web](web-architecture.md#lessons) |
+| `nuxt build` and `nuxt typecheck` in parallel | both write `.nuxt/` and break each other | [web](web-architecture.md#lessons) |
+| `$fetch` imported from `.nuxt/fetch` | it is a Nuxt global; import nothing | [web](web-architecture.md#imports) |
+| Stale `@repo/core` / `@repo/email` `dist` or Prisma client after a pull | unrelated type errors everywhere | ENG-530 |
+| `nuxt dev` reachable only on `::1` | an IPv4-only browser cannot open it; `pnpm --filter web dev --host 127.0.0.1` | [web](web-architecture.md#lessons) |
+| A route file moved on mobile | deep links and push `url`s break | ENG-108 |

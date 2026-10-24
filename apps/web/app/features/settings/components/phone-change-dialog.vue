@@ -70,7 +70,7 @@ async function sendCode() {
   step.value = 'code';
 }
 
-async function submitCode(value: number[] = digits.value) {
+async function submitCode(value: (number | undefined)[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || busy.value) return;
   failure.value = null;

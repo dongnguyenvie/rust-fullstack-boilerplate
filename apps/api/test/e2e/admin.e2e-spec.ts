@@ -1,4 +1,4 @@
-import { authenticator } from 'otplib';
+import { createGuardrails, generateSync } from 'otplib';
 import { E2E_ADMIN_EMAIL, E2E_ADMIN_PASSWORD } from './env';
 import { bootApp, type E2eApp } from './support/app';
 import { createActiveMember, newClient } from './support/members';
@@ -10,6 +10,10 @@ const VERIFY = `mutation($input: AdminVerifyTotpInput!) { adminVerifyTotp(input:
 const QUEUE = `query($input: AdminReportQueueInput!) { adminReportQueue(input: $input) { data { id status reporterId reportedId reasons } } }`;
 const RESOLVE = `mutation($input: AdminResolveReportInput!) { adminResolveReport(input: $input) { report { id status resolution } } }`;
 const REPORT = `mutation($input: ReportUserInput!) { reportUser(input: $input) { ok } }`;
+
+// Enrolled secrets are 10 bytes, under otplib's default 16-byte minimum (admin-totp.service.ts).
+const totpCode = (secret: string) =>
+  generateSync({ secret, guardrails: createGuardrails({ MIN_SECRET_BYTES: 10 }) });
 
 // Hanoi, away from the other spec files' cities.
 const HANOI = { lat: 21.0278, lng: 105.8342 };
@@ -41,7 +45,7 @@ describe('e2e: admin sign-in with TOTP and a moderation decision (ENG-457)', () 
     const { secret } = (await admin.ok(SETUP, { input: { challengeId: first.challengeId } })).adminSetupTotp;
     const enrolled = (
       await admin.ok(CONFIRM, {
-        input: { challengeId: first.challengeId, code: authenticator.generate(secret) },
+        input: { challengeId: first.challengeId, code: totpCode(secret) },
       })
     ).adminConfirmTotp.session;
     expect(enrolled.admin).toMatchObject({ email: E2E_ADMIN_EMAIL, totpEnabled: true });
@@ -52,13 +56,13 @@ describe('e2e: admin sign-in with TOTP and a moderation decision (ENG-457)', () 
       await admin.ok(SIGN_IN, { input: { email: E2E_ADMIN_EMAIL, password: E2E_ADMIN_PASSWORD } })
     ).adminSignIn;
     expect(second).toMatchObject({ totpRequired: true, totpSetupRequired: false });
-    const wrong = authenticator.generate(secret) === '000000' ? '111111' : '000000';
+    const wrong = totpCode(secret) === '000000' ? '111111' : '000000';
     expect(
       await admin.errorCode(VERIFY, { input: { challengeId: second.challengeId, code: wrong } }),
     ).not.toBeNull();
     const session = (
       await admin.ok(VERIFY, {
-        input: { challengeId: second.challengeId, code: authenticator.generate(secret) },
+        input: { challengeId: second.challengeId, code: totpCode(secret) },
       })
     ).adminVerifyTotp.session;
     admin.accessToken = session.accessToken;

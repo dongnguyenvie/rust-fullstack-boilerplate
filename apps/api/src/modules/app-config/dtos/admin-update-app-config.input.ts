@@ -7,28 +7,21 @@ import { SEMVER_PATTERN } from '../app-config.constants';
 @InputType()
 export class AdminUpdateAppConfigInput {
   @Field(() => String, { nullable: true }) @IsOptional() @Matches(SEMVER_PATTERN) minVersionIos?:
-    | string
-    | null;
+    string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @Matches(SEMVER_PATTERN) minVersionAndroid?:
-    | string
-    | null;
+    string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @Matches(SEMVER_PATTERN) latestVersionIos?:
-    | string
-    | null;
+    string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @Matches(SEMVER_PATTERN) latestVersionAndroid?:
-    | string
-    | null;
+    string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @IsUrl() @MaxLength(500) storeUrlIos?: string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @IsUrl() @MaxLength(500) storeUrlAndroid?:
-    | string
-    | null;
+    string | null;
   @Field(() => Boolean, { nullable: true }) @IsOptional() @IsBoolean() maintenanceEnabled?: boolean;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(1000) maintenanceMessageEn?:
-    | string
-    | null;
+    string | null;
   @Field(() => String, { nullable: true }) @IsOptional() @IsString() @MaxLength(1000) maintenanceMessageVi?:
-    | string
-    | null;
+    string | null;
   @Field(() => Date, { nullable: true })
   @IsOptional()
   @Type(() => Date)

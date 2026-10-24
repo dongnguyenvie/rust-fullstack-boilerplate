@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { AuthErrorCode, FacebookTokenKind, DAY_MS } from '@repo/core';
-import { AuthError } from '../auth.errors';
+import { AuthError } from '@core/auth/auth.errors';
 
 const APPLE_ISSUER = 'https://appleid.apple.com';
 const FACEBOOK_ISSUER = 'https://www.facebook.com';
@@ -122,8 +122,7 @@ export class IdentityTokenService {
       access_token: `${appId}|${appSecret}`,
     });
     const data = debug.data as
-      | { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number }
-      | undefined;
+      { is_valid?: boolean; app_id?: string; user_id?: string; expires_at?: number } | undefined;
     const nowS = Math.floor(Date.now() / 1000);
     if (!data?.is_valid || data.app_id !== appId || !data.user_id) throw new Error('invalid token');
     if (data.expires_at && data.expires_at <= nowS) throw new Error('expired');

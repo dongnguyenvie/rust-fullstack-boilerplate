@@ -1,1 +1,18 @@
-Read CLAUDE.md in this directory; it holds the conventions for every agent.
+# Agent instructions
+
+The instructions for every coding agent in this repo live in the `CLAUDE.md` files; this file only
+points to them, so there is one copy to keep current (ENG-536).
+
+1. Read [`CLAUDE.md`](CLAUDE.md) first: the apps, the rules that apply everywhere and the worker
+   flow.
+2. Before working in an app, read its file:
+   [`apps/api/CLAUDE.md`](apps/api/CLAUDE.md),
+   [`apps/web/CLAUDE.md`](apps/web/CLAUDE.md),
+   [`apps/mobile/CLAUDE.md`](apps/mobile/CLAUDE.md).
+3. Step by step (setup, spec, generators, gates, commit, dependencies, known traps):
+   [`docs/workflow.md`](docs/workflow.md).
+4. Where code goes and why: [`docs/api-architecture.md`](docs/api-architecture.md),
+   [`docs/web-architecture.md`](docs/web-architecture.md),
+   [`docs/mobile-architecture.md`](docs/mobile-architecture.md).
+5. The rules themselves, with IDs: `apps/specs/specs/heart-flint/engineering.md`; the business
+   spec: `apps/specs/specs/heart-flint/_index.md`.

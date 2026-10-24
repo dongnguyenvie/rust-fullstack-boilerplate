@@ -1,5 +1,5 @@
 import { MESSAGE_LIMITS } from '@repo/core';
-import { RATE_LIMITS } from '@modules/safety/safety.constants';
+import { RATE_LIMITS } from '@modules/safety';
 
 /** CHA-6, CHA-7, CHA-23; the CHA-30..32 rate limits live with the other hard caps in safety's `RATE_LIMITS`. */
 export const CHAT_LIMITS = {

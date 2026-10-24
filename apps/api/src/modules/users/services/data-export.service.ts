@@ -5,14 +5,15 @@ import { join } from 'node:path';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import { Queue } from 'bullmq';
 import { dateOnlyFromDate, DAY_MS, HOUR_MS, Locale, UserErrorCode, DataExportStatus } from '@repo/core';
 import { EMAIL_SERVICE, IEmailService } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { type BuildDataExportJob, JOB_NAMES, jobId, QUEUE_NAMES, type UsersJob } from '@queue/core';
+import { jobId } from '@queue/core';
+import { type BuildDataExportJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from '../jobs/users.jobs';
 import { UserError } from '../users.errors';
 import { DATA_EXPORT } from '../users.constants';
 
@@ -45,7 +46,7 @@ export class DataExportService {
     private readonly s3: S3Service,
     private readonly config: ConfigService,
     @Inject(EMAIL_SERVICE) private readonly email: IEmailService,
-    @InjectQueue(QUEUE_NAMES.users) private readonly queue: Queue<UsersJob>,
+    @InjectQueue(USERS_QUEUE) private readonly queue: Queue<UsersJob>,
   ) {}
 
   latest(userId: string) {
@@ -64,8 +65,8 @@ export class DataExportService {
     }
 
     const row = await this.prisma.dataExport.create({ data: { userId } });
-    await this.queue.add(JOB_NAMES.users.buildDataExport, { exportId: row.id } satisfies BuildDataExportJob, {
-      jobId: jobId(JOB_NAMES.users.buildDataExport, row.id),
+    await this.queue.add(USERS_JOBS.buildDataExport, { exportId: row.id } satisfies BuildDataExportJob, {
+      jobId: jobId(USERS_JOBS.buildDataExport, row.id),
     });
     this.logger.log(`data_export_requested userId=${userId} exportId=${row.id}`);
     return row;
@@ -178,7 +179,7 @@ export class DataExportService {
 
   private async writeZip(userId: string, zipPath: string): Promise<void> {
     const out = createWriteStream(zipPath);
-    const zip = archiver('zip', { zlib: { level: 6 } });
+    const zip = new ZipArchive({ zlib: { level: 6 } });
     const done = new Promise<void>((resolve, reject) => {
       out.on('close', resolve);
       out.on('error', reject);

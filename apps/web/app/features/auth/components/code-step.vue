@@ -34,7 +34,7 @@ function focusFirstSlot() {
 }
 onMounted(focusFirstSlot);
 
-async function submit(value: number[] = digits.value) {
+async function submit(value: (number | undefined)[] = digits.value) {
   const code = value.join('');
   if (code.length !== CODE_LENGTH || pending.value || challengeDead.value) return;
   const failed = await run(phoneChallenge.value ? 'phoneOtp' : 'emailOtp', {

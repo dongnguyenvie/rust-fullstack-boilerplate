@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { AuthErrorCode, ConsentDocument } from '@repo/core';
+import type { ConsentChecker } from '@core/auth/consent.port';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { LegalDocumentsService } from '@modules/app-config/legal-documents.service';
-import { AuthError } from '../auth.errors';
-import type { ClientMeta } from './session.service';
+import { LegalDocumentsService } from '@modules/app-config';
+import { AuthError } from '@core/auth/auth.errors';
+import type { ClientMeta } from '@core/auth/session.service';
 
 const CACHE_TTL_S = 300;
 
@@ -17,7 +18,7 @@ type ConsentDb = Pick<PrismaService, 'consent'>;
 
 /** Terms / Privacy acceptance (ACC-25 to ACC-27). Current versions come from the published legal documents (app-config). */
 @Injectable()
-export class ConsentService {
+export class ConsentService implements ConsentChecker {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,

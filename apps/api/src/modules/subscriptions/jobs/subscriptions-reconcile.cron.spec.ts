@@ -1,8 +1,10 @@
 import { CronExpression } from '@nestjs/schedule';
-import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants';
 import { createTestingModule } from '@test/index';
 import { SubscriptionsReconcileService } from '../services/subscriptions-reconcile.service';
 import { SubscriptionsReconcileCron } from './subscriptions-reconcile.cron';
+
+// The metadata key `@Cron` writes; @nestjs/schedule 12 no longer exposes its internals.
+const SCHEDULE_CRON_OPTIONS = 'SCHEDULE_CRON_OPTIONS';
 
 describe('SubscriptionsReconcileCron (SUB-14)', () => {
   let cron: SubscriptionsReconcileCron;

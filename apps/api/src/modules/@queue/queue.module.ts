@@ -6,13 +6,13 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
  * Root of the background-work tree.
  *
  * This file owns only what every queue shares — the Redis connection and the
- * default retry policy. Each domain under `@queue/<domain>` registers its own
- * queue, worker, and schedule, so adding one is a new folder plus a line here
- * rather than an edit to a file everyone else also edits.
+ * default retry policy. Each module owns its queue (ENG-476): it declares the
+ * queue, job names and payloads in `<module>/jobs/<queue>.jobs.ts`, registers
+ * the queue with `registerQueue` and keeps the worker in
+ * `<module>/jobs/<queue>.processor.ts`, so adding one never edits this file.
  *
- * `@Global()` plus re-exporting the domain modules is what lets a producer
- * anywhere in the app do `@InjectQueue(QUEUE_NAMES.<domain>)` without
- * importing the queue tree.
+ * `@Global()` plus re-exporting `BullModule` is what lets a producer in the
+ * owning module do `@InjectQueue(<QUEUE>)` with the shared connection.
  */
 @Global()
 @Module({

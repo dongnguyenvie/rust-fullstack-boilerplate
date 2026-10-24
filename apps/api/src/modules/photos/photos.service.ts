@@ -6,7 +6,7 @@ import type { Photo, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { PhotoModel } from './dtos/photo.dto';
 import { CreatePhotoUploadInput, ConfirmPhotoUploadInput } from './dtos/photo-upload.dto';
 import {

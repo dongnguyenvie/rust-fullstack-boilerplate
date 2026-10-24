@@ -12,6 +12,8 @@ import { EmailModule } from './email/email.module';
 import { RateLimiterService } from './rate-limit/rate-limiter.service';
 import { CacheModule } from './cache/cache.module';
 import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
+import { SessionModule } from './auth/session.module';
+import { AuditModule } from './audit/audit.module';
 
 @Global()
 @Module({
@@ -28,6 +30,8 @@ import { IdempotencyLockGuard } from './decorators/idempotency-guard.decorator';
     CryptoModule,
     EmailModule,
     CacheModule,
+    SessionModule,
+    AuditModule,
   ],
   providers: [UnifiedAuthGuard, PermissionsGuard, RateLimiterService, IdempotencyLockGuard],
   exports: [

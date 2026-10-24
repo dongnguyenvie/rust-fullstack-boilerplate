@@ -1,8 +1,8 @@
 import { Field } from '@nestjs/graphql';
 import { ObjectType } from '@nestjs/graphql';
 import { ID } from '@nestjs/graphql';
-import { AdminAuditAction } from '@modules/admin/admin-audit-vocabulary';
-import { AdminAuditEntity } from '@modules/admin/admin-audit-vocabulary';
+import { AdminAuditAction } from '@core/audit/admin-audit-vocabulary';
+import { AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import { GraphQLJSON } from 'graphql-type-json';
 import { AdminAccount } from '../admin-account/admin-account.model';
 

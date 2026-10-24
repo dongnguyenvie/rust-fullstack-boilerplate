@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Queue } from 'bullmq';
-import { JOB_NAMES, QUEUE_NAMES, type SupportJob, type SupportMailJob } from '@queue/core';
+import { SUPPORT_JOBS, SUPPORT_QUEUE, type SupportJob, type SupportMailJob } from './jobs/support.jobs';
 
 type Locale = 'en' | 'vi';
 
@@ -26,7 +26,7 @@ export class SupportMailService {
   private readonly logger = new Logger(SupportMailService.name);
 
   constructor(
-    @InjectQueue(QUEUE_NAMES.support) private readonly queue: Queue<SupportJob>,
+    @InjectQueue(SUPPORT_QUEUE) private readonly queue: Queue<SupportJob>,
     private readonly config: ConfigService,
   ) {}
 
@@ -77,7 +77,7 @@ export class SupportMailService {
   private async enqueue(jobs: SupportMailJob[]): Promise<void> {
     if (!jobs.length) return;
     try {
-      await this.queue.addBulk(jobs.map((data) => ({ name: JOB_NAMES.support.sendEmail, data })));
+      await this.queue.addBulk(jobs.map((data) => ({ name: SUPPORT_JOBS.sendEmail, data })));
     } catch (err) {
       this.logger.error(`Could not queue support mail: ${err instanceof Error ? err.message : String(err)}`);
     }

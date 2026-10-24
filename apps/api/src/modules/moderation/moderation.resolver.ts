@@ -1,11 +1,12 @@
+import { Inject } from '@nestjs/common';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { PermissionKey, ModerationActionType, QueueItemType, ReportDecision } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
-import { AdminAccessService } from '@modules/admin/services/admin-access.service';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
+import { STAFF_ACCESS, type StaffAccess } from '@core/auth/staff-access.port';
+import type { ClientMeta } from '@core/auth/session.service';
 import { AdminAddBanEntryInput } from './dtos/admin-add-ban-entry.input';
 import { AdminAddBanEntryOutput } from './dtos/admin-add-ban-entry.output';
 import { AdminBanEntriesInput } from './dtos/admin-ban-entries.input';
@@ -35,9 +36,10 @@ import { AdminResolveReportInput } from './dtos/admin-resolve-report.input';
 import { AdminResolveReportOutput } from './dtos/admin-resolve-report.output';
 import { AdminReviewPhotoInput } from './dtos/admin-review-photo.input';
 import { AdminReviewPhotoOutput } from './dtos/admin-review-photo.output';
+import { BanListService } from './services/ban-list.service';
 import { FlagQueueService } from './services/flag-queue.service';
 import { ModerationActionsService } from './services/moderation-actions.service';
-import { PhotoScreeningService } from './services/photo-screening.service';
+import { PhotoReviewQueueService } from './services/photo-review-queue.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
 
@@ -62,12 +64,13 @@ const CLAIM_PERMISSION: Record<QueueItemType, PermissionKey> = {
 @Resolver()
 export class ModerationResolver {
   constructor(
-    private readonly photos: PhotoScreeningService,
+    private readonly photos: PhotoReviewQueueService,
     private readonly reports: ReportQueueService,
     private readonly actions: ModerationActionsService,
+    private readonly banList: BanListService,
     private readonly claims: QueueClaimsService,
     private readonly flags: FlagQueueService,
-    private readonly access: AdminAccessService,
+    @Inject(STAFF_ACCESS) private readonly access: StaffAccess,
   ) {}
 
   // ---- claims ------------------------------------------------------------
@@ -205,7 +208,7 @@ export class ModerationResolver {
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_READ] })
   @Query(() => AdminBanEntriesOutput)
   adminBanEntries(@Args('input') input: AdminBanEntriesInput): Promise<AdminBanEntriesOutput> {
-    return this.actions.banEntries(input.first, input.after);
+    return this.banList.banEntries(input.first, input.after);
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
@@ -215,7 +218,7 @@ export class ModerationResolver {
     @Args('input') input: AdminAddBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminAddBanEntryOutput> {
-    return { entry: await this.actions.addBanEntry(user.id, input, meta) };
+    return { entry: await this.banList.addBanEntry(user.id, input, meta) };
   }
 
   @PoliciesGuard({ permissions: [PermissionKey.BAN_LIST_WRITE] })
@@ -225,6 +228,6 @@ export class ModerationResolver {
     @Args('input') input: AdminRemoveBanEntryInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<AdminRemoveBanEntryOutput> {
-    return { ok: await this.actions.removeBanEntry(user.id, input, meta) };
+    return { ok: await this.banList.removeBanEntry(user.id, input, meta) };
   }
 }

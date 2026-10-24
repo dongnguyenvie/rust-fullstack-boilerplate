@@ -126,7 +126,8 @@ export class SwipeAllowanceService {
         .multi()
         .zremrangebyscore(key, '-inf', now.getTime() - LIKE_WINDOW_MS)
         .zcard(key)
-        .zrange(key, 0, 0, 'WITHSCORES')
+        // ioredis 6 types `stop` as string only for the WITHSCORES overloads.
+        .zrange(key, '0', '0', 'WITHSCORES')
         .exec(),
     );
     const used = Number(res?.[1]?.[1] ?? 0);

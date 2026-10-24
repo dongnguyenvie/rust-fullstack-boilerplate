@@ -20,9 +20,6 @@ export const LIKES_YOU_PAGE_SIZE = 20;
 export const LIKES_YOU_PAGE_MAX = 50;
 /** MAT-27: blurred tiles shown to members without the entitlement. */
 export const LIKES_YOU_PREVIEW_COUNT = 10;
-/** MAT-27: width of the server-made blur. */
-export const LIKES_YOU_BLUR_WIDTH_PX = 48;
-export const LIKES_YOU_BLUR_SIGMA = 8;
 
 /** MAT-60..65: expiring matches. */
 export const MATCH_EXPIRY = {

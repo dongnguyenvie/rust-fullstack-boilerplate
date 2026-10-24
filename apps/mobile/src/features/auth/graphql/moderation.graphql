@@ -1,0 +1,8 @@
+mutation SubmitBanAppeal($input: SubmitBanAppealInput!) {
+  submitBanAppeal(input: $input) {
+    appeal {
+      id
+      status
+    }
+  }
+}

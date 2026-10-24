@@ -1,10 +1,9 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChatsProcessor } from '@queue/chats/chats.processor';
-import { QUEUE_NAMES } from '@queue/core';
-import { FilesModule } from '@modules/files/files.module';
-import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { ChatsProcessor } from './jobs/chats.processor';
+import { CHATS_QUEUE } from './jobs/chats.jobs';
+import { FilesModule } from '@modules/files';
+import { ProfilesModule } from '@modules/profiles';
 import { ChatsCallsResolver } from './chats-calls.resolver';
 import { ChatsMatchResolver, ChatsSwipeMatchResolver } from './chats-match.resolver';
 import { ChatsRetentionCron } from './jobs/chats-retention.cron';
@@ -15,13 +14,24 @@ import {
   OFFENSIVE_TEXT_CLASSIFIER,
   WordListClassifier,
 } from './classifier/offensive-text.classifier';
+import { ChatAccessService } from './services/chat-access.service';
 import { ChatLimitsService } from './services/chat-limits.service';
+import { ChatMediaService } from './services/chat-media.service';
+import { ChatMessagesService } from './services/chat-messages.service';
+import { ChatPresenceService } from './services/chat-presence.service';
+import { ChatRetentionService } from './services/chat-retention.service';
+import { ConversationLifecycleService } from './services/conversation-lifecycle.service';
 import { GIF_PROVIDER, GiphyGifProvider, StubGifProvider } from './providers/gif.provider';
 import { CallsService } from './services/calls.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
 import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './providers/video.provider';
+import { ChatsAnalyticsListener } from './chats-analytics.listener';
+import { ChatsReactionsListener } from './chats-reactions.listener';
+import { MatchesModule } from '@modules/matches';
+import { SafetyModule } from '@modules/safety';
+import { registerQueue } from '@queue/core';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
@@ -30,9 +40,18 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './provi
  * Video calls between the two members (CHA-100..120) live here too.
  */
 @Module({
-  imports: [FilesModule, ProfilesModule, BullModule.registerQueue({ name: QUEUE_NAMES.chats })],
+  imports: [FilesModule, ProfilesModule, MatchesModule, SafetyModule, registerQueue(CHATS_QUEUE)],
   providers: [
+    ChatsAnalyticsListener,
+    ChatsReactionsListener,
     ChatsService,
+    // Before CallsService: the `match.unmatched` listeners keep their registration order.
+    ConversationLifecycleService,
+    ChatAccessService,
+    ChatMessagesService,
+    ChatMediaService,
+    ChatPresenceService,
+    ChatRetentionService,
     ChatsResolver,
     ChatsMatchResolver,
     ChatsSwipeMatchResolver,
@@ -72,6 +91,15 @@ import { LiveKitVideoProvider, StubVideoProvider, VIDEO_PROVIDER } from './provi
         config.get<string>('chats.offensiveText.provider') === 'http' ? http : words,
     },
   ],
-  exports: [ChatsService, CallsService],
+  exports: [
+    ChatsService,
+    ConversationLifecycleService,
+    ChatAccessService,
+    ChatMessagesService,
+    ChatMediaService,
+    ChatPresenceService,
+    ChatRetentionService,
+    CallsService,
+  ],
 })
 export class ChatsModule {}

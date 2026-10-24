@@ -4,8 +4,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { DiscoveryExclusions } from '@modules/discovery';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
-import { PhotosService } from '@modules/photos';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { LikesBlurService, PhotosService } from '@modules/photos';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { tryDecodeCursor } from '@shared/pagination/cursor';
 import {
@@ -23,8 +23,11 @@ import {
 import { LIKES_YOU_PREVIEW_COUNT, MATCH_EXPIRY, MatchEndedReason } from './matches.constants';
 import { MATCH_EVENTS, MATCH_TOPICS } from './matches.events';
 import { MatchError } from './matches.errors';
-import { canExtend, MatchesService, orderedPair } from './matches.service';
-import { LikesBlurService } from './services/likes-blur.service';
+import { MatchesService } from './matches.service';
+import { LikesYouService } from './services/likes-you.service';
+import { MatchCreationService } from './services/match-creation.service';
+import { MatchReaderService } from './services/match-reader.service';
+import { canExtend, orderedPair } from './utils/matches.util';
 
 type Profile = { userId: string };
 
@@ -48,6 +51,9 @@ async function expectCode(promise: Promise<unknown>, code: MatchErrorCode) {
 
 describe('MatchesService', () => {
   let service: MatchesService;
+  let reader: MatchReaderService;
+  let creator: MatchCreationService;
+  let likes: LikesYouService;
   let prisma: PrismaMock;
   let events: ReturnType<typeof createEventsSpy>;
   let pubsub: ReturnType<typeof createPubSubFake>;
@@ -81,7 +87,7 @@ describe('MatchesService', () => {
     unlocked = false;
     photos.visiblePhotos.mockResolvedValue(new Map());
     const module = await createTestingModule(
-      [MatchesService],
+      [MatchesService, MatchReaderService, MatchCreationService, LikesYouService],
       [
         { token: PrismaService, useValue: prisma },
         { token: EventEmitter2, useValue: events },
@@ -95,6 +101,9 @@ describe('MatchesService', () => {
       ],
     );
     service = module.get(MatchesService);
+    reader = module.get(MatchReaderService);
+    creator = module.get(MatchCreationService);
+    likes = module.get(LikesYouService);
   });
 
   afterEach(useRealClock);
@@ -133,7 +142,7 @@ describe('MatchesService', () => {
 
     it('MAT-1: no reverse like means no match', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([]);
-      expect(await service.createIfMutual(prisma, low, high, false)).toBeNull();
+      expect(await creator.createIfMutual(prisma, low, high, false)).toBeNull();
       expect(prisma.$executeRaw).toHaveBeenCalledTimes(1); // MAT-3: pair lock first
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
@@ -141,14 +150,14 @@ describe('MatchesService', () => {
     it('MAT-1, P2.4: a blocked pair never matches', async () => {
       blocked.add(high);
       prisma.$queryRaw.mockResolvedValueOnce([{ is_super: false }]);
-      expect(await service.createIfMutual(prisma, low, high, false)).toBeNull();
+      expect(await creator.createIfMutual(prisma, low, high, false)).toBeNull();
       expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
     });
 
     it('MAT-1, MAT-2: a mutual like inserts the match; the second swiper is recorded as such', async () => {
       const row = buildMatch({ userLowId: low, userHighId: high, seenByHighAt: TEST_NOW });
       prisma.$queryRaw.mockResolvedValueOnce([{ is_super: false }]).mockResolvedValueOnce([row]);
-      const creation = await service.createIfMutual(prisma, high, low, false);
+      const creation = await creator.createIfMutual(prisma, high, low, false);
       expect(creation).toEqual({ match: row, created: true, secondSwiperId: high, firstSwiperId: low });
       expect(prisma.match.findUnique).not.toHaveBeenCalled();
     });
@@ -157,7 +166,7 @@ describe('MatchesService', () => {
       const row = buildMatch({ userLowId: low, userHighId: high });
       prisma.$queryRaw.mockResolvedValueOnce([{ is_super: false }]).mockResolvedValueOnce([]);
       prisma.match.findUnique.mockResolvedValue(row);
-      const creation = await service.createIfMutual(prisma, low, high, false);
+      const creation = await creator.createIfMutual(prisma, low, high, false);
       expect(creation).toMatchObject({ match: row, created: false });
       expect(prisma.match.findUnique).toHaveBeenCalledWith({
         where: { userLowId_userHighId: { userLowId: low, userHighId: high } },
@@ -169,7 +178,7 @@ describe('MatchesService', () => {
       prisma.match.findUnique.mockResolvedValue(
         buildMatch({ userLowId: low, userHighId: high, unmatchedAt: TEST_NOW }),
       );
-      expect(await service.createIfMutual(prisma, low, high, false)).toBeNull();
+      expect(await creator.createIfMutual(prisma, low, high, false)).toBeNull();
     });
 
     it.each([
@@ -180,7 +189,7 @@ describe('MatchesService', () => {
       prisma.$queryRaw
         .mockResolvedValueOnce([{ is_super: reverseSuper }])
         .mockResolvedValueOnce([buildMatch()]);
-      await service.createIfMutual(prisma, low, high, nowSuper);
+      await creator.createIfMutual(prisma, low, high, nowSuper);
       const insert = prisma.$queryRaw.mock.calls[1]!;
       // Template values: low, high, isSuper, ... — the super-like flag is the third value.
       expect(insert.slice(1)[2]).toBe(reverseSuper || nowSuper);
@@ -188,7 +197,7 @@ describe('MatchesService', () => {
 
     it('MAT-60: the new match expires after the 48 h window', async () => {
       prisma.$queryRaw.mockResolvedValueOnce([{ is_super: false }]).mockResolvedValueOnce([buildMatch()]);
-      await service.createIfMutual(prisma, low, high, false);
+      await creator.createIfMutual(prisma, low, high, false);
       expect(prisma.$queryRaw.mock.calls[1]!.slice(1)).toContain(MATCH_EXPIRY.windowMs);
     });
   });
@@ -197,7 +206,7 @@ describe('MatchesService', () => {
     it('MAT-5, MAT-40, MAT-42: emits matches.created once and pushes realtime only to the first swiper', async () => {
       const [low, high] = pair();
       const match = buildMatch({ userLowId: low, userHighId: high, isSuperLike: true, expiresAt: TEST_NOW });
-      await service.announce({ match, created: true, firstSwiperId: low, secondSwiperId: high });
+      await creator.announce({ match, created: true, firstSwiperId: low, secondSwiperId: high });
 
       expect(events.named(MATCH_EVENTS.created)).toEqual([
         {
@@ -222,13 +231,13 @@ describe('MatchesService', () => {
     });
 
     it('MAT-3, MAT-5: a match this call did not create announces nothing', async () => {
-      await service.announce({
+      await creator.announce({
         match: buildMatch(),
         created: false,
         firstSwiperId: 'a',
         secondSwiperId: 'b',
       });
-      await service.announce(null);
+      await creator.announce(null);
       expect(events.emitted).toHaveLength(0);
       expect(pubsub.published).toHaveLength(0);
     });
@@ -236,7 +245,7 @@ describe('MatchesService', () => {
     it('P3.4: no realtime event when the first swiper cannot see the other member', async () => {
       const [low, high] = pair();
       hidden.add(high);
-      await service.announce({
+      await creator.announce({
         match: buildMatch({ userLowId: low, userHighId: high }),
         created: true,
         firstSwiperId: low,
@@ -252,7 +261,7 @@ describe('MatchesService', () => {
       const [low, high] = pair();
       const match = buildMatch({ userLowId: low, userHighId: high, seenByLowAt: TEST_NOW });
       prisma.match.findFirst.mockResolvedValue(match);
-      expect(await service.matchOutput(low, match.id)).toEqual({
+      expect(await reader.matchOutput(low, match.id)).toEqual({
         id: match.id,
         other: { userId: high },
         createdAt: match.createdAt,
@@ -268,14 +277,14 @@ describe('MatchesService', () => {
 
     it('P3.4: an ended, foreign or unknown match is NOT_FOUND', async () => {
       prisma.match.findFirst.mockResolvedValue(null);
-      await expectCode(service.activeMatch(uuid(), uuid()), MatchErrorCode.NOT_FOUND);
+      await expectCode(reader.activeMatch(uuid(), uuid()), MatchErrorCode.NOT_FOUND);
     });
 
     it('P3.4, MAT-23: a match whose other member is not visible is NOT_FOUND', async () => {
       const [low, high] = pair();
       hidden.add(high);
       prisma.match.findFirst.mockResolvedValue(buildMatch({ userLowId: low, userHighId: high }));
-      await expectCode(service.matchOutput(low, uuid()), MatchErrorCode.NOT_FOUND);
+      await expectCode(reader.matchOutput(low, uuid()), MatchErrorCode.NOT_FOUND);
     });
   });
 
@@ -290,7 +299,7 @@ describe('MatchesService', () => {
         const [low, high] = pair();
         const match = buildMatch({ userLowId: low, userHighId: high });
         prisma.match.findFirst.mockResolvedValue(match);
-        expect(await service.markSeen(side === 'low' ? low : high, match.id)).toBe(true);
+        expect(await reader.markSeen(side === 'low' ? low : high, match.id)).toBe(true);
         expect(prisma.match.updateMany).toHaveBeenCalledWith({
           where: { id: match.id, [field]: null },
           data: { [field]: TEST_NOW },
@@ -301,12 +310,12 @@ describe('MatchesService', () => {
     it('MAT-12: marking twice is ok (the second update matches no row)', async () => {
       prisma.match.findFirst.mockResolvedValue(buildMatch());
       prisma.match.updateMany.mockResolvedValue({ count: 0 });
-      expect(await service.markSeen(uuid(), uuid())).toBe(true);
+      expect(await reader.markSeen(uuid(), uuid())).toBe(true);
     });
 
     it('P3.4: an ended match cannot be marked seen', async () => {
       prisma.match.findFirst.mockResolvedValue(null);
-      await expectCode(service.markSeen(uuid(), uuid()), MatchErrorCode.NOT_FOUND);
+      await expectCode(reader.markSeen(uuid(), uuid()), MatchErrorCode.NOT_FOUND);
     });
   });
 
@@ -314,7 +323,7 @@ describe('MatchesService', () => {
     it("MAT-12: lists the viewer's unseen active matches newest first, capped at 50", async () => {
       const [low, high] = pair();
       prisma.match.findMany.mockResolvedValue([buildMatch({ userLowId: low, userHighId: high })]);
-      const out = await service.unseen(low, 500);
+      const out = await reader.unseen(low, 500);
       expect(out).toHaveLength(1);
       expect(out[0]!.isNew).toBe(true);
       expect(prisma.match.findMany).toHaveBeenCalledWith({
@@ -344,7 +353,7 @@ describe('MatchesService', () => {
 
     it('MAT-20, MAT-22, MAT-23: active matches newest first, 30 per page, with a next cursor', async () => {
       prisma.match.findMany.mockResolvedValue(rows(31));
-      const out = await service.list(viewer);
+      const out = await reader.list(viewer);
       expect(out.data).toHaveLength(30);
       expect(out.pageInfo).toMatchObject({ hasNextPage: true, hasPreviousPage: false });
       const args = prisma.match.findMany.mock.calls[0]![0]!;
@@ -362,9 +371,9 @@ describe('MatchesService', () => {
 
     it('MAT-22: the next page continues strictly after the cursor', async () => {
       prisma.match.findMany.mockResolvedValue(rows(31));
-      const first = await service.list(viewer);
+      const first = await reader.list(viewer);
       prisma.match.findMany.mockResolvedValue(rows(2));
-      const second = await service.list(viewer, 30, first.pageInfo.endCursor);
+      const second = await reader.list(viewer, 30, first.pageInfo.endCursor);
       expect(second.pageInfo).toMatchObject({ hasNextPage: false, hasPreviousPage: true });
       const where = prisma.match.findMany.mock.calls[1]![0]!.where as { AND: unknown[] };
       const last = first.data[29]!;
@@ -375,7 +384,7 @@ describe('MatchesService', () => {
 
     it('MAT-22: a malformed cursor restarts the list', async () => {
       prisma.match.findMany.mockResolvedValue([]);
-      await service.list(viewer, 30, 'garbage');
+      await reader.list(viewer, 30, 'garbage');
       expect(prisma.match.findMany.mock.calls[0]![0]!.where).not.toHaveProperty('AND');
     });
 
@@ -383,7 +392,7 @@ describe('MatchesService', () => {
       const [a, b] = rows(2);
       hidden.add(b!.userHighId);
       prisma.match.findMany.mockResolvedValue([a!, b!]);
-      const out = await service.list(viewer);
+      const out = await reader.list(viewer);
       expect(out.data.map((m) => m.id)).toEqual([a!.id]);
     });
 
@@ -391,7 +400,7 @@ describe('MatchesService', () => {
       const seen = buildMatch({ userLowId: viewer, seenByLowAt: TEST_NOW, seenByHighAt: null });
       const fresh = buildMatch({ userLowId: viewer, seenByLowAt: null, seenByHighAt: TEST_NOW });
       prisma.match.findMany.mockResolvedValue([seen, fresh]);
-      const out = await service.list(viewer);
+      const out = await reader.list(viewer);
       expect(out.data.map((m) => m.isNew)).toEqual([false, true]);
     });
   });
@@ -405,7 +414,7 @@ describe('MatchesService', () => {
       photos.visiblePhotos.mockResolvedValue(
         new Map(likers.slice(0, 9).map((l) => [l.swiper_id, [{ id: uuid(), storageKey: 'k', bucket: 'b' }]])),
       );
-      const out = await service.likesYou(viewer);
+      const out = await likes.likesYou(viewer);
 
       expect(entitlements.has).toHaveBeenCalledWith(viewer, PaidFeature.LIKES_YOU);
       expect(out.count).toBe(12);
@@ -422,7 +431,7 @@ describe('MatchesService', () => {
       const [a, b] = [liker(), liker()];
       blocked.add(b.swiper_id);
       prisma.$queryRaw.mockResolvedValue([a, b]);
-      const out = await service.likesYou(viewer);
+      const out = await likes.likesYou(viewer);
       expect(out.count).toBe(1);
       expect(out.previews).toHaveLength(1);
     });
@@ -433,7 +442,7 @@ describe('MatchesService', () => {
         liker({ liked_at: new Date(TEST_NOW.getTime() - i * 1000), is_super: i === 0 }),
       );
       prisma.$queryRaw.mockResolvedValue(likers);
-      const out = await service.likesYou(viewer);
+      const out = await likes.likesYou(viewer);
       expect(out.unlocked).toBe(true);
       expect(out.count).toBe(21);
       expect(out.previews).toEqual([]);
@@ -457,12 +466,12 @@ describe('MatchesService', () => {
         liker({ liked_at: t(3) }),
       ];
       prisma.$queryRaw.mockResolvedValue(likers);
-      const page1 = await service.likesYou(viewer, 2);
+      const page1 = await likes.likesYou(viewer, 2);
       expect(page1.profiles.map((p) => p.profile.userId)).toEqual([
         likers[0]!.swiper_id,
         likers[1]!.swiper_id,
       ]);
-      const page2 = await service.likesYou(viewer, 2, page1.pageInfo.endCursor);
+      const page2 = await likes.likesYou(viewer, 2, page1.pageInfo.endCursor);
       expect(page2.profiles.map((p) => p.profile.userId)).toEqual([
         likers[2]!.swiper_id,
         likers[3]!.swiper_id,

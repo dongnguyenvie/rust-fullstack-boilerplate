@@ -14,9 +14,9 @@ import {
 } from '@test/index';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { JOB_NAMES, type PushJob, QUEUE_NAMES } from '@queue/core';
-import { ChatsService } from '@modules/chats/chats.service';
-import { VerificationStatus } from '@modules/moderation/verification.constants';
+import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type PushJob } from '../jobs/notifications.jobs';
+import { ChatsService } from '@modules/chats';
+import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER } from '@modules/profiles';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from '../notifications.constants';
 import { PushDeliveryService } from './push-delivery.service';
@@ -32,9 +32,8 @@ jest.mock('expo-server-sdk', () => ({
     constructor(readonly options: unknown) {}
   },
 }));
-// Keep the chats and profiles module graphs out of this unit.
+// Keep chats.service's own dependencies out of this unit (the profiles barrel loads fine as is).
 jest.mock('@modules/chats/chats.service', () => ({ ChatsService: class {} }));
-jest.mock('@modules/profiles', () => ({ BLOCK_CHECKER: Symbol('BLOCK_CHECKER') }));
 
 const IOS = 'ExponentPushToken[ios]';
 const ANDROID = 'ExponentPushToken[android]';
@@ -73,7 +72,7 @@ describe('PushDeliveryService', () => {
         { token: RedisService, useValue: redis },
         { token: ChatsService, useValue: chats },
         { token: ConfigService, useValue: createConfigFake({ 'push.expoAccessToken': 'expo-secret' }) },
-        { token: getQueueToken(QUEUE_NAMES.notifications), useValue: queue },
+        { token: getQueueToken(NOTIFICATIONS_QUEUE), useValue: queue },
         { token: BLOCK_CHECKER, useValue: blocks },
       ],
     );
@@ -224,7 +223,7 @@ describe('PushDeliveryService', () => {
         },
       ]);
       expect(chats.unreadSummary).toHaveBeenCalledWith('r');
-      expect(queue.named(JOB_NAMES.notifications.receipts)).toEqual([
+      expect(queue.named(NOTIFICATIONS_JOBS.receipts)).toEqual([
         expect.objectContaining({
           data: { tickets: [{ id: 'ticket-0', token: IOS }] },
           opts: { delay: NOTIFICATION_LIMITS.receiptsDelayMs },
@@ -487,7 +486,7 @@ describe('PushDeliveryService', () => {
         where: { token: { in: [ANDROID] }, disabledAt: null },
         data: { disabledAt: new Date() },
       });
-      expect(queue.named(JOB_NAMES.notifications.receipts)[0]!.data).toEqual({
+      expect(queue.named(NOTIFICATIONS_JOBS.receipts)[0]!.data).toEqual({
         tickets: [{ id: 't1', token: IOS }],
       });
     });
@@ -499,7 +498,7 @@ describe('PushDeliveryService', () => {
       ]);
       await expect(service.deliver(job(NotificationType.NEW_MATCH))).resolves.toBe(false);
       expect(prisma.pushToken.updateMany).not.toHaveBeenCalled();
-      expect(queue.named(JOB_NAMES.notifications.receipts)).toHaveLength(0);
+      expect(queue.named(NOTIFICATIONS_JOBS.receipts)).toHaveLength(0);
     });
 
     it('a transport failure throws so BullMQ retries', async () => {

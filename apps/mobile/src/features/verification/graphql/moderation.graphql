@@ -1,0 +1,41 @@
+fragment MyVerificationFields on MyVerification {
+  status
+  badge
+  verifiedAt
+  reason
+  attemptsLeft
+}
+
+query MyVerification {
+  myVerification {
+    verification {
+      ...MyVerificationFields
+    }
+  }
+}
+
+mutation StartVerification {
+  startVerification {
+    request {
+      id
+      pose
+    }
+  }
+}
+
+mutation CreateVerificationUpload($input: CreateVerificationUploadInput!) {
+  createVerificationUpload(input: $input) {
+    upload {
+      uploadId
+      uploadUrl
+    }
+  }
+}
+
+mutation SubmitVerification($input: SubmitVerificationInput!) {
+  submitVerification(input: $input) {
+    verification {
+      ...MyVerificationFields
+    }
+  }
+}

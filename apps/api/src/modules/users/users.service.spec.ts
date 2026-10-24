@@ -10,7 +10,7 @@ import {
 } from '@repo/core';
 import type { Identity, User } from '@core/prisma';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { ConsentService } from '@modules/auth/services/consent.service';
+import { ConsentService } from '@modules/auth';
 import { PhotosService } from '@modules/photos';
 import {
   buildPhoto,

@@ -1,10 +1,10 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PublicRateLimit } from '@core/rate-limit/public-rate-limit.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
 import { MemberGuard } from '@core/guards/member-auth.guard';
 import type { MemberPrincipal } from '@core/auth/principals';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import type { ClientMeta } from '@core/auth/session.service';
 import { MarketingEmailConsentOutput } from './dtos/marketing-email-consent.output';
 import { SetMarketingEmailOptInInput } from './dtos/set-marketing-email-opt-in.input';
 import { SetMarketingEmailOptInOutput } from './dtos/set-marketing-email-opt-in.output';

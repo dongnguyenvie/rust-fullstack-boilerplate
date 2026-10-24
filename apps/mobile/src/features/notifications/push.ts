@@ -8,16 +8,12 @@ import type { Client } from 'urql';
 import { getClientInfo } from '@/lib/session';
 import { AnalyticsEvent, ignoreError, reportError, track } from '@/lib/observability';
 import { RegisterPushTokenDocument, UnregisterPushTokenDocument } from '@/graphql';
+import { storageKey } from '@/lib/brand';
 
 /** Push `data` as the API sends it (notifications.md, API). */
 export type PushData = {
   type?:
-    | 'new_match'
-    | 'new_message'
-    | 'super_like'
-    | 'incoming_call'
-    | 'missed_call'
-    | 'verification_decided';
+    'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call' | 'verification_decided';
   matchId?: string;
   conversationId?: string;
   callId?: string;
@@ -26,7 +22,7 @@ export type PushData = {
 
 export type PushPermission = 'granted' | 'undetermined' | 'denied';
 
-const PROMPTED_KEY = 'hf.pushPrompted';
+const PROMPTED_KEY = storageKey('pushPrompted');
 
 const projectId: string | undefined =
   Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;

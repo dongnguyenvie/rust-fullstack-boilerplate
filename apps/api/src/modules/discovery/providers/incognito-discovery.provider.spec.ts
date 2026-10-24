@@ -1,6 +1,6 @@
 import { PaidFeature } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import { createPrismaMock, createTestingModule, type PrismaMock } from '@test/index';
 import { DiscoveryExclusions } from './discovery-exclusion.provider';
 import { IncognitoDiscoveryProvider } from './incognito-discovery.provider';

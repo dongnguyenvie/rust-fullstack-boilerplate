@@ -3,18 +3,18 @@ import { PermissionKey } from '@repo/core';
 import type { StaffPrincipal } from '@core/auth/principals';
 import { CurrentUser } from '@core/decorators/current-user.decorator';
 import { PoliciesGuard } from '@core/guards/policies.guard';
-import { ClientMetaParam } from '@modules/auth/decorators/client-meta.decorator';
-import type { ClientMeta } from '@modules/auth/services/session.service';
+import { ClientMetaParam } from '@core/auth/client-meta.decorator';
+import type { ClientMeta } from '@core/auth/session.service';
 import { AdminReviewVerificationInput } from './dtos/admin-review-verification.input';
 import { AdminReviewVerificationOutput } from './dtos/admin-review-verification.output';
 import { AdminVerificationQueueInput } from './dtos/admin-verification-queue.input';
 import { AdminVerificationQueueOutput } from './dtos/admin-verification-queue.output';
-import { VerificationService } from './services/verification.service';
+import { VerificationReviewService } from './services/verification-review.service';
 
 /** Selfie verification (MOD-60..70): the moderator queue. */
 @Resolver()
 export class AdminVerificationResolver {
-  constructor(private readonly verification: VerificationService) {}
+  constructor(private readonly verification: VerificationReviewService) {}
 
   @PoliciesGuard({ permissions: [PermissionKey.PHOTO_REVIEW] })
   @Query(() => AdminVerificationQueueOutput)

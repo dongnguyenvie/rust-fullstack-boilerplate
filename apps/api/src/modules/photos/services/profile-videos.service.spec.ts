@@ -10,7 +10,7 @@ import {
   type PrismaMock,
 } from '@test/index';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { VIDEO_EVENTS } from '../photos.events';
 import { PhotosService } from '../photos.service';
 import { ProfileVideosService } from './profile-videos.service';

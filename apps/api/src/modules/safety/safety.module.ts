@@ -1,8 +1,8 @@
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { DiscoveryModule } from '@modules/discovery/discovery.module';
-import { MatchesModule } from '@modules/matches/matches.module';
-import { ProfilesModule } from '@modules/profiles/profiles.module';
+import { DiscoveryModule } from '@modules/discovery';
+import { MatchesModule } from '@modules/matches';
+import { BLOCK_CHECKER, ProfilesModule } from '@modules/profiles';
 import { SafetyBlockChecker } from './safety-block.checker';
 import { SafetyDiscoveryProvider } from './providers/safety-discovery.provider';
 import { SafetyResolver } from './safety.resolver';
@@ -11,25 +11,30 @@ import { ReportEvidenceService } from './services/report-evidence.service';
 import { ContactBlocksService } from './services/contact-blocks.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
 import { SafetyCron } from './jobs/safety.cron';
+import { SafetySwipeGuard } from './services/safety-swipe.guard';
+import { SWIPE_GUARD } from '@modules/swipes';
 
 /**
  * Block, report with evidence, past contacts, auto-hide and the automatic flags
- * (safety.md). Profiles binds `BLOCK_CHECKER` to `SafetyBlockChecker` and swipes
- * binds `SWIPE_GUARD` to `SafetySwipeGuard` with `useClass` (both need only
- * global providers), so nothing imports this module back.
+ * (safety.md). Binds profiles' `BLOCK_CHECKER` to `SafetyBlockChecker` and swipes'
+ * `SWIPE_GUARD` to `SafetySwipeGuard`, and is global so those lower modules get them
+ * without importing this one (ENG-473).
  */
+@Global()
 @Module({
   imports: [DiscoveryModule, MatchesModule, ProfilesModule, S3Module],
   providers: [
     SafetyService,
     SafetyResolver,
     SafetyBlockChecker,
+    { provide: BLOCK_CHECKER, useExisting: SafetyBlockChecker },
+    { provide: SWIPE_GUARD, useClass: SafetySwipeGuard },
     SafetyDiscoveryProvider,
     SafetyFlagsService,
     SafetyCron,
     ReportEvidenceService,
     ContactBlocksService,
   ],
-  exports: [SafetyService, SafetyFlagsService],
+  exports: [SafetyService, SafetyFlagsService, BLOCK_CHECKER, SWIPE_GUARD],
 })
 export class SafetyModule {}

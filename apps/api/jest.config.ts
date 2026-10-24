@@ -1,6 +1,10 @@
 import type { Config } from 'jest';
 
-/** Unit specs live next to the file as `<name>.spec.ts` (ENG-440). E2E: `jest.e2e.config.ts`. */
+/**
+ * Unit specs live next to the file as `<name>.spec.ts` (ENG-440). E2E: `jest.e2e.config.ts`.
+ * NestJS 12 ships ESM only: the `test*` scripts start jest with `--experimental-vm-modules`, which lets it
+ * `require()` ESM packages (Node 24.9+). Plain `npx jest` fails with "Must use import to load ES Module".
+ */
 export const baseConfig = {
   rootDir: '.',
   testEnvironment: 'node',
@@ -16,6 +20,8 @@ export const baseConfig = {
     '^@generated-dto/(.*)$': '<rootDir>/src/@generated-dto/$1',
     '^@test/(.*)$': '<rootDir>/test/$1',
   },
+  // `nest start` leaves a build in dist/ whose copies would collide with src/ in jest's module map.
+  modulePathIgnorePatterns: ['<rootDir>/dist/'],
   clearMocks: true,
   watchman: false,
 } satisfies Config;

@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createHash } from 'crypto';
 import { AuthErrorCode } from '@repo/core';
-import { AuthError } from '../auth.errors';
+import { AuthError } from '@core/auth/auth.errors';
 import { SMS_PROVIDER, type SmsProvider } from '../providers/sms.provider';
 import { parsePhone, type ParsedPhone } from '../utils/phone.util';
 import { OtpLimit, OtpService } from './otp.service';

@@ -5,14 +5,7 @@ import type { ProfileError } from './profile-error';
 
 /** Profile fields an API error can point at (`field` on PRO-38a / PRO-74 errors). */
 export type ProfileFieldName =
-  | 'bio'
-  | 'jobTitle'
-  | 'company'
-  | 'school'
-  | 'heightCm'
-  | 'interests'
-  | 'prompts'
-  | `prompts.${number}`;
+  'bio' | 'jobTitle' | 'company' | 'school' | 'heightCm' | 'interests' | 'prompts' | `prompts.${number}`;
 
 const CONTACT_RULES = new Set<string>(['PHONE', 'LINK', 'EMAIL', 'SOCIAL_HANDLE']);
 

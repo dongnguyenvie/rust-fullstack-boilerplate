@@ -1,3 +1,2 @@
-export { useMyVerification } from './use-my-verification';
-export { useVerificationFlow } from './use-verification-flow';
 export { VerifiedBadge } from './verified-badge';
+export { VerificationScreen } from './verification-screen';

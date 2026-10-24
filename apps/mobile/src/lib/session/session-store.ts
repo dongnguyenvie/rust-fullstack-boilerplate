@@ -2,9 +2,10 @@ import * as SecureStore from 'expo-secure-store';
 import type { AuthPayloadFieldsFragment } from '@/graphql';
 import { createStore } from '@/lib/store';
 import { loadDeviceId } from './device';
+import { storageKey } from '@/lib/brand';
 
-const REFRESH_TOKEN_KEY = 'hf.refreshToken';
-const MEMBER_KEY = 'hf.member';
+const REFRESH_TOKEN_KEY = storageKey('refreshToken');
+const MEMBER_KEY = storageKey('member');
 /** Refresh ahead of time when the access token expires within this window. */
 const EXPIRY_MARGIN_MS = 30_000;
 

@@ -2,7 +2,7 @@ import { createHash } from 'crypto';
 import { AppealStatus, MemberStatus, ModerationActionType } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { BAN_LIST_CHECKER } from '@modules/auth/services/ban-list.checker';
+import { BAN_LIST_CHECKER } from '@modules/auth';
 import {
   buildBanAppeal,
   buildBanEntry,

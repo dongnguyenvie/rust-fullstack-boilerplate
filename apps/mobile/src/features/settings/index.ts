@@ -1,10 +1,8 @@
-export { appVersionLabel } from './app-version';
 export { SettingsRow, SettingsSection } from './settings-row';
-export { useChangeLanguage } from './use-change-language';
-export { useDataExport } from './use-data-export';
-export { useDeleteAccount } from './use-delete-account';
-export { useEmailChange } from './use-email-change';
-export { useIdentities } from './use-identities';
-export { usePhoneChange } from './use-phone-change';
-export { useSettingsMe } from './use-settings-me';
-export { useSignOutEverywhere } from './use-sign-out-everywhere';
+export { SettingsScreen } from './settings-screen';
+export { ChangeEmailScreen } from './change-email-screen';
+export { ChangePhoneScreen } from './change-phone-screen';
+export { SignInMethodsScreen } from './sign-in-methods-screen';
+export { DataExportScreen } from './data-export-screen';
+export { DeleteAccountScreen } from './delete-account-screen';
+export { NotificationSettingsScreen } from './notification-settings-screen';

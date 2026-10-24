@@ -1,12 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PhotosModule } from '@modules/photos/photos.module';
-import { SafetyBlockChecker } from '@modules/safety/safety-block.checker';
-import { SubscriptionsModule } from '@modules/subscriptions/subscriptions.module';
-import { PassportModule } from '@modules/users/passport/passport.module';
-import { BLOCK_CHECKER } from './block.checker';
+import { PhotosModule } from '@modules/photos';
+import { SubscriptionsModule } from '@modules/subscriptions';
+import { PassportModule } from '@modules/users';
 import { ProfilesResolver } from './profiles.resolver';
 import { ProfilesService } from './profiles.service';
+import { MyProfileService } from './services/my-profile.service';
 import { SPOTIFY_API, SpotifyWebApi, StubSpotifyApi } from './spotify/spotify.api';
 import { SpotifyController } from './spotify/spotify.controller';
 import { SpotifyResolver } from './spotify/spotify.resolver';
@@ -15,7 +14,7 @@ import { SpotifyCron } from './spotify/spotify.cron';
 
 /**
  * Profile fields, discovery settings, pause and the public profile view.
- * `BLOCK_CHECKER` is the safety module's `SafetyBlockChecker` (Prisma only, so no module import).
+ * `BLOCK_CHECKER` is bound by the safety module (global, ENG-473).
  * `ENTITLEMENT_SERVICE` (subscriptions) gates hide age / distance (DIS-85..87).
  * `PassportService` (users) moves passporting members for distances (DIS-113, DIS-114).
  * Spotify (PRO-160..167) uses the Web API when `SPOTIFY_CLIENT_ID` is set, else a stub.
@@ -25,8 +24,8 @@ import { SpotifyCron } from './spotify/spotify.cron';
   controllers: [SpotifyController],
   providers: [
     ProfilesService,
+    MyProfileService,
     ProfilesResolver,
-    { provide: BLOCK_CHECKER, useClass: SafetyBlockChecker },
     SpotifyWebApi,
     StubSpotifyApi,
     {
@@ -39,6 +38,6 @@ import { SpotifyCron } from './spotify/spotify.cron';
     SpotifyCron,
     SpotifyResolver,
   ],
-  exports: [ProfilesService, BLOCK_CHECKER],
+  exports: [ProfilesService],
 })
 export class ProfilesModule {}

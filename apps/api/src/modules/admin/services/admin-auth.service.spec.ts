@@ -8,7 +8,7 @@ import {
   type PrismaMock,
 } from '@test/index';
 import type { StaffPrincipal } from '@core/auth/principals';
-import { AdminAuditAction } from '../admin-audit-vocabulary';
+import { AdminAuditAction } from '@core/audit/admin-audit-vocabulary';
 import {
   ADMIN_LOCK_MS,
   ADMIN_MAX_FAILURES,

@@ -89,9 +89,9 @@ model AdminAuditEvent {
   /// The AdminAccount that acted; null for system events.
   actorId String? @map("actor_id") @db.Uuid
 
-  /// @FieldType({ name: 'AdminAuditAction', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
+  /// @FieldType({ name: 'AdminAuditAction', from: '@core/audit/admin-audit-vocabulary', output: true, input: true })
   action       String
-  /// @FieldType({ name: 'AdminAuditEntity', from: '@modules/admin/admin-audit-vocabulary', output: true, input: true })
+  /// @FieldType({ name: 'AdminAuditEntity', from: '@core/audit/admin-audit-vocabulary', output: true, input: true })
   entityType   String  @map("entity_type")
   entityId     String? @map("entity_id")
   /// The member the event is about, so a member's history is one indexed read.

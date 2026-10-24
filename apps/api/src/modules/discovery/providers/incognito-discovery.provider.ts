@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { PaidFeature, SwipeAction } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { ENTITLEMENT_SERVICE, type EntitlementService } from '@modules/subscriptions/entitlements';
+import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
 import { DiscoveryExclusions, type DiscoveryExclusionProvider } from './discovery-exclusion.provider';
 
 /**

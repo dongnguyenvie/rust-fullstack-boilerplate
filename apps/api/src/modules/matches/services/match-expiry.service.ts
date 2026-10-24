@@ -4,13 +4,15 @@ import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { Queue } from 'bullmq';
 import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type ExpireMatchJob, JOB_NAMES, jobId, type MatchesJob, QUEUE_NAMES } from '@queue/core';
-import { CHAT_EVENTS, type MessageSentEvent } from '@modules/chats/chats.events';
+import { jobId } from '@queue/core';
+import { type ExpireMatchJob, MATCHES_JOBS, MATCHES_QUEUE, type MatchesJob } from '../jobs/matches.jobs';
 import { MatchModel } from '../dtos/match.dto';
 import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '../matches.events';
 import { MatchError } from '../matches.errors';
-import { canExtend, MatchesService } from '../matches.service';
+import { MatchesService } from '../matches.service';
+import { MatchReaderService } from './match-reader.service';
+import { canExtend } from '../utils/matches.util';
 
 /**
  * Expiring matches (MAT-60..65): the delayed `matches.expire` job per expiry
@@ -25,7 +27,8 @@ export class MatchExpiryService {
     private readonly prisma: PrismaService,
     private readonly events: EventEmitter2,
     private readonly matches: MatchesService,
-    @InjectQueue(QUEUE_NAMES.matches) private readonly queue: Queue<MatchesJob>,
+    private readonly reader: MatchReaderService,
+    @InjectQueue(MATCHES_QUEUE) private readonly queue: Queue<MatchesJob>,
   ) {}
 
   @OnEvent(MATCH_EVENTS.created)
@@ -33,9 +36,8 @@ export class MatchExpiryService {
     if (expiresAt) await this.schedule(matchId, expiresAt);
   }
 
-  /** MAT-61: the first visible message keeps the match for good. */
-  @OnEvent(CHAT_EVENTS.messageSent)
-  async onMessageSent({ matchId }: MessageSentEvent): Promise<void> {
+  /** MAT-61: the first visible message keeps the match for good. Chats calls it on `chats.messageSent` (ENG-473). */
+  async onMessageSent({ matchId }: { matchId: string }): Promise<void> {
     try {
       await this.prisma.match.updateMany({
         where: { id: matchId, expiresAt: { not: null } },
@@ -48,7 +50,7 @@ export class MatchExpiryService {
 
   /** MAT-64: +24 h, once per match, either member, before it is due. */
   async extend(viewerId: string, matchId: string): Promise<MatchModel> {
-    const match = await this.matches.activeMatch(viewerId, matchId);
+    const match = await this.reader.activeMatch(viewerId, matchId);
     const now = new Date();
     if (!canExtend(match, now)) throw new MatchError(MatchErrorCode.EXTEND_NOT_ALLOWED);
     const expiresAt = new Date(match.expiresAt!.getTime() + MATCH_EXPIRY.extendMs);
@@ -67,7 +69,7 @@ export class MatchExpiryService {
     };
     this.events.emit(MATCH_EVENTS.extended, event);
     await this.schedule(match.id, expiresAt);
-    return this.matches.matchOutput(viewerId, match.id);
+    return this.reader.matchOutput(viewerId, match.id);
   }
 
   /**
@@ -107,8 +109,8 @@ export class MatchExpiryService {
   private async schedule(matchId: string, expiresAt: Date): Promise<void> {
     const at = expiresAt.getTime();
     try {
-      await this.queue.add(JOB_NAMES.matches.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
-        jobId: jobId(JOB_NAMES.matches.expire, matchId, at),
+      await this.queue.add(MATCHES_JOBS.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
+        jobId: jobId(MATCHES_JOBS.expire, matchId, at),
         delay: Math.max(0, at - Date.now()),
       });
     } catch (error) {

@@ -2,7 +2,8 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { HOUR_MS, MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { JOB_NAMES, jobId, QUEUE_NAMES } from '@queue/core';
+import { jobId } from '@queue/core';
+import { MATCHES_JOBS, MATCHES_QUEUE } from '../jobs/matches.jobs';
 import {
   buildConversation,
   buildMatch,
@@ -21,6 +22,7 @@ import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS } from '../matches.events';
 import { MatchError } from '../matches.errors';
 import { MatchesService } from '../matches.service';
+import { MatchReaderService } from './match-reader.service';
 import { MatchExpiryService } from './match-expiry.service';
 
 const inHours = (h: number) => new Date(TEST_NOW.getTime() + h * HOUR_MS);
@@ -45,7 +47,8 @@ describe('MatchExpiryService', () => {
         { token: PrismaService, useValue: prisma },
         { token: EventEmitter2, useValue: events },
         { token: MatchesService, useValue: matches },
-        { token: getQueueToken(QUEUE_NAMES.matches), useValue: queue },
+        { token: MatchReaderService, useValue: matches },
+        { token: getQueueToken(MATCHES_QUEUE), useValue: queue },
       ],
     );
     service = module.get(MatchExpiryService);
@@ -60,9 +63,9 @@ describe('MatchExpiryService', () => {
       const at = inHours(48).getTime();
       expect(queue.jobs).toEqual([
         {
-          name: JOB_NAMES.matches.expire,
+          name: MATCHES_JOBS.expire,
           data: { matchId, expiresAt: at },
-          opts: { jobId: jobId(JOB_NAMES.matches.expire, matchId, at), delay: 48 * HOUR_MS },
+          opts: { jobId: jobId(MATCHES_JOBS.expire, matchId, at), delay: 48 * HOUR_MS },
         },
       ]);
     });

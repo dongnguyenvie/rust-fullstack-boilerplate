@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 /**
  * P2.1: answers whether two members are a blocked pair, in either direction.
  * Profiles, discovery, matches and chats ask through this token; the safety
- * module's `SafetyBlockChecker` is bound in `ProfilesModule`; `NoBlockChecker` is a stand-in.
+ * module binds `SafetyBlockChecker` (ENG-473); `NoBlockChecker` is a stand-in.
  */
 export const BLOCK_CHECKER = Symbol('BLOCK_CHECKER');
 

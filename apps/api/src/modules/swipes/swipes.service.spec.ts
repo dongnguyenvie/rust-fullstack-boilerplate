@@ -15,8 +15,8 @@ import type { Swipe, SwipeRewind, User } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
-import { BalanceService } from '@modules/subscriptions/consumables/balance.service';
-import { ENTITLEMENT_SERVICE } from '@modules/subscriptions/entitlements';
+import { BalanceService } from '@modules/subscriptions';
+import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import {
   buildUser,
   createEventsSpy,
@@ -28,7 +28,10 @@ import {
   uuid,
   type PrismaMock,
 } from '@test/index';
+import { SentLikesService } from './services/sent-likes.service';
 import { SwipeAllowanceService } from './services/swipe-allowance.service';
+import { SwipeLimitsService } from './services/swipe-limits.service';
+import { SwipeRewindService } from './services/swipe-rewind.service';
 import { SWIPE_GUARD } from './swipe.guard';
 import { SWIPE_MATCHER, type SwipeMatchRef } from './swipe.matcher';
 import { SWIPE_EVENTS } from './swipes.events';
@@ -138,6 +141,9 @@ function seedStore(prisma: PrismaMock) {
 
 describe('SwipesService', () => {
   let service: SwipesService;
+  let rewinds: SwipeRewindService;
+  let sent: SentLikesService;
+  let limits: SwipeLimitsService;
   let prisma: PrismaMock;
   let store: ReturnType<typeof seedStore>;
   let events: ReturnType<typeof createEventsSpy>;
@@ -186,7 +192,7 @@ describe('SwipesService', () => {
       quota: jest.fn(async (_: string, k: QuotaKind) => TIER_QUOTAS[tier][k]),
     };
     const module = await createTestingModule(
-      [SwipesService, SwipeAllowanceService],
+      [SwipesService, SwipeLimitsService, SwipeRewindService, SentLikesService, SwipeAllowanceService],
       [
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
@@ -207,6 +213,9 @@ describe('SwipesService', () => {
       ],
     );
     service = module.get(SwipesService);
+    rewinds = module.get(SwipeRewindService);
+    sent = module.get(SentLikesService);
+    limits = module.get(SwipeLimitsService);
     allowance = module.get(SwipeAllowanceService);
     me = store.addUser({ gender: 'MAN', interestedIn: ['WOMAN'] });
     target = store.addUser();
@@ -227,7 +236,7 @@ describe('SwipesService', () => {
 
     it('DIS-1: a paused member cannot rewind (PROFILE_PAUSED)', async () => {
       store.users.set(me.id, { ...me, status: 'PAUSED' } as User);
-      expect((await refusal(service.rewind(me.id))).code).toBe(SwipeErrorCode.PROFILE_PAUSED);
+      expect((await refusal(rewinds.rewind(me.id))).code).toBe(SwipeErrorCode.PROFILE_PAUSED);
     });
 
     it('DIS-24: a swiper without a stored location gets LOCATION_REQUIRED', async () => {
@@ -383,7 +392,7 @@ describe('SwipesService', () => {
 
     it('DIS-30: super likes do not count toward the like limit', async () => {
       await service.swipe(me.id, target.id, SwipeAction.SUPER_LIKE);
-      expect((await service.swipeLimits(me.id)).likesRemaining).toBe(50);
+      expect((await limits.swipeLimits(me.id)).likesRemaining).toBe(50);
     });
 
     it('DIS-31: the window rolls: a like frees up 12 h after it was sent', async () => {
@@ -394,10 +403,10 @@ describe('SwipesService', () => {
     });
 
     it('DIS-32: likesResetAt is null at the full allowance and the oldest expiry after a like', async () => {
-      expect(await service.swipeLimits(me.id)).toMatchObject({ likesRemaining: 50, likesResetAt: null });
+      expect(await limits.swipeLimits(me.id)).toMatchObject({ likesRemaining: 50, likesResetAt: null });
       const at = new Date();
       await service.swipe(me.id, target.id, SwipeAction.LIKE);
-      expect(await service.swipeLimits(me.id)).toMatchObject({
+      expect(await limits.swipeLimits(me.id)).toMatchObject({
         likesRemaining: 49,
         likesResetAt: new Date(at.getTime() + 12 * HOUR_MS),
       });
@@ -406,7 +415,7 @@ describe('SwipesService', () => {
     it('DIS-32: paid tiers have likesRemaining and likesResetAt null', async () => {
       tier = SubscriptionTier.GOLD;
       await service.swipe(me.id, target.id, SwipeAction.LIKE);
-      expect(await service.swipeLimits(me.id)).toMatchObject({ likesRemaining: null, likesResetAt: null });
+      expect(await limits.swipeLimits(me.id)).toMatchObject({ likesRemaining: null, likesResetAt: null });
     });
 
     it('DIS-34: a like that creates a match counts like any other', async () => {
@@ -419,7 +428,7 @@ describe('SwipesService', () => {
       tier = SubscriptionTier.GOLD;
       await likeMany(3);
       tier = SubscriptionTier.FREE;
-      expect((await service.swipeLimits(me.id)).likesRemaining).toBe(47);
+      expect((await limits.swipeLimits(me.id)).likesRemaining).toBe(47);
     });
   });
 
@@ -478,9 +487,9 @@ describe('SwipesService', () => {
     it('DIS-40: the allowance is per local day and resets at local midnight', async () => {
       const clock = useFixedClock();
       await service.swipe(me.id, target.id, SwipeAction.SUPER_LIKE);
-      expect((await service.swipeLimits(me.id)).superLikesRemaining).toBe(0);
+      expect((await limits.swipeLimits(me.id)).superLikesRemaining).toBe(0);
       clock.set('2026-03-15T17:00:01.000Z');
-      expect((await service.swipeLimits(me.id)).superLikesRemaining).toBe(1);
+      expect((await limits.swipeLimits(me.id)).superLikesRemaining).toBe(1);
     });
 
     it('DIS-43: a super like on someone who liked me still uses one super like', async () => {
@@ -506,7 +515,7 @@ describe('SwipesService', () => {
     });
 
     it('DIS-38: swipeLimits returns TEMPORARILY_UNAVAILABLE', async () => {
-      expect((await refusal(service.swipeLimits(me.id))).code).toBe(SwipeErrorCode.TEMPORARILY_UNAVAILABLE);
+      expect((await refusal(limits.swipeLimits(me.id))).code).toBe(SwipeErrorCode.TEMPORARILY_UNAVAILABLE);
     });
 
     it('DIS-38: a pass needs no allowance and keeps working', async () => {
@@ -518,7 +527,7 @@ describe('SwipesService', () => {
     it('DIS-38: a rewind still succeeds when its refund cannot reach Redis', async () => {
       tier = SubscriptionTier.PLUS;
       store.addSwipe({ swiperId: me.id, targetId: target.id, action: SwipeAction.LIKE });
-      const out = await service.rewind(me.id);
+      const out = await rewinds.rewind(me.id);
       expect(out.swipe.targetId).toBe(target.id);
       expect(store.swipes).toHaveLength(0);
     });
@@ -531,19 +540,19 @@ describe('SwipesService', () => {
 
     it('DIS-51: a free member gets ENTITLEMENT_REQUIRED', async () => {
       tier = SubscriptionTier.FREE;
-      expect(await refusal(service.rewind(me.id))).toMatchObject({
+      expect(await refusal(rewinds.rewind(me.id))).toMatchObject({
         code: SwipeErrorCode.ENTITLEMENT_REQUIRED,
         entitlement: PaidFeature.REWIND,
       });
     });
 
     it('DIS-52: nothing to rewind is REWIND_NOT_ALLOWED', async () => {
-      expect((await refusal(service.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
+      expect((await refusal(rewinds.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
     });
 
     it('DIS-50: moves the last swipe to swipe_rewinds and the card can be swiped again', async () => {
       await service.swipe(me.id, target.id, SwipeAction.PASS);
-      const out = await service.rewind(me.id);
+      const out = await rewinds.rewind(me.id);
       expect(out.swipe).toMatchObject({ targetId: target.id, action: SwipeAction.PASS });
       expect(store.swipes).toHaveLength(0);
       expect(store.rewinds[0]).toMatchObject({
@@ -560,7 +569,7 @@ describe('SwipesService', () => {
       clock.advance(1000);
       const second = store.addUser();
       await service.swipe(me.id, second.id, SwipeAction.PASS);
-      expect((await service.rewind(me.id)).swipe.targetId).toBe(second.id);
+      expect((await rewinds.rewind(me.id)).swipe.targetId).toBe(second.id);
     });
 
     it('DIS-52: one level only: the swipe before a rewind cannot be rewound, a new swipe can', async () => {
@@ -569,18 +578,18 @@ describe('SwipesService', () => {
       clock.advance(1000);
       await service.swipe(me.id, store.addUser().id, SwipeAction.PASS);
       clock.advance(1000);
-      await service.rewind(me.id);
-      expect((await refusal(service.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
-      expect((await service.swipeLimits(me.id)).canRewind).toBe(false);
+      await rewinds.rewind(me.id);
+      expect((await refusal(rewinds.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
+      expect((await limits.swipeLimits(me.id)).canRewind).toBe(false);
       clock.advance(1000);
       await service.swipe(me.id, store.addUser().id, SwipeAction.PASS);
-      expect((await service.swipeLimits(me.id)).canRewind).toBe(true);
+      expect((await limits.swipeLimits(me.id)).canRewind).toBe(true);
     });
 
     it('DIS-53: a swipe that created a match is REWIND_NOT_ALLOWED', async () => {
       await service.swipe(me.id, target.id, SwipeAction.LIKE);
       existingMatch = { matchId: 'm1', createdAt: new Date() };
-      expect((await refusal(service.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
+      expect((await refusal(rewinds.rewind(me.id))).code).toBe(SwipeErrorCode.REWIND_NOT_ALLOWED);
       expect(store.swipes).toHaveLength(1);
     });
 
@@ -588,17 +597,17 @@ describe('SwipesService', () => {
       tier = SubscriptionTier.FREE;
       await service.swipe(me.id, target.id, SwipeAction.LIKE);
       tier = SubscriptionTier.PLUS;
-      await service.rewind(me.id);
+      await rewinds.rewind(me.id);
       tier = SubscriptionTier.FREE;
-      expect((await service.swipeLimits(me.id)).likesRemaining).toBe(50);
+      expect((await limits.swipeLimits(me.id)).likesRemaining).toBe(50);
       expect(events.named(SWIPE_EVENTS.rewound)).toHaveLength(1);
       expect(await redis.getClient().zscore(`swipes:sends:${me.id}`, target.id)).toBeNull();
     });
 
     it('DIS-54: rewinding a plan super like gives one back for the current day', async () => {
       await service.swipe(me.id, target.id, SwipeAction.SUPER_LIKE);
-      expect((await service.swipeLimits(me.id)).superLikesRemaining).toBe(4);
-      const out = await service.rewind(me.id);
+      expect((await limits.swipeLimits(me.id)).superLikesRemaining).toBe(4);
+      const out = await rewinds.rewind(me.id);
       expect(out.limits.superLikesRemaining).toBe(5);
     });
 
@@ -609,13 +618,13 @@ describe('SwipesService', () => {
         action: SwipeAction.SUPER_LIKE,
         superLikeSource: SuperLikeSource.PACK,
       });
-      await service.rewind(me.id);
+      await rewinds.rewind(me.id);
       expect(balances.restore).toHaveBeenCalledWith(me.id, ConsumableKind.SUPER_LIKES, target.id);
     });
 
     it('DIS-29: rewinding a pass emits nothing', async () => {
       await service.swipe(me.id, target.id, SwipeAction.PASS);
-      await service.rewind(me.id);
+      await rewinds.rewind(me.id);
       expect(events.emitted).toHaveLength(0);
     });
 
@@ -625,13 +634,13 @@ describe('SwipesService', () => {
       const spy = jest.spyOn(redis.getClient(), 'zrem').mockRejectedValue(new Error('down'));
       await expect(allowance.refundSend(me.id, target.id)).resolves.toBeNull();
       spy.mockRestore();
-      await expect(service.rewind(me.id)).resolves.toBeDefined();
+      await expect(rewinds.rewind(me.id)).resolves.toBeDefined();
     });
   });
 
   describe('swipeLimits (DIS-36)', () => {
     it('DIS-36: free member: 50 likes, 1 super like, next local midnight, no rewind', async () => {
-      expect(await service.swipeLimits(me.id)).toEqual({
+      expect(await limits.swipeLimits(me.id)).toEqual({
         likesRemaining: 50,
         likesResetAt: null,
         superLikesRemaining: 1,
@@ -645,7 +654,7 @@ describe('SwipesService', () => {
   describe('sentLikes (SUB-40)', () => {
     it('SUB-40: without SENT_LIKES it is ENTITLEMENT_REQUIRED', async () => {
       tier = SubscriptionTier.GOLD;
-      expect(await refusal(service.sentLikes(me.id))).toMatchObject({
+      expect(await refusal(sent.sentLikes(me.id))).toMatchObject({
         code: SwipeErrorCode.ENTITLEMENT_REQUIRED,
         entitlement: PaidFeature.SENT_LIKES,
       });
@@ -664,10 +673,10 @@ describe('SwipesService', () => {
       profiles.publicProfiles.mockImplementation(
         async (_: string, ids: string[]) => new Map(ids.map((id) => [id, { userId: id }])),
       );
-      const page1 = await service.sentLikes(me.id, 1);
+      const page1 = await sent.sentLikes(me.id, 1);
       expect(page1.data).toEqual([{ profile: { userId: a }, isSuperLike: true, likedAt: t(1) }]);
       expect(page1.pageInfo.hasNextPage).toBe(true);
-      const page2 = await service.sentLikes(me.id, 1, page1.pageInfo.endCursor);
+      const page2 = await sent.sentLikes(me.id, 1, page1.pageInfo.endCursor);
       expect(page2.data.map((d) => d.profile.userId)).toEqual([c]);
       expect(page2.pageInfo.hasNextPage).toBe(false);
     });

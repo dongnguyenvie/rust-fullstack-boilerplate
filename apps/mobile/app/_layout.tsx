@@ -1,5 +1,5 @@
 import '../global.css';
-import '@/lib/i18n';
+import '@/i18n';
 
 import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Mobile GraphQL layout gate (ENG-230): every document lives in a `.graphql` file under
- * `src/graphql/<group>/`. Fails on a `.graphql` / `.gql` file anywhere else, an inline
+ * Mobile GraphQL layout gate (ENG-230, ENG-496): every document lives in a `.graphql` file in
+ * `src/features/<feature>/graphql/` or, for app-wide infrastructure, `src/lib/graphql/documents/`
+ * (no subfolders). Fails on a `.graphql` / `.gql` file anywhere else, an inline
  * `graphql(...)` / `gql` document in a `.ts` / `.tsx` / `.js` file, an import of a `.graphql`
  * file or of `graphql/__generated__` (app code imports `@/graphql`), an `as` alias on an
  * `@/graphql` import, or an enum that codegen maps to `@repo/core` imported from `@/graphql`.
@@ -31,6 +32,7 @@ const INLINE = [
   },
   { re: /from\s+['"]@\/graphql\/graphql['"]/, what: 'import of @/graphql/graphql (use @/graphql)' },
 ];
+const DOCUMENT_HOME = /^src\/(features\/[^/]+\/graphql|lib\/graphql\/documents)\/[^/]+\.graphql$/;
 const GRAPHQL_IMPORT = /import(?:\s+type)?\s*\{([^}]*)\}\s*from\s*'@\/graphql';/g;
 
 function* walk(dir) {
@@ -47,8 +49,10 @@ for (const file of walk(MOBILE)) {
   const rel = relative(MOBILE, file).split(sep).join('/');
   const inGraphql = rel.startsWith('src/graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!inGraphql || rel.startsWith('src/graphql/__generated__/'))
-      findings.push(`${rel}: GraphQL document outside src/graphql/<group>/`);
+    if (!DOCUMENT_HOME.test(rel))
+      findings.push(
+        `${rel}: GraphQL document outside src/features/<feature>/graphql/ or src/lib/graphql/documents/`,
+      );
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts' || rel.startsWith('scripts/')) continue;
@@ -74,7 +78,7 @@ for (const file of walk(MOBILE)) {
 
 if (findings.length) {
   console.error(
-    `check-mobile-graphql: ${findings.length} finding(s) (ENG-230)\n${findings.map((f) => `  apps/mobile/${f}`).join('\n')}`,
+    `check-mobile-graphql: ${findings.length} finding(s) (ENG-230, ENG-496)\n${findings.map((f) => `  apps/mobile/${f}`).join('\n')}`,
   );
   process.exit(1);
 }

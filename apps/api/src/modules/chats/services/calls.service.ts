@@ -6,15 +6,18 @@ import { ChatErrorCode, CallEndReason, CallEventType, CallStatus } from '@repo/c
 import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { type CallTimeoutJob, type ChatsJob, JOB_NAMES, jobId, QUEUE_NAMES } from '@queue/core';
-import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches/matches.events';
+import { jobId } from '@queue/core';
+import { type CallTimeoutJob, CHATS_JOBS, CHATS_QUEUE, type ChatsJob } from '../jobs/chats.jobs';
+import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches';
 import { ACTIVE_CALL_STATUSES, CALL_LIMITS } from '../calls.constants';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
-import { ChatsService, videoCallSettings } from '../chats.service';
 import type { Call, CallJoin, VideoCallSettings } from '../dtos/call.dto';
 import { ChatError } from '../chats.errors';
 import { roomName, VIDEO_PROVIDER, type VideoProvider } from '../providers/video.provider';
+import { ChatAccessService } from './chat-access.service';
 import { ChatLimitsService } from './chat-limits.service';
+import { ChatMessagesService } from './chat-messages.service';
+import { videoCallSettings } from '../utils/chats.util';
 
 /** The event each final status is announced with. */
 const FINAL_EVENT: Record<string, CallEventType> = {
@@ -30,7 +33,7 @@ const FINAL_EVENT: Record<string, CallEventType> = {
  * liveness timeouts, the call log and the `callChanged` fan-out. Media goes
  * through the `VideoProvider`; this service only names rooms and mints tokens.
  *
- * Reachability is the chat's (CHA-29) through `ChatsService.access`, so a
+ * Reachability is the chat's (CHA-29) through `ChatAccessService.access`, so a
  * blocked, unmatched or suspended pair cannot call and anything else is
  * `NOT_FOUND`.
  */
@@ -40,18 +43,19 @@ export class CallsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly chats: ChatsService,
+    private readonly chatAccess: ChatAccessService,
+    private readonly chatMessages: ChatMessagesService,
     private readonly limits: ChatLimitsService,
     private readonly pubsub: PubSubService,
     private readonly events: EventEmitter2,
     @Inject(VIDEO_PROVIDER) private readonly video: VideoProvider,
-    @InjectQueue(QUEUE_NAMES.chats) private readonly queue: Queue<ChatsJob>,
+    @InjectQueue(CHATS_QUEUE) private readonly queue: Queue<ChatsJob>,
   ) {}
 
   // ---- Opt-in (CHA-100..103) ----
 
   async setVideoCalls(userId: string, conversationId: string, enabled: boolean): Promise<VideoCallSettings> {
-    const access = await this.chats.access(userId, conversationId);
+    const access = await this.chatAccess.access(userId, conversationId);
     await this.prisma.conversationMember.update({
       where: { conversationId_userId: { conversationId, userId } },
       data: { videoCallsEnabled: enabled },
@@ -78,7 +82,7 @@ export class CallsService {
 
   /** CHA-109. */
   async startCall(userId: string, conversationId: string): Promise<Call> {
-    const access = await this.chats.access(userId, conversationId);
+    const access = await this.chatAccess.access(userId, conversationId);
     if (!access.me.videoCallsEnabled || !access.other.videoCallsEnabled)
       throw new ChatError(ChatErrorCode.CALLS_LOCKED);
     const calleeId = access.other.userId;
@@ -170,7 +174,7 @@ export class CallsService {
   async keepAlive(userId: string, callId: string): Promise<boolean> {
     const call = await this.participantCall(userId, callId, 'either');
     if (call.status !== CallStatus.ONGOING) return false;
-    if (!(await this.chats.canAccess(userId, call.conversationId))) {
+    if (!(await this.chatAccess.canAccess(userId, call.conversationId))) {
       await this.finish(call, CallStatus.ENDED, CallEndReason.UNAVAILABLE);
       return false;
     }
@@ -188,7 +192,7 @@ export class CallsService {
       where: { status: { in: ACTIVE_CALL_STATUSES }, OR: [{ callerId: userId }, { calleeId: userId }] },
       orderBy: { createdAt: 'desc' },
     });
-    if (!call || !(await this.chats.canAccess(userId, call.conversationId))) return null;
+    if (!call || !(await this.chatAccess.canAccess(userId, call.conversationId))) return null;
     return toCall(call, userId);
   }
 
@@ -254,7 +258,7 @@ export class CallsService {
 
     await this.video.closeRoom(call.room);
     try {
-      await this.chats.addCallLog({ ...current, durationS });
+      await this.chatMessages.addCallLog({ ...current, durationS });
     } catch (error) {
       this.logger.error(`Call log for ${call.id} failed: ${(error as Error).message}`);
     }
@@ -312,7 +316,7 @@ export class CallsService {
 
   /** CHA-115: an unreachable pair ends the call and the caller gets `NOT_FOUND`. */
   private async assertReachable(call: CallSession, userId: string): Promise<void> {
-    if (await this.chats.canAccess(userId, call.conversationId)) return;
+    if (await this.chatAccess.canAccess(userId, call.conversationId)) return;
     await this.finish(call, CallStatus.ENDED, CallEndReason.UNAVAILABLE);
     throw new ChatError(ChatErrorCode.NOT_FOUND);
   }
@@ -324,8 +328,8 @@ export class CallsService {
 
   private async schedule(job: CallTimeoutJob, delay: number): Promise<void> {
     try {
-      await this.queue.add(JOB_NAMES.chats.callTimeout, job, {
-        jobId: jobId(JOB_NAMES.chats.callTimeout, job.callId, job.kind),
+      await this.queue.add(CHATS_JOBS.callTimeout, job, {
+        jobId: jobId(CHATS_JOBS.callTimeout, job.callId, job.kind),
         delay,
       });
     } catch (error) {

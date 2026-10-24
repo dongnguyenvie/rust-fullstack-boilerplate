@@ -1,11 +1,15 @@
 import { ChatErrorCode, MessageKind } from '@repo/core';
-import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql/dist/graphql.constants';
+import { SUBSCRIPTION_OPTIONS_METADATA } from '@nestjs/graphql';
 import { buildMessage, createPubSubFake, TEST_NOW, useFixedClock, useRealClock } from '@test/index';
 import type { MemberPrincipal } from '@core/auth/principals';
 import { CHAT_TOPICS } from './chats.events';
 import { ChatError } from './chats.errors';
 import { ChatsResolver } from './chats.resolver';
 import { ChatsService } from './chats.service';
+import { ChatAccessService } from './services/chat-access.service';
+import { ChatMediaService } from './services/chat-media.service';
+import { ChatMessagesService } from './services/chat-messages.service';
+import { ChatPresenceService } from './services/chat-presence.service';
 import { GifsService } from './services/gifs.service';
 
 const ME = 'user-1';
@@ -48,7 +52,15 @@ describe('ChatsResolver', () => {
     chats.canAccess.mockResolvedValue(true);
     chats.markViewing.mockResolvedValue(undefined);
     // Built directly: the member guards would pull their own dependencies into a testing module.
-    resolver = new ChatsResolver(chats as unknown as ChatsService, gifs as unknown as GifsService, pubsub);
+    resolver = new ChatsResolver(
+      chats as unknown as ChatsService,
+      chats as unknown as ChatAccessService,
+      chats as unknown as ChatMessagesService,
+      chats as unknown as ChatMediaService,
+      chats as unknown as ChatPresenceService,
+      gifs as unknown as GifsService,
+      pubsub,
+    );
   });
 
   afterEach(useRealClock);

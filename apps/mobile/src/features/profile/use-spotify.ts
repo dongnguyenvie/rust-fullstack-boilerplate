@@ -11,9 +11,10 @@ import {
 } from '@/graphql';
 import type { MySpotifyFieldsFragment } from '@/graphql';
 import { reportError } from '@/lib/observability';
+import { LINK_SCHEME } from '@/lib/brand';
 
 /** Where the API sends the auth session back (PRO-160). */
-const SPOTIFY_RETURN_URL = 'heartflint://spotify';
+const SPOTIFY_RETURN_URL = `${LINK_SCHEME}://spotify`;
 
 export type SpotifyConnectOutcome = 'connected' | 'denied' | 'cancelled';
 
@@ -31,7 +32,7 @@ export function useSpotify() {
     [client],
   );
 
-  /** Opens Spotify's consent page in an auth session; the result comes back on `heartflint://spotify?result=`. */
+  /** Opens Spotify's consent page in an auth session; the result comes back on `<scheme>://spotify?result=`. */
   const connect = (): Promise<Result<SpotifyConnectOutcome>> =>
     track(async () => {
       try {

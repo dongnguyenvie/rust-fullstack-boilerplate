@@ -1,6 +1,6 @@
 import { createHmac } from 'crypto';
 import { AuthProvider } from '@repo/core';
-import { canonicalEmail } from '@modules/auth/utils/email.util';
+import { canonicalEmail } from '@shared/utils/email.util';
 
 /** Which form an identity value has (ACC-70, ACC-156); moderation maps it to `BanEntryKind`. */
 export type IdentityValueKind = 'email' | 'phone' | 'subject';

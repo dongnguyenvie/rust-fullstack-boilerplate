@@ -11,8 +11,8 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { ProfilesService } from '@modules/profiles/profiles.service';
-import { PASSPORT_PLANS, PassportService } from '@modules/users/passport';
+import { ProfilesService } from '@modules/profiles';
+import { PASSPORT_PLANS, PassportService } from '@modules/users';
 import { BoostService } from './services/boost.service';
 import { DeckCard, DeckPage } from './dtos/deck.dto';
 import { deckQuery, themeCondition, type DeckFilters, type DeckRow, type DeckViewer } from './deck.query';

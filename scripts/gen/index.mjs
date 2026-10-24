@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+/**
+ * One generator toolkit for api, web, mobile and core (engineering.md *Generators*, ENG-510..519).
+ *
+ *   pnpm gen <target> <args…> [flags]     pnpm gen --help     pnpm gen <target> --help
+ *
+ * Plain Node ESM, no dependencies of its own (GraphQL documents read apps/api's `graphql`).
+ * Every target writes files that already pass the structure gates; `pnpm gen:check` proves it.
+ */
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Plan } from './lib/plan.mjs';
+import { GenError } from './lib/names.mjs';
+import { apiEvent, apiJob, apiModule, apiOperation, apiPort, apiService } from './targets/api.mjs';
+import { coreEnum } from './targets/core.mjs';
+import { mobileFeature, mobileGraphql, mobileScreen } from './targets/mobile.mjs';
+import { webAdminPage, webFeature, webGraphql, webPage } from './targets/web.mjs';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+/** Flags that take no value. */
+const BOOLEAN = new Set([
+  'dry',
+  'dry-run',
+  'help',
+  'mutation',
+  'query',
+  'admin',
+  'paged',
+  'no-model',
+  'export',
+  'no-format',
+]);
+
+export const TARGETS = {
+  'api:module': {
+    run: apiModule,
+    usage: 'api:module <name> [--model <Model> | --no-model] [--layer <module> | --before <module>]',
+    example: 'pnpm gen api:module badges',
+    what: [
+      'A domain module (ENG-350): <name>.module.ts, .service.ts, .resolver.ts, dtos/, index.ts barrel (ENG-475),',
+      'registered in AppModule and given a slot in LAYERS (scripts/check-structure.ts, ENG-471): a new layer',
+      'below `admin` by default, --layer <m> joins the layer of <m>, --before <m> adds a layer below <m>.',
+      'With a model (default: the singular of <name>, --model to name it, --no-model to skip):',
+      'prisma/schema/<name>.prisma (ENG-120..129), dtos/<model>.dto.ts (`<Model>Model`, ENG-59) and a',
+      '`none` entry in users/user-data.registry.ts. Then: db:migrate (ENG-400) and prisma:generate.',
+    ],
+  },
+  'api:operation': {
+    run: apiOperation,
+    usage:
+      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--service <use-case>] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
+    example: 'pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ',
+    what: [
+      'A root operation (ENG-58..66): dtos/<foo-bar>.input.ts + .output.ts, the resolver method and the service',
+      'method. Query by default. Output: a page { data, pageInfo } with --paged (paginate(), cursors from',
+      '@shared/pagination, ENG-61), { <entity> } for a query when the module has an entity DTO, else { ok }.',
+      'Member operations get @MemberGuard() in <module>.resolver.ts; --admin (name must start with `admin`,',
+      'ENG-62) gets @PoliciesGuard in <module>-admin.resolver.ts (created and registered when missing, ENG-355).',
+      'The service method goes to <Module>Service, or with --service <use-case> to services/<use-case>.service.ts',
+      '(created when missing, ENG-481); the resolver injects that service directly.',
+    ],
+  },
+  'api:service': {
+    run: apiService,
+    usage: 'api:service <module> <use-case> [--export]',
+    example: 'pnpm gen api:service badges badge-awards',
+    what: [
+      'A use-case service (ENG-481): services/<use-case>.service.ts (`<UseCase>Service`), provided by the module;',
+      '--export also exports it from the module and the barrel for other modules. Split a service past ~300 lines',
+      'this way; resolvers, processors and listeners inject the use-case service, shared pure helpers go in',
+      'utils/<name>.util.ts. Fill it with api:operation / api:job --service <use-case>.',
+    ],
+  },
+  'api:job': {
+    run: apiJob,
+    usage: 'api:job <module> <job-name> [--queue <queue>] [--service <use-case>]',
+    example: 'pnpm gen api:job badges recount',
+    what: [
+      'A BullMQ job on the queue the module owns (ENG-102, ENG-476): jobs/<queue>.jobs.ts (<QUEUE>_QUEUE,',
+      '<QUEUE>_JOBS.<jobCamel> = "<queue>.<job-name>", payload <JobName>Job and the <Queue>Job union), the worker',
+      'jobs/<queue>.processor.ts dispatching to <Module>Service.<jobCamel>() (or the --service use-case service,',
+      'ENG-481), registerQueue() in the module. A second job extends the existing files and injects the service.',
+    ],
+  },
+  'api:event': {
+    run: apiEvent,
+    usage: 'api:event <module> <pastTenseCamel> [--listen <module>] [--group <X_EVENTS>]',
+    example: 'pnpm gen api:event badges awarded --listen badges',
+    what: [
+      'A domain event (ENG-91): <X>_EVENTS.<name> = "<module>.<name>" and its payload interface in',
+      '<module>.events.ts, re-exported by the barrel. --listen <m> adds an @OnEvent handler in',
+      '<m>/<m>-<module>.listener.ts (or <module>-events.listener.ts in the same module, ENG-474, ENG-479).',
+    ],
+  },
+  'api:port': {
+    run: apiPort,
+    usage: 'api:port <name> [--area <core-area>] [--bind <module>]',
+    example: 'pnpm gen api:port badge-checker --area badges --bind badges',
+    what: [
+      'A port (ENG-473): interface + Symbol token in @core/<area>/<name>.port.ts (area defaults to the first',
+      'word). --bind <m> writes the implementation in <m>/services/<m>-<name>.<role>.ts and binds it in',
+      '<m>.module.ts ({ provide, useExisting }, exported, @Global()).',
+    ],
+  },
+  'web:page': {
+    run: webPage,
+    usage: 'web:page <route> [--layout <name>] [--feature <x>] [--title "English title"]',
+    example: 'pnpm gen web:page app/settings/badges --layout app --feature settings',
+    what: [
+      'app/pages/<route>.vue (route only, ENG-460) and app/views/<route>/view.vue, the title key in EN + VI,',
+      'the ROUTES entry (page() / pageWith(), ENG-385) and `false` under i18n.pages for app, admin, sign-in and',
+      'onboarding routes. Alias: pnpm gen:page.',
+    ],
+  },
+  'web:feature': {
+    run: webFeature,
+    usage: 'web:feature <name>',
+    example: 'pnpm gen web:feature promo-banner',
+    what: [
+      'app/features/<name>/: index.ts barrel, <name>-types.ts, components/ composables/ graphql/. Alias: pnpm gen:feature.',
+    ],
+  },
+  'web:admin-page': {
+    run: webAdminPage,
+    usage: 'web:admin-page <area> [--permission <KEY>] [--icon <LucideName>] [--title "English title"]',
+    example: 'pnpm gen web:admin-page badges --permission SUPPORT_READ --icon Award',
+    what: [
+      'A console area (ENG-384): features/admin-<area>, the page /admin/<area> on the admin layout, title',
+      'admin.<area>.title, nav label nav.admin.<key> and an ADMIN_NAV entry guarded by --permission.',
+    ],
+  },
+  'web:graphql': {
+    run: webGraphql,
+    usage: 'web:graphql <feature> <operation> [--file <name>]',
+    example: 'pnpm gen web:graphql support submitSupportRequest',
+    what: [
+      'A document for an existing API operation, built from apps/api/schema.gql, appended to',
+      'app/features/<feature>/graphql/<api-module>.graphql (ENG-131). Then: pnpm --filter web codegen.',
+    ],
+  },
+  'mobile:feature': {
+    run: mobileFeature,
+    usage: 'mobile:feature <name> [--title "English title"]',
+    example: 'pnpm gen mobile:feature badges',
+    what: [
+      'src/features/<name>/: index.ts barrel, i18n/en.ts + vi.ts merged in src/i18n (ENG-493, ENG-494), graphql/.',
+    ],
+  },
+  'mobile:screen': {
+    run: mobileScreen,
+    usage: 'mobile:screen <route> [--feature <f>] [--name <screen>] [--title "English title"]',
+    example: 'pnpm gen mobile:screen badges/[badgeId] --feature badges',
+    what: [
+      'A thin route app/<route>.tsx (ENG-490, params as props ENG-491) and the screen',
+      'src/features/<f>/<name>-screen.tsx (ENG-492) exported from the barrel, its title in the feature messages,',
+      'and a routes entry in src/lib/routes.ts (ENG-108). The feature defaults to the first route segment.',
+    ],
+  },
+  'mobile:graphql': {
+    run: mobileGraphql,
+    usage: 'mobile:graphql <feature> <operation> [--file <name>]',
+    example: 'pnpm gen mobile:graphql support submitSupportRequest',
+    what: [
+      'A document for an existing API operation, built from apps/api/schema.gql, appended to',
+      'src/features/<feature>/graphql/<api-module>.graphql (ENG-230, ENG-496). Then: pnpm --filter mobile codegen.',
+    ],
+  },
+  'core:enum': {
+    run: coreEnum,
+    usage: 'core:enum <Name> [--values A,B,C] [--area <file>] [--description "…"]',
+    example: 'pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge',
+    what: [
+      'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts),',
+      'registerEnumType in @shared/enums/register-graphql-enums.ts, and CORE_ENUMS in web + mobile codegen.ts.',
+    ],
+  },
+};
+
+export function parseArgs(argv) {
+  const positional = [];
+  const flags = {};
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (!arg.startsWith('--')) positional.push(arg);
+    else if (arg.includes('=')) flags[arg.slice(2, arg.indexOf('='))] = arg.slice(arg.indexOf('=') + 1);
+    else if (BOOLEAN.has(arg.slice(2))) flags[arg.slice(2)] = true;
+    else {
+      const value = argv[++i];
+      if (value === undefined || value.startsWith('--')) throw new GenError(`${arg} needs a value`);
+      flags[arg.slice(2)] = value;
+    }
+  }
+  return { positional, flags };
+}
+
+function help(target) {
+  if (target) {
+    const t = TARGETS[target];
+    console.log(`pnpm gen ${t.usage}\n\n  ${t.what.join('\n  ')}\n\n  e.g. ${t.example}`);
+    return;
+  }
+  console.log(`pnpm gen <target> <args…> [flags]   — new building blocks that already pass the structure gates (ENG-510)
+
+Common flags: --dry (print the plan, write nothing), --no-format (skip Prettier on the touched files),
+--help (this text, or one target's). Existing files are never overwritten; registries, barrels and
+config are edited idempotently, so a rerun adds nothing twice.
+
+Targets:`);
+  const width = Math.max(...Object.keys(TARGETS).map((k) => k.length));
+  for (const [name, t] of Object.entries(TARGETS)) {
+    console.log(`\n  ${name.padEnd(width)}  ${t.usage.slice(name.length + 1)}`);
+    for (const line of t.what) console.log(`  ${' '.repeat(width)}  ${line}`);
+    console.log(`  ${' '.repeat(width)}  e.g. ${t.example}`);
+  }
+  console.log(`
+Aliases: pnpm gen:page = gen web:page, pnpm gen:feature = gen web:feature.
+Self-check: pnpm gen:check generates one sample of every target in a throwaway worktree, runs the
+gates and removes it (minutes; run it after changing a template or a structure rule, not in typecheck:all).
+Each target prints its follow-up steps (migration, codegen, spec lines) under "next:".`);
+}
+
+export function run(argv, { root = REPO_ROOT } = {}) {
+  const [target, ...rest] = argv;
+  const { positional, flags } = parseArgs(rest);
+  if (!target || target === '--help' || target === '-h' || target === 'help') return help();
+  if (!TARGETS[target]) throw new GenError(`unknown target "${target}". pnpm gen --help lists them.`);
+  if (flags.help) return help(target);
+  const plan = new Plan(flags.root ? resolve(flags.root) : root, {
+    dry: Boolean(flags.dry || flags['dry-run']),
+    format: !flags['no-format'],
+  });
+  TARGETS[target].run(plan, positional, flags);
+  return plan.commit();
+}
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  try {
+    run(process.argv.slice(2));
+  } catch (error) {
+    if (!(error instanceof GenError)) throw error;
+    console.error(`gen: ${error.message}`);
+    process.exit(1);
+  }
+}

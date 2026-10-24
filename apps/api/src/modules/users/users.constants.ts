@@ -4,9 +4,6 @@ export const UNDERAGE_BLOCK_DAYS = 365;
 /** PRO-10: a location update moving more than this always passes the throttle. */
 export const LOCATION_THROTTLE_BYPASS_KM = 1;
 
-/** ACC-62: lifetime of the restore token handed out with ACCOUNT_PENDING_DELETION. */
-export const RESTORE_TOKEN_TTL_S = 15 * 60;
-
 /** ACC-47: lifetime of a pending change-email request; matches the OTP TTL (ACC-4). */
 export const EMAIL_CHANGE_TTL_S = 10 * 60;
 

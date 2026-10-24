@@ -25,14 +25,21 @@ import {
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { FilesService } from '@modules/files/files.service';
+import { FilesService } from '@modules/files';
 import { BLOCK_CHECKER, ProfilesService } from '@modules/profiles';
 import { CHAT_EVENTS, CHAT_TOPICS } from './chats.events';
 import { ChatError } from './chats.errors';
-import { ChatsService, toChatMessage, typingKey } from './chats.service';
+import { ChatsService } from './chats.service';
 import { OFFENSIVE_TEXT_CLASSIFIER } from './classifier/offensive-text.classifier';
 import type { SendMessageInput } from './dtos/send-message.input';
+import { ChatAccessService } from './services/chat-access.service';
 import { ChatLimitsService } from './services/chat-limits.service';
+import { ChatMediaService } from './services/chat-media.service';
+import { ChatMessagesService } from './services/chat-messages.service';
+import { ChatPresenceService, typingKey } from './services/chat-presence.service';
+import { ChatRetentionService } from './services/chat-retention.service';
+import { toChatMessage } from './utils/chats.util';
+import { ConversationLifecycleService } from './services/conversation-lifecycle.service';
 import { ChatRealtimeService } from './services/chat-realtime.service';
 import { GifsService } from './services/gifs.service';
 import { IcebreakersService } from './services/icebreakers.service';
@@ -53,6 +60,12 @@ async function expectCode(promise: Promise<unknown>, code: ChatErrorCode) {
 
 describe('ChatsService', () => {
   let service: ChatsService;
+  let chatAccess: ChatAccessService;
+  let chatMessages: ChatMessagesService;
+  let media: ChatMediaService;
+  let presence: ChatPresenceService;
+  let lifecycle: ConversationLifecycleService;
+  let retention: ChatRetentionService;
   let prisma: PrismaMock;
   let redis: RedisService;
   let pubsub: ReturnType<typeof createPubSubFake>;
@@ -94,7 +107,7 @@ describe('ChatsService', () => {
   }
 
   const send = (o: Partial<SendMessageInput> = {}) =>
-    service.sendMessage(ME, {
+    chatMessages.sendMessage(ME, {
       conversationId: conversation.id,
       clientMessageId: 'c-1',
       text: 'hello',
@@ -115,7 +128,16 @@ describe('ChatsService', () => {
     limits.checkSpam.mockResolvedValue(undefined);
     files.attach.mockResolvedValue(true);
     const module = await createTestingModule(
-      [ChatsService, ChatRealtimeService],
+      [
+        ChatsService,
+        ChatAccessService,
+        ChatMessagesService,
+        ChatMediaService,
+        ChatPresenceService,
+        ConversationLifecycleService,
+        ChatRetentionService,
+        ChatRealtimeService,
+      ],
       [
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
@@ -132,6 +154,12 @@ describe('ChatsService', () => {
       ],
     );
     service = module.get(ChatsService);
+    chatAccess = module.get(ChatAccessService);
+    chatMessages = module.get(ChatMessagesService);
+    media = module.get(ChatMediaService);
+    presence = module.get(ChatPresenceService);
+    lifecycle = module.get(ConversationLifecycleService);
+    retention = module.get(ChatRetentionService);
   });
 
   afterEach(useRealClock);
@@ -139,7 +167,7 @@ describe('ChatsService', () => {
   describe('access (CHA-29)', () => {
     it('returns both members of a reachable conversation', async () => {
       reachable({ lastMessageId: 'm-1' });
-      await expect(service.access(ME, conversation.id)).resolves.toMatchObject({
+      await expect(chatAccess.access(ME, conversation.id)).resolves.toMatchObject({
         conversationId: conversation.id,
         matchId: conversation.matchId,
         me: { userId: ME },
@@ -177,13 +205,13 @@ describe('ChatsService', () => {
     ])('NOT_FOUND when the conversation %s', async (_label, arrange) => {
       reachable();
       arrange();
-      await expectCode(service.access(ME, conversation.id), ChatErrorCode.NOT_FOUND);
-      expect(await service.canAccess(ME, conversation.id)).toBe(false);
+      await expectCode(chatAccess.access(ME, conversation.id), ChatErrorCode.NOT_FOUND);
+      expect(await chatAccess.canAccess(ME, conversation.id)).toBe(false);
     });
 
     it('canAccess is true for a reachable conversation', async () => {
       reachable();
-      expect(await service.canAccess(ME, conversation.id)).toBe(true);
+      expect(await chatAccess.canAccess(ME, conversation.id)).toBe(true);
     });
 
     it('CHA-29: sending into a blocked conversation is NOT_FOUND and stores nothing', async () => {
@@ -532,7 +560,7 @@ describe('ChatsService', () => {
     it('CHA-7: a private presigned PUT for a chat photo', async () => {
       files.createPresignedUpload.mockResolvedValue(upload);
       await expect(
-        service.createPhotoUpload(ME, { contentType: 'image/heic', sizeBytes: 1000 }),
+        media.createPhotoUpload(ME, { contentType: 'image/heic', sizeBytes: 1000 }),
       ).resolves.toEqual({
         uploadId: 'f-1',
         uploadUrl: 'https://s3/put',
@@ -555,7 +583,7 @@ describe('ChatsService', () => {
       ['image/jpeg', 10 * 1024 * 1024 + 1],
     ])('CHA-7: %s of %i bytes is PHOTO_UNSUPPORTED', async (contentType, sizeBytes) => {
       await expectCode(
-        service.createPhotoUpload(ME, { contentType, sizeBytes }),
+        media.createPhotoUpload(ME, { contentType, sizeBytes }),
         ChatErrorCode.PHOTO_UNSUPPORTED,
       );
       expect(files.createPresignedUpload).not.toHaveBeenCalled();
@@ -563,7 +591,7 @@ describe('ChatsService', () => {
 
     it('CHA-82: a private presigned PUT for a voice note', async () => {
       files.createPresignedUpload.mockResolvedValue(upload);
-      await service.createVoiceUpload(ME, { contentType: 'audio/webm', sizeBytes: 1000 });
+      await media.createVoiceUpload(ME, { contentType: 'audio/webm', sizeBytes: 1000 });
       expect(files.createPresignedUpload).toHaveBeenCalledWith(
         expect.objectContaining({
           filename: 'voice.webm',
@@ -578,19 +606,16 @@ describe('ChatsService', () => {
       ['audio/ogg', 1000],
       ['audio/mp4', 2 * 1024 * 1024 + 1],
     ])('CHA-81: %s of %i bytes is VOICE_INVALID', async (contentType, sizeBytes) => {
-      await expectCode(
-        service.createVoiceUpload(ME, { contentType, sizeBytes }),
-        ChatErrorCode.VOICE_INVALID,
-      );
+      await expectCode(media.createVoiceUpload(ME, { contentType, sizeBytes }), ChatErrorCode.VOICE_INVALID);
     });
 
     it('CHA-82: signed read URLs only for messages that carry a file', async () => {
       files.getReadUrl.mockResolvedValue('https://s3/get');
-      expect(await service.photoUrl({ photoKey: 'k', photoBucket: 'b' })).toBe('https://s3/get');
+      expect(await media.photoUrl({ photoKey: 'k', photoBucket: 'b' })).toBe('https://s3/get');
       expect(files.getReadUrl).toHaveBeenCalledWith('k', 'b', false, 300);
-      expect(await service.voiceUrl({ voiceKey: 'v', voiceBucket: 'b' })).toBe('https://s3/get');
-      expect(await service.photoUrl({ photoKey: null, photoBucket: null })).toBeNull();
-      expect(await service.voiceUrl({ voiceKey: null, voiceBucket: 'b' })).toBeNull();
+      expect(await media.voiceUrl({ voiceKey: 'v', voiceBucket: 'b' })).toBe('https://s3/get');
+      expect(await media.photoUrl({ photoKey: null, photoBucket: null })).toBeNull();
+      expect(await media.voiceUrl({ voiceKey: null, voiceBucket: 'b' })).toBeNull();
     });
   });
 
@@ -686,7 +711,7 @@ describe('ChatsService', () => {
 
     it('CHA-90, CHA-91: within 15 minutes the message becomes a placeholder for both members (CHA-92)', async () => {
       clock.advance(15 * MINUTE);
-      const message = await service.unsendMessage(ME, own.id);
+      const message = await chatMessages.unsendMessage(ME, own.id);
       expect(prisma.message.findFirst).toHaveBeenCalledWith({
         where: { id: own.id, senderId: ME, deletedAt: null },
       });
@@ -699,29 +724,29 @@ describe('ChatsService', () => {
 
     it('CHA-90: after 15 minutes it is UNSEND_EXPIRED', async () => {
       clock.advance(15 * MINUTE + 1);
-      await expectCode(service.unsendMessage(ME, own.id), ChatErrorCode.UNSEND_EXPIRED);
+      await expectCode(chatMessages.unsendMessage(ME, own.id), ChatErrorCode.UNSEND_EXPIRED);
       expect(prisma.message.update).not.toHaveBeenCalled();
     });
 
     it('CHA-90: someone else’s or an unknown message is NOT_FOUND', async () => {
       prisma.message.findFirst.mockResolvedValue(null);
-      await expectCode(service.unsendMessage(ME, 'x'), ChatErrorCode.NOT_FOUND);
+      await expectCode(chatMessages.unsendMessage(ME, 'x'), ChatErrorCode.NOT_FOUND);
     });
 
     it('CHA-90: a message in an unreachable conversation is NOT_FOUND', async () => {
       blocks.blockedAmong.mockResolvedValue(new Set([OTHER]));
-      await expectCode(service.unsendMessage(ME, own.id), ChatErrorCode.NOT_FOUND);
+      await expectCode(chatMessages.unsendMessage(ME, own.id), ChatErrorCode.NOT_FOUND);
     });
 
     it('CHA-114: a call log entry is never unsendable', async () => {
       prisma.message.findFirst.mockResolvedValue({ ...own, kind: MessageKind.CALL });
-      await expectCode(service.unsendMessage(ME, own.id), ChatErrorCode.NOT_FOUND);
+      await expectCode(chatMessages.unsendMessage(ME, own.id), ChatErrorCode.NOT_FOUND);
     });
 
     it('CHA-90: unsending twice returns the same result without a second update or event', async () => {
       prisma.message.findFirst.mockResolvedValue({ ...own, unsentAt: TEST_NOW });
       clock.advance(60 * MINUTE);
-      await expect(service.unsendMessage(ME, own.id)).resolves.toMatchObject({
+      await expect(chatMessages.unsendMessage(ME, own.id)).resolves.toMatchObject({
         text: null,
         unsentAt: TEST_NOW,
       });
@@ -735,7 +760,7 @@ describe('ChatsService', () => {
         kind: MessageKind.PHOTO,
         photoStatus: PhotoModerationStatus.PENDING,
       });
-      await service.unsendMessage(ME, own.id);
+      await chatMessages.unsendMessage(ME, own.id);
       expect(
         pubsub.on(CHAT_TOPICS.messageUnsent).map((p) => (p.payload as { recipientId: string }).recipientId),
       ).toEqual([ME]);
@@ -750,7 +775,7 @@ describe('ChatsService', () => {
 
     it('moves the read position forward and tells both members', async () => {
       prisma.conversationMember.updateMany.mockResolvedValue({ count: 1 });
-      const receipt = await service.markRead(ME, conversation.id, 'm-5');
+      const receipt = await presence.markRead(ME, conversation.id, 'm-5');
       expect(prisma.conversationMember.updateMany).toHaveBeenCalledWith({
         where: {
           conversationId: conversation.id,
@@ -774,7 +799,7 @@ describe('ChatsService', () => {
         lastReadMessageId: 'm-9',
         lastReadAt: TEST_NOW,
       });
-      await expect(service.markRead(ME, conversation.id, 'm-5')).resolves.toMatchObject({
+      await expect(presence.markRead(ME, conversation.id, 'm-5')).resolves.toMatchObject({
         lastReadMessageId: 'm-9',
       });
       expect(pubsub.published).toHaveLength(0);
@@ -782,13 +807,13 @@ describe('ChatsService', () => {
 
     it('a message outside the conversation, or not visible to the reader, is NOT_FOUND', async () => {
       prisma.message.findFirst.mockResolvedValue(null);
-      await expectCode(service.markRead(ME, conversation.id, 'm-x'), ChatErrorCode.NOT_FOUND);
+      await expectCode(presence.markRead(ME, conversation.id, 'm-x'), ChatErrorCode.NOT_FOUND);
       expect(prisma.conversationMember.updateMany).not.toHaveBeenCalled();
     });
 
     it('CHA-29: a closed conversation is NOT_FOUND', async () => {
       prisma.conversation.findUnique.mockResolvedValue(null);
-      await expectCode(service.markRead(ME, conversation.id, 'm-5'), ChatErrorCode.NOT_FOUND);
+      await expectCode(presence.markRead(ME, conversation.id, 'm-5'), ChatErrorCode.NOT_FOUND);
     });
   });
 
@@ -796,7 +821,7 @@ describe('ChatsService', () => {
     beforeEach(() => reachable());
 
     it('stores an ephemeral key that expires after 5 s and tells the other member', async () => {
-      expect(await service.setTyping(ME, conversation.id, true)).toBe(true);
+      expect(await presence.setTyping(ME, conversation.id, true)).toBe(true);
       const key = typingKey(conversation.id, ME);
       expect(await redis.getClient().ttl(key)).toBe(5);
       expect(pubsub.on(CHAT_TOPICS.typing).map((p) => p.payload)).toEqual([
@@ -805,32 +830,32 @@ describe('ChatsService', () => {
     });
 
     it('clears the key when typing stops', async () => {
-      await service.setTyping(ME, conversation.id, true);
-      await service.setTyping(ME, conversation.id, false);
+      await presence.setTyping(ME, conversation.id, true);
+      await presence.setTyping(ME, conversation.id, false);
       expect(await redis.exists(typingKey(conversation.id, ME))).toBe(false);
       expect(pubsub.on(CHAT_TOPICS.typing).at(-1)?.payload).toMatchObject({ isTyping: false });
     });
 
     it('is not sent to a blocked pair (NOT_FOUND)', async () => {
       blocks.blockedAmong.mockResolvedValue(new Set([OTHER]));
-      await expectCode(service.setTyping(ME, conversation.id, true), ChatErrorCode.NOT_FOUND);
+      await expectCode(presence.setTyping(ME, conversation.id, true), ChatErrorCode.NOT_FOUND);
       expect(pubsub.published).toHaveLength(0);
     });
   });
 
   describe('viewing presence (CHA-16, NTF-2)', () => {
     it('marks and clears the viewing key with a 60 s TTL', async () => {
-      await service.markViewing(ME, conversation.id, true);
+      await presence.markViewing(ME, conversation.id, true);
       expect(await service.isViewing(ME, conversation.id)).toBe(true);
       expect(await redis.getClient().ttl(`chats:viewing:${ME}:${conversation.id}`)).toBe(60);
-      await service.markViewing(ME, conversation.id, false);
+      await presence.markViewing(ME, conversation.id, false);
       expect(await service.isViewing(ME, conversation.id)).toBe(false);
     });
 
     it('reads as not viewing when Redis fails', async () => {
       jest.spyOn(redis, 'exists').mockRejectedValue(new Error('down'));
       jest.spyOn(redis, 'set').mockRejectedValue(new Error('down'));
-      await expect(service.markViewing(ME, conversation.id, true)).resolves.toBeUndefined();
+      await expect(presence.markViewing(ME, conversation.id, true)).resolves.toBeUndefined();
       expect(await service.isViewing(ME, conversation.id)).toBe(false);
     });
   });
@@ -847,7 +872,7 @@ describe('ChatsService', () => {
 
     it('adds one CALL message from the caller, moves the conversation up and reaches both members', async () => {
       storesMessages();
-      await service.addCallLog(call);
+      await chatMessages.addCallLog(call);
       expect(prisma.message.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           kind: MessageKind.CALL,
@@ -867,20 +892,20 @@ describe('ChatsService', () => {
 
     it('is idempotent on the call id', async () => {
       prisma.message.create.mockRejectedValue(Object.assign(new Error('unique'), { code: 'P2002' }));
-      await expect(service.addCallLog(call)).resolves.toBeUndefined();
+      await expect(chatMessages.addCallLog(call)).resolves.toBeUndefined();
       expect(pubsub.published).toHaveLength(0);
     });
 
     it('rethrows other errors', async () => {
       prisma.message.create.mockRejectedValue(new Error('db down'));
-      await expect(service.addCallLog(call)).rejects.toThrow('db down');
+      await expect(chatMessages.addCallLog(call)).rejects.toThrow('db down');
     });
   });
 
   describe('match lifecycle (CHA-1, CHA-24, MAT-21)', () => {
     it('CHA-1: opens one conversation per match with both members, idempotently', async () => {
       prisma.conversation.upsert.mockResolvedValue({ id: 'conv-1' } as never);
-      await service.onMatchCreated({ matchId: 'match-1', userLowId: ME, userHighId: OTHER } as never);
+      await lifecycle.onMatchCreated({ matchId: 'match-1', userLowId: ME, userHighId: OTHER } as never);
       expect(prisma.conversation.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ where: { matchId: 'match-1' }, update: {} }),
       );
@@ -894,7 +919,7 @@ describe('ChatsService', () => {
     });
 
     it('CHA-24: an unmatch closes the conversation', async () => {
-      await service.onMatchUnmatched({ matchId: 'match-1' } as never);
+      await lifecycle.onMatchUnmatched({ matchId: 'match-1' } as never);
       expect(prisma.conversation.updateMany).toHaveBeenCalledWith({
         where: { matchId: 'match-1', closedAt: null },
         data: { closedAt: expect.any(Date) },
@@ -903,16 +928,16 @@ describe('ChatsService', () => {
 
     it('MAT-21: conversationForMatch is null for a closed conversation and opens one on demand', async () => {
       prisma.conversation.findFirst.mockResolvedValueOnce({ id: 'conv-1', closedAt: TEST_NOW } as never);
-      expect(await service.conversationForMatch(ME, 'match-1')).toBeNull();
+      expect(await lifecycle.conversationForMatch(ME, 'match-1')).toBeNull();
 
       prisma.conversation.findFirst.mockResolvedValueOnce(null);
       prisma.match.findFirst.mockResolvedValueOnce({ userLowId: ME, userHighId: OTHER } as never);
       prisma.conversation.upsert.mockResolvedValue({ id: 'conv-2' } as never);
-      expect(await service.conversationForMatch(ME, 'match-1')).toBe('conv-2');
+      expect(await lifecycle.conversationForMatch(ME, 'match-1')).toBe('conv-2');
 
       prisma.conversation.findFirst.mockResolvedValueOnce(null);
       prisma.match.findFirst.mockResolvedValueOnce(null);
-      expect(await service.conversationForMatch(ME, 'match-x')).toBeNull();
+      expect(await lifecycle.conversationForMatch(ME, 'match-x')).toBeNull();
     });
   });
 
@@ -1005,7 +1030,7 @@ describe('ChatsService', () => {
       prisma.message.findMany.mockResolvedValue([
         { id: 'm-1', photoFileId: 'f-1', voiceFileId: 'v-1' },
       ] as never);
-      expect(await service.scrubUnsent(TEST_NOW)).toBe(1);
+      expect(await retention.scrubUnsent(TEST_NOW)).toBe(1);
       const cutoff = (prisma.message.findMany.mock.calls[0]![0] as { where: { unsentAt: { lt: Date } } })
         .where.unsentAt.lt;
       expect(TEST_NOW.getTime() - cutoff.getTime()).toBe(180 * 24 * 3600 * 1000);
@@ -1021,7 +1046,7 @@ describe('ChatsService', () => {
     it('CHA-27: hard-deletes conversations closed more than 180 days ago', async () => {
       prisma.conversation.findMany.mockResolvedValue([{ id: 'c1' }] as never);
       prisma.message.findMany.mockResolvedValue([{ photoFileId: 'f-1', voiceFileId: null }] as never);
-      expect(await service.purgeClosed(TEST_NOW)).toBe(1);
+      expect(await retention.purgeClosed(TEST_NOW)).toBe(1);
       expect(files.release).toHaveBeenCalledWith('f-1', prisma);
       expect(prisma.conversation.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ['c1'] } } });
     });
@@ -1029,8 +1054,8 @@ describe('ChatsService', () => {
     it('does nothing when nothing is due', async () => {
       prisma.message.findMany.mockResolvedValue([]);
       prisma.conversation.findMany.mockResolvedValue([]);
-      expect(await service.scrubUnsent()).toBe(0);
-      expect(await service.purgeClosed()).toBe(0);
+      expect(await retention.scrubUnsent()).toBe(0);
+      expect(await retention.purgeClosed()).toBe(0);
       expect(prisma.$transaction).not.toHaveBeenCalled();
     });
   });

@@ -1,0 +1,73 @@
+query Conversations($input: ConversationsInput!) {
+  conversations(input: $input) {
+    data {
+      ...ChatConversationFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Conversation($input: ConversationInput!) {
+  conversation(input: $input) {
+    conversation {
+      ...ChatConversationFields
+    }
+  }
+}
+
+query Messages($input: MessagesInput!) {
+  messages(input: $input) {
+    data {
+      ...ChatMessageFields
+    }
+    pageInfo {
+      hasNextPage
+      hasPreviousPage
+    }
+  }
+}
+
+query UnreadSummary {
+  unreadSummary {
+    conversations
+    messages
+  }
+}
+
+# CHA-50: suggested openers; `[]` once the conversation has a message.
+query Icebreakers($input: IcebreakersInput!) {
+  icebreakers(input: $input) {
+    icebreakers {
+      key
+      text
+    }
+  }
+}
+
+# CHA-72: the picker's first view.
+query TrendingGifs($input: TrendingGifsInput!) {
+  trendingGifs(input: $input) {
+    data {
+      ...GifFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query SearchGifs($input: SearchGifsInput!) {
+  searchGifs(input: $input) {
+    data {
+      ...GifFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
