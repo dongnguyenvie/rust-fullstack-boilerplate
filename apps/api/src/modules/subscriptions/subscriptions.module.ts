@@ -1,5 +1,4 @@
 import { Global, Module } from '@nestjs/common';
-import { ScheduleModule } from '@nestjs/schedule';
 import { AppStoreWebhookController } from './app-store-webhook.controller';
 import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
 import { SubscriptionEntitlementService } from './entitlements';
@@ -9,13 +8,10 @@ import { CodeAttemptsService } from './services/code-attempts.service';
 import { EntitlementGrantsService } from './services/entitlement-grants.service';
 import { PromoCodesService } from './promo/promo-codes.service';
 import { ReferralsService } from './referrals/referrals.service';
-import { SubscriptionsReferralsCron } from './jobs/subscriptions-referrals.cron';
 import { AppStoreService } from './services/app-store.service';
 import { GooglePlayPurchasesService } from './google-play/google-play-purchases.service';
 import { GooglePlayWebhookController } from './google-play/google-play-webhook.controller';
 import { GooglePlayService } from './google-play/google-play.service';
-import { SubscriptionsExpiryCron } from './jobs/subscriptions-expiry.cron';
-import { SubscriptionsReconcileCron } from './jobs/subscriptions-reconcile.cron';
 import { SubscriptionsReconcileService } from './services/subscriptions-reconcile.service';
 import { SubscriptionsResolver } from './subscriptions.resolver';
 import { AdminSubscriptionsResolver } from './subscriptions-admin.resolver';
@@ -32,7 +28,7 @@ import { PassportModule } from '@modules/users';
  */
 @Global()
 @Module({
-  imports: [ScheduleModule.forRoot(), PassportModule],
+  imports: [PassportModule],
   controllers: [AppStoreWebhookController, GooglePlayWebhookController],
   providers: [
     SubscriptionsAnalyticsListener,
@@ -40,12 +36,10 @@ import { PassportModule } from '@modules/users';
     SubscriptionsService,
     SubscriptionsResolver,
     AdminSubscriptionsResolver,
-    SubscriptionsExpiryCron,
     AppStoreService,
     GooglePlayService,
     GooglePlayPurchasesService,
     SubscriptionsReconcileService,
-    SubscriptionsReconcileCron,
     SubscriptionEntitlementService,
     CodeAttemptsService,
     BalanceService,
@@ -53,9 +47,14 @@ import { PassportModule } from '@modules/users';
     EntitlementGrantsService,
     PromoCodesService,
     ReferralsService,
-    SubscriptionsReferralsCron,
     { provide: ENTITLEMENT_SERVICE, useExisting: SubscriptionEntitlementService },
   ],
-  exports: [ENTITLEMENT_SERVICE, SubscriptionsService, BalanceService],
+  exports: [
+    ENTITLEMENT_SERVICE,
+    SubscriptionsService,
+    BalanceService,
+    SubscriptionsReconcileService,
+    ReferralsService,
+  ],
 })
 export class SubscriptionsModule {}

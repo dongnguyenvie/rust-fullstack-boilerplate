@@ -1,11 +1,9 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Queue } from 'bullmq';
 import { MatchErrorCode } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import { type ExpireMatchJob, MATCHES_JOBS, MATCHES_QUEUE, type MatchesJob } from '../jobs/matches.jobs';
+import type { ExpireMatchJob } from '@jobs/contracts';
+import { MatchesProducer } from '@jobs/producers';
 import { MatchModel } from '../dtos/match.dto';
 import { MATCH_EXPIRY, MatchEndedReason } from '../matches.constants';
 import { MATCH_EVENTS, type MatchCreatedEvent, type MatchExtendedEvent } from '../matches.events';
@@ -28,7 +26,7 @@ export class MatchExpiryService {
     private readonly events: EventEmitter2,
     private readonly matches: MatchesService,
     private readonly reader: MatchReaderService,
-    @InjectQueue(MATCHES_QUEUE) private readonly queue: Queue<MatchesJob>,
+    private readonly matchesJobs: MatchesProducer,
   ) {}
 
   @OnEvent(MATCH_EVENTS.created)
@@ -107,12 +105,8 @@ export class MatchExpiryService {
   }
 
   private async schedule(matchId: string, expiresAt: Date): Promise<void> {
-    const at = expiresAt.getTime();
     try {
-      await this.queue.add(MATCHES_JOBS.expire, { matchId, expiresAt: at } satisfies ExpireMatchJob, {
-        jobId: jobId(MATCHES_JOBS.expire, matchId, at),
-        delay: Math.max(0, at - Date.now()),
-      });
+      await this.matchesJobs.scheduleExpire(matchId, expiresAt.getTime());
     } catch (error) {
       // The hourly sweep ends it instead.
       this.logger.error(`Scheduling the expiry of ${matchId} failed: ${(error as Error).message}`);

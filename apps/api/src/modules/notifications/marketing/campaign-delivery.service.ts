@@ -4,7 +4,7 @@ import { renderEmail } from '@repo/email';
 import { MemberStatus, DAY_MS, Locale, CampaignStatus } from '@repo/core';
 import { MAIL_SENDER, type MailSender } from '@core/email/mail-sender';
 import { PrismaService } from '@core/prisma/prisma.service';
-import type { MarketingSendJob } from '../jobs/marketing.jobs';
+import type { MarketingSendJob } from '@jobs/contracts';
 import { CampaignDeliveryStatus, MARKETING_LIMITS } from './marketing.constants';
 import { MarketingConsentService } from './marketing-consent.service';
 import { UnsubscribeTokenService } from './unsubscribe-token.service';

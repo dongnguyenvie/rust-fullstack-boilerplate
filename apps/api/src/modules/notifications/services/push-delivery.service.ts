@@ -1,18 +1,11 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Queue } from 'bullmq';
 import { Expo, type ExpoPushMessage } from 'expo-server-sdk';
 import { DevicePlatform, MemberStatus, SwipeAction, CallStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import {
-  NOTIFICATIONS_JOBS,
-  NOTIFICATIONS_QUEUE,
-  type NotificationsJob,
-  type PushJob,
-  type ReceiptsJob,
-} from '../jobs/notifications.jobs';
+import type { PushJob, ReceiptsJob } from '@jobs/contracts';
+import { NotificationsProducer } from '@jobs/producers';
 import { ChatsService } from '@modules/chats';
 import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER, type BlockChecker } from '@modules/profiles';
@@ -55,7 +48,7 @@ export class PushDeliveryService {
     private readonly redis: RedisService,
     private readonly chats: ChatsService,
     config: ConfigService,
-    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<NotificationsJob>,
+    private readonly notificationsJobs: NotificationsProducer,
     @Inject(BLOCK_CHECKER) private readonly blocks: BlockChecker,
   ) {
     this.expo = new Expo({ accessToken: config.get<string>('push.expoAccessToken') });
@@ -125,9 +118,7 @@ export class PushDeliveryService {
 
     await this.disableTokens(rejected);
     if (sent.length) {
-      await this.queue.add(NOTIFICATIONS_JOBS.receipts, { tickets: sent } satisfies ReceiptsJob, {
-        delay: NOTIFICATION_LIMITS.receiptsDelayMs,
-      });
+      await this.notificationsJobs.scheduleReceipts({ tickets: sent }, NOTIFICATION_LIMITS.receiptsDelayMs);
     }
     return sent.length > 0;
   }

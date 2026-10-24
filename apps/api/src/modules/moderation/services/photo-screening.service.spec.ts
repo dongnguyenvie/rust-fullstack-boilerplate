@@ -10,8 +10,8 @@ import {
   UserFlagType,
 } from '@repo/core';
 import type { PhotoReview } from '@core/prisma/generated';
-import { jobId } from '@queue/core';
-import { MODERATION_JOBS } from '../jobs/moderation.jobs';
+import { jobId, QUEUES } from '@jobs/contracts';
+import { ModerationProducer } from '@jobs/producers';
 import {
   buildPhoto,
   buildPhotoReview,
@@ -132,7 +132,7 @@ describe('PhotoScreeningService', () => {
       prisma,
       provider as PhotoScreeningProvider,
       videoProvider as VideoScreeningProvider,
-      queue as never,
+      new ModerationProducer(queue as never),
     );
     reviewQueue = new PhotoReviewQueueService(prisma, s3 as never, claims as never, decisions);
   });
@@ -165,9 +165,9 @@ describe('PhotoScreeningService', () => {
       });
       expect(queue.jobs).toEqual([
         {
-          name: MODERATION_JOBS.photoScreening,
+          name: QUEUES.moderation.jobs.photoScreening,
           data: { reviewId: 'review-1' },
-          opts: { jobId: jobId(MODERATION_JOBS.photoScreening, 'review-1'), priority: 10 },
+          opts: { jobId: jobId(QUEUES.moderation.jobs.photoScreening, 'review-1'), priority: 10 },
         },
       ]);
     });
@@ -843,8 +843,8 @@ describe('PhotoScreeningService', () => {
       ] as never);
       prisma.photo.findMany.mockResolvedValue([]);
       prisma.profileVideo.findMany.mockResolvedValue([]);
-      const failed = { isFailed: jest.fn().mockResolvedValue(true), remove: jest.fn() };
-      const live = { isFailed: jest.fn().mockResolvedValue(false), remove: jest.fn() };
+      const failed = { getState: jest.fn().mockResolvedValue('failed'), remove: jest.fn() };
+      const live = { getState: jest.fn().mockResolvedValue('waiting'), remove: jest.fn() };
       queue.getJob.mockImplementation((async (id: string) =>
         id.endsWith('failed') ? failed : id.endsWith('live') ? live : undefined) as never);
 

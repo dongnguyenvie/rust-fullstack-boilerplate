@@ -3,9 +3,6 @@ import { AdminMetric, MetricAggregation, PRODUCT_TIME_ZONE } from '@repo/core';
 /** ADM-40: every metric counts business days in this zone (UTC+7, no daylight saving). */
 export const METRICS_TIME_ZONE = PRODUCT_TIME_ZONE;
 
-/** ADM-41: the nightly run, 00:30 business time. Six-field cron (seconds first). */
-export const METRICS_DAILY_SCHEDULE = { id: 'metrics-daily', pattern: '0 30 0 * * *' } as const;
-
 /** ADM-42: an empty table gets this many days back. The job id keeps several instances from queueing it twice. */
 export const METRICS_BACKFILL = { days: 90 } as const;
 

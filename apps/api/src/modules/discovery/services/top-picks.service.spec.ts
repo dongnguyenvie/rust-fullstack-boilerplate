@@ -2,7 +2,8 @@ import { getQueueToken } from '@nestjs/bullmq';
 import { DiscoveryErrorCode, MemberStatus, PaidFeature, TOP_PICKS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { DISCOVERY_JOBS, DISCOVERY_QUEUE } from '../jobs/discovery.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { DiscoveryProducer } from '@jobs/producers';
 import { LikesBlurService, PhotosService } from '@modules/photos';
 import { ProfilesService } from '@modules/profiles';
 import { ENTITLEMENT_SERVICE } from '@core/entitlements/entitlement.port';
@@ -97,7 +98,7 @@ describe('TopPicksService', () => {
       return input as never;
     });
     const module = await createTestingModule(
-      [TopPicksService, DiscoveryExclusions],
+      [TopPicksService, DiscoveryExclusions, DiscoveryProducer],
       [
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
@@ -106,7 +107,7 @@ describe('TopPicksService', () => {
         { token: PhotosService, useValue: photos },
         { token: LikesBlurService, useValue: blur },
         { token: ENTITLEMENT_SERVICE, useValue: entitlements },
-        { token: getQueueToken(DISCOVERY_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.discovery.name), useValue: queue },
       ],
     );
     service = module.get(TopPicksService);
@@ -120,26 +121,6 @@ describe('TopPicksService', () => {
 
   const set = (...ids: string[]) => ids.map((candidateId, i) => ({ candidateId, rank: i + 1 }));
 
-  describe('onApplicationBootstrap', () => {
-    it('DIS-120: schedules the daily run at 04:00 Asia/Ho_Chi_Minh', async () => {
-      const upsert = jest.fn(async () => undefined);
-      (queue as unknown as { upsertJobScheduler: unknown }).upsertJobScheduler = upsert;
-      await service.onApplicationBootstrap();
-      expect(upsert).toHaveBeenCalledWith(
-        expect.any(String),
-        { pattern: `0 ${TOP_PICKS.refreshHour} * * *`, tz: TOP_PICKS.timeZone },
-        { name: DISCOVERY_JOBS.topPicks, data: {} },
-      );
-    });
-
-    it('a Redis outage does not stop the API from starting', async () => {
-      (queue as unknown as { upsertJobScheduler: unknown }).upsertJobScheduler = jest.fn(async () => {
-        throw new Error('redis down');
-      });
-      await expect(service.onApplicationBootstrap()).resolves.toBeUndefined();
-    });
-  });
-
   describe('runDaily (DIS-120)', () => {
     it('fans out batches of 100 recently active members, then drops expired sets', async () => {
       const first = Array.from({ length: 100 }, (_, i) => ({ id: `u${String(i).padStart(3, '0')}` }));
@@ -147,7 +128,7 @@ describe('TopPicksService', () => {
         .mockResolvedValueOnce(first as never)
         .mockResolvedValueOnce([{ id: 'u100' }] as never);
       expect(await service.runDaily()).toBe(101);
-      const batches = queue.named(DISCOVERY_JOBS.topPicksBatch);
+      const batches = queue.named(QUEUES.discovery.jobs.topPicksBatch);
       expect(batches.map((b) => (b.data as { viewerIds: string[] }).viewerIds.length)).toEqual([100, 1]);
       const where = (prisma.user.findMany.mock.calls[0]![0] as { where: Record<string, unknown> }).where;
       expect(where).toMatchObject({

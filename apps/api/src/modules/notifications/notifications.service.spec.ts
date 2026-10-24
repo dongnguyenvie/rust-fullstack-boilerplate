@@ -14,7 +14,8 @@ import {
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { NotificationsProducer } from '@jobs/producers';
 import { MATCH_EXPIRY } from '@modules/matches';
 import { NOTIFICATION_LIMITS, NotificationType, notificationKeys } from './notifications.constants';
 import { NotificationsService } from './notifications.service';
@@ -40,12 +41,12 @@ describe('NotificationsService', () => {
     // ioredis-mock instances share one store per host:port.
     limiter = { consume: jest.fn().mockResolvedValue(true) };
     const module = await createTestingModule(
-      [NotificationsService],
+      [NotificationsService, NotificationsProducer],
       [
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
         { token: RateLimiterService, useValue: limiter },
-        { token: getQueueToken(NOTIFICATIONS_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.notifications.name), useValue: queue },
       ],
     );
     service = module.get(NotificationsService);
@@ -53,7 +54,7 @@ describe('NotificationsService', () => {
 
   afterEach(useRealClock);
 
-  const pushes = () => queue.named(NOTIFICATIONS_JOBS.push);
+  const pushes = () => queue.named(QUEUES.notifications.jobs.push);
 
   describe('registerPushToken', () => {
     it('NTF-7: refuses a token that is not an Expo push token (INVALID_PUSH_TOKEN)', async () => {

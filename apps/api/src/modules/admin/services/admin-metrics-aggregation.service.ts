@@ -1,14 +1,10 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { Queue } from 'bullmq';
 import { addCalendarDays, dateOnlyToDate, dayjs, todayInTimeZone, AdminMetric } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import { METRICS_JOBS, METRICS_QUEUE, type MetricsJob } from '../jobs/metrics.jobs';
+import { MetricsProducer } from '@jobs/producers';
 import {
   METRICS_BACKFILL,
-  METRICS_DAILY_SCHEDULE,
   METRICS_TIME_ZONE,
   SNAPSHOT_METRICS,
   dimensionKeyOf,
@@ -38,26 +34,19 @@ export class AdminMetricsAggregationService implements OnApplicationBootstrap {
 
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue(METRICS_QUEUE) private readonly queue: Queue<MetricsJob>,
+    private readonly metricsJobs: MetricsProducer,
   ) {}
 
-  /** ADM-41 schedule and ADM-42 first backfill. A Redis outage must not stop the API from starting. */
+  /**
+   * ADM-42 first backfill; the ADM-41 nightly run is a schedule of `@jobs` (ENG-486).
+   * A Redis outage must not stop the API from starting.
+   */
   async onApplicationBootstrap() {
     try {
-      await this.queue.upsertJobScheduler(
-        METRICS_DAILY_SCHEDULE.id,
-        { pattern: METRICS_DAILY_SCHEDULE.pattern, tz: METRICS_TIME_ZONE },
-        { name: METRICS_JOBS.daily, data: {} },
-      );
-      if ((await this.prisma.dailyMetric.count()) === 0) {
-        await this.queue.add(
-          METRICS_JOBS.backfill,
-          { days: METRICS_BACKFILL.days },
-          { jobId: jobId(METRICS_JOBS.backfill, 'once') },
-        );
-      }
+      if ((await this.prisma.dailyMetric.count()) === 0)
+        await this.metricsJobs.enqueueBackfill(METRICS_BACKFILL.days);
     } catch (error) {
-      this.logger.warn(`Could not schedule the metrics job: ${(error as Error)?.message ?? error}`);
+      this.logger.warn(`Could not queue the metrics backfill: ${(error as Error)?.message ?? error}`);
     }
   }
 

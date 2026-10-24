@@ -2,8 +2,6 @@ import { Global, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { S3Module } from '@core/s3/s3.module';
-import { METRICS_QUEUE } from './jobs/metrics.jobs';
-import { MetricsProcessor } from './jobs/metrics.processor';
 import { AdminTotpService } from './services/admin-totp.service';
 import { AdminAccessService } from './services/admin-access.service';
 import { AdminAccountsResolver } from './admin-accounts.resolver';
@@ -18,7 +16,6 @@ import { AdminUsersResolver } from './admin-users.resolver';
 import { AdminUsersService } from './services/admin-users.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { STAFF_ACCESS } from '@core/auth/staff-access.port';
-import { registerQueue } from '@queue/core';
 
 /**
  * The admin console API: sign-in with TOTP, sessions apart from members', RBAC, member search and
@@ -30,7 +27,6 @@ import { registerQueue } from '@queue/core';
 @Module({
   imports: [
     S3Module,
-    registerQueue(METRICS_QUEUE),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -56,8 +52,7 @@ import { registerQueue } from '@queue/core';
     AdminMetricsService,
     AdminMetricsResolver,
     AdminMetricsAggregationService,
-    MetricsProcessor,
   ],
-  exports: [STAFF_ACCESS],
+  exports: [STAFF_ACCESS, AdminMetricsAggregationService],
 })
 export class AdminModule {}

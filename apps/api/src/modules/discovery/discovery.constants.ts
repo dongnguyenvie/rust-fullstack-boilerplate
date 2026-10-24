@@ -55,7 +55,6 @@ export const TOP_PICKS_BATCH_SIZE = 100;
 export const TOP_PICKS_ACTIVE_DAYS = 7;
 /** DIS-120: an empty on-demand result is not recomputed for this long. */
 export const TOP_PICKS_EMPTY_TTL_S = 60 * 60;
-export const TOP_PICKS_SCHEDULE_ID = 'discovery-top-picks-daily';
 
 export const topPicksEmptyKey = (viewerId: string) => `discovery:top-picks:empty:${viewerId}`;
 /** DIS-131: served ids are kept per viewer and theme. */

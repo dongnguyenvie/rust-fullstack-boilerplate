@@ -1,4 +1,3 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   ModerationPriority,
@@ -8,11 +7,9 @@ import {
   ReportReason,
 } from '@repo/core';
 import { OnEvent } from '@nestjs/event-emitter';
-import type { Queue } from 'bullmq';
 import type { PhotoReview } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
+import { ModerationProducer } from '@jobs/producers';
 import { CHAT_EVENTS, type ChatPhotoPendingEvent } from '@modules/chats';
 import {
   PHOTO_EVENTS,
@@ -53,7 +50,7 @@ export class PhotoScreeningIntakeService {
     private readonly prisma: PrismaService,
     @Inject(PHOTO_SCREENING_PROVIDER) private readonly provider: PhotoScreeningProvider,
     @Inject(VIDEO_SCREENING_PROVIDER) private readonly videoProvider: VideoScreeningProvider,
-    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
+    private readonly moderationJobs: ModerationProducer,
   ) {}
 
   @OnEvent(PHOTO_EVENTS.uploaded)
@@ -161,14 +158,10 @@ export class PhotoScreeningIntakeService {
   }
 
   private async add(review: Pick<PhotoReview, 'id' | 'priority'>): Promise<void> {
-    await this.queue.add(
-      MODERATION_JOBS.photoScreening,
-      { reviewId: review.id },
-      // MOD-3: 3 attempts from the queue defaults; the job id makes a re-add a no-op.
-      {
-        jobId: jobId(MODERATION_JOBS.photoScreening, review.id),
-        priority: review.priority === ModerationPriority.URGENT ? 1 : 10,
-      },
+    // MOD-3: a re-add while the screening is coming is a no-op; a failed one runs again.
+    await this.moderationJobs.enqueueScreening(
+      review.id,
+      review.priority === ModerationPriority.URGENT ? 1 : 10,
     );
   }
 
@@ -185,12 +178,7 @@ export class PhotoScreeningIntakeService {
         select: { id: true, priority: true },
         take: 500,
       });
-      for (const review of stuck) {
-        const job = await this.queue.getJob(jobId(MODERATION_JOBS.photoScreening, review.id));
-        if (job && !(await job.isFailed())) continue;
-        await job?.remove();
-        await this.add(review);
-      }
+      for (const review of stuck) await this.add(review);
     });
     await safely(this.logger, async () => {
       const pending = await this.prisma.photo.findMany({

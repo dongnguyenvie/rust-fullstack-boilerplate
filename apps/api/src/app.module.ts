@@ -4,7 +4,8 @@ import { Module } from '@nestjs/common';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { CoreModule } from '@core/core.module';
 import { AuthModule } from '@modules/auth/auth.module';
-import { QueueModule } from '@queue/queue.module';
+import { JobsModule } from '@jobs/jobs.module';
+import { ProcessorsModule } from '@jobs/processors/processors.module';
 import { GraphqlModule } from '@core/graphql/graphql.module';
 import { AdminModule } from '@modules/admin/admin.module';
 import { FilesModule } from '@modules/files/files.module';
@@ -32,7 +33,7 @@ import { AppController } from './app.controller';
     EventEmitterModule.forRoot({ maxListeners: 30 }),
     ObservabilityModule,
     AuthModule,
-    QueueModule,
+    JobsModule,
     GraphqlModule,
     // Feature modules
     FilesModule,
@@ -50,6 +51,8 @@ import { AppController } from './app.controller';
     AdminModule,
     AppConfigModule,
     SupportModule,
+    // ENG-487: every worker and schedule; imported here once.
+    ProcessorsModule,
   ],
   controllers: [AppController],
   providers: [],

@@ -5,12 +5,16 @@ import { preProcessFile } from 'typescript';
 /**
  * API structure gate (engineering.md, "API structure", ENG-470..489). Reads every non-spec
  * `.ts` file under `src/` and fails on:
- *  - infra -> domain: `@core`, `@shared` or `@queue` imports a domain module;
+ *  - infra -> domain: `@core`, `@shared` or `@jobs` imports a domain module; `@jobs/processors`
+ *    is the top layer (ENG-487) and may import domain modules, through their barrels only;
  *  - deep import: a module imports another module other than through `@modules/<name>`
  *    (its `index.ts`), or imports itself through `@modules/<self>/…` instead of a relative path;
  *  - layer: a module imports a module that is not in a lower layer of LAYERS;
  *  - cycle: the module graph has a cycle (printed as a path);
- *  - unlisted: a domain module folder that is not in LAYERS.
+ *  - unlisted: a domain module folder that is not in LAYERS;
+ *  - jobs: a file outside `src/app.module.ts` (and the worker entry) imports `@jobs/processors`;
+ *    a file outside `@jobs` imports `bullmq` or `@nestjs/bullmq`; anything imports `@nestjs/schedule`
+ *    (recurring work is a `SCHEDULES` entry, ENG-103, ENG-486).
  * It also warns (without failing) on a service or resolver over SIZE_WARN_LINES (ENG-481).
  * `src/@generated-dto` is Prisma output (ENG-125): it is not checked, and importing it is free.
  * Prints each violation and the total; exits 1 when there are any.
@@ -40,14 +44,22 @@ const LAYERS: string[][] = [
 const SIZE_WARN_LINES = 450;
 
 /** Infrastructure folders: they import each other and never a domain module (ENG-470). */
-const INFRA = new Set(['@core', '@shared', '@queue']);
+const INFRA = new Set(['@core', '@shared', '@jobs']);
 
 const SRC = resolve(__dirname, '../src');
 const MODULES = join(SRC, 'modules');
 const SKIP_DIRS = new Set([join(MODULES, '@core/prisma/generated')]);
+/** ENG-487: the workers; the top layer, imported only by the composition roots below. */
+const PROCESSORS = join(MODULES, '@jobs', 'processors');
+/** The files allowed to import `@jobs/processors` (ENG-487, ENG-488). */
+const PROCESSORS_IMPORTERS = new Set([
+  join(SRC, 'app.module.ts'),
+  join(SRC, 'worker.ts'),
+  join(SRC, 'worker.module.ts'),
+]);
 const ALIASES: [string, string][] = [
   ['@core/', join(MODULES, '@core')],
-  ['@queue/', join(MODULES, '@queue')],
+  ['@jobs/', join(MODULES, '@jobs')],
   ['@shared/', join(MODULES, '@shared')],
   ['@modules/', MODULES],
 ];
@@ -73,6 +85,8 @@ function resolveSpecifier(from: string, specifier: string): string | null {
 }
 
 /** The folder that owns a path: a module name, an infra folder, or null (composition root, generated DTOs). */
+const isUnder = (path: string, dir: string) => path === dir || path.startsWith(dir + sep);
+
 function ownerOf(path: string): string | null {
   const rel = relative(SRC, path).split(sep);
   if (rel[0] !== 'modules' || rel.length < 2) return null;
@@ -96,9 +110,30 @@ for (const name of readdirSync(MODULES)) {
 
 for (const file of walk(SRC)) {
   const owner = ownerOf(file);
-  if (!owner) continue;
   const where = relative(SRC, file);
   const source = readFileSync(file, 'utf8');
+  const { importedFiles } = preProcessFile(source, true, true);
+  // ENG-484, ENG-486, ENG-487: queues, workers and schedules stay inside `@jobs`.
+  for (const { fileName: specifier } of importedFiles) {
+    if (specifier === '@nestjs/schedule' || specifier.startsWith('@nestjs/schedule/')) {
+      violations.push(`jobs: ${where} uses @Cron ('${specifier}'); add a SCHEDULES entry instead`);
+    } else if (/^(bullmq|@nestjs\/bullmq)(\/|$)/.test(specifier) && owner !== '@jobs') {
+      violations.push(`jobs: ${where} imports ${specifier}; inject a <Lane>Producer from @jobs/producers`);
+    } else {
+      const target = resolveSpecifier(file, specifier);
+      if (
+        target &&
+        isUnder(target, PROCESSORS) &&
+        !isUnder(file, PROCESSORS) &&
+        !PROCESSORS_IMPORTERS.has(file)
+      ) {
+        violations.push(
+          `jobs: ${where} imports @jobs/processors; only src/app.module.ts and the worker entry may`,
+        );
+      }
+    }
+  }
+  if (!owner) continue;
   if (/\.(service|resolver)\.ts$/.test(file)) {
     const lines = source.split('\n').length - (source.endsWith('\n') ? 1 : 0);
     if (lines > SIZE_WARN_LINES)
@@ -106,7 +141,6 @@ for (const file of walk(SRC)) {
         `size: ${where} has ${lines} lines (over ${SIZE_WARN_LINES}); split it by use case (ENG-481)`,
       );
   }
-  const { importedFiles } = preProcessFile(source, true, true);
   for (const { fileName: specifier } of importedFiles) {
     const target = resolveSpecifier(file, specifier);
     if (!target) continue;
@@ -118,7 +152,8 @@ for (const file of walk(SRC)) {
       continue;
     }
     if (INFRA.has(targetOwner)) continue;
-    if (INFRA.has(owner)) {
+    const topLayer = isUnder(file, PROCESSORS);
+    if (INFRA.has(owner) && !topLayer) {
       violations.push(`infra->domain: ${where} imports '${specifier}'`);
       continue;
     }
@@ -129,6 +164,7 @@ for (const file of walk(SRC)) {
     } else if (!existsSync(join(MODULES, targetOwner, 'index.ts'))) {
       violations.push(`deep: ${where} imports '${specifier}' but ${targetOwner}/index.ts does not exist`);
     }
+    if (topLayer) continue;
     const from = layerOf.get(owner);
     const to = layerOf.get(targetOwner);
     if (from !== undefined && to !== undefined && to >= from) {

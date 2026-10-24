@@ -1,8 +1,4 @@
 import { Module } from '@nestjs/common';
-import { NOTIFICATIONS_QUEUE } from './jobs/notifications.jobs';
-import { MARKETING_QUEUE } from './jobs/marketing.jobs';
-import { MarketingProcessor } from './jobs/marketing.processor';
-import { NotificationsProcessor } from './jobs/notifications.processor';
 import { ChatsModule } from '@modules/chats';
 import { ProfilesModule } from '@modules/profiles';
 import { AdminCampaignsResolver } from './marketing/marketing-admin.resolver';
@@ -18,31 +14,26 @@ import { SesSnsAdapter } from './marketing/ses-sns.adapter';
 import { MarketingConsentService } from './marketing/marketing-consent.service';
 import { MarketingResolver } from './marketing/marketing.resolver';
 import { UnsubscribeTokenService } from './marketing/unsubscribe-token.service';
-import { NotificationsCron } from './jobs/notifications.cron';
 import { NotificationsResolver } from './notifications.resolver';
 import { NotificationsService } from './notifications.service';
 import { PushDeliveryService } from './services/push-delivery.service';
-import { registerQueue } from '@queue/core';
 
 /**
  * Expo push for new match, new message and Super Like (notifications.md).
  * Listens to `match.created`, `message.sent` and `swipe.superLiked`, and to
- * sign-out and account events to drop tokens. The worker is
- * `jobs/notifications.processor.ts`.
+ * sign-out and account events to drop tokens. Pushes go out on the `notifications` lane of `@jobs`.
  *
  * Also marketing email (notifications.md "Marketing email"): consent, campaigns, the one-click
- * unsubscribe and provider events, worker `jobs/marketing.processor.ts`.
+ * unsubscribe and provider events; sends go out on the `marketing` lane.
  */
 @Module({
-  imports: [registerQueue(NOTIFICATIONS_QUEUE, MARKETING_QUEUE), ChatsModule, ProfilesModule],
+  imports: [ChatsModule, ProfilesModule],
   controllers: [EmailEventsController],
   providers: [
     NotificationsService,
     PushDeliveryService,
     NotificationsResolver,
-    NotificationsCron,
     SesSnsAdapter,
-    NotificationsProcessor,
     UnsubscribeTokenService,
     MarketingConsentService,
     CampaignReaderService,
@@ -54,8 +45,7 @@ import { registerQueue } from '@queue/core';
     CampaignDispatchService,
     MarketingResolver,
     AdminCampaignsResolver,
-    MarketingProcessor,
   ],
-  exports: [NotificationsService],
+  exports: [NotificationsService, PushDeliveryService, CampaignDispatchService, CampaignDeliveryService],
 })
 export class NotificationsModule {}

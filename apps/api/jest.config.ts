@@ -14,7 +14,7 @@ export const baseConfig = {
   },
   moduleNameMapper: {
     '^@core/(.*)$': '<rootDir>/src/modules/@core/$1',
-    '^@queue/(.*)$': '<rootDir>/src/modules/@queue/$1',
+    '^@jobs/(.*)$': '<rootDir>/src/modules/@jobs/$1',
     '^@shared/(.*)$': '<rootDir>/src/modules/@shared/$1',
     '^@modules/(.*)$': '<rootDir>/src/modules/$1',
     '^@generated-dto/(.*)$': '<rootDir>/src/@generated-dto/$1',

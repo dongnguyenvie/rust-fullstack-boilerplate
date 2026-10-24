@@ -1,8 +1,7 @@
 /**
- * Job names are strings that live in Redis, so a typo is not a compile error — it is a job that
- * silently never gets consumed. Each module declares its queue name, job names and payloads once
- * in `<module>/jobs/<queue>.jobs.ts` (ENG-476), so the producer and the processor cannot drift
- * apart. One queue per module, many job names within it: `<queue>.<job>`.
+ * Job names are strings that live in Redis, so a typo is not a compile error: it is a job that
+ * never gets consumed. Every lane, job name and payload is declared once in `@jobs/contracts`
+ * (ENG-483), so the producer and the processor cannot drift apart: `<queue>.<job>`.
  */
 export type JobName = `${string}.${string}`;
 

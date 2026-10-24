@@ -1,30 +1,32 @@
 import type { Job } from 'bullmq';
-import { DISCOVERY_JOBS, type DiscoveryJob } from './discovery.jobs';
-import type { TopPicksService } from '../services/top-picks.service';
+import type { TopPicksService } from '@modules/discovery';
+import { QUEUES, type DiscoveryJob } from '@jobs/contracts';
+import { TopPicksBatchHandler, TopPicksHandler } from './discovery.handlers';
 import { DiscoveryProcessor } from './discovery.processor';
 
 describe('DiscoveryProcessor', () => {
   const topPicks = { runDaily: jest.fn(async () => 3), runBatch: jest.fn(async () => 2) };
-  const processor = new DiscoveryProcessor(topPicks as unknown as TopPicksService);
-  const job = (name: string, data: Partial<DiscoveryJob> = {}) =>
-    ({ name, data, id: '1' }) as unknown as Job<DiscoveryJob>;
+  const service = topPicks as unknown as TopPicksService;
+  const processor = new DiscoveryProcessor(new TopPicksHandler(service), new TopPicksBatchHandler(service));
+  const job = (name: string, data: Partial<DiscoveryJob> = {}) => ({ name, data, id: '1' }) as unknown as Job;
+  const { jobs } = QUEUES.discovery;
 
   it('DIS-120: the daily job fans out', async () => {
-    expect(await processor.process(job(DISCOVERY_JOBS.topPicks))).toBe(3);
+    expect(await processor.process(job(jobs.topPicks))).toBe(3);
   });
 
   it('DIS-120: a batch job computes its viewers', async () => {
-    expect(await processor.process(job(DISCOVERY_JOBS.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(2);
+    expect(await processor.process(job(jobs.topPicksBatch, { viewerIds: ['a', 'b'] }))).toBe(2);
     expect(topPicks.runBatch).toHaveBeenCalledWith(['a', 'b']);
   });
 
   it('a batch without viewers runs an empty batch', async () => {
-    await processor.process(job(DISCOVERY_JOBS.topPicksBatch));
+    await processor.process(job(jobs.topPicksBatch));
     expect(topPicks.runBatch).toHaveBeenCalledWith([]);
   });
 
-  it('ignores an unknown job', async () => {
-    expect(await processor.process(job('other'))).toBeNull();
+  it('ENG-485: an unknown job fails instead of completing', async () => {
+    await expect(processor.process(job('other'))).rejects.toThrow('other');
     expect(topPicks.runDaily).not.toHaveBeenCalled();
   });
 

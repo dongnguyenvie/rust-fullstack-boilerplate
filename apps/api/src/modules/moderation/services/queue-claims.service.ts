@@ -1,5 +1,4 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { ModerationErrorCode, MINUTE_MS, PhotoReviewStatus, QueueItemType } from '@repo/core';
 import type { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';

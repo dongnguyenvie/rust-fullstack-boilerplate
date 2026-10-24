@@ -10,7 +10,8 @@ import {
   UserFlagType,
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { MODERATION_JOBS, MODERATION_QUEUE } from '../jobs/moderation.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { ModerationProducer } from '@jobs/producers';
 import { SessionService } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
@@ -74,7 +75,13 @@ describe('ModerationActionsService', () => {
     queue = createQueueFake();
     events = createEventsSpy();
     const module = await createTestingModule(
-      [ModerationActionsService, SuspensionExpiryService, ModerationNoticesService, BanListService],
+      [
+        ModerationActionsService,
+        SuspensionExpiryService,
+        ModerationNoticesService,
+        BanListService,
+        ModerationProducer,
+      ],
       [
         { token: PrismaService, useValue: prisma },
         { token: AdminAuditService, useValue: audit },
@@ -82,7 +89,7 @@ describe('ModerationActionsService', () => {
         { token: MatchesService, useValue: matches },
         { token: ModerationBanListChecker, useValue: banList },
         { token: EventEmitter2, useValue: events },
-        { token: getQueueToken(MODERATION_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.moderation.name), useValue: queue },
       ],
     );
     service = module.get(ModerationActionsService);
@@ -226,7 +233,7 @@ describe('ModerationActionsService', () => {
       );
       expect(sessions.revokeAllForUser).toHaveBeenCalledWith(member.id);
       expect(matches.endAllFor).not.toHaveBeenCalled();
-      expect(queue.named(MODERATION_JOBS.endSuspension)).toEqual([
+      expect(queue.named(QUEUES.moderation.jobs.endSuspension)).toEqual([
         expect.objectContaining({
           data: { userId: member.id, actionId: 'action-1' },
           opts: expect.objectContaining({ delay: 7 * DAY_MS }),

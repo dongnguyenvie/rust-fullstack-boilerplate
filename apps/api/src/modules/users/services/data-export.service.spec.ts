@@ -22,7 +22,8 @@ import type { DataExport } from '@core/prisma';
 import { EMAIL_SERVICE } from '@core/email/email.service.interface';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
-import { USERS_JOBS, USERS_QUEUE } from '../jobs/users.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { UsersProducer } from '@jobs/producers';
 import { DataExportService } from './data-export.service';
 
 const USER_ID = 'user-1';
@@ -94,13 +95,13 @@ describe('DataExportService', () => {
     email.send.mockResolvedValue(undefined);
     s3.deleteObject.mockResolvedValue(undefined);
     const module = await createTestingModule(
-      [DataExportService],
+      [DataExportService, UsersProducer],
       [
         { token: PrismaService, useValue: prisma },
         { token: S3Service, useValue: s3 },
         { token: ConfigService, useValue: createConfigFake({ publicWebUrl: 'https://app.test' }) },
         { token: EMAIL_SERVICE, useValue: email },
-        { token: getQueueToken(USERS_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.users.name), useValue: queue },
       ],
     );
     service = module.get(DataExportService);
@@ -131,9 +132,9 @@ describe('DataExportService', () => {
 
       expect(row.id).toBe('exp-9');
       expect(prisma.dataExport.create).toHaveBeenCalledWith({ data: { userId: USER_ID } });
-      expect(queue.named(USERS_JOBS.buildDataExport)).toEqual([
+      expect(queue.named(QUEUES.users.jobs.buildDataExport)).toEqual([
         {
-          name: USERS_JOBS.buildDataExport,
+          name: QUEUES.users.jobs.buildDataExport,
           data: { exportId: 'exp-9' },
           opts: { jobId: 'users:build-data-export:exp-9' },
         },

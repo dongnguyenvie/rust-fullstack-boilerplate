@@ -1,7 +1,8 @@
 import { getQueueToken } from '@nestjs/bullmq';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SUPPORT_JOBS, SUPPORT_QUEUE } from './jobs/support.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { SupportProducer } from '@jobs/producers';
 import { createConfigFake, createQueueFake, createTestingModule, type QueueFake } from '@test/index';
 import { SupportMailService } from './support-mail.service';
 
@@ -22,9 +23,9 @@ describe('SupportMailService', () => {
     queue = createQueueFake();
     config = { publicWebUrl: 'https://heartflint.test', 'mail.supportInbox': 'support@heartflint.test' };
     const module = await createTestingModule(
-      [SupportMailService],
+      [SupportMailService, SupportProducer],
       [
-        { token: getQueueToken(SUPPORT_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.support.name), useValue: queue },
         { token: ConfigService, useValue: createConfigFake(config) },
       ],
     );
@@ -36,7 +37,7 @@ describe('SupportMailService', () => {
 
     expect(queue.jobs).toEqual([
       {
-        name: SUPPORT_JOBS.sendEmail,
+        name: QUEUES.support.jobs.sendEmail,
         data: {
           template: 'support-request-received',
           to: 'support@heartflint.test',
@@ -48,7 +49,7 @@ describe('SupportMailService', () => {
         },
       },
       {
-        name: SUPPORT_JOBS.sendEmail,
+        name: QUEUES.support.jobs.sendEmail,
         data: {
           template: 'support-request-received',
           to: 'm@example.test',
@@ -69,7 +70,7 @@ describe('SupportMailService', () => {
     await service.reply('m@example.test', 'Fixed', 'It crashes', null);
     expect(queue.jobs).toEqual([
       {
-        name: SUPPORT_JOBS.sendEmail,
+        name: QUEUES.support.jobs.sendEmail,
         data: {
           template: 'support-request-reply',
           to: 'm@example.test',

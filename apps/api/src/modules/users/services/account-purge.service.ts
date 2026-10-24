@@ -5,8 +5,8 @@ import { PrismaService } from '@core/prisma/prisma.service';
 import { S3Service } from '@core/s3/s3.service';
 import { storageKeys } from '@core/s3/storage-keys';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
-import { AccountDeletionService } from '../services/account-deletion.service';
-import { DataExportService } from '../services/data-export.service';
+import { AccountDeletionService } from './account-deletion.service';
+import { DataExportService } from './data-export.service';
 
 /**
  * ACC-61: 30 days after deletion, removes the member's data for good.
@@ -18,11 +18,12 @@ import { DataExportService } from '../services/data-export.service';
  * Modules that own other member data (swipes, push tokens, messages) listen to
  * `user.purged` and delete or anonymise theirs.
  *
- * Idempotent: a retry after a partial run finishes the remaining steps.
+ * Idempotent: a retry after a partial run finishes the remaining steps. Run by the
+ * `users.purge-account` job (`@jobs/processors/users`).
  */
 @Injectable()
-export class AccountPurgeJob {
-  private readonly logger = new Logger(AccountPurgeJob.name);
+export class AccountPurgeService {
+  private readonly logger = new Logger(AccountPurgeService.name);
 
   constructor(
     private readonly prisma: PrismaService,

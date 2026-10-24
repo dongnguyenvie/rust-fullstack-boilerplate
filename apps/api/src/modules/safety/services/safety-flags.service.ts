@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Prisma, UserFlag } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { USER_EVENTS, type UserLifecycleEvent } from '@modules/users';

@@ -4,9 +4,9 @@ import { createEventsSpy, createPrismaMock, useFixedClock, useRealClock, type Pr
 import { storageKeys } from '@core/s3/storage-keys';
 import { USER_EVENTS } from '../users.events';
 import { USER_DATA_REGISTRY } from '../user-data.registry';
-import { AccountPurgeJob } from './account-purge.job';
+import { AccountPurgeService } from './account-purge.service';
 
-const PURGE_JOB_FILE = 'users/jobs/account-purge.job.ts';
+const PURGE_JOB_FILE = 'users/services/account-purge.service.ts';
 const DATA_EXPORT_FILE = 'users/services/data-export.service.ts';
 
 const accessor = (model: string) => model.charAt(0).toLowerCase() + model.slice(1);
@@ -18,13 +18,13 @@ const byListener = purgeEntries
   .filter(([, file]) => file !== PURGE_JOB_FILE && file !== DATA_EXPORT_FILE)
   .map(([model]) => model);
 
-describe('AccountPurgeJob', () => {
+describe('AccountPurgeService', () => {
   let prisma: PrismaMock;
   let s3: { deleteObject: jest.Mock };
   let deletion: { schedulePurge: jest.Mock };
   let dataExport: { deleteAllFor: jest.Mock };
   let events: ReturnType<typeof createEventsSpy>;
-  let job: AccountPurgeJob;
+  let job: AccountPurgeService;
   let clock: ReturnType<typeof useFixedClock>;
 
   const past = () => new Date(clock.now().getTime() - 1);
@@ -47,7 +47,7 @@ describe('AccountPurgeJob', () => {
     events = createEventsSpy();
     prisma.file.findMany.mockResolvedValue([]);
     prisma.photo.findMany.mockResolvedValue([]);
-    job = new AccountPurgeJob(prisma, s3 as never, deletion as never, events, dataExport as never);
+    job = new AccountPurgeService(prisma, s3 as never, deletion as never, events, dataExport as never);
   });
 
   afterEach(useRealClock);
