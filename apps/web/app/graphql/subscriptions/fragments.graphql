@@ -1,0 +1,13 @@
+# Server promo codes (subscriptions.md SUB-28). `app_config:write`.
+fragment AdminPromoCodeFields on PromoCode {
+  id
+  code
+  plan
+  durationDays
+  maxRedemptions
+  redeemedCount
+  expiresAt
+  active
+  note
+  createdAt
+}

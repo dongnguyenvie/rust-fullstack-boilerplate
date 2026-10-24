@@ -1,0 +1,55 @@
+mutation CreatePhotoUpload($input: CreatePhotoUploadInput!) {
+  createPhotoUpload(input: $input) {
+    upload {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmPhotoUpload($input: ConfirmPhotoUploadInput!) {
+  confirmPhotoUpload(input: $input) {
+    photo {
+      ...MyPhotoFields
+    }
+  }
+}
+
+mutation DeletePhoto($input: DeletePhotoInput!) {
+  deletePhoto(input: $input) {
+    ok
+  }
+}
+
+mutation ReorderPhotos($input: ReorderPhotosInput!) {
+  reorderPhotos(input: $input) {
+    photos {
+      ...MyPhotoFields
+    }
+  }
+}
+
+mutation CreateVideoUpload($input: CreateVideoUploadInput!) {
+  createVideoUpload(input: $input) {
+    upload {
+      uploadId
+      uploadUrl
+      expiresAt
+    }
+  }
+}
+
+mutation ConfirmVideoUpload($input: ConfirmVideoUploadInput!) {
+  confirmVideoUpload(input: $input) {
+    video {
+      ...MyVideoFields
+    }
+  }
+}
+
+mutation DeleteVideo {
+  deleteVideo {
+    ok
+  }
+}

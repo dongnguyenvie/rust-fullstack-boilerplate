@@ -1,0 +1,15 @@
+query ReportableContacts {
+  reportableContacts {
+    contacts {
+      userId
+      matchId
+      firstName
+      matchedAt
+      endedAt
+      photo {
+        id
+        url
+      }
+    }
+  }
+}

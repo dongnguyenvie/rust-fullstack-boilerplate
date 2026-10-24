@@ -1,0 +1,20 @@
+mutation MarkMatchSeen($input: MarkMatchSeenInput!) {
+  markMatchSeen(input: $input) {
+    ok
+  }
+}
+
+# MAT-64: once per match, adds 24 hours to expiresAt.
+mutation ExtendMatch($input: ExtendMatchInput!) {
+  extendMatch(input: $input) {
+    match {
+      ...MatchFields
+    }
+  }
+}
+
+mutation Unmatch($input: UnmatchInput!) {
+  unmatch(input: $input) {
+    ok
+  }
+}

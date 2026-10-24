@@ -1,0 +1,31 @@
+mutation Swipe($input: SwipeInput!) {
+  swipe(input: $input) {
+    swipe {
+      id
+      targetId
+      action
+    }
+    match {
+      matchId
+      conversationId
+      createdAt
+      isSuperLike
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}
+
+mutation Rewind {
+  rewind {
+    swipe {
+      id
+      targetId
+      action
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}

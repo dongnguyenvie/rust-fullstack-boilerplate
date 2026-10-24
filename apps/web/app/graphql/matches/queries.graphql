@@ -1,0 +1,49 @@
+query Matches($input: MatchesInput!) {
+  matches(input: $input) {
+    data {
+      ...MatchFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Match($input: MatchInput!) {
+  match(input: $input) {
+    match {
+      ...MatchFields
+    }
+  }
+}
+
+query LikesYou($input: LikesYouInput!) {
+  likesYou(input: $input) {
+    count
+    unlocked
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    previews {
+      imageUrl
+    }
+    profiles {
+      isSuperLike
+      likedAt
+      profile {
+        ...MatchProfileFields
+      }
+    }
+  }
+}
+
+# MAT-12: matches not seen yet, newest first, replayed as "It's a match" on app open.
+query UnseenMatches {
+  unseenMatches {
+    matches {
+      ...MatchFields
+    }
+  }
+}

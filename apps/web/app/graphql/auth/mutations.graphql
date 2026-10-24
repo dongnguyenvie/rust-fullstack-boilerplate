@@ -1,0 +1,93 @@
+# ACC-1: no session needed; the code goes to the inbox.
+mutation RequestEmailOtp($input: RequestEmailOtpInput!) {
+  requestEmailOtp(input: $input) {
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
+  }
+}
+
+# ACC-27: re-accepting new ToS / Privacy versions on an existing account.
+mutation AcceptConsent($input: AcceptConsentInput!) {
+  acceptConsent(input: $input) {
+    ok
+  }
+}
+
+# ACC-152: the SMS code goes to the number; `country` is the picker's ISO code.
+mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
+  requestPhoneOtp(input: $input) {
+    challenge {
+      challengeId
+      resendAvailableAt
+    }
+  }
+}
+
+mutation RefreshSession($input: RefreshSessionInput!) {
+  refreshSession(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignOut {
+  signOut {
+    ok
+  }
+}
+
+# One document per sign-in method (SIGN_IN_MUTATIONS in session-types.ts).
+mutation VerifyEmailOtp($input: VerifyEmailOtpInput!) {
+  verifyEmailOtp(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation VerifyPhoneOtp($input: VerifyPhoneOtpInput!) {
+  verifyPhoneOtp(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignInWithGoogle($input: SignInWithGoogleInput!) {
+  signInWithGoogle(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignInWithApple($input: SignInWithAppleInput!) {
+  signInWithApple(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation SignInWithFacebook($input: SignInWithFacebookInput!) {
+  signInWithFacebook(input: $input) {
+    session {
+      ...AuthPayloadFields
+    }
+  }
+}
+
+mutation RevokeSession($input: RevokeSessionInput!) {
+  revokeSession(input: $input) {
+    ok
+  }
+}
+
+mutation SignOutEverywhere {
+  signOutEverywhere {
+    ok
+  }
+}

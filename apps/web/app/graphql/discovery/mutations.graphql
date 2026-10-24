@@ -1,0 +1,7 @@
+mutation DismissBoostSummary($input: DismissBoostSummaryInput!) {
+  dismissBoostSummary(input: $input) {
+    boost {
+      ...BoostStatusFields
+    }
+  }
+}

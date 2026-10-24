@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /**
- * Web GraphQL layout gate (ENG-131): every document lives in a `.graphql` file
- * in `apps/web/app/features/<feature>/graphql/` or `apps/web/app/core/graphql/documents/`.
+ * Web GraphQL layout gate (ENG-131): every document lives in
+ * `apps/web/app/graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql`, one folder per
+ * module of `apps/api/src/modules`, each file holding only its kind of definition, and every operation
+ * (its `*Document`) and fragment is used somewhere outside `app/graphql/`.
  * Fails on a `.graphql` / `.gql` file anywhere else in `apps/web`, an inline `graphql(...)` / `gql` document in a
  * `.ts` / `.vue` / `.js` / `.mjs` file, or an import of a `.graphql` file or of
  * `graphql/__generated__` from outside `apps/web/app/graphql/` (app code imports `~/graphql`).
@@ -15,7 +17,8 @@
  * composable never returns `load` / `reload` / `fetch` / `execute` / `loadOlder`
  * (it exposes `refresh()`, `loadMore()`, `refresh<What>()`, ENG-433).
  *
- * Usage: node scripts/check-web-graphql.mjs   (exits 1 on any finding)
+ * Usage: node scripts/check-web-graphql.mjs [--allow-unused]   (exits 1 on any finding; `--allow-unused`
+ * skips the unused-document rule, for `pnpm gen:check`, whose sample documents nothing runs)
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -25,6 +28,18 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(REPO_ROOT, 'apps/web');
 const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', '.data', '.nitro', '.cache', 'dist']);
 const CODE = /\.(ts|vue|js|mjs)$/;
+/** API modules a document folder may be named after (ENG-131): the domain modules, not `@core` and friends. */
+const API_MODULES = new Set(
+  readdirSync(join(REPO_ROOT, 'apps/api/src/modules'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory() && !entry.name.startsWith('@'))
+    .map((entry) => entry.name),
+);
+const KIND_FILE = {
+  query: 'queries',
+  mutation: 'mutations',
+  subscription: 'subscriptions',
+  fragment: 'fragments',
+};
 const INLINE = [
   { re: /\bgql\s*`/, what: 'inline gql`` document' },
   { re: /\bgraphql\s*\(\s*[`'"]/, what: 'inline graphql(...) document' },
@@ -80,19 +95,33 @@ function* walk(dir) {
 }
 
 const findings = [];
+/** Definitions found in documents and the code that may use them, for the unused check below. */
+const definitions = [];
+const sources = [];
 for (const file of walk(WEB)) {
   // POSIX separators so the checks also work on Windows (relative() returns backslashes there)
   const rel = relative(WEB, file).split(sep).join('/');
   const inGraphql = rel.startsWith('app/graphql/');
   if (/\.(graphql|gql)$/.test(rel)) {
-    if (!/^app\/(features\/[\w-]+\/graphql|core\/graphql\/documents)\/[\w-]+\.graphql$/.test(rel))
+    const place = /^app\/graphql\/([\w-]+)\/(queries|mutations|subscriptions|fragments)\.graphql$/.exec(rel);
+    if (!place || !API_MODULES.has(place[1])) {
       findings.push(
-        `${rel}: GraphQL document outside features/<feature>/graphql/ or core/graphql/documents/`,
+        `${rel}: GraphQL document outside app/graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql`,
       );
+      continue;
+    }
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/^(query|mutation|subscription|fragment) (\w+)/gm)) {
+      if (KIND_FILE[m[1]] !== place[2])
+        findings.push(`${rel}: ${m[1]} ${m[2]} belongs in ${KIND_FILE[m[1]]}.graphql`);
+      definitions.push({ rel, kind: m[1], name: m[2] });
+    }
+    sources.push(text);
     continue;
   }
   if (!CODE.test(rel) || inGraphql || rel === 'codegen.ts') continue;
   const source = readFileSync(file, 'utf8');
+  sources.push(source);
   source.split('\n').forEach((line, i) => {
     for (const { re, what } of INLINE) if (re.test(line)) findings.push(`${rel}:${i + 1}: ${what}`);
   });
@@ -125,6 +154,17 @@ for (const file of walk(WEB)) {
         findings.push(`${rel}: imports ${documents.join(', ')} (ENG-386: run it in a module composable)`);
     }
   }
+}
+
+// ENG-131: a document nobody runs is dead API surface. An operation is used when its `<Name>Document`
+// appears in code; a fragment when another document spreads it or code names its `<Name>Fragment` type.
+const used = sources.join('\n');
+for (const { rel, kind, name } of process.argv.includes('--allow-unused') ? [] : definitions) {
+  const ref =
+    kind === 'fragment'
+      ? new RegExp(`\\.\\.\\.${name}\\b|\\b${name}Fragment\\b`)
+      : new RegExp(`\\b${name}Document\\b`);
+  if (!ref.test(used)) findings.push(`${rel}: ${kind} ${name} is not used (delete it)`);
 }
 
 if (findings.length) {

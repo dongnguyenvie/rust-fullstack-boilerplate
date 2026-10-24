@@ -1,0 +1,54 @@
+query AdminCampaigns($input: AdminCampaignsInput!) {
+  adminCampaigns(input: $input) {
+    data {
+      ...AdminCampaignFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query AdminCampaign($input: AdminCampaignInput!) {
+  adminCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+query AdminCampaignAudience($input: AdminCampaignAudienceInput!) {
+  adminCampaignAudience(input: $input) {
+    count
+  }
+}
+
+query AdminCampaignPreview($input: AdminCampaignPreviewInput!) {
+  adminCampaignPreview(input: $input) {
+    subject
+    html
+  }
+}
+
+# Marketing email consent (notifications.md MKT-1..5) and the signed-out unsubscribe (MKT-15).
+query MarketingEmailConsent {
+  marketingEmailConsent {
+    consent {
+      optIn
+      changedAt
+    }
+  }
+}
+
+# Push toggles (notifications.md NTF-13). Stored per member, so the web edits what the phones get.
+query NotificationPreferences {
+  notificationPreferences {
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
+  }
+}

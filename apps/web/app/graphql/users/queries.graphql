@@ -1,0 +1,65 @@
+query MyPassport {
+  myPassport {
+    passport {
+      ...PassportStatusFields
+    }
+  }
+}
+
+query SearchPlaces($input: SearchPlacesInput!) {
+  searchPlaces(input: $input) {
+    places {
+      ...PlaceFields
+    }
+  }
+}
+
+query OnboardingMe {
+  me {
+    me {
+      ...OnboardingMeFields
+    }
+  }
+}
+
+query SettingsMe {
+  me {
+    me {
+      id
+      email
+      phone
+      locale
+    }
+  }
+  myIdentities {
+    identities {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+  mySessions {
+    sessions {
+      id
+      deviceName
+      platform
+      lastUsedAt
+      createdAt
+      isCurrent
+    }
+  }
+}
+
+query MyDataExport {
+  myDataExport {
+    dataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
+  }
+}

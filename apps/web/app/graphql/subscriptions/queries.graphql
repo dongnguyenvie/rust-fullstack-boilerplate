@@ -1,0 +1,46 @@
+query AdminPromoCodes {
+  adminPromoCodes {
+    promoCodes {
+      ...AdminPromoCodeFields
+    }
+  }
+}
+
+query MySubscription {
+  mySubscription {
+    subscription {
+      plan
+      status
+      expiresAt
+      willRenew
+      store
+      managementUrl
+      isTrial
+      source
+    }
+  }
+}
+
+query MyInvite {
+  myInvite {
+    invite {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
+    }
+  }
+}
+
+query MyBalances {
+  myBalances {
+    balances {
+      superLikes
+      boosts
+    }
+  }
+}

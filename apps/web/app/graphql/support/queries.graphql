@@ -1,0 +1,12 @@
+query AdminSupportRequests($input: AdminSupportRequestsInput!) {
+  adminSupportRequests(input: $input) {
+    data {
+      ...SupportRequestFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    totalCount
+  }
+}
