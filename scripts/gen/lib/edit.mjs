@@ -170,14 +170,15 @@ export const viPlaceholder = (en) => `${en} (cần dịch)`;
 /**
  * Adds `private readonly <field>: <type>` to the constructor of `export class <cls>`, creating the
  * constructor (with `super()` for a subclass) when there is none. Kept when `<type>` is injected.
+ * `modifier: ''` adds a plain parameter (a processor's handlers, ENG-485).
  */
-export function addConstructorParam(text, cls, field, type) {
+export function addConstructorParam(text, cls, field, type, { modifier = 'private readonly ' } = {}) {
   const m = text.match(new RegExp(`export class ${cls}\\b([^{]*)\\{`));
   if (!m) throw new GenError(`class ${cls} not found`);
   const open = m.index + m[0].length - 1;
   const close = matching(text, open);
   const body = text.slice(open, close);
-  const param = `private readonly ${field}: ${type}`;
+  const param = `${modifier}${field}: ${type}`;
   const at = body.search(/\bconstructor\s*\(/);
   if (at < 0) {
     const ctor = /\bextends\b/.test(m[1])

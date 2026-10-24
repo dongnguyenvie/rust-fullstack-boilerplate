@@ -1,7 +1,8 @@
 /**
  * API targets. Templates follow the modules the structure work settled on (`support`, `matches`,
- * `users`): module layout ENG-350..355, GraphQL naming ENG-58..66, queues ENG-102 / ENG-476,
- * events ENG-91 / ENG-474, ports ENG-473, Prisma ENG-120..129, layers ENG-471.
+ * `users`): module layout ENG-350..355, GraphQL naming ENG-58..66, jobs on the `@jobs` lanes
+ * ENG-102 / ENG-476 / ENG-482..487, events ENG-91 / ENG-474, ports ENG-473, Prisma ENG-120..129,
+ * layers ENG-471.
  */
 import { readdirSync } from 'node:fs';
 import {
@@ -9,6 +10,7 @@ import {
   addImport,
   addToModuleArray,
   appendLine,
+  hasWord,
   insertInBlock,
   matching,
 } from '../lib/edit.mjs';
@@ -82,7 +84,7 @@ const hasPrismaModel = (plan, m, model) => {
 export function apiModule(plan, [m], flags) {
   assertName('module', m, KEBAB, 'badges');
   if (m.startsWith('@'))
-    throw new GenError('infrastructure folders (@core, @shared, @queue) are not generated');
+    throw new GenError('infrastructure folders (@core, @shared, @jobs) are not generated');
   const dir = dirOf(m);
   if (plan.exists(`${dir}/${m}.module.ts`)) throw new GenError(`${dir} already exists; nothing written`);
   const P = pascal(m);
@@ -244,7 +246,7 @@ function createUseCaseService(plan, m, useCase, { rel, cls }) {
 import { PrismaService } from '@core/prisma/prisma.service';
 
 /**
- * ${sentence(useCase)} (TODO: spec reference): one use case of ${m} (ENG-481). Resolvers, processors and
+ * ${sentence(useCase)} (TODO: spec reference): one use case of ${m} (ENG-481). Resolvers, job handlers and
  * listeners inject it directly; it may inject a lower reader of the module, never a service that injects it.
  */
 @Injectable()
@@ -272,7 +274,7 @@ export function apiService(plan, [m, useCase], flags) {
     );
   }
   plan.next(
-    `put methods in it with --service ${useCase}: pnpm gen api:operation ${m} <fooBar> --service ${useCase} / api:job ${m} <job> --service ${useCase}`,
+    `put methods in it with --service ${useCase}: pnpm gen api:operation ${m} <fooBar> --service ${useCase} / api:job <lane> <job> --service ${useCase} --module ${m}`,
   );
   plan.next('shared pure helpers of the split services go in utils/<name>.util.ts (ENG-481)');
 }
@@ -478,144 +480,321 @@ ${body}
 
 // -------------------------------------------------------------------- job
 
-export function apiJob(plan, [m, name], flags) {
-  requireModule(plan, m);
-  assertName('job name', name, KEBAB, 'send-digest');
-  const queue = flags.queue ?? m;
-  assertName('--queue', queue, KEBAB, m);
-  const Q = upperSnake(queue);
-  const P = pascal(queue);
-  const dir = dirOf(m);
-  const jobsRel = `${dir}/jobs/${queue}.jobs.ts`;
-  const procRel = `${dir}/jobs/${queue}.processor.ts`;
-  const key = camel(name);
-  const value = `${queue}.${name}`;
-  const Payload = `${pascal(name)}Job`;
-  const Union = `${P}Job`;
-  const target = serviceTarget(plan, m, flags.service);
-  const svcClass = target.cls;
-  const svc = target.field;
-  const payload = `/** Payload of a \`${value}\` job (TODO: spec reference). */
+const JOBS = `${MODULES}/@jobs`;
+const QUEUES_FILE = `${JOBS}/contracts/queues.ts`;
+const PAYLOADS_FILE = `${JOBS}/contracts/payloads.ts`;
+const SCHEDULES_FILE = `${JOBS}/contracts/schedules.ts`;
+const PRODUCERS_BARREL = `${JOBS}/producers/index.ts`;
+const PROCESSORS = `${JOBS}/processors`;
+const PROCESSORS_MODULE = `${PROCESSORS}/processors.module.ts`;
+/** A lane whose handlers file lists its handlers for `ProcessorsModule` (`HOUSEKEEPING_HANDLERS`). */
+const HANDLER_LIST = /^export const \w+_HANDLERS = \[/m;
+
+/** The opening of `<key>: { name: '<lane>', jobs: {` inside QUEUES, ending on the `{` of `jobs`. */
+const laneJobsRe = (key, lane) => new RegExp(`\\n\\s+${key}: \\{\\s*name: '${lane}',\\s*jobs: \\{`);
+
+/** `<Job><suffix>` unless one of `texts` declares it already, then `<Lane><Job><suffix>` (`MarketingSendJob`). */
+function freeName(texts, lane, job, suffix) {
+  for (const name of [`${pascal(job)}${suffix}`, `${pascal(lane)}${pascal(job)}${suffix}`])
+    if (!texts.some((t) => hasWord(t, name))) return name;
+  throw new GenError(`${pascal(lane)}${pascal(job)}${suffix} is already declared: pick another job name`);
+}
+
+/** Every `<lane>.handlers.ts` and the processors module: where a handler class name must be free. */
+function processorTexts(plan) {
+  const lanes = readdirSync(plan.abs(PROCESSORS), { withFileTypes: true }).filter((d) => d.isDirectory());
+  return [PROCESSORS_MODULE, ...lanes.map((d) => `${PROCESSORS}/${d.name}/${d.name}.handlers.ts`)]
+    .filter((rel) => plan.exists(rel))
+    .map((rel) => plan.read(rel));
+}
+
+/**
+ * `api:job <lane> <job> --service <stem> [--module <m>] [--cron "<pattern>"]` (ENG-482..486). The
+ * job name goes to `QUEUES` (the lane is created when missing, with its producer and processor),
+ * its payload to `payloads.ts`, an `enqueue<Job>()` to the lane's producer, a `<Job>Handler` to
+ * `<lane>.handlers.ts` and the processor's handler map. The handler calls `<Service>.<jobCamel>()`
+ * of module `<m>` (default: the lane) through its barrel. `--cron` adds a `SCHEDULES` entry and
+ * takes no payload or producer method. Templates: the `matches` lane (one job), `users` (several).
+ */
+export function apiJob(plan, [lane, job], flags) {
+  assertName('lane', lane, KEBAB, 'matches');
+  assertName('job name', job, KEBAB, 'send-digest');
+  const stem = flags.service;
+  if (!stem)
+    throw new GenError(
+      '--service <service-file-stem> names the service the handler calls (e.g. --service match-expiry)',
+    );
+  assertName('--service', stem, KEBAB, 'match-expiry');
+  const m = flags.module ?? lane;
+  if (flags.module) requireModule(plan, m);
+  const pattern = flags.cron?.trim();
+  if (flags.cron !== undefined && !/^[^\s']+( [^\s']+){4,5}$/.test(pattern ?? ''))
+    throw new GenError(
+      '--cron takes a 5- or 6-field cron pattern, evaluated in UTC (e.g. --cron "0 3 * * *")',
+    );
+  const cron = pattern !== undefined;
+
+  const key = camel(job);
+  const laneKey = camel(lane);
+  const lanePath = `QUEUES.${laneKey}`;
+  const value = `${lane}.${job}`;
+  const Job = pascal(job);
+  const procRel = `${PROCESSORS}/${lane}/${lane}.processor.ts`;
+  const handlersRel = `${PROCESSORS}/${lane}/${lane}.handlers.ts`;
+  const producerRel = `${JOBS}/producers/${lane}.producer.ts`;
+  const schedulerId = `${lane}-${job}`;
+
+  // QUEUES (ENG-483): the job name, and the lane when it is new. ⛔ Values are Redis keys.
+  const queues = plan.read(QUEUES_FILE);
+  if (queues.includes(`'${value}'`)) throw new GenError(`QUEUES already has '${value}'; nothing written`);
+  const newLane = !laneJobsRe(laneKey, lane).test(queues);
+  if (newLane && new RegExp(`\\n\\s+${laneKey}: \\{`).test(queues))
+    throw new GenError(
+      `${QUEUES_FILE}: lane ${laneKey} is not in the \`name: '${lane}', jobs: { … }\` shape`,
+    );
+  plan.edit(QUEUES_FILE, (text) =>
+    newLane
+      ? insertInBlock(
+          text,
+          /export const QUEUES = \{/,
+          `/** TODO: what the \`${lane}\` lane runs (spec reference). */\n  ${laneKey}: {\n    name: '${lane}',\n    jobs: { ${key}: '${value}' },\n  },`,
+        )
+      : insertInBlock(text, laneJobsRe(laneKey, lane), `${key}: '${value}',`),
+  );
+
+  const Handler = freeName(processorTexts(plan), lane, job, 'Handler');
+  const Payload = cron ? null : freeName([plan.read(PAYLOADS_FILE)], lane, job, 'Job');
+
+  // The service the handler calls: in module `m`, exported by its barrel (ENG-475, ENG-487).
+  const moduleExists = plan.exists(`${dirOf(m)}/${m}.module.ts`);
+  const Module = `${pascal(m)}Module`;
+  const svcField = camel(stem);
+  let svcClass = `${pascal(stem)}Service`;
+  let svcRel = null;
+  if (moduleExists) {
+    const target = serviceTarget(plan, m, stem === m ? undefined : stem);
+    svcClass = target.cls;
+    svcRel = target.rel;
+    plan.edit(`${dirOf(m)}/${m}.module.ts`, (text) => addToModuleArray(text, 'exports', target.cls));
+    plan.edit(`${dirOf(m)}/index.ts`, (text) =>
+      hasWord(text, target.cls)
+        ? text
+        : appendLine(text, `export { ${target.cls} } from '${target.from(false)}';`),
+    );
+    const method = cron
+      ? `  /** Runs the scheduled \`${value}\` job (TODO: spec reference): one bounded batch, never unbounded work inline (ENG-486). */
+  async ${key}(): Promise<void> {
+    // TODO: do one bounded batch, or find the ids and enqueue one job per id.
+  }`
+      : `  /** Runs a \`${value}\` job (TODO: spec reference). Idempotent: BullMQ retries a failed attempt. */
+  async ${key}(id: string): Promise<void> {
+    // TODO: do the work for id.
+  }`;
+    plan.edit(target.rel, (text) =>
+      addClassMember(text, target.cls, method, (b) => new RegExp(`\\b${key}\\(`).test(b)),
+    );
+  } else {
+    plan.warn(`module "${m}" not found (${dirOf(m)}): the handler imports ${svcClass} from @modules/${m}`);
+    plan.next(
+      `pnpm gen api:module ${m}${stem === m ? '' : `, pnpm gen api:service ${m} ${stem} --export`}; give ${svcClass} a ${key}() method and import ${Module} in ${PROCESSORS_MODULE} (or rerun with --module <domain-module>)`,
+    );
+  }
+
+  // Payload (ENG-483) and producer (ENG-484): a scheduled job carries no data and is not enqueued.
+  let Producer = `${pascal(lane)}Producer`;
+  if (!cron) {
+    const Union =
+      (plan.exists(producerRel) && plan.read(producerRel).match(/\bQueue<(\w+)>/)?.[1]) ||
+      `${pascal(lane)}Job`;
+    plan.edit(PAYLOADS_FILE, (text) => {
+      const iface = `/** Payload of a \`${value}\` job (TODO: spec reference). ⛔ Jobs in Redis carry this shape: add optional fields only. */
 export interface ${Payload} {
   id: string;
 }`;
+      const union = text.match(
+        new RegExp(`^export type ${Union} =\\s*\\|?\\s*(\\w+(?:\\s*\\|\\s*\\w+)*)\\s*;`, 'm'),
+      );
+      if (union)
+        return text.replace(union[0], `${iface}\n\nexport type ${Union} = ${union[1]} | ${Payload};`);
+      if (new RegExp(`\\b(type|interface) ${Union}\\b`).test(text)) {
+        plan.warn(`${PAYLOADS_FILE}: ${Union} is not a plain union; add ${Payload} to it yourself`);
+        return `${text.replace(/\s*$/, '')}\n\n${iface}\n`;
+      }
+      return `${text.replace(/\s*$/, '')}\n\n${iface}\n\nexport type ${Union} = ${Payload};\n`;
+    });
 
-  if (!plan.exists(jobsRel)) {
+    if (!plan.exists(producerRel)) {
+      plan.create(
+        producerRel,
+        `import { InjectQueue } from '@nestjs/bullmq';
+import { Injectable } from '@nestjs/common';
+import type { Queue } from 'bullmq';
+import { jobId, QUEUES, type ${Union} } from '../contracts';
+import { addUnique } from './enqueue';
+
+const { jobs } = ${lanePath};
+
+/** ENG-484: producer of the \`${lane}\` lane (TODO: spec reference). Knows how to enqueue; the caller decides what and when. */
+@Injectable()
+export class ${Producer} {
+  constructor(@InjectQueue(${lanePath}.name) private readonly queue: Queue<${Union}>) {}
+}
+`,
+      );
+      // Global through JobsModule, which provides and exports PRODUCERS.
+      plan.edit(PRODUCERS_BARREL, (text) => {
+        let t = addImport(text, `./${lane}.producer`, Producer);
+        t = insertInBlock(t, /^export \{/m, `${Producer},`, (b) => hasWord(b, Producer));
+        return insertInBlock(t, /export const PRODUCERS = \[/, `${Producer},`, (b) => hasWord(b, Producer));
+      });
+    }
+    plan.edit(producerRel, (text) => {
+      Producer = text.match(/export class (\w+Producer)\b/)?.[1] ?? Producer;
+      const jobs = /^const \{ jobs \} = QUEUES\.\w+;/m.test(text) ? 'jobs' : `${lanePath}.jobs`;
+      let t = addImport(text, '../contracts', 'jobId');
+      t = addImport(t, './enqueue', 'addUnique');
+      const method = `  /** Enqueues \`${value}\` for \`id\` (TODO: spec reference); a run already coming is not added twice. */
+  async enqueue${Job}(id: string): Promise<void> {
+    await addUnique(this.queue, ${jobs}.${key}, { id }, { jobId: jobId(${jobs}.${key}, id) });
+  }`;
+      return addClassMember(t, Producer, method, (b) => new RegExp(`\\benqueue${Job}\\(`).test(b));
+    });
+  }
+
+  // Handler (ENG-485): one class per job name, one service call; a throw retries.
+  if (!plan.exists(handlersRel))
     plan.create(
-      jobsRel,
-      `/** ENG-102, ENG-476: the \`${queue}\` queue (TODO: what it runs), its jobs and payloads; worker \`./${queue}.processor.ts\`. */
-export const ${Q}_QUEUE = '${queue}';
-
-export const ${Q}_JOBS = {
-  ${key}: '${value}',
-} as const;
-
-${payload}
-
-export type ${Union} = ${Payload};
+      handlersRel,
+      `import { Injectable } from '@nestjs/common';
+import type { JobHandler } from '../job-handler';
 `,
     );
+  plan.edit(handlersRel, (text) => {
+    let t = addImport(text, '@nestjs/common', 'Injectable');
+    if (!cron) t = addImport(t, 'bullmq', 'type Job', { after: /^@nestjs\// });
+    t = addImport(t, `@modules/${m}`, svcClass, { after: /^(@nestjs\/|bullmq$|@modules\/)/ });
+    if (!cron)
+      t = addImport(t, '../../contracts', `type ${Payload}`, { after: /^(@nestjs\/|bullmq$|@modules\/)/ });
+    t = addImport(t, '../job-handler', 'type JobHandler');
+    const cls = cron
+      ? `/** \`${value}\` (TODO: spec reference): scheduled by \`${schedulerId}\` in SCHEDULES (ENG-486). */
+@Injectable()
+export class ${Handler} implements JobHandler {
+  constructor(private readonly ${svcField}: ${svcClass}) {}
+
+  handle(): Promise<unknown> {
+    return this.${svcField}.${key}();
+  }
+}`
+      : `/** \`${value}\` (TODO: spec reference). */
+@Injectable()
+export class ${Handler} implements JobHandler<${Payload}> {
+  constructor(private readonly ${svcField}: ${svcClass}) {}
+
+  handle(job: Job<${Payload}>): Promise<unknown> {
+    return this.${svcField}.${key}(job.data.id);
+  }
+}`;
+    // A class is not hoisted: it goes above a `<LANE>_HANDLERS` list, which then names it.
+    const list = t.match(HANDLER_LIST);
+    if (!list) return `${t.replace(/\s*$/, '')}\n\n${cls}\n`;
+    // Above the list's own doc comment too.
+    const at = t.slice(0, list.index).match(/\/\*\*(?:(?!\*\/)[\s\S])*\*\/\s*$/)?.index ?? list.index;
+    t = `${t.slice(0, at)}${cls}\n\n${t.slice(at)}`;
+    return insertInBlock(t, HANDLER_LIST, `${Handler},`);
+  });
+
+  // Processor (ENG-485): routes by name through dispatch(); its handler map is keyed by every job name.
+  const Processor = `${pascal(lane)}Processor`;
+  if (!plan.exists(procRel)) {
     plan.create(
       procRel,
-      `import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
-import { Job } from 'bullmq';
-import { ${Q}_JOBS, ${Q}_QUEUE, type ${Payload}, type ${Union} } from './${queue}.jobs';
-import { ${svcClass} } from '${target.from(true)}';
+      `import { Processor } from '@nestjs/bullmq';
+import type { Job } from 'bullmq';
+import { QUEUES, type JobNameOf } from '../../contracts';
+import { dispatch, type JobHandlers } from '../job-handler';
+import { LaneProcessor } from '../lane-processor';
+import { ${Handler} } from './${lane}.handlers';
 
-/** Worker for the \`${queue}\` queue (ENG-102). Retries come from the queue defaults; handlers are idempotent. */
-@Processor(${Q}_QUEUE)
-export class ${P}Processor extends WorkerHost {
-  private readonly logger = new Logger(${P}Processor.name);
+/** Worker of the \`${lane}\` lane (ENG-485): TODO what it runs (spec reference). */
+@Processor(${lanePath}.name)
+export class ${Processor} extends LaneProcessor {
+  private readonly handlers: JobHandlers<JobNameOf<typeof ${lanePath}>>;
 
-  constructor(private readonly ${svc}: ${svcClass}) {
-    super();
+  constructor(${key}: ${Handler}) {
+    super(${lanePath}.name);
+    this.handlers = { [${lanePath}.jobs.${key}]: ${key} };
   }
 
-  async process(job: Job<${Union}>): Promise<unknown> {
-    if (job.name === ${Q}_JOBS.${key}) return this.${svc}.${key}(job.data as ${Payload});
-
-    this.logger.warn(\`Unknown ${queue} job \${job.name}\`);
-    return null;
-  }
-
-  @OnWorkerEvent('failed')
-  onFailed(job: Job | undefined, error: Error): void {
-    const label = job ? \`\${job.name} (\${job.id})\` : 'before it could be read';
-    this.logger.error(\`${sentence(queue)} job \${label} failed: \${error?.message ?? error}\`, error?.stack);
-  }
-
-  /** An unhandled \`error\` on the worker would be fatal; a Redis blip must not take the API down. */
-  @OnWorkerEvent('error')
-  onError(error: Error): void {
-    this.logger.error(\`${sentence(queue)} worker error: \${error?.message ?? error}\`);
+  process(job: Job): Promise<unknown> {
+    return dispatch(this.handlers, job);
   }
 }
 `,
     );
-    plan.edit(`${dir}/${m}.module.ts`, (text) => {
-      let t = addImport(text, '@queue/core', 'registerQueue');
-      t = addImport(t, `./jobs/${queue}.jobs`, `${Q}_QUEUE`);
-      t = addImport(t, `./jobs/${queue}.processor`, `${P}Processor`);
-      t = addToModuleArray(t, 'imports', `registerQueue(${Q}_QUEUE)`, `${Q}_QUEUE`);
-      return addToModuleArray(t, 'providers', `${P}Processor`);
-    });
+    plan.edit(PROCESSORS_MODULE, (text) =>
+      addToModuleArray(addImport(text, `./${lane}/${lane}.processor`, Processor), 'providers', Processor),
+    );
   } else {
-    plan.edit(jobsRel, (text) => {
-      if (new RegExp(`^\\s+${key}:`, 'm').test(text)) throw new GenError(`${Q}_JOBS already has ${key}`);
-      if (new RegExp(`\\b(interface|type) ${Payload}\\b`).test(text))
-        throw new GenError(`${jobsRel} already declares ${Payload}: pick another job name`);
-      let t = insertInBlock(text, new RegExp(`export const ${Q}_JOBS = \\{`), `${key}: '${value}',`);
-      const union = t.match(new RegExp(`export type ${Union} =([^;]*);`));
-      if (!union) throw new GenError(`no \`export type ${Union} = …;\` union in ${jobsRel}`);
-      t = t.replace(
-        union[0],
-        `${payload}\n\nexport type ${Union} =${union[1].replace(/\s+$/, '')} | ${Payload};`,
-      );
-      return t;
-    });
     plan.edit(procRel, (text) => {
-      const unknown = text.indexOf('this.logger.warn(`Unknown');
       const cls = text.match(/export class (\w+Processor)\b/)?.[1];
-      if (unknown < 0 || !cls) {
-        plan.warn(
-          `${procRel}: dispatch ${Q}_JOBS.${key} to ${svcClass}.${key}(job.data as ${Payload}) yourself`,
-        );
+      if (!cls || !/this\.handlers = \{/.test(text)) {
+        plan.warn(`${procRel}: add [${lanePath}.jobs.${key}]: ${Handler} to its handler map yourself`);
         return text;
       }
-      // Processors inject the service that owns the job directly (ENG-481).
-      let t = text;
-      if (!new RegExp(`private readonly \\w+: ${svcClass}\\b`).test(t)) {
-        t = addImport(t, target.from(true), svcClass);
-        t = addConstructorParam(t, cls, svc, svcClass);
-      }
-      const svcField = t.match(new RegExp(`private readonly (\\w+): ${svcClass}\\b`))[1];
-      const at = t.indexOf('this.logger.warn(`Unknown');
-      let lineStart = t.lastIndexOf('\n', at) + 1;
-      // Before the blank line that separates the dispatch from the unknown-job warning.
-      const prev = t.lastIndexOf('\n', lineStart - 2) + 1;
-      if (!t.slice(prev, lineStart).trim()) lineStart = prev;
-      const line = `    if (job.name === ${Q}_JOBS.${key}) return this.${svcField}.${key}(job.data as ${Payload});\n`;
-      t = t.slice(0, lineStart) + line + t.slice(lineStart);
-      t = addImport(t, `./${queue}.jobs`, `type ${Payload}`);
-      return t;
+      const jobs = new RegExp(`^const \\{ jobs \\} = QUEUES\\.${laneKey};`, 'm').test(text)
+        ? 'jobs'
+        : `${lanePath}.jobs`;
+      let t = addImport(text, `./${lane}.handlers`, Handler);
+      t = addConstructorParam(t, cls, key, Handler, { modifier: '' });
+      return insertInBlock(t, /this\.handlers = \{/, `[${jobs}.${key}]: ${key},`, (b) =>
+        b.includes(`.${key}]`),
+      );
     });
   }
 
-  plan.edit(target.rel, (text) => {
-    const t = addImport(text, `${flags.service ? '..' : '.'}/jobs/${queue}.jobs`, `type ${Payload}`);
-    const method = `  /** Runs a \`${value}\` job (TODO: spec reference). Idempotent: BullMQ retries a failed attempt. */
-  async ${key}(job: ${Payload}): Promise<void> {
-    // TODO: do the work for job.id.
-  }`;
-    return addClassMember(t, svcClass, method, (b) => new RegExp(`\\b${key}\\(`).test(b));
+  // ProcessorsModule (ENG-487): the handler (unless its lane lists them) and the domain module, by barrel.
+  plan.edit(PROCESSORS_MODULE, (text) => {
+    let t = text;
+    if (!HANDLER_LIST.test(plan.read(handlersRel)))
+      t = addToModuleArray(addImport(t, `./${lane}/${lane}.handlers`, Handler), 'providers', Handler);
+    if (moduleExists)
+      t = addToModuleArray(
+        addImport(t, `@modules/${m}`, Module, { after: /^@modules\// }),
+        'imports',
+        Module,
+      );
+    return t;
   });
 
+  // SCHEDULES (ENG-486): a literal cron pattern in UTC; the scheduler id is never renamed once shipped.
+  if (cron) {
+    plan.edit(SCHEDULES_FILE, (text) => {
+      if (text.includes(`'${schedulerId}'`)) throw new GenError(`SCHEDULES already has ${schedulerId}`);
+      const entry =
+        laneKey === 'housekeeping' && /^const sweep = /m.test(text)
+          ? `// TODO: spec reference.\n  sweep(H.jobs.${key}, '${pattern}'),`
+          : `{\n    // TODO: spec reference.\n    queue: ${lanePath}.name,\n    schedulerId: '${schedulerId}',\n    job: ${lanePath}.jobs.${key},\n    pattern: '${pattern}',\n  },`;
+      return insertInBlock(text, /export const SCHEDULES: readonly JobSchedule\[\] = \[/, entry);
+    });
+  }
+
   plan.next(
-    `produce it: constructor(@InjectQueue(${Q}_QUEUE) private readonly queue: Queue<${Union}>) … ` +
-      `this.queue.add(${Q}_JOBS.${key}, { id }, { jobId: jobId(${Q}_JOBS.${key}, id) })   (jobId from @queue/core, ENG-102)`,
+    `fill the handler's call: ${svcClass}.${key}()${svcRel ? ` in ${svcRel}` : ''} (TODO body); ${Handler} stays one call and throws to retry (ENG-485)`,
   );
-  plan.next('a schedule is a job scheduler on this queue at module init (ENG-103), not a new queue');
+  if (cron)
+    plan.next(
+      `JobSchedulesService registers '${schedulerId}' at boot (${pattern}, UTC); never rename a shipped scheduler id (ENG-486)`,
+    );
+  else
+    plan.next(
+      `call the producer from the service: constructor(private readonly ${laneKey}Jobs: ${Producer}) … await this.${laneKey}Jobs.enqueue${Job}(id)   (global, no module import; ENG-484)`,
+    );
+  if (newLane)
+    plan.next(`describe the \`${lane}\` lane in its QUEUES comment and in ENG-476 (engineering.md)`);
+  plan.next(
+    `add the rule to the spec (what ${value} does${cron ? ' and when it runs' : ''}), then replace the TODO: spec reference comments (ENG-514, ENG-531)`,
+  );
 }
 
 // ------------------------------------------------------------------ event
