@@ -31,8 +31,10 @@ const SAMPLES = [
   ['api:operation', 'samples', 'adminSamples', '--admin', '--paged', '--permission', 'SUPPORT_READ'],
   ['api:service', 'samples', 'sample-stats'],
   ['api:operation', 'samples', 'sampleStats', '--service', 'sample-stats'],
-  ['api:job', 'samples', 'refresh'],
+  // Jobs (ENG-482..486): an existing lane with the service in another module, a new lane, a schedule.
+  ['api:job', 'matches', 'sample-refresh', '--service', 'samples', '--module', 'samples'],
   ['api:job', 'samples', 'send-digest', '--service', 'sample-stats'],
+  ['api:job', 'samples', 'nightly-recount', '--service', 'sample-stats', '--cron', '0 3 * * *'],
   ['api:event', 'samples', 'created', '--listen', 'samples'],
   ['api:port', 'sample-checker', '--area', 'samples', '--bind', 'samples'],
   ['web:feature', 'samples'],
