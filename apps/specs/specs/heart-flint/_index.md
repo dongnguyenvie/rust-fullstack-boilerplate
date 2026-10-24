@@ -232,14 +232,15 @@ When a value changes, change the core export and this table in the same commit.
 
 ## API module map
 
-Every folder in `apps/api/src/modules/`, with what it owns, its spec and its BullMQ
-queue (declared in `<module>/jobs/<queue>.jobs.ts`, worker `<module>/jobs/<queue>.processor.ts`, ENG-476). Spec files are named by feature and modules by noun, so one spec can cover
-several modules.
+Every folder in `apps/api/src/modules/`, with what it owns, its spec and the BullMQ queue (lane)
+that carries its background work. Every lane is declared in `@jobs` (ENG-476, ENG-482); the
+module keeps the logic its handler calls. Spec files are named by feature and modules by noun, so
+one spec can cover several modules.
 
 | Module | Owns | Spec | Queue |
 |---|---|---|---|
 | `@core` | Config, Prisma, Redis, cache, logger, errors and filters, guards and principals, decorators, pipes, GraphQL setup, crypto, rate limiter, S3 and storage, email (OTP and account mail), observability, seed | [Engineering](/specs/heart-flint/engineering) | `mail` |
-| `@queue` | Queue module, queue and job name registry, the domain processors | [Engineering](/specs/heart-flint/engineering) | — |
+| `@jobs` | BullMQ connection, every lane, job name, payload and schedule (`contracts/`), the producers, and the workers (`ProcessorsModule`, the top layer) including the `housekeeping` sweeps | [Engineering](/specs/heart-flint/engineering#api-structure) | all; `housekeeping` |
 | `@shared` | Scalars, validators, shared enums and DTOs, cursor pagination (`paginate()`), utils | [Engineering](/specs/heart-flint/engineering#graphql-naming-and-pagination) | — |
 | `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/heart-flint/accounts) | — |
 | `users` | User row, status, consent, delete / restore / purge, underage block, data export, last active, Passport (`users/passport`) | [Accounts](/specs/heart-flint/accounts), [Discovery](/specs/heart-flint/discovery#passport) | `users` |
