@@ -29,7 +29,7 @@ How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebas
 2. **Generators first** (ENG-510): a module, operation, job, event, port, page, feature, screen,
    document or core enum starts from `pnpm gen <target>` (`pnpm gen --help`).
 3. **Names**: files and folders kebab-case (`pnpm lint:names`); API infra modules `@core`,
-   `@shared`, `@queue`; domain modules kebab-case plural (ENG-350, ENG-351).
+   `@shared`, `@jobs`; domain modules kebab-case plural (ENG-350, ENG-351).
 4. **GraphQL**: `fooBar(input: FooBarInput!): FooBarOutput`, payloads with named fields, pages
    `{ data, pageInfo }`, staff operations start with `admin`, no `@deprecated` aliases
    (ENG-58..66); `pnpm check:dto` stays at 0. Clients send only codegen documents (ENG-66).
