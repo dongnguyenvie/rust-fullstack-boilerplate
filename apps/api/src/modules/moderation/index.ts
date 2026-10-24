@@ -1,6 +1,12 @@
 export { ModerationModule } from './moderation.module';
 export { ModerationBanListChecker } from './services/ban-list.checker';
 export { ModerationActionsService } from './services/moderation-actions.service';
+export { PhotoScreeningService } from './services/photo-screening.service';
+export { PhotoScreeningIntakeService } from './services/photo-screening-intake.service';
+export { QueueClaimsService } from './services/queue-claims.service';
+export { RejectedPhotosService } from './services/rejected-photos.service';
+export { SuspensionExpiryService } from './services/suspension-expiry.service';
+export { VerificationService } from './services/verification.service';
 export * from './moderation.constants';
 export * from './moderation.events';
 export { VerificationStatus } from './verification.constants';

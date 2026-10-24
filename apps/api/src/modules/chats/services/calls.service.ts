@@ -1,13 +1,11 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
-import { Queue } from 'bullmq';
 import { ChatErrorCode, CallEndReason, CallEventType, CallStatus } from '@repo/core';
 import type { CallSession, Prisma } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import { type CallTimeoutJob, CHATS_JOBS, CHATS_QUEUE, type ChatsJob } from '../jobs/chats.jobs';
+import type { CallTimeoutJob } from '@jobs/contracts';
+import { ChatsProducer } from '@jobs/producers';
 import { MATCH_EVENTS, type MatchUnmatchedEvent } from '@modules/matches';
 import { ACTIVE_CALL_STATUSES, CALL_LIMITS } from '../calls.constants';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload, type CallRingingEvent } from '../chats.events';
@@ -49,7 +47,7 @@ export class CallsService {
     private readonly pubsub: PubSubService,
     private readonly events: EventEmitter2,
     @Inject(VIDEO_PROVIDER) private readonly video: VideoProvider,
-    @InjectQueue(CHATS_QUEUE) private readonly queue: Queue<ChatsJob>,
+    private readonly chatsJobs: ChatsProducer,
   ) {}
 
   // ---- Opt-in (CHA-100..103) ----
@@ -328,10 +326,7 @@ export class CallsService {
 
   private async schedule(job: CallTimeoutJob, delay: number): Promise<void> {
     try {
-      await this.queue.add(CHATS_JOBS.callTimeout, job, {
-        jobId: jobId(CHATS_JOBS.callTimeout, job.callId, job.kind),
-        delay,
-      });
+      await this.chatsJobs.scheduleCallTimeout(job, delay);
     } catch (error) {
       // The sweep on the next start or read settles the call instead.
       this.logger.warn(

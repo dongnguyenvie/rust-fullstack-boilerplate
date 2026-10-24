@@ -18,7 +18,8 @@ import {
 import type { CallSession } from '@core/prisma/generated';
 import { PubSubService } from '@core/graphql/pubsub.service';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { CHATS_JOBS, CHATS_QUEUE } from '../jobs/chats.jobs';
+import { QUEUES } from '@jobs/contracts';
+import { ChatsProducer } from '@jobs/producers';
 import { CALL_EVENTS, CALL_TOPICS, type CallEventPayload } from '../chats.events';
 import { ChatError } from '../chats.errors';
 import { StubVideoProvider, VIDEO_PROVIDER } from '../providers/video.provider';
@@ -163,7 +164,7 @@ describe('CallsService', () => {
     prisma.user.findUnique.mockResolvedValue({ firstName: 'Lan' } as never);
     reachable();
     const module = await createTestingModule(
-      [CallsService],
+      [CallsService, ChatsProducer],
       [
         { token: PrismaService, useValue: prisma },
         { token: ChatAccessService, useValue: chats },
@@ -172,7 +173,7 @@ describe('CallsService', () => {
         { token: PubSubService, useValue: pubsub },
         { token: EventEmitter2, useValue: events },
         { token: VIDEO_PROVIDER, useValue: video },
-        { token: getQueueToken(CHATS_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.chats.name), useValue: queue },
       ],
     );
     service = module.get(CallsService);
@@ -247,9 +248,9 @@ describe('CallsService', () => {
       });
       expect(table.get(call.id)).toMatchObject({ provider: 'stub', room: `call_${call.id}` });
       expect(video.createRoom).toHaveBeenCalledWith(`call_${call.id}`);
-      expect(queue.named(CHATS_JOBS.callTimeout)).toEqual([
+      expect(queue.named(QUEUES.chats.jobs.callTimeout)).toEqual([
         {
-          name: CHATS_JOBS.callTimeout,
+          name: QUEUES.chats.jobs.callTimeout,
           data: { callId: call.id, kind: 'ring' },
           opts: { jobId: `chats:call-timeout:${call.id}-ring`, delay: 30 * SECOND },
         },

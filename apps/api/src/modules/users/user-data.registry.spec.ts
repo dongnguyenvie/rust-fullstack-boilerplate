@@ -42,7 +42,7 @@ describe('USER_DATA_REGISTRY', () => {
   it('ACC-61: the member tombstone (User) is kept, and the sign-in rows are purged', () => {
     expect('keep' in USER_DATA_REGISTRY.User!).toBe(true);
     for (const model of ['Identity', 'Session', 'Consent', 'Photo', 'File']) {
-      expect(USER_DATA_REGISTRY[model]).toEqual({ purge: 'users/jobs/account-purge.job.ts' });
+      expect(USER_DATA_REGISTRY[model]).toEqual({ purge: 'users/services/account-purge.service.ts' });
     }
   });
 

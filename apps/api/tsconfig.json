@@ -6,7 +6,7 @@
     "strictNullChecks": true,
     "paths": {
       "@core/*": ["./src/modules/@core/*"],
-      "@queue/*": ["./src/modules/@queue/*"],
+      "@jobs/*": ["./src/modules/@jobs/*"],
       "@shared/*": ["./src/modules/@shared/*"],
       "@modules/*": ["./src/modules/*"],
       "@generated-dto/*": ["./src/@generated-dto/*"],

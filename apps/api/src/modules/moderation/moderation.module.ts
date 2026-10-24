@@ -1,8 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3Module } from '@core/s3/s3.module';
-import { ModerationProcessor } from './jobs/moderation.processor';
-import { MODERATION_QUEUE } from './jobs/moderation.jobs';
 import { FilesModule } from '@modules/files';
 import { ChatsModule } from '@modules/chats';
 import { MatchesModule } from '@modules/matches';
@@ -42,10 +40,8 @@ import { PhotoReviewQueueService } from './services/photo-review-queue.service';
 import { RejectedPhotosService } from './services/rejected-photos.service';
 import { QueueClaimsService } from './services/queue-claims.service';
 import { ReportQueueService } from './services/report-queue.service';
-import { ModerationCron } from './jobs/moderation.cron';
 import { ModerationAppealOffers } from './providers/appeal-offers.provider';
 import { BAN_LIST_CHECKER, SANCTION_APPEALS } from '@modules/auth';
-import { registerQueue } from '@queue/core';
 
 /**
  * Photo screening, the report and photo queues, sanctions and the ban list
@@ -55,15 +51,7 @@ import { registerQueue } from '@queue/core';
  */
 @Global()
 @Module({
-  imports: [
-    registerQueue(MODERATION_QUEUE),
-    FilesModule,
-    ChatsModule,
-    MatchesModule,
-    PhotosModule,
-    SafetyModule,
-    S3Module,
-  ],
+  imports: [FilesModule, ChatsModule, MatchesModule, PhotosModule, SafetyModule, S3Module],
   providers: [
     StubProvider,
     RekognitionProvider,
@@ -110,7 +98,6 @@ import { registerQueue } from '@queue/core';
     VerificationDecisionService,
     VerificationReviewService,
     VerificationSubmissionService,
-    ModerationCron,
     VerificationResolver,
     AdminVerificationResolver,
     PhotoScreeningService,
@@ -129,7 +116,6 @@ import { registerQueue } from '@queue/core';
     AppealsService,
     AppealResolver,
     AdminAppealResolver,
-    ModerationProcessor,
   ],
   exports: [
     ModerationActionsService,
@@ -141,6 +127,8 @@ import { registerQueue } from '@queue/core';
     PhotoDecisionService,
     PhotoReviewQueueService,
     RejectedPhotosService,
+    QueueClaimsService,
+    VerificationService,
     BAN_LIST_CHECKER,
     SANCTION_APPEALS,
   ],

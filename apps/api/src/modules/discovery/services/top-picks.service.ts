@@ -1,7 +1,5 @@
-import { InjectQueue } from '@nestjs/bullmq';
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Queue } from 'bullmq';
 import {
   PaidFeature,
   MemberStatus,
@@ -14,7 +12,7 @@ import {
 } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { DISCOVERY_JOBS, DISCOVERY_QUEUE, type DiscoveryJob } from '../jobs/discovery.jobs';
+import { DiscoveryProducer } from '@jobs/producers';
 import { LikesBlurService, PhotosService } from '@modules/photos';
 import { ENTITLEMENT_SERVICE, type EntitlementService } from '@core/entitlements/entitlement.port';
 import { PASSPORT_PLANS, USER_EVENTS, type UserLifecycleEvent } from '@modules/users';
@@ -25,7 +23,6 @@ import {
   TOP_PICKS_ACTIVE_DAYS,
   TOP_PICKS_BATCH_SIZE,
   TOP_PICKS_EMPTY_TTL_S,
-  TOP_PICKS_SCHEDULE_ID,
   topPicksEmptyKey,
 } from '../discovery.constants';
 import { DiscoveryExclusions } from '../providers/discovery-exclusion.provider';
@@ -35,12 +32,11 @@ import type { TopPicksOutput } from '../dtos/top-picks.output';
 
 /**
  * Top Picks (DIS-120..126): a daily set per member, scored in the database over
- * the same candidates as the deck at rung 0. The daily job fans out into batches
- * on the `discovery` queue (worker in `jobs/discovery.processor.ts`); a viewer with no live
- * set gets one on demand.
+ * the same candidates as the deck at rung 0. The daily job (a schedule of `@jobs`, ENG-486)
+ * fans out into batches on the `discovery` lane; a viewer with no live set gets one on demand.
  */
 @Injectable()
-export class TopPicksService implements OnApplicationBootstrap {
+export class TopPicksService {
   private readonly logger = new Logger(TopPicksService.name);
 
   constructor(
@@ -52,21 +48,8 @@ export class TopPicksService implements OnApplicationBootstrap {
     private readonly photos: PhotosService,
     private readonly blur: LikesBlurService,
     @Inject(ENTITLEMENT_SERVICE) private readonly entitlements: EntitlementService,
-    @InjectQueue(DISCOVERY_QUEUE) private readonly queue: Queue<DiscoveryJob>,
+    private readonly discoveryJobs: DiscoveryProducer,
   ) {}
-
-  /** DIS-120: the daily run. A Redis outage must not stop the API from starting. */
-  async onApplicationBootstrap() {
-    try {
-      await this.queue.upsertJobScheduler(
-        TOP_PICKS_SCHEDULE_ID,
-        { pattern: `0 ${TOP_PICKS.refreshHour} * * *`, tz: TOP_PICKS.timeZone },
-        { name: DISCOVERY_JOBS.topPicks, data: {} },
-      );
-    } catch (error) {
-      this.logger.warn(`Could not schedule the Top Picks job: ${(error as Error)?.message ?? error}`);
-    }
-  }
 
   /** DIS-120: one batch job per `TOP_PICKS_BATCH_SIZE` recently active members. */
   async runDaily(): Promise<number> {
@@ -89,7 +72,7 @@ export class TopPicksService implements OnApplicationBootstrap {
       });
       if (!rows.length) break;
       const viewerIds = rows.map((r) => r.id);
-      await this.queue.add(DISCOVERY_JOBS.topPicksBatch, { viewerIds });
+      await this.discoveryJobs.enqueueTopPicksBatch(viewerIds);
       total += viewerIds.length;
       after = viewerIds[viewerIds.length - 1];
       if (rows.length < TOP_PICKS_BATCH_SIZE) break;

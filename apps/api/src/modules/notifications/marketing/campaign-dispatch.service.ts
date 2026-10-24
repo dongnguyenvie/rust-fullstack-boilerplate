@@ -1,17 +1,9 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
-import { Queue } from 'bullmq';
 import { Locale, CampaignSegment, CampaignStatus } from '@repo/core';
 import { Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import {
-  type DispatchCampaignJob,
-  MARKETING_JOBS,
-  MARKETING_QUEUE,
-  type MarketingJob,
-  type MarketingSendJob,
-} from '../jobs/marketing.jobs';
+import type { DispatchCampaignJob } from '@jobs/contracts';
+import { MarketingProducer } from '@jobs/producers';
 import { CampaignDeliveryStatus, MARKETING_LIMITS } from './marketing.constants';
 import { CampaignAudienceService } from './campaign-audience.service';
 import { CampaignDeliveryService } from './campaign-delivery.service';
@@ -30,7 +22,7 @@ export class CampaignDispatchService {
 
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue(MARKETING_QUEUE) private readonly queue: Queue<MarketingJob>,
+    private readonly marketingJobs: MarketingProducer,
     private readonly reader: CampaignReaderService,
     private readonly audience: CampaignAudienceService,
     private readonly delivery: CampaignDeliveryService,
@@ -63,13 +55,7 @@ export class CampaignDispatchService {
         where: { campaignId, userId: { in: batch.map((r) => r.id) }, status: CampaignDeliveryStatus.QUEUED },
         select: { id: true },
       });
-      await this.queue.addBulk(
-        queued.map((d) => ({
-          name: MARKETING_JOBS.send,
-          data: { deliveryId: d.id } satisfies MarketingSendJob,
-          opts: { jobId: jobId(MARKETING_JOBS.send, d.id) },
-        })),
-      );
+      await this.marketingJobs.enqueueSends(queued.map((d) => d.id));
       if (batch.length < MARKETING_LIMITS.dispatchBatch) break;
     }
 

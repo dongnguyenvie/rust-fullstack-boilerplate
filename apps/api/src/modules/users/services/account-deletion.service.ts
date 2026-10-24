@@ -1,21 +1,16 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Queue } from 'bullmq';
 import { AuthProvider, MemberStatus, UserErrorCode, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { jobId } from '@queue/core';
-import { type RevokeAppleGrantJob, USERS_JOBS, USERS_QUEUE, type UsersJob } from '../jobs/users.jobs';
+import type { RevokeAppleGrantJob } from '@jobs/contracts';
+import { UsersProducer } from '@jobs/producers';
 import { ConsentService, redeemRestoreToken } from '@modules/auth';
 import { ClientMeta, DeviceInfo, SessionService } from '@core/auth/session.service';
 import { assertSignInAllowed, DELETION_GRACE_DAYS } from '@core/auth/account-status';
 import { UserError } from '../users.errors';
 import { USER_EVENTS, type UserLifecycleEvent } from '../users.events';
 import { UnderageBlockService } from './underage-block.service';
-
-/** One job per (user, purge date): a re-scheduled purge never collides with the job that re-schedules it. */
-const purgeJobId = (userId: string, at: Date) => jobId(USERS_JOBS.purgeAccount, userId, at.getTime());
 
 /**
  * Delete and restore (ACC-60..64). Deletion is a status change; the data stays
@@ -34,7 +29,7 @@ export class AccountDeletionService {
     private readonly consents: ConsentService,
     private readonly underage: UnderageBlockService,
     private readonly events: EventEmitter2,
-    @InjectQueue(USERS_QUEUE) private readonly queue: Queue<UsersJob>,
+    private readonly usersJobs: UsersProducer,
   ) {}
 
   /** ACC-60: no OTP or password. Allowed for suspended and banned accounts too (ACC-64). */
@@ -141,24 +136,14 @@ export class AccountDeletionService {
 
   /** Delayed job at `purgeAfter`. The processor re-checks the row, so a stale job is harmless. */
   async schedulePurge(userId: string, at: Date) {
-    const jobId = purgeJobId(userId, at);
-    await this.queue.add(
-      USERS_JOBS.purgeAccount,
-      { userId },
-      {
-        jobId,
-        delay: Math.max(0, at.getTime() - Date.now()),
-        attempts: 10,
-        backoff: { type: 'exponential', delay: 60_000 },
-      },
-    );
+    await this.usersJobs.schedulePurge(userId, at);
   }
 
   /**
    * ACC-108: re-enqueues purges lost from Redis (flush, failover, retries used up).
    * Picks accounts past `purgeAfter` by more than the grace below and not purged:
-   * a missing job is added again, a failed one is retried. The purge job re-checks
-   * the row, so a duplicate is harmless.
+   * a missing or exhausted job is added again, one still coming is left alone. The
+   * purge job re-checks the row, so a duplicate is harmless.
    */
   async requeueOverduePurges(graceMs = 60 * 60_000, batch = 500): Promise<number> {
     const overdue = await this.prisma.user.findMany({
@@ -174,14 +159,7 @@ export class AccountDeletionService {
     let requeued = 0;
     for (const user of overdue) {
       if (!user.purgeAfter) continue;
-      const job = await this.queue.getJob(purgeJobId(user.id, user.purgeAfter));
-      if (!job) {
-        await this.schedulePurge(user.id, user.purgeAfter);
-        requeued++;
-      } else if (await job.isFailed()) {
-        await job.retry('failed');
-        requeued++;
-      }
+      if (await this.usersJobs.schedulePurge(user.id, user.purgeAfter)) requeued++;
     }
     return requeued;
   }
@@ -189,10 +167,7 @@ export class AccountDeletionService {
   /** ACC-63: queued so a failing Apple call is retried and never blocks the deletion. */
   async scheduleAppleRevoke(job: RevokeAppleGrantJob) {
     try {
-      await this.queue.add(USERS_JOBS.revokeAppleGrant, job, {
-        attempts: 10,
-        backoff: { type: 'exponential', delay: 60_000 },
-      });
+      await this.usersJobs.enqueueAppleRevoke(job);
     } catch (error) {
       this.logger.warn(`apple revoke enqueue failed: ${(error as Error).message}`);
     }
@@ -215,8 +190,7 @@ export class AccountDeletionService {
 
   private async cancelPurge(userId: string, at: Date) {
     try {
-      const job = await this.queue.getJob(purgeJobId(userId, at));
-      if (job && !(await job.isActive())) await job.remove();
+      await this.usersJobs.cancelPurge(userId, at);
     } catch (error) {
       this.logger.warn(`purge job cancel failed userId=${userId}: ${(error as Error).message}`);
     }

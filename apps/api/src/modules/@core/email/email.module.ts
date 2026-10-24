@@ -1,25 +1,22 @@
 import { Global, Module } from '@nestjs/common';
-import { MAIL_QUEUE } from './mail.jobs';
 import { EmailService } from './email.service';
 import { EMAIL_SERVICE } from './email.service.interface';
-import { MailProcessor } from './mail.processor';
+import { MailDeliveryService } from './mail-delivery.service';
 import { MAIL_SENDER } from './mail-sender';
 import { SmtpMailSender } from './smtp-mail-sender';
-import { registerQueue } from '@queue/core';
 
 /**
- * EmailModule — IEmailService (EMAIL_SERVICE) enqueues on the `mail` queue;
- * MailProcessor renders and sends through MailSender (MAIL_SENDER, SMTP).
- * MAIL_SENDER is exported so other queue workers (support) deliver through the same transport.
+ * EmailModule — IEmailService (EMAIL_SERVICE) enqueues on the `mail` lane through `MailProducer`;
+ * the `mail` and `support` job handlers render and send through `MailDeliveryService` and
+ * MailSender (MAIL_SENDER, SMTP). MAIL_SENDER is exported for mail that does not go through the `mail` lane (marketing sends).
  */
 @Global()
 @Module({
-  imports: [registerQueue(MAIL_QUEUE)],
   providers: [
     { provide: EMAIL_SERVICE, useClass: EmailService },
     { provide: MAIL_SENDER, useClass: SmtpMailSender },
-    MailProcessor,
+    MailDeliveryService,
   ],
-  exports: [EMAIL_SERVICE, MAIL_SENDER],
+  exports: [EMAIL_SERVICE, MAIL_SENDER, MailDeliveryService],
 })
 export class EmailModule {}
