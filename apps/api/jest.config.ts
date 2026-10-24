@@ -20,8 +20,8 @@ export const baseConfig = {
     '^@generated-dto/(.*)$': '<rootDir>/src/@generated-dto/$1',
     '^@test/(.*)$': '<rootDir>/test/$1',
   },
-  // `nest start` leaves a build in dist/ whose copies would collide with src/ in jest's module map.
-  modulePathIgnorePatterns: ['<rootDir>/dist/'],
+  // `nest start` leaves a build in dist/ (`dev:worker` in dist-worker/) whose copies would collide with src/ in jest's module map.
+  modulePathIgnorePatterns: ['<rootDir>/dist/', '<rootDir>/dist-worker/'],
   clearMocks: true,
   watchman: false,
 } satisfies Config;
