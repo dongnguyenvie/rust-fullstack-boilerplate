@@ -10,7 +10,6 @@ import { SafetyService } from './safety.service';
 import { ReportEvidenceService } from './services/report-evidence.service';
 import { ContactBlocksService } from './services/contact-blocks.service';
 import { SafetyFlagsService } from './services/safety-flags.service';
-import { SafetyCron } from './jobs/safety.cron';
 import { SafetySwipeGuard } from './services/safety-swipe.guard';
 import { SWIPE_GUARD } from '@modules/swipes';
 
@@ -31,7 +30,6 @@ import { SWIPE_GUARD } from '@modules/swipes';
     { provide: SWIPE_GUARD, useClass: SafetySwipeGuard },
     SafetyDiscoveryProvider,
     SafetyFlagsService,
-    SafetyCron,
     ReportEvidenceService,
     ContactBlocksService,
   ],

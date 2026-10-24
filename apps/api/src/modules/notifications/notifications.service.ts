@@ -1,19 +1,12 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Queue } from 'bullmq';
 import { Expo } from 'expo-server-sdk';
 import { DevicePlatform, NotificationErrorCode, safeZone, todayInTimeZone, DAY_MS } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RateLimiterService } from '@core/rate-limit/rate-limiter.service';
 import { RedisService } from '@core/redis/redis.service';
-import { jobId } from '@queue/core';
-import {
-  NOTIFICATIONS_JOBS,
-  NOTIFICATIONS_QUEUE,
-  type NotificationsJob,
-  type PushJob,
-} from './jobs/notifications.jobs';
+import type { PushJob } from '@jobs/contracts';
+import { NotificationsProducer } from '@jobs/producers';
 import { AUTH_EVENTS, type SignedOutEvent, type SignedOutEverywhereEvent } from '@modules/auth';
 import {
   CALL_EVENTS,
@@ -51,7 +44,7 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
     private readonly limiter: RateLimiterService,
-    @InjectQueue(NOTIFICATIONS_QUEUE) private readonly queue: Queue<NotificationsJob>,
+    private readonly notificationsJobs: NotificationsProducer,
   ) {}
 
   /** NTF-7, NTF-8: one row per (member, device); a token seen on another member or device is reassigned. */
@@ -288,10 +281,7 @@ export class NotificationsService {
 
   private async enqueue(job: PushJob, key: string, delay?: number): Promise<void> {
     try {
-      await this.queue.add(NOTIFICATIONS_JOBS.push, job, {
-        jobId: jobId(NOTIFICATIONS_JOBS.push, key),
-        ...(delay && { delay }),
-      });
+      await this.notificationsJobs.enqueuePush(job, key, delay);
     } catch (error) {
       this.logger.error(`Enqueueing ${job.type} for ${job.recipientId} failed: ${(error as Error).message}`);
     }

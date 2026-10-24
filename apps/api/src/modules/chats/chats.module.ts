@@ -1,12 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ChatsProcessor } from './jobs/chats.processor';
-import { CHATS_QUEUE } from './jobs/chats.jobs';
 import { FilesModule } from '@modules/files';
 import { ProfilesModule } from '@modules/profiles';
 import { ChatsCallsResolver } from './chats-calls.resolver';
 import { ChatsMatchResolver, ChatsSwipeMatchResolver } from './chats-match.resolver';
-import { ChatsRetentionCron } from './jobs/chats-retention.cron';
 import { ChatsResolver } from './chats.resolver';
 import { ChatsService } from './chats.service';
 import {
@@ -31,7 +28,6 @@ import { ChatsAnalyticsListener } from './chats-analytics.listener';
 import { ChatsReactionsListener } from './chats-reactions.listener';
 import { MatchesModule } from '@modules/matches';
 import { SafetyModule } from '@modules/safety';
-import { registerQueue } from '@queue/core';
 
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
@@ -40,7 +36,7 @@ import { registerQueue } from '@queue/core';
  * Video calls between the two members (CHA-100..120) live here too.
  */
 @Module({
-  imports: [FilesModule, ProfilesModule, MatchesModule, SafetyModule, registerQueue(CHATS_QUEUE)],
+  imports: [FilesModule, ProfilesModule, MatchesModule, SafetyModule],
   providers: [
     ChatsAnalyticsListener,
     ChatsReactionsListener,
@@ -57,7 +53,6 @@ import { registerQueue } from '@queue/core';
     ChatsSwipeMatchResolver,
     ChatLimitsService,
     ChatRealtimeService,
-    ChatsRetentionCron,
     IcebreakersService,
     GifsService,
     GiphyGifProvider,
@@ -71,7 +66,6 @@ import { registerQueue } from '@queue/core';
     },
     CallsService,
     ChatsCallsResolver,
-    ChatsProcessor,
     LiveKitVideoProvider,
     StubVideoProvider,
     {

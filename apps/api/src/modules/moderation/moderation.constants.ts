@@ -93,6 +93,3 @@ export const SCREENING_REASONS = {
   noFace: 'no_face',
   reupload: 'reupload_of_rejected',
 } as const;
-
-/** MOD-67: the selfie purge runs daily at 03:30 (CRON_TIME_ZONE). */
-export const SELFIE_PURGE_SCHEDULE = '0 30 3 * * *';

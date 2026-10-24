@@ -68,19 +68,26 @@ export const TARGETS = {
     what: [
       'A use-case service (ENG-481): services/<use-case>.service.ts (`<UseCase>Service`), provided by the module;',
       '--export also exports it from the module and the barrel for other modules. Split a service past ~300 lines',
-      'this way; resolvers, processors and listeners inject the use-case service, shared pure helpers go in',
+      'this way; resolvers, job handlers and listeners inject the use-case service, shared pure helpers go in',
       'utils/<name>.util.ts. Fill it with api:operation / api:job --service <use-case>.',
     ],
   },
   'api:job': {
     run: apiJob,
-    usage: 'api:job <module> <job-name> [--queue <queue>] [--service <use-case>]',
-    example: 'pnpm gen api:job badges recount',
+    usage:
+      'api:job <lane> <job> --service <service-file-stem> [--module <domain-module>] [--cron "<pattern>"]',
+    example: 'pnpm gen api:job matches remind --service match-expiry',
     what: [
-      'A BullMQ job on the queue the module owns (ENG-102, ENG-476): jobs/<queue>.jobs.ts (<QUEUE>_QUEUE,',
-      '<QUEUE>_JOBS.<jobCamel> = "<queue>.<job-name>", payload <JobName>Job and the <Queue>Job union), the worker',
-      'jobs/<queue>.processor.ts dispatching to <Module>Service.<jobCamel>() (or the --service use-case service,',
-      'ENG-481), registerQueue() in the module. A second job extends the existing files and injects the service.',
+      'A BullMQ job on a lane of the central @jobs module (ENG-482..485). The lane (kebab; key camelCase) is',
+      'created when QUEUES lacks it: its <Lane>Producer (producers/, in PRODUCERS) and <Lane>Processor',
+      '(processors/<lane>/, extends LaneProcessor, routes by dispatch(), provided by ProcessorsModule).',
+      'The job: QUEUES.<lane>.jobs.<jobCamel> = "<lane>.<job>", a <Job>Job payload in payloads.ts joined to the',
+      'lane union, <Lane>Producer.enqueue<Job>(id) through addUnique() and jobId(), a <Job>Handler in',
+      '<lane>.handlers.ts and its processor entry. The handler calls <Service>.<jobCamel>() of the module',
+      '--module names (default: the lane), services/<stem>.service.ts or the main service: created when missing,',
+      'given a TODO method, exported by the module and its barrel; the module is imported by ProcessorsModule.',
+      '--cron "<pattern>" (UTC) adds a SCHEDULES entry { queue, schedulerId: "<lane>-<job>", job, pattern }',
+      'instead of a payload and a producer method (ENG-486).',
     ],
   },
   'api:event': {

@@ -14,14 +14,14 @@ export const baseConfig = {
   },
   moduleNameMapper: {
     '^@core/(.*)$': '<rootDir>/src/modules/@core/$1',
-    '^@queue/(.*)$': '<rootDir>/src/modules/@queue/$1',
+    '^@jobs/(.*)$': '<rootDir>/src/modules/@jobs/$1',
     '^@shared/(.*)$': '<rootDir>/src/modules/@shared/$1',
     '^@modules/(.*)$': '<rootDir>/src/modules/$1',
     '^@generated-dto/(.*)$': '<rootDir>/src/@generated-dto/$1',
     '^@test/(.*)$': '<rootDir>/test/$1',
   },
-  // `nest start` leaves a build in dist/ whose copies would collide with src/ in jest's module map.
-  modulePathIgnorePatterns: ['<rootDir>/dist/'],
+  // `nest start` leaves a build in dist/ (`dev:worker` in dist-worker/) whose copies would collide with src/ in jest's module map.
+  modulePathIgnorePatterns: ['<rootDir>/dist/', '<rootDir>/dist-worker/'],
   clearMocks: true,
   watchman: false,
 } satisfies Config;

@@ -16,16 +16,16 @@ const none = { none: true } as const;
 export const USER_DATA_REGISTRY: Record<string, UserDataFate> = {
   // users, auth
   User: { keep: 'Anonymised tombstone so reports, bans and audit rows keep their reference (ACC-61).' },
-  Identity: { purge: 'users/jobs/account-purge.job.ts' },
-  Session: { purge: 'users/jobs/account-purge.job.ts' },
-  Consent: { purge: 'users/jobs/account-purge.job.ts' },
+  Identity: { purge: 'users/services/account-purge.service.ts' },
+  Session: { purge: 'users/services/account-purge.service.ts' },
+  Consent: { purge: 'users/services/account-purge.service.ts' },
   UnderageBlock: { keep: 'Hash of an identity that failed the age check; blocks it for 365 days (ACC-74).' },
   DataExport: { purge: 'users/services/data-export.service.ts' },
   Passport: { purge: 'users/passport/passport.service.ts' },
   PassportRecent: { purge: 'users/passport/passport.service.ts' },
-  File: { purge: 'users/jobs/account-purge.job.ts' },
-  Photo: { purge: 'users/jobs/account-purge.job.ts' },
-  ProfileVideo: { purge: 'users/jobs/account-purge.job.ts' },
+  File: { purge: 'users/services/account-purge.service.ts' },
+  Photo: { purge: 'users/services/account-purge.service.ts' },
+  ProfileVideo: { purge: 'users/services/account-purge.service.ts' },
 
   // profiles
   Profile: { purge: 'profiles/profiles.service.ts' },

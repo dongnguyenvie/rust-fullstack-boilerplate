@@ -26,7 +26,7 @@ const REPORTED_ON_REQUEST_PATH = new Set(['AllExceptionsFilter', 'ExceptionsHand
 
 /**
  * ENG-79: every `logger.error(...)` outside the request path reaches Sentry, so background failures
- * (BullMQ processors, `@Cron`, `@OnEvent` listeners, provider adapters) do not stay in stdout.
+ * (BullMQ job handlers and schedules, `@OnEvent` listeners, provider adapters) do not stay in stdout.
  * The stack, when given, keeps grouping by code location rather than by message text.
  */
 export function captureLoggedError(message: unknown, stack?: string, source?: string): void {

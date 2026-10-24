@@ -53,6 +53,7 @@ build/
 dist/
 packages/*/dist/
 apps/*/dist/
+apps/api/dist-worker/
 
 # TypeScript
 *.tsbuildinfo

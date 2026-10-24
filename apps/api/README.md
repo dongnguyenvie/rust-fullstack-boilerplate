@@ -64,7 +64,7 @@ documents and the app config row; `SEED_DEMO=true` (or `seed:demo`) adds demo me
 ## Folder Structure
 
 Where code goes, the module layers and what may import what: [`docs/api-architecture.md`](../../docs/api-architecture.md)
-(rules ENG-350..356 and ENG-470..481). Agent rules for this app: [`CLAUDE.md`](CLAUDE.md).
+(rules ENG-350..356 and ENG-470..488). Agent rules for this app: [`CLAUDE.md`](CLAUDE.md).
 
 ```
 prisma/
@@ -73,16 +73,17 @@ prisma/
 ├── seed.ts                    # `pnpm --filter api seed` — legal v1, app config, first admin, optional demo members
 └── seed/                      # admin.ts, demo-members.ts
 src/
-├── app.module.ts              # composition root — CoreModule, QueueModule, GraphqlModule + domain modules
+├── app.module.ts              # composition root — CoreModule, JobsModule, ProcessorsModule, GraphqlModule + domain modules
 ├── app.controller.ts          # GET /api/health
 ├── main.ts                    # bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
+├── worker.ts                  # worker-only entry, no HTTP server (`start:worker`, ENG-488)
 ├── @generated-dto/            # Prisma output (prisma-nestjs-graphql); not imported by the modules
 └── modules/
     ├── @core/                 # infra (CoreModule is @Global): config, prisma, redis, cache, logger, crypto,
     │                          # s3, rate-limit, auth (member sessions), audit, guards, decorators,
-    │                          # interceptors, filters, errors, email (+ `mail` queue), graphql, observability
-    ├── @queue/                # BullMQ connection and helpers only (registerQueue, jobId, cron); queues
-    │                          # are declared by their owning module in <module>/jobs/ (ENG-476)
+    │                          # interceptors, filters, errors, email, graphql, observability
+    ├── @jobs/                 # every BullMQ lane: contracts (QUEUES, payloads, SCHEDULES), producers,
+    │                          # processors + handlers; domain modules keep only the logic (ENG-482..488)
     ├── @shared/               # dtos, enums, pagination (paginate, cursors), scalars, validators, utils
     └── <domain>/              # files, app-config, auth, photos, support, users, subscriptions, profiles,
                                # discovery, swipes, matches, safety, chats, moderation, notifications, admin
@@ -143,6 +144,7 @@ See `.env.example` for all variables. Key groups:
 | Server     | `PORT`, `NODE_ENV`, `APP_ENV`, `CORS_ALLOWED_ORIGINS`, `PUBLIC_WEB_URL`, `TRUST_PROXY_HOPS` |
 | Database   | `DATABASE_URL` |
 | Redis      | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_QUEUE_DB` |
+| Jobs       | `JOBS_WORKERS` (`on` default, `off` = enqueue only, ENG-488) |
 | JWT        | `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY`, `JWT_EXPIRES_IN_S` (RS256) |
 | Encryption | `APP_ENCRYPTION_KEY` — 2FA secrets |
 | Storage    | `S3_*` |

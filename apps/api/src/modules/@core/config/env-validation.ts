@@ -133,6 +133,11 @@ class EnvironmentVariables {
   @WhenSet()
   VERIFICATION_AUTO_APPROVE?: string;
 
+  // ENG-488: `off` runs no BullMQ worker and registers no schedule in this API process (`src/worker.ts` does).
+  @IsIn(['on', 'off'])
+  @WhenSet()
+  JOBS_WORKERS?: string;
+
   // ---- numbers (durations end in _S, _MS or _DAYS) ----
 
   @Matches(INTEGER) @WhenSet() SMTP_PORT?: string;

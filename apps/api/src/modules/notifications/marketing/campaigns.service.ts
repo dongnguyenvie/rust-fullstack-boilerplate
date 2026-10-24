@@ -1,15 +1,7 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
-import { Queue } from 'bullmq';
 import { MarketingErrorCode, DAY_MS, CampaignStatus } from '@repo/core';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import {
-  type DispatchCampaignJob,
-  MARKETING_JOBS,
-  MARKETING_QUEUE,
-  type MarketingJob,
-} from '../jobs/marketing.jobs';
+import { MarketingProducer } from '@jobs/producers';
 import { AdminAuditService } from '@core/audit/admin-audit.service';
 import { AdminAuditAction, AdminAuditEntity } from '@core/audit/admin-audit-vocabulary';
 import type { ClientMeta } from '@core/auth/session.service';
@@ -33,7 +25,7 @@ export class CampaignsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AdminAuditService,
-    @InjectQueue(MARKETING_QUEUE) private readonly queue: Queue<MarketingJob>,
+    private readonly marketingJobs: MarketingProducer,
     private readonly reader: CampaignReaderService,
   ) {}
 
@@ -96,11 +88,7 @@ export class CampaignsService {
     if (Number.isNaN(at) || at < now - 60_000 || at > now + MARKETING_LIMITS.maxScheduleAheadDays * DAY_MS) {
       throw new MarketingError(MarketingErrorCode.INVALID_SCHEDULE);
     }
-    const dispatchJobId = jobId(MARKETING_JOBS.dispatchCampaign, id, at);
-    await this.queue.add(MARKETING_JOBS.dispatchCampaign, { campaignId: id } satisfies DispatchCampaignJob, {
-      jobId: dispatchJobId,
-      delay: Math.max(0, at - now),
-    });
+    const dispatchJobId = await this.marketingJobs.scheduleDispatch(id, at, Math.max(0, at - now));
     await this.prisma.$transaction(async (tx) => {
       await tx.campaign.update({
         where: { id },
@@ -133,9 +121,8 @@ export class CampaignsService {
 
     if (campaign.dispatchJobId) {
       // The dispatch re-checks the status, so a job that cannot be removed does nothing anyway.
-      await this.queue
-        .getJob(campaign.dispatchJobId)
-        .then((job) => job?.remove())
+      await this.marketingJobs
+        .cancelDispatch(campaign.dispatchJobId)
         .catch((error: Error) => this.logger.warn(`campaign_job_remove_failed id=${id}: ${error.message}`));
     }
     const updated = await this.prisma.campaign.updateMany({

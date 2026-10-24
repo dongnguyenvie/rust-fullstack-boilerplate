@@ -1,17 +1,5 @@
-/** notifications.md "Types". */
-export enum NotificationType {
-  NEW_MATCH = 'new_match',
-  NEW_MESSAGE = 'new_message',
-  SUPER_LIKE = 'super_like',
-  /** MAT-65: a match without messages ends in a few hours. */
-  MATCH_EXPIRING = 'match_expiring',
-  /** CHA-116: a video call rings. */
-  INCOMING_CALL = 'incoming_call',
-  /** CHA-117: a video call went unanswered. */
-  MISSED_CALL = 'missed_call',
-  /** NTF-27: a moderator or the automatic check decided the member's verification. */
-  VERIFICATION_DECIDED = 'verification_decided',
-}
+/** notifications.md "Types"; lives in `@repo/core` so job payloads can name it (ENG-104, ENG-483). */
+export { NotificationType } from '@repo/core';
 
 export const NOTIFICATION_LIMITS = {
   /** NTF-3: message pushes in one conversation inside this window collapse into one. */

@@ -11,7 +11,7 @@ page only says where each topic lives. Cite the rule ID in code and reviews, not
 | Error codes and `DomainError` | *API errors* | ENG-51..57 |
 | Env vars and secrets | *API configuration* | ENG-73..78 |
 | Rate limits | *API rate limits* | ENG-81..83 |
-| Time zones, time helpers, events, queues, enums | *API runtime conventions* | ENG-89..91, ENG-102..104 |
+| Time zones, time helpers, events, queues and schedules, enums | *API runtime conventions*, *API structure* | ENG-89..91, ENG-102..104, ENG-482..488 |
 | Prisma models, columns, enum columns | *Prisma schema* | ENG-120..130 |
 | Migrations and seed | *Migrations and seed* | ENG-400..405 |
 | Unit and e2e tests | *API tests* | ENG-440..457 |

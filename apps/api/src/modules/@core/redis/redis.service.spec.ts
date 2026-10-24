@@ -1,4 +1,4 @@
-import { createRedisServiceFake, useFixedClock, useRealClock } from '@test/index';
+import { createRedisServiceFake, useRealClock } from '@test/index';
 import type { RedisService } from './redis.service';
 
 describe('RedisService', () => {
@@ -34,41 +34,6 @@ describe('RedisService', () => {
 
     it('returns 0 when releasing a missing lock', async () => {
       expect(await redis.releaseLockIfOwner('lock:none', 'x')).toBe(0);
-    });
-  });
-
-  describe('runOnce', () => {
-    it('ENG-103: runs the body once per tick across instances', async () => {
-      const other = createRedisServiceFake();
-      // Share one store: both "instances" talk to the same Redis.
-      (other as unknown as { client: unknown }).client = redis.getClient();
-      const fn = jest.fn(async () => 'done');
-
-      expect(await redis.runOnce('cron:x:y', 50, fn)).toBe('done');
-      expect(await other.runOnce('cron:x:y', 50, fn)).toBeUndefined();
-      expect(fn).toHaveBeenCalledTimes(1);
-    });
-
-    it('ENG-103: leaves the lock to expire after the run instead of releasing it', async () => {
-      await redis.runOnce('cron:x:y', 50, async () => undefined);
-      expect(await redis.exists('cron:x:y')).toBe(true);
-      expect(await redis.getClient().ttl('cron:x:y')).toBeGreaterThan(0);
-    });
-
-    it('ENG-103: the next tick runs again once the TTL has passed', async () => {
-      const clock = useFixedClock();
-      const fn = jest.fn(async () => 1);
-      await redis.runOnce('cron:x:y', 50, fn);
-      clock.advance(51_000);
-      expect(await redis.runOnce('cron:x:y', 50, fn)).toBe(1);
-      expect(fn).toHaveBeenCalledTimes(2);
-    });
-
-    it('propagates an error thrown by the body (lock still held for the tick)', async () => {
-      await expect(
-        redis.runOnce('cron:x:y', 50, async () => Promise.reject(new Error('boom'))),
-      ).rejects.toThrow('boom');
-      expect(await redis.exists('cron:x:y')).toBe(true);
     });
   });
 

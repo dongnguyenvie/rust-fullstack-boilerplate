@@ -2,7 +2,6 @@ import { createHash, randomBytes } from 'crypto';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
-import { Cron, CronExpression } from '@nestjs/schedule';
 import { ProfileErrorCode, DAY_MS, OAuthClient } from '@repo/core';
 import { Prisma, type ConnectedAccount } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';

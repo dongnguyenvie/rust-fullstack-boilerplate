@@ -14,7 +14,8 @@ import {
 } from '@test/index';
 import { PrismaService } from '@core/prisma/prisma.service';
 import { RedisService } from '@core/redis/redis.service';
-import { NOTIFICATIONS_JOBS, NOTIFICATIONS_QUEUE, type PushJob } from '../jobs/notifications.jobs';
+import { QUEUES, type PushJob } from '@jobs/contracts';
+import { NotificationsProducer } from '@jobs/producers';
 import { ChatsService } from '@modules/chats';
 import { VerificationStatus } from '@modules/moderation';
 import { BLOCK_CHECKER } from '@modules/profiles';
@@ -66,13 +67,13 @@ describe('PushDeliveryService', () => {
     };
     blocks = { blockedAmong: jest.fn().mockResolvedValue(new Set()) };
     const module = await createTestingModule(
-      [PushDeliveryService],
+      [PushDeliveryService, NotificationsProducer],
       [
         { token: PrismaService, useValue: prisma },
         { token: RedisService, useValue: redis },
         { token: ChatsService, useValue: chats },
         { token: ConfigService, useValue: createConfigFake({ 'push.expoAccessToken': 'expo-secret' }) },
-        { token: getQueueToken(NOTIFICATIONS_QUEUE), useValue: queue },
+        { token: getQueueToken(QUEUES.notifications.name), useValue: queue },
         { token: BLOCK_CHECKER, useValue: blocks },
       ],
     );
@@ -223,7 +224,7 @@ describe('PushDeliveryService', () => {
         },
       ]);
       expect(chats.unreadSummary).toHaveBeenCalledWith('r');
-      expect(queue.named(NOTIFICATIONS_JOBS.receipts)).toEqual([
+      expect(queue.named(QUEUES.notifications.jobs.receipts)).toEqual([
         expect.objectContaining({
           data: { tickets: [{ id: 'ticket-0', token: IOS }] },
           opts: { delay: NOTIFICATION_LIMITS.receiptsDelayMs },
@@ -486,7 +487,7 @@ describe('PushDeliveryService', () => {
         where: { token: { in: [ANDROID] }, disabledAt: null },
         data: { disabledAt: new Date() },
       });
-      expect(queue.named(NOTIFICATIONS_JOBS.receipts)[0]!.data).toEqual({
+      expect(queue.named(QUEUES.notifications.jobs.receipts)[0]!.data).toEqual({
         tickets: [{ id: 't1', token: IOS }],
       });
     });
@@ -498,7 +499,7 @@ describe('PushDeliveryService', () => {
       ]);
       await expect(service.deliver(job(NotificationType.NEW_MATCH))).resolves.toBe(false);
       expect(prisma.pushToken.updateMany).not.toHaveBeenCalled();
-      expect(queue.named(NOTIFICATIONS_JOBS.receipts)).toHaveLength(0);
+      expect(queue.named(QUEUES.notifications.jobs.receipts)).toHaveLength(0);
     });
 
     it('a transport failure throws so BullMQ retries', async () => {

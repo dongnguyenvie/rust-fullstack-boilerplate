@@ -5,7 +5,7 @@ import { FilesService } from '@modules/files';
 import { CHAT_LIMITS } from '../chats.constants';
 
 /**
- * Retention run by `ChatsRetentionCron`: closed conversations are deleted
+ * Retention run by the `housekeeping.chats-retention` job (ENG-486): closed conversations are deleted
  * after 180 days (CHA-27) and unsent content is scrubbed (CHA-93).
  */
 @Injectable()

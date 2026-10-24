@@ -1,8 +1,5 @@
-import { InjectQueue } from '@nestjs/bullmq';
 import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { Cron, CronExpression } from '@nestjs/schedule';
-import type { Queue } from 'bullmq';
 import {
   MemberStatus,
   ModerationErrorCode,
@@ -13,8 +10,7 @@ import {
 } from '@repo/core';
 import type { ModerationAction, Prisma } from '@core/prisma/generated';
 import { PrismaService } from '@core/prisma/prisma.service';
-import { jobId } from '@queue/core';
-import { MODERATION_JOBS, MODERATION_QUEUE, type ModerationJob } from '../jobs/moderation.jobs';
+import { ModerationProducer } from '@jobs/producers';
 import { SessionService, type ClientMeta } from '@core/auth/session.service';
 import { MatchEndedReason, MatchesService } from '@modules/matches';
 import { UserFlagResolution } from '@modules/safety';
@@ -59,7 +55,7 @@ export class ModerationActionsService {
     private readonly matches: MatchesService,
     private readonly banList: ModerationBanListChecker,
     private readonly events: EventEmitter2,
-    @InjectQueue(MODERATION_QUEUE) private readonly queue: Queue<ModerationJob>,
+    private readonly moderationJobs: ModerationProducer,
   ) {}
 
   /**
@@ -207,16 +203,7 @@ export class ModerationActionsService {
       steps.push(this.matches.endAllFor(action.userId, MatchEndedReason.BANNED));
     }
     if (action.type === ModerationActionType.SUSPEND && action.expiresAt) {
-      steps.push(
-        this.queue.add(
-          MODERATION_JOBS.endSuspension,
-          { userId: action.userId, actionId: action.id },
-          {
-            jobId: jobId(MODERATION_JOBS.endSuspension, action.id),
-            delay: Math.max(0, action.expiresAt.getTime() - Date.now()),
-          },
-        ),
-      );
+      steps.push(this.moderationJobs.scheduleSuspensionEnd(action.userId, action.id, action.expiresAt));
     }
     const results = await Promise.allSettled(steps);
     for (const result of results) {

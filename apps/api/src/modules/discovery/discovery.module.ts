@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
 import { S3Module } from '@core/s3/s3.module';
-import { DISCOVERY_QUEUE } from './jobs/discovery.jobs';
-import { DiscoveryProcessor } from './jobs/discovery.processor';
 import { LikesBlurService, PhotosModule } from '@modules/photos';
 import { ProfilesModule } from '@modules/profiles';
 import { SubscriptionsModule } from '@modules/subscriptions';
@@ -12,7 +10,6 @@ import { DiscoveryResolver } from './discovery.resolver';
 import { DiscoveryService } from './discovery.service';
 import { IncognitoDiscoveryProvider } from './providers/incognito-discovery.provider';
 import { TopPicksService } from './services/top-picks.service';
-import { registerQueue } from '@queue/core';
 
 /**
  * The card deck. Swipes, matches and safety register a `DiscoveryExclusionProvider`
@@ -21,18 +18,11 @@ import { registerQueue } from '@queue/core';
  * (DIS-100..105), whose allowance is the plan's `BOOSTS` quota. Passport
  * (DIS-113, DIS-114) moves the viewer and travellers to their passport city.
  * Explore decks (DIS-130..132) are the deck with a theme filter; Top Picks
- * (DIS-120..126) run daily on the `discovery` queue, worker in `jobs/discovery.processor.ts`,
+ * (DIS-120..126) run daily on the `discovery` lane of `@jobs`,
  * and blur locked tiles with the likes-you blur (its own instance here).
  */
 @Module({
-  imports: [
-    registerQueue(DISCOVERY_QUEUE),
-    ProfilesModule,
-    PhotosModule,
-    S3Module,
-    SubscriptionsModule,
-    PassportModule,
-  ],
+  imports: [ProfilesModule, PhotosModule, S3Module, SubscriptionsModule, PassportModule],
   providers: [
     DiscoveryService,
     DiscoveryResolver,
@@ -41,8 +31,7 @@ import { registerQueue } from '@queue/core';
     BoostService,
     TopPicksService,
     LikesBlurService,
-    DiscoveryProcessor,
   ],
-  exports: [DiscoveryService, DiscoveryExclusions],
+  exports: [DiscoveryService, DiscoveryExclusions, TopPicksService],
 })
 export class DiscoveryModule {}

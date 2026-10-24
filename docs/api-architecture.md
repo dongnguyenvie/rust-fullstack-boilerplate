@@ -2,7 +2,7 @@
 
 How `apps/api` (NestJS 12, GraphQL code-first on Apollo 5, Prisma 7, BullMQ 6) is laid out and what
 may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
-*API structure* (ENG-470..481), *API module conventions* (ENG-350..356), *GraphQL naming and
+*API structure* (ENG-470..488), *API module conventions* (ENG-350..356), *GraphQL naming and
 pagination* (ENG-58..66), *API runtime conventions* (ENG-89..104), *Prisma schema* (ENG-120..130),
 *Migrations and seed* (ENG-400..405) and *Generators* (ENG-510..517); this page is the map and the
 reasons.
@@ -13,16 +13,21 @@ reasons.
 apps/api/
   src/
     main.ts                 bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
-    app.module.ts           composition root: CoreModule, QueueModule, GraphqlModule, every domain module
+    worker.ts               worker-only entry: no HTTP server, boots WorkerModule (ENG-488)
+    app.module.ts           composition root: CoreModule, JobsModule, ProcessorsModule, GraphqlModule, every domain module
     @generated-dto/         Prisma output (prisma-nestjs-graphql), never hand-edited, not imported today
     modules/
-      @core/                infrastructure, global: config, prisma, redis, cache, s3, email (+ `mail` queue),
+      @core/                infrastructure, global: config, prisma, redis, cache, s3, email,
                             crypto, logger, observability, errors, filters, guards, decorators,
                             rate-limit, graphql (+ pub/sub), auth (member sessions), audit, ports
       @shared/              GraphQL helpers: dtos (PageInfo), enums (register-graphql-enums),
                             pagination (paginate, cursors), scalars, validators, plain utils
-      @queue/               BullMQ only: QueueModule (connection, default job options),
-                            core/ (registerQueue, jobId, cron helpers)
+      @jobs/                every queue, producer, schedule and worker (ENG-482):
+        jobs.module.ts      global JobsModule: BullMQ connection, default job options, all queues, producers
+        contracts/          queues.ts (QUEUES), payloads.ts, schedules.ts (SCHEDULES), job-id.ts
+        producers/          <lane>.producer.ts per lane, enqueue.ts (addUnique)
+        processors/         ProcessorsModule, dispatch(), LaneProcessor, JobSchedulesService,
+                            <lane>/<lane>.processor.ts + <lane>.handlers.ts
       <module>/             one domain module (ENG-350):
         index.ts            barrel: the only path another module imports
         <m>.module.ts  <m>.resolver.ts  <m>-admin.resolver.ts  <m>.service.ts
@@ -31,7 +36,6 @@ apps/api/
         dtos/               <op>.input.ts / <op>.output.ts per root operation, <entity>.dto.ts
         services/           use-case services (ENG-481), implementations of other modules' ports
         providers/          pluggable vendor adapters (SMS, GIF, moderation, …)
-        jobs/               <queue>.jobs.ts, <queue>.processor.ts, *.cron.ts
         utils/              pure helpers shared by the module's services (<name>.util.ts)
         <topic>/            a topic with a module-sized surface (profiles/spotify), laid out the same
   prisma/
@@ -43,13 +47,15 @@ apps/api/
   schema.gql                written by `pnpm --filter api schema:generate`; input of both client codegens
 ```
 
-Read `support` (small: one queue, member and admin resolvers) and `matches` (events, a port
-implementation, use-case services, a cron) before writing a module.
+Read `support` (small: member and admin resolvers) and `matches` (events, a port implementation,
+use-case services, a single-job lane) before writing a module; `users` has the lane with several jobs.
 
 ## Layers
 
 ```
-@core, @shared, @queue            infrastructure: never import @modules/* (ENG-470)
+@jobs/processors      top layer: imports domain barrels; only AppModule and worker.ts import it (ENG-487)
+        ↑
+@core, @shared, @jobs infrastructure: never import @modules/* (ENG-470)
         ↑
 files, app-config → auth, photos, support → users → subscriptions → profiles → discovery
   → swipes → matches → safety → chats → moderation → notifications → admin        (ENG-471)
@@ -88,7 +94,8 @@ reactions keep the dependency one-way while letting data flow both ways.
 
 | What | How |
 |---|---|
-| Infrastructure | `@core/<area>/<file>`, `@shared/<area>/<file>`, `@queue/core`; never `../@core` (ENG-354) |
+| Infrastructure | `@core/<area>/<file>`, `@shared/<area>/<file>`, `@jobs/contracts`, `@jobs/producers`; never `../@core` (ENG-354) |
+| `@jobs/processors` | never from a domain module: only `app.module.ts` and `worker.ts` import it (ENG-487) |
 | Another domain module | its barrel only: `import { MatchesService } from '@modules/matches'` (ENG-475) |
 | A file of the same module | a relative path, never `@modules/<own module>` (ENG-475) |
 | Shared vocabularies | `@repo/core` (enums a client needs, `ErrorCode`, limits; ENG-104, ENG-128) |
@@ -112,15 +119,17 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Error code | `ErrorCode` in `@repo/core` + `<m>.errors.ts` (`<Module>Error extends DomainError`) | ENG-51..53 |
 | Domain event / pub-sub topic | `<X>_EVENTS` / `<X>_TOPICS` in `<m>.events.ts` | ENG-91 |
 | Event handler | `<m>-<source>.listener.ts` (`@OnEvent`) | ENG-474, ENG-479 |
-| Background job | `jobs/<queue>.jobs.ts` + `jobs/<queue>.processor.ts`, `registerQueue()` in the module | ENG-102, ENG-476 |
-| Recurring work | job scheduler on the module's queue; a bounded sweep may be `jobs/*.cron.ts` | ENG-103 |
+| Queue, job name, payload | `QUEUES` and `payloads.ts` in `@jobs/contracts` | ENG-102, ENG-483 |
+| Sending a job | `<Lane>Producer` method in `@jobs/producers`, injected by the service | ENG-484 |
+| Running a job | handler in `@jobs/processors/<lane>/<lane>.handlers.ts` calling one domain service method | ENG-485, ENG-476 |
+| Recurring work | entry in `SCHEDULES` (`@jobs/contracts/schedules.ts`); a bounded sweep is a `housekeeping` job | ENG-103, ENG-486 |
 | Vendor adapter | `providers/` behind a `<FEATURE>_PROVIDER` switch | ENG-350, ENG-76 |
 | Env var | `@core/config/configuration.ts` + `env-validation.ts` + `.env.example` | ENG-73..78, ENG-405 |
 | Table | `prisma/schema/<m>.prisma`, migration, `users/user-data.registry.ts` entry | ENG-120..129, ENG-400 |
 | Rate limit | `@PublicRateLimit` (public ops) or `RateLimiterService` (quotas) | ENG-81..83 |
 
-File names carry a role suffix (`.service`, `.resolver`, `.processor`, `.listener`, `.port`,
-`.jobs`, …; ENG-351, ENG-479); no bare names and no `.helper`.
+File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processor`, `.handlers`,
+`.listener`, `.port`, …; ENG-351, ENG-479); no bare names and no `.helper`.
 
 ## Generators
 
@@ -129,7 +138,8 @@ pnpm gen api:module badges                                   # module, barrel, A
 pnpm gen api:operation badges badges --paged                 # member query with a cursor page
 pnpm gen api:operation badges adminBadges --admin --permission SUPPORT_READ
 pnpm gen api:service badges badge-awards                     # use-case service (ENG-481)
-pnpm gen api:job badges recount --service badge-awards       # queue declaration + processor
+pnpm gen api:job badges recount --service badge-awards       # lane, job name, payload, producer, handler
+pnpm gen api:job badges nightly-recount --service badge-awards --cron "0 3 * * *"   # + SCHEDULES entry
 pnpm gen api:event badges awarded --listen notifications     # event constant + @OnEvent handler
 pnpm gen api:port badge-checker --area badges --bind badges  # port in @core + binding
 pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge
@@ -170,20 +180,40 @@ reports no difference (ENG-400).
 
 ### Add a background job
 
-1. `pnpm gen api:job matches remind --service match-expiry` adds `MATCHES_JOBS.remind`
-   (`'matches.remind'`) and a `RemindJob` payload to `jobs/matches.jobs.ts`, a `case` in
-   `jobs/matches.processor.ts` that calls `MatchExpiryService.remind()`, and `registerQueue()` in
-   the module when it is the first job.
-2. The producer injects the typed queue and builds the id with `jobId` (ENG-102):
+The flow is: contract, producer, handler, schedule. `@jobs` owns all four; the domain module owns
+only the service the handler calls (ENG-476, ENG-482).
+
+1. `pnpm gen api:job matches remind --service match-expiry` creates the lane when it is missing and
+   adds the job to `QUEUES.matches.jobs` (`remind: 'matches.remind'`) with a `RemindJob` payload in
+   `payloads.ts` (ENG-483), an `enqueueRemind` method on `MatchesProducer`, a `RemindHandler` in
+   `matches.handlers.ts` and its entry in `MatchesProcessor` (ENG-484, ENG-485). Use
+   `--module <domain-module>` when the service sits in another module and
+   `--cron "<pattern>"` for recurring work.
+2. Fill in the TODOs. The handler stays thin: it calls `MatchExpiryService.remind()` (exported by
+   the `matches` barrel) and throws to retry. The caller injects the producer, never a `Queue`:
 
    ```ts
-   constructor(@InjectQueue(MATCHES_QUEUE) private readonly queue: Queue<MatchesJob>) {}
-   await this.queue.add(MATCHES_JOBS.remind, { matchId }, { jobId: jobId(MATCHES_JOBS.remind, matchId) });
+   constructor(private readonly matchesJobs: MatchesProducer) {}
+   await this.matchesJobs.enqueueRemind(matchId);   // jobId(QUEUES.matches.jobs.remind, matchId), via addUnique
    ```
 
-3. Recurring work is a job scheduler on the same queue (`upsertJobScheduler` at module init); a
-   bounded sweep may be a `jobs/<name>.cron.ts` with `CRON_OPTIONS` and a Redis lock (ENG-103).
-4. Queue and job names live in Redis: never rename one that has shipped (ENG-476).
+3. Recurring work is an entry of `SCHEDULES` in `contracts/schedules.ts` with a literal UTC cron
+   `pattern` and a `schedulerId`; `JobSchedulesService` registers it at boot (ENG-103, ENG-486). A
+   bounded clean-up sweep is a job on the `housekeeping` lane (`housekeeping-<module>-<sweep>`),
+   not an `@Cron`.
+4. Queue names, job names and scheduler ids live in Redis: never rename one that has shipped
+   (ENG-476, ENG-486). A job name without a handler fails to compile, and an unknown name fails the
+   job (ENG-485). `pnpm --filter api check:structure` guards the layout (ENG-480).
+
+### Scaling workers
+
+By default one API process runs the GraphQL server and every worker (`JOBS_WORKERS=on`). To scale
+them apart, set `JOBS_WORKERS=off` on the API instances (they still enqueue, but run no worker and
+register no schedule) and run worker processes with `pnpm --filter api start:worker`
+(`pnpm --filter api dev:worker` while developing): `src/worker.ts` boots the same handlers without
+an HTTP server (ENG-488). `dev:worker` builds into `dist-worker/` (`tsconfig.worker.json`), so it
+runs beside a `dev` API started with `JOBS_WORKERS=off`. `ProcessorsModule` is imported once per
+process (ENG-487).
 
 ### React to another module's event
 
