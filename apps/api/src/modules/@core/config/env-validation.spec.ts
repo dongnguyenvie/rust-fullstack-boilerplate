@@ -92,6 +92,7 @@ describe('validate (env-validation)', () => {
     expect(errorOf({ ...BASE, SMTP_SECURE: 'yes' })).toContain('SMTP_SECURE');
     expect(errorOf({ ...BASE, AUTH_ACCESS_TTL_S: '15m' })).toContain('AUTH_ACCESS_TTL_S');
     expect(errorOf({ ...BASE, OFFENSIVE_TEXT_THRESHOLD: '0.8x' })).toContain('OFFENSIVE_TEXT_THRESHOLD');
+    expect(errorOf({ ...BASE, JOBS_WORKERS: 'false' })).toContain('JOBS_WORKERS');
     expect(() =>
       validate({
         ...BASE,
@@ -99,6 +100,7 @@ describe('validate (env-validation)', () => {
         AUTH_ACCESS_TTL_S: '900',
         OFFENSIVE_TEXT_THRESHOLD: '0.8',
         SMTP_PORT: '',
+        JOBS_WORKERS: 'off',
       }),
     ).not.toThrow();
   });
