@@ -1,2 +1,2 @@
-export { DiscoverScreen } from './discover-screen';
-export { PassportScreen } from './passport-screen';
+export { DiscoverScreen } from './screens/discover-screen';
+export { PassportScreen } from './screens/passport-screen';

@@ -1,1 +1,1 @@
-export { SupportScreen } from './support-screen';
+export { SupportScreen } from './screens/support-screen';

@@ -1,6 +1,6 @@
 export { CallEvents } from './call-events';
-export { CallScreen } from './call-screen';
+export { CallScreen } from './screens/call-screen';
 export { onVideoCallsChanged, useVideoCalls } from './calls-store';
-export { useSetVideoCalls } from './use-set-video-calls';
-export { useStartCall } from './use-start-call';
-export { VideoCallBanner, VideoCallsSwitch } from './video-calls-switch';
+export { useSetVideoCalls } from './hooks/use-set-video-calls';
+export { useStartCall } from './hooks/use-start-call';
+export { VideoCallBanner, VideoCallsSwitch } from './components/video-calls-switch';
