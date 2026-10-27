@@ -218,7 +218,9 @@ Work from the highest `MODULE_LAYER` down, so each module you delete has no impo
 6. Adapt `users`, `admin`, `notifications`, `auth` as in §2; bind the auth ports (pitfall 1).
 7. `@repo/core`: drop the enums, constants and error codes, and their `ENUM_DESCRIPTIONS` entries in
    `@shared/enums/register-graphql-enums.ts`; registration and the codegen mapping follow (ENG-546, ENG-547).
-8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4).
+8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4). In
+   `apps/api/test/e2e`, delete the suites of removed modules and `support/onboarding.ts` (the dating
+   flow); `support/app.ts`, `client.ts`, `accounts.ts` and the `auth` / `admin` suites stay (ENG-565).
 9. Citations, right away (ENG-562): `pnpm check:strip --group prefixes apps/api packages` prints
    every code comment still citing a removed rule prefix, and `pnpm lint:spec` lists the undefined
    IDs cited in code once the spec phase is merged (pitfall 11). Fix them in this phase: later,
@@ -440,7 +442,8 @@ the fork keeps the module it names (§3.5), never to silence a hit.
 - [ ] `pnpm --filter api check:user-data` passes.
 - [ ] `pnpm format:check`, `pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`,
       `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check`, `pnpm gen:check` pass.
-- [ ] `pnpm verify` and `pnpm e2e:web` pass; the API and the worker boot.
+- [ ] `pnpm verify`, `pnpm --filter api test:e2e` (the strip's final gate, ENG-565) and
+      `pnpm e2e:web` pass; the API and the worker boot.
 - [ ] The mobile dev client is rebuilt; icons regenerated; new bundle id, scheme and EAS project.
 - [ ] New Sentry, PostHog, OAuth, Twilio, S3, mail and store accounts in the `.env` files.
 - [ ] `SUMMARY.md`, the spec `_index.md`, `CLAUDE.md` and `README.md` describe Acme.
