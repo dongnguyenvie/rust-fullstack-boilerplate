@@ -102,7 +102,7 @@ for (const { rel, text } of files) {
   if (!inApp && /\buseLocalSearchParams\b/.test(text))
     report(rel, 'ENG-491', 'reads useLocalSearchParams; the route reads params and passes them as props');
 
-  // ENG-392, ENG-492: a feature file sits in the folder of its role; screens/, components/ and
+  // ENG-376, ENG-392, ENG-492: a feature file sits in the folder of its role; screens/, components/ and
   // hooks/ have no subfolders, and a feature has no other folder but i18n/.
   const place = /^src\/features\/[^/]+\/(?:([^/]+)\/)?([^/]+)$/.exec(rel);
   if (rel.startsWith('src/features/') && !rel.includes('/i18n/')) {

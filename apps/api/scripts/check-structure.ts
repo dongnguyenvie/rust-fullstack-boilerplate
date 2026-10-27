@@ -3,7 +3,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { preProcessFile } from 'typescript';
 
 /**
- * API structure gate (engineering.md, "API structure", ENG-470..489). Reads every non-spec
+ * API structure gate (engineering.md, "API structure", ENG-470..488). Reads every non-spec
  * `.ts` file under `src/` and fails on:
  *  - infra -> domain: `@core`, `@shared` or `@jobs` imports a domain module; `@jobs/processors`
  *    is the top layer (ENG-487) and may import domain modules, through their barrels only;

@@ -1,6 +1,6 @@
 # Heart Flint API — NestJS Backend
 
-NestJS v11 · GraphQL (Apollo v5, code-first) · REST (Swagger) · Prisma v7 · BullMQ v5 · Redis (ioredis v5)
+NestJS v12 · GraphQL (Apollo v5, code-first) · REST (Swagger) · Prisma v7 · BullMQ v6 · Redis (ioredis v5)
 
 Product scope: `SUMMARY.md` at the repo root. Business spec: `apps/specs/specs/heart-flint/`.
 
@@ -73,10 +73,13 @@ prisma/
 ├── seed.ts                    # `pnpm --filter api seed` — legal v1, app config, first admin, optional demo members
 └── seed/                      # admin.ts, demo-members.ts
 src/
-├── app.module.ts              # composition root — CoreModule, JobsModule, ProcessorsModule, GraphqlModule + domain modules
+├── app.module.ts              # API composition root — BASE_MODULES, GraphqlModule, FEATURE_MODULES, ProcessorsModule
+│                              # (conditional: off when JOBS_WORKERS=off)
+├── worker.module.ts           # worker composition root — BASE_MODULES, PubSubModule, FEATURE_MODULES, ProcessorsModule
+├── feature-modules.ts         # BASE_MODULES (core, auth, jobs) and FEATURE_MODULES (every domain module)
 ├── app.controller.ts          # GET /api/health
 ├── main.ts                    # bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
-├── worker.ts                  # worker-only entry, no HTTP server (`start:worker`, ENG-488)
+├── worker.ts                  # worker-only entry, no HTTP server (boots WorkerModule, ENG-488)
 ├── @generated-dto/            # Prisma output (prisma-nestjs-graphql); not imported by the modules
 └── modules/
     ├── @core/                 # infra (CoreModule is @Global): config, prisma, redis, cache, logger, crypto,

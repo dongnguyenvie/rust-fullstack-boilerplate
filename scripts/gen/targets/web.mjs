@@ -32,8 +32,9 @@ export function webFeature(plan, [name]) {
   plan.create(
     `${dir}/index.ts`,
     `/**
- * Public API of the "${name}" feature (R4): the only entry point for code outside
- * this folder. Import from '~/features/${name}', never from a file inside it.
+ * Public API of the "${name}" feature (R4, ENG-458): the only entry point for code outside
+ * this folder. Import from '~/features/${name}', never from a file inside it. Add an export when
+ * another feature, a view or a layout needs it.
  *
  * Do not re-export side-effect, heavy or server-only files (plugins, ag-grid
  * registration, anything that touches \`process.server\`): import those by path
@@ -46,7 +47,6 @@ export type { ${typeName} } from './${name}-types';
     `${dir}/${name}-types.ts`,
     `/** Placeholder: replace with the real ${name} types. */\nexport type ${typeName} = Record<string, never>;\n`,
   );
-  for (const sub of ['components', 'composables']) plan.create(`${dir}/${sub}/.gitkeep`, '');
 }
 
 // ------------------------------------------------------------------- page

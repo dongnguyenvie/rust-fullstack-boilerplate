@@ -196,7 +196,7 @@ for (const view of views) {
     report(view.shown, 'R1', `no page app/pages/${x}.vue for this view`);
 }
 
-// ---- R2: view folders --------------------------------------------------------------------------------------------
+// ---- R2 (ENG-461): view folders --------------------------------------------------------------------------------------------
 const viewDirs = new Set(views.map((v) => dirname(v.rel)));
 /** Nearest ancestor directory (self included) of a path under `views/` that holds a `view.vue`. */
 function viewFolder(p) {

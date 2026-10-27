@@ -13,6 +13,7 @@ ENG-230); this page is the map and the reasons.
 apps/mobile/
   app/                      Expo Router routes only (ENG-490)
     _layout.tsx             root Stack, providers, gates, headless bridges; imports `@/i18n` first
+    index.tsx               the `/` route
     (auth)/ (onboarding)/   route groups (no URL prefix, ENG-108)
     (tabs)/<tab>/           screens that keep the tab bar (ENG-109)
     settings/ safety/ support/ legal/      root stacks with their own header (+ `_layout.tsx`)
