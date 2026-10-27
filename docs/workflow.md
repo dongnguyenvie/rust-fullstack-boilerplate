@@ -25,8 +25,8 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
 (`hf-012-261027-1430-match-expiry/plan.md`, `HF-12`) and one phase file per worker ticket
-(`phase-01-api-schema.md`, `HF-12.1`). Agents use the skills `task-plan` and `task-run`
-(`pnpm skills:link` once per clone).
+(`phase-01-api-schema.md`, `HF-12.1`). Agents use the skills `task-plan`, `task-run` and
+`task-coordinate` (`pnpm skills:link` once per clone).
 
 ```sh
 pnpm task list                                  # the board; also /tasks in the spec hub
@@ -46,6 +46,10 @@ pnpm task check
 - A phase with `brainstorm: yes` starts by writing options and a decision in its *Brainstorm*
   section; `model` is the model its worker runs on.
 - Commit the phase file with the code it describes.
+- A whole plan with parallel workers (`task-coordinate`, Orca optional): per phase
+  `pnpm task worktree HF-12.1 --setup --start` (its own worktree and branch `task/hf-12-1`) and
+  `pnpm task prompt HF-12.1` (the worker's brief); the coordinator merges each branch into one
+  integration branch and opens one PR at the end.
 
 ## 3. Spec first (ENG-531)
 

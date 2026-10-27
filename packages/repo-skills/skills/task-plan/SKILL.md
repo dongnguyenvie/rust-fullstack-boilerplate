@@ -114,5 +114,6 @@ the `pnpm task renumber …` to run for the later one; commit and sync again.
 ## 5. Report
 
 Reply with the plan id and path, the phases (id, area, model, brainstorm, blocked by), which phases
-can run in parallel, and the open questions. The board is `pnpm task list`, or `/tasks` in the spec
+can run in parallel, and the open questions. To implement it, the `task-coordinate` skill hands the
+phases to workers wave by wave; one phase alone is `task-run`. The board is `pnpm task list`, or `/tasks` in the spec
 hub.

@@ -7,13 +7,14 @@
  * Plans and phases are markdown files in `tasksDir` (tasks.config.json); the spec hub shows them as
  * a kanban at /tasks. This script never commits or pushes: the caller does.
  */
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import {
   AREAS,
   BRAINSTORM,
   CLOSED,
+  CONFIG,
   DEFAULT_MODEL,
   MODELS,
   PREFIX,
@@ -42,7 +43,7 @@ import {
   withoutId,
 } from './lib/tasks.mjs';
 
-const BOOLEAN = new Set(['help', 'all', 'json', 'ids', 'dry', 'force']);
+const BOOLEAN = new Set(['help', 'all', 'json', 'ids', 'dry', 'force', 'setup', 'start', 'remove']);
 const VALUED = new Set([
   'slug',
   'priority',
@@ -61,6 +62,9 @@ const VALUED = new Set([
   'expected',
   'actual',
   'ref',
+  'sync',
+  'dir',
+  'base',
 ]);
 
 /** `--flag value`, `--flag=value`, boolean flags; `--` ends the flags (a title may start with `-`). */
@@ -112,6 +116,17 @@ function git(cmd) {
 }
 
 const rel = (path) => relative(REPO_ROOT, path);
+
+/** git with an argument list (paths may contain spaces); throws with git's message on failure. */
+function gitRun(args, cwd = REPO_ROOT) {
+  try {
+    return execFileSync('git', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] })
+      .toString()
+      .trim();
+  } catch (error) {
+    throw new TaskError(`git ${args.join(' ')}: ${String(error.stderr || error.message).trim()}`);
+  }
+}
 
 /** Add a dated line at the end of the `## Log` section (created last if missing). */
 function appendLog(task, line) {
@@ -659,6 +674,166 @@ function cmdRenumber({ positional, flags }) {
   );
 }
 
+// ── Workers ─────────────────────────────────────────────────────────────────
+
+/** `HF-12.1` → branch `task/hf-12-1`, the same name for its worktree folder. */
+const taskBranch = (id) => `task/${id.toLowerCase().replace(/\./g, '-')}`;
+const WORKTREE_ROOT = resolve(REPO_ROOT, CONFIG.worktreeDir ?? `../${basename(REPO_ROOT)}-worktrees`);
+
+/** The checkout that has `branch` checked out, if any. */
+function worktreeOf(branch) {
+  const blocks = gitRun(['worktree', 'list', '--porcelain']).split('\n\n');
+  const hit = blocks.find((b) => b.split('\n').includes(`branch refs/heads/${branch}`));
+  return hit ? hit.split('\n')[0].replace(/^worktree /, '') : '';
+}
+
+/**
+ * One phase, one git worktree on its own branch, so parallel workers never share a checkout.
+ * Plain git: works with or without Orca (an Orca worker can be pointed at the folder). The
+ * gitignored skill links are made in the new checkout; --setup runs `worktreeSetup`; --start
+ * marks the phase in progress on the current branch and commits that one file first, so the
+ * worktree inherits the state and the next `pnpm task next` does not hand it out again.
+ */
+function cmdWorktree({ positional, flags }) {
+  const { plans } = loadPlans();
+  const task = findTask(plans, positional[0] ?? '');
+  const branch = taskBranch(task.id);
+  const dir = flags.dir ? resolve(flags.dir) : join(WORKTREE_ROOT, branch.replace('/', '-'));
+
+  if (flags.remove) {
+    const at = worktreeOf(branch) || dir;
+    if (existsSync(at)) gitRun(['worktree', 'remove', ...(flags.force ? ['--force'] : []), at]);
+    try {
+      gitRun(['branch', flags.force ? '-D' : '-d', branch]);
+      console.log(`removed ${at} and branch ${branch}`);
+    } catch {
+      console.log(
+        `removed ${at}; kept branch ${branch} (not merged into the current branch; --force deletes it)`,
+      );
+    }
+    return;
+  }
+
+  const existing = worktreeOf(branch);
+  if (existing) return console.log(`${task.id}  ${existing}  (branch ${branch}, already there)`);
+
+  const base = flags.base ?? gitRun(['branch', '--show-current']);
+  if (!base) throw new TaskError('detached HEAD: pass --base <branch>');
+  if (flags.start) {
+    movable(task);
+    if ((task.data.status || 'todo') !== 'in-progress') {
+      if (gitRun(['branch', '--show-current']) !== base)
+        throw new TaskError(`--start needs ${base} checked out here`);
+      cmdStart({ positional: [task.id], flags: { owner: flags.owner ?? branch } });
+      gitRun(['add', task.path]);
+      gitRun(['commit', '-q', '-m', `tasks: start ${task.id}`, '-m', task.id, '--', task.path]);
+    }
+  }
+  const hasBranch = gitRun(['branch', '--list', branch]) !== '';
+  mkdirSync(dirname(dir), { recursive: true });
+  gitRun(['worktree', 'add', ...(hasBranch ? [dir, branch] : ['-b', branch, dir, base])]);
+  const linker = join(dir, 'packages/repo-skills/scripts/link-skills.mjs');
+  if (existsSync(linker)) execFileSync(process.execPath, [linker], { cwd: dir, stdio: 'ignore' });
+  console.log(`${task.id}  ${dir}  (branch ${branch} from ${hasBranch ? 'existing branch' : base})`);
+
+  const setup = CONFIG.worktreeSetup ?? [];
+  if (flags.setup) {
+    for (const cmd of setup) execSync(cmd, { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] });
+    if (setup.length) console.log(`setup done: ${setup.length} command(s)`);
+  } else if (setup.length) {
+    console.log(`setup (or pass --setup): cd ${dir} && ${setup.join(' && ')}`);
+  }
+}
+
+/**
+ * The brief a worker starts from: self-contained, so it works for a subagent, an Orca worker or a
+ * terminal agent with or without the task-run skill, and short, so it costs few tokens. It names
+ * the files to read instead of pasting them.
+ */
+function cmdPrompt({ positional, flags }) {
+  const { plans } = loadPlans();
+  const task = findTask(plans, positional[0] ?? '');
+  if (task.kind !== 'phase') throw new TaskError(`${task.id} is a plan; prompts are per phase`);
+  const d = task.data;
+  const plan = task.plan;
+  const branch = taskBranch(task.id);
+  const dir = flags.dir ? resolve(flags.dir) : worktreeOf(branch);
+  const sync = flags.sync ?? 'none';
+  const syncCmd = CONFIG.syncCommand ?? "the project's sync command";
+  const started = (d.status || 'todo') === 'in-progress';
+  const isTest = d.area === 'test';
+  const reopened =
+    isTest &&
+    (d.blocked_by ?? []).some((b) => {
+      try {
+        return Boolean(findTask(plans, b).data.fixes);
+      } catch {
+        return false;
+      }
+    });
+  const id = task.id;
+  const steps = [];
+  const step = (text) => steps.push(`${steps.length + 1}. ${text}`);
+
+  step(
+    `Read ${task.rel} (your ticket) and the Overview and Design of ${plan.rel}. Read other files only when a step needs them; project rules are in CLAUDE.md.`,
+  );
+  if (!started) step(`pnpm task start ${id}`);
+  if (d.brainstorm === 'yes')
+    step(
+      "Before any code, write 2–3 options, their trade-offs and your choice in the ticket's Brainstorm section.",
+    );
+  if (isTest && reopened) {
+    step(
+      'The fix phases this one waited for are done: rerun only the tests that failed and the files around them.',
+    );
+  } else if (isTest) {
+    step('Write the tests the ticket lists for the whole plan, then run them.');
+  } else if (d.fixes) {
+    step(
+      `Reproduce from the failing test in the ticket's Bug section and fix the implementation code, never the test (a wrong test: say so in Notes and stop).`,
+    );
+  } else {
+    step('Do the Steps. Edit only the files under "Files owned"; anything else goes in Notes.');
+  }
+  if (isTest) {
+    step(
+      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --area <area> --model <haiku|sonnet|opus> --test "<file › name>" --expected "…" --actual "…".`,
+    );
+  } else {
+    step(
+      "Checks: fast only, the ticket's Gates (format, lint, typecheck of the area). No tests, build, dev server or e2e.",
+    );
+  }
+  step(`Commit as \`<area>: <what>\` with ${id} on its own line, the ticket file included.`);
+  step(
+    isTest
+      ? `All green: pnpm task done ${id} --note "<what was covered>". Fix phases created: the command already set this ticket to blocked. Commit.`
+      : `pnpm task done ${id} --note "<what shipped>" and commit the ticket.`,
+  );
+  step(
+    sync === 'none'
+      ? `Do not push or merge: the coordinator merges branch ${branch}.`
+      : sync === 'default'
+        ? `Sync: ${syncCmd}`
+        : `Sync: SYNC_BRANCH=${sync} ${syncCmd}`,
+  );
+  step(
+    `Reply in at most 3 lines: done or blocked (why), commits, anything the coordinator must know. Stuck: pnpm task status ${id} blocked --note "<why>", commit, reply.`,
+  );
+
+  const out = [
+    `You are the worker for ${id} "${withoutId(d.title)}" (plan ${plan.id} "${withoutId(plan.data.title)}").`,
+    `model ${d.model} · area ${d.area} · brainstorm ${d.brainstorm} · priority ${d.priority}`,
+    dir
+      ? `Work only in ${dir} (branch ${branch}): run every command there.`
+      : `Work on branch ${branch} (create it from the coordinator's branch if missing).`,
+    '',
+    ...steps,
+  ].join('\n');
+  console.log(out);
+}
+
 // ── Entry ───────────────────────────────────────────────────────────────────
 
 const COMMANDS = {
@@ -686,6 +861,16 @@ const COMMANDS = {
     cmdNext,
     'next [--area api] [--model sonnet] [--json]',
     'Phases ready to take (todo, blockers closed), highest priority first.',
+  ],
+  worktree: [
+    cmdWorktree,
+    `worktree ${PREFIX}-12.1 [--base <branch>] [--setup] [--start] [--dir path] | --remove [--force]`,
+    'A git worktree on branch task/<id> for one phase: links the skills, --setup installs, --start marks it in progress here and commits that file.',
+  ],
+  prompt: [
+    cmdPrompt,
+    `prompt ${PREFIX}-12.1 [--sync none|default|<branch>] [--dir path]`,
+    'Print the short, self-contained brief for the worker of one phase (subagent, Orca worker or terminal agent).',
   ],
   show: [cmdShow, `show ${PREFIX}-12.1`, 'Print a task file with its status.'],
   path: [cmdPath, `path ${PREFIX}-12.1`, 'Print a task file path.'],

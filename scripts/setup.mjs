@@ -43,7 +43,7 @@ run('pnpm --filter api seed');
 log('[+] Database schema in sync\n');
 
 // ── Agent skills ────────────────────────────────────────────────
-log('[*] Linking agent skills (task-plan, task-run) into .claude/ and .agents/...');
+log('[*] Linking agent skills (task-plan, task-run, task-coordinate) into .claude/ and .agents/...');
 run('pnpm skills:link');
 log('[+] Skills linked\n');
 

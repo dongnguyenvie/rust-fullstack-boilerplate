@@ -7,7 +7,8 @@ are engineering.md ENG-538 and ENG-539; the conventions are in `apps/specs/specs
 ```
 packages/repo-skills/
   tasks.config.json        prefix, tasks folder, areas, models: the only project-specific file
-  scripts/task.mjs         `pnpm task`: new, phase, fix, list, next, show, start, status, done, set, check, renumber
+  scripts/task.mjs         `pnpm task`: new, phase, fix, list, next, worktree, prompt, show, start,
+                           status, done, set, check, renumber
   scripts/lib/tasks.mjs    the model (parse, ids, derived plan status), shared by the commands
   scripts/link-skills.mjs  `pnpm skills:link`: symlinks skills/* into .claude/skills and .agents/skills
   templates/plan.md        a new plan.md
@@ -15,6 +16,8 @@ packages/repo-skills/
   templates/fix.md         a fix phase, created by `pnpm task fix` from the test phase
   skills/task-plan/        request → plan + phases (brainstorm or skip, model per phase, test phase last)
   skills/task-run/         one phase: start → brainstorm or skip → do → done → sync
+  skills/task-coordinate/  a whole plan: waves of workers (subagent, Orca, terminal or self), one
+                           worktree per phase, merges into one integration branch
 ```
 
 ## The model
@@ -58,13 +61,30 @@ pnpm task renumber hf-012-261027-1430-match-expiry
 
 The script never commits or pushes; the skills say when to.
 
+## Running a plan with workers
+
+The `task-coordinate` skill (no Orca required):
+
+```sh
+pnpm task next --json                          # this wave
+pnpm task worktree HF-12.1 --setup --start     # ../<repo>-worktrees/task-hf-12-1 on branch task/hf-12-1
+pnpm task prompt HF-12.1                       # the worker's whole brief (~15 lines)
+# worker: a subagent (model from the phase), an Orca worker, a terminal agent, or you
+git merge --no-ff task/hf-12-1 && pnpm task worktree HF-12.1 --remove
+```
+
+Config for this: `worktreeDir` (default `../<repo>-worktrees`), `worktreeSetup` (commands `--setup`
+runs in a new worktree: install, builds, codegen), `syncCommand` (what a brief says for
+`--sync default`).
+
 ## Using it in a new project
 
 The package only assumes a pnpm workspace and Node 22+. To carry it over:
 
 1. Copy `packages/repo-skills/` into the new repo (or start from this repo as the template).
 2. Edit `tasks.config.json`: `prefix` (ids `ABC-12`, folders `abc-012-…`), `tasksDir`, `areas` (the
-   project's apps and kinds of work; keep `test`), `models`, `defaultModel`.
+   project's apps and kinds of work; keep `test`), `models`, `defaultModel`, `syncCommand`,
+   `worktreeDir`, `worktreeSetup`.
 3. Root `package.json` scripts:
    `"task": "node packages/repo-skills/scripts/task.mjs"`,
    `"skills:link": "node packages/repo-skills/scripts/link-skills.mjs"`; run `pnpm skills:link`

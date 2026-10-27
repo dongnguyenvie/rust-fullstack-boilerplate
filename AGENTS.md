@@ -15,7 +15,7 @@ points to them, so there is one copy to keep current (ENG-536).
    [`docs/web-architecture.md`](docs/web-architecture.md),
    [`docs/mobile-architecture.md`](docs/mobile-architecture.md).
 5. Tasks: `apps/specs/specs/tasks/` and `pnpm task` (ENG-538). The planning and ticket skills are
-   in `packages/repo-skills/skills/` (`task-plan`, `task-run`); `pnpm skills:link` links them into
+   in `packages/repo-skills/skills/` (`task-plan`, `task-run`, `task-coordinate`); `pnpm skills:link` links them into
    `.claude/skills` and `.agents/skills`.
 6. The rules themselves, with IDs: `apps/specs/specs/heart-flint/engineering.md`; the business
    spec: `apps/specs/specs/heart-flint/_index.md`.
