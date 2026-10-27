@@ -9,12 +9,15 @@
  * 1. Duplicate definitions: the same ID defined twice (exit 1).
  * 2. Prefix errors: a malformed, doubly declared or task prefix, a rule whose prefix no
  *    file declares, or one defined outside the file that declares it (exit 1).
- * 3. Citations of undefined IDs in apps/ + packages/ code and in spec text (advisory).
- * 4. Uncited IDs per prefix: defined but never cited anywhere (advisory; --verbose lists them).
+ * 3. Withdrawn IDs: an ID that ever was a withdrawn stub (git history of the spec folder)
+ *    and now has rule text again, or whose stub was deleted (exit 1).
+ * 4. Citations of undefined IDs in apps/ + packages/ code and in spec text (advisory).
+ * 5. Uncited IDs per prefix: defined but never cited anywhere (advisory; --verbose lists them).
  *
  * A rule is defined by a bold bullet `- **ACC-1** ...` or a table row whose first
  * cell is the ID (`| ADM-1 |` or `| **ADM-1** |`). Withdrawn stubs count as defined.
  */
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
@@ -114,6 +117,46 @@ for (const f of specFiles)
       if (STUB.test(line.slice(m.index + m[0].length))) stubs.add(id);
     });
 
+// Withdrawn IDs (ENG-540): an ID that is, or ever was, a withdrawn stub in the git history of the
+// spec folder stays a stub. A stub rewritten with new rule text, or deleted, fails; an ID whose
+// prefix left the spec map (its file was removed) is skipped. --no-renames: a moved spec folder
+// shows its stubs as added lines under the new path.
+const everWithdrawn = new Set();
+let history = true;
+try {
+  const log = execFileSync(
+    'git',
+    [
+      'log',
+      '--format=',
+      '-p',
+      '--no-color',
+      '--no-ext-diff',
+      '--no-renames',
+      '-G',
+      '[(]withdrawn',
+      '--',
+      rel(SPEC_DIR),
+    ],
+    { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] },
+  );
+  for (const line of log.split('\n')) {
+    if (!line.startsWith('+') || line.startsWith('+++')) continue;
+    const m = DEF.exec(line.slice(1));
+    const id = m?.[1] ?? m?.[2];
+    if (id && STUB.test(line.slice(1 + m.index + m[0].length))) everWithdrawn.add(id);
+  }
+} catch {
+  history = false; // no git or no history: only the current stubs are known
+}
+const reused = [];
+for (const id of [...everWithdrawn].sort()) {
+  if (!prefixes.has(id.split('-')[0])) continue;
+  if (!defs.has(id)) reused.push(`${id}  its withdrawn stub was deleted: put back | ${id} | (withdrawn) |`);
+  else if (!stubs.has(id))
+    reused.push(`${defs.get(id)[0]}  ${id} was withdrawn: give the new rule the next free number`);
+}
+
 // 2. Citations: expand ranges (CHA-30..32, CHA-30..CHA-32) to every ID in between.
 // Range ends must exist; IDs inside a range only count as cited (gaps are not errors).
 function* citations(line) {
@@ -162,9 +205,13 @@ console.log(`1. Duplicate definitions: ${dups.length}`);
 for (const [id, locs] of dups) console.log(`   ${id}  ${locs.join('  ')}`);
 console.log(`\n2. Prefix errors: ${errors.length}`);
 for (const e of errors) console.log(`   ${e}`);
-console.log(`\n3. Citations of undefined IDs: ${undefinedCites.length}`);
+console.log(
+  `\n3. Withdrawn IDs reused or deleted: ${reused.length}${history ? '' : ' (no git history, not checked)'}`,
+);
+for (const u of reused) console.log(`   ${u}`);
+console.log(`\n4. Citations of undefined IDs: ${undefinedCites.length}`);
 for (const u of undefinedCites) console.log(`   ${u}`);
-console.log('\n4. Uncited IDs per prefix\n   prefix  uncited / defined');
+console.log('\n5. Uncited IDs per prefix\n   prefix  uncited / defined');
 for (const p of prefixes) {
   const ids = [...defs.keys()].filter((id) => id.startsWith(`${p}-`));
   if (!ids.length) continue;
@@ -172,4 +219,4 @@ for (const p of prefixes) {
   console.log(`   ${p.padEnd(6)}  ${String(unc.length).padStart(4)} / ${ids.length}`);
   if (VERBOSE && unc.length) console.log(`           ${unc.join(' ')}`);
 }
-process.exit(dups.length || errors.length ? 1 : 0);
+process.exit(dups.length || errors.length || reused.length ? 1 : 0);

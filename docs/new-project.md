@@ -315,7 +315,8 @@ Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
   map is built from the `prefixes` front-matter of the files that stay, so deleting a file drops its
   prefix, ENG-92, ENG-541); rewrite ENG-471 to match `LAYERS`. In a kept file, prune by withdrawing: a cut
   rule keeps its row as `| SUB-19 | (withdrawn) |` (`_index.md` *Spec conventions*), so code that
-  still cites it resolves and no later rule reuses the ID; kept rules keep their IDs (code cites
+  still cites it resolves and no later rule reuses the ID (`pnpm lint:spec` fails on a stub
+  rewritten with new text, ENG-540); kept rules keep their IDs (code cites
   them). New rules take the next free number above the stubs.
 - Docs: worked examples in `docs/api-architecture.md` (`matches`), `web-architecture.md`,
   `mobile-architecture.md`, the API modules paragraph of `codebase-summary.md`, the app rows of the

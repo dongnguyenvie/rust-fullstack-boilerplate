@@ -46,7 +46,9 @@ and the spec is the one to fix.
 - **Stable IDs.** Rule IDs (`P2.3`, `ACC-13`, …) are stable: never renumber or
   reuse one. Tickets and code comments cite rule IDs.
 - **Removed or moved rules** keep their row as a stub:
-  `| ACC-110 | (withdrawn → ACC-125) |` (or `(withdrawn)` with no successor).
+  `| ACC-110 | (withdrawn → ACC-125) |` (or `(withdrawn)` with no successor). A stub
+  is permanent: `pnpm lint:spec` fails when an ID that was ever a stub (git history)
+  gets rule text again or loses its row (ENG-540).
 - **One definition format.** A rule is a table row whose first cell is the ID:
   `| DIS-30 | … |` under a `| Rule | Value |` (or `| ID | Rule |`) header. Field
   tables that need a rule cite a rule row instead of carrying the ID in a later
