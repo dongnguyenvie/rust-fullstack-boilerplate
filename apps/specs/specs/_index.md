@@ -19,5 +19,5 @@ its rule prefix and what it covers.
 
 How to use it: a feature has a spec here **before** it is built. If the spec is
 wrong, fix the spec in the same commit as the code. Product scope and decisions
-live in `SUMMARY.md` at the repo root; tickets live in Linear project
-`heart-flint` (team `NOL`).
+live in `SUMMARY.md` at the repo root; tasks live in the repo, under
+[Tasks](/specs/tasks/_index), with a board at [/tasks](/tasks).

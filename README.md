@@ -38,7 +38,7 @@ people nearby one card at a time, and when two people both swipe right they
 │   └── typescript-config
 ├── docs             # architecture per app, workflow, code standards, design guidelines
 ├── mockups          # heart-flint-redesign.html: visual reference for web and mobile
-└── scripts          # gen/ (pnpm gen), check-*.mjs, lint-spec.mjs, setup.mjs, hf-sync.sh
+└── scripts          # gen/ (pnpm gen), check-*.mjs, lint-spec.mjs, setup.mjs, worker-sync.sh
 ```
 
 ## Prerequisites
