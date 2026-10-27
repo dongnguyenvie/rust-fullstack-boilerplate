@@ -1,68 +1,72 @@
 ---
 name: task-coordinate
-description: Run a planned task (ABC-12) to the end by handing its phases to fresh workers — subagents, Orca workers, terminal agents, or yourself — in waves, each phase in its own git worktree, merging their branches into one integration branch. Cheap on tokens and safe to leave running. Use when asked to implement, run, execute or finish a whole plan or several phases ("làm hết plan", "chạy HF-12", "impl all phases", "điều phối", "run the plan").
+description: Run a planned task (ABC-12) to the end by handing its phases to fresh workers (subagents, Orca workers, terminal agents or yourself) in waves, one git worktree per phase, merging into one plan branch. Use when asked to implement, run or finish a whole plan or several phases ("làm hết plan", "chạy HF-12", "điều phối", "run the plan").
 ---
 
 # task-coordinate: phases to workers, waves to the end
 
-You coordinate; workers implement. You never implement a phase yourself unless the plan is tiny
-(mode `self`). `ABC` is the project prefix (`pnpm task --help`).
+You coordinate; workers implement. `ABC` is the project prefix (`pnpm task --help`).
 
-## Token and safety rules
+## Rules
 
-- **Briefs come from `pnpm task prompt <id>`**, never hand-written: short, self-contained, same
-  every time. Pass it as the worker's whole prompt.
-- **Read replies, not transcripts.** A worker answers in 3 lines; check state with
-  `pnpm task list --plan ABC-12` and merge. Do not read worker diffs or logs unless a merge
-  conflicts or a gate fails.
-- **One phase per worker, one worker per phase**, each in its own worktree and branch
-  (`task/abc-12-1`). Only you merge, only into the integration branch.
-- **Model per phase** comes from the phase file (`model`); do not upgrade it to be safe.
-- Do not re-plan mid-run. A blocked phase gets its note answered or becomes a new phase
-  (`task-plan`), not a rewrite.
+- **Briefs come from `pnpm task prompt <id>`**, never hand-written; pass it as the worker's whole
+  prompt.
+- **Read replies, not transcripts.** Read state from `pnpm task show` / `list` after merging; read
+  diffs and logs only when a merge conflicts or a gate fails.
+- **One worker per phase**, each in its own worktree and branch (`task/abc-12-1`). Only you merge,
+  only into the plan branch. Never commit on the default branch.
+- **Model** comes from the phase (`model`); do not upgrade it.
+- Do not re-plan mid-run. **Add no phases while a test worker is out** (phase numbers would
+  collide).
 
-## Pick the mode (once per run)
+## Mode (once per run)
 
 | Mode | Use when | How one phase runs |
 |---|---|---|
-| `subagent` | Default in Claude Code | Agent tool, `model` = the phase's model, prompt = the brief; run a wave's agents in parallel, in the background |
-| `orca` | The user wants Orca terminals or supervision | `orca orchestration worker-start --spec "<brief>" --worktree path:<dir> --agent claude --model <model>`; wait with the `orchestration` skill's loop |
-| `terminal` | Another tool or a person runs the workers | Print each brief; wait for the user to say a phase is done |
-| `self` | 1–2 small phases, nothing parallel | Do the phase yourself with `task-run`, in a worktree all the same |
+| `subagent` | Default in Claude Code | Agent tool, `model` = the phase's model, prompt = the brief; a wave's agents in parallel, in the background |
+| `orca` | The user wants Orca | `orca orchestration worker-start --spec "<brief>" --worktree path:<dir> --agent claude --model <model>`; wait with the `orchestration` skill |
+| `terminal` | Another tool or a person runs workers | Print each brief; wait for the user |
+| `self` | 1–2 small phases | Do it yourself with `task-run`, in the worktree all the same |
 
 ## Run
 
 ```sh
-git switch -c plan/abc-12              # the integration branch (or reuse the one you are on)
-pnpm task next --json                  # the wave: todo phases whose blockers are done
+git switch -c plan/abc-12               # the plan branch, from the default branch
+pnpm task next --plan ABC-12 --json     # the wave
 ```
 
-For each phase in the wave (at most 3–4 at once; never two that own the same files):
+Per phase in the wave (at most 3–4; never two that own the same files):
 
 ```sh
-pnpm task worktree ABC-12.1 --setup --start   # worktree + branch from here, skills linked,
-                                              # deps installed, phase in progress (commits that file)
-pnpm task prompt ABC-12.1                     # the brief; default: worker does not push
+pnpm task worktree ABC-12.1 --setup --start   # .worktrees/task-abc-12-1, deps, in progress (commits)
+pnpm task prompt ABC-12.1                     # the brief; the worker does not push
 ```
 
-Dispatch the brief in your mode. When a worker replies:
+After **every** reply, done or blocked:
 
-1. `done`: `git merge --no-ff task/abc-12-1`, then `pnpm task worktree ABC-12.1 --remove`.
-   A conflict: keep both sides' intent; if it is not obvious, merge nothing and hand the
-   conflict back to that worker.
-2. `blocked`: read the note in `pnpm task show ABC-12.1`. Answer it in the phase's *Notes* (commit)
-   and dispatch again, or ask the user if it is a product decision.
-3. After merging a wave, run the fast gates of the areas it touched once on the integration
-   branch; a failure becomes a fix phase (`pnpm task fix …` from the plan's test phase, or a new
-   phase), not a silent edit by you.
-4. Next wave: `pnpm task next --json` again. Merged phases unblock the next ones.
+1. `git merge --no-ff task/abc-12-1` (a blocked branch merges too), then
+   `pnpm task worktree ABC-12.1 --remove`, then `pnpm task check` (a duplicate phase number prints
+   the `renumber` to run; commit it).
+2. Conflict: keep both sides' intent; if unclear, `git merge --abort`, keep the worktree and tell the
+   worker: "Conflict with plan/abc-12: in your worktree run `git merge plan/abc-12`, resolve keeping
+   both sides' intent, commit, reply." Then merge again.
+3. Blocked: `pnpm task show ABC-12.1`. Answer the note in its *Notes* (commit) and dispatch again
+   (`worktree --setup --start`, `prompt`), or ask the user if it is a product decision.
+4. After a wave, run the fast gates of the areas it touched once. A failure becomes a fix phase:
+   `pnpm task fix <test phase> "<failure>" --area <area> --test "<gate command>"` (the test phase
+   waits for it), never a silent edit by you.
+5. Next wave: `pnpm task next --plan ABC-12 --json`.
 
-**Test phase** (last, alone): same flow. If it creates fix phases (`pnpm task fix`), it ends
-`blocked`; merge it, run the fix phases as the next wave, then dispatch the test phase again: its
-brief tells it to rerun only what failed.
+**Test phase** (last, alone): same flow. Bugs it finds become fix phases and it ends `blocked`;
+after merging, `next` lists the fix phases, then the test phase again once they are done (its brief
+says rerun only what failed).
+
+**`next` empty, plan not done**: `pnpm task list --plan ABC-12`. A `blocked` phase: step 3. An
+`in-progress` phase with no worker out: dispatch it again.
 
 ## Finish
 
-When `pnpm task list --plan ABC-12` shows `done`: `pnpm task check`, the project's full gates once
-(`typecheck:all` or equivalent), then sync or open one PR from the integration branch, as the user
-asked. Report: phases done, fix phases created, anything left open.
+When `pnpm task list --plan ABC-12` shows `done`: `pnpm task check`, the project's full gates once,
+then push the plan branch and open one PR to the default branch (if it moved: merge it into the
+plan branch, gates, push). Never the rebasing sync script: it drops the merges. Report phases done,
+fix phases created, anything open.
