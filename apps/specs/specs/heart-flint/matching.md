@@ -3,6 +3,8 @@ title: Matching
 description: Match creation on mutual like (exactly once), the "It's a match" payload, match list order, likes-you for free and Gold members, silent unmatch and expiring matches.
 order: 14
 depends_on: ['heart-flint/_index', 'heart-flint/discovery']
+prefixes: [MAT]
+covers: 'Match creation, "It''s a match", match list, likes-you, unmatch, expiring matches'
 ---
 
 # Matching

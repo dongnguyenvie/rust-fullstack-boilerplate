@@ -3,6 +3,8 @@ title: Profile
 description: Onboarding, photos, profile fields, prompts, video, Spotify, looking-for, preview, discovery settings, pause, and the contact-info text rules.
 order: 12
 depends_on: ['heart-flint/_index', 'heart-flint/accounts']
+prefixes: [PRO]
+covers: 'Onboarding, location, photos, profile fields, lifestyle, verified badge, prompts, video, Spotify / Instagram, preview, discovery settings, pause, text rules'
 ---
 
 # Profile

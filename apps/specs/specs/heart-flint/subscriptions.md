@@ -2,6 +2,8 @@
 title: Subscriptions
 description: Free / Plus / Gold / Platinum entitlements, Super Like and Boost packs, App Store and Google Play in-app purchase, server verification and notifications, grace, expiry and refunds.
 order: 24
+prefixes: [SUB]
+covers: 'Tiers and quotas (SUB-2), entitlements, in-app purchase verification, store notifications, grace / expiry / refund, free trial, promo codes, invite rewards, Platinum, Super Like and Boost packs'
 ---
 
 # Subscriptions

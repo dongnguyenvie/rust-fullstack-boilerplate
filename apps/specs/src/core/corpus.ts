@@ -56,10 +56,42 @@ function parseSpec(path: string, raw: string): SpecSource {
   };
 }
 
+const SPEC_MAP = /^<!--\s*spec-map\s*-->[ \t]*$/m;
+
+/** A front-matter string as one table cell: no line breaks, `|` escaped. */
+function cell(value: unknown): string {
+  return typeof value === 'string' ? value.replace(/\s+/g, ' ').replaceAll('|', '\\|').trim() : '';
+}
+
+/**
+ * The spec map of a folder (engineering.md ENG-541): one `| Spec | Rule prefix | Covers |` row per
+ * spec in it that declares `prefixes` in its front-matter, in corpus order. Each file carries its
+ * own row, so parallel branches that add spec files never edit one shared table.
+ */
+function specMap(folder: string, specs: SpecSource[]): string {
+  const rows = specs
+    .filter((s) => s.slug.startsWith(folder ? `${folder}/` : '') && !s.slug.endsWith('_index'))
+    .map((s) => ({ s, prefixes: toSlugArray(s.frontmatter.prefixes) }))
+    .filter(({ prefixes }) => prefixes.length > 0)
+    .map(
+      ({ s, prefixes }) =>
+        `| [${s.title}](/specs/${s.slug}) | ${prefixes.map((p) => `\`${p}\``).join(', ')} | ${cell(s.frontmatter.covers)} |`,
+    );
+  return ['| Spec | Rule prefix | Covers |', '|---|---|---|', ...rows].join('\n');
+}
+
 /** Every spec, sorted by `order` then title — the order the sidebar and index use. */
 export const corpus: SpecSource[] = Object.entries(files)
   .map(([path, raw]) => parseSpec(path, raw))
   .sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
+
+// An `_index.md` with a `<!-- spec-map -->` line gets its folder's map in its place, so the page,
+// search, Memory and the corpus export all see the table.
+for (const spec of corpus) {
+  if (!spec.slug.endsWith('_index') || !SPEC_MAP.test(spec.content)) continue;
+  const folder = spec.slug.replace(/\/?_index$/, '');
+  spec.content = spec.content.replace(SPEC_MAP, () => specMap(folder, corpus));
+}
 
 export function findSpec(slug: string): SpecSource | undefined {
   return corpus.find((s) => s.slug === slug);

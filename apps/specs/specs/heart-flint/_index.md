@@ -27,31 +27,22 @@ describes **MVP** behaviour unless a rule says "post-MVP".
 
 ## Spec map
 
-| Spec | Rule prefix | Covers |
-|---|---|---|
-| [Accounts](/specs/heart-flint/accounts) | `ACC` | Email OTP, Google / Apple / Facebook sign-in, phone sign-in (SMS OTP), identities, consent, sessions, recovery, change email, delete account, data export, ban list, admin accounts, mobile auth screens |
-| [Profile](/specs/heart-flint/profile) | `PRO` | Onboarding, location, photos, profile fields, lifestyle, verified badge, prompts, video, Spotify / Instagram, preview, discovery settings, pause, text rules |
-| [Discovery](/specs/heart-flint/discovery) | `DIS` | Deck query, exclusions, ordering, auto-widen, swipes, like limit, super likes, rewind, recently active, hide age / distance, incognito, Boost, Passport, Top Picks, Explore |
-| [Matching](/specs/heart-flint/matching) | `MAT` | Match creation, "It's a match", match list, likes-you, unmatch, expiring matches |
-| [Chat](/specs/heart-flint/chat) | `CHA` | Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, icebreakers, "Are you sure?", GIFs, voice notes, unsend, video call, rate limits |
-| [Notifications](/specs/heart-flint/notifications) | `NTF`, `MKT` | `NTF`: push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules. `MKT`: marketing email (consent, campaigns, unsubscribe) |
-| [Safety](/specs/heart-flint/safety) | `SAF` | Block, block contacts, report reasons and evidence, auto-hide, anti-spam and swipe rate limits, profile text-rule scope |
-| [Moderation](/specs/heart-flint/moderation) | `MOD` | Photo and video pipeline, Rekognition thresholds, queues, warn / suspend / ban / restore, member notices, appeals, selfie verification, ban list, audit log |
-| [Subscriptions](/specs/heart-flint/subscriptions) | `SUB` | Tiers and quotas (SUB-2), entitlements, in-app purchase verification, store notifications, grace / expiry / refund, free trial, promo codes, invite rewards, Platinum, Super Like and Boost packs |
-| [App settings](/specs/heart-flint/app-settings) | `APP` | EN + VI, appearance, legal pages and versions, support, force update, maintenance mode |
-| [Admin](/specs/heart-flint/admin) | `ADM` | Admin console sign-in, RBAC, screens, user search and detail, admin API, metrics dashboard |
-| [Web](/specs/heart-flint/web) | `WEB` | Web app parity, swipe by drag and keyboard, public pages, sessions and tokens, every member screen on the web, what web does not do |
-| [Web shell](/specs/heart-flint/web-shell) | `WSH` | `apps/web` route map, access rules, layouts, EN/VI, design tokens and base components |
-| [Engineering](/specs/heart-flint/engineering) | `ENG` | Sentry, analytics funnel events, mobile API client, mobile / web observability, realtime, app icon, dev object storage, API errors, GraphQL naming, API guards, spec lint |
+<!-- spec-map -->
 
-Every prefix that has rule definitions is in this table (a file may own more than one).
-`pnpm lint:spec` reads the prefixes from it (ENG-92).
+The spec hub builds this table from the `prefixes` and `covers` front-matter of every spec file
+in this folder (ENG-541); read raw, `pnpm lint:spec` prints the prefix of each file. Every prefix
+that has rule definitions is declared by exactly one file, and `pnpm lint:spec` reads the prefixes
+from there only (ENG-92).
 
 Where a rule in a later spec seems to disagree with a principle below, the principle wins
 and the spec is the one to fix.
 
 ## Spec conventions
 
+- **A new spec file or prefix** carries its own spec-map row in its front-matter, next to
+  `title`, `description` and `order`: `prefixes: [NTF, MKT]` (a one-line list of two to four
+  capitals; one file per prefix; never the task prefix) and `covers: '…'`. Nothing in this file
+  is edited, so parallel spec phases do not conflict here (ENG-541).
 - **Stable IDs.** Rule IDs (`P2.3`, `ACC-13`, …) are stable: never renumber or
   reuse one. Tickets and code comments cite rule IDs.
 - **Removed or moved rules** keep their row as a stub:

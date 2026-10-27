@@ -1,38 +1,26 @@
 #!/usr/bin/env node
 /**
- * Spec lint (advisory): checks rule IDs in apps/specs/specs/heart-flint/*.md
- * against each other and against the code. See engineering.md 'Spec lint'.
+ * Spec lint: checks rule IDs in apps/specs/specs/heart-flint/*.md against each other
+ * and against the code. See engineering.md 'Spec lint'.
+ *
+ * The rule prefixes come only from the `prefixes: [ACC]` front-matter of each spec file
+ * (the spec map, ENG-541); the task prefix of tasks.config.json is never one.
  *
  * 1. Duplicate definitions: the same ID defined twice (exit 1).
- * 2. Citations of undefined IDs in apps/ + packages/ code and in spec text (advisory).
- * 3. Uncited IDs per prefix: defined but never cited anywhere (advisory; --verbose lists them).
+ * 2. Prefix errors: a malformed, doubly declared or task prefix, a rule whose prefix no
+ *    file declares, or one defined outside the file that declares it (exit 1).
+ * 3. Citations of undefined IDs in apps/ + packages/ code and in spec text (advisory).
+ * 4. Uncited IDs per prefix: defined but never cited anywhere (advisory; --verbose lists them).
  *
  * A rule is defined by a bold bullet `- **ACC-1** ...` or a table row whose first
  * cell is the ID (`| ADM-1 |` or `| **ADM-1** |`). Withdrawn stubs count as defined.
  */
 import { readFileSync, readdirSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
 const SPEC_DIR = join(ROOT, 'apps/specs/specs/heart-flint');
 const VERBOSE = process.argv.includes('--verbose');
-const FALLBACK = [
-  'ACC',
-  'PRO',
-  'DIS',
-  'MAT',
-  'CHA',
-  'NTF',
-  'MKT',
-  'SAF',
-  'MOD',
-  'SUB',
-  'APP',
-  'ADM',
-  'WEB',
-  'ENG',
-  'WSH',
-];
 // Not rule IDs even if a prefix ever collides with them.
 const ALLOW = new Set([
   'SHA-1',
@@ -54,33 +42,76 @@ const specFiles = readdirSync(SPEC_DIR)
   .filter((f) => f.endsWith('.md'))
   .map((f) => join(SPEC_DIR, f));
 
-// Prefixes from the spec map table in _index.md ("Rule prefix" column), plus the fallback list.
-const prefixes = new Set();
-const index = readFileSync(join(SPEC_DIR, '_index.md'), 'utf8').split('\n');
-const head = index.findIndex((l) => /\|\s*Rule prefix\s*\|/.test(l));
-if (head >= 0) {
-  const col = index[head].split('|').findIndex((c) => c.trim() === 'Rule prefix');
-  for (let i = head + 2; i < index.length && index[i].startsWith('|'); i++)
-    for (const m of (index[i].split('|')[col] ?? '').matchAll(/`([A-Z]{2,4})`/g)) prefixes.add(m[1]);
+const errors = []; // failures besides duplicate definitions
+
+// Prefixes from the `prefixes: [NTF, MKT]` front-matter of each spec file, which is the spec map
+// (ENG-92, ENG-541). The task prefix (tasks.config.json) is never a rule prefix, so a task id
+// (`HF-12.1`) is never read as a rule citation.
+let TASK_PREFIX = '';
+try {
+  TASK_PREFIX =
+    JSON.parse(readFileSync(join(ROOT, 'packages/repo-skills/tasks.config.json'), 'utf8')).prefix ?? '';
+} catch {
+  // no task config: nothing to exclude
 }
-for (const p of FALLBACK) prefixes.add(p);
+const owner = new Map(); // prefix -> the spec file that declares it
+const contested = new Set(); // prefixes declared by more than one file (reported once, above)
+for (const f of specFiles) {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(f, 'utf8'))?.[1] ?? '';
+  if (!/^prefixes:/m.test(front)) continue;
+  const list = /^prefixes:\s*\[([^\]]*)\]\s*$/m.exec(front)?.[1];
+  if (list === undefined) {
+    errors.push(`${rel(f)}  write prefixes as a one-line list: prefixes: [ACC]`);
+    continue;
+  }
+  for (const p of list
+    .split(',')
+    .map((x) => x.trim().replace(/^['"]|['"]$/g, ''))
+    .filter(Boolean)) {
+    if (!/^[A-Z]{2,4}$/.test(p)) errors.push(`${rel(f)}  prefix "${p}" is not two to four capitals`);
+    else if (p === TASK_PREFIX)
+      errors.push(`${rel(f)}  ${p} is the task prefix (tasks.config.json), not a rule prefix`);
+    else if (owner.has(p)) {
+      errors.push(`${rel(f)}  ${p} is already declared by ${rel(owner.get(p))}`);
+      contested.add(p);
+    } else owner.set(p, f);
+  }
+}
+const prefixes = new Set(owner.keys());
+if (!prefixes.size) {
+  console.error(`spec lint: no spec file in ${rel(SPEC_DIR)} declares prefixes in its front-matter`);
+  process.exit(1);
+}
 const P = [...prefixes].join('|');
-const ID = `(?:${P})-\\d+[a-z]?`;
 const CITE = new RegExp(`\\b(${P})-(\\d+)([a-z]?)(?:\\s*(?:\\.\\.|–)\\s*(?:(?:${P})-)?(\\d+)\\b)?`, 'g');
-const DEF = new RegExp(`^\\s*(?:[-*]\\s+\\*\\*(${ID})\\*\\*|\\|\\s*(?:\\*\\*)?(${ID})(?:\\*\\*)?\\s*\\|)`);
+// Any ID-shaped first cell, so a rule whose prefix no file declares is reported, not skipped.
+const ANY_ID = '[A-Z]{2,4}-\\d+[a-z]?';
+const DEF = new RegExp(
+  `^\\s*(?:[-*]\\s+\\*\\*(${ANY_ID})\\*\\*|\\|\\s*(?:\\*\\*)?(${ANY_ID})(?:\\*\\*)?\\s*\\|)`,
+);
+// A withdrawn stub: `| ACC-110 | (withdrawn → ACC-125) |` or `(withdrawn)` (_index.md *Spec conventions*).
+const STUB = /^\s*\(withdrawn\b/i;
 
 // 1. Definitions.
 const defs = new Map(); // id -> [loc]
-let withdrawn = 0;
+const stubs = new Set(); // ids whose definition is a withdrawn stub
 for (const f of specFiles)
   readFileSync(f, 'utf8')
     .split('\n')
     .forEach((line, i) => {
       const m = DEF.exec(line);
-      if (!m) return;
-      const id = m[1] ?? m[2];
-      defs.set(id, [...(defs.get(id) ?? []), `${rel(f)}:${i + 1}`]);
-      if (/withdrawn/i.test(line)) withdrawn++;
+      const id = m?.[1] ?? m?.[2];
+      if (!id || ALLOW.has(id)) return;
+      const loc = `${rel(f)}:${i + 1}`;
+      const prefix = id.split('-')[0];
+      if (!prefixes.has(prefix)) {
+        errors.push(`${loc}  ${id}: no spec file declares ${prefix} in its front-matter prefixes`);
+        return;
+      }
+      if (owner.get(prefix) !== f && !contested.has(prefix))
+        errors.push(`${loc}  ${id}: ${prefix} is declared by ${rel(owner.get(prefix))}`);
+      defs.set(id, [...(defs.get(id) ?? []), loc]);
+      if (STUB.test(line.slice(m.index + m[0].length))) stubs.add(id);
     });
 
 // 2. Citations: expand ranges (CHA-30..32, CHA-30..CHA-32) to every ID in between.
@@ -125,14 +156,15 @@ for (const f of specFiles)
 
 // Report.
 const dups = [...defs].filter(([, locs]) => locs.length > 1);
-console.log(
-  `spec lint: ${defs.size} rules defined (${withdrawn} withdrawn), prefixes ${[...prefixes].join(' ')}\n`,
-);
+console.log(`spec lint: ${defs.size} rules defined (${stubs.size} withdrawn)`);
+console.log(`spec map: ${[...owner].map(([p, f]) => `${p} ${basename(f)}`).join(', ')}\n`);
 console.log(`1. Duplicate definitions: ${dups.length}`);
 for (const [id, locs] of dups) console.log(`   ${id}  ${locs.join('  ')}`);
-console.log(`\n2. Citations of undefined IDs: ${undefinedCites.length}`);
+console.log(`\n2. Prefix errors: ${errors.length}`);
+for (const e of errors) console.log(`   ${e}`);
+console.log(`\n3. Citations of undefined IDs: ${undefinedCites.length}`);
 for (const u of undefinedCites) console.log(`   ${u}`);
-console.log('\n3. Uncited IDs per prefix\n   prefix  uncited / defined');
+console.log('\n4. Uncited IDs per prefix\n   prefix  uncited / defined');
 for (const p of prefixes) {
   const ids = [...defs.keys()].filter((id) => id.startsWith(`${p}-`));
   if (!ids.length) continue;
@@ -140,4 +172,4 @@ for (const p of prefixes) {
   console.log(`   ${p.padEnd(6)}  ${String(unc.length).padStart(4)} / ${ids.length}`);
   if (VERBOSE && unc.length) console.log(`           ${unc.join(' ')}`);
 }
-process.exit(dups.length ? 1 : 0);
+process.exit(dups.length || errors.length ? 1 : 0);
