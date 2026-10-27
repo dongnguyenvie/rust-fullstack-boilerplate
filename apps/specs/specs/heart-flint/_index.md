@@ -68,6 +68,9 @@ and the spec is the one to fix.
   scope note after it. A section without a marker
   has the file's phase. `SUMMARY.md` feature rows link the spec section and are
   updated in the same commit that ships the feature.
+- **Formatting.** Spec files are formatted by hand: Prettier skips `*.md` (it splits
+  table cells), so `pnpm format:check` says nothing about the spec. The spec's gate
+  is `pnpm lint:spec` (ENG-92, ENG-532).
 - **Single source for tiers and numbers.** Tier names and quotas are defined once
   (SUB-2, `TIER_QUOTAS`); other rules cite SUB-2 or an entitlement. Shared numbers
   are core exports (see [Shared constants](#shared-constants)).

@@ -91,7 +91,9 @@ Always:
 pnpm format && pnpm format:check
 ```
 
-Markdown is excluded from Prettier (it breaks spec tables): format `.md` by hand.
+Markdown is excluded from Prettier (`.prettierignore`: it breaks spec tables): format `.md` by
+hand. `format:check` never reads a `.md` file, so it is no gate for a spec or docs change: those
+pass `pnpm lint:spec` and `pnpm check:docs` (ENG-532).
 
 Then the typecheck of each app you touched, and `pnpm typecheck:all` before you sync:
 
