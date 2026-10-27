@@ -82,6 +82,12 @@ files, app-config → auth, photos, support → users → subscriptions → prof
   // auth binds it; ConsentGuard (@core) injects @Inject(CONSENT_CHECKER) without importing auth.
   ```
 
+- A lower module that must **read** a higher module's data asks through a reader port, never a
+  Prisma query on the higher module's tables (ENG-567). `profiles/block.checker.ts` declares
+  `BlockChecker.blockedAmong(viewerId, userIds)` and `BLOCK_CHECKER`; safety implements it in
+  `safety-block.checker.ts` and binds it in `safety.module.ts`; profiles, swipes, matches, chats and
+  notifications inject it. One call answers a whole batch. A port several layers share goes in
+  `@core`: `pnpm gen api:port post-reader --area posts --bind posts`.
 - When a higher module's event must change a lower module's data, the **higher** module listens and
   calls a method the lower module exports (ENG-474): `chats.messageSent` →
   `MatchExpiryService.onMessageSent` in `chats-reactions.listener.ts`. A module listens only to its
@@ -131,6 +137,7 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Env var | `@core/config/configuration.ts` + `env-validation.ts` + `.env.example` | ENG-73..78, ENG-405 |
 | Table | `prisma/schema/<m>.prisma`, migration, `users/user-data.registry.ts` entry | ENG-120..129, ENG-400 |
 | Rate limit | `@PublicRateLimit` (public ops) or `RateLimiterService` (quotas) | ENG-81..83 |
+| Reading a higher module's data | a reader port the higher module binds, never its tables | ENG-473, ENG-567 |
 
 File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processor`, `.handlers`,
 `.listener`, `.port`, …; ENG-351, ENG-479); no bare names and no `.helper`.
