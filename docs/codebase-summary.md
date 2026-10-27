@@ -41,3 +41,4 @@ queue, producer, schedule and worker is in `@jobs` (ENG-482). Domain modules, lo
 | Web theming and design tokens | [`design-guidelines.md`](design-guidelines.md) |
 | Open tasks, planning a feature, working a ticket | `apps/specs/specs/tasks/`, `pnpm task list`, `/tasks` in the spec hub, [`workflow.md`](workflow.md) §2 |
 | Working as one of several workers, syncing to `master` | [`workflow.md`](workflow.md) *Sync with other workers*, `scripts/worker-sync.sh` |
+| Starting a new project from this repo (clone, strip the business, rename, first plan) | [`clone-repo.md`](clone-repo.md) |
