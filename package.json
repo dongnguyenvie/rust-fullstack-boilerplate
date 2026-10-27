@@ -26,6 +26,8 @@
     "check:i18n": "node scripts/check-web-i18n.mjs && pnpm --filter mobile lint:i18n",
     "check:graphql": "node scripts/check-web-graphql.mjs && node apps/mobile/scripts/check-graphql.mjs",
     "check:deps": "node scripts/check-web-deps.mjs",
+    "check:migrations": "node scripts/check-migrations.mjs",
+    "check:lockfile": "pnpm install --lockfile-only --frozen-lockfile --offline",
     "check:web-structure": "node scripts/check-web-structure.mjs",
     "check:errors": "node scripts/check-web-errors.mjs",
     "lint:spec": "node scripts/lint-spec.mjs",
@@ -33,7 +35,7 @@
     "test:api": "pnpm --filter api test",
     "e2e:web": "node scripts/e2e-web/smoke.mjs",
     "verify": "pnpm typecheck:all && pnpm test:api",
-    "typecheck:all": "pnpm check:graphql && pnpm check:deps && pnpm check:web-structure && pnpm check:errors && pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm --filter api check:structure && pnpm check:dto && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
+    "typecheck:all": "pnpm check:lockfile && pnpm check:migrations && pnpm check:i18n && pnpm check:graphql && pnpm check:deps && pnpm check:errors && pnpm --filter @repo/core build && pnpm --filter api typecheck && pnpm --filter api check:structure && pnpm --filter api check:boot && pnpm check:dto && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
   },
   "devDependencies": {
     "@ls-lint/ls-lint": "^2.3.1",

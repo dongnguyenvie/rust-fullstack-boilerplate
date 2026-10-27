@@ -158,12 +158,14 @@ follow-ups (migration, `prisma:generate`, codegen, spec lines) under `next:` (EN
 |---|---|
 | `pnpm --filter api typecheck` | `tsc --noEmit` |
 | `pnpm --filter api check:structure` | infra → domain, deep and self-alias imports, layer order, cycles, unlisted modules; warns on a service or resolver over 450 lines (ENG-480, ENG-481) |
+| `pnpm --filter api check:boot` | compiles the DI graph of `AppModule` and `WorkerModule` with a stub env, no database or Redis (ENG-552) |
+| `pnpm check:migrations` | migration folders: `<timestamp>_<snake_case>`, unique timestamps, baseline first (ENG-550) |
 | `pnpm check:dto` | regenerates `schema.gql`, then lists operations that break ENG-58..66 (must stay at 0) |
 | `pnpm --filter api check:user-data` | every Prisma model listed in `USER_DATA_REGISTRY` (ENG-129); run it when you add a model |
 | `pnpm lint:names` | kebab-case files and folders, `@`-prefixed infra folders (`.ls-lint.yml`) |
 | `pnpm --filter api test` | unit specs, test tickets only (ENG-440..446) |
 
-`pnpm typecheck:all` runs the first three. Before committing a schema change,
+`pnpm typecheck:all` runs the first five. Before committing a schema change,
 `prisma migrate diff --exit-code --from-migrations prisma/migrations --to-schema prisma/schema`
 reports no difference (ENG-400).
 

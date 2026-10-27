@@ -93,22 +93,23 @@ Then the typecheck of each app you touched, and `pnpm typecheck:all` before you 
 
 | Touched | Command |
 |---|---|
-| `apps/api` | `pnpm --filter api typecheck`, `pnpm --filter api check:structure`, `pnpm check:dto` |
-| `apps/web` | `pnpm --filter web check-types`, `pnpm check:web-structure` |
+| `apps/api` | `pnpm --filter api typecheck`, `pnpm --filter api check:structure`, `pnpm --filter api check:boot`, `pnpm check:dto` |
+| `apps/web` | `pnpm --filter web check-types` (runs the web GraphQL check and `check:web-structure` first, ENG-386, ENG-463) |
 | `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
 | `packages/email` | `pnpm --filter @repo/email check-types` |
-| everything | `pnpm typecheck:all` (builds `@repo/core` first) |
+| everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:migrations`, `check:i18n`, ENG-550..552) |
 
 And when the change:
 
 | Change | Command |
 |---|---|
 | adds or renames files | `pnpm lint:names` |
-| touches UI text | `pnpm check:i18n` |
+| touches UI text | `pnpm check:i18n` (a literal `@` in a web message is `{'@'}`, ENG-87) |
 | edits spec rules | `pnpm lint:spec` |
 | edits docs | `pnpm check:docs` |
 | adds a Prisma model | `pnpm --filter api check:user-data` |
-| edits the Prisma schema | `pnpm --filter api db:migrate -- --name <what>`, commit the migration (ENG-400) |
+| edits the Prisma schema | `pnpm --filter api db:migrate -- --name <what>`, commit the migration (ENG-400), `pnpm check:migrations` (ENG-550) |
+| edits a `package.json` | `pnpm install`, commit `pnpm-lock.yaml`, `pnpm check:lockfile` (ENG-551) |
 | edits a generator or gate | `pnpm gen:check` |
 | edits task files | `pnpm task check` |
 
@@ -136,8 +137,11 @@ When the ticket's gates pass, `scripts/worker-sync.sh` rebases your branch on `o
 pushes it to `master`, retrying if another worker pushed first (`SYNC_REMOTE` and `SYNC_BRANCH`
 override the remote and the branch). After the rebase it runs `pnpm task check --ids`: if another
 worker claimed the same plan number, run the `pnpm task renumber <folder>` it prints (the later
-timestamp moves), commit, and sync again. On a conflict keep both sides' intent; for
-`pnpm-lock.yaml` take either side, run `pnpm install` and commit the result, then rerun the script.
+timestamp moves), commit, and sync again. It also stops when two migration folders share a timestamp
+(`pnpm check:migrations`: rename yours, ENG-550) or when `pnpm-lock.yaml` no longer matches the
+`package.json` files (`pnpm check:lockfile`: run `pnpm install` and commit, ENG-551). On a
+conflict keep both sides' intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and
+commit the result, then rerun the script.
 Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
 `packages/core`, root config, `LAYERS`) stay minimal and additive. A coordinated plan branch
 (`plan/*`) is never synced this way: its rebase would drop the merges; it ends in one PR (ENG-539).

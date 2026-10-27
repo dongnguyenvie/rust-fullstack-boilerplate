@@ -74,7 +74,10 @@ for (const [locale, messages] of [
     if (typeof value !== 'string') continue;
     const errors = [];
     baseCompile(value, { onError: (error) => errors.push(error.message) });
-    if (errors.length) problems.push(`does not compile in ${locale}.json (${errors[0]}): ${key}`);
+    if (!errors.length) continue;
+    // `@handle`, `a@b.com`: the usual cause, named so the fix is obvious.
+    const hint = /@/.test(value.replace(/\{[^}]*\}/g, '')) ? `; a literal @ is written {'@'}` : '';
+    problems.push(`does not compile in ${locale}.json (${errors[0]}${hint}): ${key}`);
   }
 }
 for (const [key, value] of [...en, ...vi]) {
