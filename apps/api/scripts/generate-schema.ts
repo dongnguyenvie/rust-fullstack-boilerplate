@@ -45,5 +45,12 @@ async function main() {
 }
 main().catch((error) => {
   console.error(error);
+  if (/Cannot determine a GraphQL (output|input) type/.test(String(error))) {
+    console.error(
+      '\nschema:generate: a field type is not a GraphQL type. For an enum: a @repo/core enum registers itself ' +
+        'when it is exported from packages/core/src/enums (ENG-546); an api-only enum needs registerEnumType ' +
+        'right after its declaration (ENG-104).',
+    );
+  }
   process.exitCode = 1;
 });

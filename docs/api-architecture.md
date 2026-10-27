@@ -118,7 +118,7 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Staff-only operation | `<m>-admin.resolver.ts`, name starts with `admin`, `@PoliciesGuard` | ENG-62, ENG-69, ENG-355 |
 | Business logic | `<m>.service.ts`; past ~300 lines, `services/<use-case>.service.ts` | ENG-481 |
 | Entity / payload GraphQL type | `dtos/<entity>.dto.ts` (`<Noun>Model` with `@ObjectType('<Noun>')` on a Prisma clash) | ENG-59, ENG-352 |
-| Enum a client reads | `packages/core/src/enums/`, registered in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320 |
+| Enum a client reads | `packages/core/src/enums/`; registers itself, optional description in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320, ENG-546 |
 | API-only enum | `<m>.constants.ts`, `registerEnumType` right after it | ENG-104, ENG-352 |
 | Error code | `ErrorCode` in `@repo/core` + `<m>.errors.ts` (`<Module>Error extends DomainError`) | ENG-51..53 |
 | Domain event / pub-sub topic | `<X>_EVENTS` / `<X>_TOPICS` in `<m>.events.ts` | ENG-91 |

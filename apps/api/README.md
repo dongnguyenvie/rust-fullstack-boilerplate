@@ -107,7 +107,7 @@ ENG-352).
 | ------------- | ---------------------------- | ------------------------------------------------------- |
 | Calendar days | `CalendarDate` scalar (`YYYY-MM-DD`) | Birthdays and other date-only values (`@db.Date`, ENG-120). Parse in UTC. |
 | Instants      | `DateTime`                   | Audit columns and anything with a real clock time (`Timestamptz(6)`, ENG-120). |
-| Closed sets   | GraphQL `enum`               | Registered in `@shared/enums/register-graphql-enums.ts` or next to an API-only enum (ENG-104). Never a bare `String`. |
+| Closed sets   | GraphQL `enum`               | A `packages/core/src/enums` enum registers itself (ENG-546); an API-only enum is registered next to it (ENG-104). Never a bare `String`. |
 
 Time helpers (`DAY_MS`, `addDays`, `addCalendarDays`, …) come from `@repo/core` `lib/time.ts` only
 (ENG-90). Never use `new Date(str)` on a calendar day.

@@ -30,9 +30,9 @@ The enum rules are the ones agents most often get wrong, so here is the path thr
 - A column with a closed set of values is a Prisma `String` with `@FieldType` pointing at its one TS
   enum, in `@repo/core` when a client or several modules use it, else in the module's
   `*.constants.ts`; `from` names a leaf constants file, never a service (ENG-127, ENG-470).
-- An enum a client needs lives in `packages/core` and is registered once in
-  `@shared/enums/register-graphql-enums.ts`; an API-only enum is registered next to its declaration
-  (ENG-104, ENG-320). `pnpm gen core:enum` does both.
+- An enum a client needs lives in `packages/core/src/enums` (`pnpm gen core:enum`), and the API
+  registration and the codegen mapping follow by themselves (ENG-546, ENG-547); an API-only enum is
+  registered next to its declaration (ENG-104, ENG-320).
 - On web, an enum the schema exposes is imported from `~/graphql`; `@repo/core` is for what the
   schema does not carry (`ErrorCode`, `PermissionKey`, limits) (ENG-241). `Locale` and `RoleName`
   are not mapped by codegen because their stored values differ from their wire names, so clients

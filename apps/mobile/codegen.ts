@@ -1,69 +1,10 @@
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
+import { coreEnumValues } from '../../scripts/codegen-core-enums.mjs';
+
 // Enums a client needs live in @repo/core (ENG-104): codegen types those fields with the core enum
-// instead of generating its own union, so app code imports the enum from '@repo/core'.
-const CORE_ENUMS = [
-  'AdminMetric',
-  'AdminStatus',
-  'AppealDecision',
-  'AppealStatus',
-  'AuthProvider',
-  'CallEndReason',
-  'CallEventType',
-  'CallStatus',
-  'CampaignSegment',
-  'CampaignStatus',
-  'ClearableField',
-  'ConsumableKind',
-  'ContactKind',
-  'DataExportStatus',
-  'DevicePlatform',
-  'Diet',
-  'DismissReason',
-  'Drinking',
-  'EntitlementSource',
-  'EntitlementStatus',
-  'FacebookTokenKind',
-  'FileFeatureType',
-  'FileStatus',
-  'Gender',
-  'LegalDocumentType',
-  'LookingFor',
-  'MarketingConsentSource',
-  'MemberConsentSource',
-  'MemberStatus',
-  'MemberVerificationStatus',
-  'MessageKind',
-  'MessageStatus',
-  'MetricAggregation',
-  'ModerationActionType',
-  'ModerationDecision',
-  'ModerationPriority',
-  'OAuthClient',
-  'OnboardingStep',
-  'Pets',
-  'PhotoModerationStatus',
-  'PhotoReviewKind',
-  'PhotoReviewStatus',
-  'QueueItemType',
-  'Religion',
-  'ReportContext',
-  'ReportDecision',
-  'ReportReason',
-  'ReportResolution',
-  'ReportStatus',
-  'Smoking',
-  'SubscriptionStore',
-  'SubscriptionTier',
-  'SupportCategory',
-  'SupportRequestStatus',
-  'SwipeAction',
-  'UserFlagType',
-  'VerificationMethod',
-  'VerificationPose',
-  'Workout',
-  'Zodiac',
-];
+// instead of generating its own union, so app code imports the enum from '@repo/core'. Which enums are
+// mapped is computed from `CoreEnums` and schema.gql (ENG-547), never listed here.
 
 // Schema is the file the API writes (`autoSchemaFile` / `pnpm --filter api schema:generate`).
 // Every query, mutation, subscription and fragment lives in a `.graphql` file under
@@ -81,7 +22,7 @@ const config: CodegenConfig = {
       config: {
         useTypeImports: true,
         enumsAsTypes: true,
-        enumValues: Object.fromEntries(CORE_ENUMS.map((name) => [name, `@repo/core#${name}`])),
+        enumValues: coreEnumValues(process.cwd()), // codegen runs in the app folder, like the paths here
         scalars: { DateTime: 'string', CalendarDate: 'string' },
       },
     },
