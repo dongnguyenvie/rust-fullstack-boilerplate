@@ -22,28 +22,18 @@ tasks/
 The number comes first so folders sort by it; the timestamp keeps two folders from ever having the
 same name, even when two workers create a plan at the same time (ENG-539).
 
-## Fields
+## Fields and commands
 
-| Field | In | Values |
-|---|---|---|
-| `id`, `title` | plan, phase | `HF-12` / `HF-12.1`; the title starts with the id |
-| `status` | phase (a plan without phases) | `todo`, `in-progress`, `review`, `blocked`, `done`, `cancelled`. A plan with phases has no status of its own: it is derived from them |
-| `area` | phase | `api`, `web`, `mobile`, `core`, `email`, `spec`, `docs`, `infra`, `test` |
-| `model` | phase | `opus`, `sonnet`, `haiku`: the model the worker runs on |
-| `brainstorm` | phase | `yes`: the worker writes options and a decision before coding; `no`: steps are decided |
-| `priority` | plan, phase | `P0`..`P3` |
-| `owner`, `branch` | phase | set by `pnpm task start` |
-| `blocked_by` | phase | ids that must be done first |
-| `fixes` | fix phase | the test phase that found the bug (`pnpm task fix`) |
-| `specs` | plan, phase | rule IDs implemented (`MAT-61`) |
-
-Each phase ends with a `## Log` that `pnpm task` appends to on every status change.
-
-## Commands
-
-`pnpm task --help` lists them: `new`, `phase`, `fix`, `list`, `show`, `start`, `status`, `done`,
-`set`, `check`, `renumber`.
+Each phase has `area`, `model`, `brainstorm`, `priority`, `owner`, `blocked_by` and `status`; a fix
+phase also names the test phase it `fixes`, and a test phase that ran and created fix phases has
+`rerun: yes`; a plan's status is derived from its phases
+([ENG-538](/specs/heart-flint/engineering#workflow)). Each file ends with a `## Log` that
+`pnpm task` appends to on every status change. `pnpm task --help` lists the commands (`new`,
+`phase`, `fix`, `list`, `next`, `worktree`, `prompt`, `show`, `path`, `start`, `status`, `done`,
+`set`, `check`, `renumber`) and the configured areas and models.
 
 Implementation phases run only fast checks; the plan's last phase (`area: test`) writes and runs
-the tests, and turns each bug it finds into a fix phase with `pnpm task fix`. Agents use the `task-plan`, `task-run` and `task-coordinate` skills (`packages/repo-skills`,
-linked by `pnpm skills:link`).
+the tests and turns each bug it finds into a fix phase with `pnpm task fix`. Agents use the
+`task-plan`, `task-run` and `task-coordinate` skills (`packages/repo-skills`, linked by
+`pnpm skills:link`); a coordinated plan runs on a plan branch with one worktree per phase
+([ENG-539](/specs/heart-flint/engineering#workflow)).

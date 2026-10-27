@@ -35,15 +35,11 @@ Plan: [{{plan}}](./plan) · found by [{{fixes}}]({{fixesLink}})
 ## Steps
 
 1. Reproduce from the failing test above (read it; run only that test if it is quick).
-2. Fix the implementation code. Do not edit the test to make it pass; if the test is wrong, say
-   so in *Notes* and hand back to {{fixes}}.
+2. Fix the implementation code, never the test; a wrong test goes in *Notes* for {{fixes}}.
 
 ## Gates
 
-Fast checks only (format, lint, typecheck of the area). The full test run stays in {{fixes}},
-which reruns the failing tests once every fix is done.
-
-- [ ]
+- [ ] <!-- fast checks only ({{fastChecks}}); {{fixes}} reruns the tests -->
 
 ## Notes
 

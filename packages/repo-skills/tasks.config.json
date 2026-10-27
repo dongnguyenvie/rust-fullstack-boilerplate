@@ -4,7 +4,12 @@
   "areas": ["api", "web", "mobile", "core", "email", "spec", "docs", "infra", "test"],
   "models": ["opus", "sonnet", "haiku"],
   "defaultModel": "sonnet",
+  "defaultBranch": "master",
+  "agentGuide": "CLAUDE.md",
+  "commitFormat": "<area>: <what>",
+  "fastChecks": "pnpm format, pnpm format:check, the typecheck of the app touched; pnpm lint:spec for spec changes",
   "syncCommand": "scripts/worker-sync.sh",
+  "worktreeDir": ".worktrees",
   "worktreeSetup": [
     "pnpm install --prefer-offline",
     "pnpm --filter @repo/core build",

@@ -36,8 +36,7 @@ Plan: [{{plan}}](./plan)
 
 ## Files owned
 
-Only these files change in this phase. Shared wiring (shared packages, module registries, root
-config) stays minimal and additive.
+<!-- Only these change; shared wiring stays minimal and additive. -->
 
 - Create:
 - Modify:
@@ -52,7 +51,7 @@ config) stays minimal and additive.
 
 ## Gates
 
-- [ ] <!-- fast checks only (format, lint, typecheck, structure); tests run in the plan's test phase -->
+- [ ] <!-- fast checks only ({{fastChecks}}); no tests -->
 
 ## Notes
 

@@ -3,7 +3,7 @@ import tsParser from '@typescript-eslint/parser';
 
 export default [
   {
-    ignores: ['apps/**', 'packages/**', 'dist/**', 'node_modules/**'],
+    ignores: ['apps/**', 'packages/**', 'dist/**', 'node_modules/**', '.worktrees/**'],
   },
   ...libraryConfig,
   {

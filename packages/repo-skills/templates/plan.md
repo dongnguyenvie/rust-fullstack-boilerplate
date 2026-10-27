@@ -13,12 +13,11 @@ order: {{order}}
 
 ## Overview
 
-<!-- Two or three sentences: what changes for members or staff, and why now. -->
+<!-- Two or three sentences: what changes for users, and why now. -->
 
 ## Spec
 
-<!-- The rules this plan implements, with links to the spec.
-     Behaviour the spec does not describe yet is phase 1 (area: spec). -->
+<!-- The rules this plan implements, with links. Behaviour not specified yet is specified in phase 1. -->
 
 ## Design
 
@@ -27,9 +26,7 @@ order: {{order}}
 
 ## Phases
 
-Each phase is one worker ticket. Implementation phases first, one `test` phase last, blocked by all
-of them. Statuses live in the phase files; the board is `pnpm task list` or `/tasks` in
-the spec hub.
+<!-- Filled by `pnpm task phase`; one `test` phase last, blocked by all others. -->
 
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
