@@ -73,10 +73,10 @@ const CORE_ENUMS = [
  * The schema is the API's `autoSchemaFile` (apps/api/schema.gql, written by
  * `pnpm --filter api schema:generate` without starting the server — the
  * `codegen` script runs that first). Every query, mutation, subscription and
- * fragment lives in a `.graphql` file in the `graphql/` folder of the feature that
- * owns it, or in app/core/graphql/documents/ when it is app-wide (ENG-131); no
- * `graphql(...)` / gql documents in `.ts` or `.vue` (`pnpm check:graphql`). The output goes to app/graphql/__generated__/ and the app
- * imports it through `~/graphql` (app/graphql/index.ts).
+ * fragment lives in app/graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql,
+ * one folder per API module (ENG-131), so everything the web calls on a module sits in one place; no
+ * `graphql(...)` / gql documents in `.ts` or `.vue` (`pnpm check:graphql`). The output goes to
+ * app/graphql/__generated__/ and the app imports it through `~/graphql` (app/graphql/index.ts).
  */
 const config: CodegenConfig = {
   hooks: {
@@ -91,7 +91,7 @@ const config: CodegenConfig = {
     },
   },
   schema: '../api/schema.gql',
-  documents: ['app/features/*/graphql/*.graphql', 'app/core/graphql/documents/*.graphql'],
+  documents: ['app/graphql/*/*.graphql'],
   ignoreNoDocuments: true,
   generates: {
     'app/graphql/__generated__/': {

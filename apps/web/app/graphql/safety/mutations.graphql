@@ -1,0 +1,12 @@
+# Block, report and past contacts (safety.md SAF-1..17).
+mutation BlockUser($input: BlockUserInput!) {
+  blockUser(input: $input) {
+    ok
+  }
+}
+
+mutation ReportUser($input: ReportUserInput!) {
+  reportUser(input: $input) {
+    ok
+  }
+}

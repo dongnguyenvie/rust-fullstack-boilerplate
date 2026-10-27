@@ -46,8 +46,8 @@ const SAMPLES = [
 ];
 /** Need `apps/api/schema.gql` with the sample operations (written by `check:dto`). */
 const CLIENT_SAMPLES = [
-  ['web:graphql', 'samples', 'createSample'],
-  ['web:graphql', 'admin-samples', 'adminSamples'],
+  ['web:graphql', 'createSample'],
+  ['web:graphql', 'adminSamples'],
   ['mobile:graphql', 'samples', 'sample'],
 ];
 /** A rerun must change nothing (ENG-511). */
@@ -56,7 +56,9 @@ const RERUNS = [['core:enum', 'SampleKind']];
 const GATES = [
   ['names', 'pnpm', 'lint:names'],
   ['format', 'pnpm', 'format:check'],
-  ['graphql layout', 'pnpm', 'check:graphql'],
+  // The sample documents have no composable running them, so the unused-document rule is off here.
+  ['graphql layout (web)', 'node', 'scripts/check-web-graphql.mjs', '--allow-unused'],
+  ['graphql layout (mobile)', 'node', 'apps/mobile/scripts/check-graphql.mjs'],
   ['web structure', 'pnpm', 'check:web-structure'],
   ['i18n (web + mobile)', 'pnpm', 'check:i18n'],
   ['api typecheck', 'pnpm', '--filter', 'api', 'typecheck'],

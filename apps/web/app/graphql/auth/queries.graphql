@@ -1,0 +1,9 @@
+# ACC-153: countries we send SMS to.
+query PhoneCountries {
+  phoneCountries {
+    countries {
+      code
+      dialCode
+    }
+  }
+}

@@ -1,0 +1,16 @@
+fragment SupportRequestFields on SupportRequest {
+  id
+  category
+  status
+  message
+  email
+  accountEmail
+  memberFirstName
+  userId
+  appVersion
+  platform
+  locale
+  adminNote
+  createdAt
+  closedAt
+}

@@ -19,7 +19,8 @@ app, the public legal pages and the admin console. Map, reasons and worked examp
    default imports (ENG-382).
 5. A component used by one page sits next to its view; by two pages with a domain, in
    `features/<x>/components/`; without a domain, in `shared/` (ENG-462).
-6. GraphQL documents only in `features/<x>/graphql/*.graphql` (app-wide: `core/graphql/documents/`);
+6. GraphQL documents only in `graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql`,
+   grouped by API module, every one used (`pnpm gen web:graphql <operation>` adds one);
    app code imports `~/graphql`; no inline `gql` and no hand-written payload types (ENG-131,
    ENG-430).
 7. Only composables, `*-api.ts` topic files, stores, plugins and server routes run operations

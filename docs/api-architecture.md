@@ -175,7 +175,7 @@ reports no difference (ENG-400).
    service query. Errors are `MatchesError` codes from `ErrorCode` (ENG-51..53).
 4. `pnpm check:dto` (regenerates `schema.gql`), `pnpm --filter api typecheck`,
    `pnpm --filter api check:structure`.
-5. Clients: `pnpm gen web:graphql matches matchStats` / `pnpm gen mobile:graphql matches matchStats`,
+5. Clients: `pnpm gen web:graphql matchStats` / `pnpm gen mobile:graphql matches matchStats`,
    then `pnpm --filter web codegen` / `pnpm --filter mobile codegen`.
 
 ### Add a background job

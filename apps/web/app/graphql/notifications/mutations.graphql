@@ -1,0 +1,63 @@
+mutation AdminCreateCampaign($input: AdminCreateCampaignInput!) {
+  adminCreateCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+mutation AdminUpdateCampaign($input: AdminUpdateCampaignInput!) {
+  adminUpdateCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+mutation AdminTestSendCampaign($input: AdminTestSendCampaignInput!) {
+  adminTestSendCampaign(input: $input) {
+    ok
+  }
+}
+
+mutation AdminScheduleCampaign($input: AdminScheduleCampaignInput!) {
+  adminScheduleCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+mutation AdminCancelCampaign($input: AdminCancelCampaignInput!) {
+  adminCancelCampaign(input: $input) {
+    campaign {
+      ...AdminCampaignFields
+    }
+  }
+}
+
+mutation SetMarketingEmailOptIn($input: SetMarketingEmailOptInInput!) {
+  setMarketingEmailOptIn(input: $input) {
+    consent {
+      optIn
+      changedAt
+    }
+  }
+}
+
+mutation UnsubscribeMarketingEmail($input: UnsubscribeMarketingEmailInput!) {
+  unsubscribeMarketingEmail(input: $input) {
+    ok
+  }
+}
+
+mutation UpdateNotificationPreferences($input: UpdateNotificationPreferencesInput!) {
+  updateNotificationPreferences(input: $input) {
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
+  }
+}

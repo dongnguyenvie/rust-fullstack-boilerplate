@@ -125,7 +125,7 @@ export const TARGETS = {
     usage: 'web:feature <name>',
     example: 'pnpm gen web:feature promo-banner',
     what: [
-      'app/features/<name>/: index.ts barrel, <name>-types.ts, components/ composables/ graphql/. Alias: pnpm gen:feature.',
+      'app/features/<name>/: index.ts barrel, <name>-types.ts, components/ composables/. Alias: pnpm gen:feature.',
     ],
   },
   'web:admin-page': {
@@ -139,11 +139,12 @@ export const TARGETS = {
   },
   'web:graphql': {
     run: webGraphql,
-    usage: 'web:graphql <feature> <operation> [--file <name>]',
-    example: 'pnpm gen web:graphql support submitSupportRequest',
+    usage: 'web:graphql <operation> [--module <api-module>]',
+    example: 'pnpm gen web:graphql submitSupportRequest',
     what: [
       'A document for an existing API operation, built from apps/api/schema.gql, appended to',
-      'app/features/<feature>/graphql/<api-module>.graphql (ENG-131). Then: pnpm --filter web codegen.',
+      'app/graphql/<api-module>/{queries,mutations,subscriptions}.graphql; the module is the one whose',
+      'resolver declares the field (ENG-131). Then: pnpm --filter web codegen.',
     ],
   },
   'mobile:feature': {

@@ -18,7 +18,7 @@ apps/web/
         profile-tab.vue     parts only this screen uses
     features/<feature>/     one product feature
       index.ts              public API: the only thing outside code imports
-      components/ composables/ graphql/
+      components/ composables/
       <feature>-store.ts  <feature>-types.ts  <topic>.ts
     shared/                 no domain
       ui/                   shadcn-vue parts (CLI output, PascalCase files)
@@ -27,7 +27,9 @@ apps/web/
                             navigation (ROUTES), shell stores, runtime config
     layouts/                Nuxt layouts
     shell/                  parts only layouts use (rail, tab bar, headers, admin sidebar)
-    middleware/ plugins/ assets/ graphql/ (codegen output + index.ts)
+    graphql/<api-module>/   documents per API module: queries, mutations, subscriptions,
+                            fragments .graphql; __generated__/ (codegen) + index.ts
+    middleware/ plugins/ assets/
     app.vue error.vue
   server/                   Nitro routes and plugins
   i18n/ public/ nuxt.config.ts codegen.ts
@@ -101,7 +103,7 @@ import it from `.nuxt/fetch`). Nitro keeps its own auto-imports (`defineEventHan
 | A component used by one page | next to that page's `view.vue` | ENG-462 |
 | A component used by two pages, with a domain | `features/<x>/components/`, exported from the barrel | ENG-462 |
 | A component with no domain | `shared/components/`; a primitive: `shared/ui/`; only layouts: `shell/` | ENG-462, ENG-263 |
-| A GraphQL operation | `features/<x>/graphql/<api-module>.graphql`; app-wide: `core/graphql/documents/` | ENG-131, ENG-430 |
+| A GraphQL operation | `graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql` (`pnpm gen web:graphql <operation>`) | ENG-131, ENG-430 |
 | Running it | a feature composable (villus), an admin `adminRequest`, or `apiRequest` where villus is absent | ENG-386, ENG-431 |
 | State shared beyond one component | `features/<x>/<x>-store.ts` (Pinia, options syntax) | ENG-410..412 |
 | A failure | `ApiFailure`, shown through `useErrorMessage(ns)` | ENG-301..303 |
@@ -120,9 +122,13 @@ page has an entry set to `false` under `i18n.pages` in `nuxt.config.ts` (`gen:pa
 
 ## GraphQL
 
-Documents live in the `graphql/` folder of the feature that owns the API module
-(`features/chat/graphql/*.graphql`); the app-wide `app-config` and `users` groups live in
-`core/graphql/documents/`. Codegen still writes one output, `app/graphql/__generated__/`, and
+Documents are grouped by **API module**, not by feature: `app/graphql/<api-module>/` mirrors
+`apps/api/src/modules/<api-module>/`, with `queries.graphql`, `mutations.graphql`,
+`subscriptions.graphql` and `fragments.graphql` inside. To see everything the web calls on `chats`,
+open `app/graphql/chats/`. Several features may run documents of one module (`admin` and
+`admin-queues` both use `moderation`), which is why the documents do not live in a feature.
+A document nobody runs fails `check:graphql`, so the folder is exactly the API surface the web uses.
+Codegen writes one output, `app/graphql/__generated__/`, and
 everything imports `~/graphql` (ENG-131). No inline `graphql(` / `gql` documents and no hand-written
 payload types (`pnpm check:graphql`); the member client has no cache, so composables expose
 `refresh()` / `loadMore()` (ENG-433). After a document changes: `pnpm --filter web codegen`.
@@ -133,16 +139,17 @@ payload types (`pnpm check:graphql`); the member client has no cache, so composa
 pnpm gen:page admin/users/[id] --layout admin --feature admin-users --title "User"
 pnpm gen:feature promo-banner
 pnpm gen web:admin-page badges --permission SUPPORT_READ --icon Award
-pnpm gen web:graphql support submitSupportRequest
+pnpm gen web:graphql submitSupportRequest
 ```
 
 `gen:page` (alias of `gen web:page`) writes the page and its view, adds `i18n.pages` (`false`) for
 app, admin, sign-in and onboarding routes, the title key in `en.json` / `vi.json` (the VI copy is
 marked `(cần dịch)` for translation) and a `ROUTES` entry. `gen:feature` (alias of
-`gen web:feature`) writes the barrel, `<name>-types.ts` and the `components/`, `composables/`,
-`graphql/` folders. `web:admin-page` adds a console area on top: `features/admin-<area>`, the page,
+`gen web:feature`) writes the barrel, `<name>-types.ts` and the `components/`, `composables/`
+folders. `web:admin-page` adds a console area on top: `features/admin-<area>`, the page,
 `nav.admin.<key>` and an `ADMIN_NAV` entry under a `PermissionKey` (ENG-384). `web:graphql` builds
-the document of an existing API operation from `apps/api/schema.gql`. Every target refuses to
+the document of an existing API operation from `apps/api/schema.gql` into
+`graphql/<api-module>/<kind>.graphql`, the module being the one whose resolver declares the field. Every target refuses to
 overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-510..515).
 
 ## Gates
@@ -151,7 +158,7 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
 |---|---|
 | `pnpm --filter web check-types` | `nuxt typecheck` (typed routes included) |
 | `pnpm check:web-structure` | R1 page, R2 view, R4 barrel, R5 layers and feature cycles, R6 tag ↔ import (ENG-463) |
-| `pnpm check:graphql` | documents only in feature or `core/graphql/documents` folders, no inline documents, no `cachePolicy`, refetch vocabulary (ENG-131, ENG-433) |
+| `pnpm check:graphql` | documents only in `graphql/<api-module>/<kind>.graphql`, the right kind per file, no unused document, no inline documents, no `cachePolicy`, refetch vocabulary (ENG-131, ENG-433) |
 | `pnpm check:deps` | every web dependency is used (ENG-262) |
 | `pnpm check:errors` | no quoted error code outside the constants (ENG-307) |
 | `pnpm check:i18n` | EN / VI parity, unknown or unreferenced keys, bare template text (ENG-84..88) |
@@ -174,7 +181,8 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
 ### Add a query to a feature
 
 1. The API operation exists (`docs/api-architecture.md`).
-2. `pnpm gen web:graphql settings myBadges`, then `pnpm --filter web codegen`.
+2. `pnpm gen web:graphql myBadges` (writes `graphql/<api-module>/queries.graphql`), then
+   `pnpm --filter web codegen`.
 3. A composable in `features/settings/composables/use-badges.ts` runs it with villus and returns
    state, `refresh()` and an `ApiFailure | null` (ENG-302, ENG-433):
 

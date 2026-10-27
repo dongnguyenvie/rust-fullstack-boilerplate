@@ -1,0 +1,14 @@
+# Operations sent by the Nuxt session routes (server/api/session/*). They run on the server with
+# a plain fetch, so session-api.ts prints these documents; codegen types them, so renaming an
+# operation or input in the API breaks the typecheck instead of signing every member out.
+fragment AuthPayloadFields on AuthPayload {
+  accessToken
+  refreshToken
+  accessTokenExpiresAt
+  user {
+    id
+    status
+  }
+  isNewUser
+  needsConsent
+}
