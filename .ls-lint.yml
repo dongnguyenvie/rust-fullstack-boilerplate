@@ -78,6 +78,7 @@ ignore:
   - .claude
   - .opencode
   - .git
+  - .worktrees
   - apps/api/src/@generated-dto
   - apps/api/src/modules/@core/prisma/generated
   - apps/mobile/.expo

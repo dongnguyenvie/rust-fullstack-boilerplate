@@ -1,9 +1,9 @@
 /**
  * The task model: plans and phases as markdown files in the folder `tasks.config.json` names.
- * Plain Node ESM, no dependencies; the spec hub kanban reads the same frontmatter with js-yaml.
+ * Plain Node ESM, no dependencies; a board UI can read the same frontmatter with any YAML parser.
  *
- *   <tasksDir>/hf-012-261027-1430-match-expiry/plan.md                HF-12    (the plan)
- *   <tasksDir>/hf-012-261027-1430-match-expiry/phase-01-api-schema.md  HF-12.1  (a phase = one worker ticket)
+ *   <tasksDir>/hf-012-261027-1430-csv-export/plan.md                HF-12    (the plan)
+ *   <tasksDir>/hf-012-261027-1430-csv-export/phase-01-api-schema.md  HF-12.1  (a phase = one worker ticket)
  *
  * `HF` is the configured prefix. State lives only in each file's own frontmatter; nothing aggregates
  * it into a committed file, so two workers updating two phases never touch the same file.
@@ -32,7 +32,7 @@ export const BRAINSTORM = ['yes', 'no'];
 /** Statuses that close a phase; a plan is closed when every phase is. */
 export const CLOSED = new Set(['done', 'cancelled']);
 
-/** `hf-012-261027-1430-match-expiry` → number 12, stamp `261027-1430`, slug `match-expiry`. */
+/** `hf-012-261027-1430-csv-export` → number 12, stamp `261027-1430`, slug `csv-export`. */
 const PLAN_DIR = new RegExp(`^${prefix}-(\\d{3,})-(\\d{6}-\\d{4})-([a-z0-9]+(?:-[a-z0-9]+)*)$`);
 const PHASE_FILE = /^phase-(\d{2,})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;

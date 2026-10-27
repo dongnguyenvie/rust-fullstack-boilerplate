@@ -20,6 +20,11 @@ if [ "$branch" = "$target" ]; then
   echo "worker-sync: run this from a worker branch, not $target" >&2
   exit 1
 fi
+case "$branch" in plan/*)
+  # A coordinated plan branch holds --no-ff merges of its phases; a rebase would flatten them (ENG-539).
+  echo "worker-sync: $branch is a plan branch; push it and open one pull request instead" >&2
+  exit 1 ;;
+esac
 if [ -n "$(git status --porcelain)" ]; then
   echo "worker-sync: commit or stash your changes first" >&2
   exit 1

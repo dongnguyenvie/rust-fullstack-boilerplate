@@ -4,8 +4,8 @@
  *
  *   pnpm task <command> [args…] [flags]     pnpm task --help
  *
- * Plans and phases are markdown files in `tasksDir` (tasks.config.json); the spec hub shows them as
- * a kanban at /tasks. This script never commits or pushes: the caller does.
+ * Plans and phases are markdown files in `tasksDir` (tasks.config.json). This script never pushes;
+ * it commits only for `worktree --start` (one task file). Everything else the caller commits.
  */
 import { execFileSync, execSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
@@ -117,6 +117,11 @@ function git(cmd) {
 
 const rel = (path) => relative(REPO_ROOT, path);
 
+/** What a worker brief names; neutral defaults, the project's values in tasks.config.json. */
+const AGENT_GUIDE = CONFIG.agentGuide ?? 'CLAUDE.md or AGENTS.md';
+const COMMIT_FORMAT = CONFIG.commitFormat ?? '';
+const FAST_CHECKS = CONFIG.fastChecks ?? 'format, lint, typecheck';
+
 /** git with an argument list (paths may contain spaces); throws with git's message on failure. */
 function gitRun(args, cwd = REPO_ROOT) {
   try {
@@ -178,7 +183,7 @@ function cmdNew({ positional, flags }) {
   writeFileSync(join(dir, 'plan.md'), content);
   console.log(`${id}  ${rel(dir)}/plan.md`);
   console.log(`\nnext:
-  fill plan.md, then add phases:  pnpm task phase ${id} "<title>" --area api
+  fill plan.md, then add phases:  pnpm task phase ${id} "<title>" --area ${AREAS[0]}
   claim the number:               git add ${rel(dir)} && git commit -m "tasks: plan ${title}" -m "${id}", then sync`);
 }
 
@@ -205,6 +210,7 @@ function createPhase(plans, plan, title, flags, template = 'phase.md', extra = {
     specs: formatValue(flags.specs ? list(flags.specs) : (plan.data.specs ?? [])),
     created: today(),
     order: index,
+    fastChecks: FAST_CHECKS,
     ...extra,
   });
   const path = join(plan.dir, file);
@@ -232,7 +238,7 @@ function cmdPhase({ positional, flags }) {
   const title = words.join(' ').trim();
   if (!planIdText || !title || !flags.area) {
     throw new TaskError(
-      `usage: pnpm task phase ${PREFIX}-12 "<title>" --area api|web|mobile|… [--model sonnet] [--brainstorm no] [--slug s] [--priority P1] [--blocked-by ${PREFIX}-12.1] [--owner name]`,
+      `usage: pnpm task phase ${PREFIX}-12 "<title>" --area ${AREAS.join('|')} [--model ${DEFAULT_MODEL}] [--brainstorm no] [--slug s] [--priority P1] [--blocked-by ${PREFIX}-12.1] [--owner name]`,
     );
   }
   const { plans } = loadPlans();
@@ -243,15 +249,17 @@ function cmdPhase({ positional, flags }) {
 
 /**
  * A bug the test phase found in implementation code becomes its own fix phase: the test worker
- * does not fix it. The fix phase runs fast checks only; the test phase is blocked by it and
- * reruns the failing tests once every fix is done.
+ * does not fix it. The fix phase runs fast checks only and is added to the test phase's
+ * `blocked_by`. A test phase that has run (in progress, review, closed) moves to `blocked` and
+ * `next` hands it out again once every fix is closed, to rerun what failed; a `todo` test phase
+ * (a gate failure the coordinator found before the tests ran) stays `todo`.
  */
 function cmdFix({ positional, flags }) {
   const [testIdText, ...words] = positional;
   const what = words.join(' ').trim();
   if (!testIdText || !what || !flags.area) {
     throw new TaskError(
-      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area api [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
+      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
     );
   }
   const { plans } = loadPlans();
@@ -271,10 +279,11 @@ function cmdFix({ positional, flags }) {
 
   const blockedBy = [...new Set([...(testPhase.data.blocked_by ?? []), created.id])];
   updateFields(testPhase, { blocked_by: blockedBy });
-  if (testPhase.data.status === 'blocked') {
+  const status = testPhase.data.status || 'todo';
+  if (status === 'todo' || status === 'blocked') {
     updateFields(testPhase, { updated: today() });
     appendLog(testPhase, `waiting for ${created.id} too`);
-    console.log(`${testPhase.id}  blocked by ${blockedBy.join(', ')}`);
+    console.log(`${testPhase.id}  ${status}, blocked by ${blockedBy.join(', ')}`);
   } else {
     setStatus(testPhase, 'blocked', `waiting for ${created.id}`);
   }
@@ -369,11 +378,30 @@ function cmdPath({ positional }) {
 
 const PRIORITY_RANK = Object.fromEntries(PRIORITIES.map((p, i) => [p, i]));
 
-/** Phases ready to take: `todo` with every blocker closed, by priority then plan and phase. */
+/** A test phase that has run and waits for fix phases it created (`pnpm task fix`). */
+function reopenedTest(plans, ph) {
+  return (
+    ph.data.area === 'test' &&
+    Boolean(ph.data.started) &&
+    (ph.data.blocked_by ?? []).some((b) => {
+      try {
+        return findTask(plans, b).data.fixes === ph.id;
+      } catch {
+        return false;
+      }
+    })
+  );
+}
+
+/**
+ * Phases ready to take, by priority then plan and phase: `todo` with every blocker closed, and a
+ * `blocked` test phase whose fix phases are all closed (it reruns what failed).
+ */
 function cmdNext({ flags }) {
   const { plans } = loadPlans();
   if (flags.area) oneOf(flags.area, AREAS, '--area');
   if (flags.model) oneOf(flags.model, MODELS, '--model');
+  const planNumber = flags.plan ? (findTask(plans, flags.plan), parseId(flags.plan).plan) : null;
   const closed = (id) => {
     try {
       return CLOSED.has(statusOf(findTask(plans, id)));
@@ -382,8 +410,12 @@ function cmdNext({ flags }) {
     }
   };
   const ready = plans
+    .filter((plan) => planNumber === null || plan.number === planNumber)
     .flatMap((plan) => plan.phases)
-    .filter((ph) => (ph.data.status || 'todo') === 'todo')
+    .filter((ph) => {
+      const status = ph.data.status || 'todo';
+      return status === 'todo' || (status === 'blocked' && reopenedTest(plans, ph));
+    })
     .filter((ph) => (ph.data.blocked_by ?? []).every(closed))
     .filter((ph) => !flags.area || ph.data.area === flags.area)
     .filter((ph) => !flags.model || ph.data.model === flags.model)
@@ -403,6 +435,7 @@ function cmdNext({ flags }) {
           model: ph.data.model,
           brainstorm: ph.data.brainstorm,
           priority: ph.data.priority,
+          status: ph.data.status || 'todo',
           path: ph.rel,
         })),
         null,
@@ -413,7 +446,7 @@ function cmdNext({ flags }) {
   if (ready.length === 0) return console.log('no phase is ready (pnpm task list shows what is blocked)');
   for (const ph of ready) {
     console.log(
-      `${ph.id.padEnd(8)} ${String(ph.data.priority ?? '').padEnd(3)} ${String(ph.data.area ?? '').padEnd(6)} ${String(ph.data.model ?? '').padEnd(6)} ${withoutId(ph.data.title)}${ph.data.brainstorm === 'yes' ? '  [brainstorm]' : ''}`,
+      `${ph.id.padEnd(8)} ${String(ph.data.priority ?? '').padEnd(3)} ${String(ph.data.area ?? '').padEnd(6)} ${String(ph.data.model ?? '').padEnd(6)} ${withoutId(ph.data.title)}${ph.data.brainstorm === 'yes' ? '  [brainstorm]' : ''}${ph.data.status === 'blocked' ? '  [rerun]' : ''}`,
     );
   }
 }
@@ -452,17 +485,23 @@ function cmdStart({ positional, flags }) {
     }
   });
   if (open.length) console.warn(`warn: ${task.id} is blocked by ${open.join(', ')}, not done yet`);
-  const owner = flags.owner ?? (task.data.owner || git('config user.name'));
   const status = task.data.status || 'todo';
   if (!flags.force && CLOSED.has(status)) {
     throw new TaskError(
       `${task.id} is ${status}; reopen it with \`pnpm task status ${task.id} todo\` or pass --force`,
     );
   }
-  if (!flags.force && status === 'in-progress' && task.data.owner && task.data.owner !== owner) {
-    throw new TaskError(`${task.id} is in progress by ${task.data.owner}; pass --force to take it over`);
-  }
   const branch = git('branch --show-current');
+  // `worktree --start` records the worktree branch as owner: the worker on that branch is it.
+  const recorded = task.data.owner || '';
+  const mine =
+    recorded !== '' && !flags.owner && (recorded === branch || recorded === git('config user.name'));
+  const owner = flags.owner ?? (mine ? recorded : git('config user.name'));
+  if (!flags.force && status === 'in-progress' && recorded) {
+    if (!mine && recorded !== owner)
+      throw new TaskError(`${task.id} is in progress by ${recorded}; pass --force to take it over`);
+    if (!flags.note) return console.log(`${task.id}  already in progress (${recorded})  ${task.rel}`);
+  }
   updateFields(task, { owner, ...(branch ? { branch } : {}) });
   setStatus(task, 'in-progress', flags.note);
 }
@@ -678,7 +717,19 @@ function cmdRenumber({ positional, flags }) {
 
 /** `HF-12.1` → branch `task/hf-12-1`, the same name for its worktree folder. */
 const taskBranch = (id) => `task/${id.toLowerCase().replace(/\./g, '-')}`;
-const WORKTREE_ROOT = resolve(REPO_ROOT, CONFIG.worktreeDir ?? `../${basename(REPO_ROOT)}-worktrees`);
+/** Inside the repo by default (gitignored), so agents with access to the repo can work there. */
+const WORKTREE_ROOT = resolve(REPO_ROOT, CONFIG.worktreeDir ?? '.worktrees');
+/** Branches `worktree --start` never commits on: the integration branch runs a plan branch. */
+const PROTECTED = new Set([CONFIG.defaultBranch, 'master', 'main'].filter(Boolean));
+
+function gitIgnored(path) {
+  try {
+    execFileSync('git', ['check-ignore', '-q', path], { cwd: REPO_ROOT, stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** The checkout that has `branch` checked out, if any. */
 function worktreeOf(branch) {
@@ -691,8 +742,10 @@ function worktreeOf(branch) {
  * One phase, one git worktree on its own branch, so parallel workers never share a checkout.
  * Plain git: works with or without Orca (an Orca worker can be pointed at the folder). The
  * gitignored skill links are made in the new checkout; --setup runs `worktreeSetup`; --start
- * marks the phase in progress on the current branch and commits that one file first, so the
- * worktree inherits the state and the next `pnpm task next` does not hand it out again.
+ * marks the phase in progress on the current branch (the plan branch, never the default branch)
+ * and commits that one file first, so the worktree inherits the state and the next
+ * `pnpm task next` does not hand it out again. A worktree or branch left from an earlier run is
+ * reused only without --start / --base: a new dispatch starts from the plan branch as it is now.
  */
 function cmdWorktree({ positional, flags }) {
   const { plans } = loadPlans();
@@ -715,11 +768,28 @@ function cmdWorktree({ positional, flags }) {
   }
 
   const existing = worktreeOf(branch);
+  const hasBranch = gitRun(['branch', '--list', branch]) !== '';
+  if ((existing || hasBranch) && (flags.start || flags.base)) {
+    throw new TaskError(
+      `${existing ? `worktree ${existing}` : `branch ${branch}`} is left from an earlier dispatch: merge ${branch}, run \`pnpm task worktree ${task.id} --remove\`, then this again`,
+    );
+  }
   if (existing) return console.log(`${task.id}  ${existing}  (branch ${branch}, already there)`);
 
   const base = flags.base ?? gitRun(['branch', '--show-current']);
   if (!base) throw new TaskError('detached HEAD: pass --base <branch>');
+  const inside = !relative(REPO_ROOT, dir).startsWith('..');
+  if (inside && !gitIgnored(dir)) {
+    throw new TaskError(
+      `${rel(dir)} is inside the repo but not gitignored: add ${rel(WORKTREE_ROOT)}/ to .gitignore`,
+    );
+  }
   if (flags.start) {
+    if (PROTECTED.has(base) && !flags.force) {
+      throw new TaskError(
+        `--start commits on ${base}; run the plan on a plan branch (git switch -c plan/${(task.plan ?? task).id.toLowerCase()}) or pass --force`,
+      );
+    }
     movable(task);
     if ((task.data.status || 'todo') !== 'in-progress') {
       if (gitRun(['branch', '--show-current']) !== base)
@@ -729,7 +799,6 @@ function cmdWorktree({ positional, flags }) {
       gitRun(['commit', '-q', '-m', `tasks: start ${task.id}`, '-m', task.id, '--', task.path]);
     }
   }
-  const hasBranch = gitRun(['branch', '--list', branch]) !== '';
   mkdirSync(dirname(dir), { recursive: true });
   gitRun(['worktree', 'add', ...(hasBranch ? [dir, branch] : ['-b', branch, dir, base])]);
   const linker = join(dir, 'packages/repo-skills/scripts/link-skills.mjs');
@@ -762,21 +831,13 @@ function cmdPrompt({ positional, flags }) {
   const syncCmd = CONFIG.syncCommand ?? "the project's sync command";
   const started = (d.status || 'todo') === 'in-progress';
   const isTest = d.area === 'test';
-  const reopened =
-    isTest &&
-    (d.blocked_by ?? []).some((b) => {
-      try {
-        return Boolean(findTask(plans, b).data.fixes);
-      } catch {
-        return false;
-      }
-    });
+  const reopened = reopenedTest(plans, task);
   const id = task.id;
   const steps = [];
   const step = (text) => steps.push(`${steps.length + 1}. ${text}`);
 
   step(
-    `Read ${task.rel} (your ticket) and the Overview and Design of ${plan.rel}. Read other files only when a step needs them; project rules are in CLAUDE.md.`,
+    `Read ${task.rel} (your ticket) and the Overview and Design of ${plan.rel}. Read other files only when a step needs them; project rules are in ${AGENT_GUIDE}.`,
   );
   if (!started) step(`pnpm task start ${id}`);
   if (d.brainstorm === 'yes')
@@ -801,11 +862,11 @@ function cmdPrompt({ positional, flags }) {
       `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --area <area> --model <haiku|sonnet|opus> --test "<file › name>" --expected "…" --actual "…".`,
     );
   } else {
-    step(
-      "Checks: fast only, the ticket's Gates (format, lint, typecheck of the area). No tests, build, dev server or e2e.",
-    );
+    step(`Checks: fast only, the ticket's Gates (${FAST_CHECKS}). No tests, build, dev server or e2e.`);
   }
-  step(`Commit as \`<area>: <what>\` with ${id} on its own line, the ticket file included.`);
+  step(
+    `Commit ${COMMIT_FORMAT ? `as \`${COMMIT_FORMAT}\`` : "in the project's format"} with ${id} on its own line, the ticket file included.`,
+  );
   step(
     isTest
       ? `All green: pnpm task done ${id} --note "<what was covered>". Fix phases created: the command already set this ticket to blocked. Commit.`
@@ -850,22 +911,22 @@ const COMMANDS = {
   fix: [
     cmdFix,
     `fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--model haiku|sonnet|opus] [--test "…"] [--expected "…"] [--actual "…"] [--dry]`,
-    'From a test phase: add a fix phase for a bug in implementation code, block the test phase on it.',
+    'From a test phase: add a fix phase for a bug in implementation code to its blocked_by (a test phase that has run moves to blocked; a todo one stays todo).',
   ],
   list: [
     cmdList,
-    `list [--status s1,s2] [--owner name] [--area api] [--plan ${PREFIX}-12] [--all] [--json]`,
+    `list [--status s1,s2] [--owner name] [--area <area>] [--plan ${PREFIX}-12] [--all] [--json]`,
     'The board in the terminal: open plans and their phases (--all includes closed ones).',
   ],
   next: [
     cmdNext,
-    'next [--area api] [--model sonnet] [--json]',
-    'Phases ready to take (todo, blockers closed), highest priority first.',
+    `next [--plan ${PREFIX}-12] [--area <area>] [--model <model>] [--json]`,
+    'Phases ready to take (todo with blockers closed, or a test phase whose fixes are closed), highest priority first.',
   ],
   worktree: [
     cmdWorktree,
-    `worktree ${PREFIX}-12.1 [--base <branch>] [--setup] [--start] [--dir path] | --remove [--force]`,
-    'A git worktree on branch task/<id> for one phase: links the skills, --setup installs, --start marks it in progress here and commits that file.',
+    `worktree ${PREFIX}-12.1 [--base <branch>] [--setup] [--start [--force]] [--dir path] | --remove [--force]`,
+    `A git worktree on branch task/<id> in ${rel(WORKTREE_ROOT)}/: links the skills, --setup installs, --start marks the phase in progress here and commits that file (refused on ${[...PROTECTED].join('/')} without --force, and when a worktree or branch is left: --remove it first).`,
   ],
   prompt: [
     cmdPrompt,
@@ -877,7 +938,7 @@ const COMMANDS = {
   start: [
     cmdStart,
     `start ${PREFIX}-12.1 [--owner name] [--note "…"] [--force]`,
-    'Take a phase: in-progress, owner (git user.name), branch, started date, log line. --force takes over or reopens.',
+    'Take a phase: in-progress, owner (git user.name), branch, started date, log line. Refuses one in progress by another owner (the owner `worktree --start` records is the worktree branch); --force takes over or reopens.',
   ],
   status: [
     cmdStatus,
@@ -903,9 +964,7 @@ const COMMANDS = {
 };
 
 function help() {
-  console.log(
-    `pnpm task <command>   (ids ${PREFIX}-12 / ${PREFIX}-12.1, files in ${rel(TASKS_DIR)}/, kanban at /tasks in the spec hub)\n`,
-  );
+  console.log(`pnpm task <command>   (ids ${PREFIX}-12 / ${PREFIX}-12.1, files in ${rel(TASKS_DIR)}/)\n`);
   for (const [, usage, what] of Object.values(COMMANDS)) console.log(`  ${usage}\n      ${what}\n`);
   console.log(
     `statuses: ${STATUSES.join(', ')}\nareas:    ${AREAS.join(', ')}\nmodels:   ${MODELS.join(', ')} (default ${DEFAULT_MODEL})\npriority: ${PRIORITIES.join(', ')}`,
