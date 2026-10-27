@@ -142,9 +142,10 @@ The worker flow assumes `origin` and `master` (`scripts/worker-sync.sh`, ENG-537
 
 ### 3.2 Task system
 
-1. `packages/repo-skills/tasks.config.json`: `prefix` → `ACM`; keep `tasksDir`, `areas` (keep
-   `test`), `models`, `syncCommand`, `worktreeSetup`; set `worktreeDir` if `../acme-platform-worktrees`
-   does not suit.
+1. `packages/repo-skills/tasks.config.json`: `prefix` → `ACM`; review `areas` (keep `test`),
+   `agentGuide`, `commitFormat`, `fastChecks`, `defaultBranch` and `worktreeSetup` for the new repo;
+   keep `tasksDir`, `models`, `syncCommand`. Worktrees go to the gitignored `.worktrees/` unless
+   `worktreeDir` says otherwise.
 2. `rm -rf apps/specs/specs/tasks/hf-*`; replace the `hf-` / `HF-` examples in
    `apps/specs/specs/tasks/_index.md`, `CLAUDE.md`, `docs/workflow.md`, ENG-533 and ENG-538.
 3. `pnpm install && pnpm skills:link`.
