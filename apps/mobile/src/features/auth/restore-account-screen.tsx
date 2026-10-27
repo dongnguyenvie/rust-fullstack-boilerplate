@@ -4,14 +4,14 @@ import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { useRestoreAccount } from './use-restore-account';
-import { errorMessage } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { formatDate } from '@/lib/format-date';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { formatDate } from '@/shared/utils/format-date';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Route params of `/restore` (`routes.restore`). */
 export type RestoreAccountParams = { purgeAt: string; restoreToken: string };

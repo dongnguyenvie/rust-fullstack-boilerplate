@@ -2,11 +2,11 @@ import { BellOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LoadError } from '@/components/load-error';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
+import { LoadError } from '@/shared/components/load-error';
+import { Button } from '@/shared/ui/button';
+import { Separator } from '@/shared/ui/separator';
+import { Switch } from '@/shared/ui/switch';
+import { Text } from '@/shared/ui/text';
 import {
   useMarketingEmailOptIn,
   useNotificationPreferences,
@@ -14,8 +14,8 @@ import {
   type PreferenceKey,
 } from '@/features/notifications';
 import { SettingsSection } from './settings-row';
-import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage, type ApiError, type Result } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
 

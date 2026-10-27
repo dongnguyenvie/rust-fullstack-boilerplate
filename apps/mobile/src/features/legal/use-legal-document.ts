@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useQuery } from 'urql';
 import { LegalDocumentDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { LEGAL_TYPE, type LegalDocument } from './documents';
 
 /** APP-9, APP-13: the published document in the app language (English fallback); `document` null when none is published. */

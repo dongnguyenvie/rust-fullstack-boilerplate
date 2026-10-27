@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useClient } from 'urql';
 import type { ExistingContact } from 'expo-contacts/legacy';
 import { getLocales } from 'expo-localization';
-import { fail, internalError, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import {
   ContactBlockConfigDocument,
   ContactBlocksDocument,

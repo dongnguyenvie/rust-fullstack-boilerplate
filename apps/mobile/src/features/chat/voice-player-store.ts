@@ -1,6 +1,6 @@
 import type { AudioPlayer } from 'expo-audio';
-import { reportError } from '@/lib/observability';
-import { createStore } from '@/lib/store';
+import { reportError } from '@/core/observability';
+import { createStore } from '@/core/store';
 
 type State = {
   /** The bubble whose voice note is loaded; null when nothing plays. */

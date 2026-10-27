@@ -1,7 +1,7 @@
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
-import { sessionStore } from '@/lib/session';
-import { resetAnalytics } from '@/lib/observability';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { sessionStore } from '@/core/session';
+import { resetAnalytics } from '@/core/observability';
 import { DeleteAccountDocument } from '@/graphql';
 
 /** ACC-60, ACC-104: optional reason, then the session is cleared and the root layout opens Welcome. */

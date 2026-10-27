@@ -1,8 +1,8 @@
 import { LIFESTYLE_FIELDS, type Lifestyle } from '@repo/core';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   return (

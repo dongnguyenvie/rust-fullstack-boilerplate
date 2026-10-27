@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MarketingEmailConsentDocument, SetMarketingEmailOptInDocument } from '@/graphql';
 import { useClient, useQuery } from 'urql';
 import { MemberConsentSource } from '@repo/core';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type Result } from '@/core/graphql';
 
 /** MKT-4: the marketing email consent, off until the member turns it on. */
 export function useMarketingEmailOptIn() {

@@ -4,11 +4,11 @@ import { Briefcase, Check, ChevronUp, GraduationCap, MapPin, Plane } from 'lucid
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 import { locationLabel, workLine } from './format';
 import type { CardProfile } from './types';
-import { COLORS, GRADIENTS } from '@/lib/colors';
+import { COLORS, GRADIENTS } from '@/shared/theme/colors';
 
 /** Tap the left or right third of the photo to step through photos, as on the deck. */
 export function PhotoPager({ photos, className }: { photos: CardProfile['photos']; className?: string }) {

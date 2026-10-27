@@ -3,14 +3,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { type Locale, OTP } from '@repo/core';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 import { OtpInput } from '@/features/auth';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import { usePhoneChange } from './use-phone-change';
 import { useSettingsMe } from './use-settings-me';
-import { errorMessage } from '@/lib/graphql';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { COLORS } from '@/shared/theme/colors';
 
 const CODE_LENGTH = OTP.codeLength;
 

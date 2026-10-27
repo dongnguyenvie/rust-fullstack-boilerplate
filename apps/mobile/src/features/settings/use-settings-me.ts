@@ -1,6 +1,6 @@
 import { AuthProvider } from '@repo/core';
 import { useQuery } from 'urql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { useMe } from '@/features/onboarding';
 import { MyIdentitiesDocument } from '@/graphql';
 

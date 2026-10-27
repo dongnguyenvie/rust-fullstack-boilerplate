@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useClient } from 'urql';
 import { BlockUserDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { memberBlocked } from './blocked';
 import type { SafetyTarget } from './types';
 

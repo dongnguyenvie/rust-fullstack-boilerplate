@@ -3,14 +3,14 @@ import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Button } from '@/components/ui/button';
-import { GradientFill } from '@/components/ui/gradient';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { Text } from '@/components/ui/text';
-import { AnalyticsEvent, track } from '@/lib/observability';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Button } from '@/shared/ui/button';
+import { GradientFill } from '@/shared/ui/gradient';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { Text } from '@/shared/ui/text';
+import { AnalyticsEvent, track } from '@/core/observability';
 import { ONBOARDING_STEPS, stepIndex, type ProfileStep } from './steps';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 type Props = {
   step: ProfileStep;

@@ -5,14 +5,14 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
-import { errorMessage, type ApiError } from '@/lib/graphql';
-import { cn } from '@/lib/utils';
+import { errorMessage, type ApiError } from '@/core/graphql';
+import { cn } from '@/shared/utils/cn';
 import type { PhotoGridState, PhotoUpload } from './use-photo-grid';
 import { usePhotoPicker } from './use-photo-picker';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 const TILE = 'overflow-hidden rounded-md';
 /** Size of a tile in the wrapping grid; the profile's sortable grid passes its own. */

@@ -4,13 +4,13 @@ import { useCallback } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { InlineError, LoadError } from '@/components/load-error';
-import { Text } from '@/components/ui/text';
+import { InlineError, LoadError } from '@/shared/components/load-error';
+import { Text } from '@/shared/ui/text';
 import { ConversationRow, ConversationRowSkeleton } from './conversation-row';
 import { useConversations } from './conversations-store';
 
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** Chat tab (CHA-21..23): conversations with messages, latest first; live through `ChatEvents`. */
 export function ConversationsScreen() {

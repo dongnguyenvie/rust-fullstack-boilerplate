@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type Result } from '@/core/graphql';
 import { getAppleCredential, getFacebookCredential, getGoogleIdToken } from '@/features/auth';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/core/observability';
 import {
   LinkAppleIdentityDocument,
   LinkFacebookIdentityDocument,

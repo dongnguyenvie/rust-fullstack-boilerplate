@@ -6,17 +6,17 @@ import { useTranslation } from 'react-i18next';
 import { useSharedValue } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type ExploreThemeKey, ReportContext } from '@repo/core';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { celebrate } from '@/features/matches';
 
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage } from '@/core/graphql';
 import { ActionBar } from './action-bar';
 import { BoostButton } from './boost-button';
 import { BoostSheet, type BoostSheetMode } from './boost-sheet';
 import { Deck } from './deck';
 import { DeckProfileSheet } from './deck-profile-sheet';
-import { LoadError } from '@/components/load-error';
+import { LoadError } from '@/shared/components/load-error';
 import { DeckExhausted, DeckLocationRequired, DeckPaused, DeckSkeleton } from './deck-states';
 import { DiscoverSegments, type DiscoverSegment } from './discover-segments';
 
@@ -24,15 +24,15 @@ import { ExploreView } from './explore-view';
 import { LimitSheet, type LimitKind } from './limit-sheet';
 import { PassportChip } from './passport-chip';
 import type { SwipeCardHandle } from './swipe-card';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/shared/components/toast';
 import { TopPicksView } from './top-picks-view';
 import { useBoost } from './use-boost';
 import { useCountdown } from './use-countdown';
 import { useDeck, type DeckError as DeckErrorInfo, type Direction, type SwipeMatch } from './use-deck';
 import type { DeckCard } from './types';
 import { usePassport } from './use-passport';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** Wait for the full-profile sheet to slide away before the card flies out behind it. */
 const SHEET_CLOSE_MS = 250;

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { SwipeAction } from '@repo/core';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
 import { LikesYouDocument, SwipeDocument } from '@/graphql';
 import type { LikesYouQuery } from '@/graphql';
 import { celebrate } from './celebrate';

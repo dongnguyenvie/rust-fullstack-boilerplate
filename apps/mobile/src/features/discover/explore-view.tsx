@@ -17,9 +17,9 @@ import {
 import { Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { EXPLORE_THEME_KEYS, type ExploreThemeKey } from '@repo/core';
-import { Text } from '@/components/ui/text';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Text } from '@/shared/ui/text';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 const ICONS: Record<ExploreThemeKey, LucideIcon> = {
   long_term: Heart,

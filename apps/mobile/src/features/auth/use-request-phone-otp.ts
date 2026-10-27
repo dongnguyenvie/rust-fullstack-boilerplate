@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useClient } from 'urql';
 import { RequestPhoneOtpDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { AuthError, AuthResult } from './errors';
 
 /** ACC-152: `phone` is what the member typed, `country` the picked ISO code. */

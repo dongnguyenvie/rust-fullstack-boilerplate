@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 import { localContactWarning } from './field-errors';
 import { ProfileField } from './profile-field';
 

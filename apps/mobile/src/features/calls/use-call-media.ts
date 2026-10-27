@@ -14,7 +14,7 @@ import {
 } from 'livekit-client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallJoin } from './types';
-import { ignoreError, reportError } from '@/lib/observability';
+import { ignoreError, reportError } from '@/core/observability';
 
 /** CHA-113: a provider connection down for longer than this ends the call. */
 const LOST_MS = 20_000;

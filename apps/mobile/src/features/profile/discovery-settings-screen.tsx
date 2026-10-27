@@ -2,16 +2,16 @@ import { DISCOVERY_LIMITS, Gender } from '@repo/core';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent } from '@/components/ui/card';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
+import { Card, CardContent } from '@/shared/ui/card';
+import { Switch } from '@/shared/ui/switch';
+import { Text } from '@/shared/ui/text';
 import type { UpdateDiscoverySettingsInput } from '@/graphql';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider } from './range-slider';
 import { useDiscoverySettings } from './use-discovery-settings';
-import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { LoadError } from '@/components/load-error';
+import { errorMessage } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { LoadError } from '@/shared/components/load-error';
 
 /** PRO-50..56: every committed change is saved at once and applies to the next deck request. */
 export function DiscoverySettingsScreen() {

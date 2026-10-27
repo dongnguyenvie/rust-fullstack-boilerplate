@@ -3,18 +3,18 @@ import { ActivityIndicator, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { AuthProvider } from '@repo/core';
-import { useDialog } from '@/components/confirm-dialog';
-import { LoadError } from '@/components/load-error';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Text } from '@/components/ui/text';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { LoadError } from '@/shared/components/load-error';
+import { Button } from '@/shared/ui/button';
+import { Separator } from '@/shared/ui/separator';
+import { Text } from '@/shared/ui/text';
 import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import { SettingsRow, SettingsSection } from './settings-row';
 import { useIdentities } from './use-identities';
 import { useSettingsMe } from './use-settings-me';
-import { errorMessage } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** ACC-20..22: linked methods with unlink (one must remain), plus linking the missing Google / Apple / Facebook. */
 export function SignInMethodsScreen() {

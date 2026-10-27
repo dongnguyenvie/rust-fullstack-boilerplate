@@ -1,6 +1,6 @@
 import { Locale } from '@repo/core';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { ConfirmPhoneChangeDocument, RequestPhoneChangeDocument } from '@/graphql';
 import { reloadAccount } from './reload-account';
 

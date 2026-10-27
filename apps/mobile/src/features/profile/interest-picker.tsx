@@ -1,8 +1,8 @@
 import { INTERESTS, PROFILE_LIMITS } from '@repo/core';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 
 /** PRO-31, PRO-37: chips for the fixed catalog; at most 5 selected, the rest disabled once full. */
 export function InterestPicker({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {

@@ -8,7 +8,7 @@
  * (a plural key counts through its `_one` / `_other` forms, a template literal through the
  * prefix before its first `${}`, an `errorMessage(t, ns)` namespace by its prefix), and no `.tsx` under `app/` or `src/` carries bare UI text:
  * a JSX text node, or a static `placeholder` / `title` / `label` / `aria-label` /
- * `accessibilityLabel` with letters in it. Single characters and `components/ui` are exempt.
+ * `accessibilityLabel` with letters in it. Single characters and `shared/ui` are exempt.
  *
  * Usage: pnpm --filter mobile lint:i18n   (exits 1 on any finding)
  */
@@ -18,7 +18,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BARE_TEXT_EXEMPT = /^src\/components\/ui\//;
+const BARE_TEXT_EXEMPT = /^src\/shared\/ui\//;
 
 // The message files import each other the way Metro does (`@/…`, no extension); resolve that here.
 registerHooks({
@@ -104,7 +104,7 @@ const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 for (const file of [...sourceFiles(join(ROOT, 'app')), ...sourceFiles(join(ROOT, 'src'))]) {
   const rel = relative(ROOT, file);
   if (
-    rel.startsWith('src/lib/i18n/') ||
+    rel.startsWith('src/core/i18n/') ||
     rel.startsWith('src/i18n/') ||
     /^src\/features\/[^/]+\/i18n\//.test(rel)
   )

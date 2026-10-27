@@ -11,7 +11,7 @@ import {
 } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import type { CardProfile } from './types';
 
 const ICONS: Record<LifestyleField, LucideIcon> = {

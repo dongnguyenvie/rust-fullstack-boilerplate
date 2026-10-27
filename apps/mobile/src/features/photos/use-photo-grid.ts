@@ -2,10 +2,10 @@ import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
 import { useClient, useQuery } from 'urql';
 import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
-import { fail, internalError, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
-import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
-import { reportError } from '@/lib/observability';
-import { putMedia } from '@/lib/upload';
+import { fail, internalError, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
+import { reportError } from '@/core/observability';
+import { putMedia } from '@/core/upload';
 import {
   ConfirmPhotoUploadDocument,
   CreatePhotoUploadDocument,

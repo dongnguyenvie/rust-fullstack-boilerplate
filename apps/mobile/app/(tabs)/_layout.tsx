@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { CallEvents } from '@/features/calls';
 import { ChatEvents, unreadLabel, useConversations } from '@/features/chat';
 import { MatchEvents, useMatches } from '@/features/matches';
-import { COLORS } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 const BADGE = {
   backgroundColor: COLORS.rose,

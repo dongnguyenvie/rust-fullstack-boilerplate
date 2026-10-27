@@ -4,8 +4,8 @@ import {
   isErrorWithCode,
   statusCodes,
 } from '@react-native-google-signin/google-signin';
-import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/lib/config';
-import { ignoreError } from '@/lib/observability';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_WEB_CLIENT_ID } from '@/core/config';
+import { ignoreError } from '@/core/observability';
 
 let configured = false;
 

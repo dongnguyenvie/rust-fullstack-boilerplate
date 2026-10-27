@@ -5,10 +5,10 @@ import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReportContext, MessageKind } from '@repo/core';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Avatar } from '@/components/ui/avatar';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Avatar } from '@/shared/ui/avatar';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import {
   useSetVideoCalls,
   useStartCall,
@@ -28,12 +28,12 @@ import { UnsendMenu } from './unsend-menu';
 import { useConfirmSend } from './use-confirm-send';
 import { useConversation, type ChatItem } from './use-conversation';
 import { VoicePlayerHost } from './voice-player-host';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/shared/components/toast';
 import { ProfileSheet } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
-import { errorMessage, type Result } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage, type Result } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 function sameDay(a: string, b: string) {
   return new Date(a).toDateString() === new Date(b).toDateString();

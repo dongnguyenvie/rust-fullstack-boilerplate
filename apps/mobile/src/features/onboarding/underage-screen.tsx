@@ -2,10 +2,10 @@ import { ShieldAlert } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { sessionStore } from '@/lib/session';
-import { COLORS } from '@/lib/colors';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { sessionStore } from '@/core/session';
+import { COLORS } from '@/shared/theme/colors';
 
 /**
  * P1.2: `UNDERAGE` deleted the account and revoked its sessions, so there is no way back or

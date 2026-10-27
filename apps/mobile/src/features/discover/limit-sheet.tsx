@@ -3,13 +3,13 @@ import { useRouter } from 'expo-router';
 import { Heart, RotateCcw, Star } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { useUpsellViewed } from '@/features/subscriptions';
-import { BottomSheet } from '@/components/bottom-sheet';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
 import { formatCountdown, useCountdown } from './use-countdown';
-import { routes } from '@/lib/routes';
-import { COLORS } from '@/lib/colors';
+import { routes } from '@/core/navigation/routes';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Why the sheet opened: out of likes (DIS-31), out of super likes (DIS-41), rewind not included (DIS-51). */
 export type LimitKind = 'likes' | 'superLikes' | 'rewind';

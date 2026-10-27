@@ -1,14 +1,14 @@
 import { SUPPORT_SCREENSHOT_MAX_BYTES, type SupportCategory } from '@repo/core';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
-import { getClientInfo } from '@/lib/session';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { getClientInfo } from '@/core/session';
 import {
   ConfirmSupportScreenshotUploadDocument,
   CreateSupportScreenshotUploadDocument,
   SubmitSupportRequestDocument,
 } from '@/graphql';
-import { IMAGE_CONTENT_TYPE } from '@/lib/image';
-import { uploadMedia } from '@/lib/upload';
+import { IMAGE_CONTENT_TYPE } from '@/shared/utils/image';
+import { uploadMedia } from '@/core/upload';
 
 /** APP-17: sends the ticket with app version, platform and locale; the API adds the member when signed in. */
 export function useSubmitSupport() {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { ActivateBoostDocument, DismissBoostSummaryDocument, MyBoostDocument } from '@/graphql';
 import type { BoostStatus } from './types';
 

@@ -7,14 +7,14 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { type VerificationPose, MemberVerificationStatus } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import type { LocalImage } from '@/lib/image';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import type { LocalImage } from '@/shared/utils/image';
 
-import { LoadError } from '@/components/load-error';
-import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { LoadError } from '@/shared/components/load-error';
+import { errorMessage } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 import { useMyVerification } from './use-my-verification';
 import { useVerificationFlow } from './use-verification-flow';
 

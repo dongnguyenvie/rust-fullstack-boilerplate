@@ -5,12 +5,12 @@ import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReportContext } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { errorMessage } from '@/lib/graphql';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { errorMessage } from '@/core/graphql';
 import { useOpenMatchChat } from '@/features/chat';
-import { useDialog } from '@/components/confirm-dialog';
-import { useToast } from '@/components/toast';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { useToast } from '@/shared/components/toast';
 import { expiryOf, formatExpiry } from './expiry';
 import { MatchMenu } from './match-menu';
 import { useExtendMatch, type MatchExpiry } from './use-extend-match';
@@ -19,8 +19,8 @@ import { useMinuteClock } from './use-minute-clock';
 import { useUnmatch } from './use-unmatch';
 import { nameAge, ProfileDetails } from '@/features/profile-card';
 import { useSafetyFlow } from '@/features/safety';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** A match's full profile, from its avatar; the menu holds Unmatch (MAT-30), Report and Block (SAF-1, SAF-9). */
 export function MatchDetailScreen({ matchId }: { matchId: string }) {

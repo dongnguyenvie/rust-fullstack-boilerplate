@@ -3,9 +3,9 @@ import { fetchProducts, initConnection, requestPurchase, type Product } from 'ex
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
-import { sessionStore } from '@/lib/session';
-import { internalError, readApiError, type ApiError } from '@/lib/graphql';
-import { reportError, track } from '@/lib/observability';
+import { sessionStore } from '@/core/session';
+import { internalError, readApiError, type ApiError } from '@/core/graphql';
+import { reportError, track } from '@/core/observability';
 import { purchaseStore } from './purchase-store';
 import { ConsumableProductsDocument, MyBalancesDocument } from '@/graphql';
 

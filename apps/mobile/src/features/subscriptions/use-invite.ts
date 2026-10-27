@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type ApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type ApiError, type Result } from '@/core/graphql';
 import { ApplyInviteCodeDocument, MyInviteDocument } from '@/graphql';
 import type { MyInviteQuery } from '@/graphql';
 

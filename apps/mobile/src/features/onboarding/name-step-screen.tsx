@@ -1,15 +1,15 @@
 import { FIRST_NAME_MAX, FIRST_NAME_PATTERN, OnboardingStep } from '@repo/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
 import { OnboardingLayout } from './onboarding-layout';
 import { useOnboardingNav } from './use-onboarding-nav';
 import { useOnboardingState } from './use-onboarding-state';
 import { useOnboardingSave } from './use-onboarding-save';
-import { useSession } from '@/lib/session';
-import { errorMessage } from '@/lib/graphql';
+import { useSession } from '@/core/session';
+import { errorMessage } from '@/core/graphql';
 
 export function NameStepScreen() {
   const { t } = useTranslation();

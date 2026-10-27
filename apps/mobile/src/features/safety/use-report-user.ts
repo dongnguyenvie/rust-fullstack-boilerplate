@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useClient } from 'urql';
 import type { ReportReason } from '@repo/core';
 import { ReportUserDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import type { SafetyTarget } from './types';
 
 /**

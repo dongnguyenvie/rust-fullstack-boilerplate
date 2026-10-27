@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { AcknowledgeModerationNoticeDocument, MyModerationNoticesDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 
 type Notice = { id: string; createdAt: string };
 

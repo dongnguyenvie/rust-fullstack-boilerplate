@@ -3,18 +3,18 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ReportContext } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { Text } from '@/components/ui/text';
-import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/shared/ui/button';
+import { Separator } from '@/shared/ui/separator';
+import { Text } from '@/shared/ui/text';
+import { Avatar } from '@/shared/ui/avatar';
 import { openLegal } from '@/features/legal';
 import { useReportableContacts } from './use-reportable-contacts';
 import { useSafetyFlow } from './use-safety-flow';
 import { SettingsRow, SettingsSection } from '@/features/settings';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { formatDate } from '@/lib/format-date';
-import { LoadError } from '@/components/load-error';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { formatDate } from '@/shared/utils/format-date';
+import { LoadError } from '@/shared/components/load-error';
 
 /** Safety center (Profile → Settings): report someone I unmatched (SAF-13) and the Community Guidelines. */
 export function SafetyCenterScreen() {

@@ -1,7 +1,7 @@
 import { MemberStatus } from '@repo/core';
-import { sessionStore } from '@/lib/session';
-import { hrefToPath, linkToRoute } from '@/lib/links';
-import { reportError } from '@/lib/observability';
+import { sessionStore } from '@/core/session';
+import { hrefToPath, linkToRoute } from '@/core/navigation/links';
+import { reportError } from '@/core/observability';
 import { setPendingLink } from './pending-link-store';
 
 /** Same rule as `useAuthRoute`: only a signed-in, consented, onboarded member can open a target. */

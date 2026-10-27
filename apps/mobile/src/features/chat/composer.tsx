@@ -3,13 +3,13 @@ import { ChevronLeft, ImagePlus, Mic, SendHorizontal } from 'lucide-react-native
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View, type GestureResponderEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { GradientFill } from '@/components/ui/gradient';
-import { Text } from '@/components/ui/text';
+import { GradientFill } from '@/shared/ui/gradient';
+import { Text } from '@/shared/ui/text';
 
 import { durationLabel } from './format';
 import { useVoiceRecorder, type RecordedVoice } from './use-voice-recorder';
-import { COLORS } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** CHA-85: sliding the held mic this far left cancels the recording. */
 const CANCEL_DX = 100;

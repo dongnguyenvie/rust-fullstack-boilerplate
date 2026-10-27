@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useAuthRoute } from './use-auth-route';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 
 const TARGET = {
   auth: routes.welcome,

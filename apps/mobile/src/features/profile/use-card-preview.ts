@@ -1,5 +1,5 @@
 import { useQuery } from 'urql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { MyCardPreviewDocument } from '@/graphql';
 import type { CardProfile } from '@/features/profile-card';
 import type { ProfileError } from './profile-error';

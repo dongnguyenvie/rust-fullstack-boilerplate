@@ -1,11 +1,11 @@
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { LegalDocument } from './documents';
-import { formatDate } from '@/lib/format-date';
+import { formatDate } from '@/shared/utils/format-date';
 import { Markdown } from './markdown';
-import { LoadError } from '@/components/load-error';
+import { LoadError } from '@/shared/components/load-error';
 import { useLegalDocument } from './use-legal-document';
 
 /** APP-9, APP-13: the API's document in the app language (English fallback), with its version and date. */

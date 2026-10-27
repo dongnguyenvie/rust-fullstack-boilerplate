@@ -3,9 +3,9 @@ import { Search, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet } from '@/components/bottom-sheet';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { Gif } from './types';
 import { GIF_QUERY_MAX, useGifSearch } from './use-gif-search';
 

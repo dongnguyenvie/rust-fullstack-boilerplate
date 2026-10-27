@@ -5,18 +5,18 @@ import { CircleCheck, ImagePlus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
-import { useSessionState } from '@/lib/session';
-import { errorMessage } from '@/lib/graphql';
-import { cn } from '@/lib/utils';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
+import { useSessionState } from '@/core/session';
+import { errorMessage } from '@/core/graphql';
+import { cn } from '@/shared/utils/cn';
 import { SUPPORT_CATEGORIES } from './categories';
 import { pickScreenshot } from './screenshot';
 import { useSubmitSupport } from './use-submit-support';
-import { reportError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { reportError } from '@/core/observability';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

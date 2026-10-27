@@ -2,13 +2,13 @@ import { DELETE_ACCOUNT_REASON_MAX } from '@repo/core';
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
 import { useDeleteAccount } from './use-delete-account';
-import { errorMessage } from '@/lib/graphql';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { COLORS } from '@/shared/theme/colors';
 
 /** ACC-60..62, ACC-104: explains the 30-day window, optional reason, confirm → `deleteAccount` → Welcome. */
 export function DeleteAccountScreen() {

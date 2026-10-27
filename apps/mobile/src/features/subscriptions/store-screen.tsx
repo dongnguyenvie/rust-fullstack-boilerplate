@@ -5,13 +5,13 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LoadError } from '@/components/load-error';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { GradientFill } from '@/components/ui/gradient';
-import { Text } from '@/components/ui/text';
+import { LoadError } from '@/shared/components/load-error';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { GradientFill } from '@/shared/ui/gradient';
+import { Text } from '@/shared/ui/text';
 
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 import { purchaseStore, usePurchaseState } from './purchase-store';
 import { usePacks, type PackOption } from './use-packs';
 

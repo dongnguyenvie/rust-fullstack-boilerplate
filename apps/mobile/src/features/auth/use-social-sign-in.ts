@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useClient } from 'urql';
 import { SignInWithAppleDocument, SignInWithFacebookDocument, SignInWithGoogleDocument } from '@/graphql';
-import { fail, ok, readApiError } from '@/lib/graphql';
-import { AnalyticsEvent, reportError, track } from '@/lib/observability';
+import { fail, ok, readApiError } from '@/core/graphql';
+import { AnalyticsEvent, reportError, track } from '@/core/observability';
 import { getAppleCredential } from './apple';
 import { fetchCurrentConsent } from './consent';
 import { deviceInput } from './device-input';

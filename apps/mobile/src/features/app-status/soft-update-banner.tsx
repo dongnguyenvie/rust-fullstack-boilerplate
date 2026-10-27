@@ -2,9 +2,9 @@ import { Sparkles, X } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { openStore } from './open-store';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** APP-23: a newer version is out; dismissing hides it for 7 days. */
 export function SoftUpdateBanner({

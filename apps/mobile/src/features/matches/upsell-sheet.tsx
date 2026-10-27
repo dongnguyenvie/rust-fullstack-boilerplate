@@ -2,13 +2,13 @@ import { useRouter } from 'expo-router';
 import { Heart } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet } from '@/components/bottom-sheet';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 
 import { useUpsellViewed } from '@/features/subscriptions';
-import { routes } from '@/lib/routes';
-import { COLORS } from '@/lib/colors';
+import { routes } from '@/core/navigation/routes';
+import { COLORS } from '@/shared/theme/colors';
 
 /** MAT-27: tapping a blurred tile pitches Gold. The upgrade button opens the paywall on Gold. */
 export function UpsellSheet({ open, count, onClose }: { open: boolean; count: string; onClose: () => void }) {

@@ -11,9 +11,9 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import type { PhotoFieldsFragment } from '@/graphql';
-import type { ApiError } from '@/lib/graphql';
+import type { ApiError } from '@/core/graphql';
 import {
   EmptyTile,
   PhotoTile,

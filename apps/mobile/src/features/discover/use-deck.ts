@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useClient } from 'urql';
 import { SwipeAction } from '@repo/core';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
 import {
   DiscoveryDeckDocument,
   ExploreDeckDocument,

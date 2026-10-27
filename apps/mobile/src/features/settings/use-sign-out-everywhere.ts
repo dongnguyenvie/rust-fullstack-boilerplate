@@ -1,6 +1,6 @@
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
-import { sessionStore } from '@/lib/session';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { sessionStore } from '@/core/session';
 import { SignOutEverywhereDocument } from '@/graphql';
 
 /** ACC-38: revokes every session, this one included; local state is cleared even when offline. */

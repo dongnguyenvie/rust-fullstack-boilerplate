@@ -5,17 +5,17 @@ import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { OTP } from '@repo/core';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Button } from '@/components/ui/button';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { Text } from '@/components/ui/text';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Button } from '@/shared/ui/button';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { Text } from '@/shared/ui/text';
 import { OtpInput } from './otp-input';
 import { useRequestEmailOtp } from './use-request-email-otp';
 import { useRequestPhoneOtp } from './use-request-phone-otp';
 import { useVerifyEmailOtp } from './use-verify-email-otp';
 import { useVerifyPhoneOtp } from './use-verify-phone-otp';
-import { errorMessage } from '@/lib/graphql';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { COLORS } from '@/shared/theme/colors';
 
 const CODE_LENGTH = OTP.codeLength;
 

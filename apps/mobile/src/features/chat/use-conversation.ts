@@ -12,9 +12,9 @@ import {
   useSubscriptionEvent,
   type ApiError,
   type Result,
-} from '@/lib/graphql';
-import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
-import { putMedia } from '@/lib/upload';
+} from '@/core/graphql';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
+import { putMedia } from '@/core/upload';
 import {
   ConversationDocument,
   ConversationReadDocument,

@@ -1,7 +1,7 @@
 import { useClient, useQuery } from 'urql';
 import { MyDiscoverySettingsDocument, UpdateDiscoverySettingsDocument } from '@/graphql';
 import type { UpdateDiscoverySettingsInput } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { ProfileError, ProfileResult } from './profile-error';
 
 /** PRO-50..56: read and save the discovery settings; each committed change is saved at once. */

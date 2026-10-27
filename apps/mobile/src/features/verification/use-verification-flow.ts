@@ -1,16 +1,16 @@
 import { useCallback, useState } from 'react';
 import { useClient } from 'urql';
 import { type VerificationPose } from '@repo/core';
-import { fail, internalError, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { preparePhoto } from '@/features/photos';
 import {
   CreateVerificationUploadDocument,
   StartVerificationDocument,
   SubmitVerificationDocument,
 } from '@/graphql';
-import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/lib/image';
-import { reportError } from '@/lib/observability';
-import { uploadMedia } from '@/lib/upload';
+import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
+import { reportError } from '@/core/observability';
+import { uploadMedia } from '@/core/upload';
 
 export type VerificationStart = { id: string; pose: VerificationPose };
 

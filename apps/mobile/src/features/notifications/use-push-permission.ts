@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { readPushPermission, registerPush, requestPushPermission, type PushPermission } from './push';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/core/observability';
 
 /** The OS permission, re-read when the app returns from the OS settings. */
 export function usePushPermission() {

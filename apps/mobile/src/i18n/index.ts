@@ -1,4 +1,4 @@
-import { initI18n } from '@/lib/i18n';
+import { initI18n } from '@/core/i18n';
 import { en } from './en';
 import { vi } from './vi';
 

@@ -1,10 +1,10 @@
 import { ChevronRight } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { openLegal, type LegalDocument } from './documents';
-import { formatDate } from '@/lib/format-date';
+import { formatDate } from '@/shared/utils/format-date';
 import { useLegalVersions } from './use-legal-versions';
 
 const ROWS: { document: LegalDocument; type: 'TERMS' | 'PRIVACY' }[] = [

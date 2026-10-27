@@ -1,6 +1,6 @@
 import { findContactInfo, PROFILE_LIMITS, PROMPT_LIMITS, type TextRule } from '@repo/core';
 import type { TFunction } from 'i18next';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage } from '@/core/graphql';
 import type { ProfileError } from './profile-error';
 
 /** Profile fields an API error can point at (`field` on PRO-38a / PRO-74 errors). */

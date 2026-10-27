@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ProfileDetails } from '@/features/profile-card';
 import { SafetyLinks } from '@/features/safety';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { ActionBar } from './action-bar';
 import type { Direction } from './use-deck';
 import type { DeckCard } from './types';

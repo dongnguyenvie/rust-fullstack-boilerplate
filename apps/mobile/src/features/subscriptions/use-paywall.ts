@@ -9,11 +9,11 @@ import {
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
-import { sessionStore } from '@/lib/session';
+import { sessionStore } from '@/core/session';
 import { SubscriptionProductsDocument } from '@/graphql';
 import type { SubscriptionProductsQuery } from '@/graphql';
-import { internalError, readApiError, type ApiError } from '@/lib/graphql';
-import { reportError, track } from '@/lib/observability';
+import { internalError, readApiError, type ApiError } from '@/core/graphql';
+import { reportError, track } from '@/core/observability';
 import { purchaseStore } from './purchase-store';
 
 export type PaywallOption = {

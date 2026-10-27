@@ -14,13 +14,13 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { ProfileCard } from '@/features/profile-card';
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/utils/cn';
 import type { Direction } from './use-deck';
 import type { DeckCard } from './types';
-import { ignoreError } from '@/lib/observability';
-import { COLORS } from '@/lib/colors';
+import { ignoreError } from '@/core/observability';
+import { COLORS } from '@/shared/theme/colors';
 
 const SPRING = { damping: 18, stiffness: 180 };
 const FLY_MS = 260;

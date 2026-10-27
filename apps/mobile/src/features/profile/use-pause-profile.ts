@@ -1,6 +1,6 @@
 import { useClient } from 'urql';
 import { PauseProfileDocument, ResumeProfileDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { ProfileError, ProfileResult } from './profile-error';
 
 /** PRO-60..64: pause hides the member from Discover; matches and chats keep working. */

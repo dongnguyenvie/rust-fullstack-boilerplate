@@ -1,7 +1,7 @@
 import type { Gender } from '@repo/core';
 import { useClient, type AnyVariables, type TypedDocumentNode } from 'urql';
 import { CompleteOnboardingDocument, ConfirmBirthdayDocument, UpdateOnboardingDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { syncMemberStatus } from './member-status';
 
 /** The onboarding steps' saves (PRO-3..9); each screen calls its own, `pending` while one is in flight. The location step uses `useUpdateLocation`. */

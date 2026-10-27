@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
-import { readApiError, type ApiError } from '@/lib/graphql';
+import { readApiError, type ApiError } from '@/core/graphql';
 import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
 import { onVideoCallsChanged } from '@/features/calls';
 import { onMemberBlocked } from '@/features/safety';
-import { createEmitter, createStore } from '@/lib/store';
+import { createEmitter, createStore } from '@/core/store';
 import type { Conversation, ChatMessage } from './types';
 
 type ConversationsStatus = 'loading' | 'ready' | 'error';

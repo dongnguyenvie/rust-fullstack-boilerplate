@@ -5,7 +5,7 @@ import { celebrationClosed, celebrationPayload } from './celebrate';
 import { findMatch } from './matches-store';
 import { ItsAMatch } from './its-a-match';
 import { useMarkMatchSeen } from './use-mark-match-seen';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 
 /** "It's a match" as a full-screen modal (MAT-11); also the push deep link (MAT-13). */
 export function ItsAMatchScreen({ matchId }: { matchId: string }) {

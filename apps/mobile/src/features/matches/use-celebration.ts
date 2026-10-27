@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { MatchDocument, MyPhotosDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { celebrationPayload, type Celebration } from './celebrate';
 
 /** "It's a match": the payload the swipe or `matchCreated` carried, else `match(id)` (push deep link, MAT-13), and my first photo. */

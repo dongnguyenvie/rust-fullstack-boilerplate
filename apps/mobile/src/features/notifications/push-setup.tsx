@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { useAuthRoute } from '@/features/auth';
-import { onBeforeSignOut, useSessionState } from '@/lib/session';
+import { onBeforeSignOut, useSessionState } from '@/core/session';
 import { setPendingLink, takePendingLink, usePendingLink } from './pending-link-store';
 import { PushPrompt } from './push-prompt';
 import {
@@ -21,9 +21,9 @@ import {
   wasPrompted,
   type PushData,
 } from './push';
-import { reportError } from '@/lib/observability';
-import { hrefToPath, linkToRoute } from '@/lib/links';
-import { routes } from '@/lib/routes';
+import { reportError } from '@/core/observability';
+import { hrefToPath, linkToRoute } from '@/core/navigation/links';
+import { routes } from '@/core/navigation/routes';
 
 setUpNotifications();
 

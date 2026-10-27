@@ -4,20 +4,20 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { LogoMark } from '@/components/ui/logo-mark';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { LogoMark } from '@/shared/ui/logo-mark';
+import { Text } from '@/shared/ui/text';
 import { isAppleAvailable } from './apple';
 import { isFacebookAvailable } from './facebook';
 import { isGoogleAvailable } from './google';
 import { openLegal } from '@/features/legal';
 import { useSocialSignIn } from './use-social-sign-in';
 import { type AuthError, type AuthResult } from './errors';
-import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { AnalyticsEvent, track } from '@/lib/observability';
-import { routes } from '@/lib/routes';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { AnalyticsEvent, track } from '@/core/observability';
+import { routes } from '@/core/navigation/routes';
+import { COLORS } from '@/shared/theme/colors';
 
 export function WelcomeScreen() {
   const { t } = useTranslation();

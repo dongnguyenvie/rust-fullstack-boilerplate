@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { usePhotoGrid } from '@/features/photos';
 import { useCardPreview } from './use-card-preview';
 import { ProfileCard, ProfileSheet } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { LoadError } from '@/components/load-error';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { LoadError } from '@/shared/components/load-error';
 
 /** PRO-40: my card exactly as the deck renders it (`myCardPreview`), with the full profile sheet behind it. */
 export function ProfilePreviewScreen() {

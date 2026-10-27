@@ -3,12 +3,12 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Button } from '@/shared/ui/button';
+import { Switch } from '@/shared/ui/switch';
+import { Text } from '@/shared/ui/text';
 import type { MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/shared/components/toast';
 import { usePhotoGrid } from '@/features/photos';
 import { InterestPicker } from './interest-picker';
 import { LifestylePicker } from './lifestyle-picker';
@@ -20,10 +20,10 @@ import { SpotifyEditor } from './spotify-editor';
 import { useMyProfile } from './use-my-profile';
 import { useUpdateProfile } from './use-update-profile';
 import { VideoEditor } from './video-editor';
-import { cn } from '@/lib/utils';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { cn } from '@/shared/utils/cn';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 const LOOKING_FOR: LookingFor[] = [
   LookingFor.LONG_TERM,

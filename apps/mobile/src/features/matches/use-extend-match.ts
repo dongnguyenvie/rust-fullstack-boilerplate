@@ -1,7 +1,7 @@
 import { useClient } from 'urql';
 import { closeConversation } from '@/features/chat';
 import { ExtendMatchDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { patchMatch, removeMatch, useMatches } from './matches-store';
 
 export type MatchExpiry = { expiresAt?: string | null; canExtend: boolean };

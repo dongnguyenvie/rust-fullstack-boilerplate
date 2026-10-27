@@ -2,11 +2,11 @@ import { Camera, Mic, Video } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { MessageKind, CallStatus } from '@repo/core';
-import { Avatar } from '@/components/ui/avatar';
-import { GradientFill } from '@/components/ui/gradient';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Avatar } from '@/shared/ui/avatar';
+import { GradientFill } from '@/shared/ui/gradient';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { Conversation } from './types';
 import { rowTimeLabel, unreadLabel } from './format';
 

@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
-import { COLORS } from '@/lib/colors';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
+import { COLORS } from '@/shared/theme/colors';
 
 /** A full-width option for single (radio) or multi (checkbox) choice steps. */
 export function ChoiceRow({

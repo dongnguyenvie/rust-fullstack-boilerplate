@@ -1,5 +1,5 @@
 import { Camera } from 'expo-camera';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/core/observability';
 
 /** CHA-120: camera and microphone, asked on the first start or accept. */
 export async function askCallPermissions(): Promise<boolean> {
