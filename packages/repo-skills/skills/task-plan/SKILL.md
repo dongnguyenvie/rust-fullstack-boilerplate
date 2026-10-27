@@ -12,6 +12,11 @@ prints them. Create, move and renumber tasks only through `pnpm task`; write the
 
 Do not implement anything. The output is task files, committed, plus a short summary.
 
+**Speed first.** The goal is to ship the implementation fast; tests come after. Implementation
+phases run only the fast checks (format, lint, typecheck, structure gates): no test runs, no build,
+no dev server, no e2e. All test writing and running is one `test` phase at the end of the plan, and
+the bugs it finds become fix phases.
+
 ## 1. Understand before writing
 
 The project's agent guide (`CLAUDE.md`, `AGENTS.md`) names its spec, engineering rules, workflow,
@@ -61,9 +66,11 @@ How to cut:
 - **Order by dependency, not by app.** Spec → shared enums and constants → API schema and operations
   → generated clients and their consumers (web, mobile) → docs. Express it with `--blocked-by`;
   phases without a blocker run in parallel.
-- **Implement everything, then one test phase.** Implementation phases write no tests. The plan ends
-  with exactly one `--area test` phase blocked by every implementation phase; it writes and runs the
-  tests for the whole plan and fixes what they find. Faster and cheaper than a test pass per phase.
+- **Implement everything, then one test phase.** Implementation phases write and run no tests. The
+  plan ends with exactly one `--area test` phase blocked by every implementation phase; it writes
+  and runs the tests for the whole plan. A bug it finds in implementation code is not fixed there:
+  `pnpm task fix` turns it into a fix phase (fast checks only) and blocks the test phase on it;
+  the test phase then reruns only what failed. Faster and cheaper than a test pass per phase.
 - Keep it small: 2–6 implementation phases plus the test phase. More than that is two plans.
 
 **Brainstorm or skip, per phase** (`--brainstorm yes|no`, default `no`). `yes` when the worker must
@@ -88,9 +95,9 @@ decision only, make that decision in the plan and give the phase `sonnet`.
 Fill each phase file: *Goal*, *Spec* (IDs it implements or adds), *Brainstorm* (delete it when
 `brainstorm: no`; when `yes`, name the question to settle), *Files owned* (exact paths to create and
 modify; the worker stays inside them), *Steps* (generator commands first, then hand edits),
-*Acceptance* (checkable), *Gates* (the project's commands for that area). Write it so a worker with no
-chat history can do it from the file alone: the more exact the steps, the cheaper the model. The test
-phase lists the behaviours to cover (rule IDs) and the test commands.
+*Acceptance* (checkable), *Gates* (the project's fast checks for that area, never tests). Write it
+so a worker with no chat history can do it from the file alone: the more exact the steps, the cheaper
+the model. The test phase lists the behaviours to cover (rule IDs) and the test commands.
 
 ## 4. Check and claim
 

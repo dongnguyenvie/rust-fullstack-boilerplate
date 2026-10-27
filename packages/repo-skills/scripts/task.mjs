@@ -9,7 +9,7 @@
  */
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import {
   AREAS,
   BRAINSTORM,
@@ -128,6 +128,53 @@ function cmdNew({ positional, flags }) {
   claim the number:               git add ${rel(dir)} && git commit -m "tasks: ${id} ${title}", then sync`);
 }
 
+/** Write a phase file from `template` and list it in plan.md; shared by `phase` and `fix`. */
+function createPhase(plan, title, flags, template = 'phase.md', extra = {}) {
+  const index = plan.phases.reduce((max, p) => Math.max(max, p.index), 0) + 1;
+  const file = phaseFileName(index, flags.slug ? slugify(flags.slug) : slugify(title));
+  const id = formatId(plan.number, index);
+  const blockedBy = list(flags['blocked-by']).map((b) => {
+    const { plan: n, phase } = parseId(b);
+    return formatId(n, phase);
+  });
+  const model = oneOf(flags.model ?? DEFAULT_MODEL, MODELS, '--model');
+  const brainstorm = oneOf(flags.brainstorm ?? 'no', BRAINSTORM, '--brainstorm');
+  const content = renderTemplate(template, {
+    id,
+    title,
+    fullTitle: formatValue(`${id} ${title}`),
+    plan: plan.id,
+    area: oneOf(flags.area, AREAS, '--area'),
+    model,
+    brainstorm,
+    priority: oneOf(flags.priority ?? plan.data.priority ?? 'P2', PRIORITIES, '--priority'),
+    owner: flags.owner ?? '',
+    blockedBy: `[${blockedBy.join(', ')}]`,
+    specs: `[${(flags.specs ? list(flags.specs) : (plan.data.specs ?? [])).join(', ')}]`,
+    created: today(),
+    order: index,
+    ...extra,
+  });
+  const path = join(plan.dir, file);
+  if (flags.dry) {
+    console.log(`would create ${rel(path)}\n\n${content}`);
+    return null;
+  }
+  writeFileSync(path, content);
+
+  // The plan's phase list is written once per phase, by whoever plans; statuses stay in the phases.
+  const row = `| [${id}](./${file.replace(/\.md$/, '')}) | ${title} | ${flags.area} | ${model} | ${brainstorm} | ${blockedBy.join(', ') || '—'} |`;
+  const marker = '<!-- phases:end -->';
+  if (plan.raw.includes(marker)) {
+    plan.raw = plan.raw.replace(marker, `${row}\n${marker}`);
+    writeFileSync(plan.path, plan.raw);
+  } else {
+    console.warn(`warn: ${plan.rel} has no ${marker}; add the row by hand:\n  ${row}`);
+  }
+  console.log(`${id}  ${rel(path)}`);
+  return { id, path };
+}
+
 function cmdPhase({ positional, flags }) {
   const [planIdText, ...words] = positional;
   const title = words.join(' ').trim();
@@ -136,43 +183,47 @@ function cmdPhase({ positional, flags }) {
       `usage: pnpm task phase ${PREFIX}-12 "<title>" --area api|web|mobile|… [--model sonnet] [--brainstorm no] [--slug s] [--priority P1] [--blocked-by ${PREFIX}-12.1] [--owner name]`,
     );
   }
-  const { plans } = loadPlans();
-  const plan = findTask(plans, planIdText);
+  const plan = findTask(loadPlans().plans, planIdText);
   if (plan.kind !== 'plan') throw new TaskError(`${planIdText} is a phase; pass the plan id`);
-  const index = plan.phases.reduce((max, p) => Math.max(max, p.index), 0) + 1;
-  const file = phaseFileName(index, flags.slug ? slugify(flags.slug) : slugify(title));
-  const id = formatId(plan.number, index);
-  const blockedBy = list(flags['blocked-by']).map((b) => {
-    const { plan: n, phase } = parseId(b);
-    return formatId(n, phase);
-  });
-  const content = renderTemplate('phase.md', {
-    id,
-    title,
-    fullTitle: formatValue(`${id} ${title}`),
-    plan: plan.id,
-    area: oneOf(flags.area, AREAS, '--area'),
-    model: oneOf(flags.model ?? DEFAULT_MODEL, MODELS, '--model'),
-    brainstorm: oneOf(flags.brainstorm ?? 'no', BRAINSTORM, '--brainstorm'),
-    priority: oneOf(flags.priority ?? plan.data.priority ?? 'P2', PRIORITIES, '--priority'),
-    owner: flags.owner ?? '',
-    blockedBy: `[${blockedBy.join(', ')}]`,
-    specs: `[${(flags.specs ? list(flags.specs) : (plan.data.specs ?? [])).join(', ')}]`,
-    created: today(),
-    order: index,
-  });
-  if (flags.dry) return console.log(`would create ${rel(join(plan.dir, file))}\n\n${content}`);
-  writeFileSync(join(plan.dir, file), content);
+  createPhase(plan, title, flags);
+}
 
-  // The plan's phase list is written once per phase, by whoever plans; statuses stay in the phases.
-  const row = `| [${id}](./${file.replace(/\.md$/, '')}) | ${title} | ${flags.area} | ${flags.model ?? DEFAULT_MODEL} | ${flags.brainstorm ?? 'no'} | ${blockedBy.join(', ') || '—'} |`;
-  const marker = '<!-- phases:end -->';
-  if (plan.raw.includes(marker)) {
-    writeFileSync(plan.path, plan.raw.replace(marker, `${row}\n${marker}`));
-  } else {
-    console.warn(`warn: ${plan.rel} has no ${marker}; add the row by hand:\n  ${row}`);
+/**
+ * A bug the test phase found in implementation code becomes its own fix phase: the test worker
+ * does not fix it. The fix phase runs fast checks only; the test phase is blocked by it and
+ * reruns the failing tests once every fix is done.
+ */
+function cmdFix({ positional, flags }) {
+  const [testIdText, ...words] = positional;
+  const what = words.join(' ').trim();
+  if (!testIdText || !what || !flags.area) {
+    throw new TaskError(
+      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area api [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
+    );
   }
-  console.log(`${id}  ${rel(join(plan.dir, file))}`);
+  const testPhase = findTask(loadPlans().plans, testIdText);
+  if (testPhase.kind !== 'phase')
+    throw new TaskError(`${testIdText} is a plan; pass the test phase that found the bug`);
+  if (testPhase.data.area !== 'test') console.warn(`warn: ${testPhase.id} is not an area: test phase`);
+  const title = /^fix\b/i.test(what) ? what : `Fix: ${what}`;
+  const created = createPhase(testPhase.plan, title, { ...flags, 'blocked-by': undefined }, 'fix.md', {
+    fixes: testPhase.id,
+    fixesLink: `./${basename(testPhase.path, '.md')}`,
+    test: flags.test ?? '<!-- the failing test: file and name, or the command -->',
+    expected: flags.expected ?? '<!-- what the spec / test expects -->',
+    actual: flags.actual ?? '<!-- what happens instead (error, wrong value) -->',
+  });
+  if (!created) return;
+
+  const blockedBy = [...new Set([...(testPhase.data.blocked_by ?? []), created.id])];
+  updateFields(testPhase, { blocked_by: blockedBy });
+  if (testPhase.data.status === 'blocked') {
+    updateFields(testPhase, { updated: today() });
+    appendLog(testPhase, `waiting for ${created.id} too`);
+    console.log(`${testPhase.id}  blocked by ${blockedBy.join(', ')}`);
+  } else {
+    setStatus(testPhase, 'blocked', `waiting for ${created.id}`);
+  }
 }
 
 function statusOf(task) {
@@ -383,6 +434,7 @@ function cmdCheck({ flags }) {
           if (d.plan !== plan.id) errors.push(`${t.rel}: plan is "${d.plan}", expected ${plan.id}`);
           for (const b of d.blocked_by ?? [])
             if (!ids.has(b)) errors.push(`${t.rel}: blocked_by ${b} does not exist`);
+          if (d.fixes && !ids.has(d.fixes)) errors.push(`${t.rel}: fixes ${d.fixes} does not exist`);
           if (d.status === 'in-progress' && !d.owner) warnings.push(`${t.rel}: in progress with no owner`);
         } else if (plan.phases.length === 0 && d.status && !STATUSES.includes(d.status)) {
           errors.push(`${t.rel}: status "${d.status}"`);
@@ -446,6 +498,11 @@ const COMMANDS = {
     cmdPhase,
     `phase ${PREFIX}-12 "<title>" --area <area> [--model opus|sonnet|haiku] [--brainstorm yes|no] [--slug s] [--priority P1] [--blocked-by ${PREFIX}-12.1] [--specs …] [--dry]`,
     'Add a phase (one worker ticket) to a plan and list it in plan.md.',
+  ],
+  fix: [
+    cmdFix,
+    `fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--model haiku|sonnet|opus] [--test "…"] [--expected "…"] [--actual "…"] [--dry]`,
+    'From a test phase: add a fix phase for a bug in implementation code, block the test phase on it.',
   ],
   list: [
     cmdList,

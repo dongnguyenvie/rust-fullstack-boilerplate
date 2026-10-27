@@ -24,6 +24,8 @@ export interface Phase {
   owner: string;
   branch: string;
   blockedBy: string[];
+  /** On a fix phase: the test phase that found the bug (`pnpm task fix`). */
+  fixes: string;
   updated: string;
   order: number;
 }
@@ -65,6 +67,7 @@ function toPhase(spec: SpecSource): Phase {
     owner: str(d.owner),
     branch: str(d.branch),
     blockedBy: strList(d.blocked_by),
+    fixes: str(d.fixes),
     updated: str(d.updated),
     order: typeof d.order === 'number' ? d.order : 0,
   };
@@ -130,6 +133,7 @@ export interface Card {
   priority: string;
   owner: string;
   blockedBy: string[];
+  fixes: string;
   /** A plan card cannot be dragged: `pnpm task status` moves phases only when a plan has them. */
   isPlan: boolean;
 }
@@ -150,6 +154,7 @@ export const cards: Card[] = plans.flatMap((plan): Card[] =>
           priority: plan.priority,
           owner: plan.owner,
           blockedBy: [],
+          fixes: '',
           isPlan: true,
         },
       ],
