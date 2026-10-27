@@ -1,0 +1,112 @@
+/**
+ * Term list for `pnpm check:strip` (scripts/check-strip.mjs, ENG-561): what a fork of this repo
+ * must not keep once the old product is stripped (docs/new-project.md §6).
+ *
+ * ┌──────────────────────────────────────────────────────────────────────────────────────────┐
+ * │ FORK: EDIT THIS FILE. It describes the product being stripped (here: Heart Flint, a      │
+ * │ swipe-to-match dating app). In this repo the check fails by design: it lists the product. │
+ * │ - Drop a term or a prefix when the fork keeps that module (docs/new-project.md §2).       │
+ * │ - A hit you reviewed and keep goes in ALLOW with a reason, never a deleted term.          │
+ * └──────────────────────────────────────────────────────────────────────────────────────────┘
+ *
+ * A group:
+ *   name      shown in the report and selected with `--group <name>`
+ *   paths     git pathspecs to scan (tracked files); default: the whole repo
+ *   exclude   globs skipped for this group, on top of EXCLUDE
+ *   words     true: every pattern is matched as a word or a camelCase / snake_case part, ignoring
+ *             case (`swipe` hits `SwipeCard`, `getSwipes`, `SWIPE_LIMIT`, not `Swiper`);
+ *             false: the pattern is a plain JS regex source, case-sensitive unless it says `(?i:…)`
+ *   advisory  true: hits are listed for review but do not fail the check
+ *   patterns  JS regex sources; file paths are matched as well as file contents
+ */
+
+/** Never scanned: this list, the guide that names every term, lockfile, generated code. */
+export const EXCLUDE = [
+  'scripts/strip-terms.mjs',
+  'docs/new-project.md',
+  'pnpm-lock.yaml',
+  '**/__generated__/**',
+  'apps/api/src/@generated-dto/**',
+  'apps/api/src/modules/@core/prisma/generated/**',
+  // The strip plan itself is named after the old product.
+  'apps/specs/specs/tasks/**',
+];
+
+/** Reviewed hits that stay: { path: '<glob>', line: '<regex source, optional>', why: '<reason>' }. */
+export const ALLOW = [];
+
+export const GROUPS = [
+  {
+    name: 'names',
+    // docs/new-project.md §6 grep 1: the old product name and its task ids / storage prefix.
+    words: false,
+    patterns: ['(?i:heart[ _-]?flint)', '(?i:heartflint)', '(?<![A-Za-z0-9])(?i:hf)(?:-[0-9]|[.:])'],
+  },
+  {
+    name: 'prefixes',
+    // docs/new-project.md §6 grep 2: rule prefixes of removed spec files still cited in code.
+    // Keep only the prefixes of the modules the fork removes.
+    paths: ['apps', 'packages', 'scripts'],
+    exclude: ['apps/specs/specs/**'],
+    words: false,
+    patterns: ['(?<![A-Za-z])(?:PRO|DIS|MAT|CHA|SAF|MOD|SUB)-[0-9]+'],
+  },
+  {
+    name: 'terms',
+    // docs/new-project.md §6 grep 3, the specific part, plus the leftovers forks found late.
+    words: true,
+    patterns: [
+      // dating core
+      'swip(?:e|es|ed|ing)',
+      'unmatch(?:ed|es|ing)?',
+      'super[ _-]?likes?',
+      'likes[ _-]?you',
+      'likes[ _-]?blur',
+      'top[ _-]?picks?',
+      'icebreakers?',
+      'interested[ _-]?in',
+      'underage',
+      'dating',
+      'tinder',
+      'new[ _-]?match(?:es)?(?:[ _-]?preview)?',
+      'mutual[ _-]?likes?',
+      'match[ _-]?(?:expiry|created|model|list)',
+      "it'?s[ _-]?a[ _-]?match",
+      'profile[ _-]?(?:cards?|prompts?)',
+      'clearable[ _-]?fields?',
+      // demo members (ENG-404)
+      'is[ _-]?demo',
+      'seed[ _:-]?demo',
+      'demo[ _-]?members?',
+      // subscriptions extras: drop the line when the fork keeps them
+      'promo[ _-]?codes?',
+      'invite[ _-]?codes?',
+      'referrals?',
+      'balance[ _-]?ledger',
+      'consumables?',
+      // safety
+      'contact[ _-]?blocks?',
+      // the old baseline migration (docs/new-project.md §3.7)
+      '20261020122406_baseline',
+    ],
+  },
+  {
+    name: 'review',
+    // docs/new-project.md §6 grep 3, the generic part: words other products also use. Listed, not
+    // failed; a fork that is done reviews every hit and moves the ones that stay to ALLOW.
+    paths: ['apps', 'packages', 'scripts', 'docs'],
+    words: true,
+    advisory: true,
+    patterns: [
+      'matches',
+      'discover(?:y)?',
+      'decks?',
+      'boosts?',
+      'passports?',
+      'genders?',
+      'birthdays?',
+      'selfies?',
+      'likes',
+    ],
+  },
+];

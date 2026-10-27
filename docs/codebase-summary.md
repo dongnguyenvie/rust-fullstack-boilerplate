@@ -16,7 +16,7 @@ dev commands are in [`README.md`](../README.md).
 | `packages/email` | Transactional email templates (React Email); renders, never sends | `README.md` |
 | `packages/repo-skills` | `pnpm task` (tasks as markdown in `apps/specs/specs/tasks/`), task templates, agent skills `task-plan` / `task-run` / `task-coordinate` | `README.md` |
 | `packages/eslint-config`, `jest-config`, `typescript-config` | Shared tooling config | |
-| `scripts/` | `gen/` (generators), `check-*.mjs` (gates), `lint-spec.mjs`, `setup.mjs`, `worker-sync.sh` | [workflow.md](workflow.md) |
+| `scripts/` | `gen/` (generators), `check-*.mjs` (gates; `check-strip.mjs` with `strip-terms.mjs` is the fork tool of `new-project.md`), `lint-spec.mjs`, `setup.mjs`, `worker-sync.sh` | [workflow.md](workflow.md) |
 | `mockups/` | `heart-flint-redesign.html`, the visual reference for web and mobile | [design-guidelines.md](design-guidelines.md) |
 
 ## API modules
@@ -40,5 +40,5 @@ queue, producer, schedule and worker is in `@jobs` (ENG-482). Domain modules, lo
 | How to start a task, gates, commits, dependencies | [`workflow.md`](workflow.md) |
 | Web theming and design tokens | [`design-guidelines.md`](design-guidelines.md) |
 | Open tasks, planning a feature, working a ticket | `apps/specs/specs/tasks/`, `pnpm task list`, `/tasks` in the spec hub, [`workflow.md`](workflow.md) §2 |
-| Working as one of several workers, syncing to `master` | [`workflow.md`](workflow.md) *Sync with other workers*, `scripts/worker-sync.sh` |
-| Starting a new project from this repo (clone, strip the business, rename, first plan) | [`new-project.md`](new-project.md) |
+| Working as one of several workers: solo (syncing to `master`) or on a coordinated plan branch | [`workflow.md`](workflow.md) *Sync with other workers*, `scripts/worker-sync.sh` |
+| Starting a new project from this repo (clone, strip the business, rename, first plan) | [`new-project.md`](new-project.md), `pnpm check:strip` |

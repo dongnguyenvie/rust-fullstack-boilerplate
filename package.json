@@ -28,6 +28,7 @@
     "check:deps": "node scripts/check-web-deps.mjs",
     "check:web-structure": "node scripts/check-web-structure.mjs",
     "check:errors": "node scripts/check-web-errors.mjs",
+    "check:strip": "node scripts/check-strip.mjs",
     "lint:spec": "node scripts/lint-spec.mjs",
     "check:dto": "pnpm --filter api schema:generate && pnpm --filter api check:dto",
     "test:api": "pnpm --filter api test",
