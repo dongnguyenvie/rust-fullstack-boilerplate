@@ -13,9 +13,8 @@ cp .env.example .env               # defaults match docker-compose.dev.yml (set 
 docker compose -f docker-compose.dev.yml up -d   # from the repo root: Postgres, Redis, Mailpit
                                                  # add `--profile local-s3` for a local MinIO (see the compose file for the S3_* values)
 pnpm install
-pnpm --filter @repo/core build     # the API consumes the shared packages from dist/
-pnpm --filter @repo/email build
-pnpm --filter api prisma:generate  # Prisma client + @generated-dto
+pnpm generate                     # from the repo root: core + email dist/, Prisma client +
+                                   # @generated-dto, schema.gql, web + mobile codegen (ENG-545)
 pnpm --filter api db:migrate       # apply prisma/migrations to the local database
 pnpm --filter api seed             # legal v1, app config, first admin; SEED_DEMO=true adds demo members
 pnpm --filter api dev              # start dev server (port 7001)
@@ -108,7 +107,7 @@ ENG-352).
 | ------------- | ---------------------------- | ------------------------------------------------------- |
 | Calendar days | `CalendarDate` scalar (`YYYY-MM-DD`) | Birthdays and other date-only values (`@db.Date`, ENG-120). Parse in UTC. |
 | Instants      | `DateTime`                   | Audit columns and anything with a real clock time (`Timestamptz(6)`, ENG-120). |
-| Closed sets   | GraphQL `enum`               | Registered in `@shared/enums/register-graphql-enums.ts` or next to an API-only enum (ENG-104). Never a bare `String`. |
+| Closed sets   | GraphQL `enum`               | A `packages/core/src/enums` enum registers itself (ENG-546); an API-only enum is registered next to it (ENG-104). Never a bare `String`. |
 
 Time helpers (`DAY_MS`, `addDays`, `addCalendarDays`, …) come from `@repo/core` `lib/time.ts` only
 (ENG-90). Never use `new Date(str)` on a calendar day.

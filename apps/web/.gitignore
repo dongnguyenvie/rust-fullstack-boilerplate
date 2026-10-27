@@ -19,6 +19,3 @@ logs
 # IDE
 .vscode
 .idea
-
-# app/graphql/__generated__/ is codegen output from apps/api/schema.gql and is committed, so a
-# typecheck never depends on running the API first.

@@ -44,7 +44,8 @@ Starting a new project from this repo: `docs/new-project.md`.
 8. **No cross-module foreign keys**; a new model is listed in `users/user-data.registry.ts`
    (ENG-129, `pnpm --filter api check:user-data`).
 9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10 (ENG-530). After a pull:
-   `pnpm install && pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api prisma:generate`.
+   `pnpm install && pnpm generate` (core and email `dist`, Prisma client, `schema.gql`, both codegens;
+   generated code is gitignored and never committed, ENG-545, `pnpm check:generated`).
 10. **Dependencies** (ENG-534, ENG-535): exact versions only; never `pnpm dedupe`, `pnpm up -r` or
     a bare `pnpm update`; `react` / `react-dom` / their types are pinned once in
     `pnpm-workspace.yaml` `overrides`.

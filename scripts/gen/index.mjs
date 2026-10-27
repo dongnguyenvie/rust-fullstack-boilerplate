@@ -211,7 +211,7 @@ export const TARGETS = {
     example: 'pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge',
     what: [
       'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts),',
-      'registerEnumType in @shared/enums/register-graphql-enums.ts, and CORE_ENUMS in web + mobile codegen.ts.',
+      'The API registers it for GraphQL (ENG-546) and both codegens map it to the core enum (ENG-547) by themselves.',
     ],
   },
 };

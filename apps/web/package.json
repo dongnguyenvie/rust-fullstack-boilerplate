@@ -10,7 +10,7 @@
     "preview": "nuxt preview --dotenv .env",
     "lint": "eslint .",
     "check-types": "node ../../scripts/check-web-graphql.mjs && node ../../scripts/check-web-structure.mjs && nuxt typecheck",
-    "codegen": "pnpm --filter api schema:generate && graphql-codegen --config codegen.ts",
+    "codegen": "pnpm --filter @repo/core build && pnpm --filter api schema:generate && graphql-codegen --config codegen.ts",
     "codegen:watch": "graphql-codegen --config codegen.ts --watch"
   },
   "dependencies": {

@@ -1,71 +1,12 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { CodegenConfig } from '@graphql-codegen/cli';
 
+import { coreEnumValues } from '../../scripts/codegen-core-enums.mjs';
+
 // Enums a client needs live in @repo/core (ENG-104): codegen re-exports the core enum from `~/graphql`
-// instead of generating a copy, so a generated row and `~/graphql` carry the same enum object.
-// `Locale` and `RoleName` stay generated: their core values (`en`, `super_admin`) are not the wire names.
-const CORE_ENUMS = [
-  'AdminMetric',
-  'AdminStatus',
-  'AppealDecision',
-  'AppealStatus',
-  'AuthProvider',
-  'CallEndReason',
-  'CallEventType',
-  'CallStatus',
-  'CampaignSegment',
-  'CampaignStatus',
-  'ClearableField',
-  'ConsumableKind',
-  'ContactKind',
-  'DataExportStatus',
-  'DevicePlatform',
-  'Diet',
-  'DismissReason',
-  'Drinking',
-  'EntitlementSource',
-  'EntitlementStatus',
-  'FacebookTokenKind',
-  'FileFeatureType',
-  'FileStatus',
-  'Gender',
-  'LegalDocumentType',
-  'LookingFor',
-  'MarketingConsentSource',
-  'MemberConsentSource',
-  'MemberStatus',
-  'MemberVerificationStatus',
-  'MessageKind',
-  'MessageStatus',
-  'MetricAggregation',
-  'ModerationActionType',
-  'ModerationDecision',
-  'ModerationPriority',
-  'OAuthClient',
-  'OnboardingStep',
-  'Pets',
-  'PhotoModerationStatus',
-  'PhotoReviewKind',
-  'PhotoReviewStatus',
-  'QueueItemType',
-  'Religion',
-  'ReportContext',
-  'ReportDecision',
-  'ReportReason',
-  'ReportResolution',
-  'ReportStatus',
-  'Smoking',
-  'SubscriptionStore',
-  'SubscriptionTier',
-  'SupportCategory',
-  'SupportRequestStatus',
-  'SwipeAction',
-  'UserFlagType',
-  'VerificationMethod',
-  'VerificationPose',
-  'Workout',
-  'Zodiac',
-];
+// instead of generating a copy, so a generated row and `~/graphql` carry the same enum object. Which
+// enums are mapped is computed from `CoreEnums` and schema.gql (ENG-547); `Locale` and `RoleName`
+// stay generated, because their core values (`en`, `super_admin`) are not the wire names.
 
 /**
  * Types for the web app's GraphQL documents, generated from the API contract.
@@ -104,7 +45,7 @@ const config: CodegenConfig = {
         scalars: { CalendarDate: 'string', DateTime: 'string', JSON: 'unknown' },
         skipTypename: true,
         enumType: 'native',
-        enumValues: Object.fromEntries(CORE_ENUMS.map((name) => [name, `@repo/core#${name}`])),
+        enumValues: coreEnumValues(process.cwd()), // codegen runs in the app folder, like the paths here
         namingConvention: {
           enumValues: 'keep',
         },

@@ -15,11 +15,12 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 
   ```sh
   pnpm install        # when pnpm-lock.yaml changed
-  pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api prisma:generate
+  pnpm generate       # core + email dist, Prisma client, schema.gql, web + mobile codegen
   ```
 
-  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist` and
-  need the generated Prisma client; a stale one shows up as hundreds of unrelated type errors.
+  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist`, the
+  API needs the generated Prisma client and the clients their codegen output; none of it is
+  committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors.
 
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
@@ -202,6 +203,6 @@ A plan run with `task-coordinate` (ENG-539) lives on `plan/hf-12`; each phase ha
 | Vite 8 `manualChunks` | a chunk group pulled the Vue runtime in, so every page loaded AG Grid; the web config has none | [web](web-architecture.md#lessons) |
 | `nuxt build` and `nuxt typecheck` in parallel | both write `.nuxt/` and break each other | [web](web-architecture.md#lessons) |
 | `$fetch` imported from `.nuxt/fetch` | it is a Nuxt global; import nothing | [web](web-architecture.md#imports) |
-| Stale `@repo/core` / `@repo/email` `dist` or Prisma client after a pull | unrelated type errors everywhere | ENG-530 |
+| Stale `@repo/core` / `@repo/email` `dist`, Prisma client or codegen output after a pull | unrelated type errors everywhere; `pnpm generate` | ENG-530, ENG-545 |
 | `nuxt dev` reachable only on `::1` | an IPv4-only browser cannot open it; `pnpm --filter web dev --host 127.0.0.1` | [web](web-architecture.md#lessons) |
 | A route file moved on mobile | deep links and push `url`s break | ENG-108 |

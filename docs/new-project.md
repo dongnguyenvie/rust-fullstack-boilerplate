@@ -216,7 +216,8 @@ Work from the top of `LAYERS` down, so each module you delete has no importer le
 4. `@jobs`: drop their lanes, producers, processors, payloads and schedules (ENG-482..488).
 5. `prisma/schema/<m>.prisma`: delete; `users/user-data.registry.ts`: drop their models (ENG-129).
 6. Adapt `users`, `admin`, `notifications`, `auth` as in §2; bind the auth ports (pitfall 1).
-7. `@repo/core`: drop the enums, constants and error codes; `@shared/enums/register-graphql-enums.ts`.
+7. `@repo/core`: drop the enums, constants and error codes, and their `ENUM_DESCRIPTIONS` entries in
+   `@shared/enums/register-graphql-enums.ts`; registration and the codegen mapping follow (ENG-546, ENG-547).
 8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4).
 9. Citations, right away (ENG-562): `pnpm check:strip --group prefixes apps/api packages` prints
    every code comment still citing a removed rule prefix, and `pnpm lint:spec` lists the undefined

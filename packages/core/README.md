@@ -24,11 +24,13 @@ import { ErrorCode, SubscriptionTier, TIER_ENTITLEMENTS, dayjs } from '@repo/cor
 ```
 packages/core/src/
 ├── constants/   # one file per domain: auth, chat, discovery, match, profile, rbac,
-│                # safety, subscription, support, marketing, error-code, analytics-event…
+│                # safety, subscription, support, error-code, analytics-event…
 ├── enums/       # one file per domain: member, profile, photo, swipe, chat, moderation,
-│                # safety, subscription, permission, role-name…
+│                # safety, subscription, permission, role-name… Every export is an enum
+│                # (or a subset const object): the API registers each one for GraphQL
+│                # and both codegens map it (ENG-546, ENG-547)
 ├── lib/         # dayjs (utc, timezone, …), time and text-rules helpers
-└── index.ts     # barrel export
+└── index.ts     # barrel export, plus `CoreEnums` = the whole enums/ barrel
 ```
 
 ## Rules

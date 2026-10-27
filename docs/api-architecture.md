@@ -18,7 +18,7 @@ apps/api/
                             ProcessorsModule (conditional: `ConditionalModule.registerWhen`, off when JOBS_WORKERS=off)
     worker.module.ts        worker composition root: BASE_MODULES, PubSubModule, FEATURE_MODULES, ProcessorsModule
     feature-modules.ts      BASE_MODULES (CoreModule, events, observability, auth, JobsModule) and FEATURE_MODULES (every domain module)
-    @generated-dto/         Prisma output (prisma-nestjs-graphql), never hand-edited, not imported today
+    @generated-dto/         Prisma output (prisma-nestjs-graphql), gitignored (ENG-545), not imported today
     modules/
       @core/                infrastructure, global: config, prisma, redis, cache, s3, email,
                             crypto, logger, observability, errors, filters, guards, decorators,
@@ -48,7 +48,7 @@ apps/api/
     seed.ts  seed/          idempotent seed (ENG-403), demo members (ENG-404)
   scripts/                  check-structure.ts, check-dto-names.ts, check-user-data.ts, generate-schema.ts
   test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457)
-  schema.gql                written by `pnpm --filter api schema:generate`; input of both client codegens
+  schema.gql                written by `pnpm --filter api schema:generate`, gitignored; input of both codegens
 ```
 
 Read `support` (small: member and admin resolvers) and `matches` (events, a port implementation,
@@ -118,7 +118,7 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Staff-only operation | `<m>-admin.resolver.ts`, name starts with `admin`, `@PoliciesGuard` | ENG-62, ENG-69, ENG-355 |
 | Business logic | `<m>.service.ts`; past ~300 lines, `services/<use-case>.service.ts` | ENG-481 |
 | Entity / payload GraphQL type | `dtos/<entity>.dto.ts` (`<Noun>Model` with `@ObjectType('<Noun>')` on a Prisma clash) | ENG-59, ENG-352 |
-| Enum a client reads | `packages/core/src/enums/`, registered in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320 |
+| Enum a client reads | `packages/core/src/enums/`; registers itself, optional description in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320, ENG-546 |
 | API-only enum | `<m>.constants.ts`, `registerEnumType` right after it | ENG-104, ENG-352 |
 | Error code | `ErrorCode` in `@repo/core` + `<m>.errors.ts` (`<Module>Error extends DomainError`) | ENG-51..53 |
 | Domain event / pub-sub topic | `<X>_EVENTS` / `<X>_TOPICS` in `<m>.events.ts` | ENG-91 |
@@ -253,4 +253,6 @@ payload to `safety.events.ts` and a handler in `notifications/notifications-safe
 - A port token must be exported by a `@Global()` module, or the lower module fails to resolve it
   at boot, not at typecheck (ENG-473).
 - `pnpm --filter api typecheck` and `schema:generate` read `@repo/core` and `@repo/email` from
-  their `dist`: rebuild them after a pull (ENG-530).
+  their `dist`: run `pnpm generate` after a pull (ENG-530, ENG-545). `schema:generate` regenerates
+  the Prisma client first and does not typecheck, so a broken contract is a schema error, not a
+  type error.
