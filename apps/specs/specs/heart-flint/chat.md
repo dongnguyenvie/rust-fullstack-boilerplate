@@ -2,6 +2,8 @@
 title: Chat
 description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
 order: 20
+prefixes: [CHA]
+covers: 'Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, icebreakers, "Are you sure?", GIFs, voice notes, unsend, video call, rate limits'
 ---
 
 # Chat

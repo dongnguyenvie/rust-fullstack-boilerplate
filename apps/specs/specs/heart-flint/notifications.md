@@ -2,6 +2,8 @@
 title: Notifications
 description: Push notifications for new match, new message and Super Like received — Expo push tokens per device, deep links, per-type settings and the quiet rules — plus opt-in marketing email with one-click unsubscribe.
 order: 21
+prefixes: [NTF, MKT]
+covers: '`NTF`: push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules. `MKT`: marketing email (consent, campaigns, unsubscribe)'
 ---
 
 # Notifications

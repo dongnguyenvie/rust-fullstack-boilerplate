@@ -3,6 +3,8 @@ title: Admin
 description: Admin console screens, role-based permissions, user search and detail with moderation history.
 order: 26
 depends_on: ['heart-flint/moderation']
+prefixes: [ADM]
+covers: 'Admin console sign-in, RBAC, screens, user search and detail, admin API, metrics dashboard'
 ---
 
 # Admin

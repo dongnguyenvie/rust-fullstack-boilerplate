@@ -62,8 +62,11 @@ pnpm task done HF-12.1 --note "what shipped"
    `engineering.md`.
 2. If the change adds behaviour the spec does not describe, write the rule first, in the same
    commit as the code. A new rule takes the next free ID of its section (`_index.md` *Spec
-   conventions*); never renumber or reuse one.
-3. `pnpm lint:spec` must report 0 duplicate definitions (ENG-92..94).
+   conventions*); never renumber or reuse one, a withdrawn one included (ENG-540). A new spec file
+   declares its rule prefix in its front-matter (`prefixes`, `covers`), which is its spec-map row
+   (ENG-541).
+3. `pnpm lint:spec` must pass: 0 duplicate definitions, prefix errors and reused withdrawn IDs
+   (ENG-92..94, ENG-540).
 4. Code cites the rule IDs it implements (`// MAT-61`, `(ENG-473)`).
 
 ## 4. Generators first (ENG-510)
@@ -94,7 +97,9 @@ Always:
 pnpm format && pnpm format:check
 ```
 
-Markdown is excluded from Prettier (it breaks spec tables): format `.md` by hand.
+Markdown is excluded from Prettier (`.prettierignore`: it breaks spec tables): format `.md` by
+hand. `format:check` never reads a `.md` file, so it is no gate for a spec or docs change: those
+pass `pnpm lint:spec` and `pnpm check:docs` (ENG-532).
 
 Then the typecheck of each app you touched, and `pnpm typecheck:all` before you sync:
 

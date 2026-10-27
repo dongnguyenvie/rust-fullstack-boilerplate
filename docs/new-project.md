@@ -311,11 +311,12 @@ Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
 
 - Spec (ENG-562): delete only the files of removed modules; the file of every kept module stays,
   a borderline module kept by decision included (`subscriptions.md` when the store plumbing stays,
-  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5, spec
-  map with only the kept prefixes, which `pnpm lint:spec` reads, ENG-92); rewrite ENG-471 to match
-  the kept modules' `MODULE_LAYER`; trim `FALLBACK` in `scripts/lint-spec.mjs`. In a kept file, prune by withdrawing: a cut
+  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5; the spec
+  map is built from the `prefixes` front-matter of the files that stay, so deleting a file drops its
+  prefix, ENG-92, ENG-541); rewrite ENG-471 to match the kept modules' `MODULE_LAYER`. In a kept file, prune by withdrawing: a cut
   rule keeps its row as `| SUB-19 | (withdrawn) |` (`_index.md` *Spec conventions*), so code that
-  still cites it resolves and no later rule reuses the ID; kept rules keep their IDs (code cites
+  still cites it resolves and no later rule reuses the ID (`pnpm lint:spec` fails on a stub
+  rewritten with new text, ENG-540); kept rules keep their IDs (code cites
   them). New rules take the next free number above the stubs.
 - Docs: worked examples in `docs/api-architecture.md` (`matches`), `web-architecture.md`,
   `mobile-architecture.md`, the API modules paragraph of `codebase-summary.md`, the app rows of the
@@ -341,7 +342,7 @@ Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, t
 | 8 | `scripts/e2e-web/smoke.mjs` sets the member ACTIVE plus the deck basics and a location in SQL | Write the new `User` columns |
 | 9 | Sign-in lands on `discover`: web `features/auth/auth-redirect.ts`, `pages/app/index.vue`, `shell/app-rail.vue`, `shell/app-tab-bar.vue`, `shell/public-header.vue`; mobile `src/core/navigation/links.ts`, `features/auth/screens/start-screen.tsx`, the onboarding location step | Generate the home page / tab first, then repoint |
 | 10 | Sign-up creates the member as `ONBOARDING` (`member-auth.service.ts`); the clients route on it (web `features/auth/auth-redirect.ts`, mobile `features/auth/hooks/use-auth-route.ts`), marketing audiences filter on it, account restore falls back to it | Keep a minimal onboarding (name) that sets `ACTIVE`, or create members `ACTIVE` and drop the routing |
-| 11 | `scripts/lint-spec.mjs` `FALLBACK` keeps all 15 old prefixes | Trim it; then the advisory "undefined IDs" list shows code comments still citing removed rules |
+| 11 | `pnpm lint:spec` knows only the prefixes the spec files declare (ENG-92, ENG-541): once a removed module's file is gone, code citing its prefix is no longer an "undefined ID" | `pnpm check:strip --group prefixes` finds those citations; the advisory "undefined IDs" list shows citations of deleted rows of kept prefixes |
 | 12 | ENG rules use business modules as examples: ENG-471 (layer order, must match the `MODULE_LAYER` numbers), ENG-401, ENG-91, ENG-109, ENG-122, ENG-123, ENG-517 | Rewrite ENG-471 and ENG-401 now; the rest when touched |
 
 ## 4. The clone as a task plan
@@ -398,8 +399,9 @@ Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated 
 ## 5. Then the new business
 
 1. **Product**: write `SUMMARY.md` (what, MVP features, decisions) and the spec in
-   `apps/specs/specs/acme/`: product, glossary, principles, one file per area with a rule prefix in
-   the spec map (ENG-531, ENG-92).
+   `apps/specs/specs/acme/`: product, glossary, principles, one file per area that declares its rule
+   prefix and what it covers in its front-matter (`prefixes`, `covers`), which is its spec-map row,
+   so parallel spec phases never edit a shared table (ENG-531, ENG-92, ENG-541).
 2. **Plan**: the `task-plan` skill per feature or area ("plan <feature>"): a plan, worker-sized
    phases with `area`, `model`, `brainstorm`, one test phase last (ENG-538, ENG-539, ENG-441).
 3. **Build**: every module, operation, job, event, port, page, feature, screen, document and core
