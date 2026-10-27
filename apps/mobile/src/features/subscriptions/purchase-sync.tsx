@@ -11,8 +11,8 @@ import {
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { useClient } from 'urql';
-import { readApiError } from '@/lib/graphql';
-import { reportError, track } from '@/lib/observability';
+import { readApiError } from '@/core/graphql';
+import { reportError, track } from '@/core/observability';
 import { purchaseStore } from './purchase-store';
 import {
   VerifyAppStoreConsumableDocument,

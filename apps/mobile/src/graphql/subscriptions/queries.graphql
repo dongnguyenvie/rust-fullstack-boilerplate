@@ -1,0 +1,58 @@
+query SubscriptionProducts {
+  subscriptionProducts {
+    products {
+      productId
+      plan
+      periodMonths
+    }
+  }
+}
+
+query MySubscription {
+  mySubscription {
+    subscription {
+      plan
+      status
+      store
+      expiresAt
+      willRenew
+      managementUrl
+      isTrial
+      source
+    }
+  }
+}
+
+query MyInvite {
+  myInvite {
+    invite {
+      code
+      link
+      rewardDays
+      maxRewards
+      rewardedCount
+      pendingCount
+      canApplyCode
+      invited
+    }
+  }
+}
+
+query ConsumableProducts {
+  consumableProducts {
+    products {
+      productId
+      kind
+      quantity
+    }
+  }
+}
+
+query MyBalances {
+  myBalances {
+    balances {
+      superLikes
+      boosts
+    }
+  }
+}

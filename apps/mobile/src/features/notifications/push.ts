@@ -5,10 +5,10 @@ import * as Notifications from 'expo-notifications';
 import i18n from 'i18next';
 import { Platform } from 'react-native';
 import type { Client } from 'urql';
-import { getClientInfo } from '@/lib/session';
-import { AnalyticsEvent, ignoreError, reportError, track } from '@/lib/observability';
+import { getClientInfo } from '@/core/session';
+import { AnalyticsEvent, ignoreError, reportError, track } from '@/core/observability';
 import { RegisterPushTokenDocument, UnregisterPushTokenDocument } from '@/graphql';
-import { storageKey } from '@/lib/brand';
+import { storageKey } from '@/core/brand';
 
 /** Push `data` as the API sends it (notifications.md, API). */
 export type PushData = {

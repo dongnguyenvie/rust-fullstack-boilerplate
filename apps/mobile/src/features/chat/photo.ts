@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { prepareImage, type LocalImage } from '@/lib/image';
+import { prepareImage, type LocalImage } from '@/shared/utils/image';
 
 /** CHA-7: the API keeps the longer edge at 1600 px; the app resizes before upload. */
 const LONG_EDGE_PX = 1600;

@@ -1,7 +1,7 @@
 import { randomUUID } from 'expo-crypto';
 import { Platform } from 'react-native';
 import { FacebookTokenKind } from '@repo/core';
-import { FACEBOOK_APP_ID } from '@/lib/config';
+import { FACEBOOK_APP_ID } from '@/core/config';
 
 type FacebookSdk = typeof import('react-native-fbsdk-next');
 

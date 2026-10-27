@@ -2,8 +2,8 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient } from 'urql';
 import { MatchRemovedDocument, MessageAddedDocument, MessageUnsentDocument } from '@/graphql';
-import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
-import { createEmitter } from '@/lib/store';
+import { onWsReconnect, useSubscriptionEvent } from '@/core/graphql';
+import { createEmitter } from '@/core/store';
 import {
   applyMessage,
   applyUnsent,

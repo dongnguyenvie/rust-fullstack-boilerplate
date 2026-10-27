@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { prepareImage, type LocalImage } from '@/lib/image';
+import { prepareImage, type LocalImage } from '@/shared/utils/image';
 
 /** APP-20b: the API takes up to `SUPPORT_SCREENSHOT_MAX_BYTES` (5 MB); 1600 px JPEG 0.8 stays well under and keeps text readable. */
 const LONG_EDGE_PX = 1600;

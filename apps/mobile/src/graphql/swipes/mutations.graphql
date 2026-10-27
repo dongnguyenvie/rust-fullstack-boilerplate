@@ -1,0 +1,37 @@
+mutation Swipe($input: SwipeInput!) {
+  swipe(input: $input) {
+    swipe {
+      id
+      targetId
+      action
+    }
+    match {
+      id
+      createdAt
+      isSuperLike
+      # MAT-66: the ring shows at once, before the list refetches.
+      expiresAt
+      canExtend
+      conversationId
+      other {
+        ...PublicProfileFields
+      }
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}
+
+mutation Rewind {
+  rewind {
+    swipe {
+      id
+      targetId
+      action
+    }
+    limits {
+      ...SwipeLimitsFields
+    }
+  }
+}

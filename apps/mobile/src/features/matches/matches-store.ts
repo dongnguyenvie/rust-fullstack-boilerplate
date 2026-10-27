@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
 import { useClient, type Client } from 'urql';
-import { fireAndForget, readApiError, type ApiError } from '@/lib/graphql';
+import { fireAndForget, readApiError, type ApiError } from '@/core/graphql';
 import { MarkMatchSeenDocument, MatchesDocument } from '@/graphql';
 import { onMemberBlocked } from '@/features/safety';
-import { createStore } from '@/lib/store';
+import { createStore } from '@/core/store';
 import type { Match } from './types';
 
 type MatchesStatus = 'loading' | 'ready' | 'error';

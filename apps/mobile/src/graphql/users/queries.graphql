@@ -1,0 +1,47 @@
+query MyPassport {
+  myPassport {
+    passport {
+      ...PassportStatusFields
+    }
+  }
+}
+
+query SearchPlaces($input: SearchPlacesInput!) {
+  searchPlaces(input: $input) {
+    places {
+      ...PlaceFields
+    }
+  }
+}
+
+query Me {
+  me {
+    me {
+      ...MeFields
+    }
+  }
+}
+
+query MyIdentities {
+  myIdentities {
+    identities {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+}
+
+query MyDataExport {
+  myDataExport {
+    dataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
+  }
+}

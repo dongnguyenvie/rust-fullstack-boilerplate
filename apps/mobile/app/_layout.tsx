@@ -20,18 +20,18 @@ import { useColorScheme } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { DialogProvider } from '@/components/confirm-dialog';
-import { ToastProvider } from '@/components/toast';
+import { DialogProvider } from '@/shared/components/confirm-dialog';
+import { ToastProvider } from '@/shared/components/toast';
 import { AppStatusGate } from '@/features/app-status';
 import { useAuthRoute } from '@/features/auth';
-import { restoreLocale } from '@/lib/i18n';
+import { restoreLocale } from '@/core/i18n';
 import { PushSetup } from '@/features/notifications';
 import { ModerationNotice } from '@/features/safety';
 import { PurchaseSync } from '@/features/subscriptions';
-import { sessionStore } from '@/lib/session';
-import { GraphqlProvider, refreshSession } from '@/lib/graphql';
-import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/lib/observability';
-import { SCHEMES } from '@/lib/colors';
+import { sessionStore } from '@/core/session';
+import { GraphqlProvider, refreshSession } from '@/core/graphql';
+import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/core/observability';
+import { SCHEMES } from '@/shared/theme/colors';
 
 initSentry();
 // Keep the splash up until the Ember & Plum fonts are ready.

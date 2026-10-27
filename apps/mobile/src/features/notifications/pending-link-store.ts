@@ -1,5 +1,5 @@
 import type { Href } from 'expo-router';
-import { createStore } from '@/lib/store';
+import { createStore } from '@/core/store';
 
 /** NTF-17: a link opened before the member reaches the tabs waits here until they do. */
 const store = createStore<{ route: Href | null }>({ route: null });

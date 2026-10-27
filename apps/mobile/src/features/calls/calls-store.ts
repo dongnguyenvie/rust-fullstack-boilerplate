@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { CallStatus } from '@repo/core';
-import { routes } from '@/lib/routes';
-import { createEmitter, createStore } from '@/lib/store';
+import { routes } from '@/core/navigation/routes';
+import { createEmitter, createStore } from '@/core/store';
 import type { Call, CallJoin, VideoCalls } from './types';
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */

@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { AppStatusQuery } from '@/graphql';
-import { ignoreError } from '@/lib/observability';
-import { createStore } from '@/lib/store';
-import { storageKey } from '@/lib/brand';
+import { ignoreError } from '@/core/observability';
+import { createStore } from '@/core/store';
+import { storageKey } from '@/core/brand';
 
 const CACHE_KEY = storageKey('appStatus');
 const DISMISS_KEY = storageKey('softUpdateDismissed');

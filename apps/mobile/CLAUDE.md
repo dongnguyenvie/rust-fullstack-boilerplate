@@ -11,13 +11,14 @@ Workflow: `docs/workflow.md`.
 1. A route file under `app/` reads its params and renders one screen from a feature barrel: at most
    15 lines, only `useLocalSearchParams` (ENG-490). Params become props; screens never read the
    router (ENG-491).
-2. A screen is `src/features/<owner>/<name>-screen.tsx`, exported from the barrel (ENG-492).
+2. A screen is `src/features/<owner>/screens/<name>-screen.tsx`, exported from the barrel (ENG-492).
    `_layout.tsx` is navigation and providers only (ENG-495).
-3. A feature is one flat folder named like the web feature; outside code imports only its barrel
-   `@/features/<x>` (ENG-376, ENG-378).
-4. `src/lib` and `src/components` never import a feature; the feature graph has no cycle, a lower
+3. A feature is named like the web feature and holds `screens/`, `components/`, `hooks/` and `i18n/`
+   beside its barrel, store and bridge files; `check:structure` fails on a file in the wrong folder.
+   Outside code imports only its barrel `@/features/<x>` (ENG-376, ENG-378).
+4. `src/core` and `src/shared` never import a feature; the feature graph has no cycle, a lower
    feature emits with `createEmitter` instead (ENG-390, ENG-498).
-5. Only hooks (`use-*.ts`), stores (`*-store.ts`), `src/lib` and headless bridges call the API;
+5. Only hooks (`use-*.ts`), stores (`*-store.ts`), `src/core` and headless bridges call the API;
    screens and components never import `urql` or a document (ENG-370).
 6. Reads are `useQuery` with an explicit `requestPolicy`; no `useMutation`; mutation hooks return
    `Promise<Result<T>>` built with `ok()` / `fail(readApiError(…))` (ENG-98, ENG-361, ENG-371).
@@ -25,15 +26,15 @@ Workflow: `docs/workflow.md`.
    local state and shows it with `errorMessage(t, '<feature>', error)` or `<LoadError>` (ENG-363,
    ENG-364, ENG-368, ENG-372).
 8. Shared module state is a `*-store.ts` on `createStore`, read with `get()` (ENG-345, ENG-375).
-9. Every navigation target comes from `routes` in `src/lib/routes.ts`; never an inline path or a
+9. Every navigation target comes from `routes` in `src/core/navigation/routes.ts`; never an inline path or a
    group prefix; route files never move (ENG-108).
-10. GraphQL documents live in `src/features/<x>/graphql/<api-module>.graphql`; import documents and
-    types from `@/graphql` (ENG-230, ENG-496).
+10. GraphQL documents live in `src/graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql`,
+    as on web; import documents and types from `@/graphql` (ENG-230, ENG-496).
 11. UI text: `src/features/<x>/i18n/en.ts` + `vi.ts`, merged only in `src/i18n` (ENG-493,
     ENG-494); shared words in `common.*` (ENG-112); plurals `_one` / `_other` (ENG-111).
-12. Colours only in `src/lib/colors.ts` and theme tokens (ENG-132, ENG-374); brand strings and
-    storage keys only in `src/lib/brand.ts` (ENG-497); `process.env` only in `src/lib/config.ts`
-    (ENG-154).
+12. Colours only in `src/shared/theme/colors.ts` and theme tokens (ENG-132, ENG-374); brand strings
+    and storage keys only in `src/core/brand.ts` (ENG-497); `process.env` only in
+    `src/core/config.ts` (ENG-154).
 13. Toasts, dialogs, sheets, keyboard handling, uploads and dates use the shared modules: `useToast`,
     `useDialog`, `BottomSheet`, `KeyboardView`, `uploadMedia`, `format-date` (ENG-105, ENG-106,
     ENG-153, ENG-340..342).
@@ -46,7 +47,7 @@ Workflow: `docs/workflow.md`.
 ```sh
 pnpm gen mobile:feature <name>
 pnpm gen mobile:screen <route> [--feature <f>] [--name <screen>] [--title "Title"]
-pnpm gen mobile:graphql <feature> <operation>      # then: pnpm --filter mobile codegen
+pnpm gen mobile:graphql <operation>                # then: pnpm --filter mobile codegen
 ```
 
 `--dry` prints the plan; `pnpm gen <target> --help` shows every flag (ENG-510..515). After

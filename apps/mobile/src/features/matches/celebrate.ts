@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import type { PublicProfileFieldsFragment } from '@/graphql';
 import { addMatch } from './matches-store';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 
 /** What "It's a match" needs (MAT-10); `Match` and `SwipeResult.match` both fit. */
 export type Celebration = {

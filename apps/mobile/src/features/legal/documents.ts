@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { LegalDocumentType } from '@repo/core';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 
 /** Route slugs, the same as the web pages (`/terms`, `/privacy`, `/community-guidelines`). */
 const LEGAL_DOCUMENTS = ['terms', 'privacy', 'community-guidelines'] as const;

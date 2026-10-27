@@ -39,19 +39,28 @@ const exported = (text) =>
   );
 /** Headless components that bridge the API to a store (ENG-370): they may call urql. */
 const BRIDGES = /-events\.tsx$|\/purchase-sync\.tsx$|\/push-setup\.tsx$|\/app-status-gate\.tsx$/;
+/** A `.tsx` that renders no UI of its own sits at its feature's root, next to the bridges. */
+const HEADLESS = /\/voice-player-host\.tsx$/;
 /** A context file holds its provider and its `useX` (ENG-392). */
-const CONTEXTS = new Set(['src/components/toast.tsx', 'src/components/confirm-dialog.tsx']);
+const CONTEXTS = new Set(['src/shared/components/toast.tsx', 'src/shared/components/confirm-dialog.tsx']);
 /** Files of sibling variants, named after the family (ENG-392). */
 const FAMILIES = new Set([
-  'src/features/discover/deck-states.tsx',
-  'src/features/matches/likes-grid.tsx',
-  'src/features/profile-card/profile-extras.tsx',
+  'src/features/discover/components/deck-states.tsx',
+  'src/features/matches/components/likes-grid.tsx',
+  'src/features/profile-card/components/profile-extras.tsx',
 ]);
 
 /** A route file may import only these (ENG-490); a feature only through its barrel. */
-const ROUTE_IMPORTS = /^(expo-router|@repo\/core|@\/lib\/routes|@\/features\/[^/]+)$/;
+const ROUTE_IMPORTS = /^(expo-router|@repo\/core|@\/core\/navigation\/routes|@\/features\/[^/]+)$/;
 /** Lines a route file may have (ENG-490): params, a guard and one screen fit in less. */
 const ROUTE_LINES = 15;
+/** The folder a feature file's role puts it in (ENG-392, ENG-492): '' is the feature root. */
+function roleFolder(rel, name) {
+  if (/-screen\.tsx$/.test(rel)) return 'screens';
+  if (/^use-/.test(name)) return 'hooks';
+  if (rel.endsWith('.tsx') && !BRIDGES.test(rel) && !HEADLESS.test(rel)) return 'components';
+  return '';
+}
 /** Feature graph for ENG-498: feature -> features its files import. */
 const featureEdges = new Map();
 
@@ -72,7 +81,7 @@ for (const { rel, text } of files) {
         report(
           rel,
           'ENG-490',
-          `imports ${f}; a route imports expo-router, @repo/core, @/lib/routes and feature barrels`,
+          `imports ${f}; a route imports expo-router, @repo/core, @/core/navigation/routes and feature barrels`,
         );
     for (const m of text.matchAll(/\b(use[A-Z]\w*)\(/g))
       if (m[1] !== 'useLocalSearchParams') report(rel, 'ENG-490', `calls ${m[1]}; move it into the screen`);
@@ -93,6 +102,22 @@ for (const { rel, text } of files) {
   if (!inApp && /\buseLocalSearchParams\b/.test(text))
     report(rel, 'ENG-491', 'reads useLocalSearchParams; the route reads params and passes them as props');
 
+  // ENG-392, ENG-492: a feature file sits in the folder of its role; screens/, components/ and
+  // hooks/ have no subfolders, and a feature has no other folder but i18n/.
+  const place = /^src\/features\/[^/]+\/(?:([^/]+)\/)?([^/]+)$/.exec(rel);
+  if (rel.startsWith('src/features/') && !rel.includes('/i18n/')) {
+    const folder = place?.[1] ?? '';
+    const want = place && roleFolder(rel, name);
+    if (!place || !['', 'screens', 'components', 'hooks'].includes(folder))
+      report(rel, 'ENG-392', 'a feature holds screens/, components/, hooks/ and i18n/, without subfolders');
+    else if (folder !== want)
+      report(
+        rel,
+        'ENG-392',
+        `belongs in ${want ? `${want}/` : 'the feature root'}; screens/ holds *-screen.tsx, hooks/ use-*.ts(x), components/ the other UI .tsx`,
+      );
+  }
+
   // ENG-498: collect the feature graph; cycles are reported after the loop.
   const own = /^src\/features\/([^/]+)\//.exec(rel)?.[1];
   if (own)
@@ -104,23 +129,23 @@ for (const { rel, text } of files) {
       }
     }
 
-  // ENG-374: colour values only in src/lib/colors.ts.
-  if (rel !== 'src/lib/colors.ts') {
+  // ENG-374: colour values only in src/shared/theme/colors.ts.
+  if (rel !== 'src/shared/theme/colors.ts') {
     const colour = /#[0-9A-Fa-f]{3,8}\b|\brgba?\(|color=["'](?:white|black)["']/.exec(
       text.replace(/^\s*(\/\/|\*).*$/gm, ''),
     );
-    if (colour) report(rel, 'ENG-374', `colour literal ${colour[0]}; use src/lib/colors.ts`);
+    if (colour) report(rel, 'ENG-374', `colour literal ${colour[0]}; use src/shared/theme/colors.ts`);
   }
 
-  // ENG-390: lib and components never import a feature.
-  if (rel.startsWith('src/lib/') || rel.startsWith('src/components/')) {
+  // ENG-390: core and shared never import a feature.
+  if (rel.startsWith('src/core/') || rel.startsWith('src/shared/')) {
     for (const f of from) if (f.startsWith('@/features')) report(rel, 'ENG-390', `imports ${f}`);
   }
 
   // ENG-370: urql only in hooks, stores and bridges; app/ imports no document.
   if (/^import (?!type )[^;]*from 'urql'/m.test(text)) {
     const allowed =
-      rel.startsWith('src/lib/') ||
+      rel.startsWith('src/core/') ||
       /\/use-[^/]+\.tsx?$/.test(rel) ||
       /-store\.ts$/.test(rel) ||
       BRIDGES.test(rel);
@@ -155,10 +180,10 @@ for (const { rel, text } of files) {
     for (const f of from)
       if (/\/i18n\/(en|vi)$/.test(f)) report(rel, 'ENG-493', `imports ${f}; read messages through t()`);
 
-  // ENG-497: the brand (name, link scheme, storage-key prefix) is written only in src/lib/brand.ts and messages.
-  if (rel !== 'src/lib/brand.ts' && !/^src\/(features\/[^/]+\/)?i18n\//.test(rel)) {
+  // ENG-497: the brand (name, link scheme, storage-key prefix) is written only in src/core/brand.ts and messages.
+  if (rel !== 'src/core/brand.ts' && !/^src\/(features\/[^/]+\/)?i18n\//.test(rel)) {
     const brand = /heart[ -]?flint|['"`]hf\./i.exec(text.replace(/^\s*(\/\/|\/\*|\*).*$/gm, ''));
-    if (brand) report(rel, 'ENG-497', `brand value ${brand[0]}; use src/lib/brand.ts`);
+    if (brand) report(rel, 'ENG-497', `brand value ${brand[0]}; use src/core/brand.ts`);
   }
 
   // ENG-392: hook files are named after their hook, hooks live in hook, store or context files.
@@ -175,7 +200,7 @@ for (const { rel, text } of files) {
   }
 
   // ENG-375: module state in a store file.
-  if (/\bcreateStore\(/.test(text) && !/-store$/.test(name) && rel !== 'src/lib/store.ts')
+  if (/\bcreateStore\(/.test(text) && !/-store$/.test(name) && rel !== 'src/core/store.ts')
     report(rel, 'ENG-375', 'createStore outside a *-store.ts file');
 
   // ENG-392: a component file is named after its main export.

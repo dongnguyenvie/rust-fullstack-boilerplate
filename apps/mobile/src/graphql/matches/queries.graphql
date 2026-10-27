@@ -1,0 +1,49 @@
+# MAT-12: matches I have not seen yet, newest first, for the replay on app open.
+query UnseenMatches {
+  unseenMatches {
+    matches {
+      ...MatchFields
+    }
+  }
+}
+
+query Matches($input: MatchesInput!) {
+  matches(input: $input) {
+    data {
+      ...MatchFields
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+  }
+}
+
+query Match($input: MatchInput!) {
+  match(input: $input) {
+    match {
+      ...MatchFields
+    }
+  }
+}
+
+query LikesYou($input: LikesYouInput!) {
+  likesYou(input: $input) {
+    count
+    unlocked
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    previews {
+      imageUrl
+    }
+    profiles {
+      isSuperLike
+      likedAt
+      profile {
+        ...PublicProfileFields
+      }
+    }
+  }
+}

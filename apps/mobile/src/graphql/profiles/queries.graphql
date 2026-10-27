@@ -1,0 +1,39 @@
+query MyConnectedAccounts {
+  myConnectedAccounts {
+    spotify {
+      ...MySpotifyFields
+    }
+  }
+}
+
+query SpotifyTopTracks {
+  spotifyTopTracks {
+    tracks {
+      ...SpotifyTrackFields
+    }
+  }
+}
+
+query SearchSpotifyTracks($input: SearchSpotifyTracksInput!) {
+  searchSpotifyTracks(input: $input) {
+    tracks {
+      ...SpotifyTrackFields
+    }
+  }
+}
+
+query MyProfile {
+  myProfile {
+    profile {
+      ...MyProfileFields
+    }
+  }
+}
+
+query MyDiscoverySettings {
+  myDiscoverySettings {
+    settings {
+      ...DiscoverySettingsFields
+    }
+  }
+}

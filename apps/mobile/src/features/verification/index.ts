@@ -1,2 +1,2 @@
-export { VerifiedBadge } from './verified-badge';
-export { VerificationScreen } from './verification-screen';
+export { VerifiedBadge } from './components/verified-badge';
+export { VerificationScreen } from './screens/verification-screen';

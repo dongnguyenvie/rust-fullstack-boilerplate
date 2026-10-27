@@ -48,7 +48,8 @@ const SAMPLES = [
 const CLIENT_SAMPLES = [
   ['web:graphql', 'createSample'],
   ['web:graphql', 'adminSamples'],
-  ['mobile:graphql', 'samples', 'sample'],
+  ['mobile:graphql', 'sample'],
+  ['mobile:graphql', 'createSample'],
 ];
 /** A rerun must change nothing (ENG-511). */
 const RERUNS = [['core:enum', 'SampleKind']];

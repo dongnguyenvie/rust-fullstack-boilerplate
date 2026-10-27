@@ -2,7 +2,7 @@
  * Web targets (docs/web-architecture.md, ENG-380..386, ENG-460, ENG-131). Paths are under
  * `apps/web`: pages → views → features → shared → core, every file imports what it uses.
  */
-import { apiModuleOf, buildDocument } from '../lib/graphql-doc.mjs';
+import { addGraphqlDocument } from '../lib/graphql-doc.mjs';
 import { addJsonKeys, insertInBlock, viPlaceholder } from '../lib/edit.mjs';
 import { GenError, KEBAB, assertName, camel, capitalize, pascal } from '../lib/names.mjs';
 
@@ -231,28 +231,12 @@ export function webAdminPage(plan, [name], flags) {
 
 // ---------------------------------------------------------------- graphql
 
-/** File per definition kind inside `app/graphql/<api-module>/` (ENG-131). */
-const KIND_FILE = { query: 'queries', mutation: 'mutations', subscription: 'subscriptions' };
-
 /**
  * A document for an existing API operation, appended to `app/graphql/<api-module>/<kind>.graphql`
  * (ENG-131): the module is the one whose resolver declares the root field, `--module` overrides it.
  */
 export function webGraphql(plan, [operation], flags) {
-  const { document, field, kind, name } = buildDocument(plan.root, operation, plan);
-  const apiModule = flags.module ?? apiModuleOf(plan.root, field);
-  if (!apiModule)
-    throw new GenError(
-      `no resolver under apps/api/src/modules declares ${field}: pass --module <api-module>`,
-    );
-  assertName('module', apiModule, KEBAB, 'support');
-  const rel = `${APP}/graphql/${apiModule}/${KIND_FILE[kind]}.graphql`;
-  if (plan.exists(rel)) {
-    if (new RegExp(`\\b${kind}\\s+${name}\\b`).test(plan.read(rel)))
-      throw new GenError(`${rel} already has ${name}`);
-    plan.edit(rel, (text) => `${text.replace(/\s*$/, '')}\n\n${document}`);
-  } else plan.create(rel, document);
-  plan.next(`trim the selection in ${rel} to the fields the screen uses`);
+  const { name } = addGraphqlDocument(plan, { dir: `${APP}/graphql`, operation, module: flags.module });
   plan.next(
     `pnpm --filter web codegen, then run ${name}Document from a feature composable (pnpm check:graphql fails on an unused document)`,
   );

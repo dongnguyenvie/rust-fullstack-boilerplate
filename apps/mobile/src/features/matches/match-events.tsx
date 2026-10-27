@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useClient } from 'urql';
-import { useSubscriptionEvent } from '@/lib/graphql';
+import { useSubscriptionEvent } from '@/core/graphql';
 import { celebrate } from './celebrate';
 import { removeMatch } from './matches-store';
 import { MatchCreatedDocument, MatchRemovedDocument, UnseenMatchesDocument } from '@/graphql';
