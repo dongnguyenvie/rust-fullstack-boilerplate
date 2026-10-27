@@ -6,7 +6,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
-import { GenError, camel, kebab, pascal } from './names.mjs';
+import { GenError, KEBAB, assertName, camel, pascal } from './names.mjs';
 
 const SCHEMA = 'apps/api/schema.gql';
 /** Object nesting the default selection expands; deeper objects are left for the author. */
@@ -87,21 +87,28 @@ export function buildDocument(root, operation, plan) {
   return { document, field, kind, name };
 }
 
+/** File per definition kind inside `<graphql-dir>/<api-module>/` (ENG-131, ENG-496). */
+const KIND_FILE = { query: 'queries', mutation: 'mutations', subscription: 'subscriptions' };
+
 /**
- * Appends the document to `<dir>/<file>.graphql`, where the file defaults to the API module that
- * resolves the field (`<api-module>.graphql`, ENG-131 / ENG-230). Refuses a duplicate operation.
+ * Builds the document for `operation` and appends it to `<dir>/<api-module>/<kind>.graphql`
+ * (web `app/graphql`, mobile `src/graphql`; ENG-131, ENG-496): the module is the one whose resolver
+ * declares the root field, `module` overrides it. Refuses a duplicate operation. Returns the file.
  */
-export function addGraphqlDocument(plan, { dir, operation, file }) {
-  const { document, field, name } = buildDocument(plan.root, operation, plan);
-  const base = file ? kebab(file) : (apiModuleOf(plan.root, field) ?? dir.split('/').at(-2));
-  const rel = `${dir}/${base}.graphql`;
+export function addGraphqlDocument(plan, { dir, operation, module }) {
+  const { document, field, kind, name } = buildDocument(plan.root, operation, plan);
+  const apiModule = module ?? apiModuleOf(plan.root, field);
+  if (!apiModule)
+    throw new GenError(
+      `no resolver under apps/api/src/modules declares ${field}: pass --module <api-module>`,
+    );
+  assertName('module', apiModule, KEBAB, 'support');
+  const rel = `${dir}/${apiModule}/${KIND_FILE[kind]}.graphql`;
   if (plan.exists(rel)) {
-    if (new RegExp(`\\b(query|mutation|subscription)\\s+${name}\\b`).test(plan.read(rel)))
+    if (new RegExp(`\\b${kind}\\s+${name}\\b`).test(plan.read(rel)))
       throw new GenError(`${rel} already has ${name}`);
     plan.edit(rel, (text) => `${text.replace(/\s*$/, '')}\n\n${document}`);
-  } else {
-    plan.create(rel, document);
-    plan.remove(`${dir}/.gitkeep`);
-  }
+  } else plan.create(rel, document);
   plan.next(`trim the selection in ${rel} to the fields the screen uses`);
+  return { rel, name };
 }

@@ -1,6 +1,7 @@
 /**
- * Mobile targets (engineering.md *Mobile structure*, ENG-490..498; ENG-108, ENG-111, ENG-230).
- * Routes in `apps/mobile/app/` stay thin; screens, messages and documents live in the feature.
+ * Mobile targets (engineering.md *Mobile structure*, ENG-490..498; ENG-108, ENG-111, ENG-496).
+ * Routes in `apps/mobile/app/` stay thin; screens and messages live in the feature, documents in
+ * `src/graphql/<api-module>/` as on web.
  */
 import { addGraphqlDocument } from '../lib/graphql-doc.mjs';
 import { appendLine, insertInBlock, viPlaceholder } from '../lib/edit.mjs';
@@ -8,8 +9,10 @@ import { GenError, KEBAB, assertName, camel, pascal, sentence, singular } from '
 
 const MOBILE = 'apps/mobile';
 const FEATURES = `${MOBILE}/src/features`;
-const ROUTES_FILE = `${MOBILE}/src/lib/routes.ts`;
+const ROUTES_FILE = `${MOBILE}/src/core/navigation/routes.ts`;
 const I18N_MERGE = { en: `${MOBILE}/src/i18n/en.ts`, vi: `${MOBILE}/src/i18n/vi.ts` };
+
+const GRAPHQL_DIR = `${MOBILE}/src/graphql`;
 
 const featureDir = (name) => `${FEATURES}/${name}`;
 
@@ -30,7 +33,10 @@ function addMessage(plan, rel, lang, key, valueSource) {
 
 // ---------------------------------------------------------------- feature
 
-/** A feature folder: barrel, `i18n/en.ts` + `vi.ts` merged in `src/i18n`, and `graphql/` (ENG-493, ENG-494, ENG-496). */
+/**
+ * A feature folder: barrel and `i18n/en.ts` + `vi.ts` merged in `src/i18n` (ENG-493, ENG-494).
+ * `screens/`, `components/` and `hooks/` appear when a file is written into them (ENG-376).
+ */
 export function mobileFeature(plan, [name], flags) {
   assertName('feature name', name, KEBAB, 'badges');
   const dir = featureDir(name);
@@ -46,7 +52,6 @@ export function mobileFeature(plan, [name], flags) {
     `${dir}/i18n/vi.ts`,
     `import type { en } from './en';\n\nexport const vi: typeof en = {\n  title: ${JSON.stringify(viPlaceholder(title))},\n};\n`,
   );
-  plan.create(`${dir}/graphql/.gitkeep`, '');
   for (const [lang, rel] of Object.entries(I18N_MERGE)) {
     plan.edit(rel, (text) => {
       if (text.includes(`@/features/${name}/i18n/${lang}'`)) return text;
@@ -131,11 +136,11 @@ export function mobileScreen(plan, [rawRoute], flags) {
     ? `{ ${params.join(', ')} }: { ${params.map((p) => `${p}: string`).join('; ')} }`
     : '';
   plan.createNew(
-    `${dir}/${name}-screen.tsx`,
+    `${dir}/screens/${name}-screen.tsx`,
     [
       "import { ScrollView } from 'react-native';",
       "import { useTranslation } from 'react-i18next';",
-      "import { Text } from '@/components/ui/text';",
+      "import { Text } from '@/shared/ui/text';",
       '',
       `/** ${title} (TODO: spec reference). */`,
       `export function ${Screen}(${props}) {`,
@@ -157,7 +162,10 @@ export function mobileScreen(plan, [rawRoute], flags) {
 
   // Barrel: the screen is exported for its route (ENG-492); drop the empty `export {}` stub.
   plan.edit(`${dir}/index.ts`, (text) =>
-    appendLine(text.replace(/^export \{\};\n?/m, ''), `export { ${Screen} } from './${name}-screen';`),
+    appendLine(
+      text.replace(/^export \{\};\n?/m, ''),
+      `export { ${Screen} } from './screens/${name}-screen';`,
+    ),
   );
 
   // Messages (ENG-493): `<feature>.<screen>.title` in both languages.
@@ -186,11 +194,12 @@ export function mobileScreen(plan, [rawRoute], flags) {
 
 // ---------------------------------------------------------------- graphql
 
-export function mobileGraphql(plan, [feature, operation], flags) {
-  assertName('feature', feature, KEBAB, 'support');
-  if (!plan.exists(`${featureDir(feature)}/index.ts`))
-    throw new GenError(`feature "${feature}" not found: pnpm gen mobile:feature ${feature}`);
-  addGraphqlDocument(plan, { dir: `${featureDir(feature)}/graphql`, operation, file: flags.file });
+/**
+ * A document for an existing API operation, appended to `src/graphql/<api-module>/<kind>.graphql`
+ * (ENG-496): the module is the one whose resolver declares the root field, `--module` overrides it.
+ */
+export function mobileGraphql(plan, [operation], flags) {
+  addGraphqlDocument(plan, { dir: GRAPHQL_DIR, operation, module: flags.module });
   plan.next(
     'pnpm --filter mobile codegen   (writes src/graphql/__generated__; import the document from @/graphql)',
   );
