@@ -32,8 +32,9 @@ import {
 
 const API = 'apps/api';
 const MODULES = `${API}/src/modules`;
-const APP_MODULE = `${API}/src/app.module.ts`;
-const LAYERS_FILE = `${API}/scripts/check-structure.ts`;
+const FEATURE_MODULES_FILE = `${API}/src/feature-modules.ts`;
+/** Each module declares its layer here (ENG-471); `check-structure.ts` reads it. */
+const LAYER_DECLARATION = /^export const MODULE_LAYER\s*=\s*(\d+)\s*;?\s*$/m;
 const REGISTRY = `${MODULES}/users/user-data.registry.ts`;
 /** ENG-351 role suffixes a port name may end with; the implementation file takes the same one. */
 const ROLE_SUFFIXES = new Set(['checker', 'matcher', 'guard', 'provider', 'service', 'strategy']);
@@ -155,6 +156,39 @@ export class ${name}Error extends DomainError<${group}> {
 
 // ----------------------------------------------------------------- module
 
+/** `{ module: layer number }` of every domain module, read from the `MODULE_LAYER` of its module file. */
+function layersOf(plan) {
+  const out = {};
+  for (const d of readdirSync(plan.abs(MODULES), { withFileTypes: true })) {
+    if (!d.isDirectory() || d.name.startsWith('@')) continue;
+    const rel = `${MODULES}/${d.name}/${d.name}.module.ts`;
+    const n = plan.exists(rel) && LAYER_DECLARATION.exec(plan.read(rel));
+    if (n) out[d.name] = Number(n[1]);
+  }
+  return out;
+}
+
+/**
+ * The layer number of a new module (ENG-471): `--layer <m>` joins the layer of <m>; otherwise a new layer
+ * just below `--before <m>` (default `admin`): the highest number under it plus 10, or the middle when
+ * that leaves no room.
+ */
+function newLayer(plan, flags) {
+  const layers = layersOf(plan);
+  const known = (name) => {
+    if (layers[name] === undefined)
+      throw new GenError(`module '${name}' has no MODULE_LAYER (--layer / --before take an existing module)`);
+    return layers[name];
+  };
+  if (flags.layer) return known(flags.layer);
+  const top = known(flags.before ?? 'admin');
+  const below = Math.max(0, ...Object.values(layers).filter((n) => n < top));
+  const slot = below + 10 < top ? below + 10 : Math.floor((below + top) / 2);
+  if (slot <= below)
+    throw new GenError(`no free layer number below ${top}: renumber MODULE_LAYER in the modules first`);
+  return slot;
+}
+
 export function apiModule(plan, [m], flags) {
   assertName('module', m, KEBAB, 'badges');
   if (m.startsWith('@'))
@@ -167,6 +201,7 @@ export function apiModule(plan, [m], flags) {
     throw new GenError('--model is a PascalCase singular (Badge)');
   const svc = camel(m);
   const entity = model ? { cls: `${model}Model`, file: `${kebab(model)}.dto` } : null;
+  const layer = newLayer(plan, flags);
 
   plan.create(
     `${dir}/${m}.module.ts`,
@@ -174,7 +209,10 @@ export function apiModule(plan, [m], flags) {
 import { ${P}Resolver } from './${m}.resolver';
 import { ${P}Service } from './${m}.service';
 
-/** ${sentence(m)} (TODO: spec reference). Layer: see LAYERS in scripts/check-structure.ts (ENG-471). */
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = ${layer};
+
+/** ${sentence(m)} (TODO: spec reference). */
 @Module({
   providers: [${P}Service, ${P}Resolver],
   exports: [${P}Service],
@@ -259,30 +297,18 @@ model ${model} {
   plan.create(`${dir}/index.ts`, `${barrel.join('\n')}\n`);
   addModuleErrors(plan, m);
 
-  plan.edit(APP_MODULE, (text) => {
-    const withImport = addImport(text, `@modules/${m}/${m}.module`, `${P}Module`, { after: /^@modules\// });
-    return addToModuleArray(withImport, 'imports', `${P}Module`);
-  });
-
-  // ENG-471: the module gets a layer slot; by default a new layer just below `admin`.
-  const join = flags.layer;
-  const before = flags.before ?? 'admin';
-  plan.edit(LAYERS_FILE, (text) => {
-    const start = text.indexOf('const LAYERS: string[][] = [');
-    if (start < 0) throw new GenError(`LAYERS not found in ${LAYERS_FILE}`);
-    const end = matching(text, text.indexOf('[', text.indexOf('=', start)));
-    const block = text.slice(start, end);
-    if (block.includes(`'${m}'`)) return text;
-    const lines = block.split('\n');
-    const target = join ?? before;
-    const i = lines.findIndex((l) => l.includes(`'${target}'`));
-    if (i < 0)
-      throw new GenError(`module '${target}' is not in LAYERS (--layer / --before take an existing module)`);
-    if (join) lines[i] = lines[i].replace(/\]/, `, '${m}']`);
-    else lines.splice(i, 0, `${lines[i].match(/^\s*/)[0]}['${m}'],`);
-    return text.slice(0, start) + lines.join('\n') + text.slice(end);
-  });
-  plan.next(`add '${m}' to the layer order of ENG-471 in engineering.md (the same slot as in LAYERS)`);
+  // ENG-512: the composition roots boot FEATURE_MODULES (the API and the worker), not AppModule.
+  plan.edit(FEATURE_MODULES_FILE, (text) =>
+    insertInBlock(
+      addImport(text, `@modules/${m}/${m}.module`, `${P}Module`, { after: /^import .* from '@modules\// }),
+      /export const FEATURE_MODULES = \[/,
+      `${P}Module,`,
+      (block) => hasWord(block, `${P}Module`),
+    ),
+  );
+  plan.next(
+    `${m} has layer ${layer} (MODULE_LAYER in ${m}.module.ts, ENG-471): adjust it if it imports a module of a higher number`,
+  );
   plan.next(`pnpm gen api:operation ${m} <fooBar> [--mutation] [--admin] [--paged]`);
 }
 
@@ -373,6 +399,10 @@ export function apiOperation(plan, [m, op], flags) {
     throw new GenError('--mutation cannot be combined with --query or --paged');
   const kind = flags.mutation ? 'Mutation' : 'Query';
   const paged = Boolean(flags.paged);
+  // ENG-58: an operation takes no argument or `input: FooBarInput!`; an empty `@InputType()` breaks the schema build.
+  const noInput = Boolean(flags['no-input']);
+  if (noInput && paged)
+    throw new GenError('--no-input cannot be combined with --paged (a page takes first / after)');
   const P = pascal(m);
   const Op = pascal(op);
   const file = kebab(op);
@@ -397,17 +427,18 @@ export function apiOperation(plan, [m, op], flags) {
   const shape = paged ? 'page' : kind === 'Query' && entity ? 'entity' : 'ok';
 
   // DTOs (ENG-58, ENG-352).
-  plan.createNew(
-    `${dir}/dtos/${file}.input.ts`,
-    paged
-      ? `import { InputType } from '@nestjs/graphql';
+  if (!noInput)
+    plan.createNew(
+      `${dir}/dtos/${file}.input.ts`,
+      paged
+        ? `import { InputType } from '@nestjs/graphql';
 import { CursorPaginationInput } from '@shared/dtos/cursor-pagination.input';
 
 /** \`first\` / \`after\` plus the filters of ${op} (ENG-61: paging never sits in a nested filter). */
 @InputType()
 export class ${Op}Input extends CursorPaginationInput {}
 `
-      : `import { Field, ID, InputType } from '@nestjs/graphql';
+        : `import { Field, ID, InputType } from '@nestjs/graphql';
 import { IsUUID } from 'class-validator';
 
 @InputType()
@@ -415,7 +446,7 @@ export class ${Op}Input {
   @Field(() => ID) @IsUUID() id: string;
 }
 `,
-  );
+    );
   const output = {
     page: `import { Field, ObjectType } from '@nestjs/graphql';
 import { PageInfo } from '@shared/dtos/cursor-output.factory';
@@ -470,14 +501,14 @@ export class ${cls} {}
     : '  @MemberGuard()';
   const principal = admin ? 'StaffPrincipal' : 'MemberPrincipal';
   plan.edit(resolverRel, (text) => {
-    let t = addImport(text, '@nestjs/graphql', ['Args', kind, 'Resolver']);
+    let t = addImport(text, '@nestjs/graphql', [...(noInput ? [] : ['Args']), kind, 'Resolver']);
     t = addImport(t, '@core/decorators/current-user.decorator', 'CurrentUser');
     t = addImport(t, '@core/auth/principals', `type ${principal}`);
     if (admin) {
       t = addImport(t, '@repo/core', 'PermissionKey');
       t = addImport(t, '@core/guards/policies.guard', 'PoliciesGuard');
     } else t = addImport(t, '@core/guards/member-auth.guard', 'MemberGuard');
-    t = addImport(t, `./dtos/${file}.input`, `${Op}Input`);
+    if (!noInput) t = addImport(t, `./dtos/${file}.input`, `${Op}Input`);
     t = addImport(t, `./dtos/${file}.output`, `${Op}Output`);
     // Resolvers inject the service that owns the use case directly (ENG-481).
     if (!new RegExp(`private readonly \\w+: ${svcClass}\\b`).test(t)) {
@@ -497,8 +528,8 @@ export class ${cls} {}
     const method = `  /** TODO: what ${op} does (spec reference). */
 ${guard}
   @${kind}(() => ${Op}Output)
-  ${op}(@CurrentUser() user: ${principal}, @Args('input') input: ${Op}Input): Promise<${Op}Output> {
-    return this.${svcField}.${op}(user.id, input);
+  ${op}(@CurrentUser() user: ${principal}${noInput ? '' : `, @Args('input') input: ${Op}Input`}): Promise<${Op}Output> {
+    return this.${svcField}.${op}(user.id${noInput ? '' : ', input'});
   }`;
     return addClassMember(t, cls, method, (body) => new RegExp(`\\b${op}\\(`).test(body));
   });
@@ -508,7 +539,7 @@ ${guard}
   const errorClass = errorClassOf(plan, m);
   const refusal = errorClass ? `${errorClass} from ${m}.errors.ts` : "the module's DomainError subclass";
   plan.edit(servicePath, (text) => {
-    let t = addImport(text, `${dtos}/${file}.input`, `type ${Op}Input`);
+    let t = noInput ? text : addImport(text, `${dtos}/${file}.input`, `type ${Op}Input`);
     t = addImport(t, `${dtos}/${file}.output`, `type ${Op}Output`);
     let body;
     if (shape === 'page' && prisma) {
@@ -532,7 +563,7 @@ ${guard}
     const rows: ${entity.cls}[] = [];
     return paginate(rows, { first, after: input.after, cursorOf: (row) => ({ id: row.id }) });`;
       t = addImport(t, `${dtos}/${entity.file}`, `type ${entity.cls}`);
-    } else if (shape === 'entity' && prisma) {
+    } else if (shape === 'entity' && prisma && !noInput) {
       body = `    const ${field} = await this.prisma.${prisma}.findUnique({ where: { id: input.id } });
     return { ${field} };`;
     } else if (shape === 'entity') {
@@ -543,7 +574,7 @@ ${guard}
     return { ok: true };`;
     }
     const method = `  /** TODO: what ${op} does (spec reference). */
-  async ${op}(${actor}: string, input: ${Op}Input): Promise<${Op}Output> {
+  async ${op}(${actor}: string${noInput ? '' : `, input: ${Op}Input`}): Promise<${Op}Output> {
 ${body}
   }`;
     return addClassMember(t, svcClass, method, (b) => new RegExp(`\\b${op}\\(`).test(b));
@@ -551,6 +582,8 @@ ${body}
 
   if (admin && !flags.permission)
     plan.warn(`${op} is guarded by PermissionKey.ADMIN_WRITE: pass --permission <KEY> for the real one`);
+  if (noInput)
+    plan.next(`${op} takes no input: clients call it as ${op}, without variables (ENG-58, ENG-555)`);
   plan.next('pnpm check:dto   (regenerates apps/api/schema.gql and checks the names)');
   plan.next(`pnpm gen web:graphql ${op}  /  pnpm gen mobile:graphql ${op}`);
 }
@@ -950,7 +983,7 @@ export class ${cls} {}
     });
     if (!own)
       plan.next(
-        `${lm} must sit above ${m} in LAYERS (ENG-471, checked by pnpm --filter api check:structure)`,
+        `${lm} must have a higher MODULE_LAYER than ${m} (ENG-471, checked by pnpm --filter api check:structure)`,
       );
   }
   plan.next(

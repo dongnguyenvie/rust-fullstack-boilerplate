@@ -5,6 +5,9 @@ import { AppConfigService } from './app-config.service';
 import { AppStatusGuard } from './app-status.guard';
 import { LegalDocumentsService } from './legal-documents.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 10;
+
 @Module({
   providers: [
     AppConfigService,

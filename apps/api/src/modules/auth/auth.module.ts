@@ -4,6 +4,9 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { MemberAuthModule } from './member/member-auth.module';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 20;
+
 @Module({
   imports: [
     PassportModule.register({ defaultStrategy: 'jwt' }),

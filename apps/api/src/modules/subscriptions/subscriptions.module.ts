@@ -20,6 +20,9 @@ import { SubscriptionsAnalyticsListener } from './subscriptions-analytics.listen
 import { SubscriptionsPassportListener } from './subscriptions-passport.listener';
 import { PassportModule } from '@modules/users';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 40;
+
 /**
  * Plus / Gold products, App Store and Google Play verification and notifications, and the real
  * `ENTITLEMENT_SERVICE` (`@core/entitlements` port) that swipes (limits, rewind, super likes),

@@ -17,6 +17,9 @@ import { AdminUsersService } from './services/admin-users.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { STAFF_ACCESS } from '@core/auth/staff-access.port';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 900;
+
 /**
  * The admin console API: sign-in with TOTP, sessions apart from members', RBAC, member search and
  * detail, audit log, admin management, metrics dashboard. Global so `PermissionsGuard` and the

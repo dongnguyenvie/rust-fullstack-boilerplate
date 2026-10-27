@@ -66,8 +66,10 @@ files, app-config → auth, photos, support → users → subscriptions → prof
 ```
 
 - A module imports only modules of a **lower** layer, never its own layer or above (ENG-471). The
-  order is `LAYERS` in `apps/api/scripts/check-structure.ts`; a new module gets a slot there and in
-  ENG-471 in the same commit (`pnpm gen api:module` adds the `LAYERS` slot).
+  number is `MODULE_LAYER` in the module's own `<m>.module.ts`, which `apps/api/scripts/check-structure.ts`
+  reads, so a new module edits no shared list (`pnpm gen api:module` writes it). Default slots (10 / 20
+  foundations, 30 `users`, 40..120 domain modules in steps of 10, 900 `admin`) and how a content module
+  picks one are in ENG-471.
 - The module graph has no cycle and no `forwardRef` between modules (ENG-472).
 - When a lower module needs something from a higher one, it declares a **port**: an interface plus
   a `Symbol` token in its own contract file or in `@core/<area>/<name>.port.ts`. The higher module
@@ -138,8 +140,9 @@ File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processo
 ## Generators
 
 ```sh
-pnpm gen api:module badges                                   # module, barrel, AppModule, LAYERS, model stub
+pnpm gen api:module badges                                   # module, barrel, FEATURE_MODULES, MODULE_LAYER, model stub
 pnpm gen api:operation badges badges --paged                 # member query with a cursor page
+pnpm gen api:operation badges badgeSettings --no-input       # query with no argument, no input type (ENG-555)
 pnpm gen api:operation badges adminBadges --admin --permission SUPPORT_READ
 pnpm gen api:service badges badge-awards                     # use-case service (ENG-481)
 pnpm gen api:job badges recount --service badge-awards       # lane, job name, payload, producer, handler

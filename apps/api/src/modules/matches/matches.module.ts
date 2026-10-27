@@ -15,6 +15,9 @@ import { MatchesService } from './matches.service';
 import { SwipeMatchResolver } from './matches-swipe-match.resolver';
 import { MatchesAnalyticsListener } from './matches-analytics.listener';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 80;
+
 /**
  * Mutual-like matches, likes-you, unmatch and the match realtime events.
  * Binds swipes' `SWIPE_MATCHER` to `MatchesSwipeMatcher` and is global so swipes gets it

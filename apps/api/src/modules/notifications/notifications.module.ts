@@ -18,6 +18,9 @@ import { NotificationsResolver } from './notifications.resolver';
 import { NotificationsService } from './notifications.service';
 import { PushDeliveryService } from './services/push-delivery.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 120;
+
 /**
  * Expo push for new match, new message and Super Like (notifications.md).
  * Listens to `match.created`, `message.sent` and `swipe.superLiked`, and to

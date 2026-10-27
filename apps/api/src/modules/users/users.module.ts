@@ -13,6 +13,9 @@ import { UsersResolver } from './users.resolver';
 import { UsersService } from './users.service';
 import { UsersAnalyticsListener } from './users-analytics.listener';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 30;
+
 /**
  * Member account: onboarding basics, locale, identities and change email,
  * delete / restore and the purge (run by `@jobs`, ENG-476). Sessions, consent and OTP come from the

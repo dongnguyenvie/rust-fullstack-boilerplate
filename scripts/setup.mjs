@@ -1,10 +1,27 @@
 import { execSync } from 'node:child_process';
-import { existsSync, copyFileSync } from 'node:fs';
+import { existsSync, copyFileSync, readFileSync } from 'node:fs';
 
 const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
 const log = (msg) => console.log(msg);
 
 log('=== Heart Flint Local Setup ===\n');
+
+// ── pnpm version (ENG-557) ──────────────────────────────────────
+// A different pnpm rewrites pnpm-lock.yaml on install. `packageManager` names the version; with
+// corepack enabled pnpm switches to it by itself, so a mismatch means corepack is off.
+const wanted = JSON.parse(readFileSync('package.json', 'utf8')).packageManager?.match(/^pnpm@([\w.-]+)/)?.[1];
+if (wanted && !process.env.HF_SKIP_PM_CHECK) {
+  const have = execSync('pnpm --version', { encoding: 'utf8' }).trim();
+  if (have !== wanted) {
+    console.error(`[!] pnpm ${have} is running, but package.json "packageManager" pins pnpm ${wanted}.`);
+    console.error(
+      '    A different pnpm rewrites pnpm-lock.yaml. Run `corepack enable` (once per machine; it ships with',
+    );
+    console.error('    Node) and rerun `pnpm run setup`. To go on anyway, set HF_SKIP_PM_CHECK=1.');
+    process.exit(1);
+  }
+  log(`[=] pnpm ${have} matches packageManager\n`);
+}
 
 // ── Copy .env files ─────────────────────────────────────────────
 const envFiles = [
