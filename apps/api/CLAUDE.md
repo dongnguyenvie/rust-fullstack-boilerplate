@@ -65,7 +65,6 @@ pnpm gen core:enum <Name> --values A,B --area <file>
 ```sh
 pnpm --filter api typecheck
 pnpm --filter api check:structure     # ENG-480
-pnpm --filter api start:worker        # worker-only process, with JOBS_WORKERS=off on the API (ENG-488)
 pnpm check:dto                        # regenerates schema.gql, must report 0
 pnpm --filter api check:user-data     # after adding a model
 pnpm lint:names
@@ -74,3 +73,6 @@ pnpm typecheck:all                    # before syncing
 
 Database: `pnpm --filter api db:migrate -- --name <what>`, `pnpm --filter api db:reset`,
 `pnpm --filter api seed`. Setup and env: `apps/api/README.md`.
+
+Worker: `pnpm --filter api start:worker` runs the worker-only process, with `JOBS_WORKERS=off` on the API
+(ENG-488).

@@ -79,6 +79,80 @@ const hasPrismaModel = (plan, m, model) => {
   return plan.exists(rel) && new RegExp(`^model ${model} \\{`, 'm').test(plan.read(rel));
 };
 
+// ----------------------------------------------------------------- errors
+
+const ERROR_CODES_FILE = 'packages/core/src/constants/error-code.constant.ts';
+/** Status of a generic code (ENG-54, ENG-55); any other code starts as 400 and the author checks it. */
+const CODE_STATUS = {
+  NOT_FOUND: 'NOT_FOUND',
+  RATE_LIMITED: 'TOO_MANY_REQUESTS',
+  TOO_MANY_ATTEMPTS: 'TOO_MANY_REQUESTS',
+  PERMISSION_REQUIRED: 'FORBIDDEN',
+  ENTITLEMENT_REQUIRED: 'FORBIDDEN',
+  OPERATION_IN_PROGRESS: 'CONFLICT',
+  RESOURCE_VERSION_CONFLICT: 'CONFLICT',
+};
+
+/** `SampleError` of `samples.errors.ts`, or null when the module has no errors file. */
+function errorClassOf(plan, m) {
+  const rel = `${dirOf(m)}/${m}.errors.ts`;
+  return plan.exists(rel)
+    ? (plan.read(rel).match(/export class (\w+) extends DomainError\b/)?.[1] ?? null)
+    : null;
+}
+
+/**
+ * The module's refusals (ENG-51..53): the code group `<Name>ErrorCode` in `@repo/core`
+ * (`errorCodes(E.NOT_FOUND)` to start, ENG-52) and `<m>.errors.ts` with its full `STATUS` record and
+ * `<Name>Error extends DomainError`. `<Name>` is the module's singular (`matches` → `MatchError`),
+ * as in the existing modules. A group that already exists is reused with its codes.
+ */
+function addModuleErrors(plan, m) {
+  const name = pascal(singular(m));
+  const group = `${name}ErrorCode`;
+  let codes = ['NOT_FOUND'];
+  plan.edit(ERROR_CODES_FILE, (text) => {
+    const existing = text.match(new RegExp(`export const ${group} = errorCodes\\(([^)]*)\\)`));
+    if (existing) {
+      codes = [...existing[1].matchAll(/E\.([A-Z][A-Z0-9_]*)/g)].map((c) => c[1]);
+      plan.warn(`${group} already exists in ${ERROR_CODES_FILE}: ${m}.errors.ts maps its codes`);
+      return text;
+    }
+    return appendLine(
+      text,
+      `\nexport const ${group} = errorCodes(E.NOT_FOUND);\nexport type ${group} = (typeof ${group})[keyof typeof ${group}];`,
+    );
+  });
+  const guessed = codes.filter((c) => !CODE_STATUS[c]);
+  if (guessed.length)
+    plan.warn(`${m}.errors.ts maps ${guessed.join(', ')} to BAD_REQUEST: check each status`);
+  const status = codes
+    .map((c) => `  [${group}.${c}]: HttpStatus.${CODE_STATUS[c] ?? 'BAD_REQUEST'},`)
+    .join('\n');
+  plan.create(
+    `${dirOf(m)}/${m}.errors.ts`,
+    `import { HttpStatus } from '@nestjs/common';
+import { ${group} } from '@repo/core';
+import { DomainError } from '@core/errors/domain-error';
+
+/**
+ * Refusals of ${m} (TODO: spec reference; ENG-51..53). A new code goes to ${group} in @repo/core
+ * (ENG-52) and gets its status here; throw sites use \`new ${name}Error(${group}.X)\`, never a literal.
+ */
+const STATUS: Record<${group}, HttpStatus> = {
+${status}
+};
+
+export class ${name}Error extends DomainError<${group}> {
+  constructor(code: ${group}, extra?: Record<string, unknown>) {
+    super(code, STATUS[code], extra);
+  }
+}
+`,
+  );
+  plan.next(`pnpm --filter @repo/core build   (${group} in ${ERROR_CODES_FILE})`);
+}
+
 // ----------------------------------------------------------------- module
 
 export function apiModule(plan, [m], flags) {
@@ -183,6 +257,7 @@ model ${model} {
     plan.create(`${dir}/dtos/.gitkeep`, '');
   }
   plan.create(`${dir}/index.ts`, `${barrel.join('\n')}\n`);
+  addModuleErrors(plan, m);
 
   plan.edit(APP_MODULE, (text) => {
     const withImport = addImport(text, `@modules/${m}/${m}.module`, `${P}Module`, { after: /^@modules\// });
@@ -430,6 +505,8 @@ ${guard}
 
   // Service method.
   const dtos = flags.service ? '../dtos' : './dtos';
+  const errorClass = errorClassOf(plan, m);
+  const refusal = errorClass ? `${errorClass} from ${m}.errors.ts` : "the module's DomainError subclass";
   plan.edit(servicePath, (text) => {
     let t = addImport(text, `${dtos}/${file}.input`, `type ${Op}Input`);
     t = addImport(t, `${dtos}/${file}.output`, `type ${Op}Output`);
@@ -459,10 +536,10 @@ ${guard}
       body = `    const ${field} = await this.prisma.${prisma}.findUnique({ where: { id: input.id } });
     return { ${field} };`;
     } else if (shape === 'entity') {
-      body = `    // TODO: load it; a refusal throws the module's DomainError subclass (ENG-51, ENG-53).
+      body = `    // TODO: load it; a refusal throws ${refusal} (ENG-51, ENG-53).
     return { ${field}: null };`;
     } else {
-      body = `    // TODO: do it; a refusal throws the module's DomainError subclass (ENG-51, ENG-53).
+      body = `    // TODO: do it; a refusal throws ${refusal} (ENG-51, ENG-53).
     return { ok: true };`;
     }
     const method = `  /** TODO: what ${op} does (spec reference). */

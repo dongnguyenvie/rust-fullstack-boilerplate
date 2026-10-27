@@ -140,6 +140,7 @@ pnpm gen:page admin/users/[id] --layout admin --feature admin-users --title "Use
 pnpm gen:feature promo-banner
 pnpm gen web:admin-page badges --permission SUPPORT_READ --icon Award
 pnpm gen web:graphql submitSupportRequest
+pnpm gen web:composable support use-submit-support-request --operation SubmitSupportRequest
 ```
 
 `gen:page` (alias of `gen web:page`) writes the page and its view, adds `i18n.pages` (`false`) for
@@ -149,7 +150,10 @@ marked `(cần dịch)` for translation) and a `ROUTES` entry. `gen:feature` (al
 folders. `web:admin-page` adds a console area on top: `features/admin-<area>`, the page,
 `nav.admin.<key>` and an `ADMIN_NAV` entry under a `PermissionKey` (ENG-384). `web:graphql` builds
 the document of an existing API operation from `apps/api/schema.gql` into
-`graphql/<api-module>/<kind>.graphql`, the module being the one whose resolver declares the field. Every target refuses to
+`graphql/<api-module>/<kind>.graphql`, the module being the one whose resolver declares the field.
+`web:composable` writes `composables/use-<name>.ts`; with `--operation` it runs that document in the
+villus style of ENG-433 (a page with `fetchOnMount: false`, `refresh()` and `loadMore()`, `--get` for a
+one-shot `get()`), or with `adminRequest` in a console area, and `--export` adds it to the barrel. Every target refuses to
 overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-510..515).
 
 ## Gates
@@ -183,8 +187,9 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
 1. The API operation exists (`docs/api-architecture.md`).
 2. `pnpm gen web:graphql myBadges` (writes `graphql/<api-module>/queries.graphql`), then
    `pnpm --filter web codegen`.
-3. A composable in `features/settings/composables/use-badges.ts` runs it with villus and returns
-   state, `refresh()` and an `ApiFailure | null` (ENG-302, ENG-433):
+3. A composable in `features/settings/composables/use-badges.ts`
+   (`pnpm gen web:composable settings use-badges --operation MyBadges` starts it) runs it with villus
+   and returns state, `refresh()` and an `ApiFailure | null` (ENG-302, ENG-433):
 
    ```ts
    const query = useQuery({ query: MyBadgesDocument, fetchOnMount: false });

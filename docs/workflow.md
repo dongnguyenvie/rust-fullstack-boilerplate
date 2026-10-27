@@ -43,7 +43,10 @@ pnpm gen <target> <args> --dry  # the plan, nothing written
 
 Targets: `api:module`, `api:service`, `api:operation`, `api:job`, `api:event`, `api:port`,
 `web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`, `web:graphql`,
-`mobile:feature`, `mobile:screen`, `mobile:graphql`, `core:enum`. Run the follow-ups each one
+`web:composable`, `mobile:feature`, `mobile:screen`, `mobile:graphql`, `mobile:hook`, `core:enum`.
+A client call goes document first, then the code that runs it: `pnpm gen web:graphql <op>`, codegen,
+`pnpm gen web:composable <feature> <use-name> --operation <Op>` (mobile: `mobile:graphql`, then
+`mobile:hook`). Run the follow-ups each one
 prints under `next:` (migration, codegen, spec lines), then replace the `TODO: spec reference`
 comments. A change to a generator, a structure gate or a rule a template follows also passes
 `pnpm gen:check` (ENG-516, ENG-517).

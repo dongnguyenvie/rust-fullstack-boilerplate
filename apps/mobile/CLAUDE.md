@@ -48,6 +48,7 @@ Workflow: `docs/workflow.md`.
 pnpm gen mobile:feature <name>
 pnpm gen mobile:screen <route> [--feature <f>] [--name <screen>] [--title "Title"]
 pnpm gen mobile:graphql <operation>                # then: pnpm --filter mobile codegen
+pnpm gen mobile:hook <feature> <use-name> [--operation <Name>] [--export]
 ```
 
 `--dry` prints the plan; `pnpm gen <target> --help` shows every flag (ENG-510..515). After
