@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Rebase the current worker branch on the integration branch and push it there (ENG-537).
 # The remote rejects non-fast-forward pushes, so workers on different machines take turns:
-# a rejected push fetches, rebases and retries.
+# a rejected push fetches, rebases and retries. After each rebase it stops on a duplicate plan number,
+# a bad migration folder or a lockfile out of step with the package.json files.
 #
 #   scripts/worker-sync.sh            # origin/master
 #   SYNC_REMOTE=github SYNC_BRANCH=main scripts/worker-sync.sh
@@ -37,6 +38,16 @@ for attempt in 1 2 3 4 5; do
   # What is already on $remote/$target keeps its number; check prints the renumber for the rest.
   if ! node packages/repo-skills/scripts/task.mjs check --ids --ref "$remote/$target"; then
     echo "worker-sync: run the renumber above, commit, and sync again" >&2
+    exit 1
+  fi
+  # Two workers' migrations in the same second, or a hyphenated name, only show up together (ENG-550).
+  if ! node scripts/check-migrations.mjs; then
+    echo "worker-sync: rename your migration folder above, commit, and sync again" >&2
+    exit 1
+  fi
+  # A package.json changed without its lockfile breaks every other worker's frozen install (ENG-551).
+  if ! pnpm check:lockfile; then
+    echo "worker-sync: pnpm-lock.yaml does not match the package.json files; run pnpm install, commit, and sync again" >&2
     exit 1
   fi
   if git push -q "$remote" "HEAD:$target"; then

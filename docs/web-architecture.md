@@ -160,16 +160,16 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
 
 | Command | Checks |
 |---|---|
-| `pnpm --filter web check-types` | `nuxt typecheck` (typed routes included) |
+| `pnpm --filter web check-types` | the web part of `check:graphql` and `check:web-structure`, then `nuxt typecheck` (typed routes included) |
 | `pnpm check:web-structure` | R1 page, R2 view, R4 barrel, R5 layers and feature cycles, R6 tag ↔ import (ENG-463) |
 | `pnpm check:graphql` | documents only in `graphql/<api-module>/<kind>.graphql`, the right kind per file, no unused document, no inline documents, no `cachePolicy`, refetch vocabulary (ENG-131, ENG-433) |
 | `pnpm check:deps` | every web dependency is used (ENG-262) |
 | `pnpm check:errors` | no quoted error code outside the constants (ENG-307) |
-| `pnpm check:i18n` | EN / VI parity, unknown or unreferenced keys, bare template text (ENG-84..88) |
+| `pnpm check:i18n` | EN / VI parity, unknown or unreferenced keys, bare template text, messages that do not compile (a bare `@` is written `{'@'}`) (ENG-84..88) |
 | `pnpm lint:names` | kebab-case under `apps/web/app` and `apps/web/server` |
 | `pnpm --filter web lint` | ESLint on `.ts` and `.vue` (`vue/no-undef-components`, …) |
 
-`pnpm typecheck:all` runs the first five; `check:i18n`, `lint:names` and `lint` are run on their own.
+`pnpm typecheck:all` runs the first six; `lint:names` and `lint` are run on their own.
 
 ## Worked examples
 
@@ -180,7 +180,7 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
    `pages/app/settings/badges.vue`, `views/app/settings/badges/view.vue`, the title key in both
    locales, `ROUTES` and `i18n.pages`.
 3. Build the screen in `view.vue`; parts only it uses sit next to it.
-4. `pnpm check:web-structure`, `pnpm check:i18n`, `pnpm --filter web check-types`.
+4. `pnpm check:i18n`, `pnpm --filter web check-types` (it runs `check:web-structure` too).
 
 ### Add a query to a feature
 

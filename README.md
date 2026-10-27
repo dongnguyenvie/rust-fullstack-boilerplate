@@ -129,7 +129,7 @@ pnpm format && pnpm format:check
 pnpm --filter api typecheck      # the typecheck of each app you touched
 pnpm --filter web check-types
 pnpm --filter mobile typecheck
-pnpm typecheck:all               # all typechecks plus the structure, GraphQL, DTO, deps and errors gates
+pnpm typecheck:all               # all typechecks plus the lockfile, migrations, i18n, structure, GraphQL, boot, DTO, deps and errors gates
 pnpm lint:names                  # kebab-case file and folder names
 ```
 
