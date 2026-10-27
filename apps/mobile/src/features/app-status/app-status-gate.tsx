@@ -5,9 +5,9 @@ import { sessionStore } from '@/core/session';
 import { onGlobalError } from '@/core/graphql';
 import { AppStatusDocument } from '@/graphql';
 import { appStatusStore, useAppStatus, type Maintenance } from './app-status-store';
-import { MaintenanceScreen } from './maintenance-screen';
-import { SoftUpdateBanner } from './soft-update-banner';
-import { UpdateRequiredScreen } from './update-required-screen';
+import { MaintenanceScreen } from './screens/maintenance-screen';
+import { SoftUpdateBanner } from './components/soft-update-banner';
+import { UpdateRequiredScreen } from './screens/update-required-screen';
 import { appVersion as version, platform } from '@/core/app-info';
 import { reportError } from '@/core/observability';
 

@@ -6,7 +6,7 @@ import { useClient } from 'urql';
 import { useAuthRoute } from '@/features/auth';
 import { onBeforeSignOut, useSessionState } from '@/core/session';
 import { setPendingLink, takePendingLink, usePendingLink } from './pending-link-store';
-import { PushPrompt } from './push-prompt';
+import { PushPrompt } from './components/push-prompt';
 import {
   clearBadge,
   pushSupported,
