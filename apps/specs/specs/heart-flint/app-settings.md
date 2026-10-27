@@ -2,6 +2,8 @@
 title: App settings
 description: EN and VI languages, legal pages and their versions, contact support and feedback, force update and maintenance mode.
 order: 25
+prefixes: [APP]
+covers: 'EN + VI, appearance, legal pages and versions, support, force update, maintenance mode'
 ---
 
 # App settings

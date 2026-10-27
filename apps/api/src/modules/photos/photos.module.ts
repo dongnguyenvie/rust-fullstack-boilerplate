@@ -5,6 +5,9 @@ import { PhotosResolver } from './photos.resolver';
 import { ProfileVideosResolver } from './photos-videos.resolver';
 import { ProfileVideosService } from './services/profile-videos.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 20;
+
 @Module({
   imports: [FilesModule],
   providers: [PhotosService, PhotosResolver, ProfileVideosService, ProfileVideosResolver],

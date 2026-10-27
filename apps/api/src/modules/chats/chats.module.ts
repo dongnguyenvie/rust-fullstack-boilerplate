@@ -29,6 +29,9 @@ import { ChatsReactionsListener } from './chats-reactions.listener';
 import { MatchesModule } from '@modules/matches';
 import { SafetyModule } from '@modules/safety';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 100;
+
 /**
  * Conversations, messages, read receipts, typing and unread counts (chat.md).
  * Opens a conversation on `match.created`, closes it on `match.unmatched`, and

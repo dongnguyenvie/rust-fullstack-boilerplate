@@ -43,6 +43,9 @@ import { ReportQueueService } from './services/report-queue.service';
 import { ModerationAppealOffers } from './providers/appeal-offers.provider';
 import { BAN_LIST_CHECKER, SANCTION_APPEALS } from '@modules/auth';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 110;
+
 /**
  * Photo screening, the report and photo queues, sanctions and the ban list
  * (moderation.md). It binds auth's ports `BAN_LIST_CHECKER` (ACC-70..73) and

@@ -2,6 +2,8 @@
 title: Safety
 description: Block, report (reasons, evidence, auto-hide), anti-spam rules and profile text rules.
 order: 22
+prefixes: [SAF]
+covers: 'Block, block contacts, report reasons and evidence, auto-hide, anti-spam and swipe rate limits, profile text-rule scope'
 ---
 
 # Safety

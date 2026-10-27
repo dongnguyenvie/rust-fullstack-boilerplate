@@ -47,8 +47,16 @@ playwright-report/
 # Turbo
 .turbo
 
-# Generated GraphQL schema (pnpm --filter api schema:generate)
+# Generated code, rebuilt by `pnpm generate` and never committed (ENG-545; `pnpm check:generated`)
 apps/api/schema.gql
+apps/api/src/@generated-dto/
+apps/web/app/graphql/__generated__/
+apps/mobile/src/graphql/__generated__/
+# Compiler output a stray emit leaves next to the documents
+apps/web/app/graphql/**/*.js
+apps/web/app/graphql/**/*.d.ts
+apps/mobile/src/graphql/**/*.js
+apps/mobile/src/graphql/**/*.d.ts
 
 # Build Outputs
 out/

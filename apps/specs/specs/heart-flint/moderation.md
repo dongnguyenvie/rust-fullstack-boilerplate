@@ -3,6 +3,8 @@ title: Moderation
 description: Photo pipeline with AWS Rekognition screening, moderator queues, sanction actions, the ban list and the audit log.
 order: 23
 depends_on: ['heart-flint/safety']
+prefixes: [MOD]
+covers: 'Photo and video pipeline, Rekognition thresholds, queues, warn / suspend / ban / restore, member notices, appeals, selfie verification, ban list, audit log'
 ---
 
 # Moderation

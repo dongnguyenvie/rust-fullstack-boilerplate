@@ -9,7 +9,7 @@ conventions*, *Prisma schema*, *Migrations and seed*, *API tests*). Workflow: `d
 
 1. `@core`, `@shared` and `@jobs` never import a domain module; `@jobs/processors` is the top
    layer and imports barrels only (ENG-470, ENG-487).
-2. A module imports only modules of a lower layer in `LAYERS` (`scripts/check-structure.ts`);
+2. A module imports only modules of a lower `MODULE_LAYER` (declared in its own `<m>.module.ts`, checked by `scripts/check-structure.ts`);
    no cycles, no `forwardRef` between modules (ENG-471, ENG-472).
 3. A lower module that needs a higher one declares a port (interface + `Symbol` token); the higher
    module binds it and is `@Global()` (ENG-473). A higher module's event that must change lower data
@@ -50,7 +50,7 @@ conventions*, *Prisma schema*, *Migrations and seed*, *API tests*). Workflow: `d
 
 ```sh
 pnpm gen api:module <name>                      # + db:migrate, prisma:generate
-pnpm gen api:operation <module> <fooBar> [--mutation] [--admin] [--paged] [--service <use-case>]
+pnpm gen api:operation <module> <fooBar> [--mutation] [--admin] [--paged] [--no-input] [--service <use-case>]
 pnpm gen api:service <module> <use-case>
 pnpm gen api:job <lane> <job> --service <service-file-stem> [--module <domain-module>] [--cron "<pattern>"]
 pnpm gen api:event <module> <pastTenseCamel> [--listen <module>]

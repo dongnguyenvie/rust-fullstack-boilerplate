@@ -208,16 +208,19 @@ you keep) and run `pnpm check:strip` once: the hit count per group is the strip'
 
 ### 3.6 API: remove the business modules
 
-Work from the top of `LAYERS` down, so each module you delete has no importer left:
+Work from the highest `MODULE_LAYER` down, so each module you delete has no importer left:
 
 1. Delete `src/modules/<m>` for every removed module (their `*.spec.ts` go with them).
 2. `src/feature-modules.ts`: drop them from `FEATURE_MODULES` (the API and the worker boot this list).
-3. `scripts/check-structure.ts` `LAYERS`: drop them; keep `users` and `admin` (generators need both).
+3. Their `MODULE_LAYER` goes with the folder (ENG-471); keep `users` and `admin` (generators need both).
 4. `@jobs`: drop their lanes, producers, processors, payloads and schedules (ENG-482..488).
 5. `prisma/schema/<m>.prisma`: delete; `users/user-data.registry.ts`: drop their models (ENG-129).
 6. Adapt `users`, `admin`, `notifications`, `auth` as in §2; bind the auth ports (pitfall 1).
-7. `@repo/core`: drop the enums, constants and error codes; `@shared/enums/register-graphql-enums.ts`.
-8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4).
+7. `@repo/core`: drop the enums, constants and error codes, and their `ENUM_DESCRIPTIONS` entries in
+   `@shared/enums/register-graphql-enums.ts`; registration and the codegen mapping follow (ENG-546, ENG-547).
+8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4). In
+   `apps/api/test/e2e`, delete the suites of removed modules and `support/onboarding.ts` (the dating
+   flow); `support/app.ts`, `client.ts`, `accounts.ts` and the `auth` / `admin` suites stay (ENG-565).
 9. Citations, right away (ENG-562): `pnpm check:strip --group prefixes apps/api packages` prints
    every code comment still citing a removed rule prefix, and `pnpm lint:spec` lists the undefined
    IDs cited in code once the spec phase is merged (pitfall 11). Fix them in this phase: later,
@@ -310,11 +313,12 @@ Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
 
 - Spec (ENG-562): delete only the files of removed modules; the file of every kept module stays,
   a borderline module kept by decision included (`subscriptions.md` when the store plumbing stays,
-  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5, spec
-  map with only the kept prefixes, which `pnpm lint:spec` reads, ENG-92); rewrite ENG-471 to match
-  `LAYERS`; trim `FALLBACK` in `scripts/lint-spec.mjs`. In a kept file, prune by withdrawing: a cut
+  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5; the spec
+  map is built from the `prefixes` front-matter of the files that stay, so deleting a file drops its
+  prefix, ENG-92, ENG-541); rewrite ENG-471 to match the kept modules' `MODULE_LAYER`. In a kept file, prune by withdrawing: a cut
   rule keeps its row as `| SUB-19 | (withdrawn) |` (`_index.md` *Spec conventions*), so code that
-  still cites it resolves and no later rule reuses the ID; kept rules keep their IDs (code cites
+  still cites it resolves and no later rule reuses the ID (`pnpm lint:spec` fails on a stub
+  rewritten with new text, ENG-540); kept rules keep their IDs (code cites
   them). New rules take the next free number above the stubs.
 - Docs: worked examples in `docs/api-architecture.md` (`matches`), `web-architecture.md`,
   `mobile-architecture.md`, the API modules paragraph of `codebase-summary.md`, the app rows of the
@@ -335,13 +339,13 @@ Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, t
 | 3 | `admin-users.service.ts` and the metrics aggregation read business tables through Prisma, so `check:structure` cannot flag them | They fail typecheck after `prisma:generate`; adapt user detail and `AdminMetric` |
 | 4 | `apps/api/tsconfig.json` excludes only `node_modules` and `dist`: every `*.spec.ts` and `test/builders` is typechecked | Delete specs with their code; fix the rest in the same phase |
 | 5 | The baseline ends with hand-written CHECKs on `matches`, `swipes`, `users` lat / lng and `photos` (ENG-401) | Re-add only those for kept tables to the new baseline |
-| 6 | `pnpm gen api:module` registers in `app.module.ts`, adds a `LAYERS` slot before `admin` and a row in `users/user-data.registry.ts` | Keep the `admin` and `users` modules at those paths |
+| 6 | `pnpm gen api:module` registers in `feature-modules.ts`, writes a `MODULE_LAYER` below `admin` and a row in `users/user-data.registry.ts` | Keep the `admin` and `users` modules at those paths |
 | 7 | `scripts/gen/check.mjs` uses the `matches` lane and the `MatchCreated` subscription; only `matches` and `chats` declare `@Subscription`, so none is left | Point the job sample at a kept lane (`users`); drop or replace the subscription samples |
 | 8 | `scripts/e2e-web/smoke.mjs` sets the member ACTIVE plus the deck basics and a location in SQL | Write the new `User` columns |
 | 9 | Sign-in lands on `discover`: web `features/auth/auth-redirect.ts`, `pages/app/index.vue`, `shell/app-rail.vue`, `shell/app-tab-bar.vue`, `shell/public-header.vue`; mobile `src/core/navigation/links.ts`, `features/auth/screens/start-screen.tsx`, the onboarding location step | Generate the home page / tab first, then repoint |
 | 10 | Sign-up creates the member as `ONBOARDING` (`member-auth.service.ts`); the clients route on it (web `features/auth/auth-redirect.ts`, mobile `features/auth/hooks/use-auth-route.ts`), marketing audiences filter on it, account restore falls back to it | Keep a minimal onboarding (name) that sets `ACTIVE`, or create members `ACTIVE` and drop the routing |
-| 11 | `scripts/lint-spec.mjs` `FALLBACK` keeps all 15 old prefixes | Trim it; then the advisory "undefined IDs" list shows code comments still citing removed rules |
-| 12 | ENG rules use business modules as examples: ENG-471 (layer order, must match `LAYERS`), ENG-401, ENG-91, ENG-109, ENG-122, ENG-123, ENG-517 | Rewrite ENG-471 and ENG-401 now; the rest when touched |
+| 11 | `pnpm lint:spec` knows only the prefixes the spec files declare (ENG-92, ENG-541): once a removed module's file is gone, code citing its prefix is no longer an "undefined ID" | `pnpm check:strip --group prefixes` finds those citations; the advisory "undefined IDs" list shows citations of deleted rows of kept prefixes |
+| 12 | ENG rules use business modules as examples: ENG-471 (layer order, must match the `MODULE_LAYER` numbers), ENG-401, ENG-91, ENG-109, ENG-122, ENG-123, ENG-517 | Rewrite ENG-471 and ENG-401 now; the rest when touched |
 
 ## 4. The clone as a task plan
 
@@ -375,7 +379,7 @@ Write each phase's *Gates* from this table (the template only names the generic 
 The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose. Removing a
 module breaks the kept modules that read it (`notifications` imports `chats` and `matches`, `admin`
 reads their tables, `users` imports `photos`), so no slice of the strip passes the API gate alone;
-and the phase owns the shared wiring (`feature-modules.ts`, `LAYERS`, `@jobs`, `@repo/core`, the
+and the phase owns the shared wiring (`feature-modules.ts`, `@jobs`, `@repo/core`, the
 registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
 api, web and mobile per phase) would put every phase on that wiring, one after another. The price
 is the window of §3.6: from the API phase until web and mobile are merged, the client gates are
@@ -397,8 +401,9 @@ Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated 
 ## 5. Then the new business
 
 1. **Product**: write `SUMMARY.md` (what, MVP features, decisions) and the spec in
-   `apps/specs/specs/acme/`: product, glossary, principles, one file per area with a rule prefix in
-   the spec map (ENG-531, ENG-92).
+   `apps/specs/specs/acme/`: product, glossary, principles, one file per area that declares its rule
+   prefix and what it covers in its front-matter (`prefixes`, `covers`), which is its spec-map row,
+   so parallel spec phases never edit a shared table (ENG-531, ENG-92, ENG-541).
 2. **Plan**: the `task-plan` skill per feature or area ("plan <feature>"): a plan, worker-sized
    phases with `area`, `model`, `brainstorm`, one test phase last (ENG-538, ENG-539, ENG-441).
 3. **Build**: every module, operation, job, event, port, page, feature, screen, document and core
@@ -431,13 +436,14 @@ A hit that is reviewed and stays goes into `ALLOW` with its reason. A term is dr
 the fork keeps the module it names (§3.5), never to silence a hit.
 
 - [ ] `pnpm check:strip` passes; every hit of the `review` group is reviewed.
-- [ ] `ls apps/api/src/modules` lists only kept modules; `LAYERS` and ENG-471 agree.
+- [ ] `ls apps/api/src/modules` lists only kept modules; the `MODULE_LAYER` numbers and ENG-471 agree.
 - [ ] `apps/api/prisma/migrations` holds one new `baseline` (and only new migrations after it,
       ENG-563); the ENG-400 diff check is clean.
 - [ ] `pnpm --filter api check:user-data` passes.
 - [ ] `pnpm format:check`, `pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`,
       `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check`, `pnpm gen:check` pass.
-- [ ] `pnpm verify` and `pnpm e2e:web` pass; the API and the worker boot.
+- [ ] `pnpm verify`, `pnpm --filter api test:e2e` (the strip's final gate, ENG-565) and
+      `pnpm e2e:web` pass; the API and the worker boot.
 - [ ] The mobile dev client is rebuilt; icons regenerated; new bundle id, scheme and EAS project.
 - [ ] New Sentry, PostHog, OAuth, Twilio, S3, mail and store accounts in the `.env` files.
 - [ ] `SUMMARY.md`, the spec `_index.md`, `CLAUDE.md` and `README.md` describe Acme.

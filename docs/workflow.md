@@ -7,19 +7,26 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 
 ## 1. Toolchain and setup (ENG-530)
 
-- Node 24.22 (`.nvmrc`) and pnpm 10 (`packageManager` in the root `package.json`). If the shell's
-  default Node is older, put a v24 first on `PATH` (`nvm use` reads `.nvmrc`).
+- Node 24 (`engines.node` is `>=24`; `.nvmrc` pins the tested 24.22, ENG-530, ENG-558) and pnpm 10
+  (`packageManager` in the root `package.json`). If the shell's default Node is older, put a v24
+  first on `PATH`: `nvm use` / `fnm use` read `.nvmrc`; without admin rights, unpack the portable
+  Node 24 archive for your OS and put its folder first on `PATH`. `engine-strict` rejects Node < 24.
+- Run `corepack enable` once per machine so `pnpm` is the version `packageManager` pins; another
+  pnpm rewrites `pnpm-lock.yaml` (ENG-557). `pnpm run setup` stops and says so when it differs.
+- Files are LF on every OS (`.gitattributes`, ENG-556); on Windows keep `core.autocrlf` as it is,
+  the attribute wins.
 - A fresh machine: `pnpm run setup` (env files, dev containers, install, Prisma client, migrations,
   seed; see the root `README.md`).
 - After every pull, rebase or branch switch:
 
   ```sh
   pnpm install        # when pnpm-lock.yaml changed
-  pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api prisma:generate
+  pnpm generate       # core + email dist, Prisma client, schema.gql, web + mobile codegen
   ```
 
-  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist` and
-  need the generated Prisma client; a stale one shows up as hundreds of unrelated type errors.
+  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist`, the
+  API needs the generated Prisma client and the clients their codegen output; none of it is
+  committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors.
 
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
@@ -55,8 +62,11 @@ pnpm task done HF-12.1 --note "what shipped"
    `engineering.md`.
 2. If the change adds behaviour the spec does not describe, write the rule first, in the same
    commit as the code. A new rule takes the next free ID of its section (`_index.md` *Spec
-   conventions*); never renumber or reuse one.
-3. `pnpm lint:spec` must report 0 duplicate definitions (ENG-92..94).
+   conventions*); never renumber or reuse one, a withdrawn one included (ENG-540). A new spec file
+   declares its rule prefix in its front-matter (`prefixes`, `covers`), which is its spec-map row
+   (ENG-541).
+3. `pnpm lint:spec` must pass: 0 duplicate definitions, prefix errors and reused withdrawn IDs
+   (ENG-92..94, ENG-540).
 4. Code cites the rule IDs it implements (`// MAT-61`, `(ENG-473)`).
 
 ## 4. Generators first (ENG-510)
@@ -87,7 +97,9 @@ Always:
 pnpm format && pnpm format:check
 ```
 
-Markdown is excluded from Prettier (it breaks spec tables): format `.md` by hand.
+Markdown is excluded from Prettier (`.prettierignore`: it breaks spec tables): format `.md` by
+hand. `format:check` never reads a `.md` file, so it is no gate for a spec or docs change: those
+pass `pnpm lint:spec` and `pnpm check:docs` (ENG-532).
 
 Then the typecheck of each app you touched, and `pnpm typecheck:all` before you sync:
 
@@ -148,8 +160,8 @@ timestamp moves), commit, and sync again. It also stops when two migration folde
 `package.json` files (`pnpm check:lockfile`: run `pnpm install` and commit, ENG-551). On a
 conflict keep both sides' intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and
 commit the result, then rerun the script.
-Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
-`packages/core`, root config, `LAYERS`) stay minimal and additive.
+Stay inside the files your ticket owns; changes to shared wiring (`feature-modules.ts`,
+`packages/core`, root config) stay minimal and additive.
 
 ### Coordinated plan: merge into the plan branch
 
@@ -202,6 +214,6 @@ A plan run with `task-coordinate` (ENG-539) lives on `plan/hf-12`; each phase ha
 | Vite 8 `manualChunks` | a chunk group pulled the Vue runtime in, so every page loaded AG Grid; the web config has none | [web](web-architecture.md#lessons) |
 | `nuxt build` and `nuxt typecheck` in parallel | both write `.nuxt/` and break each other | [web](web-architecture.md#lessons) |
 | `$fetch` imported from `.nuxt/fetch` | it is a Nuxt global; import nothing | [web](web-architecture.md#imports) |
-| Stale `@repo/core` / `@repo/email` `dist` or Prisma client after a pull | unrelated type errors everywhere | ENG-530 |
+| Stale `@repo/core` / `@repo/email` `dist`, Prisma client or codegen output after a pull | unrelated type errors everywhere; `pnpm generate` | ENG-530, ENG-545 |
 | `nuxt dev` reachable only on `::1` | an IPv4-only browser cannot open it; `pnpm --filter web dev --host 127.0.0.1` | [web](web-architecture.md#lessons) |
 | A route file moved on mobile | deep links and push `url`s break | ENG-108 |

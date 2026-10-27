@@ -38,6 +38,7 @@ const SAMPLES = [
   ['api:module', 'sample-notes', '--no-model'],
   ['api:operation', 'samples', 'createSample', '--mutation'],
   ['api:operation', 'samples', 'sample'],
+  ['api:operation', 'samples', 'sampleSettings', '--no-input'],
   ['api:operation', 'samples', 'mySamples', '--paged'],
   ['api:operation', 'samples', 'adminSamples', '--admin', '--paged', '--permission', 'SUPPORT_READ'],
   ['api:service', 'samples', 'sample-stats'],
@@ -135,8 +136,12 @@ const results = [];
 const t0 = Date.now();
 const secs = (since) => `${((Date.now() - since) / 1000).toFixed(0)}s`;
 
+/** On Windows `pnpm` is a `.cmd` shim that only starts through a shell (ENG-556); `node` and `git` are real executables. */
+const needsShell = (cmd) => process.platform === 'win32' && cmd === 'pnpm';
+
 function sh(cwd, cmd, args, { input } = {}) {
   return spawnSync(cmd, args, {
+    shell: needsShell(cmd),
     cwd,
     encoding: 'utf8',
     input,
@@ -271,7 +276,8 @@ try {
   const anchor = '  const { t } = useTranslation();\n';
   if (!withImports.includes(anchor)) throw new Error(`no "${anchor.trim()}" in ${MOBILE_HOOK_USE.file}`);
   writeFileSync(screen, withImports.replace(anchor, `${anchor}${MOBILE_HOOK_USE.calls.join('\n')}\n`));
-  step('use the sample hooks in SamplesScreen', dir, 'node_modules/.bin/prettier', [
+  step('use the sample hooks in SamplesScreen', dir, process.execPath, [
+    join(dir, 'node_modules', 'prettier', 'bin', 'prettier.cjs'),
     '--write',
     '--log-level',
     'warn',

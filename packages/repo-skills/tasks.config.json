@@ -7,7 +7,7 @@
   "defaultBranch": "master",
   "agentGuide": "CLAUDE.md",
   "commitFormat": "<area>: <what>",
-  "fastChecks": "pnpm format, pnpm format:check, the typecheck of the app touched; pnpm lint:spec for spec changes",
+  "fastChecks": "pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes",
   "syncCommand": "scripts/worker-sync.sh",
   "worktreeDir": ".worktrees",
   "worktreeSetup": [

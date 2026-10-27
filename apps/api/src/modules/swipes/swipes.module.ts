@@ -10,6 +10,9 @@ import { SwipesDiscoveryProvider } from './providers/swipes-discovery.provider';
 import { SwipesResolver } from './swipes.resolver';
 import { SwipesService } from './swipes.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 70;
+
 /**
  * Like, pass, super like, limits and rewind. Its ports are bound above it (ENG-473):
  * `SWIPE_MATCHER` by the matches module, `SWIPE_GUARD` by safety, `ENTITLEMENT_SERVICE`

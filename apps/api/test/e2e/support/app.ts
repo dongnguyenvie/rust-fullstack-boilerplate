@@ -10,11 +10,13 @@ import { AllExceptionsFilter } from '@core/filters/http-exception.filter';
 import { ErrorsInterceptor } from '@core/interceptors/errors.interceptor';
 import { TransformResponseInterceptor } from '@core/interceptors/transform-response.interceptor';
 import { PrismaService } from '@core/prisma/prisma.service';
+import { RedisService } from '@core/redis/redis.service';
 import { S3Service } from '@core/s3/s3.service';
 import type { Queue } from 'bullmq';
 import { FakeS3 } from './fake-s3';
 import { MailSink } from './mail-sink';
 import { ALL_QUEUES } from '@jobs/contracts';
+import { E2E_ADMIN_EMAIL } from '../env';
 
 export interface E2eApp {
   app: INestApplication;
@@ -29,7 +31,8 @@ export interface E2eApp {
 /**
  * Boots the real `AppModule` on a random port against the e2e Postgres + Redis (ENG-450).
  * Only the three edges that leave the machine are replaced: mail, S3 and (via env) the
- * Rekognition / store providers, which run in their `stub` mode.
+ * Rekognition / store providers, which run in their `stub` mode. Every suite calls it once, so it
+ * also resets the state suites share (ENG-566): rate-limit counters and the seeded admin.
  */
 export async function bootApp(): Promise<E2eApp> {
   const mail = new MailSink();
@@ -59,6 +62,7 @@ export async function bootApp(): Promise<E2eApp> {
     new TransformResponseInterceptor(),
   );
   await app.listen(0, '127.0.0.1');
+  await resetSharedState(app);
 
   const port = (app.getHttpServer().address() as AddressInfo).port;
   return {
@@ -72,6 +76,43 @@ export async function bootApp(): Promise<E2eApp> {
       await app.close();
     },
   };
+}
+
+/**
+ * ENG-566: what one suite leaves behind and the next would trip over. Every suite starts its forwarded
+ * IPs at the same address, so the per-IP counters (`rl:*`, `PUBLIC_RATE_LIMIT` and the OTP caps) of a
+ * suite before would refuse it with RATE_LIMITED; and a suite that enrolled the seeded admin's
+ * authenticator leaves the next at the verify step with a secret it does not know.
+ */
+async function resetSharedState(app: INestApplication) {
+  const redis = app.get(RedisService).getClient();
+  // ioredis prefixes the keys it is given but not a SCAN pattern, and returns the keys prefixed.
+  const prefix = app.get(ConfigService).get<string>('redis.keyPrefix') ?? '';
+  let cursor = '0';
+  do {
+    const [next, keys] = await redis.scan(cursor, 'MATCH', `${prefix}rl:*`, 'COUNT', 500);
+    cursor = next;
+    if (keys.length) await redis.del(...keys.map((key) => key.slice(prefix.length)));
+  } while (cursor !== '0');
+
+  const prisma = app.get(PrismaService);
+  const admin = await prisma.adminAccount.findUnique({ where: { email: E2E_ADMIN_EMAIL } });
+  if (!admin) throw new Error(`The e2e seed did not create ${E2E_ADMIN_EMAIL}`);
+  await prisma.$transaction([
+    prisma.adminSession.deleteMany({ where: { adminId: admin.id } }),
+    prisma.adminRecoveryCode.deleteMany({ where: { adminId: admin.id } }),
+    prisma.adminAccount.update({
+      where: { id: admin.id },
+      data: {
+        totpSecretEnc: null,
+        totpPendingEnc: null,
+        totpEnabledAt: null,
+        failedAttempts: 0,
+        failedWindowStart: null,
+        lockedUntil: null,
+      },
+    }),
+  ]);
 }
 
 /** Lets running BullMQ jobs finish so closing the app never cuts one off mid-transaction (delayed jobs are left). */

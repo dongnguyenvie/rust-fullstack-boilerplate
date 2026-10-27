@@ -23,6 +23,7 @@ export function e2eEnv(): Record<string, string> {
     REDIS_PASSWORD: '',
     REDIS_DB: '0',
     REDIS_QUEUE_DB: '2',
+    REDIS_KEY_PREFIX: '',
     JWT_PRIVATE_KEY: b64(privateKey),
     JWT_PUBLIC_KEY: b64(publicKey),
     SMS_PROVIDER: 'stub',

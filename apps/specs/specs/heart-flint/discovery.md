@@ -3,6 +3,8 @@ title: Discovery
 description: The card deck — who is eligible, two-way filters, exclusions, ordering, paging, auto-widen, the free like limit, super likes and rewind, Top Picks and themed Explore.
 order: 13
 depends_on: ['heart-flint/_index', 'heart-flint/profile']
+prefixes: [DIS]
+covers: 'Deck query, exclusions, ordering, auto-widen, swipes, like limit, super likes, rewind, recently active, hide age / distance, incognito, Boost, Passport, Top Picks, Explore'
 ---
 
 # Discovery

@@ -1,5 +1,5 @@
 import { bootApp, type E2eApp } from './support/app';
-import { createActiveMember } from './support/members';
+import { createActiveMember } from './support/onboarding';
 
 const SWIPE = `mutation($input: SwipeInput!) { swipe(input: $input) { match { conversationId } } }`;
 const REPORT = `mutation($input: ReportUserInput!) { reportUser(input: $input) { ok } }`;

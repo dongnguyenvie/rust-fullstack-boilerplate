@@ -2,6 +2,8 @@
 title: Web
 description: The Heart Flint web app — swipe by drag and keyboard, matches, chat, profile — plus public legal pages and the admin console, and what the web does not do.
 order: 27
+prefixes: [WEB]
+covers: 'Web app parity, swipe by drag and keyboard, public pages, sessions and tokens, every member screen on the web, what web does not do'
 ---
 
 # Web

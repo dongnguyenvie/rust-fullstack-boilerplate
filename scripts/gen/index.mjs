@@ -27,6 +27,7 @@ const BOOLEAN = new Set([
   'query',
   'admin',
   'paged',
+  'no-input',
   'no-model',
   'export',
   'no-format',
@@ -40,7 +41,8 @@ export const TARGETS = {
     example: 'pnpm gen api:module badges',
     what: [
       'A domain module (ENG-350): <name>.module.ts, .service.ts, .resolver.ts, dtos/, index.ts barrel (ENG-475),',
-      'registered in AppModule and given a slot in LAYERS (scripts/check-structure.ts, ENG-471): a new layer',
+      'registered in FEATURE_MODULES (src/feature-modules.ts: the API and the worker boot it) and given a',
+      'MODULE_LAYER in <name>.module.ts (ENG-471, read by check-structure.ts): a new layer',
       'below `admin` by default, --layer <m> joins the layer of <m>, --before <m> adds a layer below <m>.',
       'With a model (default: the singular of <name>, --model to name it, --no-model to skip):',
       'prisma/schema/<name>.prisma (ENG-120..129), dtos/<model>.dto.ts (`<Model>Model`, ENG-59) and a',
@@ -52,7 +54,7 @@ export const TARGETS = {
   'api:operation': {
     run: apiOperation,
     usage:
-      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--service <use-case>] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
+      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--no-input] [--service <use-case>] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
     example: 'pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ',
     what: [
       'A root operation (ENG-58..66): dtos/<foo-bar>.input.ts + .output.ts, the resolver method and the service',
@@ -62,6 +64,8 @@ export const TARGETS = {
       'ENG-62) gets @PoliciesGuard in <module>-admin.resolver.ts (created and registered when missing, ENG-355).',
       'The service method goes to <Module>Service, or with --service <use-case> to services/<use-case>.service.ts',
       '(created when missing, ENG-481); the resolver injects that service directly.',
+      '--no-input (ENG-58, ENG-555) makes a query that takes no argument: no input file or @InputType (an empty one',
+      'breaks the schema build), the resolver and service methods take no `input`; not with --paged.',
     ],
   },
   'api:service': {
@@ -211,7 +215,7 @@ export const TARGETS = {
     example: 'pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge',
     what: [
       'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts),',
-      'registerEnumType in @shared/enums/register-graphql-enums.ts, and CORE_ENUMS in web + mobile codegen.ts.',
+      'The API registers it for GraphQL (ENG-546) and both codegens map it to the core enum (ENG-547) by themselves.',
     ],
   },
 };

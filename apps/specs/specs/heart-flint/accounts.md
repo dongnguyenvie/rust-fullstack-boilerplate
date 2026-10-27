@@ -3,6 +3,8 @@ title: Accounts
 description: Sign-in with email OTP, phone SMS OTP, Google and Apple; linked identities, consent, device sessions, recovery, change email, delete account, ban list, admin accounts.
 order: 11
 depends_on: ['heart-flint/_index']
+prefixes: [ACC]
+covers: 'Email OTP, Google / Apple / Facebook sign-in, phone sign-in (SMS OTP), identities, consent, sessions, recovery, change email, delete account, data export, ban list, admin accounts, mobile auth screens'
 ---
 
 # Accounts

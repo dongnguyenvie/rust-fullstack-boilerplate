@@ -15,16 +15,14 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { coreEnumNames } from '../../../scripts/codegen-core-enums.mjs';
+
 const MOBILE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = resolve(MOBILE, '../..');
 const SKIP_DIRS = new Set(['node_modules', '.expo', 'ios', 'android', 'dist']);
 const CODE = /\.(ts|tsx|js|mjs)$/;
-const CORE_ENUMS = new Set(
-  readFileSync(join(MOBILE, 'codegen.ts'), 'utf8')
-    .match(/const CORE_ENUMS = \[([\s\S]*?)\]/)[1]
-    .match(/'(\w+)'/g)
-    .map((s) => s.slice(1, -1)),
-);
+/** Enums codegen maps to `@repo/core` (ENG-547), computed like codegen.ts does. */
+const CORE_ENUMS = new Set(coreEnumNames(MOBILE));
 /** API modules a document folder may be named after (ENG-131): the domain modules, not `@core` and friends. */
 const API_MODULES = new Set(
   readdirSync(join(REPO_ROOT, 'apps/api/src/modules'), { withFileTypes: true })

@@ -9,9 +9,9 @@ import { preProcessFile } from 'typescript';
  *    is the top layer (ENG-487) and may import domain modules, through their barrels only;
  *  - deep import: a module imports another module other than through `@modules/<name>`
  *    (its `index.ts`), or imports itself through `@modules/<self>/…` instead of a relative path;
- *  - layer: a module imports a module that is not in a lower layer of LAYERS;
+ *  - layer: a module imports a module that is not in a lower layer (`MODULE_LAYER`, ENG-471);
  *  - cycle: the module graph has a cycle (printed as a path);
- *  - unlisted: a domain module folder that is not in LAYERS;
+ *  - unlisted: a domain module folder whose `<m>.module.ts` has no `MODULE_LAYER`;
  *  - jobs: a file outside `src/app.module.ts` (and the worker entry) imports `@jobs/processors`;
  *    a file outside `@jobs` imports `bullmq` or `@nestjs/bullmq`; anything imports `@nestjs/schedule`
  *    (recurring work is a `SCHEDULES` entry, ENG-103, ENG-486).
@@ -21,24 +21,13 @@ import { preProcessFile } from 'typescript';
  */
 
 /**
- * Module layer order, lowest first (ENG-471). A module may import only modules of a lower
- * layer; a reaction that runs the other way goes through an event or a port (ENG-473).
+ * Module layer order (ENG-471). Each module declares its own layer in `<module>/<module>.module.ts`
+ * as `export const MODULE_LAYER = <number>;`; a module may import only modules of a lower number, so a
+ * new module edits only its own folder. A reaction that runs the other way goes through an event or a
+ * port (ENG-473). Default slots: 10 and 20 foundations, 30 `users`, 40..899 domain modules (step 10),
+ * 900 `admin`.
  */
-const LAYERS: string[][] = [
-  ['files', 'app-config'],
-  ['auth', 'photos', 'support'],
-  ['users'],
-  ['subscriptions'],
-  ['profiles'],
-  ['discovery'],
-  ['swipes'],
-  ['matches'],
-  ['safety'],
-  ['chats'],
-  ['moderation'],
-  ['notifications'],
-  ['admin'],
-];
+const LAYER_DECLARATION = /^export const MODULE_LAYER\s*=\s*(\d+)\s*;?\s*$/m;
 
 /** A `*.service.ts` / `*.resolver.ts` longer than this is split by use case (ENG-481); a warning, not a failure. */
 const SIZE_WARN_LINES = 450;
@@ -94,7 +83,6 @@ function ownerOf(path: string): string | null {
 }
 
 const layerOf = new Map<string, number>();
-LAYERS.forEach((layer, i) => layer.forEach((name) => layerOf.set(name, i)));
 
 const violations: string[] = [];
 const warnings: string[] = [];
@@ -104,8 +92,13 @@ const edgeExample = new Map<string, string>();
 
 for (const name of readdirSync(MODULES)) {
   if (INFRA.has(name) || !statSync(join(MODULES, name)).isDirectory()) continue;
-  if (!layerOf.has(name))
-    violations.push(`unlisted: module '${name}' is not in LAYERS (scripts/check-structure.ts)`);
+  const moduleFile = join(MODULES, name, `${name}.module.ts`);
+  const declared = existsSync(moduleFile) ? LAYER_DECLARATION.exec(readFileSync(moduleFile, 'utf8')) : null;
+  if (declared) layerOf.set(name, Number(declared[1]));
+  else
+    violations.push(
+      `unlisted: module '${name}' declares no layer; add 'export const MODULE_LAYER = <number>;' to ${name}/${name}.module.ts (ENG-471)`,
+    );
 }
 
 for (const file of walk(SRC)) {
@@ -209,5 +202,10 @@ for (const w of warnings) console.log(`warning ${w}`);
 if (warnings.length) console.log(`${warnings.length} size warnings (not failing).`);
 for (const v of violations) console.log(v);
 console.log(`\n${violations.length} API structure violations.`);
-console.log(`Layers (lowest first): ${LAYERS.map((l) => l.join(' ')).join(' -> ')}`);
+const byLayer = new Map<number, string[]>();
+for (const [name, layer] of layerOf) byLayer.set(layer, [...(byLayer.get(layer) ?? []), name]);
+const order = [...byLayer]
+  .sort(([a], [b]) => a - b)
+  .map(([layer, names]) => `${layer}: ${names.sort().join(' ')}`);
+console.log(`Layers (lowest first): ${order.join(' -> ')}`);
 process.exitCode = violations.length > 0 ? 1 : 0;

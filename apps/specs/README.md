@@ -44,6 +44,8 @@ title: Discovery
 description: The card deck, filters, like limits, super likes and rewind.
 order: 13
 depends_on: ['heart-flint/profile']
+prefixes: [DIS]
+covers: 'Deck query, exclusions, ordering, auto-widen, swipes, like limit'
 ---
 ```
 
@@ -51,6 +53,13 @@ Every field is optional. Without `title` it falls back to the first `# heading`,
 then the filename. `order` sorts the tree and index (lower first); unordered
 specs sort last, by title. `depends_on` builds the dependency graph — the reverse
 direction ("Used by") is derived, so each edge is declared once.
+
+`prefixes` (a one-line list) and `covers` are the file's row in its folder's spec
+map: an `_index.md` line that is exactly `<!-- spec-map -->` becomes the
+`Spec | Rule prefix | Covers` table of the folder's specs that declare `prefixes`,
+in `order` (`src/core/corpus.ts`). A new spec file brings its own row, so no shared
+table is edited. `pnpm lint:spec` reads the rule prefixes from the same field
+(engineering.md ENG-92, ENG-541).
 
 `specs/heart-flint/_index.md` describes the `heart-flint` folder in the tree
 rather than adding a child node to it.

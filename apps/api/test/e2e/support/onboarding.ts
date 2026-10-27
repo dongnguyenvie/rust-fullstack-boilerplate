@@ -1,40 +1,10 @@
-import { randomBytes, randomUUID } from 'node:crypto';
 import sharp from 'sharp';
+import { newClient, signUp, uniqueEmail } from './accounts';
 import type { E2eApp } from './app';
-import { Client } from './client';
+import type { Client } from './client';
 
-const REQUEST_OTP = `mutation($input: RequestEmailOtpInput!) { requestEmailOtp(input: $input) { challenge { challengeId } } }`;
-const VERIFY_OTP = `mutation($input: VerifyEmailOtpInput!) {
-  verifyEmailOtp(input: $input) { session { accessToken refreshToken isNewUser needsConsent user { id status } } }
-}`;
-
-let nextIp = 1;
-/** A fresh forwarded IP per caller, so the per-IP OTP cap never couples two tests. */
-export const newClient = (app: E2eApp) =>
-  new Client(app.url, `10.77.${Math.floor(nextIp / 250)}.${(nextIp++ % 250) + 1}`);
-
-export const uniqueEmail = (label: string) =>
-  `${label}-${randomBytes(4).toString('hex')}@e2e.heartflint.test`;
-
-/** Email-OTP sign-in with consent (ACC-1..11); the code is read from the mail sink. */
-export async function signUp(app: E2eApp, client: Client, email: string) {
-  const mailed = app.mail.sent.length;
-  const { requestEmailOtp } = await client.ok(REQUEST_OTP, { input: { email } });
-  const code = await app.mail.otpFor(email, mailed);
-  const { verifyEmailOtp } = await client.ok(VERIFY_OTP, {
-    input: {
-      challengeId: requestEmailOtp.challenge.challengeId,
-      code,
-      consent: { termsVersion: '1', privacyVersion: '1' },
-      device: { deviceId: client.deviceId, platform: 'IOS', deviceName: 'e2e', appVersion: '1.0.0' },
-    },
-  });
-  const { session } = verifyEmailOtp;
-  client.accessToken = session.accessToken;
-  client.refreshToken = session.refreshToken;
-  client.userId = session.user.id;
-  return session;
-}
+// Heart Flint's member flow (ENG-565): profile photos and the dating onboarding to ACTIVE. Only the
+// domain suites import it; a fork replaces it with its own product flow and keeps `accounts.ts`.
 
 /** A distinct, decodable JPEG: the screening job decodes and hashes the stored bytes. */
 export function jpeg(seed: number) {

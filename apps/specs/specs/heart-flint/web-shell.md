@@ -2,6 +2,8 @@
 title: Web shell
 description: Route map, layouts, access rules, language handling and design tokens of apps/web.
 order: 50
+prefixes: [WSH]
+covers: '`apps/web` route map, access rules, layouts, EN/VI, design tokens and base components'
 ---
 
 # Web shell

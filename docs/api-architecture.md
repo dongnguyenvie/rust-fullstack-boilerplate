@@ -18,7 +18,7 @@ apps/api/
                             ProcessorsModule (conditional: `ConditionalModule.registerWhen`, off when JOBS_WORKERS=off)
     worker.module.ts        worker composition root: BASE_MODULES, PubSubModule, FEATURE_MODULES, ProcessorsModule
     feature-modules.ts      BASE_MODULES (CoreModule, events, observability, auth, JobsModule) and FEATURE_MODULES (every domain module)
-    @generated-dto/         Prisma output (prisma-nestjs-graphql), never hand-edited, not imported today
+    @generated-dto/         Prisma output (prisma-nestjs-graphql), gitignored (ENG-545), not imported today
     modules/
       @core/                infrastructure, global: config, prisma, redis, cache, s3, email,
                             crypto, logger, observability, errors, filters, guards, decorators,
@@ -47,8 +47,8 @@ apps/api/
     migrations/             baseline + one folder per change (ENG-400)
     seed.ts  seed/          idempotent seed (ENG-403), demo members (ENG-404)
   scripts/                  check-structure.ts, check-dto-names.ts, check-user-data.ts, generate-schema.ts
-  test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457)
-  schema.gql                written by `pnpm --filter api schema:generate`; input of both client codegens
+  test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457, ENG-565, ENG-566)
+  schema.gql                written by `pnpm --filter api schema:generate`, gitignored; input of both codegens
 ```
 
 Read `support` (small: member and admin resolvers) and `matches` (events, a port implementation,
@@ -66,8 +66,10 @@ files, app-config → auth, photos, support → users → subscriptions → prof
 ```
 
 - A module imports only modules of a **lower** layer, never its own layer or above (ENG-471). The
-  order is `LAYERS` in `apps/api/scripts/check-structure.ts`; a new module gets a slot there and in
-  ENG-471 in the same commit (`pnpm gen api:module` adds the `LAYERS` slot).
+  number is `MODULE_LAYER` in the module's own `<m>.module.ts`, which `apps/api/scripts/check-structure.ts`
+  reads, so a new module edits no shared list (`pnpm gen api:module` writes it). Default slots (10 / 20
+  foundations, 30 `users`, 40..120 domain modules in steps of 10, 900 `admin`) and how a content module
+  picks one are in ENG-471.
 - The module graph has no cycle and no `forwardRef` between modules (ENG-472).
 - When a lower module needs something from a higher one, it declares a **port**: an interface plus
   a `Symbol` token in its own contract file or in `@core/<area>/<name>.port.ts`. The higher module
@@ -82,6 +84,12 @@ files, app-config → auth, photos, support → users → subscriptions → prof
   // auth binds it; ConsentGuard (@core) injects @Inject(CONSENT_CHECKER) without importing auth.
   ```
 
+- A lower module that must **read** a higher module's data asks through a reader port, never a
+  Prisma query on the higher module's tables (ENG-567). `profiles/block.checker.ts` declares
+  `BlockChecker.blockedAmong(viewerId, userIds)` and `BLOCK_CHECKER`; safety implements it in
+  `safety-block.checker.ts` and binds it in `safety.module.ts`; profiles, swipes, matches, chats and
+  notifications inject it. One call answers a whole batch. A port several layers share goes in
+  `@core`: `pnpm gen api:port post-reader --area posts --bind posts`.
 - When a higher module's event must change a lower module's data, the **higher** module listens and
   calls a method the lower module exports (ENG-474): `chats.messageSent` →
   `MatchExpiryService.onMessageSent` in `chats-reactions.listener.ts`. A module listens only to its
@@ -118,7 +126,7 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Staff-only operation | `<m>-admin.resolver.ts`, name starts with `admin`, `@PoliciesGuard` | ENG-62, ENG-69, ENG-355 |
 | Business logic | `<m>.service.ts`; past ~300 lines, `services/<use-case>.service.ts` | ENG-481 |
 | Entity / payload GraphQL type | `dtos/<entity>.dto.ts` (`<Noun>Model` with `@ObjectType('<Noun>')` on a Prisma clash) | ENG-59, ENG-352 |
-| Enum a client reads | `packages/core/src/enums/`, registered in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320 |
+| Enum a client reads | `packages/core/src/enums/`; registers itself, optional description in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320, ENG-546 |
 | API-only enum | `<m>.constants.ts`, `registerEnumType` right after it | ENG-104, ENG-352 |
 | Error code | `ErrorCode` in `@repo/core` + `<m>.errors.ts` (`<Module>Error extends DomainError`) | ENG-51..53 |
 | Domain event / pub-sub topic | `<X>_EVENTS` / `<X>_TOPICS` in `<m>.events.ts` | ENG-91 |
@@ -131,6 +139,8 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Env var | `@core/config/configuration.ts` + `env-validation.ts` + `.env.example` | ENG-73..78, ENG-405 |
 | Table | `prisma/schema/<m>.prisma`, migration, `users/user-data.registry.ts` entry | ENG-120..129, ENG-400 |
 | Rate limit | `@PublicRateLimit` (public ops) or `RateLimiterService` (quotas) | ENG-81..83 |
+| Reading a higher module's data | a reader port the higher module binds, never its tables | ENG-473, ENG-567 |
+| GET of a URL a user or third party chose | `safeGet()` from `@shared/utils/safe-get.util.ts`, never a plain `fetch` (SSRF) | ENG-568 |
 
 File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processor`, `.handlers`,
 `.listener`, `.port`, …; ENG-351, ENG-479); no bare names and no `.helper`.
@@ -138,8 +148,9 @@ File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processo
 ## Generators
 
 ```sh
-pnpm gen api:module badges                                   # module, barrel, AppModule, LAYERS, model stub
+pnpm gen api:module badges                                   # module, barrel, FEATURE_MODULES, MODULE_LAYER, model stub
 pnpm gen api:operation badges badges --paged                 # member query with a cursor page
+pnpm gen api:operation badges badgeSettings --no-input       # query with no argument, no input type (ENG-555)
 pnpm gen api:operation badges adminBadges --admin --permission SUPPORT_READ
 pnpm gen api:service badges badge-awards                     # use-case service (ENG-481)
 pnpm gen api:job badges recount --service badge-awards       # lane, job name, payload, producer, handler
@@ -253,4 +264,6 @@ payload to `safety.events.ts` and a handler in `notifications/notifications-safe
 - A port token must be exported by a `@Global()` module, or the lower module fails to resolve it
   at boot, not at typecheck (ENG-473).
 - `pnpm --filter api typecheck` and `schema:generate` read `@repo/core` and `@repo/email` from
-  their `dist`: rebuild them after a pull (ENG-530).
+  their `dist`: run `pnpm generate` after a pull (ENG-530, ENG-545). `schema:generate` regenerates
+  the Prisma client first and does not typecheck, so a broken contract is a schema error, not a
+  type error.

@@ -1,5 +1,5 @@
 import { bootApp, type E2eApp } from './support/app';
-import { newClient, signUp, uniqueEmail } from './support/members';
+import { newClient, signUp, uniqueEmail } from './support/accounts';
 
 const REFRESH = `mutation($input: RefreshSessionInput!) { refreshSession(input: $input) { session { accessToken refreshToken } } }`;
 const ME = `query { me { me { id email status } } }`;

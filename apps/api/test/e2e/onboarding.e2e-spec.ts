@@ -1,5 +1,6 @@
 import { bootApp, type E2eApp } from './support/app';
-import { addPhoto, newClient, signUp, uniqueEmail, waitForApprovedPhotos } from './support/members';
+import { newClient, signUp, uniqueEmail } from './support/accounts';
+import { addPhoto, waitForApprovedPhotos } from './support/onboarding';
 
 const ME = `onboarding { completed nextStep } status`;
 const mutate = (name: string, type: string) =>
