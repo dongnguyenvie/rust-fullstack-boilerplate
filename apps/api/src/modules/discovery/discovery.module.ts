@@ -11,6 +11,9 @@ import { DiscoveryService } from './discovery.service';
 import { IncognitoDiscoveryProvider } from './providers/incognito-discovery.provider';
 import { TopPicksService } from './services/top-picks.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 60;
+
 /**
  * The card deck. Swipes, matches and safety register a `DiscoveryExclusionProvider`
  * on `DiscoveryExclusions`; until then nobody is excluded. Incognito (DIS-91) is

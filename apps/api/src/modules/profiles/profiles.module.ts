@@ -11,6 +11,9 @@ import { SpotifyController } from './spotify/spotify.controller';
 import { SpotifyResolver } from './spotify/spotify.resolver';
 import { SpotifyService } from './spotify/spotify.service';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 50;
+
 /**
  * Profile fields, discovery settings, pause and the public profile view.
  * `BLOCK_CHECKER` is bound by the safety module (global, ENG-473).

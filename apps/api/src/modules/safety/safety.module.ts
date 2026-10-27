@@ -13,6 +13,9 @@ import { SafetyFlagsService } from './services/safety-flags.service';
 import { SafetySwipeGuard } from './services/safety-swipe.guard';
 import { SWIPE_GUARD } from '@modules/swipes';
 
+/** Layer in the import order: this module imports only lower numbers (ENG-471). */
+export const MODULE_LAYER = 90;
+
 /**
  * Block, report with evidence, past contacts, auto-hide and the automatic flags
  * (safety.md). Binds profiles' `BLOCK_CHECKER` to `SafetyBlockChecker` and swipes'
