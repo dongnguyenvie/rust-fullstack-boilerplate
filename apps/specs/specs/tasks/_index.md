@@ -45,5 +45,5 @@ Each phase ends with a `## Log` that `pnpm task` appends to on every status chan
 `set`, `check`, `renumber`.
 
 Implementation phases run only fast checks; the plan's last phase (`area: test`) writes and runs
-the tests, and turns each bug it finds into a fix phase with `pnpm task fix`. Agents use the `task-plan` and `task-run` skills (`packages/repo-skills`,
+the tests, and turns each bug it finds into a fix phase with `pnpm task fix`. Agents use the `task-plan`, `task-run` and `task-coordinate` skills (`packages/repo-skills`,
 linked by `pnpm skills:link`).

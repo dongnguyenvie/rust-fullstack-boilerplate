@@ -10,6 +10,12 @@ through `pnpm task`; edit the body by hand (notes, ticked boxes). `ABC` is the p
 (`pnpm task --help` prints it). The project's agent guide (`CLAUDE.md`, `AGENTS.md`) has the
 workflow, gates, commit format and sync command this skill refers to.
 
+**Started from a brief** (`You are the worker for ABC-12.1 …`, printed by `pnpm task prompt`): the
+brief is authoritative and complete. Follow its steps in order, work only in the folder it names,
+and use its sync line (usually: commit, do not push, the coordinator merges). This skill is then only
+the reference for those steps. If an Orca preamble with Task and Dispatch IDs came with it, also
+meet Orca's worker obligations (`ask` for questions, one `worker_done` with the outcome).
+
 ## Find work
 
 ```sh
@@ -24,7 +30,8 @@ and model when you run as a worker) and say which one.
 
 ## Start
 
-Bring the branch up to date as the agent guide says, then:
+Alone (no brief): bring the branch up to date as the agent guide says. For parallel work, take your
+own checkout first: `pnpm task worktree ABC-12.1 --setup` (then work in the folder it prints). Then:
 
 ```sh
 pnpm task start ABC-12.1              # in-progress, owner, branch, started, log line
@@ -108,4 +115,6 @@ The plan closes itself when all its phases are `done` or `cancelled`.
 | Kanban | the spec hub dev server, `/tasks`; dragging a card there runs `pnpm task status` |
 | A bug found by the test phase | `pnpm task fix ABC-12.5 "<wrong behaviour>" --area api` |
 | Two plans with one number | `pnpm task renumber <plan folder>` (printed by `pnpm task check`) |
+| A worktree for a phase, or remove it | `pnpm task worktree ABC-12.1 --setup` / `--remove` |
 | A new plan or phase | the `task-plan` skill |
+| Run a whole plan with workers | the `task-coordinate` skill |

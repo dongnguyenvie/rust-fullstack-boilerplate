@@ -4,7 +4,7 @@ Tinder-style dating app. Product scope and business-logic principles: `SUMMARY.m
 `apps/specs/specs/heart-flint/` (start at `_index.md`); engineering rules (`ENG-<n>`):
 `apps/specs/specs/heart-flint/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
-ticket with `task-run`.
+ticket with `task-run`, run a whole plan with workers (a worktree per phase) with `task-coordinate`.
 
 Everything in this repo is Heart Flint. Its infrastructure (auth, `@core`, queues, tooling) began as
 a fork of an unrelated codebase whose domain was removed; do not bring code from outside the Heart
@@ -21,7 +21,7 @@ payment-processor code.
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile (ENG-104, ENG-130) | `packages/core/README.md` |
 | `packages/email` | Transactional email templates (React Email) | `packages/email/README.md` |
-| `packages/repo-skills` | `pnpm task` CLI, task templates, agent skills `task-plan` / `task-run` (ENG-538, ENG-539) | `packages/repo-skills/README.md` |
+| `packages/repo-skills` | `pnpm task` CLI, task templates, agent skills `task-plan` / `task-run` / `task-coordinate` (ENG-538, ENG-539) | `packages/repo-skills/README.md` |
 
 How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebase-summary.md`.
 
