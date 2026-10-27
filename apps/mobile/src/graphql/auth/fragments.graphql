@@ -1,0 +1,12 @@
+fragment AuthPayloadFields on AuthPayload {
+  accessToken
+  refreshToken
+  isNewUser
+  needsConsent
+  user {
+    id
+    email
+    name
+    status
+  }
+}

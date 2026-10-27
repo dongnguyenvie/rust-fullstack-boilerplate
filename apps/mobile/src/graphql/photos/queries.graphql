@@ -1,0 +1,15 @@
+query MyPhotos {
+  myPhotos {
+    photos {
+      ...PhotoFields
+    }
+  }
+}
+
+query MyVideo {
+  myVideo {
+    video {
+      ...ProfileVideoFields
+    }
+  }
+}

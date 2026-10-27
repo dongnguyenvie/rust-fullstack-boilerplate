@@ -1,0 +1,15 @@
+mutation ActivateBoost {
+  activateBoost {
+    boost {
+      ...BoostStatusFields
+    }
+  }
+}
+
+mutation DismissBoostSummary($input: DismissBoostSummaryInput!) {
+  dismissBoostSummary(input: $input) {
+    boost {
+      ...BoostStatusFields
+    }
+  }
+}

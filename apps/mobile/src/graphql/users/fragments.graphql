@@ -1,0 +1,33 @@
+fragment PlaceFields on Place {
+  id
+  name
+  countryCode
+  countryName
+}
+
+fragment PassportStatusFields on PassportStatus {
+  active {
+    ...PlaceFields
+  }
+  setAt
+  recent {
+    ...PlaceFields
+  }
+  canUsePassport
+}
+
+fragment MeFields on Me {
+  id
+  email
+  locale
+  status
+  firstName
+  birthday
+  birthdayConfirmedAt
+  gender
+  interestedIn
+  onboarding {
+    completed
+    nextStep
+  }
+}

@@ -1,0 +1,17 @@
+# MAT-10: the "It's a match" payload, also one row of the match list.
+fragment MatchFields on Match {
+  id
+  createdAt
+  isSuperLike
+  isNew
+  expiresAt
+  canExtend
+  conversationId
+  unreadCount
+  lastMessage {
+    id
+  }
+  other {
+    ...PublicProfileFields
+  }
+}

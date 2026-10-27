@@ -1,0 +1,155 @@
+mutation SetPassportLocation($input: SetPassportLocationInput!) {
+  setPassportLocation(input: $input) {
+    passport {
+      ...PassportStatusFields
+    }
+  }
+}
+
+mutation ClearPassport {
+  clearPassport {
+    passport {
+      ...PassportStatusFields
+    }
+  }
+}
+
+mutation UpdateOnboarding($input: UpdateOnboardingInput!) {
+  updateOnboarding(input: $input) {
+    me {
+      ...MeFields
+    }
+  }
+}
+
+mutation ConfirmBirthday($input: ConfirmBirthdayInput!) {
+  confirmBirthday(input: $input) {
+    me {
+      ...MeFields
+    }
+  }
+}
+
+mutation UpdateLocation($input: UpdateLocationInput!) {
+  updateLocation(input: $input) {
+    me {
+      ...MeFields
+    }
+  }
+}
+
+mutation CompleteOnboarding {
+  completeOnboarding {
+    me {
+      ...MeFields
+    }
+  }
+}
+
+mutation UpdateLocale($input: UpdateLocaleInput!) {
+  updateLocale(input: $input) {
+    me {
+      id
+      locale
+    }
+  }
+}
+
+mutation RequestEmailChange($input: RequestEmailChangeInput!) {
+  requestEmailChange(input: $input) {
+    request {
+      expiresAt
+      resendAvailableAt
+    }
+  }
+}
+
+mutation RequestPhoneChange($input: RequestPhoneChangeInput!) {
+  requestPhoneChange(input: $input) {
+    request {
+      expiresAt
+      resendAvailableAt
+    }
+  }
+}
+
+mutation ConfirmPhoneChange($input: ConfirmPhoneChangeInput!) {
+  confirmPhoneChange(input: $input) {
+    phone
+  }
+}
+
+mutation ConfirmEmailChange($input: ConfirmEmailChangeInput!) {
+  confirmEmailChange(input: $input) {
+    email
+  }
+}
+
+mutation LinkGoogleIdentity($input: LinkGoogleIdentityInput!) {
+  linkGoogleIdentity(input: $input) {
+    identity {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+}
+
+mutation LinkFacebookIdentity($input: LinkFacebookIdentityInput!) {
+  linkFacebookIdentity(input: $input) {
+    identity {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+}
+
+mutation LinkAppleIdentity($input: LinkAppleIdentityInput!) {
+  linkAppleIdentity(input: $input) {
+    identity {
+      id
+      provider
+      email
+      phone
+      createdAt
+    }
+  }
+}
+
+mutation UnlinkIdentity($input: UnlinkIdentityInput!) {
+  unlinkIdentity(input: $input) {
+    ok
+  }
+}
+
+mutation DeleteAccount($input: DeleteAccountInput!) {
+  deleteAccount(input: $input) {
+    deletion {
+      deletedAt
+      purgeAt
+    }
+  }
+}
+
+mutation RequestDataExport {
+  requestDataExport {
+    dataExport {
+      id
+      status
+      requestedAt
+      readyAt
+      expiresAt
+    }
+  }
+}
+
+mutation DownloadDataExport($input: DownloadDataExportInput!) {
+  downloadDataExport(input: $input) {
+    url
+  }
+}

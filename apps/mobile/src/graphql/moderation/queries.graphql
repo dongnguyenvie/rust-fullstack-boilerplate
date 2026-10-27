@@ -1,0 +1,18 @@
+# MOD-33: unacknowledged warnings, oldest first; no reason or note.
+query MyModerationNotices {
+  myModerationNotices {
+    notices {
+      id
+      type
+      createdAt
+    }
+  }
+}
+
+query MyVerification {
+  myVerification {
+    verification {
+      ...MyVerificationFields
+    }
+  }
+}
