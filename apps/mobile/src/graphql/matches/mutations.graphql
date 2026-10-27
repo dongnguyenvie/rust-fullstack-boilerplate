@@ -1,0 +1,22 @@
+mutation MarkMatchSeen($input: MarkMatchSeenInput!) {
+  markMatchSeen(input: $input) {
+    ok
+  }
+}
+
+# MAT-64: one free 24-hour extension per match.
+mutation ExtendMatch($input: ExtendMatchInput!) {
+  extendMatch(input: $input) {
+    match {
+      id
+      expiresAt
+      canExtend
+    }
+  }
+}
+
+mutation Unmatch($input: UnmatchInput!) {
+  unmatch(input: $input) {
+    ok
+  }
+}

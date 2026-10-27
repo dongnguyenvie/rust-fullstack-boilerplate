@@ -1,0 +1,104 @@
+# CHA-100..102: my switch in one conversation.
+mutation SetVideoCalls($input: SetVideoCallsInput!) {
+  setVideoCalls(input: $input) {
+    videoCalls {
+      ...VideoCallSettingsFields
+    }
+  }
+}
+
+# CHA-109: rings the other member; the caller connects with `join` at once.
+mutation StartCall($input: StartCallInput!) {
+  startCall(input: $input) {
+    call {
+      ...CallFields
+      join {
+        ...CallJoinFields
+      }
+    }
+  }
+}
+
+# CHA-111: the callee's join while ringing; unchanged otherwise.
+mutation AnswerCall($input: AnswerCallInput!) {
+  answerCall(input: $input) {
+    call {
+      ...CallFields
+      join {
+        ...CallJoinFields
+      }
+    }
+  }
+}
+
+mutation DeclineCall($input: DeclineCallInput!) {
+  declineCall(input: $input) {
+    call {
+      ...CallFields
+    }
+  }
+}
+
+# CHA-112: cancel, decline or hang up, depending on the state.
+mutation EndCall($input: EndCallInput!) {
+  endCall(input: $input) {
+    call {
+      ...CallFields
+    }
+  }
+}
+
+# CHA-113: every 20 s while ongoing; false once the call is final.
+mutation KeepCallAlive($input: KeepCallAliveInput!) {
+  keepCallAlive(input: $input) {
+    ok
+  }
+}
+
+mutation SendMessage($input: SendMessageInput!) {
+  sendMessage(input: $input) {
+    message {
+      ...ChatMessageFields
+    }
+  }
+}
+
+mutation CreateChatPhotoUpload($input: CreateChatPhotoUploadInput!) {
+  createChatPhotoUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+# CHA-82: private presigned PUT for a voice note.
+mutation CreateChatVoiceUpload($input: CreateChatVoiceUploadInput!) {
+  createChatVoiceUpload(input: $input) {
+    uploadId
+    uploadUrl
+  }
+}
+
+# CHA-90: the placeholder comes back with `unsentAt` set and no content.
+mutation UnsendMessage($input: UnsendMessageInput!) {
+  unsendMessage(input: $input) {
+    message {
+      ...ChatMessageFields
+    }
+  }
+}
+
+mutation MarkConversationRead($input: MarkConversationReadInput!) {
+  markConversationRead(input: $input) {
+    receipt {
+      conversationId
+      userId
+      lastReadMessageId
+    }
+  }
+}
+
+mutation SetTyping($input: SetTypingInput!) {
+  setTyping(input: $input) {
+    ok
+  }
+}

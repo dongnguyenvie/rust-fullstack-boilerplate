@@ -1,0 +1,19 @@
+query NotificationPreferences {
+  notificationPreferences {
+    preferences {
+      newMatch
+      newMessage
+      superLike
+      accountUpdates
+    }
+  }
+}
+
+query MarketingEmailConsent {
+  marketingEmailConsent {
+    consent {
+      optIn
+      changedAt
+    }
+  }
+}

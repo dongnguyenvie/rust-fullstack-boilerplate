@@ -1,0 +1,13 @@
+subscription MatchCreated {
+  matchCreated {
+    match {
+      ...MatchFields
+    }
+  }
+}
+
+subscription MatchRemoved {
+  matchRemoved {
+    matchId
+  }
+}
