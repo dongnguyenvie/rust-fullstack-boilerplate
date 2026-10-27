@@ -128,8 +128,8 @@ Documents are grouped by **API module**, not by feature: `app/graphql/<api-modul
 open `app/graphql/chats/`. Several features may run documents of one module (`admin` and
 `admin-queues` both use `moderation`), which is why the documents do not live in a feature.
 A document nobody runs fails `check:graphql`, so the folder is exactly the API surface the web uses.
-Codegen writes one output, `app/graphql/__generated__/`, and
-everything imports `~/graphql` (ENG-131). No inline `graphql(` / `gql` documents and no hand-written
+Codegen writes one output, `app/graphql/__generated__/` (gitignored, rebuilt by `pnpm generate`,
+ENG-545), and everything imports `~/graphql` (ENG-131). No inline `graphql(` / `gql` documents and no hand-written
 payload types (`pnpm check:graphql`); the member client has no cache, so composables expose
 `refresh()` / `loadMore()` (ENG-433). After a document changes: `pnpm --filter web codegen`.
 

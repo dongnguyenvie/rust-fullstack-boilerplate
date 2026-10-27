@@ -35,9 +35,13 @@ log('[*] Installing dependencies...');
 run('pnpm install');
 log('[+] Dependencies installed\n');
 
+// ── Generated code (ENG-545) ────────────────────────────────────
+log('[*] Generating code (core + email dist, Prisma client, schema.gql, web + mobile codegen)...');
+run('pnpm generate');
+log('[+] Generated code in place\n');
+
 // ── Sync the database schema ────────────────────────────────────
-log('[*] Generating Prisma client and applying migrations...');
-run('pnpm --filter api prisma:generate');
+log('[*] Applying migrations...');
 run('pnpm --filter api db:deploy');
 run('pnpm --filter api seed');
 log('[+] Database schema in sync\n');

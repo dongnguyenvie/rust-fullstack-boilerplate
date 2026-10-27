@@ -13,9 +13,8 @@ cp .env.example .env               # defaults match docker-compose.dev.yml (set 
 docker compose -f docker-compose.dev.yml up -d   # from the repo root: Postgres, Redis, Mailpit
                                                  # add `--profile local-s3` for a local MinIO (see the compose file for the S3_* values)
 pnpm install
-pnpm --filter @repo/core build     # the API consumes the shared packages from dist/
-pnpm --filter @repo/email build
-pnpm --filter api prisma:generate  # Prisma client + @generated-dto
+pnpm generate                     # from the repo root: core + email dist/, Prisma client +
+                                   # @generated-dto, schema.gql, web + mobile codegen (ENG-545)
 pnpm --filter api db:migrate       # apply prisma/migrations to the local database
 pnpm --filter api seed             # legal v1, app config, first admin; SEED_DEMO=true adds demo members
 pnpm --filter api dev              # start dev server (port 7001)

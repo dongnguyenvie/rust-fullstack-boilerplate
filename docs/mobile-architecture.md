@@ -44,7 +44,7 @@ apps/mobile/
       utils/                cn, format-date, image
     graphql/                the documents by API module (ENG-496) + codegen output
       <api-module>/         queries / mutations / subscriptions / fragments .graphql
-      __generated__/        codegen output, committed; index.ts is `@/graphql`
+      __generated__/        codegen output, gitignored (ENG-545); index.ts is `@/graphql`
     i18n/                   the one merge point: en.ts / vi.ts = shell + every feature (ENG-494)
       shell/ native/        `common`, `tabs`, `errors`; OS permission texts (ENG-114)
   scripts/                  check-structure.mjs, check-i18n.mjs, check-graphql.mjs, typed-routes.js
