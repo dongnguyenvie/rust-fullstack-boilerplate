@@ -152,7 +152,8 @@ export const TARGETS = {
     usage: 'mobile:feature <name> [--title "English title"]',
     example: 'pnpm gen mobile:feature badges',
     what: [
-      'src/features/<name>/: index.ts barrel, i18n/en.ts + vi.ts merged in src/i18n (ENG-493, ENG-494), graphql/.',
+      'src/features/<name>/: index.ts barrel and i18n/en.ts + vi.ts merged in src/i18n (ENG-493, ENG-494);',
+      'screens/, components/ and hooks/ appear when a file is written into them (ENG-376).',
     ],
   },
   'mobile:screen': {
@@ -161,17 +162,18 @@ export const TARGETS = {
     example: 'pnpm gen mobile:screen badges/[badgeId] --feature badges',
     what: [
       'A thin route app/<route>.tsx (ENG-490, params as props ENG-491) and the screen',
-      'src/features/<f>/<name>-screen.tsx (ENG-492) exported from the barrel, its title in the feature messages,',
-      'and a routes entry in src/lib/routes.ts (ENG-108). The feature defaults to the first route segment.',
+      'src/features/<f>/screens/<name>-screen.tsx (ENG-492) exported from the barrel, its title in the feature messages,',
+      'and a routes entry in src/core/navigation/routes.ts (ENG-108). The feature defaults to the first route segment.',
     ],
   },
   'mobile:graphql': {
     run: mobileGraphql,
-    usage: 'mobile:graphql <feature> <operation> [--file <name>]',
-    example: 'pnpm gen mobile:graphql support submitSupportRequest',
+    usage: 'mobile:graphql <operation> [--module <api-module>]',
+    example: 'pnpm gen mobile:graphql submitSupportRequest',
     what: [
       'A document for an existing API operation, built from apps/api/schema.gql, appended to',
-      'src/features/<feature>/graphql/<api-module>.graphql (ENG-230, ENG-496). Then: pnpm --filter mobile codegen.',
+      'src/graphql/<api-module>/{queries,mutations,subscriptions}.graphql; the module is the one whose',
+      'resolver declares the field (ENG-496). Then: pnpm --filter mobile codegen.',
     ],
   },
   'core:enum': {

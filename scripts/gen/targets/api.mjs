@@ -475,7 +475,7 @@ ${body}
   if (admin && !flags.permission)
     plan.warn(`${op} is guarded by PermissionKey.ADMIN_WRITE: pass --permission <KEY> for the real one`);
   plan.next('pnpm check:dto   (regenerates apps/api/schema.gql and checks the names)');
-  plan.next(`pnpm gen web:graphql ${op}  /  pnpm gen mobile:graphql <feature> ${op}`);
+  plan.next(`pnpm gen web:graphql ${op}  /  pnpm gen mobile:graphql ${op}`);
 }
 
 // -------------------------------------------------------------------- job
