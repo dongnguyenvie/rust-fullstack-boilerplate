@@ -13,8 +13,8 @@ import { Plan } from './lib/plan.mjs';
 import { GenError } from './lib/names.mjs';
 import { apiEvent, apiJob, apiModule, apiOperation, apiPort, apiService } from './targets/api.mjs';
 import { coreEnum } from './targets/core.mjs';
-import { mobileFeature, mobileGraphql, mobileScreen } from './targets/mobile.mjs';
-import { webAdminPage, webFeature, webGraphql, webPage } from './targets/web.mjs';
+import { mobileFeature, mobileGraphql, mobileHook, mobileScreen } from './targets/mobile.mjs';
+import { webAdminPage, webComposable, webFeature, webGraphql, webPage } from './targets/web.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -30,6 +30,7 @@ const BOOLEAN = new Set([
   'no-model',
   'export',
   'no-format',
+  'get',
 ]);
 
 export const TARGETS = {
@@ -44,6 +45,8 @@ export const TARGETS = {
       'With a model (default: the singular of <name>, --model to name it, --no-model to skip):',
       'prisma/schema/<name>.prisma (ENG-120..129), dtos/<model>.dto.ts (`<Model>Model`, ENG-59) and a',
       '`none` entry in users/user-data.registry.ts. Then: db:migrate (ENG-400) and prisma:generate.',
+      'Always: <name>.errors.ts (STATUS record + <Singular>Error extends DomainError, ENG-51..53) and its',
+      'code group <Singular>ErrorCode = errorCodes(E.NOT_FOUND) in @repo/core error-code.constant.ts (ENG-52).',
     ],
   },
   'api:operation': {
@@ -147,6 +150,19 @@ export const TARGETS = {
       'resolver declares the field (ENG-131). Then: pnpm --filter web codegen.',
     ],
   },
+  'web:composable': {
+    run: webComposable,
+    usage: 'web:composable <feature> <use-name> [--operation <OperationName>] [--get] [--export]',
+    example: 'pnpm gen web:composable matches use-match --operation Match',
+    what: [
+      'app/features/<feature>/composables/use-<name>.ts (ENG-381, ENG-383). With --operation it imports',
+      '<Name>Document from ~/graphql (a document web:graphql wrote) and runs it: villus in a member feature',
+      '(no cachePolicy; a query fills state with refresh(), a page uses fetchOnMount: false with refresh() and',
+      'loadMore(), --get makes a query a one-shot get(); a mutation returns its failure, ENG-433), adminRequest',
+      'in a console area features/admin-* (ENG-384). Without it, a minimal composable. --export adds it to the',
+      'barrel (only what other folders use, ENG-458).',
+    ],
+  },
   'mobile:feature': {
     run: mobileFeature,
     usage: 'mobile:feature <name> [--title "English title"]',
@@ -174,6 +190,19 @@ export const TARGETS = {
       'A document for an existing API operation, built from apps/api/schema.gql, appended to',
       'src/graphql/<api-module>/{queries,mutations,subscriptions}.graphql; the module is the one whose',
       'resolver declares the field (ENG-496). Then: pnpm --filter mobile codegen.',
+    ],
+  },
+  'mobile:hook': {
+    run: mobileHook,
+    usage: 'mobile:hook <feature> <use-name> [--operation <OperationName>] [--export]',
+    example: 'pnpm gen mobile:hook matches use-match-detail --operation Match',
+    what: [
+      'src/features/<feature>/hooks/use-<name>.ts (ENG-376, ENG-392). With --operation it imports',
+      '<Name>Document from @/graphql (a document mobile:graphql wrote) in the one urql style (ENG-370, ENG-371):',
+      'a query is useQuery with a requestPolicy returning its value, loading, error, reload; a page is',
+      'client.query with refresh / loadMore and their errors; a mutation is client.mutation in usePending',
+      'returning a Result and pending (ENG-372); a subscription goes through useSubscriptionEvent. Without it,',
+      'a minimal hook. --export lists it in the barrel, only for a hook other features use (ENG-393).',
     ],
   },
   'core:enum': {

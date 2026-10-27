@@ -12,7 +12,7 @@ const SCHEMA = 'apps/api/schema.gql';
 /** Object nesting the default selection expands; deeper objects are left for the author. */
 const MAX_DEPTH = 2;
 
-function loadGraphql(root) {
+export function loadGraphql(root) {
   try {
     return createRequire(join(root, 'apps/api/package.json'))('graphql');
   } catch {

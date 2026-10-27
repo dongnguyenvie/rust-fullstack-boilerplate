@@ -6,15 +6,24 @@
  *    uncommitted changes into it (tracked diffs and untracked files), so the check covers the
  *    templates as they are now. Your checkout is never written to.
  * 2. Installs and builds there (`pnpm install --frozen-lockfile --prefer-offline`, core, email, Prisma).
- * 3. Generates one sample of every target (module `samples`, enum `SampleKind`, …), reruns one to
- *    show it adds nothing twice, regenerates the schema and both codegens.
+ * 3. Generates one sample of every target (module `samples`, enum `SampleKind`, hooks and
+ *    composables over the sample documents, …), reruns each to show it adds nothing twice,
+ *    regenerates the schema and both codegens, and has a screen call the sample hooks.
  * 4. Runs the gates the samples touch, then removes the worktree (`--keep` leaves it for a look).
  *
  * It takes minutes, so it is not part of `typecheck:all`: run it after changing a generator
  * template, a structure gate or a rule a template follows (ENG-516).
  */
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,8 +35,10 @@ const keep = process.argv.includes('--keep');
 const SAMPLES = [
   ['core:enum', 'SampleKind', '--values', 'ALPHA,BETA', '--area', 'sample'],
   ['api:module', 'samples'],
+  ['api:module', 'sample-notes', '--no-model'],
   ['api:operation', 'samples', 'createSample', '--mutation'],
   ['api:operation', 'samples', 'sample'],
+  ['api:operation', 'samples', 'mySamples', '--paged'],
   ['api:operation', 'samples', 'adminSamples', '--admin', '--paged', '--permission', 'SUPPORT_READ'],
   ['api:service', 'samples', 'sample-stats'],
   ['api:operation', 'samples', 'sampleStats', '--service', 'sample-stats'],
@@ -48,17 +59,65 @@ const SAMPLES = [
 const CLIENT_SAMPLES = [
   ['web:graphql', 'createSample'],
   ['web:graphql', 'adminSamples'],
+  ['web:graphql', 'sample', '--module', 'samples'],
+  ['web:graphql', 'mySamples'],
   ['mobile:graphql', 'sample'],
   ['mobile:graphql', 'createSample'],
+  ['mobile:graphql', 'mySamples', '--module', 'samples'],
 ];
-/** A rerun must change nothing (ENG-511). */
-const RERUNS = [['core:enum', 'SampleKind']];
+/**
+ * Hooks and composables over those documents: query, page, mutation, subscription (`MatchCreated`, an
+ * existing document: every API subscription already has one), none. The web ones run every web sample
+ * document, so `check:graphql` keeps its unused-document rule.
+ */
+const HOOK_SAMPLES = [
+  ['mobile:hook', 'samples', 'use-sample-detail', '--operation', 'Sample'],
+  ['mobile:hook', 'samples', 'use-create-sample', '--operation', 'CreateSample'],
+  ['mobile:hook', 'samples', 'use-my-samples', '--operation', 'MySamples'],
+  ['mobile:hook', 'samples', 'use-sample-matches', '--operation', 'MatchCreated'],
+  ['mobile:hook', 'samples', 'use-sample-draft'],
+  ['web:composable', 'samples', 'use-sample', '--operation', 'Sample'],
+  ['web:composable', 'samples', 'use-sample-lookup', '--operation', 'Sample', '--get'],
+  ['web:composable', 'samples', 'use-create-sample', '--operation', 'CreateSample', '--export'],
+  ['web:composable', 'samples', 'use-my-samples', '--operation', 'MySamples'],
+  ['web:composable', 'samples', 'use-sample-matches', '--operation', 'MatchCreated'],
+  ['web:composable', 'samples', 'use-sample-draft'],
+  ['web:composable', 'admin-samples', 'use-admin-samples', '--operation', 'AdminSamples'],
+];
+/** Dry runs whose plan must name a file: what cannot be written without clashing with real code. */
+const DRY_SAMPLES = [
+  // A subscription document: the API's subscriptions all have client documents, and names are unique.
+  [['web:graphql', 'matchCreated', '--module', 'samples'], /samples\/subscriptions\.graphql/],
+  [['mobile:graphql', 'matchCreated', '--module', 'samples'], /samples\/subscriptions\.graphql/],
+  // A mobile barrel entry: knip would fail on it, since only another feature may import it.
+  [['mobile:hook', 'samples', 'use-sample-export', '--export'], /modified \(dry run\): .*samples\/index\.ts/],
+];
+/** Files the samples must have written (beyond what the gates already compile). */
+const EXPECTED_FILES = [
+  'apps/api/src/modules/samples/samples.errors.ts',
+  'apps/api/src/modules/sample-notes/sample-notes.errors.ts',
+  'apps/api/src/modules/sample-notes/dtos/.gitkeep',
+];
+/** The mobile hooks a screen calls, so knip (`lint:unused`) sees them used, as an author would. */
+const MOBILE_HOOK_USE = {
+  file: 'apps/mobile/src/features/samples/screens/samples-screen.tsx',
+  imports: [
+    "import { useCreateSample } from '../hooks/use-create-sample';",
+    "import { useMySamples } from '../hooks/use-my-samples';",
+    "import { useSampleDetail } from '../hooks/use-sample-detail';",
+    "import { useSampleDraft } from '../hooks/use-sample-draft';",
+    "import { useSampleMatches } from '../hooks/use-sample-matches';",
+  ],
+  calls: [
+    "  void [useSampleDetail({ id: 'sample' }), useCreateSample(), useMySamples(), useSampleDraft()];",
+    '  useSampleMatches(() => undefined);',
+  ],
+};
 
 const GATES = [
   ['names', 'pnpm', 'lint:names'],
   ['format', 'pnpm', 'format:check'],
-  // The sample documents have no composable running them, so the unused-document rule is off here.
-  ['graphql layout (web)', 'node', 'scripts/check-web-graphql.mjs', '--allow-unused'],
+  ['graphql layout (web)', 'node', 'scripts/check-web-graphql.mjs'],
   ['graphql layout (mobile)', 'node', 'apps/mobile/scripts/check-graphql.mjs'],
   ['web structure', 'pnpm', 'check:web-structure'],
   ['i18n (web + mobile)', 'pnpm', 'check:i18n'],
@@ -154,30 +213,69 @@ try {
 
   console.log('\ngenerate (one sample per target)');
   const gen = (args) => step(`gen ${args.join(' ')}`, dir, 'node', ['scripts/gen/index.mjs', ...args]);
+  // ENG-511: a second run of each sample changes nothing. It runs right after its batch, as an author
+  // would rerun a target; a refusal ("already exists") is fine, a crash or any written file is not.
+  const rerun = (batch) => {
+    const start = Date.now();
+    const before = results.filter((r) => !r.ok).length;
+    for (const args of batch) {
+      const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args]);
+      const out = `${res.stdout ?? ''}${res.stderr ?? ''}`;
+      const changed = /^(created|modified|removed)/m.test(out);
+      const ok = !changed && (res.status === 0 || (res.status === 1 && /^gen: /m.test(out)));
+      results.push({ label: `idempotent: gen ${args.join(' ')}`, ok });
+      if (!ok) {
+        console.log(`  ✗ rerun gen ${args.join(' ')} changed something or crashed`);
+        console.log(out.trim().replace(/^/gm, '      '));
+      }
+    }
+    const failed = results.filter((r) => !r.ok).length - before;
+    console.log(
+      `  ${failed ? '✗' : '✓'} rerun of ${batch.length} samples: ${failed ? `${failed} changed something` : 'nothing changed'} (${secs(start)})`,
+    );
+  };
   for (const args of SAMPLES) gen(args);
+  rerun(SAMPLES);
   for (const [label, args] of [
-    ['build @repo/core (SampleKind)', ['--filter', '@repo/core', 'build']],
+    ['build @repo/core (SampleKind, SampleErrorCode)', ['--filter', '@repo/core', 'build']],
     ['prisma:generate (Sample)', ['--filter', 'api', 'prisma:generate']],
   ])
     step(label, dir, 'pnpm', args);
   step('check:dto (writes schema.gql with the sample operations)', dir, 'pnpm', ['check:dto']);
   for (const args of CLIENT_SAMPLES) gen(args);
-  for (const args of RERUNS) {
-    const { ok, out } = step(
-      `rerun gen ${args.join(' ')} (must change nothing)`,
-      dir,
-      'node',
-      ['scripts/gen/index.mjs', ...args],
-      {
-        record: false,
-      },
-    );
-    const changed = /^(created|modified|removed)/m.test(out);
-    results.push({ label: `idempotent: gen ${args.join(' ')}`, ok: ok && !changed });
-    if (changed) console.log(out.replace(/^/gm, '      '));
+  rerun(CLIENT_SAMPLES);
+  for (const args of HOOK_SAMPLES) gen(args);
+  rerun(HOOK_SAMPLES);
+  for (const [args, expected] of DRY_SAMPLES) {
+    const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args, '--dry']);
+    const ok = res.status === 0 && expected.test(res.stdout);
+    results.push({ label: `dry: gen ${args.join(' ')}`, ok });
+    console.log(`  ${ok ? '✓' : '✗'} dry gen ${args.join(' ')}`);
+    if (!ok) console.log(`${res.stdout}${res.stderr}`.trim().replace(/^/gm, '      '));
+  }
+  for (const rel of EXPECTED_FILES) {
+    const ok = existsSync(join(dir, rel));
+    results.push({ label: `written: ${rel}`, ok });
+    if (!ok) console.log(`  ✗ ${rel} was not written`);
   }
   step('web codegen', join(dir, 'apps/web'), 'pnpm', ['exec', 'graphql-codegen', '--config', 'codegen.ts']);
   step('mobile codegen', join(dir, 'apps/mobile'), 'pnpm', ['exec', 'graphql-codegen']);
+
+  // The author's next step: a screen calls the hooks (knip fails on an unused file or export).
+  const screen = join(dir, MOBILE_HOOK_USE.file);
+  const text = readFileSync(screen, 'utf8');
+  const lastImport = text.lastIndexOf('\nimport ');
+  const importEnd = text.indexOf('\n', lastImport + 1);
+  const withImports = `${text.slice(0, importEnd + 1)}${MOBILE_HOOK_USE.imports.join('\n')}\n${text.slice(importEnd + 1)}`;
+  const anchor = '  const { t } = useTranslation();\n';
+  if (!withImports.includes(anchor)) throw new Error(`no "${anchor.trim()}" in ${MOBILE_HOOK_USE.file}`);
+  writeFileSync(screen, withImports.replace(anchor, `${anchor}${MOBILE_HOOK_USE.calls.join('\n')}\n`));
+  step('use the sample hooks in SamplesScreen', dir, 'node_modules/.bin/prettier', [
+    '--write',
+    '--log-level',
+    'warn',
+    MOBILE_HOOK_USE.file,
+  ]);
 
   console.log('\ngates');
   for (const [label, cmd, ...args] of GATES) step(label, dir, cmd, args);

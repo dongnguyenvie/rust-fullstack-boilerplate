@@ -144,11 +144,14 @@ access in hooks lets a screen be read top to bottom as layout.
 pnpm gen mobile:feature badges                             # barrel, i18n/en.ts + vi.ts merged in src/i18n
 pnpm gen mobile:screen badges/[badgeId] --feature badges   # thin route + screens/ file + title + routes entry
 pnpm gen mobile:graphql myBadges                           # document of an existing API operation
+pnpm gen mobile:hook badges use-my-badges --operation MyBadges   # hooks/use-my-badges.ts running it
 ```
 
 `mobile:feature` creates a folder (`screens/`, `components/`, `hooks/`) only when it writes a file
 into it. `mobile:graphql` places the document by API module like `web:graphql`, with `--module` to
-override the module (ENG-496). Each takes `--dry` and `--help`, never overwrites a file and prints
+override the module (ENG-496). `mobile:hook` writes the hook in the urql style of ENG-371 for the
+document's kind (a query, a page, a mutation in `usePending`, a subscription) with the return names of
+ENG-372; without `--operation` it writes a minimal hook, and `--export` lists it in the barrel. Each takes `--dry` and `--help`, never overwrites a file and prints
 follow-ups under `next:`, such as the header title to add in the folder's `_layout.tsx` (ENG-513,
 ENG-515). After a document
 changes: `pnpm --filter mobile codegen`.
@@ -190,7 +193,8 @@ changes: `pnpm --filter mobile codegen`.
    (`pnpm --filter api schema:generate`).
 2. `pnpm gen mobile:graphql myBadges` appends the document to
    `src/graphql/<api-module>/<kind>.graphql`; `pnpm --filter mobile codegen`.
-3. Import `MyBadgesDocument` from `@/graphql` in the hook, never in the screen.
+3. `pnpm gen mobile:hook badges use-my-badges --operation MyBadges` writes the hook that imports
+   `MyBadgesDocument` from `@/graphql`; the screen calls the hook, never the document.
 
 ### Add a mutation
 
