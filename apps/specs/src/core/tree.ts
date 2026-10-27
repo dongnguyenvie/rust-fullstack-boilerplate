@@ -4,7 +4,7 @@ import type { SpecMeta } from './spec-types';
  * A node in the spec tree. Hierarchy comes from the slug path (folders), so the
  * filesystem stays the source of truth — no separate tree state to keep in sync.
  * A node is "backed" by a real file when `slug` is set; pure folders have `slug: null`.
- * A folder can be described by an `_index.md` inside it (its meta attaches to the folder).
+ * A folder can be described by an `_index.md` (or a task `plan.md`) inside it (its meta attaches to the folder).
  */
 export interface SpecNode {
   name: string;
@@ -79,8 +79,9 @@ export function buildTree(specs: SpecMeta[]): SpecNode[] {
     for (const segment of segments) {
       cursor = findOrCreate(cursor, segment);
     }
-    // `_index.md` describes the folder it lives in rather than adding a child.
-    const target = last === '_index' ? cursor : findOrCreate(cursor, last);
+    // `_index.md` describes the folder it lives in rather than adding a child; so does a task
+    // folder's `plan.md`, which makes its phases the plan's children.
+    const target = last === '_index' || last === 'plan' ? cursor : findOrCreate(cursor, last);
     target.slug = spec.slug;
     target.title = spec.title;
     target.description = spec.description;

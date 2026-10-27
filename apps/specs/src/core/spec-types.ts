@@ -11,6 +11,8 @@ export interface SpecMeta {
 /** A spec with its raw markdown body — the unit search, memory and export consume. */
 export interface SpecSource extends SpecMeta {
   content: string;
+  /** The parsed frontmatter, for pages that read more than the fields above (the task board). */
+  frontmatter: Record<string, unknown>;
 }
 
 export interface Spec extends SpecMeta {

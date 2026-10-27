@@ -1,7 +1,7 @@
 # Workflow
 
 How to take a task from start to commit in this repo. The rules are in
-`apps/specs/specs/heart-flint/engineering.md` *Workflow* (ENG-530..537); this page is the order and
+`apps/specs/specs/heart-flint/engineering.md` *Workflow* (ENG-530..539); this page is the order and
 the commands. Where code goes in each app: [`api-architecture.md`](api-architecture.md),
 [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md).
 
@@ -21,7 +21,30 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
   The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist` and
   need the generated Prisma client; a stale one shows up as hundreds of unrelated type errors.
 
-## 2. Spec first (ENG-531)
+## 2. Plan or pick up a task (ENG-538, ENG-539)
+
+Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
+(`hf-012-261027-1430-match-expiry/plan.md`, `HF-12`) and one phase file per worker ticket
+(`phase-01-api-schema.md`, `HF-12.1`). Agents use the skills `task-plan` and `task-run`
+(`pnpm skills:link` once per clone).
+
+```sh
+pnpm task list                                  # the board; also /tasks in the spec hub
+pnpm task new "Match expiry" --specs MAT-61     # a plan with the next free number
+pnpm task phase HF-12 "API: expire job" --area api --model sonnet --brainstorm no
+pnpm task start HF-12.1                         # in-progress, owner, branch
+pnpm task done HF-12.1 --note "what shipped"
+pnpm task check
+```
+
+- A new plan is committed alone (`tasks: HF-12 <title>`) and synced before any code, so its number
+  is claimed on `master`.
+- Phases implement; the last phase is one `--area test` phase blocked by all of them (ENG-441).
+- A phase with `brainstorm: yes` starts by writing options and a decision in its *Brainstorm*
+  section; `model` is the model its worker runs on.
+- Commit the phase file with the code it describes.
+
+## 3. Spec first (ENG-531)
 
 1. Find the rule in `apps/specs/specs/heart-flint/` (start at `_index.md`). Engineering rules are in
    `engineering.md`.
@@ -31,7 +54,7 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 3. `pnpm lint:spec` must report 0 duplicate definitions (ENG-92..94).
 4. Code cites the rule IDs it implements (`// MAT-61`, `(ENG-473)`).
 
-## 3. Generators first (ENG-510)
+## 4. Generators first (ENG-510)
 
 A building block a generator covers is generated, never hand-written or copied from a neighbour:
 
@@ -51,7 +74,7 @@ prints under `next:` (migration, codegen, spec lines), then replace the `TODO: s
 comments. A change to a generator, a structure gate or a rule a template follows also passes
 `pnpm gen:check` (ENG-516, ENG-517).
 
-## 4. Gates before a commit (ENG-532)
+## 5. Gates before a commit (ENG-532)
 
 Always:
 
@@ -82,31 +105,35 @@ And when the change:
 | adds a Prisma model | `pnpm --filter api check:user-data` |
 | edits the Prisma schema | `pnpm --filter api db:migrate -- --name <what>`, commit the migration (ENG-400) |
 | edits a generator or gate | `pnpm gen:check` |
+| edits task files | `pnpm task check` |
 
 No `build`, no dev server and no tests in feature work; tests run only in test tickets
 (`pnpm --filter api test`, `pnpm verify`; ENG-440, ENG-441). A web smoke of every page
 (member OTP and admin TOTP sign-in) is `pnpm e2e:web`; prerequisites in `scripts/e2e-web/README.md`.
 
-## 5. Commit (ENG-533)
+## 6. Commit (ENG-533)
 
 ```
 api(matches): create match once on mutual like
 
-NOL-123
+HF-12.1
 ```
 
 - `<area>: <what>`, area = app and module (`api(chats)`, `web(admin-users)`, `mobile(settings)`,
   `spec(engineering)`, `docs`, `scripts(gen)`).
-- The Linear key on its own line when a ticket exists.
+- The task id on its own line (`HF-12.1`); older commits cite Linear keys (`NOL-123`).
 - Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
 - One logical step per commit; a schema change carries its migration folder.
 
-## 6. Sync with other workers (ENG-537)
+## 7. Sync with other workers (ENG-537)
 
-When the ticket's gates pass, `scripts/hf-sync.sh` rebases your branch on `origin/master` and
-pushes it to `master`, retrying if another worker pushed first. On a conflict keep both sides'
-intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and commit the result, then rerun
-the script. Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
+When the ticket's gates pass, `scripts/worker-sync.sh` rebases your branch on `origin/master` and
+pushes it to `master`, retrying if another worker pushed first (`SYNC_REMOTE` and `SYNC_BRANCH`
+override the remote and the branch). After the rebase it runs `pnpm task check --ids`: if another
+worker claimed the same plan number, run the `pnpm task renumber <folder>` it prints (the later
+timestamp moves), commit, and sync again. On a conflict keep both sides' intent; for
+`pnpm-lock.yaml` take either side, run `pnpm install` and commit the result, then rerun the script.
+Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
 `packages/core`, root config, `LAYERS`) stay minimal and additive.
 
 ## Dependencies (ENG-534, ENG-535)

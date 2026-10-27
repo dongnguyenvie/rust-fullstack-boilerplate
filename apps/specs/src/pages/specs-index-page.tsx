@@ -2,6 +2,10 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { corpus } from '../core/corpus';
 import { downloadCorpus } from '../core/export-corpus';
+import { isTask } from '../core/tasks';
+
+// Tasks have their own page (/tasks); the index lists the spec itself.
+const specs = corpus.filter((spec) => !isTask(spec));
 
 function formatDate(iso: string): string {
   if (!iso) return '';
@@ -32,9 +36,9 @@ export function SpecsIndexPage() {
         ) : null}
       </div>
 
-      {corpus.length > 0 ? (
+      {specs.length > 0 ? (
         <ul className="mt-8 space-y-3">
-          {corpus.map((spec) => (
+          {specs.map((spec) => (
             <li key={spec.slug}>
               <Link
                 to={`/specs/${spec.slug}`}

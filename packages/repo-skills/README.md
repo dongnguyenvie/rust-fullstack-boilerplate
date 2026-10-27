@@ -1,0 +1,74 @@
+# @repo/repo-skills
+
+Tasks in the repo instead of an issue tracker, and the agent skills that plan and run them. No
+dependencies: plain Node ESM scripts, markdown templates and `SKILL.md` files. In this repo the rules
+are engineering.md ENG-538 and ENG-539; the conventions are in `apps/specs/specs/tasks/_index.md`.
+
+```
+packages/repo-skills/
+  tasks.config.json        prefix, tasks folder, areas, models: the only project-specific file
+  scripts/task.mjs         `pnpm task`: new, phase, list, show, start, status, done, set, check, renumber
+  scripts/lib/tasks.mjs    the model (parse, ids, derived plan status), shared by the commands
+  scripts/link-skills.mjs  `pnpm skills:link`: symlinks skills/* into .claude/skills and .agents/skills
+  templates/plan.md        a new plan.md
+  templates/phase.md       a new phase file
+  skills/task-plan/        request → plan + phases (brainstorm or skip, model per phase, test phase last)
+  skills/task-run/         one phase: start → brainstorm or skip → do → done → sync
+```
+
+## The model
+
+```
+<tasksDir>/hf-012-261027-1430-match-expiry/   plan folder: number, YYMMDD-HHMM, slug
+  plan.md                                     HF-12
+  phase-01-api-schema.md                      HF-12.1  one worker ticket
+  phase-02-tests.md                           HF-12.2  area: test, blocked by every other phase
+```
+
+- **State lives in the phase file only** (`status`, `owner`, `branch`, plus a `## Log` line per
+  change). Nothing writes a shared board file, so parallel workers never conflict on task state.
+  The board is computed: `pnpm task list`, or the spec hub's `/tasks` page.
+- **A plan's status is derived** from its phases (any moving → in-progress, all closed → done).
+- **Numbers**: `new` takes max + 1. The timestamp keeps folder names unique across machines; if two
+  plans still share a number after a sync, `check` names the later one and `renumber` moves it.
+- **Per phase**: `area`, `model` (`opus` / `sonnet` / `haiku`: what the worker runs on),
+  `brainstorm` (`yes`: write options and a decision before code; `no`: steps are decided),
+  `priority`, `blocked_by`, `specs`.
+
+## Commands
+
+```sh
+pnpm task --help
+pnpm task new "Match expiry" --priority P1 --specs MAT-61
+pnpm task phase HF-12 "API: expire job" --area api --model sonnet --brainstorm no
+pnpm task phase HF-12 "Tests: match expiry" --area test --blocked-by HF-12.1
+pnpm task list [--all] [--status todo] [--area api] [--owner lan] [--json]
+pnpm task start HF-12.1        # in-progress, owner = git user.name, branch
+pnpm task status HF-12.1 blocked --note "why"
+pnpm task done HF-12.1 --note "what shipped"
+pnpm task set HF-12.1 model=opus blocked_by=HF-12.2
+pnpm task check                # every file valid; --ids: duplicate numbers only
+pnpm task renumber hf-012-261027-1430-match-expiry
+```
+
+The script never commits or pushes; the skills say when to.
+
+## Using it in a new project
+
+The package only assumes a pnpm workspace and Node 22+. To carry it over:
+
+1. Copy `packages/repo-skills/` into the new repo (or start from this repo as the template).
+2. Edit `tasks.config.json`: `prefix` (ids `ABC-12`, folders `abc-012-…`), `tasksDir`, `areas` (the
+   project's apps and kinds of work; keep `test`), `models`, `defaultModel`.
+3. Root `package.json` scripts:
+   `"task": "node packages/repo-skills/scripts/task.mjs"`,
+   `"skills:link": "node packages/repo-skills/scripts/link-skills.mjs"`; run `pnpm skills:link`
+   (add it to the setup script) and keep `.claude/` and `.agents/` gitignored.
+4. In the sync script, run `node packages/repo-skills/scripts/task.mjs check --ids` after the rebase
+   and stop on failure.
+5. Name the task folder, the commit trailer (`ABC-12.1`) and the two skills in the agent guide
+   (`CLAUDE.md` / `AGENTS.md`). The skills read the project's workflow, gates and sync command from
+   there, so they need no edits.
+6. Board: the Heart Flint spec hub (`apps/specs`) shows any corpus file with `kind: plan|phase` at
+   `/tasks` (`src/core/tasks.ts`, `src/pages/tasks-page.tsx`, the `task-board` plugin in
+   `vite.config.ts`). Without a hub, `pnpm task list` is the board.

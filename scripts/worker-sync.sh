@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Rebase the current worker branch on the integration branch and push it there (ENG-537).
+# The remote rejects non-fast-forward pushes, so workers on different machines take turns:
+# a rejected push fetches, rebases and retries.
+#
+#   scripts/worker-sync.sh            # origin/master
+#   SYNC_REMOTE=github SYNC_BRANCH=main scripts/worker-sync.sh
+set -euo pipefail
+
+remote=${SYNC_REMOTE:-origin}
+target=${SYNC_BRANCH:-master}
+
+branch=$(git branch --show-current)
+if [ -z "$branch" ] || [ "$branch" = "$target" ]; then
+  echo "worker-sync: run this from a worker branch, not $target" >&2
+  exit 1
+fi
+if [ -n "$(git status --porcelain)" ]; then
+  echo "worker-sync: commit or stash your changes first" >&2
+  exit 1
+fi
+
+for attempt in 1 2 3 4 5; do
+  git fetch -q "$remote"
+  git rebase "$remote/$target"
+  # Two workers can create a plan with the same number at once (ENG-539): stop before pushing it.
+  if ! node packages/repo-skills/scripts/task.mjs check --ids; then
+    echo "worker-sync: run the renumber above, commit, and sync again" >&2
+    exit 1
+  fi
+  if git push -q "$remote" "HEAD:$target"; then
+    git push -q -f "$remote" "HEAD:$branch"
+    echo "worker-sync: $target is now at $(git rev-parse --short HEAD)"
+    exit 0
+  fi
+  echo "worker-sync: $target moved, retrying ($attempt)..."
+  sleep $((attempt * 2))
+done
+
+echo "worker-sync: could not push after 5 attempts" >&2
+exit 1

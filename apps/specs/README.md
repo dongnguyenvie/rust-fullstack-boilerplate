@@ -72,6 +72,20 @@ caller stays unchanged.
 document and downloads it — the "feed the entire spec tree to an AI" primitive,
 and the exact text an indexer would chunk.
 
+## Tasks
+
+`specs/tasks/` holds the work plan: one folder per plan, one file per phase (worker ticket), written
+and moved by `pnpm task` (`packages/repo-skills`, engineering.md ENG-538). The corpus picks them up
+like any spec; a file whose frontmatter says `kind: plan` or `kind: phase` is a task
+(`src/core/tasks.ts`), so the index lists specs only and a plan's `plan.md` describes its folder in
+the tree (like `_index.md`).
+
+**`/tasks`** is the board: one column per status, a progress strip per open plan, filters for plan,
+area, owner and model kept in the URL. In `pnpm --filter @repo/specs dev` a phase card can be dragged
+to another column: the dev server's `task-board` plugin (`vite.config.ts`) runs
+`pnpm task status <id> <status>`, the phase file changes, and HMR redraws the board. A build has no
+server, so the deployed board is read-only.
+
 ## Deploying
 
 `dist/` is static, but this is a client-routed SPA: whatever serves it must fall

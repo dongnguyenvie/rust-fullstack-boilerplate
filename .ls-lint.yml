@@ -57,6 +57,13 @@ ls:
     .dir: kebab-case
     .ts: kebab-case
 
+  packages/repo-skills/scripts:
+    .dir: kebab-case
+    .mjs: kebab-case
+
+  packages/repo-skills/skills:
+    .dir: kebab-case
+
   packages/email/src:
     .dir: kebab-case
     .ts: kebab-case

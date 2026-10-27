@@ -1,3 +1,4 @@
+import { execFile } from 'node:child_process';
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +7,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
 const specsDir = fileURLToPath(new URL('./specs', import.meta.url));
+const taskCli = fileURLToPath(new URL('../../packages/repo-skills/scripts/task.mjs', import.meta.url));
 
 const MTIMES_ID = 'virtual:spec-mtimes';
 const RESOLVED_MTIMES_ID = `\0${MTIMES_ID}`;
@@ -54,8 +56,55 @@ function specMtimes(): Plugin {
   };
 }
 
+/**
+ * Dev-only endpoint behind the /tasks board's drag and drop: `POST /__tasks/status {id, status}`
+ * runs `pnpm task status <id> <status>` (packages/repo-skills), so the board and the CLI share one
+ * code path and the change lands in the phase file like any other. HMR then re-renders the board.
+ * `vite build` has no server, so the built hub is read-only.
+ */
+function taskBoard(): Plugin {
+  return {
+    name: 'task-board',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__tasks/status', (req, res) => {
+        if (req.method !== 'POST') {
+          res.statusCode = 405;
+          res.end('POST only');
+          return;
+        }
+        let body = '';
+        req.on('data', (chunk: Buffer) => (body += chunk.toString()));
+        req.on('end', () => {
+          let id = '';
+          let status = '';
+          try {
+            ({ id = '', status = '' } = JSON.parse(body) as { id?: string; status?: string });
+          } catch {
+            // falls through to the validation below
+          }
+          if (!/^[A-Za-z]+-\d+(\.\d+)?$/.test(id) || !/^[a-z-]+$/.test(status)) {
+            res.statusCode = 400;
+            res.end('expected {"id": "HF-12.1", "status": "done"}');
+            return;
+          }
+          execFile(
+            process.execPath,
+            [taskCli, 'status', id, status, '--note', 'moved on the board'],
+            (error, stdout, stderr) => {
+              res.statusCode = error ? 422 : 200;
+              res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+              res.end(error ? stderr || error.message : stdout);
+            },
+          );
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), specMtimes()],
+  plugins: [react(), tailwindcss(), specMtimes(), taskBoard()],
   server: { port: 3002 },
   preview: { port: 3002 },
   build: { outDir: 'dist' },

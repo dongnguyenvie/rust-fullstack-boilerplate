@@ -66,12 +66,13 @@ and the spec is the one to fix.
   after the highest ID in the file. A suffix letter (`WEB-12f`) is allowed only for
   an insert that must sit next to an existing rule, in alphabetical order after it.
 - **Parallel workers.** Two branches can pick the same next free number. Run
-  `pnpm lint:spec` before `scripts/hf-sync.sh`; on a duplicate, the earlier rule
+  `pnpm lint:spec` before `scripts/worker-sync.sh`; on a duplicate, the earlier rule
   keeps the ID and the later one takes the next free number (code citations move
   with it).
 - **Phase markers.** A file whose rules are MVP says `Phase: 🟢 MVP.` in its intro;
-  every post-MVP `##` section opens with exactly `Phase: 🔵 Post-MVP (NOL-n).` (the
-  ticket that specced it), plus any scope note after it. A section without a marker
+  every post-MVP `##` section opens with exactly `Phase: 🔵 Post-MVP (HF-n).` (the
+  task that specced it, ENG-538; sections specced earlier cite their Linear key, `NOL-n`), plus any
+  scope note after it. A section without a marker
   has the file's phase. `SUMMARY.md` feature rows link the spec section and are
   updated in the same commit that ships the feature.
 - **Single source for tiers and numbers.** Tier names and quotas are defined once

@@ -2,7 +2,9 @@
 
 Tinder-style dating app. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
 `apps/specs/specs/heart-flint/` (start at `_index.md`); engineering rules (`ENG-<n>`):
-`apps/specs/specs/heart-flint/engineering.md`. Tickets: Linear project `heart-flint`, team `NOL`.
+`apps/specs/specs/heart-flint/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
+(`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
+ticket with `task-run`.
 
 Everything in this repo is Heart Flint. Its infrastructure (auth, `@core`, queues, tooling) began as
 a fork of an unrelated codebase whose domain was removed; do not bring code from outside the Heart
@@ -19,6 +21,7 @@ payment-processor code.
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile (ENG-104, ENG-130) | `packages/core/README.md` |
 | `packages/email` | Transactional email templates (React Email) | `packages/email/README.md` |
+| `packages/repo-skills` | `pnpm task` CLI, task templates, agent skills `task-plan` / `task-run` (ENG-538, ENG-539) | `packages/repo-skills/README.md` |
 
 How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebase-summary.md`.
 
@@ -47,7 +50,7 @@ How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebas
 11. **Gates before a commit** (ENG-532): `pnpm format` and `pnpm format:check` (markdown is
     formatted by hand); the typecheck of each app touched; `pnpm typecheck:all` before syncing. No
     `build`; tests only in test tickets (ENG-441).
-12. **Commits** (ENG-533): `<area>: <what>`, the Linear key on its own line; never a
+12. **Commits** (ENG-533): `<area>: <what>`, the task id (`HF-12.1`) on its own line; never a
     `Co-Authored-By` or AI attribution line.
 13. **Docs** (ENG-536): rules live in the spec; docs cite rule IDs and name only commands that
     exist; `pnpm check:docs` passes.
@@ -55,8 +58,9 @@ How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebas
 ## Working as a worker
 
 Several agents on several machines share one `origin` (GitHub); `master` is the integration branch
-and each worker has its own branch. Before a ticket: `git fetch origin && git rebase origin/master`
-and the setup of rule 9. When the ticket's gates pass: `scripts/hf-sync.sh` (rebases on
-`origin/master`, pushes to `master`, retries). Conflicts, lockfile and ownership rules: ENG-537 and
-`docs/workflow.md` *Sync with other workers*. A native dependency added to `apps/mobile` is reported:
+and each worker has its own branch. Before a ticket: `git fetch origin && git rebase origin/master`,
+the setup of rule 9, then `pnpm task start HF-12.1`. When the ticket's gates pass:
+`pnpm task done HF-12.1`, commit, `scripts/worker-sync.sh` (rebases on `origin/master`, stops on
+a duplicate task number, pushes to `master`, retries). Conflicts, lockfile and ownership rules:
+ENG-537 and `docs/workflow.md` *Sync with other workers*. A native dependency added to `apps/mobile` is reported:
 the dev client must be rebuilt (ENG-535).

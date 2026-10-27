@@ -14,8 +14,9 @@ dev commands are in [`README.md`](../README.md).
 | `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/heart-flint/_index.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile | `src/index.ts`, `README.md` |
 | `packages/email` | Transactional email templates (React Email); renders, never sends | `README.md` |
+| `packages/repo-skills` | `pnpm task` (tasks as markdown in `apps/specs/specs/tasks/`), task templates, agent skills `task-plan` / `task-run` | `README.md` |
 | `packages/eslint-config`, `jest-config`, `typescript-config` | Shared tooling config | |
-| `scripts/` | `gen/` (generators), `check-*.mjs` (gates), `lint-spec.mjs`, `setup.mjs`, `hf-sync.sh` | [workflow.md](workflow.md) |
+| `scripts/` | `gen/` (generators), `check-*.mjs` (gates), `lint-spec.mjs`, `setup.mjs`, `worker-sync.sh` | [workflow.md](workflow.md) |
 | `mockups/` | `heart-flint-redesign.html`, the visual reference for web and mobile | [design-guidelines.md](design-guidelines.md) |
 
 ## API modules
@@ -38,4 +39,5 @@ queue, producer, schedule and worker is in `@jobs` (ENG-482). Domain modules, lo
 | Where code goes in an app, and why | [`api-architecture.md`](api-architecture.md), [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md) |
 | How to start a task, gates, commits, dependencies | [`workflow.md`](workflow.md) |
 | Web theming and design tokens | [`design-guidelines.md`](design-guidelines.md) |
-| Working as one of several workers, syncing to `master` | [`workflow.md`](workflow.md) *Sync with other workers*, `scripts/hf-sync.sh` |
+| Open tasks, planning a feature, working a ticket | `apps/specs/specs/tasks/`, `pnpm task list`, `/tasks` in the spec hub, [`workflow.md`](workflow.md) §2 |
+| Working as one of several workers, syncing to `master` | [`workflow.md`](workflow.md) *Sync with other workers*, `scripts/worker-sync.sh` |

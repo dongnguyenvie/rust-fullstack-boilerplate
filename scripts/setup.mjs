@@ -42,6 +42,11 @@ run('pnpm --filter api db:deploy');
 run('pnpm --filter api seed');
 log('[+] Database schema in sync\n');
 
+// ── Agent skills ────────────────────────────────────────────────
+log('[*] Linking agent skills (task-plan, task-run) into .claude/ and .agents/...');
+run('pnpm skills:link');
+log('[+] Skills linked\n');
+
 // ── Done ────────────────────────────────────────────────────────
 log('=== Setup Complete ===');
 log('');
@@ -49,7 +54,7 @@ log('  Start dev:      pnpm dev');
 log('  API:            http://localhost:7001');
 log('  GraphiQL:       http://localhost:7001/graphql-ui');
 log('  Web:            http://localhost:3001');
-log('  Spec hub:       http://localhost:3002');
+log('  Spec hub:       http://localhost:3002 (task board: /tasks)');
 log(
   '  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/api/.env',
 );
