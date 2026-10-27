@@ -58,10 +58,18 @@ Starting a new project from this repo: `docs/new-project.md`.
 
 ## Working as a worker
 
-Several agents on several machines share one `origin` (GitHub); `master` is the integration branch
-and each worker has its own branch. Before a ticket: `git fetch origin && git rebase origin/master`,
-the setup of rule 9, then `pnpm task start HF-12.1`. When the ticket's gates pass:
-`pnpm task done HF-12.1`, commit, `scripts/worker-sync.sh` (rebases on `origin/master`, stops on
-a duplicate task number, pushes to `master`, retries). Conflicts, lockfile and ownership rules:
-ENG-537 and `docs/workflow.md` *Sync with other workers*. A native dependency added to `apps/mobile` is reported:
-the dev client must be rebuilt (ENG-535).
+Several agents on several machines share one `origin` (GitHub); each worker has its own branch.
+Two modes (ENG-560); a brief from `pnpm task prompt` says which.
+
+- **Solo** (`master` is the integration branch): before a ticket,
+  `git fetch origin && git rebase origin/master`, the setup of rule 9, then
+  `pnpm task start HF-12.1`. When the ticket's gates pass: `pnpm task done HF-12.1`, commit,
+  `scripts/worker-sync.sh` (rebases on `origin/master`, stops on a duplicate task number, pushes to
+  `master`, retries).
+- **Coordinated plan** (`task-coordinate`, the plan branch `plan/hf-12` is the integration branch):
+  work in the phase's worktree on `task/hf-12-1`, commit there and stop. Never push, never run
+  `scripts/worker-sync.sh`, never rebase; to take newer plan work, `git merge plan/hf-12`. The
+  coordinator merges, and the plan reaches `master` in one pull request.
+
+Conflicts, lockfile and ownership rules: ENG-537 and `docs/workflow.md` *Sync with other workers*.
+A native dependency added to `apps/mobile` is reported: the dev client must be rebuilt (ENG-535).

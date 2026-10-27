@@ -54,12 +54,10 @@ pnpm gen web:graphql <operation> [--module <api-module>]                    # th
 ## Gates
 
 ```sh
-pnpm --filter web check-types
-pnpm check:web-structure          # R1..R6, ENG-463
-pnpm check:graphql
+pnpm --filter web check-types     # web check:graphql + check:web-structure (R1..R6), then nuxt typecheck
 pnpm check:deps
 pnpm check:errors
-pnpm check:i18n
+pnpm check:i18n                   # a literal @ is {'@'} (ENG-87)
 pnpm lint:names
 pnpm --filter web lint
 pnpm typecheck:all                # before syncing

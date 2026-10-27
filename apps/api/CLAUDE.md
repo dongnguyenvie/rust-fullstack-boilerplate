@@ -65,6 +65,8 @@ pnpm gen core:enum <Name> --values A,B --area <file>
 ```sh
 pnpm --filter api typecheck
 pnpm --filter api check:structure     # ENG-480
+pnpm --filter api check:boot          # DI graph compiles, no DB or Redis (ENG-552)
+pnpm check:migrations                 # after adding a migration (ENG-550)
 pnpm check:dto                        # regenerates schema.gql, must report 0
 pnpm --filter api check:user-data     # after adding a model
 pnpm lint:names

@@ -168,8 +168,8 @@ changes: `pnpm --filter mobile codegen`.
 | `pnpm check:graphql` | documents only in `src/graphql/<api-module>/<kind>.graphql`, each kind in its file, names unique (ENG-496) |
 | `pnpm lint:names` | kebab-case under `src/` and `app/` (route groups and `[param]` allowed) |
 
-`pnpm typecheck:all` runs `check:graphql`, `check:structure`, `lint:unused` and `typecheck`;
-`pnpm check:i18n` runs the mobile `lint:i18n` with the web check.
+`pnpm typecheck:all` runs `check:graphql`, `check:structure`, `lint:unused`, `typecheck` and
+`check:i18n`, which runs the mobile `lint:i18n` with the web check.
 
 ## Worked examples
 

@@ -123,6 +123,7 @@ const GATES = [
   ['i18n (web + mobile)', 'pnpm', 'check:i18n'],
   ['api typecheck', 'pnpm', '--filter', 'api', 'typecheck'],
   ['api structure', 'pnpm', '--filter', 'api', 'check:structure'],
+  ['api boot', 'pnpm', '--filter', 'api', 'check:boot'],
   ['api user data', 'pnpm', '--filter', 'api', 'check:user-data'],
   ['web typecheck', 'pnpm', '--filter', 'web', 'check-types'],
   ['mobile structure', 'pnpm', '--filter', 'mobile', 'check:structure'],

@@ -869,7 +869,7 @@ function cmdPrompt({ positional, flags }) {
   );
   step(
     sync === 'none'
-      ? `Do not push or merge: the coordinator merges branch ${branch}.`
+      ? `Do not push, sync or merge into another branch: the coordinator merges branch ${branch}. To take newer work from the plan branch: git merge plan/${plan.id.toLowerCase()} (origin/plan/${plan.id.toLowerCase()} when it is pushed), never git rebase (it flattens the plan's merges into your branch).`
       : sync === 'default'
         ? `Sync: ${syncCmd}`
         : `Sync: SYNC_BRANCH=${sync} ${syncCmd}`,
