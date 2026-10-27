@@ -52,6 +52,7 @@ function parseSpec(path: string, raw: string): SpecSource {
     updatedAt: mtimes[`${slug}.md`] ?? '',
     dependsOn: toSlugArray(data.depends_on ?? data.dependsOn),
     content,
+    frontmatter: data,
   };
 }
 
