@@ -10,7 +10,7 @@ dev commands are in [`README.md`](../README.md).
 |---|---|---|
 | `apps/api` | NestJS + GraphQL (Apollo) + Prisma + Postgres + Redis + BullMQ, port 7001 | [api-architecture.md](api-architecture.md), `src/modules/support`, `src/modules/matches` |
 | `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console under `/admin`, port 3001 | [web-architecture.md](web-architecture.md), `app/features/settings` |
-| `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | [mobile-architecture.md](mobile-architecture.md), `src/features/settings`, `app/settings` |
+| `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | [mobile-architecture.md](mobile-architecture.md) (same `features` / `shared` / `core` / `graphql` layout as web), `src/features/settings`, `app/settings` |
 | `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/heart-flint/_index.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile | `src/index.ts`, `README.md` |
 | `packages/email` | Transactional email templates (React Email); renders, never sends | `README.md` |
