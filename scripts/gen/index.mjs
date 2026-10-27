@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One generator toolkit for api, web, mobile and core (engineering.md *Generators*, ENG-510..519).
+ * One generator toolkit for api, web, mobile and core (engineering.md *Generators*, ENG-510..517).
  *
  *   pnpm gen <target> <args…> [flags]     pnpm gen --help     pnpm gen <target> --help
  *

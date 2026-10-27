@@ -14,12 +14,16 @@ apps/api/
   src/
     main.ts                 bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
     worker.ts               worker-only entry: no HTTP server, boots WorkerModule (ENG-488)
-    app.module.ts           composition root: CoreModule, JobsModule, ProcessorsModule, GraphqlModule, every domain module
+    app.module.ts           API composition root: BASE_MODULES, GraphqlModule, FEATURE_MODULES and
+                            ProcessorsModule (conditional: `ConditionalModule.registerWhen`, off when JOBS_WORKERS=off)
+    worker.module.ts        worker composition root: BASE_MODULES, PubSubModule, FEATURE_MODULES, ProcessorsModule
+    feature-modules.ts      BASE_MODULES (CoreModule, events, observability, auth, JobsModule) and FEATURE_MODULES (every domain module)
     @generated-dto/         Prisma output (prisma-nestjs-graphql), never hand-edited, not imported today
     modules/
       @core/                infrastructure, global: config, prisma, redis, cache, s3, email,
                             crypto, logger, observability, errors, filters, guards, decorators,
-                            rate-limit, graphql (+ pub/sub), auth (member sessions), audit, ports
+                            rate-limit, graphql (+ pub/sub), auth (member sessions), audit, entitlements,
+                            interceptors, utils; ports are `<area>/<name>.port.ts` files
       @shared/              GraphQL helpers: dtos (PageInfo), enums (register-graphql-enums),
                             pagination (paginate, cursors), scalars, validators, plain utils
       @jobs/                every queue, producer, schedule and worker (ENG-482):
@@ -53,7 +57,7 @@ use-case services, a single-job lane) before writing a module; `users` has the l
 ## Layers
 
 ```
-@jobs/processors      top layer: imports domain barrels; only AppModule and worker.ts import it (ENG-487)
+@jobs/processors      top layer: imports domain barrels; only `app.module.ts` and `worker.module.ts` import it (ENG-487)
         ↑
 @core, @shared, @jobs infrastructure: never import @modules/* (ENG-470)
         ↑
@@ -95,7 +99,7 @@ reactions keep the dependency one-way while letting data flow both ways.
 | What | How |
 |---|---|
 | Infrastructure | `@core/<area>/<file>`, `@shared/<area>/<file>`, `@jobs/contracts`, `@jobs/producers`; never `../@core` (ENG-354) |
-| `@jobs/processors` | never from a domain module: only `app.module.ts` and `worker.ts` import it (ENG-487) |
+| `@jobs/processors` | never from a domain module: only `app.module.ts` and `worker.module.ts` import it (ENG-487) |
 | Another domain module | its barrel only: `import { MatchesService } from '@modules/matches'` (ENG-475) |
 | A file of the same module | a relative path, never `@modules/<own module>` (ENG-475) |
 | Shared vocabularies | `@repo/core` (enums a client needs, `ErrorCode`, limits; ENG-104, ENG-128) |
@@ -175,7 +179,7 @@ reports no difference (ENG-400).
    service query. Errors are `MatchesError` codes from `ErrorCode` (ENG-51..53).
 4. `pnpm check:dto` (regenerates `schema.gql`), `pnpm --filter api typecheck`,
    `pnpm --filter api check:structure`.
-5. Clients: `pnpm gen web:graphql matchStats` / `pnpm gen mobile:graphql matches matchStats`,
+5. Clients: `pnpm gen web:graphql matchStats` / `pnpm gen mobile:graphql matchStats`,
    then `pnpm --filter web codegen` / `pnpm --filter mobile codegen`.
 
 ### Add a background job

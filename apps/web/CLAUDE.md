@@ -46,7 +46,7 @@ app, the public legal pages and the admin console. Map, reasons and worked examp
 pnpm gen:page <route> [--layout <name>] [--feature <x>] [--title "Title"]   # = gen web:page
 pnpm gen:feature <name>                                                     # = gen web:feature
 pnpm gen web:admin-page <area> --permission <KEY> [--icon <LucideName>]
-pnpm gen web:graphql <feature> <operation>                                  # then: pnpm --filter web codegen
+pnpm gen web:graphql <operation> [--module <api-module>]                    # then: pnpm --filter web codegen
 ```
 
 `--dry` prints the plan; `pnpm gen <target> --help` shows every flag (ENG-510..514).
