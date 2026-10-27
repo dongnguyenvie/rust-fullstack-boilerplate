@@ -22,6 +22,7 @@ pnpm-lock.yaml
 
 apps/api/src/modules/@core/prisma/generated
 apps/mobile/.expo
+apps/mobile/expo-env.d.ts
 
 # Markdown: Prettier rewrites emphasis and splits table cells that contain `\|`,
 # which corrupts the spec tables. Format markdown by hand.
