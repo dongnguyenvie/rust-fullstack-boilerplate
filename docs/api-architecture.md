@@ -47,7 +47,7 @@ apps/api/
     migrations/             baseline + one folder per change (ENG-400)
     seed.ts  seed/          idempotent seed (ENG-403), demo members (ENG-404)
   scripts/                  check-structure.ts, check-dto-names.ts, check-user-data.ts, generate-schema.ts
-  test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457)
+  test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457, ENG-565, ENG-566)
   schema.gql                written by `pnpm --filter api schema:generate`, gitignored; input of both codegens
 ```
 

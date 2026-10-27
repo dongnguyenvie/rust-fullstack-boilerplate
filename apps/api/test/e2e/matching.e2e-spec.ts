@@ -1,5 +1,5 @@
 import { bootApp, type E2eApp } from './support/app';
-import { createActiveMember } from './support/members';
+import { createActiveMember } from './support/onboarding';
 
 const SWIPE = `mutation($input: SwipeInput!) { swipe(input: $input) { swipe { action } match { matchId conversationId } } }`;
 const SEND = `mutation($input: SendMessageInput!) { sendMessage(input: $input) { message { id text conversationId senderId mine } } }`;

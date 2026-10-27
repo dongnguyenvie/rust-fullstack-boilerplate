@@ -46,6 +46,8 @@ Global setup starts `test/e2e/compose.yml`, runs `prisma migrate deploy` and the
 - Ports: Postgres 55432, Redis 56379 (override with `E2E_PG_PORT` / `E2E_REDIS_PORT`).
 - `E2E_KEEP=1` leaves the containers running after the run.
 - Mail (in-memory sink), S3 (fake) and Rekognition / app stores (stubs) are faked; queues, workers and pub/sub are real.
+- `bootApp()` (`test/e2e/support/app.ts`) clears the `rl:*` rate-limit keys and resets the seeded admin for each suite (ENG-566).
+- `support/accounts.ts`, `client.ts`, `mail-sink.ts`, `fake-s3.ts` are domain-neutral; the dating onboarding flow is `support/onboarding.ts` (ENG-565).
 - Flows: member sign-in and refresh, onboarding, match and chat subscription, report and block, admin TOTP and moderation.
 - Not part of `pnpm --filter api test` or `pnpm verify`. Rules: engineering.md ENG-450..457.
 
