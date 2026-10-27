@@ -15,6 +15,10 @@ You coordinate; workers implement. `ABC` is the project prefix (`pnpm task --hel
   diffs and logs only when a merge conflicts or a gate fails.
 - **One worker per phase**, each in its own worktree and branch (`task/abc-12-1`). Only you merge,
   only into the plan branch. Never commit on the default branch.
+- **Merge, never rebase**, on both sides: a worker takes newer plan work with
+  `git merge plan/abc-12` (its brief says so), you take the default branch with `git merge`. A
+  rebase flattens the plan's `--no-ff` merges. A worker branch whose diff against the plan branch
+  holds other phases' files was rebased: have the worker redo the update as a merge first.
 - **Model** comes from the phase (`model`); do not upgrade it.
 - Do not re-plan mid-run. **Add no phases while a test worker is out** (phase numbers would
   collide).
