@@ -138,6 +138,7 @@ interfaces, DTO classes other modules extend or return, constants and events (EN
 | Table | `prisma/schema/<m>.prisma`, migration, `users/user-data.registry.ts` entry | ENG-120..129, ENG-400 |
 | Rate limit | `@PublicRateLimit` (public ops) or `RateLimiterService` (quotas) | ENG-81..83 |
 | Reading a higher module's data | a reader port the higher module binds, never its tables | ENG-473, ENG-567 |
+| GET of a URL a user or third party chose | `safeGet()` from `@shared/utils/safe-get.util.ts`, never a plain `fetch` (SSRF) | ENG-568 |
 
 File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processor`, `.handlers`,
 `.listener`, `.port`, …; ENG-351, ENG-479); no bare names and no `.helper`.
