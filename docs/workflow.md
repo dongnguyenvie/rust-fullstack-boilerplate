@@ -26,30 +26,28 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
 (`hf-012-261027-1430-match-expiry/plan.md`, `HF-12`) and one phase file per worker ticket
 (`phase-01-api-schema.md`, `HF-12.1`). Agents use the skills `task-plan`, `task-run` and
-`task-coordinate` (`pnpm skills:link` once per clone).
+`task-coordinate` (`pnpm skills:link` once per clone); `pnpm task --help` lists every command.
 
 ```sh
 pnpm task list                                  # the board; also /tasks in the spec hub
-pnpm task new "Match expiry" --specs MAT-61     # a plan with the next free number
-pnpm task phase HF-12 "API: expire job" --area api --model sonnet --brainstorm no
+pnpm task next                                  # phases ready to take
 pnpm task start HF-12.1                         # in-progress, owner, branch
 pnpm task done HF-12.1 --note "what shipped"
-pnpm task check
 ```
 
-- A new plan is committed alone (`tasks: HF-12 <title>`) and synced before any code, so its number
-  is claimed on `master`.
+- A new plan is committed alone (`tasks: plan <title>`, then `HF-12` on its own line) and synced
+  before any code, so its number is claimed on `master`.
 - Phases implement and run only the fast gates (§5), never tests; the last phase is one
-  `--area test` phase blocked by all of them (ENG-441). It writes and runs the tests; each bug it
-  finds in implementation code becomes a fix phase, `pnpm task fix HF-12.5 "<wrong behaviour>"
-  --area api`, which blocks it until fixed, then it reruns what failed.
+  `--area test` phase blocked by all of them (ENG-441). Each bug it finds in implementation code
+  becomes a fix phase (`pnpm task fix`) that it waits for, then it reruns what failed.
 - A phase with `brainstorm: yes` starts by writing options and a decision in its *Brainstorm*
-  section; `model` is the model its worker runs on.
-- Commit the phase file with the code it describes.
-- A whole plan with parallel workers (`task-coordinate`, Orca optional): per phase
-  `pnpm task worktree HF-12.1 --setup --start` (its own worktree and branch `task/hf-12-1`) and
-  `pnpm task prompt HF-12.1` (the worker's brief); the coordinator merges each branch into one
-  integration branch and opens one PR at the end.
+  section; `model` is the model its worker runs on. Commit the phase file with the code it
+  describes.
+- A whole plan with parallel workers (`task-coordinate`): on a plan branch `plan/hf-12`, per phase
+  `pnpm task worktree HF-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
+  `task/hf-12-1`) and `pnpm task prompt HF-12.1` (the worker's brief). The coordinator merges each
+  branch with `--no-ff` after every reply and finishes with one PR from the plan branch, not
+  `scripts/worker-sync.sh` (§7).
 
 ## 3. Spec first (ENG-531)
 
@@ -141,7 +139,8 @@ worker claimed the same plan number, run the `pnpm task renumber <folder>` it pr
 timestamp moves), commit, and sync again. On a conflict keep both sides' intent; for
 `pnpm-lock.yaml` take either side, run `pnpm install` and commit the result, then rerun the script.
 Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
-`packages/core`, root config, `LAYERS`) stay minimal and additive.
+`packages/core`, root config, `LAYERS`) stay minimal and additive. A coordinated plan branch
+(`plan/*`) is never synced this way: its rebase would drop the merges; it ends in one PR (ENG-539).
 
 ## Dependencies (ENG-534, ENG-535)
 
