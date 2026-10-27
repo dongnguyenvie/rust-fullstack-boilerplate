@@ -250,9 +250,9 @@ function cmdPhase({ positional, flags }) {
 /**
  * A bug the test phase found in implementation code becomes its own fix phase: the test worker
  * does not fix it. The fix phase runs fast checks only and is added to the test phase's
- * `blocked_by`. A test phase that has run (in progress, review, closed) moves to `blocked` and
- * `next` hands it out again once every fix is closed, to rerun what failed; a `todo` test phase
- * (a gate failure the coordinator found before the tests ran) stays `todo`.
+ * `blocked_by`. A test phase that has run (in progress, review, closed) moves to `blocked`, gets
+ * `rerun: yes`, and `next` hands it out again once every fix is closed, to rerun what failed; a
+ * `todo` test phase (a gate failure the coordinator found before the tests ran) stays `todo`.
  */
 function cmdFix({ positional, flags }) {
   const [testIdText, ...words] = positional;
@@ -285,6 +285,7 @@ function cmdFix({ positional, flags }) {
     appendLog(testPhase, `waiting for ${created.id} too`);
     console.log(`${testPhase.id}  ${status}, blocked by ${blockedBy.join(', ')}`);
   } else {
+    updateFields(testPhase, { rerun: 'yes' });
     setStatus(testPhase, 'blocked', `waiting for ${created.id}`);
   }
 }
@@ -378,20 +379,8 @@ function cmdPath({ positional }) {
 
 const PRIORITY_RANK = Object.fromEntries(PRIORITIES.map((p, i) => [p, i]));
 
-/** A test phase that has run and waits for fix phases it created (`pnpm task fix`). */
-function reopenedTest(plans, ph) {
-  return (
-    ph.data.area === 'test' &&
-    Boolean(ph.data.started) &&
-    (ph.data.blocked_by ?? []).some((b) => {
-      try {
-        return findTask(plans, b).data.fixes === ph.id;
-      } catch {
-        return false;
-      }
-    })
-  );
-}
+/** A test phase that ran its tests and created fix phases (`pnpm task fix` set `rerun: yes`). */
+const reopenedTest = (ph) => ph.data.area === 'test' && ph.data.rerun === 'yes';
 
 /**
  * Phases ready to take, by priority then plan and phase: `todo` with every blocker closed, and a
@@ -414,7 +403,7 @@ function cmdNext({ flags }) {
     .flatMap((plan) => plan.phases)
     .filter((ph) => {
       const status = ph.data.status || 'todo';
-      return status === 'todo' || (status === 'blocked' && reopenedTest(plans, ph));
+      return status === 'todo' || (status === 'blocked' && reopenedTest(ph));
     })
     .filter((ph) => (ph.data.blocked_by ?? []).every(closed))
     .filter((ph) => !flags.area || ph.data.area === flags.area)
@@ -467,7 +456,7 @@ function setStatus(task, status, note) {
   if (status === 'in-progress' && !task.data.started) fields.started = today();
   // Dates describe the current state: reopening drops `finished`, back to todo drops `started`.
   fields.finished = status === 'done' ? today() : undefined;
-  if (status === 'todo') fields.started = undefined;
+  if (status === 'todo') Object.assign(fields, { started: undefined, rerun: undefined });
   updateFields(task, fields);
   const who = task.data.owner ? ` (${task.data.owner})` : '';
   appendLog(task, `${from} → ${status}${who}${note ? `: ${note}` : ''}`);
@@ -675,7 +664,13 @@ function renumberPhase(plans, target) {
     writeFileSync(plan.path, plan.raw.replace(oldLink, `[${id}](./${basename(newFile, '.md')})`));
   }
   console.log(`${phase.id} → ${id}  ${rel(join(plan.dir, newFile))}`);
-  console.log(`\nnext: fix any blocked_by that meant this phase, commit, sync`);
+  // A fix phase is named in the blocked_by of the test phase it fixes: that one meant this file.
+  const tested = phase.data.fixes && plan.phases.find((ph) => ph.id === phase.data.fixes && ph !== phase);
+  if (tested && (tested.data.blocked_by ?? []).includes(phase.id)) {
+    updateFields(tested, { blocked_by: tested.data.blocked_by.map((b) => (b === phase.id ? id : b)) });
+    console.log(`${tested.id}  blocked_by ${tested.data.blocked_by.join(', ')}`);
+  }
+  console.log(`\nnext: fix any other blocked_by that meant this phase, commit, sync`);
 }
 
 function cmdRenumber({ positional, flags }) {
@@ -781,7 +776,7 @@ function cmdWorktree({ positional, flags }) {
   const inside = !relative(REPO_ROOT, dir).startsWith('..');
   if (inside && !gitIgnored(dir)) {
     throw new TaskError(
-      `${rel(dir)} is inside the repo but not gitignored: add ${rel(WORKTREE_ROOT)}/ to .gitignore`,
+      `${rel(dir)} is inside the repo but not gitignored: add ${flags.dir ? rel(dir) : rel(WORKTREE_ROOT)}/ to .gitignore`,
     );
   }
   if (flags.start) {
@@ -831,7 +826,7 @@ function cmdPrompt({ positional, flags }) {
   const syncCmd = CONFIG.syncCommand ?? "the project's sync command";
   const started = (d.status || 'todo') === 'in-progress';
   const isTest = d.area === 'test';
-  const reopened = reopenedTest(plans, task);
+  const reopened = reopenedTest(task);
   const id = task.id;
   const steps = [];
   const step = (text) => steps.push(`${steps.length + 1}. ${text}`);

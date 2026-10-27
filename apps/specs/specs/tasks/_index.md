@@ -25,7 +25,8 @@ same name, even when two workers create a plan at the same time (ENG-539).
 ## Fields and commands
 
 Each phase has `area`, `model`, `brainstorm`, `priority`, `owner`, `blocked_by` and `status`; a fix
-phase also names the test phase it `fixes`; a plan's status is derived from its phases
+phase also names the test phase it `fixes`, and a test phase that ran and created fix phases has
+`rerun: yes`; a plan's status is derived from its phases
 ([ENG-538](/specs/heart-flint/engineering#workflow)). Each file ends with a `## Log` that
 `pnpm task` appends to on every status change. `pnpm task --help` lists the commands (`new`,
 `phase`, `fix`, `list`, `next`, `worktree`, `prompt`, `show`, `path`, `start`, `status`, `done`,
