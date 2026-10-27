@@ -1,0 +1,7 @@
+{
+  "prefix": "HF",
+  "tasksDir": "apps/specs/specs/tasks",
+  "areas": ["api", "web", "mobile", "core", "email", "spec", "docs", "infra", "test"],
+  "models": ["opus", "sonnet", "haiku"],
+  "defaultModel": "sonnet"
+}

@@ -18,6 +18,8 @@
     "gen:page": "node scripts/gen/index.mjs web:page",
     "gen:feature": "node scripts/gen/index.mjs web:feature",
     "gen:check": "node scripts/gen/check.mjs",
+    "task": "node packages/repo-skills/scripts/task.mjs",
+    "skills:link": "node packages/repo-skills/scripts/link-skills.mjs",
     "format:check": "prettier --check .",
     "setup": "node scripts/setup.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
