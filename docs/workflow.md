@@ -47,7 +47,7 @@ pnpm task done HF-12.1 --note "what shipped"
   `pnpm task worktree HF-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
   `task/hf-12-1`) and `pnpm task prompt HF-12.1` (the worker's brief). The coordinator merges each
   branch with `--no-ff` after every reply and finishes with one PR from the plan branch, not
-  `scripts/worker-sync.sh` (§7).
+  `scripts/worker-sync.sh`; its workers update with `git merge`, never a rebase (§7, ENG-560).
 
 ## 3. Spec first (ENG-531)
 
@@ -131,9 +131,15 @@ HF-12.1
 - Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
 - One logical step per commit; a schema change carries its migration folder.
 
-## 7. Sync with other workers (ENG-537)
+## 7. Sync with other workers (ENG-537, ENG-560)
 
-When the ticket's gates pass, `scripts/worker-sync.sh` rebases your branch on `origin/master` and
+A worker runs in one of two modes, and the brief from `pnpm task prompt` says which: **solo**
+(the branch syncs to `master` itself) or **coordinated plan** (the branch is merged into a plan
+branch by the coordinator). Never mix them on one branch.
+
+### Solo: sync to `master`
+
+Before a ticket: `git fetch origin && git rebase origin/master`. When the ticket's gates pass, `scripts/worker-sync.sh` rebases your branch on `origin/master` and
 pushes it to `master`, retrying if another worker pushed first (`SYNC_REMOTE` and `SYNC_BRANCH`
 override the remote and the branch). After the rebase it runs `pnpm task check --ids`: if another
 worker claimed the same plan number, run the `pnpm task renumber <folder>` it prints (the later
@@ -143,8 +149,22 @@ timestamp moves), commit, and sync again. It also stops when two migration folde
 conflict keep both sides' intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and
 commit the result, then rerun the script.
 Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
-`packages/core`, root config, `LAYERS`) stay minimal and additive. A coordinated plan branch
-(`plan/*`) is never synced this way: its rebase would drop the merges; it ends in one PR (ENG-539).
+`packages/core`, root config, `LAYERS`) stay minimal and additive.
+
+### Coordinated plan: merge into the plan branch
+
+A plan run with `task-coordinate` (ENG-539) lives on `plan/hf-12`; each phase has a branch
+`task/hf-12-1` from it, in its own worktree.
+
+- The phase worker commits on its branch and stops there: no push, no `scripts/worker-sync.sh`,
+  nothing on `master`.
+- To take newer work from the plan (a conflict, a phase it builds on):
+  `git merge plan/hf-12`, or `git merge origin/plan/hf-12` when the plan branch is pushed. Never
+  `git rebase`: it replays the plan's `--no-ff` merges into the phase branch as flat commits
+  (hundreds of files in one diff), which the coordinator's next merge brings in twice.
+- The coordinator merges each phase branch with `git merge --no-ff`, and brings `master` in with
+  `git merge origin/master`, never a rebase. `scripts/worker-sync.sh` refuses a `plan/*` branch
+  for the same reason. The plan ends in one pull request to `master`.
 
 ## Dependencies (ENG-534, ENG-535)
 

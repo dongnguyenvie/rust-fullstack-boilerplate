@@ -18,8 +18,8 @@ three with the new project's names.
   delivery, transactional and marketing email, BullMQ jobs, Redis, i18n EN/VI, Sentry and PostHog,
   maintenance mode and force update, legal pages, support requests, admin console (password + TOTP,
   RBAC, audit log, admin accounts, settings, legal, support, users).
-- No Heart Flint business code, models, enums, strings, spec rules or branding; one fresh baseline
-  migration; every gate green (§3.11).
+- No Heart Flint business code, models, enums, strings, spec rules or branding (`pnpm check:strip`
+  passes, ENG-561); one fresh baseline migration; every gate green (§3.11).
 - A first plan for the new business in `apps/specs/specs/tasks/` (§5).
 
 Do the strip once. When it is done, keep the result as a template (a tagged commit or its own repo)
@@ -111,19 +111,22 @@ row was checked against the code, not the name.
 | Path | Decision |
 |---|---|
 | `scripts/gen`, `scripts/check-*.mjs`, `scripts/lint-spec.mjs`, `scripts/setup.mjs`, `scripts/worker-sync.sh`, `scripts/e2e-web` | Keep; fix the samples and SQL named in the pitfalls |
+| `scripts/strip-terms.mjs` (term list of `pnpm check:strip`) | Adapt to the decisions before the strip (§3.5); when the strip is done, rewrite it for the new product, for the next fork |
 | `apps/specs` (spec hub, `/tasks` board) | Keep |
 | Spec `engineering.md`, `app-settings.md`, `web-shell.md` | Keep, adapt examples and routes |
 | Spec `accounts.md`, `admin.md`, `notifications.md`, `web.md` | Adapt (onboarding links, screens, metrics, `NTF` types, web parity and dating screens; `MKT`, public pages, sessions and tokens stay) |
 | Spec `_index.md` | Rewrite product, glossary, principles, constants, module map; keep *Spec conventions* |
-| Spec `profile`, `discovery`, `matching`, `chat`, `safety` `.md`; `moderation`, `subscriptions` by decision | Remove |
+| Spec `profile`, `discovery`, `matching`, `chat`, `safety` `.md`; `moderation`, `subscriptions` by decision | Remove with the module. The file of a kept module stays, a borderline one kept by decision included: its cut rules become withdrawn stubs (ENG-562) |
 | `apps/specs/specs/tasks/hf-*` | Remove (old plans) |
 | `mockups/heart-flint-redesign.html`, `docs/design-guidelines.md` palette | Replace with the new design |
 | `.github/workflows/api-image.yml`, `docker-compose.*`, `.env*.example` | Keep, rename |
 
 ## 3. Procedure
 
-Run the steps in order; each ends with its gate. Steps 3.6–3.11 are the phases of the clone plan
-(§4); steps 3.1–3.5 are done by hand before it.
+Run the steps in order; each ends with its gate. Steps 3.1–3.5 are done by hand on `master`, before
+the plan; steps 3.6–3.11 are the phases of the clone plan (§4), on its plan branch. The product line
+of `CLAUDE.md` and `SUMMARY.md` changes in 3.3, on `master`, before any agent works the plan
+(ENG-564).
 
 ### 3.1 Clone
 
@@ -138,7 +141,9 @@ gh repo create <owner>/acme-platform --private --source . --remote origin --push
 
 Keep history instead when you want to cherry-pick later foundation fixes from this repo:
 `git clone` without `--depth`, `git remote rename origin upstream`, then the same `gh repo create`.
-The worker flow assumes `origin` and `master` (`scripts/worker-sync.sh`, ENG-537).
+Both worker modes assume `origin` and `master` (ENG-560): solo workers sync to `master` with
+`scripts/worker-sync.sh` (ENG-537); the strip itself runs in the coordinated mode, on a plan branch
+(§4).
 
 ### 3.2 Task system
 
@@ -170,12 +175,18 @@ Gate: `pnpm task check`, `pnpm task list` (empty board).
 
 ```sh
 git grep -l 'specs/heart-flint' | xargs perl -pi -e 's#specs/heart-flint#specs/acme#g'
-git grep -n -i -I -E 'heart[ _-]?flint|heartflint' -- ':!docs/new-project.md'   # rename what is left by hand
+pnpm check:strip --group names        # rename what is left by hand (ENG-561)
 ```
 
 The perl line also moves `SPEC_DIR` in `scripts/lint-spec.mjs` and the spec links
 (`/specs/heart-flint/...`). Containers keep fixed names and host ports: if Heart Flint's dev stack
 runs on the same machine, rename them and change the ports.
+
+The product, not only the name, changes here, on `master` (ENG-564): the first line of `CLAUDE.md`
+("Tinder-style dating app") and the product paragraph of `SUMMARY.md` say what Acme is in a line
+or two, plus "being stripped to the foundation: ACM-1". Agents read `master`'s `CLAUDE.md` every
+session; until the plan's pull request merges it would otherwise tell them they work on a dating
+app. The full `SUMMARY.md` waits for §5.
 
 Gate: `pnpm lint:names`, `pnpm lint:spec`, `pnpm check:docs`, `pnpm format:check`.
 
@@ -190,8 +201,10 @@ Commit (`chore: rename to Acme`) and push. Every later failure is then the strip
 
 ### 3.5 Plan the strip
 
-Write the borderline decisions (§2) into the plan, then create the phases: §4. Commit the plan alone
-and push it before any code (ENG-539).
+Write the borderline decisions (§2) into the plan, then create the phases: §4. Edit
+`scripts/strip-terms.mjs` to the same decisions (drop the terms and rule prefixes of every module
+you keep) and run `pnpm check:strip` once: the hit count per group is the strip's baseline
+(ENG-561). Commit the plan and the term list alone and push them before any code (ENG-539).
 
 ### 3.6 API: remove the business modules
 
@@ -205,15 +218,34 @@ Work from the top of `LAYERS` down, so each module you delete has no importer le
 6. Adapt `users`, `admin`, `notifications`, `auth` as in §2; bind the auth ports (pitfall 1).
 7. `@repo/core`: drop the enums, constants and error codes; `@shared/enums/register-graphql-enums.ts`.
 8. `apps/api/test/builders` and the remaining specs: they are typechecked (pitfall 4).
+9. Citations, right away (ENG-562): `pnpm check:strip --group prefixes apps/api packages` prints
+   every code comment still citing a removed rule prefix, and `pnpm lint:spec` lists the undefined
+   IDs cited in code once the spec phase is merged (pitfall 11). Fix them in this phase: later,
+   nobody owns `apps/api` and they pile up.
+10. Kept-module unit specs, last (ENG-563): `pnpm --filter api test` once. Typecheck compiled them
+    (step 8), but a provider the strip removed from a `createTestingModule` or an enum value it cut
+    fails only at run time. Fix a spec that fails on stripped wiring or values here; a failure in
+    kept behaviour goes to the test phase as a note.
 
 Gate: `pnpm --filter @repo/core build`, `pnpm --filter api prisma:generate`,
 `pnpm --filter api typecheck`, `pnpm --filter api check:structure`, `pnpm check:dto`,
-`pnpm --filter api check:user-data`.
+`pnpm --filter api check:user-data`, `pnpm check:strip apps/api` (every hit removed or moved to
+`ALLOW` with a reason), and step 10.
+
+The client gates go red in this phase and stay red until the web and mobile phases are merged
+(ENG-564): the API no longer serves the types their GraphQL documents and `@repo/core` imports
+name, so `pnpm check:graphql`, both codegens, `pnpm --filter web check-types`,
+`pnpm --filter mobile typecheck` and `pnpm typecheck:all` fail on the plan branch. That is
+expected; the plan branch reaches `master` only through its pull request (§4).
 
 ### 3.7 Database: one new baseline
 
 There is no deployed database yet, so the old baseline is replaced, not migrated (ENG-400 keeps one
-`baseline` made from the final schema):
+`baseline` made from the final schema). Do it **once**, in the API phase, while the baseline is the
+only migration (ENG-563). From then on every schema change, a later strip phase, a fix phase or a
+follow-up ticket included, is a new migration (`pnpm --filter api db:migrate -- --name <what>`),
+never a second regeneration: other branches and every developer database already hold the new
+baseline, and regenerating it would also drop the migrations made after it.
 
 ```sh
 rm -rf apps/api/prisma/migrations/20261020122406_baseline     # keep migration_lock.toml
@@ -255,9 +287,14 @@ Gate: `pnpm check:graphql` (every document used, only codegen documents sent, EN
   dependencies by name; a native change means a dev client rebuild (`pnpm --filter mobile ios`,
   ENG-535).
 
-Gate: `pnpm --filter web check-types`, `pnpm check:web-structure`, `pnpm check:deps`,
-`pnpm check:errors`, `pnpm --filter mobile typecheck`, `pnpm --filter mobile check:structure`,
-`pnpm --filter mobile lint:unused`, `pnpm check:i18n`, `pnpm lint:names`.
+Gate, per app (ENG-564):
+
+- Web: `pnpm --filter web check-types`, `pnpm check:web-structure`, `pnpm check:deps`,
+  `pnpm check:errors`, `pnpm check:i18n`, `pnpm lint:names`, `pnpm check:strip apps/web`.
+- Mobile: `pnpm --filter mobile typecheck`, `pnpm --filter mobile check:structure`,
+  `pnpm --filter mobile lint:unused`, `pnpm check:i18n`, `pnpm lint:names`,
+  `pnpm check:strip apps/mobile`. The structure check and `lint:unused` (knip) are the ones that
+  find the files, exports and dependencies a deleted feature left behind; a typecheck does not.
 
 ### 3.10 Email, seeds, smoke, generators
 
@@ -266,23 +303,28 @@ Gate: `pnpm --filter web check-types`, `pnpm check:web-structure`, `pnpm check:d
 - `scripts/e2e-web/smoke.mjs`: the SQL that skips onboarding sets dating columns (pitfall 8).
 - `scripts/gen/check.mjs` and the `example:` strings in `scripts/gen/index.mjs` (pitfall 7).
 
-Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`.
+Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
+`pnpm check:strip packages/email scripts apps/api/prisma`.
 
 ### 3.11 Spec and docs
 
-- Spec: delete the removed files; rewrite `_index.md` (product placeholder until §5, spec map with
-  only the kept prefixes, which `pnpm lint:spec` reads, ENG-92); prune kept files; rewrite ENG-471
-  to match `LAYERS`; trim `FALLBACK` in `scripts/lint-spec.mjs`. Keep the IDs of kept rules (code
-  cites them); delete removed rules outright, nothing has shipped. New rules take numbers above the
-  highest old one, so no ID is reused.
+- Spec (ENG-562): delete only the files of removed modules; the file of every kept module stays,
+  a borderline module kept by decision included (`subscriptions.md` when the store plumbing stays,
+  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5, spec
+  map with only the kept prefixes, which `pnpm lint:spec` reads, ENG-92); rewrite ENG-471 to match
+  `LAYERS`; trim `FALLBACK` in `scripts/lint-spec.mjs`. In a kept file, prune by withdrawing: a cut
+  rule keeps its row as `| SUB-19 | (withdrawn) |` (`_index.md` *Spec conventions*), so code that
+  still cites it resolves and no later rule reuses the ID; kept rules keep their IDs (code cites
+  them). New rules take the next free number above the stubs.
 - Docs: worked examples in `docs/api-architecture.md` (`matches`), `web-architecture.md`,
   `mobile-architecture.md`, the API modules paragraph of `codebase-summary.md`, the app rows of the
   root `CLAUDE.md`, `MatchModel` in `apps/api/CLAUDE.md`, package READMEs, `SUMMARY.md` (the new
   product or a foundation feature list). Keep this guide until the strip is done (the phases cite
   it), then delete it or rewrite it for the new product.
 
-Gate: `pnpm lint:spec`, `pnpm check:docs`, then the full set: `pnpm format && pnpm format:check`,
-`pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`, `pnpm task check`.
+Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, then the full set:
+`pnpm format && pnpm format:check`, `pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`,
+`pnpm task check`, `pnpm check:strip`.
 
 ### Pitfalls found in the code
 
@@ -318,23 +360,39 @@ pnpm task phase ACM-1 "Tests: foundation boots and passes" --area test --model s
 pnpm task check && git add apps/specs/specs/tasks && git commit -m "tasks: ACM-1 strip Heart Flint to the foundation" && git push
 ```
 
-| Phase | Steps (this guide) | Fast checks |
+Write each phase's *Gates* from this table (the template only names the generic fast checks):
+
+| Phase | Steps (this guide) | Gates |
 |---|---|---|
-| ACM-1.1 spec | §3.11 spec part | `pnpm lint:spec` |
-| ACM-1.2 api | §3.6, §3.7 | §3.6 gate, §3.7 gate |
-| ACM-1.3 web, ACM-1.4 mobile | §3.8, §3.9 for that app | §3.9 gate for that app |
+| ACM-1.1 spec | §3.11 spec part | `pnpm lint:spec`, `pnpm check:strip apps/specs` |
+| ACM-1.2 api | §3.6 (steps 1–10), §3.7 | §3.6 gate (with `pnpm --filter api test` once, ENG-563), §3.7 gate |
+| ACM-1.3 web | §3.8, §3.9 for web | §3.8 gate (web documents), §3.9 web gate |
+| ACM-1.4 mobile | §3.8, §3.9 for mobile | §3.8 gate (mobile documents), §3.9 mobile gate: `pnpm --filter mobile check:structure` and `pnpm --filter mobile lint:unused` included |
 | ACM-1.5 infra | §3.10 | §3.10 gate |
-| ACM-1.6 docs | §3.11 docs part | `pnpm check:docs` |
+| ACM-1.6 docs | §3.11 docs part | `pnpm check:docs`, `pnpm check:strip docs` |
 | ACM-1.7 test | `pnpm verify`, `pnpm --filter api test:e2e`, `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter api dev` and `pnpm --filter api dev:worker` | each bug: `pnpm task fix ACM-1.7 "<wrong behaviour>" --area <area>` |
 
-The API is one phase on purpose. Removing a module breaks the kept modules that read it
-(`notifications` imports `chats` and `matches`, `admin` reads their tables, `users` imports
-`photos`), so no slice of the strip passes the API gate alone; and the phase owns the shared wiring
-(`feature-modules.ts`, `LAYERS`, `@jobs`, `@repo/core`, the registry) that parallel workers must not
-race on (ENG-537). Spec runs beside it; web, mobile and infra run in parallel once the schema is
-final. Run the plan with the `task-coordinate` skill ("run ACM-1"): one worktree per phase
-(`pnpm task worktree ACM-1.2 --setup --start`), the brief from `pnpm task prompt ACM-1.2`, merges
-into one integration branch, one PR.
+The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose. Removing a
+module breaks the kept modules that read it (`notifications` imports `chats` and `matches`, `admin`
+reads their tables, `users` imports `photos`), so no slice of the strip passes the API gate alone;
+and the phase owns the shared wiring (`feature-modules.ts`, `LAYERS`, `@jobs`, `@repo/core`, the
+registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
+api, web and mobile per phase) would put every phase on that wiring, one after another. The price
+is the window of §3.6: from the API phase until web and mobile are merged, the client gates are
+red on the plan branch, and the coordinator's after-wave gates leave them out until then. Spec runs
+beside the API; web, mobile and infra run in parallel once the schema is final.
+
+Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated mode of ENG-560:
+
+- The plan branch: `git switch -c plan/acm-1` from `master`, after the plan commit is pushed.
+- Per phase: `pnpm task worktree ACM-1.2 --setup --start` (branch `task/acm-1-2` from the plan
+  branch), the brief from `pnpm task prompt ACM-1.2`. The worker commits on its branch and never
+  pushes, never runs `scripts/worker-sync.sh`. To take newer work from the plan it runs
+  `git merge plan/acm-1` (`git merge origin/plan/acm-1` when the plan branch is pushed), never
+  `git rebase`: a rebase replays the plan's merges into the phase branch as flat commits.
+- The coordinator merges each phase branch into `plan/acm-1` with `--no-ff`, runs the after-wave
+  gates and `pnpm check:strip` on the wave's paths, and finishes with one pull request to
+  `master`. Nothing reaches `master` before it.
 
 ## 5. Then the new business
 
@@ -353,17 +411,29 @@ into one integration branch, one PR.
 ## 6. Checklist
 
 ```sh
-# 1. Old names: must print nothing
-git grep -n -i -I -E 'heart[ _-]?flint|heartflint|(^|[^a-z])(hf-[0-9]|hf[.:])' -- ':!docs/new-project.md' ':!pnpm-lock.yaml'
-# 2. Removed rule prefixes cited in code: must print nothing (adjust to your decisions)
-git grep -n -I -E '(^|[^A-Za-z])(PRO|DIS|MAT|CHA|SAF|MOD|SUB)-[0-9]+' -- apps packages scripts ':!apps/specs/specs'
-# 3. Dating terms: review every hit
-git grep -n -i -I -w -E 'swipes?|unmatch|matches|super[ -]?likes?|likes[ -]you|discovery|deck|passport|boost|top[ -]picks?|icebreakers?|interestedIn|gender|birthday|underage|dating|tinder' -- apps packages scripts ':!**/__generated__/**'
+pnpm check:strip            # every group, the whole repo (ENG-561)
+pnpm check:strip --all      # every hit, not the first 40 per group
 ```
 
-- [ ] Greps 1 and 2 print nothing; every hit of grep 3 is reviewed.
+The term list is `scripts/strip-terms.mjs`, edited to the decisions in §3.5. Its groups are the old
+greps of this checklist plus the leftovers earlier forks found only after the strip (demo members,
+super-like quota and button tokens, match previews, promo / invite / referral codes, contact
+blocks, the old baseline path, dating theme comments):
+
+| Group | Finds | Fails |
+|---|---|---|
+| `names` | `Heart Flint` / `heart-flint` / `heartflint`, `HF-` task ids, the `hf.` storage prefix, in contents and paths | yes |
+| `prefixes` | rule prefixes of the removed spec files cited in `apps`, `packages`, `scripts` | yes |
+| `terms` | business terms, as words or identifier parts (`swipe` hits `SwipeCard`, `SUPER_LIKES`) | yes |
+| `review` | generic words other products also use (`matches`, `deck`, `boost`, `gender`) | no, review every hit |
+
+A hit that is reviewed and stays goes into `ALLOW` with its reason. A term is dropped only when
+the fork keeps the module it names (§3.5), never to silence a hit.
+
+- [ ] `pnpm check:strip` passes; every hit of the `review` group is reviewed.
 - [ ] `ls apps/api/src/modules` lists only kept modules; `LAYERS` and ENG-471 agree.
-- [ ] `apps/api/prisma/migrations` holds one new `baseline`; the ENG-400 diff check is clean.
+- [ ] `apps/api/prisma/migrations` holds one new `baseline` (and only new migrations after it,
+      ENG-563); the ENG-400 diff check is clean.
 - [ ] `pnpm --filter api check:user-data` passes.
 - [ ] `pnpm format:check`, `pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`,
       `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check`, `pnpm gen:check` pass.

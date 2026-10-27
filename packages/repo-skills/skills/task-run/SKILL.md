@@ -25,7 +25,13 @@ Without an id from the user, take the first phase `next` prints and say which on
 
 ## Start
 
-Bring the branch up to date as the agent guide says. Next to other workers, take your own checkout:
+Two modes; a brief says which. **Solo**: bring the branch up to date and sync as the agent guide
+says. **Coordinated** (a phase branch `task/abc-12-1` made from a plan branch `plan/abc-12`): never
+push, sync or rebase; to take newer plan work, `git merge plan/abc-12` (`origin/plan/abc-12` when
+it is pushed), because a rebase flattens the plan's merges into your branch. Where this skill says
+"sync", a coordinated worker commits and replies instead.
+
+Next to other workers, take your own checkout:
 `pnpm task worktree ABC-12.1 --setup` and work in the folder it prints (from a plan branch,
 `--setup --start` also starts the phase). Then `pnpm task start ABC-12.1` (in-progress, owner,
 branch; a no-op when already yours; refuses a phase another owner has, `--force` takes over).
