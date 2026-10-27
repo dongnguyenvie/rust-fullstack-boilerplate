@@ -714,7 +714,7 @@ function cmdRenumber({ positional, flags }) {
 const taskBranch = (id) => `task/${id.toLowerCase().replace(/\./g, '-')}`;
 /** Inside the repo by default (gitignored), so agents with access to the repo can work there. */
 const WORKTREE_ROOT = resolve(REPO_ROOT, CONFIG.worktreeDir ?? '.worktrees');
-/** Branches `worktree --start` never commits on: the integration branch runs a plan branch. */
+/** Branches `worktree --start` never commits on: a coordinated plan runs on a plan branch. */
 const PROTECTED = new Set([CONFIG.defaultBranch, 'master', 'main'].filter(Boolean));
 
 function gitIgnored(path) {
