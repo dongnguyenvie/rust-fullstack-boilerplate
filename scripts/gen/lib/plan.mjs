@@ -114,12 +114,13 @@ export class Plan {
   prettier(files) {
     const targets = files.filter((f) => !UNFORMATTED.test(f));
     if (!targets.length) return;
-    const bin = join(this.root, 'node_modules/.bin/prettier');
+    // Run Prettier's JS entry with this Node: `.bin/prettier` is a `.cmd` shim on Windows, which spawn cannot start without a shell (ENG-556).
+    const bin = join(this.root, 'node_modules', 'prettier', 'bin', 'prettier.cjs');
     if (!existsSync(bin)) {
       this.warnings.push('prettier not installed: run `pnpm format` before committing');
       return;
     }
-    const res = spawnSync(bin, ['--write', '--log-level', 'warn', ...targets], {
+    const res = spawnSync(process.execPath, [bin, '--write', '--log-level', 'warn', ...targets], {
       cwd: this.root,
       stdio: ['ignore', 'ignore', 'pipe'],
       encoding: 'utf8',

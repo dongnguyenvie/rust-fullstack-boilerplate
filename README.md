@@ -44,7 +44,7 @@ people nearby one card at a time, and when two people both swipe right they
 ## Prerequisites
 
 - Node.js >= 24 (see `.nvmrc`: v24.22.1)
-- pnpm 10 (`packageManager` in `package.json`, 10.34.8)
+- pnpm 10 (`packageManager` in `package.json`, 10.34.8); run `corepack enable` once so `pnpm` is that version
 - Docker (for Postgres, Redis and Mailpit in dev; MinIO only for the offline fallback)
 - For mobile: Expo Go on a device, or Xcode / Android Studio simulators
 

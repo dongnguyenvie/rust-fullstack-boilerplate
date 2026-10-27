@@ -7,8 +7,14 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 
 ## 1. Toolchain and setup (ENG-530)
 
-- Node 24.22 (`.nvmrc`) and pnpm 10 (`packageManager` in the root `package.json`). If the shell's
-  default Node is older, put a v24 first on `PATH` (`nvm use` reads `.nvmrc`).
+- Node 24 (`engines.node` is `>=24`; `.nvmrc` pins the tested 24.22, ENG-530, ENG-558) and pnpm 10
+  (`packageManager` in the root `package.json`). If the shell's default Node is older, put a v24
+  first on `PATH`: `nvm use` / `fnm use` read `.nvmrc`; without admin rights, unpack the portable
+  Node 24 archive for your OS and put its folder first on `PATH`. `engine-strict` rejects Node < 24.
+- Run `corepack enable` once per machine so `pnpm` is the version `packageManager` pins; another
+  pnpm rewrites `pnpm-lock.yaml` (ENG-557). `pnpm run setup` stops and says so when it differs.
+- Files are LF on every OS (`.gitattributes`, ENG-556); on Windows keep `core.autocrlf` as it is,
+  the attribute wins.
 - A fresh machine: `pnpm run setup` (env files, dev containers, install, Prisma client, migrations,
   seed; see the root `README.md`).
 - After every pull, rebase or branch switch:
@@ -149,8 +155,8 @@ timestamp moves), commit, and sync again. It also stops when two migration folde
 `package.json` files (`pnpm check:lockfile`: run `pnpm install` and commit, ENG-551). On a
 conflict keep both sides' intent; for `pnpm-lock.yaml` take either side, run `pnpm install` and
 commit the result, then rerun the script.
-Stay inside the files your ticket owns; changes to shared wiring (`app.module.ts`,
-`packages/core`, root config, `LAYERS`) stay minimal and additive.
+Stay inside the files your ticket owns; changes to shared wiring (`feature-modules.ts`,
+`packages/core`, root config) stay minimal and additive.
 
 ### Coordinated plan: merge into the plan branch
 
