@@ -1,4 +1,4 @@
-# Clone this repo for a new project
+# Start a new project from this repo
 
 How to start a new product from this monorepo: clone it, rename it, strip the Heart Flint business,
 keep the foundation, and then plan and build the new business with the in-repo task system. Written
@@ -170,7 +170,7 @@ Gate: `pnpm task check`, `pnpm task list` (empty board).
 
 ```sh
 git grep -l 'specs/heart-flint' | xargs perl -pi -e 's#specs/heart-flint#specs/acme#g'
-git grep -n -i -I -E 'heart[ _-]?flint|heartflint' -- ':!docs/clone-repo.md'   # rename what is left by hand
+git grep -n -i -I -E 'heart[ _-]?flint|heartflint' -- ':!docs/new-project.md'   # rename what is left by hand
 ```
 
 The perl line also moves `SPEC_DIR` in `scripts/lint-spec.mjs` and the spec links
@@ -307,7 +307,7 @@ After §3.5, in the new repo (prefix `ACM`, empty board, so the plan is `ACM-1`)
 
 ```sh
 pnpm task new "Strip Heart Flint to the foundation" --slug foundation-strip --priority P0
-# edit plan.md: the borderline decisions of §2 and a link to docs/clone-repo.md
+# edit plan.md: the borderline decisions of §2 and a link to docs/new-project.md
 pnpm task phase ACM-1 "Spec: foundation spec, business specs out" --area spec --model opus --brainstorm no
 pnpm task phase ACM-1 "API: strip to the foundation, new baseline" --area api --model opus --brainstorm no
 pnpm task phase ACM-1 "Web: business out, home page, admin trimmed" --area web --model sonnet --brainstorm no --blocked-by ACM-1.2
@@ -354,7 +354,7 @@ into one integration branch, one PR.
 
 ```sh
 # 1. Old names: must print nothing
-git grep -n -i -I -E 'heart[ _-]?flint|heartflint|(^|[^a-z])(hf-[0-9]|hf[.:])' -- ':!docs/clone-repo.md' ':!pnpm-lock.yaml'
+git grep -n -i -I -E 'heart[ _-]?flint|heartflint|(^|[^a-z])(hf-[0-9]|hf[.:])' -- ':!docs/new-project.md' ':!pnpm-lock.yaml'
 # 2. Removed rule prefixes cited in code: must print nothing (adjust to your decisions)
 git grep -n -I -E '(^|[^A-Za-z])(PRO|DIS|MAT|CHA|SAF|MOD|SUB)-[0-9]+' -- apps packages scripts ':!apps/specs/specs'
 # 3. Dating terms: review every hit
