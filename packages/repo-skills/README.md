@@ -7,7 +7,7 @@ are engineering.md ENG-538 and ENG-539; the conventions are in `apps/specs/specs
 ```
 packages/repo-skills/
   tasks.config.json        prefix, tasks folder, areas, models: the only project-specific file
-  scripts/task.mjs         `pnpm task`: new, phase, fix, list, show, start, status, done, set, check, renumber
+  scripts/task.mjs         `pnpm task`: new, phase, fix, list, next, show, start, status, done, set, check, renumber
   scripts/lib/tasks.mjs    the model (parse, ids, derived plan status), shared by the commands
   scripts/link-skills.mjs  `pnpm skills:link`: symlinks skills/* into .claude/skills and .agents/skills
   templates/plan.md        a new plan.md
@@ -43,7 +43,7 @@ packages/repo-skills/
 
 ```sh
 pnpm task --help
-pnpm task new "Match expiry" --priority P1 --specs MAT-61
+pnpm task new "Match expiry" --priority P1 --specs RULE-1
 pnpm task phase HF-12 "API: expire job" --area api --model sonnet --brainstorm no
 pnpm task phase HF-12 "Tests: match expiry" --area test --blocked-by HF-12.1
 pnpm task fix HF-12.2 "expired match still listed" --area api --model haiku --test "matches.spec › hides expired"
@@ -74,6 +74,6 @@ The package only assumes a pnpm workspace and Node 22+. To carry it over:
 5. Name the task folder, the commit trailer (`ABC-12.1`) and the two skills in the agent guide
    (`CLAUDE.md` / `AGENTS.md`). The skills read the project's workflow, gates and sync command from
    there, so they need no edits.
-6. Board: the Heart Flint spec hub (`apps/specs`) shows any corpus file with `kind: plan|phase` at
+6. Board: the spec hub of the template repo (`apps/specs`) shows any corpus file with `kind: plan|phase` at
    `/tasks` (`src/core/tasks.ts`, `src/pages/tasks-page.tsx`, the `task-board` plugin in
    `vite.config.ts`). Without a hub, `pnpm task list` is the board.

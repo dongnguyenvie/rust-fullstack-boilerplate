@@ -13,13 +13,14 @@ workflow, gates, commit format and sync command this skill refers to.
 ## Find work
 
 ```sh
-pnpm task list                        # open plans and phases
-pnpm task list --status todo --area api
+pnpm task next                        # ready phases (todo, blockers closed), highest priority first
+pnpm task next --area api --model sonnet
+pnpm task list                        # the whole board
 pnpm task show ABC-12.1               # the ticket
 ```
 
-A phase is ready when every `blocked_by` phase is done. Without a task id from the user, take the
-highest-priority ready `todo` phase and say which one.
+Without a task id from the user, take the first phase `pnpm task next` prints (filtered to your area
+and model when you run as a worker) and say which one.
 
 ## Start
 
@@ -27,6 +28,7 @@ Bring the branch up to date as the agent guide says, then:
 
 ```sh
 pnpm task start ABC-12.1              # in-progress, owner, branch, started, log line
+                                      # refuses a phase someone else has in progress (--force takes over)
 ```
 
 Read the whole phase file and its plan (`./plan.md`). `model` is what the phase should run on: a

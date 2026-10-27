@@ -13,7 +13,7 @@ import {
   symlinkSync,
   unlinkSync,
 } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, relative, resolve, sep } from 'node:path';
 import { REPO_ROOT } from './lib/tasks.mjs';
 
 const SKILLS = join(REPO_ROOT, 'packages/repo-skills/skills');
@@ -32,7 +32,7 @@ for (const target of TARGETS) {
     const path = join(dir, entry);
     if (!lstatSync(path).isSymbolicLink()) continue;
     const to = resolve(dir, readlinkSync(path));
-    if (to.startsWith(SKILLS) && !existsSync(to)) {
+    if (to.startsWith(SKILLS + sep) && !existsSync(to)) {
       unlinkSync(path);
       console.log(`- ${target}/${entry}`);
     }

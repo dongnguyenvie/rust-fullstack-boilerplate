@@ -40,7 +40,7 @@ work follows an existing pattern, go straight to the design.
 ## 2. Create the plan
 
 ```sh
-pnpm task new "<title in English>" --priority P1 --specs MAT-61,MAT-62
+pnpm task new "<title in English>" --priority P1 --specs <rule ids, comma-separated>
 ```
 
 Fill `plan.md`: *Overview* (2–3 sentences), *Spec* (rule links), *Design* (modules, models,
@@ -104,7 +104,7 @@ the model. The test phase lists the behaviours to cover (rule IDs) and the test 
 ```sh
 pnpm task check
 pnpm task list --plan ABC-12
-git add <tasksDir> && git commit -m "tasks: ABC-12 <title>"
+git add <tasksDir> && git commit -m "tasks: plan <title>" -m "ABC-12"
 ```
 
 Commit the plan on its own, before any code, and sync it (the project's sync command) so the number
