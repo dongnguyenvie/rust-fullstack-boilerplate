@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { StackRootBack } from '@/components/stack-root-back';
-import { useStackScreenOptions } from '@/components/use-stack-screen-options';
+import { StackRootBack } from '@/shared/components/stack-root-back';
+import { useStackScreenOptions } from '@/shared/hooks/use-stack-screen-options';
 
 /** A deep link or push straight to a nested screen still gets `index` underneath for Back (ENG-344). */
 export const unstable_settings = { initialRouteName: 'index' };

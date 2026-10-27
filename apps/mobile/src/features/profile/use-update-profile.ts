@@ -1,7 +1,7 @@
 import { useClient } from 'urql';
 import { UpdateProfileDocument } from '@/graphql';
 import type { UpdateProfileInput } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { ProfileError, ProfileResult } from './profile-error';
 
 /** Partial save (PRO-38a): send only changed fields; null or '' clears one. */

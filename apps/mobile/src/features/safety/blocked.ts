@@ -1,4 +1,4 @@
-import { createEmitter } from '@/lib/store';
+import { createEmitter } from '@/core/store';
 
 export type BlockedMember = { userId: string; matchId?: string | null; conversationId?: string | null };
 

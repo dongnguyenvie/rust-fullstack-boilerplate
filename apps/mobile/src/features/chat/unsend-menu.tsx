@@ -1,10 +1,10 @@
 import { Undo2 } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { BottomSheet } from '@/components/bottom-sheet';
-import { useDialog } from '@/components/confirm-dialog';
-import { Text } from '@/components/ui/text';
-import { COLORS } from '@/lib/colors';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { Text } from '@/shared/ui/text';
+import { COLORS } from '@/shared/theme/colors';
 
 /**
  * CHA-94: the long-press menu of my own message (still unsendable), then the

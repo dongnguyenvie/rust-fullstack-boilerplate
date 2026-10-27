@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NotificationPreferencesDocument, UpdateNotificationPreferencesDocument } from '@/graphql';
 import { useClient, useQuery } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type Result } from '@/core/graphql';
 import type { PreferenceKey, Preferences } from './types';
 
 /** NTF-13: per-type toggles, stored on the member; all on until changed. */

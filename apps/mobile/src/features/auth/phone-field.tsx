@@ -1,9 +1,9 @@
 import { ChevronDown } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Input } from '@/components/ui/input';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { Text } from '@/components/ui/text';
+import { Input } from '@/shared/ui/input';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { Text } from '@/shared/ui/text';
 
 interface PhoneCountry {
   code: string;

@@ -1,6 +1,6 @@
 import { OnboardingStep, PHOTO_LIMITS } from '@repo/core';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { OnboardingLayout } from './onboarding-layout';
 import { useOnboardingNav } from './use-onboarding-nav';
 import { PhotoGrid, usePhotoGrid } from '@/features/photos';

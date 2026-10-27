@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { MatchDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { findMatch, useMatches } from './matches-store';
 
 /** A match's profile: from the list when it is there, else `match(id)` (a push, another tab). */

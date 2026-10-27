@@ -10,7 +10,7 @@ import {
 import { MESSAGE_LIMITS } from '@repo/core';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ignoreError, reportError } from '@/lib/observability';
+import { ignoreError, reportError } from '@/core/observability';
 
 /** A finished recording, ready to upload (CHA-80..83). */
 export type RecordedVoice = { uri: string; durationMs: number; waveform: number[] };

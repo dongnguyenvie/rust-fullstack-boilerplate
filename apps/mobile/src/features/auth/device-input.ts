@@ -1,5 +1,5 @@
 import type { DeviceInput } from '@/graphql';
-import { getClientInfo } from '@/lib/session';
+import { getClientInfo } from '@/core/session';
 
 /** The device every sign-in registers (ACC-33). */
 export function deviceInput(): DeviceInput {

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useClient } from 'urql';
 import { RequestEmailOtpDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { AuthError, AuthResult } from './errors';
 
 export function useRequestEmailOtp() {

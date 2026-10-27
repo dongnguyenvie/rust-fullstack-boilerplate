@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { useClient, type Client } from 'urql';
 import { CallStatus, CallEventType } from '@repo/core';
-import { onWsReconnect, useSubscriptionEvent } from '@/lib/graphql';
+import { onWsReconnect, useSubscriptionEvent } from '@/core/graphql';
 import { ActiveCallDocument, CallChangedDocument } from '@/graphql';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/core/observability';
 
 /** CHA-118: a call still ringing for me opens the incoming call screen. */
 async function syncActiveCall(client: Client) {

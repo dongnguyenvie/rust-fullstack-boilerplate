@@ -1,11 +1,11 @@
 import { usePathname } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NoticeDialog } from '@/components/confirm-dialog';
-import { Text } from '@/components/ui/text';
+import { NoticeDialog } from '@/shared/components/confirm-dialog';
+import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
-import { errorMessage, type ApiError } from '@/lib/graphql';
-import { formatDate } from '@/lib/format-date';
+import { errorMessage, type ApiError } from '@/core/graphql';
+import { formatDate } from '@/shared/utils/format-date';
 import { useModerationNotices } from './use-moderation-notices';
 
 /**

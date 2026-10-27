@@ -5,8 +5,8 @@ import { MemberStatus } from '@repo/core';
 import { stepRoute } from './steps';
 import { syncMemberStatus } from './member-status';
 import { useOnboardingState } from './use-onboarding-state';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { LoadError } from '@/components/load-error';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { LoadError } from '@/shared/components/load-error';
 
 /** Entry of the group: resumes at `me.onboarding.nextStep` (PRO-2, PRO-101). */
 export function OnboardingEntryScreen() {

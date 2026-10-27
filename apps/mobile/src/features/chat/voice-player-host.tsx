@@ -1,6 +1,6 @@
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect } from 'react';
-import { ignoreError, reportError } from '@/lib/observability';
+import { ignoreError, reportError } from '@/core/observability';
 import { attachVoicePlayer, syncVoicePlayer, voicePlayerFinished } from './voice-player-store';
 
 /**

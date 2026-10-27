@@ -2,9 +2,9 @@ import { Bell } from 'lucide-react-native';
 import { Modal, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** NTF-11: the soft pre-prompt that explains push before the OS asks. */
 export function PushPrompt({

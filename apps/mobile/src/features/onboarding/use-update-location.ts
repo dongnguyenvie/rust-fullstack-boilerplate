@@ -1,6 +1,6 @@
 import { useClient } from 'urql';
 import { UpdateLocationDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 
 /** PRO-8, DIS-76: the member's coarse position and time zone (onboarding, and Discover asking again). */
 export function useUpdateLocation() {

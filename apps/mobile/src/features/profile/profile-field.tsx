@@ -1,7 +1,7 @@
 import { View, type TextInputProps } from 'react-native';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 
 type Props = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   label: string;

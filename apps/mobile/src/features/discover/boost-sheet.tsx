@@ -2,15 +2,15 @@ import { useRouter } from 'expo-router';
 import { Zap } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { useUpsellViewed } from '@/features/subscriptions';
-import { BottomSheet } from '@/components/bottom-sheet';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
 import { formatCountdown } from './use-countdown';
 import type { BoostStatus } from './types';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { formatDate } from '@/lib/format-date';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { formatDate } from '@/shared/utils/format-date';
 
 /** Which Boost sheet is up (DIS-106). */
 export type BoostSheetMode = 'confirm' | 'running' | 'summary' | 'none';

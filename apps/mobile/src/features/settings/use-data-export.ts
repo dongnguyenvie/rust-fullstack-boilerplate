@@ -2,7 +2,7 @@ import { DataExportStatus } from '@repo/core';
 import { useEffect } from 'react';
 import { Linking } from 'react-native';
 import { useClient, useQuery } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { DownloadDataExportDocument, MyDataExportDocument, RequestDataExportDocument } from '@/graphql';
 
 /** While an export is being prepared the screen refetches this often, so it turns to Download without leaving. */

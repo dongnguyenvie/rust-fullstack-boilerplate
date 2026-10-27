@@ -1,6 +1,6 @@
 import { View, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 import { useIcebreakers } from './use-icebreakers';
 
 /** CHA-50: three suggested openers in an empty conversation; a tap fills the composer. */

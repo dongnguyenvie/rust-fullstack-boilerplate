@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { ConsentCheckboxes } from './consent-checkboxes';
 import { useAcceptConsent } from './use-accept-consent';
 import { ConsentChanges } from '@/features/legal';
-import { useSession } from '@/lib/session';
-import { errorMessage } from '@/lib/graphql';
-import { COLORS } from '@/lib/colors';
+import { useSession } from '@/core/session';
+import { errorMessage } from '@/core/graphql';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Shown while `needsConsent` (ACC-27, ACC-92): the API refuses other calls until accepted. */
 export function ConsentScreen() {

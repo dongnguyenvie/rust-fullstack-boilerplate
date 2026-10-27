@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useClient } from 'urql';
 import { StartCallDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { openCallScreen, putCall } from './calls-store';
 
 /** CHA-109: rings the other member and opens the call screen. */

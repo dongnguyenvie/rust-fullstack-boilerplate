@@ -2,7 +2,7 @@ import { OAuthClient } from '@repo/core';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback } from 'react';
 import { useClient, useQuery } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import {
   ConnectSpotifyDocument,
   DisconnectSpotifyDocument,
@@ -10,8 +10,8 @@ import {
   SetSpotifyAnthemDocument,
 } from '@/graphql';
 import type { MySpotifyFieldsFragment } from '@/graphql';
-import { reportError } from '@/lib/observability';
-import { LINK_SCHEME } from '@/lib/brand';
+import { reportError } from '@/core/observability';
+import { LINK_SCHEME } from '@/core/brand';
 
 /** Where the API sends the auth session back (PRO-160). */
 const SPOTIFY_RETURN_URL = `${LINK_SCHEME}://spotify`;

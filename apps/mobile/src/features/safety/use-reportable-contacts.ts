@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { ReportableContactsDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 
 /** SAF-13: people I matched with before, whom I can still report. */
 export function useReportableContacts() {

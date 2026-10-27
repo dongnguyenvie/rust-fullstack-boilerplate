@@ -5,17 +5,17 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
 import { useSubmitBanAppeal } from './use-submit-ban-appeal';
-import { errorMessage } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { formatDate } from '@/lib/format-date';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { formatDate } from '@/shared/utils/format-date';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Sanction reason keys with a label (admin's SANCTION_REASONS); anything else reads "Other". */
 const REASONS = new Set([

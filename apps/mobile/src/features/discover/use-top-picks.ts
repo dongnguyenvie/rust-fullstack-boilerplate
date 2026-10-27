@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type Result } from '@/core/graphql';
 import { celebrate } from '@/features/matches';
 import { SwipeDocument, SwipeLimitsDocument, TopPicksDocument } from '@/graphql';
 import type { TopPicksQuery } from '@/graphql';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useClient } from 'urql';
 import { SearchGifsDocument, TrendingGifsDocument } from '@/graphql';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
 import type { Gif } from './types';
 
 /** CHA-72: 24 per page; queries are 1–50 characters. */

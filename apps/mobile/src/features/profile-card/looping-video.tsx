@@ -1,6 +1,6 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { View } from 'react-native';
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/utils/cn';
 
 /**
  * PRO-154: a profile clip as it always plays: muted, looped, inline, autoplay, no controls

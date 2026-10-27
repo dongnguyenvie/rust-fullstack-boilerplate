@@ -1,5 +1,5 @@
 import { MemberStatus } from '@repo/core';
-import { useSessionState } from '@/lib/session';
+import { useSessionState } from '@/core/session';
 
 export type AuthRoute = 'loading' | 'auth' | 'consent' | 'onboarding' | 'tabs';
 

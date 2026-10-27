@@ -4,16 +4,16 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
-import { Text } from '@/components/ui/text';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { Text } from '@/shared/ui/text';
 import { ageOfPicked, birthdayPickerRange, toCalendarDate } from './age';
 import { OnboardingLayout } from './onboarding-layout';
 import { useOnboardingSave } from './use-onboarding-save';
 import { useOnboardingNav } from './use-onboarding-nav';
 import { useOnboardingState } from './use-onboarding-state';
-import { errorMessage } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { formatDate } from '@/lib/format-date';
+import { errorMessage } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { formatDate } from '@/shared/utils/format-date';
 
 const RANGE = birthdayPickerRange();
 

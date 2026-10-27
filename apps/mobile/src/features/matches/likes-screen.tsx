@@ -3,19 +3,19 @@ import { Heart } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { useToast } from '@/components/toast';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { useToast } from '@/shared/components/toast';
 import { BlurredTile, LikerTile, LikesGridSkeleton } from './likes-grid';
 import { LikeProfileSheet } from './like-profile-sheet';
 import { likesCount } from './format';
 import { UpsellSheet } from './upsell-sheet';
 import { useLikesYou, type LikeAction, type LikeCard } from './use-likes-you';
-import { InlineError, LoadError } from '@/components/load-error';
+import { InlineError, LoadError } from '@/shared/components/load-error';
 
-import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { errorMessage } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Likes you (MAT-25..29): blurred tiles and the Gold pitch, or real cards for Gold. */
 export function LikesScreen() {

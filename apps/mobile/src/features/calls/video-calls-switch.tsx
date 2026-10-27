@@ -3,12 +3,12 @@ import { Video, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
-import { ignoreError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { storageKey } from '@/lib/brand';
+import { Button } from '@/shared/ui/button';
+import { Switch } from '@/shared/ui/switch';
+import { Text } from '@/shared/ui/text';
+import { ignoreError } from '@/core/observability';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { storageKey } from '@/core/brand';
 
 const DISMISS_KEY = storageKey('videoCallBanner.dismissed.');
 

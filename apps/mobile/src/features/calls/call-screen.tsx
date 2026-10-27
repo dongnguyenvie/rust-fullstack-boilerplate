@@ -9,17 +9,17 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Vibration, View } fr
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReportContext, CallStatus } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { Avatar } from '@/components/ui/avatar';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { Avatar } from '@/shared/ui/avatar';
 
 import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety';
 import { FINAL_STATUSES, markCallLeft, setScreenCall, useCall } from './calls-store';
 import { askCallPermissions } from './permissions';
 import { useCallMedia } from './use-call-media';
 import { useCallSession } from './use-call-session';
-import { routes } from '@/lib/routes';
-import { COLORS, GRADIENTS, withAlpha } from '@/lib/colors';
+import { routes } from '@/core/navigation/routes';
+import { COLORS, GRADIENTS, withAlpha } from '@/shared/theme/colors';
 
 /** CHA-110: the callee's own ring timer, in case the `MISSED` event never arrives. */
 const RING_MS = 30_000;

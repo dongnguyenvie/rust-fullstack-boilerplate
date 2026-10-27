@@ -2,9 +2,9 @@ import { openRedeemOfferCode } from 'expo-iap';
 import { useCallback } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import { RedeemPromoCodeDocument } from '@/graphql';
-import { ignoreError, reportError } from '@/lib/observability';
+import { ignoreError, reportError } from '@/core/observability';
 
 /** Where Play promo codes are redeemed; the code can be typed there (SUB-27). */
 const PLAY_REDEEM_URL = 'https://play.google.com/redeem';

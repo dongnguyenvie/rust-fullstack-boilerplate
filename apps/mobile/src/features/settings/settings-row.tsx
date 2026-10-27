@@ -1,9 +1,9 @@
 import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { cn } from '@/shared/utils/cn';
 
 /** A tappable settings line: optional icon, label, optional value on the right, chevron unless `trailing` replaces it. */
 export function SettingsRow({

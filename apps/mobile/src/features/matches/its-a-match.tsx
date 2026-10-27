@@ -8,12 +8,12 @@ import { useTranslation } from 'react-i18next';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { errorMessage } from '@/lib/graphql';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { errorMessage } from '@/core/graphql';
 import { Confetti } from './confetti';
 import { useCelebration } from './use-celebration';
-import { COLORS, GRADIENTS } from '@/lib/colors';
+import { COLORS, GRADIENTS } from '@/shared/theme/colors';
 
 /** Mockup `.match-screen`: plum night to rose at 160deg, with an ember glow above the photos. */
 const PHOTO_SHADOW = {

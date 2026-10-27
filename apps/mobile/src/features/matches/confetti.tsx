@@ -8,7 +8,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 const CONFETTI = [COLORS.like, COLORS.pass, COLORS.superlike, COLORS.gold, COLORS.white];
 const PIECES = 36;

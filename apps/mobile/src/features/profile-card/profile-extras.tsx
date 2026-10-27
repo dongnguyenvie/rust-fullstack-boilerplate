@@ -3,11 +3,11 @@ import { Image } from 'expo-image';
 import { Music } from 'lucide-react-native';
 import { Linking, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 import type { CardSpotifyArtist, CardSpotifyTrack } from './types';
-import { ignoreError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { ignoreError } from '@/core/observability';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** PRO-161: the profile shows the first 6 artists. */
 const ARTISTS_SHOWN = 6;

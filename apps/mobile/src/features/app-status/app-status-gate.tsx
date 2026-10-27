@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 import { useClient } from 'urql';
-import { sessionStore } from '@/lib/session';
-import { onGlobalError } from '@/lib/graphql';
+import { sessionStore } from '@/core/session';
+import { onGlobalError } from '@/core/graphql';
 import { AppStatusDocument } from '@/graphql';
 import { appStatusStore, useAppStatus, type Maintenance } from './app-status-store';
 import { MaintenanceScreen } from './maintenance-screen';
 import { SoftUpdateBanner } from './soft-update-banner';
 import { UpdateRequiredScreen } from './update-required-screen';
-import { appVersion as version, platform } from '@/lib/app-info';
-import { reportError } from '@/lib/observability';
+import { appVersion as version, platform } from '@/core/app-info';
+import { reportError } from '@/core/observability';
 
 /** APP-21: re-check on foreground once the last check is this old. */
 const FOREGROUND_RECHECK_MS = 15 * 60 * 1000;

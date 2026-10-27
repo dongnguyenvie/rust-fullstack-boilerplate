@@ -1,5 +1,5 @@
 import { Linking } from 'react-native';
-import { ignoreError } from '@/lib/observability';
+import { ignoreError } from '@/core/observability';
 
 /** Opens the store page the API sent (`storeUrl`); a missing or broken URL does nothing. */
 export function openStore(storeUrl: string | null) {

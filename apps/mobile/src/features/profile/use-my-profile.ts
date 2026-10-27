@@ -1,5 +1,5 @@
 import { useQuery } from 'urql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { MyProfileDocument } from '@/graphql';
 import { useMe } from '@/features/onboarding';
 import type { ProfileError } from './profile-error';

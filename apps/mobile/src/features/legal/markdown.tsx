@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Linking, View } from 'react-native';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 import { legalSlugFromUrl, openLegal } from './documents';
-import { ignoreError } from '@/lib/observability';
+import { ignoreError } from '@/core/observability';
 
 /**
  * Small Markdown renderer for the legal documents: headings, paragraphs, bullet and numbered

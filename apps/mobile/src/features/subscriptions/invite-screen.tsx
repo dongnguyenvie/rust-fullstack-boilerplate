@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Share, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LoadError } from '@/components/load-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
-import { errorMessage } from '@/lib/graphql';
+import { LoadError } from '@/shared/components/load-error';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
+import { errorMessage } from '@/core/graphql';
 import { useInvite } from './use-invite';
 
 /** Settings → Invite friends: share the link, see reward progress, enter a friend's code (SUB-36). */

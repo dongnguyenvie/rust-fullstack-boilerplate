@@ -3,20 +3,20 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
 import type { ExistingContact } from 'expo-contacts/legacy';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
-import { useToast } from '@/components/toast';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
+import { useToast } from '@/shared/components/toast';
 import { SettingsSection } from '@/features/settings';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage } from '@/core/graphql';
 import { loadContacts, requestContactsAccess } from './contacts';
 import { useContactBlocks } from './use-contact-blocks';
 import { useSyncContactBlocks } from './use-sync-contact-blocks';
-import { reportError } from '@/lib/observability';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { formatDate } from '@/lib/format-date';
-import { COLORS } from '@/lib/colors';
+import { reportError } from '@/core/observability';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { formatDate } from '@/shared/utils/format-date';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Settings → Safety → Block contacts (SAF-47..57): summary first, picker on demand. */
 export function ContactsScreen() {

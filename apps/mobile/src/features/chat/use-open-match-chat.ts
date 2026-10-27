@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { useClient } from 'urql';
 import { MatchDocument } from '@/graphql';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 
 /**
  * "Send a message" from a match (MAT-11): opens its conversation. Reading the match's

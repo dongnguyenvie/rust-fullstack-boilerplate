@@ -1,6 +1,6 @@
 import { AppealStatus } from '@repo/core';
 import { useRouter } from 'expo-router';
-import { routes } from '@/lib/routes';
+import { routes } from '@/core/navigation/routes';
 import type { AuthError } from './errors';
 
 /**

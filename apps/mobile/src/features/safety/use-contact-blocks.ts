@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { ContactBlocksDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 
 /** SAF-52: how many contacts are blocked and when they were last synced. */
 export function useContactBlocks() {

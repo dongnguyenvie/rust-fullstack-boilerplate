@@ -2,15 +2,15 @@ import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useState } from 'react';
 import { useClient, useQuery } from 'urql';
-import { fail, internalError, ok, readApiError, usePending, type Result } from '@/lib/graphql';
+import { fail, internalError, ok, readApiError, usePending, type Result } from '@/core/graphql';
 import {
   ConfirmVideoUploadDocument,
   CreateVideoUploadDocument,
   DeleteVideoDocument,
   MyVideoDocument,
 } from '@/graphql';
-import { reportError } from '@/lib/observability';
-import { uploadMedia } from '@/lib/upload';
+import { reportError } from '@/core/observability';
+import { uploadMedia } from '@/core/upload';
 
 const EXTENSION_TYPES: Record<string, string> = {
   mp4: 'video/mp4',

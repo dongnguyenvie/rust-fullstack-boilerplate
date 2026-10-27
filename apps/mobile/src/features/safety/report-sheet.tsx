@@ -4,18 +4,18 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { KeyboardView } from '@/components/keyboard-view';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
+import { KeyboardView } from '@/shared/components/keyboard-view';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
 
-import { errorMessage } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { REPORT_REASONS } from './reasons';
 import type { SafetyTarget } from './types';
 import { useReportUser } from './use-report-user';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 type Step = 'reason' | 'details' | 'done';
 

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useQuery } from 'urql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 import { MyVerificationDocument } from '@/graphql';
 
 /** MOD-63: the member's verification state; refetched on demand. */

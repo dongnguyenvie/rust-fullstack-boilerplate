@@ -5,24 +5,24 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ReportContext } from '@repo/core';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { Text } from '@/shared/ui/text';
 import { useMyProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
-import { errorMessage } from '@/lib/graphql';
+import { errorMessage } from '@/core/graphql';
 import { DeckProfileSheet } from './deck-profile-sheet';
 
 import { LimitSheet, type LimitKind } from './limit-sheet';
-import { useToast } from '@/components/toast';
+import { useToast } from '@/shared/components/toast';
 import { formatCountdown, useCountdown } from './use-countdown';
 import type { Direction } from './use-deck';
 import type { DeckCard } from './types';
 import { useTopPicks, type TopPicks } from './use-top-picks';
-import { LoadError } from '@/components/load-error';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
-import { COLORS } from '@/lib/colors';
+import { LoadError } from '@/shared/components/load-error';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Two columns, portrait tiles (as the likes-you grid). */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
+import { useDialog } from '@/shared/components/confirm-dialog';
 
 /**
  * CHA-61: "Are you sure?" before a message the server flagged as possibly offensive. Opens

@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { SearchSpotifyTracksDocument, SpotifyTopTracksDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 
 /** PRO-162: the member's top tracks, or catalog search results while `search` is not empty; nothing loads while closed. */
 export function useSpotifyTracks(open: boolean, search: string) {

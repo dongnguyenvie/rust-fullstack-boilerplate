@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { useClient } from 'urql';
 import { SubmitBanAppealDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import type { AuthError, AuthResult } from './errors';
 
 /** MOD-82: appeal with the token from the refused sign-in; no session. */

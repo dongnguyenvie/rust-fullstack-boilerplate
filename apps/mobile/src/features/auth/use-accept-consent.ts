@@ -1,7 +1,7 @@
 import { useClient } from 'urql';
 import { AcceptConsentDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
-import { sessionStore } from '@/lib/session';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
+import { sessionStore } from '@/core/session';
 import { fetchCurrentConsent } from './consent';
 import type { AuthError, AuthResult } from './errors';
 

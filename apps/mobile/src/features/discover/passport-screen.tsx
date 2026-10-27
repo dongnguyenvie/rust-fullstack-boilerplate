@@ -4,17 +4,17 @@ import { useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
-import { errorMessage } from '@/lib/graphql';
-import { BottomSheet } from '@/components/bottom-sheet';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Button } from '@/shared/ui/button';
+import { Input } from '@/shared/ui/input';
+import { Text } from '@/shared/ui/text';
+import { errorMessage } from '@/core/graphql';
+import { BottomSheet } from '@/shared/components/bottom-sheet';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { usePassport } from './use-passport';
 import { usePlaceSearch } from './use-place-search';
 import { type Place } from './types';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /**
  * DIS-116: the Passport picker (modal over Discover). Search a city, or pick a

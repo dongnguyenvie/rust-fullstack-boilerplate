@@ -4,15 +4,15 @@ import { useCallback, useMemo } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { InlineError, LoadError } from '@/components/load-error';
-import { Text } from '@/components/ui/text';
+import { InlineError, LoadError } from '@/shared/components/load-error';
+import { Text } from '@/shared/ui/text';
 import { ConversationRow, useConversations } from '@/features/chat';
 import { NewMatchesRow } from './new-matches-row';
 import { useLikesYou } from './use-likes-you';
 import { useMatches } from './matches-store';
 
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** Matches tab (MAT-20): new matches led by the likes-you tile, then conversations (CHA-3, CHA-21). */
 export function MatchesScreen() {

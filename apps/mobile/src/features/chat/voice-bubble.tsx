@@ -1,14 +1,14 @@
 import { Pause, Play } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { GradientFill } from '@/components/ui/gradient';
-import { Text } from '@/components/ui/text';
+import { GradientFill } from '@/shared/ui/gradient';
+import { Text } from '@/shared/ui/text';
 
 import { durationLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { useVoicePlayer } from './voice-player-store';
-import { COLORS, withAlpha } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS, withAlpha } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** Drawn when a voice note came without samples. */
 const FLAT_WAVEFORM = Array.from({ length: 32 }, () => 12);

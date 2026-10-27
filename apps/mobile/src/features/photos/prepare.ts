@@ -1,5 +1,5 @@
 import * as ImagePicker from 'expo-image-picker';
-import { prepareImage, type LocalImage } from '@/lib/image';
+import { prepareImage, type LocalImage } from '@/shared/utils/image';
 
 /** Long edge after resizing; PRO-21 allows up to 1600 px, the app sends 1080 px. */
 const LONG_EDGE_PX = 1080;

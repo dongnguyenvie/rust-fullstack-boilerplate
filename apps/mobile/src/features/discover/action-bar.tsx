@@ -2,11 +2,11 @@ import { Heart, RotateCcw, Star, X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
+import { Text } from '@/shared/ui/text';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/utils/cn';
 import type { Direction } from './use-deck';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Mockup `.act.s` / `.act.l`: 46 and 62 px. */
 const SMALL = 46;

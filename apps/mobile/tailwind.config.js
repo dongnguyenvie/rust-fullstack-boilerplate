@@ -1,11 +1,11 @@
 const { hairlineWidth } = require('nativewind/theme');
 const plugin = require('tailwindcss/plugin');
 // Tailwind loads its config through jiti, which reads the TypeScript colour module (ENG-374).
-const { COLORS, EMBER, PLUM, SCHEMES } = require('./src/lib/colors.ts');
+const { COLORS, EMBER, PLUM, SCHEMES } = require('./src/shared/theme/colors.ts');
 
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
+  content: ['./app/**/*.{ts,tsx}', './src/shared/**/*.{ts,tsx}', './src/features/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {
@@ -22,7 +22,7 @@ module.exports = {
         accent: { DEFAULT: 'hsl(var(--accent))', foreground: 'hsl(var(--accent-foreground))' },
         popover: { DEFAULT: 'hsl(var(--popover))', foreground: 'hsl(var(--popover-foreground))' },
         card: { DEFAULT: 'hsl(var(--card))', foreground: 'hsl(var(--card-foreground))' },
-        // Ember & Plum (src/lib/colors.ts)
+        // Ember & Plum (src/shared/theme/colors.ts)
         plum: PLUM,
         ember: EMBER,
         ink: SCHEMES.light.ink,

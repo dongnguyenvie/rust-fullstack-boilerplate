@@ -1,8 +1,8 @@
 import { Linking } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
-import { useToast } from '@/components/toast';
-import { reportError } from '@/lib/observability';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { useToast } from '@/shared/components/toast';
+import { reportError } from '@/core/observability';
 import { pickPhotos, type PhotoSource } from './prepare';
 import type { PhotoGridState } from './use-photo-grid';
 

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { DataExportStatus } from '@repo/core';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { useDataExport } from './use-data-export';
-import { errorMessage, type ApiError, type Result } from '@/lib/graphql';
-import { LoadError } from '@/components/load-error';
-import { formatDateTime } from '@/lib/format-date';
-import { COLORS } from '@/lib/colors';
+import { errorMessage, type ApiError, type Result } from '@/core/graphql';
+import { LoadError } from '@/shared/components/load-error';
+import { formatDateTime } from '@/shared/utils/format-date';
+import { COLORS } from '@/shared/theme/colors';
 
 /** ACC-145: "Download my data" with the status of the latest export; ready files open in the browser. */
 export function DataExportScreen() {

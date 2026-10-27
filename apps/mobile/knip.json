@@ -2,6 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["app/**/*.{ts,tsx}", "index.ts", "app.config.ts", "scripts/*.{js,mjs}", "codegen.ts"],
   "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
-  "ignore": ["src/graphql/__generated__/**", "src/components/ui/**"],
+  "ignore": ["src/graphql/__generated__/**", "src/shared/ui/**"],
   "ignoreDependencies": ["@expo/router-server"]
 }

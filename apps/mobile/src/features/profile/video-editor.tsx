@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Film, RefreshCw, Trash2 } from 'lucide-react-native';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useDialog } from '@/components/confirm-dialog';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
+import { useDialog } from '@/shared/components/confirm-dialog';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
-import { errorMessage, type ApiError } from '@/lib/graphql';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage, type ApiError } from '@/core/graphql';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { useProfileVideo } from './use-profile-video';
 
 /**

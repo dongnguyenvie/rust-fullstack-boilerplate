@@ -2,10 +2,10 @@ import { Plane } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@/shared/utils/cn';
 import type { Place } from './types';
-import { COLORS } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /**
  * DIS-116: where the deck is swiping from, as a round header button (mockup `.icon-btn`):

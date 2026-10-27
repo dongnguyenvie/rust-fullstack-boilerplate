@@ -3,11 +3,11 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { SwipeAction } from '@repo/core';
-import { Button } from '@/components/ui/button';
+import { Button } from '@/shared/ui/button';
 import { ProfileDetails } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { LikeAction, LikeCard } from './use-likes-you';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** A Gold member opens a liker (MAT-28): the full profile with pass and like at the bottom. */
 export function LikeProfileSheet({

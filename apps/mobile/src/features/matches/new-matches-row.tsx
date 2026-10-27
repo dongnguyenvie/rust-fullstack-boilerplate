@@ -4,16 +4,16 @@ import { Heart, User } from 'lucide-react-native';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Svg, { Circle } from 'react-native-svg';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { Text } from '@/shared/ui/text';
 
 import { expiryOf, formatExpiry, type Expiry } from './expiry';
 import { useMinuteClock } from './use-minute-clock';
 import { likesCount } from './format';
 import { useMarkMatchSeen } from './use-mark-match-seen';
 import type { Match } from './types';
-import { COLORS, GRADIENTS } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS, GRADIENTS } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 /** Mockup `.nm`: 66 px photos with a 3 px countdown ring. */
 const AVATAR = 66;

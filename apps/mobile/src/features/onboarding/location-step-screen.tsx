@@ -6,16 +6,16 @@ import { MapPin } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Switch } from '@/components/ui/switch';
-import { Text } from '@/components/ui/text';
+import { Switch } from '@/shared/ui/switch';
+import { Text } from '@/shared/ui/text';
 import { useMarketingEmailOptIn } from '@/features/notifications';
 import { OnboardingLayout } from './onboarding-layout';
 import { useOnboardingSave } from './use-onboarding-save';
 import { useOnboardingNav } from './use-onboarding-nav';
 import { useUpdateLocation } from './use-update-location';
-import { errorMessage } from '@/lib/graphql';
-import { routes } from '@/lib/routes';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { errorMessage } from '@/core/graphql';
+import { routes } from '@/core/navigation/routes';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 type Permission = 'unknown' | 'granted' | 'ask' | 'blocked';
 

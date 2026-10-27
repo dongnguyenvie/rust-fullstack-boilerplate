@@ -1,6 +1,6 @@
 import { useClient } from 'urql';
 import { VerifyEmailOtpDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/lib/graphql';
+import { fail, ok, readApiError, usePending } from '@/core/graphql';
 import { fetchCurrentConsent } from './consent';
 import { deviceInput } from './device-input';
 import type { AuthError, AuthResult } from './errors';

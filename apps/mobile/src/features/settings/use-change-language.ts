@@ -1,8 +1,8 @@
 import { Locale } from '@repo/core';
 import { useClient } from 'urql';
-import { setLocale } from '@/lib/i18n';
-import { reportError } from '@/lib/observability';
-import { usePending } from '@/lib/graphql';
+import { setLocale } from '@/core/i18n';
+import { reportError } from '@/core/observability';
+import { usePending } from '@/core/graphql';
 import { UpdateLocaleDocument } from '@/graphql';
 
 /** APP-3, APP-4: switch at once and keep it on the device, then store it on the member (`updateLocale`). */

@@ -1,4 +1,4 @@
-import { createStore } from '@/lib/store';
+import { createStore } from '@/core/store';
 
 /** What the paywall shows for the purchase in flight; `notice` keys live under `subscriptions.notice`. */
 export type PurchaseState = {

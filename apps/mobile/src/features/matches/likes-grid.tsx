@@ -2,12 +2,12 @@ import { Image } from 'expo-image';
 import { Heart, Star, User } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
+import { Skeleton } from '@/shared/ui/skeleton';
+import { Text } from '@/shared/ui/text';
 import { nameAge } from '@/features/profile-card';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { LikeCard, LikePreview } from './use-likes-you';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Two columns, portrait tiles. */
 const TILE = 'aspect-[3/4] w-[48%] overflow-hidden rounded-card bg-muted';

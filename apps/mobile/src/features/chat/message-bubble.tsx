@@ -4,14 +4,14 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CallStatus, MessageKind } from '@repo/core';
-import { GradientFill } from '@/components/ui/gradient';
-import { Text } from '@/components/ui/text';
+import { GradientFill } from '@/shared/ui/gradient';
+import { Text } from '@/shared/ui/text';
 
 import { dayLabel, durationLabel, timeLabel } from './format';
 import type { ChatItem } from './use-conversation';
 import { VoiceBubble } from './voice-bubble';
-import { COLORS } from '@/lib/colors';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { COLORS } from '@/shared/theme/colors';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 const PHOTO_SIZE = 220;
 /** A tall GIF keeps its aspect ratio within this height. */

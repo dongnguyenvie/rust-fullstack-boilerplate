@@ -1,10 +1,10 @@
 import { Check } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
-import { Text } from '@/components/ui/text';
-import { cn } from '@/lib/utils';
+import { Text } from '@/shared/ui/text';
+import { cn } from '@/shared/utils/cn';
 import { openLegal, type LegalDocument } from '@/features/legal';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 function Row({
   document,

@@ -2,11 +2,11 @@ import { Wrench } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { useThemeColors } from '@/lib/use-theme-colors';
+import { Button } from '@/shared/ui/button';
+import { Text } from '@/shared/ui/text';
+import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import type { Maintenance } from './app-status-store';
-import { formatDateTime } from '@/lib/format-date';
+import { formatDateTime } from '@/shared/utils/format-date';
 
 /** The admin's message in the current language, falling back to the other one, then to ours. */
 function pickMessage(maintenance: Maintenance, language: string): string | null {

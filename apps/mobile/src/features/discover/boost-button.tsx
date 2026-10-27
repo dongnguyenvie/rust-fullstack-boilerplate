@@ -3,7 +3,7 @@ import { Zap } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Svg, { Circle } from 'react-native-svg';
-import { COLORS } from '@/lib/colors';
+import { COLORS } from '@/shared/theme/colors';
 
 /** Mockup `.act.s`: the fifth round button under the deck. */
 const SIZE = 46;

@@ -1,6 +1,6 @@
 import { useQuery } from 'urql';
 import { MeDocument } from '@/graphql';
-import { readApiError } from '@/lib/graphql';
+import { readApiError } from '@/core/graphql';
 
 /** The one `me` document (ENG-230): onboarding, profile and settings all read the member through it. */
 export function useMe() {

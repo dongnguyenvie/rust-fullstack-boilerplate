@@ -3,10 +3,18 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useClient } from 'urql';
 import { SubscriptionStore } from '@repo/core';
-import { fail, internalError, ok, readApiError, usePending, type ApiError, type Result } from '@/lib/graphql';
+import {
+  fail,
+  internalError,
+  ok,
+  readApiError,
+  usePending,
+  type ApiError,
+  type Result,
+} from '@/core/graphql';
 import { MySubscriptionDocument, RestorePurchasesDocument } from '@/graphql';
 import type { MySubscriptionQuery } from '@/graphql';
-import { reportError } from '@/lib/observability';
+import { reportError } from '@/core/observability';
 
 export type MySubscription = MySubscriptionQuery['mySubscription']['subscription'];
 
