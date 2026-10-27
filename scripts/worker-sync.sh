@@ -9,9 +9,14 @@ set -euo pipefail
 
 remote=${SYNC_REMOTE:-origin}
 target=${SYNC_BRANCH:-master}
+cd "$(git rev-parse --show-toplevel)"
 
 branch=$(git branch --show-current)
-if [ -z "$branch" ] || [ "$branch" = "$target" ]; then
+if [ -z "$branch" ]; then
+  echo "worker-sync: HEAD is detached; check out your worker branch" >&2
+  exit 1
+fi
+if [ "$branch" = "$target" ]; then
   echo "worker-sync: run this from a worker branch, not $target" >&2
   exit 1
 fi
@@ -24,7 +29,8 @@ for attempt in 1 2 3 4 5; do
   git fetch -q "$remote"
   git rebase "$remote/$target"
   # Two workers can create a plan with the same number at once (ENG-539): stop before pushing it.
-  if ! node packages/repo-skills/scripts/task.mjs check --ids; then
+  # What is already on $remote/$target keeps its number; check prints the renumber for the rest.
+  if ! node packages/repo-skills/scripts/task.mjs check --ids --ref "$remote/$target"; then
     echo "worker-sync: run the renumber above, commit, and sync again" >&2
     exit 1
   fi

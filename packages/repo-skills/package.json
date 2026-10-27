@@ -2,7 +2,7 @@
   "name": "@repo/repo-skills",
   "version": "0.0.0",
   "private": true,
-  "description": "Agent skills for planning and running Heart Flint tasks, and the `pnpm task` CLI over apps/specs/specs/tasks",
+  "description": "Tasks as markdown in the repo: the `pnpm task` CLI, task templates and the task-plan / task-run agent skills",
   "type": "module",
   "scripts": {
     "task": "node scripts/task.mjs",

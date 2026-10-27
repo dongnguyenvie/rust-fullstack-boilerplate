@@ -95,6 +95,9 @@ function TaskCard({ card, onDragStart }: { card: Card; onDragStart: (e: DragEven
             {card.model}
           </span>
         ) : null}
+        {card.fixes ? (
+          <span className="rounded bg-rose-50 px-1.5 py-0.5 text-rose-700">fix ← {card.fixes}</span>
+        ) : null}
         {card.brainstorm ? (
           <span className="rounded bg-yellow-50 px-1.5 py-0.5 text-yellow-700">brainstorm</span>
         ) : null}

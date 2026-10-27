@@ -41,25 +41,30 @@ export class TaskError extends Error {}
 
 // ── Frontmatter ─────────────────────────────────────────────────────────────
 
+/** `[a, "b, c", 'd']` items, commas inside quotes kept. */
+const LIST_ITEM = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g;
+
 function parseValue(raw) {
   const v = raw.trim();
   if (v === '' || v === '~' || v === 'null') return '';
   if (v.startsWith('[') && v.endsWith(']')) {
-    return v
-      .slice(1, -1)
-      .split(',')
-      .map((s) => parseValue(s))
-      .filter((s) => s !== '');
+    return (v.slice(1, -1).match(LIST_ITEM) ?? []).map((s) => parseValue(s)).filter((s) => s !== '');
   }
   if (/^-?\d+(\.\d+)?$/.test(v)) return Number(v);
-  if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-    return v.slice(1, -1).replace(/\\"/g, '"');
+  if (v.startsWith('"') && v.endsWith('"')) {
+    try {
+      return JSON.parse(v);
+    } catch {
+      return v.slice(1, -1);
+    }
   }
+  if (v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
   return v;
 }
 
 /** The flat `key: value` subset the task templates use (strings, numbers, `[a, b]` lists). */
 export function parseFrontmatter(raw) {
+  raw = raw.replace(/^\uFEFF/, '');
   const match = raw.match(FENCE);
   if (!match) return { data: {}, body: raw };
   const data = {};
@@ -70,33 +75,52 @@ export function parseFrontmatter(raw) {
   return { data, body: raw.slice(match[0].length) };
 }
 
-/** A frontmatter value as the templates and setField write it. */
+/** Plain scalars YAML would read as something other than a string. */
+const YAML_TYPED =
+  /^(?:true|false|null|~|[-+]?(?:\d[\d_]*)?\.?\d+(?:e[-+]?\d+)?|0x[\da-f]+|0o[0-7]+|\.inf|\.nan|\d{4}-\d\d-\d\d(?:[Tt ].*)?)$/i;
+
+/**
+ * A frontmatter value as the templates and setField write it: valid YAML that js-yaml (the spec
+ * hub) and parseValue both read back as the same string. Anything not plainly safe is written as
+ * a JSON string, which is also a valid YAML double-quoted scalar (`\\`, `"`, newlines escaped).
+ */
 export function formatValue(value) {
-  if (Array.isArray(value)) return `[${value.join(', ')}]`;
+  if (Array.isArray(value)) return `[${value.map((v) => formatValue(v)).join(', ')}]`;
   if (typeof value === 'number') return String(value);
   const s = String(value ?? '');
   if (s === '') return '';
-  // Quote anything YAML could read as something else (`: `, `#`, leading symbols).
-  return /^[\w./@-][\w ./@()-]*$/.test(s) && !/:\s|\s#/.test(s) ? s : `"${s.replace(/"/g, '\\"')}"`;
+  const plain = /^[\p{L}\p{N}_./@][\p{L}\p{N}_ ./@()-]*$/u.test(s) && !/\s$/.test(s) && !YAML_TYPED.test(s);
+  return plain ? s : JSON.stringify(s);
 }
 
-/** Set one key in place, keeping every other line (and the body) byte for byte. */
+/** Titles are one line: newlines and runs of spaces collapse. */
+export const cleanTitle = (text) => String(text).replace(/\s+/g, ' ').trim();
+
+/**
+ * Set one key in place (`undefined` removes it), keeping every other line and the body byte for
+ * byte. The frontmatter keeps the file's line ending.
+ */
 export function setField(raw, key, value) {
   const match = raw.match(FENCE);
   if (!match) throw new TaskError('file has no frontmatter');
-  const line = `${key}: ${formatValue(value)}`.trimEnd();
+  const eol = match[0].includes('\r\n') ? '\r\n' : '\n';
   const lines = match[1].split(/\r?\n/);
   const at = lines.findIndex((l) => l.startsWith(`${key}:`));
-  if (at === -1) lines.push(line);
-  else lines[at] = line;
-  return `---\n${lines.join('\n')}\n---\n${raw.slice(match[0].length)}`;
+  if (value === undefined) {
+    if (at !== -1) lines.splice(at, 1);
+  } else {
+    const line = `${key}: ${formatValue(value)}`.trimEnd();
+    if (at === -1) lines.push(line);
+    else lines[at] = line;
+  }
+  return `---${eol}${lines.join(eol)}${eol}---${eol}${raw.slice(match[0].length)}`;
 }
 
 // ── Names ───────────────────────────────────────────────────────────────────
 
 export function slugify(text) {
   const slug = text
-    .normalize('NFD')
+    .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(/đ/gi, 'd')
     .toLowerCase()
@@ -104,7 +128,9 @@ export function slugify(text) {
     .replace(/^-+|-+$/g, '')
     .split('-')
     .slice(0, 6)
-    .join('-');
+    .join('-')
+    .slice(0, 60)
+    .replace(/-+$/, '');
   if (!slug) throw new TaskError(`cannot make a slug from "${text}"; pass --slug`);
   return slug;
 }
@@ -133,7 +159,9 @@ export function parseId(text) {
   const m = String(text)
     .trim()
     .match(new RegExp(`^(?:${prefix}-?)?(\\d+)(?:\\.(\\d+))?$`, 'i'));
-  if (!m) throw new TaskError(`"${text}" is not a task id (${PREFIX}-12 or ${PREFIX}-12.1)`);
+  if (!m || Number(m[1]) === 0 || m[2] === '0' || /^0\d/.test(m[2] ?? '')) {
+    throw new TaskError(`"${text}" is not a task id (${PREFIX}-12 or ${PREFIX}-12.1)`);
+  }
   return { plan: Number(m[1]), phase: m[2] ? Number(m[2]) : undefined };
 }
 
@@ -151,6 +179,13 @@ function readTask(path, kind, extra) {
   return { kind, path, rel: relative(REPO_ROOT, path), raw, data, body, ...extra };
 }
 
+/** Phases in one plan sharing an index (two workers adding a phase at once). */
+export function duplicatePhases(plan) {
+  const byIndex = new Map();
+  for (const ph of plan.phases) byIndex.set(ph.index, [...(byIndex.get(ph.index) ?? []), ph]);
+  return [...byIndex.values()].filter((group) => group.length > 1);
+}
+
 /**
  * Every plan with its phases, sorted by number. Folders that do not match the naming are reported
  * by `check`, not thrown here, so one bad folder does not hide the board.
@@ -160,6 +195,7 @@ export function loadPlans() {
   const plans = [];
   const stray = [];
   for (const entry of readdirSync(TASKS_DIR, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue; // .DS_Store and friends
     if (!entry.isDirectory()) {
       if (entry.name !== '_index.md') stray.push(relative(REPO_ROOT, join(TASKS_DIR, entry.name)));
       continue;
@@ -181,7 +217,7 @@ export function loadPlans() {
       phases: [],
     });
     for (const file of readdirSync(dir).sort()) {
-      if (file === 'plan.md' || !file.endsWith('.md')) continue;
+      if (file === 'plan.md' || file.startsWith('.') || !file.endsWith('.md')) continue;
       const pm = file.match(PHASE_FILE);
       if (!pm) {
         stray.push(relative(REPO_ROOT, join(dir, file)));
@@ -211,9 +247,14 @@ export function findTask(plans, text) {
   }
   const plan = matches[0];
   if (phase === undefined) return plan;
-  const found = plan.phases.find((p) => p.index === phase);
-  if (!found) throw new TaskError(`no phase ${formatId(number, phase)}`);
-  return found;
+  const found = plan.phases.filter((p) => p.index === phase);
+  if (found.length === 0) throw new TaskError(`no phase ${formatId(number, phase)}`);
+  if (found.length > 1) {
+    throw new TaskError(
+      `${formatId(number, phase)} is used by ${found.length} phase files; run \`pnpm task check\` and renumber one`,
+    );
+  }
+  return found[0];
 }
 
 /**
@@ -221,7 +262,7 @@ export function findTask(plans, text) {
  * Any phase moving → in-progress; all closed → done (cancelled if none done).
  */
 export function planStatus(plan) {
-  if (plan.phases.length === 0) return plan.data.status || 'todo';
+  if (plan.phases.length === 0) return STATUSES.includes(plan.data.status) ? plan.data.status : 'todo';
   const s = plan.phases.map((p) => p.data.status || 'todo');
   if (s.every((x) => CLOSED.has(x))) return s.includes('done') ? 'done' : 'cancelled';
   if (s.some((x) => x === 'in-progress' || x === 'review')) return 'in-progress';
@@ -251,5 +292,8 @@ export function updateFields(task, fields) {
   for (const [key, value] of Object.entries(fields)) raw = setField(raw, key, value);
   writeFileSync(task.path, raw);
   task.raw = raw;
-  Object.assign(task.data, fields);
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) delete task.data[key];
+    else task.data[key] = value;
+  }
 }

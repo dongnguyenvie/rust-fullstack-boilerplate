@@ -52,7 +52,7 @@ config) stays minimal and additive.
 
 ## Gates
 
-- [ ] <!-- the project's checks for this area (typecheck, structure, lint) -->
+- [ ] <!-- fast checks only (format, lint, typecheck, structure); tests run in the plan's test phase -->
 
 ## Notes
 

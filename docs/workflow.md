@@ -39,7 +39,10 @@ pnpm task check
 
 - A new plan is committed alone (`tasks: HF-12 <title>`) and synced before any code, so its number
   is claimed on `master`.
-- Phases implement; the last phase is one `--area test` phase blocked by all of them (ENG-441).
+- Phases implement and run only the fast gates (§5), never tests; the last phase is one
+  `--area test` phase blocked by all of them (ENG-441). It writes and runs the tests; each bug it
+  finds in implementation code becomes a fix phase, `pnpm task fix HF-12.5 "<wrong behaviour>"
+  --area api`, which blocks it until fixed, then it reruns what failed.
 - A phase with `brainstorm: yes` starts by writing options and a decision in its *Brainstorm*
   section; `model` is the model its worker runs on.
 - Commit the phase file with the code it describes.

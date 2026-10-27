@@ -7,11 +7,12 @@ are engineering.md ENG-538 and ENG-539; the conventions are in `apps/specs/specs
 ```
 packages/repo-skills/
   tasks.config.json        prefix, tasks folder, areas, models: the only project-specific file
-  scripts/task.mjs         `pnpm task`: new, phase, list, show, start, status, done, set, check, renumber
+  scripts/task.mjs         `pnpm task`: new, phase, fix, list, next, show, start, status, done, set, check, renumber
   scripts/lib/tasks.mjs    the model (parse, ids, derived plan status), shared by the commands
   scripts/link-skills.mjs  `pnpm skills:link`: symlinks skills/* into .claude/skills and .agents/skills
   templates/plan.md        a new plan.md
   templates/phase.md       a new phase file
+  templates/fix.md         a fix phase, created by `pnpm task fix` from the test phase
   skills/task-plan/        request → plan + phases (brainstorm or skip, model per phase, test phase last)
   skills/task-run/         one phase: start → brainstorm or skip → do → done → sync
 ```
@@ -31,6 +32,9 @@ packages/repo-skills/
 - **A plan's status is derived** from its phases (any moving → in-progress, all closed → done).
 - **Numbers**: `new` takes max + 1. The timestamp keeps folder names unique across machines; if two
   plans still share a number after a sync, `check` names the later one and `renumber` moves it.
+- **Speed first**: implementation phases run fast checks only; one `test` phase at the end writes and
+  runs the tests, and each bug it finds becomes a fix phase (`pnpm task fix`) that blocks it until
+  fixed. Then the test phase reruns only what failed.
 - **Per phase**: `area`, `model` (`opus` / `sonnet` / `haiku`: what the worker runs on),
   `brainstorm` (`yes`: write options and a decision before code; `no`: steps are decided),
   `priority`, `blocked_by`, `specs`.
@@ -39,9 +43,10 @@ packages/repo-skills/
 
 ```sh
 pnpm task --help
-pnpm task new "Match expiry" --priority P1 --specs MAT-61
+pnpm task new "Match expiry" --priority P1 --specs RULE-1
 pnpm task phase HF-12 "API: expire job" --area api --model sonnet --brainstorm no
 pnpm task phase HF-12 "Tests: match expiry" --area test --blocked-by HF-12.1
+pnpm task fix HF-12.2 "expired match still listed" --area api --model haiku --test "matches.spec › hides expired"
 pnpm task list [--all] [--status todo] [--area api] [--owner lan] [--json]
 pnpm task start HF-12.1        # in-progress, owner = git user.name, branch
 pnpm task status HF-12.1 blocked --note "why"
@@ -69,6 +74,6 @@ The package only assumes a pnpm workspace and Node 22+. To carry it over:
 5. Name the task folder, the commit trailer (`ABC-12.1`) and the two skills in the agent guide
    (`CLAUDE.md` / `AGENTS.md`). The skills read the project's workflow, gates and sync command from
    there, so they need no edits.
-6. Board: the Heart Flint spec hub (`apps/specs`) shows any corpus file with `kind: plan|phase` at
+6. Board: the spec hub of the template repo (`apps/specs`) shows any corpus file with `kind: plan|phase` at
    `/tasks` (`src/core/tasks.ts`, `src/pages/tasks-page.tsx`, the `task-board` plugin in
    `vite.config.ts`). Without a hub, `pnpm task list` is the board.

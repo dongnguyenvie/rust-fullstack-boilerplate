@@ -13,13 +13,14 @@ workflow, gates, commit format and sync command this skill refers to.
 ## Find work
 
 ```sh
-pnpm task list                        # open plans and phases
-pnpm task list --status todo --area api
+pnpm task next                        # ready phases (todo, blockers closed), highest priority first
+pnpm task next --area api --model sonnet
+pnpm task list                        # the whole board
 pnpm task show ABC-12.1               # the ticket
 ```
 
-A phase is ready when every `blocked_by` phase is done. Without a task id from the user, take the
-highest-priority ready `todo` phase and say which one.
+Without a task id from the user, take the first phase `pnpm task next` prints (filtered to your area
+and model when you run as a worker) and say which one.
 
 ## Start
 
@@ -27,6 +28,7 @@ Bring the branch up to date as the agent guide says, then:
 
 ```sh
 pnpm task start ABC-12.1              # in-progress, owner, branch, started, log line
+                                      # refuses a phase someone else has in progress (--force takes over)
 ```
 
 Read the whole phase file and its plan (`./plan.md`). `model` is what the phase should run on: a
@@ -45,9 +47,30 @@ and go on. `brainstorm: no`: skip it, the steps are decided.
 Follow the project workflow (spec first, generators first) and the phase *Steps*. Tick *Acceptance*
 and *Gates* as they pass; put decisions and surprises in *Notes*.
 
-No tests in an implementation phase: they belong to the plan's `test` phase. In the `test` phase,
-write and run the tests it lists for the whole plan, fix what they find, and note fixes outside the
-plan's files in *Notes*.
+**Implementation and fix phases: speed first.** Run only the fast checks in *Gates* (format, lint,
+typecheck, structure): no tests, no build, no dev server, no e2e. Do not write tests; they belong to
+the plan's `test` phase.
+
+**Test phase:**
+
+1. Write the tests the phase lists for the whole plan, then run them.
+2. A failing test that is itself wrong: fix the test here.
+3. A bug in implementation code: do not fix it here. One fix phase per bug:
+
+   ```sh
+   pnpm task fix ABC-12.5 "<wrong behaviour>" --area api --model haiku \
+     --test "<file › test name>" --expected "<…>" --actual "<…>"
+   ```
+
+   It creates the fix phase, adds it to this phase's `blocked_by` and moves this phase to
+   `blocked`. Pick the model by the fix (`haiku` one-liner, `sonnet` logic, `opus` concurrency or
+   data). Commit the test files and the task files, sync, and stop.
+4. When the fix phases are done, take this phase again (`pnpm task start ABC-12.5`), rerun only the
+   tests that failed and the files around them, and repeat 2–3 until green. Then `done`.
+
+**Fix phase** (`fixes:` names the test phase): reproduce from the failing test named in *Bug*, fix
+the implementation, never the test (a wrong test goes back to the test phase in *Notes*). Fast checks
+only; the test phase reruns the tests.
 
 Commits use the project format with the task id on its own line, and carry the phase file with the
 code it describes, so state and code move together:
@@ -83,5 +106,6 @@ The plan closes itself when all its phases are `done` or `cancelled`.
 | Path of a task file | `pnpm task path ABC-12.1` |
 | Board as JSON | `pnpm task list --all --json` |
 | Kanban | the spec hub dev server, `/tasks`; dragging a card there runs `pnpm task status` |
+| A bug found by the test phase | `pnpm task fix ABC-12.5 "<wrong behaviour>" --area api` |
 | Two plans with one number | `pnpm task renumber <plan folder>` (printed by `pnpm task check`) |
 | A new plan or phase | the `task-plan` skill |
