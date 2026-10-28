@@ -142,11 +142,16 @@ describe('MemberAuthService', () => {
   });
 
   describe('phone OTP (ACC-152)', () => {
-    it('request returns challenge and resend time only', async () => {
-      phoneOtp.request.mockResolvedValue({ challengeId: 'c', resendAvailableAt: TEST_NOW, phone: {} });
+    it('request returns challenge, resend time and the E.164 number only', async () => {
+      phoneOtp.request.mockResolvedValue({
+        challengeId: 'c',
+        resendAvailableAt: TEST_NOW,
+        phone: { e164: '+84912345678', country: 'VN', prefix: '849123' },
+      });
       await expect(service.requestPhoneOtp('0912', 'VN', 'en', '1.1.1.1')).resolves.toEqual({
         challengeId: 'c',
         resendAvailableAt: TEST_NOW,
+        phone: '+84912345678',
       });
     });
 

@@ -180,6 +180,9 @@ export default defineNuxtConfig({
       demoInboxUrl: '', // NUXT_PUBLIC_DEMO_INBOX_URL
       demoContactName: '', // NUXT_PUBLIC_DEMO_CONTACT_NAME
       demoContactEmail: '', // NUXT_PUBLIC_DEMO_CONTACT_EMAIL
+      // Demo only (ACC-155, ACC-160): mailbox domain of the API's SMS_PROVIDER=email sandbox, for the
+      // phone code hint that links the inbox; empty = SMS_SANDBOX_DEFAULT_EMAIL_DOMAIN of @repo/core.
+      demoSmsEmailDomain: '', // NUXT_PUBLIC_DEMO_SMS_EMAIL_DOMAIN
       // Member sign-in (ACC-13): the web OAuth client id and the Apple services
       // id + redirect URI registered for this origin. Empty hides the button.
       googleClientId: '', // NUXT_PUBLIC_GOOGLE_CLIENT_ID

@@ -1,10 +1,10 @@
 import { useRouter } from 'expo-router';
 import { ArrowLeft } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { OTP } from '@repo/core';
+import { OTP, smsSandboxAddress, smsSandboxSearchUrl } from '@repo/core';
 import { KeyboardView } from '@/shared/components/keyboard-view';
 import { Button } from '@/shared/ui/button';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
@@ -16,6 +16,8 @@ import { useVerifyEmailOtp } from '../hooks/use-verify-email-otp';
 import { useVerifyPhoneOtp } from '../hooks/use-verify-phone-otp';
 import { errorMessage } from '@/core/graphql';
 import { COLORS } from '@/shared/theme/colors';
+import { DEMO_INBOX_URL, DEMO_SMS_EMAIL_DOMAIN } from '@/core/config';
+import { ignoreError } from '@/core/observability';
 
 const CODE_LENGTH = OTP.codeLength;
 
@@ -30,6 +32,8 @@ export type SignInCodeParams = {
   phone?: string;
   country?: string;
   label?: string;
+  /** ACC-152: the number the API normalised, for the demo inbox hint (ACC-160). */
+  e164?: string;
   challengeId: string;
   resendAvailableAt: string;
 };
@@ -53,6 +57,9 @@ export function SignInCodeScreen(params: SignInCodeParams) {
   const { verifyPhoneOtp, pending: verifyingPhone } = useVerifyPhoneOtp();
   const verifying = verifyingEmail || verifyingPhone;
   const wait = secondsUntil(resendAt, now);
+  // ACC-160: on a demo build the SMS lands in the demo inbox (ACC-155); no hint elsewhere.
+  const demoAddress =
+    isPhone && DEMO_INBOX_URL && params.e164 ? smsSandboxAddress(params.e164, DEMO_SMS_EMAIL_DOMAIN) : null;
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -116,6 +123,23 @@ export function SignInCodeScreen(params: SignInCodeParams) {
                 : t('auth.code.subtitle', { email: params.email })}
             </Text>
           </View>
+          {demoAddress && DEMO_INBOX_URL ? (
+            <Pressable
+              accessibilityRole="link"
+              onPress={() =>
+                void Linking.openURL(smsSandboxSearchUrl(DEMO_INBOX_URL, demoAddress)).catch(
+                  ignoreError('no app handles the demo inbox link'),
+                )
+              }
+            >
+              <Text className="text-sm text-muted-foreground">
+                {t('auth.code.demoInbox', { address: demoAddress })}{' '}
+                <Text className="text-sm font-semibold text-primary underline">
+                  {t('auth.code.demoInboxOpen')}
+                </Text>
+              </Text>
+            </Pressable>
+          ) : null}
           <OtpInput value={code} onChangeText={onChange} autoFocus editable={!dead && !verifying} />
           {error ? <Text className="text-pass">{error}</Text> : null}
           <Button variant="ghost" disabled={wait > 0 || resending || resendingPhone} onPress={resend}>

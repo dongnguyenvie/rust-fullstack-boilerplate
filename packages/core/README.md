@@ -29,7 +29,7 @@ packages/core/src/
 │                # safety, subscription, permission, role-name… Every export is an enum
 │                # (or a subset const object): the API registers each one for GraphQL
 │                # and both codegens map it (ENG-546, ENG-547)
-├── lib/         # dayjs (utc, timezone, …), time and text-rules helpers
+├── lib/         # dayjs (utc, timezone, …), time, text-rules and sms-sandbox helpers
 └── index.ts     # barrel export, plus `CoreEnums` = the whole enums/ barrel
 ```
 

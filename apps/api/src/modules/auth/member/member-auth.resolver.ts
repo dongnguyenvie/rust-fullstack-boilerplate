@@ -65,14 +65,13 @@ export class MemberAuthResolver {
     @Args('input') input: RequestPhoneOtpInput,
     @ClientMetaParam() meta: ClientMeta,
   ): Promise<RequestPhoneOtpOutput> {
-    return {
-      challenge: await this.auth.requestPhoneOtp(
-        input.phone,
-        input.country,
-        input.locale,
-        meta.ip ?? 'unknown',
-      ),
-    };
+    const { phone, ...challenge } = await this.auth.requestPhoneOtp(
+      input.phone,
+      input.country,
+      input.locale,
+      meta.ip ?? 'unknown',
+    );
+    return { challenge, phone };
   }
 
   @PublicRateLimit('member.verifyPhoneOtp')

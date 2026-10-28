@@ -41,7 +41,7 @@ row was checked against the code, not the name.
 | `@jobs` | Adapt | Keep lanes `mail`, `users`, `support`, `notifications`, `marketing`, `metrics`, `housekeeping` (prune their handlers); remove `matches`, `discovery`, `chats` (and `moderation` if dropped) from `contracts/queues.ts`, `schedules.ts`, `payloads.ts`, `producers/`, `processors/` |
 | `files` | Keep | Presign, confirm, attach, release, orphan cleanup. Trim `FileFeatureType` in `@repo/core` to the features left (`SUPPORT_SCREENSHOT` stays) |
 | `app-config` | Keep | Min app version, maintenance mode, legal documents |
-| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio or stub), device sessions, consent. Ports `BAN_LIST_CHECKER`, `SANCTION_APPEALS` (see pitfalls) |
+| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio, stub, or the `email` demo sandbox, ACC-155), device sessions, consent. Ports `BAN_LIST_CHECKER`, `SANCTION_APPEALS` (see pitfalls) |
 | `support` | Keep | Support requests, screenshots through `files`, admin queue, mails. Re-word `SupportCategory` |
 | `users` | Adapt | Keep account, identities, email / phone change, delete + purge, data export, locale, last-active, `user-data.registry.ts`. Cut birthday, gender, `interestedIn`, `lat` / `lng`, underage block, `passport/`, the dating onboarding steps and the `PhotosModule` import |
 | `admin` | Adapt | Keep sign-in (password + TOTP), RBAC, admin accounts, audit log. `services/admin-users.service.ts` reads `report`, `profile`, `photo`, `entitlement`, `swipe`, `match`, `message` straight from Prisma; `AdminMetric` counts swipes, matches, messages, revenue |
@@ -172,6 +172,7 @@ Gate: `pnpm task check`, `pnpm task list` (empty board).
 | Email | `packages/email/src/theme.ts`, footer and copy in `templates/` |
 | CI | `.github/workflows/api-image.yml` image name |
 | Accounts | New Sentry and PostHog projects, Google / Apple / Facebook client ids, Twilio, S3 bucket, SMTP / SES, store accounts: values in the `.env` files, never in code (ENG-73..78) |
+| Demo deployment | A demo (`NODE_ENV=production`, `APP_ENV=staging`, SMTP = a shared Mailpit) turns on `SMS_PROVIDER=email` so phone sign-in works without Twilio (ACC-155), and sets `NUXT_PUBLIC_DEMO_INBOX_URL` / `EXPO_PUBLIC_DEMO_INBOX_URL` for the code hint (ACC-160) |
 
 ```sh
 git grep -l 'specs/heart-flint' | xargs perl -pi -e 's#specs/heart-flint#specs/acme#g'

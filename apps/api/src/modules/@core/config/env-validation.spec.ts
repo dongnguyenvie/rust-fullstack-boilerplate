@@ -66,6 +66,12 @@ describe('validate (env-validation)', () => {
     ).not.toThrow();
   });
 
+  it('ACC-155: SMS_PROVIDER=email is accepted and SMS_EMAIL_DOMAIN must be a domain', () => {
+    expect(() => validate({ ...BASE, SMS_PROVIDER: 'email', SMS_EMAIL_DOMAIN: 'phone.test' })).not.toThrow();
+    expect(() => validate({ ...BASE, SMS_PROVIDER: 'email', SMS_EMAIL_DOMAIN: '' })).not.toThrow();
+    expect(errorOf({ ...BASE, SMS_EMAIL_DOMAIN: 'not a domain' })).toContain('SMS_EMAIL_DOMAIN');
+  });
+
   it('ENG-74: TWILIO_* is required only when SMS_PROVIDER=twilio', () => {
     expect(() => validate({ ...BASE, SMS_PROVIDER: 'stub' })).not.toThrow();
     const message = errorOf({ ...BASE, SMS_PROVIDER: 'twilio' });

@@ -118,7 +118,8 @@
       "resend": "Send a new code",
       "resendIn": "New code in {time}",
       "sentToPhone": "We sent a 6-digit code by SMS to {phone}.",
-      "changePhone": "Use another number"
+      "changePhone": "Use another number",
+      "demoInbox": "Demo: the SMS is not sent; read the code in the demo inbox under {address}."
     },
     "consent": {
       "title": "Updated terms",

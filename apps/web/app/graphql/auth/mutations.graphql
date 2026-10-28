@@ -22,6 +22,7 @@ mutation RequestPhoneOtp($input: RequestPhoneOtpInput!) {
       challengeId
       resendAvailableAt
     }
+    phone
   }
 }
 

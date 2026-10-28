@@ -30,12 +30,12 @@ describe('PhoneOtpService', () => {
     const res = await make().request('0912345678', 'VN', 'en', '1.1.1.1');
     expect(res.challengeId).toBe('ch1');
     expect(res.phone.e164).toBe('+84912345678');
-    expect(sms.send).toHaveBeenCalledWith('+84912345678', expect.stringContaining('123456'));
+    expect(sms.send).toHaveBeenCalledWith('+84912345678', expect.stringContaining('123456'), 'en');
   });
 
   it('localises the SMS body', async () => {
     await make().request('0912345678', 'VN', 'vi', '1.1.1.1');
-    expect(sms.send).toHaveBeenCalledWith('+84912345678', expect.stringContaining('mã Heart Flint'));
+    expect(sms.send).toHaveBeenCalledWith('+84912345678', expect.stringContaining('mã Heart Flint'), 'vi');
   });
 
   it('ACC-153: applies ip, number, prefix and country limits, with spike alerts on the shared ones', async () => {
@@ -82,7 +82,7 @@ describe('PhoneOtpService', () => {
 
   it('ACC-158: the change notice shows only the last 2 digits and never throws', async () => {
     await make().sendChangedNotice('+84911111111', '+84912345678', 'en');
-    expect(sms.send).toHaveBeenCalledWith('+84911111111', expect.stringContaining('ending in 78'));
+    expect(sms.send).toHaveBeenCalledWith('+84911111111', expect.stringContaining('ending in 78'), 'en');
     expect(sms.send.mock.calls[0][1]).not.toContain('912345678');
     sms.send.mockRejectedValue(new Error('x'));
     await expect(make().sendChangedNotice('+84911111111', '+84912345678', 'vi')).resolves.toBeUndefined();
