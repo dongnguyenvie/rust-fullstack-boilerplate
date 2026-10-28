@@ -88,9 +88,14 @@ class EnvironmentVariables {
 
   // ---- provider switches (`<FEATURE>_PROVIDER`) ----
 
-  @IsIn(['stub', 'twilio'])
+  @IsIn(['stub', 'twilio', 'email'])
   @WhenSet()
   SMS_PROVIDER?: string;
+
+  // ACC-155: mailbox domain of the `SMS_PROVIDER=email` demo sandbox.
+  @Matches(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i, { message: 'SMS_EMAIL_DOMAIN must be a domain like phone.test' })
+  @WhenSet()
+  SMS_EMAIL_DOMAIN?: string;
 
   @RequiredWhen((env) => env.SMS_PROVIDER === 'twilio', 'when SMS_PROVIDER=twilio')
   TWILIO_ACCOUNT_SID?: string;

@@ -90,9 +90,13 @@ export const configuration = () => {
       // Seconds. `JWT_EXPIRES_IN` is the pre-NOL-107 name, read for one release.
       expiresIn: intFromEnv(['JWT_EXPIRES_IN_S', 'JWT_EXPIRES_IN'], 86400) || 86400,
     },
-    // SMS for phone sign-in (ACC-150..155). `stub` logs the code and is refused in production.
+    // SMS for phone sign-in (ACC-150..155). `stub` logs the code and is refused in production;
+    // `email` (demo / staging) mails each SMS to `<E.164 digits>@<emailDomain>`, refused with
+    // APP_ENV=production or a non catch-all SMTP_HOST.
     sms: {
       provider: process.env.SMS_PROVIDER || (process.env.NODE_ENV === 'production' ? 'twilio' : 'stub'),
+      // Unset = `SMS_SANDBOX_DEFAULT_EMAIL_DOMAIN` of @repo/core (`phone.test`), applied by `smsSandboxAddress`.
+      emailDomain: strFromEnv('SMS_EMAIL_DOMAIN') || undefined,
       allowedCountries: (process.env.SMS_ALLOWED_COUNTRIES || 'VN')
         .split(',')
         .map((c) => c.trim().toUpperCase())

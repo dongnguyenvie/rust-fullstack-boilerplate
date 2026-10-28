@@ -67,7 +67,7 @@ export class PhoneOtpService {
     const challenge = await this.otp.issue(phone.e164, limits, async (code) => {
       const body = this.message(code, locale);
       try {
-        await this.sms.send(phone.e164, body);
+        await this.sms.send(phone.e164, body, locale);
       } catch (error) {
         // The member can retry after the cooldown; the code is never part of the log line.
         this.logger.error(`sms_failed country=${phone.country} ${(error as Error).message}`);
@@ -93,7 +93,7 @@ export class PhoneOtpService {
         ? `Số điện thoại của tài khoản Heart Flint đã được đổi sang số kết thúc bằng ${tail}. Nếu không phải bạn, hãy liên hệ hỗ trợ.`
         : `Your Heart Flint account phone number was changed to one ending in ${tail}. If this wasn't you, contact support.`;
     try {
-      await this.sms.send(previousE164, body);
+      await this.sms.send(previousE164, body, locale);
     } catch (error) {
       this.logger.warn(`sms_change_notice_failed ${(error as Error).message}`);
     }

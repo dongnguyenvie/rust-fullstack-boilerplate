@@ -84,8 +84,12 @@ export class MemberAuthService {
 
   /** ACC-152. `country` is the picker's ISO code, used when the number has no `+`. */
   async requestPhoneOtp(phone: string, country: string | undefined, locale: 'en' | 'vi', ip: string) {
-    const { challengeId, resendAvailableAt } = await this.phoneOtp.request(phone, country, locale, ip);
-    return { challengeId, resendAvailableAt };
+    const challenge = await this.phoneOtp.request(phone, country, locale, ip);
+    return {
+      challengeId: challenge.challengeId,
+      resendAvailableAt: challenge.resendAvailableAt,
+      phone: challenge.phone.e164,
+    };
   }
 
   phoneCountries() {
