@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import QRCode from 'qrcode';
 import { reportError } from '~/core/analytics/report-error';
 import type { AdminTotpSetup } from '../../session/admin-session-types';
 import { computed, ref, watch } from 'vue';
@@ -14,6 +13,9 @@ const qr = ref<string | null>(null);
 watch(
   () => props.setup.otpauthUri,
   async (uri) => {
+    // Client only, loaded on demand: qrcode's Node build (pngjs) crashes the Cloudflare worker at load.
+    if (!import.meta.client) return;
+    const QRCode = await import('qrcode');
     qr.value = await QRCode.toDataURL(uri, { margin: 1, width: 192 }).catch((error: unknown) => {
       // The secret is shown as text too, so enrolment still works.
       reportError(error, 'admin.totpQr');
