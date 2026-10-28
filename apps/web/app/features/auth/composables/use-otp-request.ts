@@ -24,7 +24,10 @@ export function useOtpRequest() {
       input: { phone: number, country: country || undefined, locale: locale.value },
     });
     if (error || !data) return { data: null, failure: operationFailure(error) };
-    return { data: { phone: number, country, ...data.requestPhoneOtp.challenge }, failure: null };
+    return {
+      data: { phone: number, country, e164: data.requestPhoneOtp.phone, ...data.requestPhoneOtp.challenge },
+      failure: null,
+    };
   }
 
   return { pending, requestEmail, requestPhone };

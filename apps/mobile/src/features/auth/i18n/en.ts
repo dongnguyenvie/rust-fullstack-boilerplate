@@ -28,6 +28,8 @@ export const en = {
     subtitle: 'We sent a 6-digit code to {{email}}.',
     resend: 'Send a new code',
     resendIn: 'Send a new code in {{seconds}} s',
+    demoInbox: 'Demo: the SMS is not sent; read the code in the demo inbox under {{address}}.',
+    demoInboxOpen: 'Open the demo inbox',
   },
   consent: {
     updatedTitle: 'We updated our terms',

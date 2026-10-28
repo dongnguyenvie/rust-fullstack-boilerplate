@@ -30,6 +30,8 @@ export const vi: typeof en = {
     subtitle: 'Chúng tôi đã gửi mã 6 chữ số đến {{email}}.',
     resend: 'Gửi mã mới',
     resendIn: 'Gửi mã mới sau {{seconds}} giây',
+    demoInbox: 'Demo: SMS không được gửi; hãy xem mã trong hộp thư demo tại {{address}}.',
+    demoInboxOpen: 'Mở hộp thư demo',
   },
   consent: {
     updatedTitle: 'Chúng tôi đã cập nhật điều khoản',

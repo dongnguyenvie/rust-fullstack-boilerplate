@@ -23,6 +23,13 @@ export const POSTHOG_KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY || undefined;
 /** PostHog EU cloud (ENG-9). */
 export const POSTHOG_HOST = process.env.EXPO_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com';
 
+/**
+ * Demo builds only (ACC-155, ACC-160): the catch-all inbox where the API's `SMS_PROVIDER=email`
+ * sandbox mails the SMS code, and its mailbox domain (unset = `phone.test`). No hint without an inbox.
+ */
+export const DEMO_INBOX_URL = process.env.EXPO_PUBLIC_DEMO_INBOX_URL || undefined;
+export const DEMO_SMS_EMAIL_DOMAIN = process.env.EXPO_PUBLIC_DEMO_SMS_EMAIL_DOMAIN || undefined;
+
 export type AppEnvironment = 'development' | 'staging' | 'production';
 
 const configuredEnv = process.env.EXPO_PUBLIC_APP_ENV;

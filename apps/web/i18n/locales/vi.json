@@ -118,7 +118,8 @@
       "resend": "Gửi mã mới",
       "resendIn": "Gửi mã mới sau {time}",
       "sentToPhone": "Chúng tôi đã gửi mã 6 chữ số qua SMS tới {phone}.",
-      "changePhone": "Dùng số khác"
+      "changePhone": "Dùng số khác",
+      "demoInbox": "Demo: SMS không được gửi; hãy xem mã trong hộp thư demo tại {address}."
     },
     "consent": {
       "title": "Điều khoản đã cập nhật",

@@ -19,6 +19,7 @@ const publicConfigSchema = z.object({
   demoInboxUrl: optionalUrl,
   demoContactName: text,
   demoContactEmail: z.union([z.literal(''), z.email()]),
+  demoSmsEmailDomain: text,
   googleClientId: text,
   facebookAppId: text,
   appleServicesId: text,

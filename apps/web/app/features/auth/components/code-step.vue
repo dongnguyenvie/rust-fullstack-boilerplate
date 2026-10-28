@@ -3,6 +3,7 @@ import { ErrorCode, OTP } from '@repo/core';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import { useOtpRequest } from '../composables/use-otp-request';
+import { useSmsDemoInbox } from '../composables/use-sms-demo-inbox';
 import type { CodeChallenge, PhoneChallenge } from '../auth-types';
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';
@@ -23,6 +24,11 @@ const message = useAuthFailureMessage(failure);
 const { pending: resending, requestEmail, requestPhone } = useOtpRequest();
 const phoneChallenge = computed<PhoneChallenge | null>(() =>
   'phone' in props.challenge ? props.challenge : null,
+);
+const smsDemoInbox = useSmsDemoInbox();
+/** ACC-160: on a demo the SMS lands in the demo inbox (ACC-155); null elsewhere. */
+const demoInbox = computed(() =>
+  phoneChallenge.value && smsDemoInbox ? smsDemoInbox(phoneChallenge.value.e164) : null,
 );
 const countdown = useCountdown(() => props.challenge.resendAvailableAt);
 const challengeDead = computed(() => !!failure.value && DEAD_CHALLENGE.includes(failure.value.code));
@@ -74,6 +80,19 @@ async function requestNewCode() {
         </template>
       </i18n-t>
     </p>
+
+    <i18n-t
+      v-if="demoInbox"
+      keypath="auth.code.demoInbox"
+      tag="p"
+      class="-mt-2 text-center text-sm text-soft-foreground"
+    >
+      <template #address>
+        <a :href="demoInbox.url" target="_blank" rel="noopener" class="font-semibold text-brand underline">{{
+          demoInbox.address
+        }}</a>
+      </template>
+    </i18n-t>
 
     <PinInput
       id="sign-in-code"

@@ -44,6 +44,7 @@ export function PhoneSignInScreen() {
         phone,
         country: country.code,
         label: phone.startsWith('+') ? phone : `+${country.dialCode} ${phone}`,
+        e164: result.value.e164,
         challengeId: result.value.challengeId,
         resendAvailableAt: result.value.resendAvailableAt,
       }),
