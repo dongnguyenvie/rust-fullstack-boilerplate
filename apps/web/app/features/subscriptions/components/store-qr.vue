@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import QRCode from 'qrcode';
 import { reportError } from '~/core/analytics/report-error';
 import { ref, watchEffect } from 'vue';
 
@@ -10,6 +9,8 @@ const src = ref('');
 watchEffect(async () => {
   if (!import.meta.client) return;
   try {
+    // Loaded on demand: qrcode's Node build (pngjs) crashes the Cloudflare worker at load.
+    const QRCode = await import('qrcode');
     src.value = await QRCode.toDataURL(props.url, { margin: 1, width: 144, errorCorrectionLevel: 'M' });
   } catch (error) {
     reportError(error, 'subscriptions.storeQr');
