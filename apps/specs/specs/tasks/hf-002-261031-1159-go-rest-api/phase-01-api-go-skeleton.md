@@ -3,7 +3,7 @@ title: "HF-2.1 API Go: skeleton, components, conventions"
 id: HF-2.1
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 1
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.1 API Go: skeleton, components, conventions
@@ -139,3 +140,4 @@ The *Design* of [HF-2](./plan) (binding). Env names: `apps/api/.env.example`. Er
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-1)
+- 2026-10-31 in-progress → done (task/hf-2-1): Go API skeleton in apps/api (huma on Gin, every component incl. realtime / imageproc / storeverify, middleware, full config, 61-table goose baseline, enum and error-code mirrors, checkstructure); NestJS apps/api removed, root scripts adapted
