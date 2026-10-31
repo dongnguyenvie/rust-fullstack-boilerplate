@@ -3,19 +3,20 @@ title: "HF-4.7 Fix: Admin API gaps: no admin read of legal documents; adminUser 
 id: HF-4.7
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-7
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-4.6
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 7
+started: "2026-10-31"
 ---
 
 # HF-4.7 Fix: Admin API gaps: no admin read of legal documents; adminUser detail sections are untyped in OpenAPI and miss onBanList, reports made by the member and per-photo screening
@@ -44,3 +45,5 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-7)
