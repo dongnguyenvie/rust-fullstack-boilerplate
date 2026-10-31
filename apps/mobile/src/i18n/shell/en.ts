@@ -18,10 +18,10 @@ export const en = {
     sendCode: 'Send code',
   },
   tabs: {
-    discover: 'Discover',
-    matches: 'Matches',
-    chat: 'Chat',
-    profile: 'Profile',
+    home: 'Home',
+    chat: 'Chats',
+    gallery: 'Gallery',
+    settings: 'Settings',
   },
   errors: {
     NETWORK: 'Cannot reach the server. Check your connection and try again.',

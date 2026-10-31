@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useChatInbox } from '~/features/chat';
-import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/core/navigation/routes';
+import { APP_NAV, ROUTES } from '~/core/navigation/routes';
 import { APP_NAV_ICONS } from '~/core/navigation/nav-icons';
 import { useRoute } from '#imports';
 import { NuxtLink } from '#components';
@@ -14,9 +14,9 @@ function under(path: string) {
   return route.path === path || route.path.startsWith(`${path}/`);
 }
 
-/** DIS-134: Top Picks and Explore are part of the Discover tab. */
+/** The active tab is the one whose path the route sits under. */
 function isActive(path: string) {
-  return under(path) || (path === ROUTES.app.discover && DISCOVER_NAV.some((sub) => under(sub.to)));
+  return under(path);
 }
 </script>
 
@@ -25,7 +25,7 @@ function isActive(path: string) {
     class="fixed inset-x-0 bottom-0 z-(--z-sticky) border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
     :aria-label="$t('nav.app.label')"
   >
-    <ul class="grid h-16 grid-cols-4">
+    <ul class="grid h-16 grid-cols-3">
       <li v-for="item in APP_NAV" :key="item.to">
         <NuxtLink
           :to="item.to"

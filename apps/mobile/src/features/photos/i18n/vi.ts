@@ -18,4 +18,5 @@ export const vi: typeof en = {
     PHOTO_INVALID: 'Ảnh quá nhỏ hoặc không được hỗ trợ.',
     INVALID_ORDER: 'Không lưu được thứ tự mới. Vui lòng thử lại.',
   },
+  gallery: { title: 'Thư viện ảnh' },
 };

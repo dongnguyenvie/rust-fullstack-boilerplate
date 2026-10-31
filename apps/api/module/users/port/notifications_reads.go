@@ -16,7 +16,6 @@ type MailMember struct {
 	Status    string
 	DeletedAt *time.Time
 	IsActive  bool
-	IsDemo    bool
 }
 
 // MailAudienceQuery narrows the eligible members (MKT-9, MKT-8) to a campaign segment; both nil

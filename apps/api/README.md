@@ -12,7 +12,7 @@ cmd/api/            HTTP server + in-process queue workers, events relay and sch
                     or JOBS_WORKERS=off to skip them: DEPLOY_MODE=cluster)
 cmd/worker/         workers, events relay and schedules, no HTTP (DEPLOY_MODE=cluster, QUEUE_DRIVER=redis)
 cmd/openapi/        prints the OpenAPI YAML, no database or network
-cmd/seed/           idempotent seed (legal documents, app config, first admin; -demo-only for demo members)
+cmd/seed/           idempotent seed (legal documents, app config, first admin)
 migrations/         goose SQL, <YYYYMMDDHHMMSS>_<module>_<what>.sql
 tools/checkstructure/ the layer and layout check
 internal/config/    typed env, the names of apps/api/.env.example

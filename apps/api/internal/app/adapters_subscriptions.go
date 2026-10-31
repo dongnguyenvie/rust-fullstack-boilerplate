@@ -13,14 +13,9 @@ type subscriptionsLate struct {
 	reads usersport.SubscriptionsReads
 }
 
-// subscriptionsUsers gives subscriptions the users module's account reads and demo members
-// (ADM-40).
+// subscriptionsUsers gives subscriptions the users module's account reads.
 type subscriptionsUsers struct{ late *subscriptionsLate }
 
 func (u subscriptionsUsers) Account(ctx context.Context, userID string) (*usersport.SubscriptionAccount, error) {
 	return u.late.reads.Account(ctx, userID)
-}
-
-func (u subscriptionsUsers) DemoAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	return u.late.reads.DemoAmong(ctx, ids)
 }

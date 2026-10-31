@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useCalls } from '~/features/calls';
 import { useConversation } from '../composables/use-conversation';
 import {
   useDocumentVisibility,
@@ -8,18 +7,17 @@ import {
   useNow,
   useWindowFocus,
 } from '@vueuse/core';
-import { ArrowLeft, Video, X } from 'lucide-vue-next';
+import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ChatMessageKind, ChatMessageStatus } from '~/core/api/__generated__/member/models';
+import { ChatMessageStatus } from '~/core/api/__generated__/member/models';
 import { ReportContext } from '@repo/core';
 import { useErrorMessage } from '~/core/api/composables/use-error-message';
-import { mainPhoto, type ChatBubble } from '../chat-types';
+import type { ChatBubble } from '../chat-types';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useHead, useI18n, useRouter } from '#imports';
 import { NuxtLink } from '#components';
 import { pushAlert } from '~/core/shell/alerts-store';
 import ChatComposer from './composer.vue';
-import ChatIcebreakers from './icebreakers.vue';
 import ChatMessageBubble from './message-bubble.vue';
 import ChatPhotoLightbox from './photo-lightbox.vue';
 import { SafetyActionsMenu } from '~/features/safety';
@@ -37,18 +35,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '~/shared/ui/dialog';
-import { DropdownMenuItem } from '~/shared/ui/dropdown-menu';
 import { Skeleton } from '~/shared/ui/skeleton';
-import { Switch } from '~/shared/ui/switch';
 
 /**
  * The chat screen (WEB-59..65): header with the match, messages with day
  * separators, older pages loaded on scrolling up, "Seen" under my last
  * message once read, the typing dots, the composer, photos by picker, paste
- * or drop, GIFs and voice notes, Unsend with its confirmation (CHA-94), and
- * the lightbox, and video calls (CHA-100, CHA-101): the call button while
- * unlocked, the switch in the menu and the "would like to video chat"
- * banner. Keyed by conversation id in the page.
+ * or drop, Unsend with its confirmation (CHA-94) and the lightbox.
+ * Keyed by conversation id in the page.
  */
 const props = defineProps<{ conversationId: string }>();
 
@@ -56,7 +50,6 @@ const { t } = useI18n();
 const fmt = useFormat();
 const router = useRouter();
 const chatError = useErrorMessage('chat');
-const callError = useErrorMessage('calls');
 
 const scroller = ref<HTMLElement | null>(null);
 const topSentinel = ref<HTMLElement | null>(null);
@@ -78,55 +71,9 @@ const chat = useConversation(props.conversationId, {
 });
 
 const other = computed(() => chat.conversation.value?.other ?? null);
-const name = computed(() => other.value?.firstName ?? t('chat.someone'));
+const name = computed(() => other.value?.name ?? t('chat.someone'));
 
 useHead({ title: () => (chat.conversation.value ? name.value : t('chat.conversation.title')) });
-
-// ── Video calls (CHA-100, CHA-101, CHA-109) ───────────────────────────
-
-const calls = useCalls();
-const videoCalls = computed(() => chat.conversation.value?.videoCalls ?? null);
-const switching = ref(false);
-const starting = ref(false);
-
-async function setVideoCalls(enabled: boolean) {
-  if (switching.value) return;
-  switching.value = true;
-  const failure = await calls.setVideoCalls(props.conversationId, enabled);
-  switching.value = false;
-  if (failure) pushAlert(callError(failure), { status: 'error' });
-}
-
-async function startCall() {
-  if (starting.value) return;
-  starting.value = true;
-  const failure = await calls.start(props.conversationId);
-  starting.value = false;
-  if (failure) pushAlert(callError(failure), { status: 'error' });
-}
-
-/** CHA-101: the banner's dismiss is remembered per conversation on this device. */
-const BANNER_KEY = `hf_video_banner_dismissed:${props.conversationId}`;
-function readDismissed(): boolean {
-  try {
-    return localStorage.getItem(BANNER_KEY) === '1';
-  } catch {
-    // Private mode or storage blocked: the banner shows again.
-    return false;
-  }
-}
-const bannerDismissed = ref(readDismissed());
-function dismissBanner() {
-  bannerDismissed.value = true;
-  try {
-    localStorage.setItem(BANNER_KEY, '1');
-  } catch {
-    // Private mode or storage blocked: dismissed for this visit only.
-  }
-}
-const showBanner = computed(
-  () => !!videoCalls.value?.theirs && !videoCalls.value.mine && !bannerDismissed.value,
-);
 
 // ── Scrolling ──────────────────────────────────────────────────────────
 
@@ -193,10 +140,8 @@ const rows = computed<Row[]>(() => {
   });
 });
 
-/** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. A call log row has none. */
-const lastMine = computed(
-  () => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== ChatMessageKind.CALL) ?? null,
-);
+/** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. */
+const lastMine = computed(() => chat.bubbles.value.findLast((bubble) => bubble.mine) ?? null);
 const receipt = computed(() => {
   const bubble = lastMine.value;
   if (!bubble || bubble.local === 'failed') return null;
@@ -208,27 +153,6 @@ const receipt = computed(() => {
 
 function send(text: string) {
   if (chat.sendText(text)) draft.value = '';
-}
-
-/** CHA-50: an icebreaker goes into the box; nothing is sent until the member sends it. */
-function pickOpener(text: string) {
-  draft.value = text;
-  chat.typing();
-  composer.value?.focus();
-}
-
-// CHA-61: closing the dialog any way but "Send anyway" is "Edit".
-const confirmOpen = computed({
-  get: () => !!chat.confirming.value,
-  set: (open) => {
-    if (!open) editMessage();
-  },
-});
-
-function editMessage() {
-  const text = chat.editConfirming();
-  if (text) draft.value = text;
-  void nextTick(() => composer.value?.focus());
 }
 
 async function sendPhotos(files: File[]) {
@@ -248,7 +172,6 @@ const unsendBusy = ref(false);
 function canUnsend(bubble: ChatBubble): boolean {
   return (
     bubble.mine &&
-    bubble.kind !== ChatMessageKind.CALL &&
     !!bubble.id &&
     !bubble.unsentAt &&
     !!bubble.unsendableUntil &&
@@ -300,76 +223,26 @@ function onDragOver(event: DragEvent) {
         </NuxtLink>
       </Button>
       <template v-if="chat.conversation.value">
-        <NuxtLink
-          :to="ROUTES.app.matchDetail(chat.conversation.value.matchId)"
-          class="flex min-w-0 items-center gap-2.5 rounded-full pr-3 hover:bg-muted"
-        >
+        <div class="flex min-w-0 items-center gap-2.5 pr-3">
           <Avatar class="size-9.5 shrink-0">
-            <AvatarImage v-if="mainPhoto(other)" :src="mainPhoto(other)!" :alt="name" />
+            <AvatarImage v-if="other?.photoUrl" :src="other.photoUrl" :alt="name" />
             <AvatarFallback>{{ name[0] }}</AvatarFallback>
           </Avatar>
           <span class="truncate text-15 font-bold">{{ name }}</span>
-        </NuxtLink>
-        <!-- A wrapper carries ml-auto: SafetyActionsMenu renders no element of its own, so a class on it is dropped. -->
-        <div class="ml-auto flex shrink-0 items-center gap-2.5">
-          <Button
-            v-if="videoCalls?.unlocked"
-            variant="outline"
-            size="icon"
-            class="size-9.5 shrink-0 text-soft-foreground"
-            :disabled="starting || !!calls.session.value"
-            :aria-label="$t('calls.start', { name })"
-            :title="$t('calls.start', { name })"
-            @click="startCall"
-          >
-            <Video class="size-[1.125rem]" />
-          </Button>
-          <SafetyActionsMenu
-            class="shrink-0"
-            :target="{
-              userId: chat.conversation.value.otherUserId,
-              name: other?.firstName ?? null,
-              context: ReportContext.CHAT,
-              conversationId,
-              leaveTo: ROUTES.app.chats,
-            }"
-          >
-            <DropdownMenuItem :disabled="switching" @select.prevent="setVideoCalls(!videoCalls?.mine)">
-              <Video class="size-4" />
-              <span class="flex-1">{{ $t('calls.switch') }}</span>
-              <Switch
-                :model-value="!!videoCalls?.mine"
-                class="pointer-events-none"
-                tabindex="-1"
-                aria-hidden="true"
-              />
-            </DropdownMenuItem>
-          </SafetyActionsMenu>
         </div>
+        <SafetyActionsMenu
+          class="ml-auto shrink-0"
+          :target="{
+            userId: chat.conversation.value.otherUserId,
+            name: other?.name ?? null,
+            context: ReportContext.CHAT,
+            conversationId,
+            leaveTo: ROUTES.app.chats,
+          }"
+        />
       </template>
       <Skeleton v-else class="h-10 w-40 rounded-full" />
     </header>
-
-    <div
-      v-if="showBanner"
-      class="flex items-center gap-3 border-b border-plum-100 bg-plum-50 px-4 py-2.5 text-sm"
-      role="status"
-    >
-      <Video class="size-4 shrink-0 text-primary" />
-      <span class="min-w-0 flex-1">{{ $t('calls.banner.body', { name }) }}</span>
-      <Button size="sm" variant="plum" :disabled="switching" @click="setVideoCalls(true)">{{
-        $t('calls.banner.turnOn')
-      }}</Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        class="size-8 rounded-full"
-        :aria-label="$t('calls.banner.dismiss')"
-        @click="dismissBanner"
-      >
-        <X class="size-4" />
-      </Button>
-    </div>
 
     <div
       ref="scroller"
@@ -404,7 +277,6 @@ function onDragOver(event: DragEvent) {
           <p class="text-center text-sm text-muted-foreground">
             {{ $t('chat.emptyConversation', { name }) }}
           </p>
-          <ChatIcebreakers :conversation-id="conversationId" @pick="pickOpener" />
         </div>
         <ol class="flex flex-col gap-2">
           <li v-for="row in rows" :key="row.bubble.key" class="flex flex-col gap-2">
@@ -461,8 +333,6 @@ function onDragOver(event: DragEvent) {
       :disabled="chat.status.value !== 'ready'"
       @send="send"
       @photos="sendPhotos"
-      @gif="chat.sendGif"
-      @voice="chat.sendVoice"
       @typing="chat.typing"
       @idle="chat.stopTyping"
     />
@@ -475,23 +345,6 @@ function onDragOver(event: DragEvent) {
     </div>
 
     <ChatPhotoLightbox v-model:url="lightbox" />
-
-    <Dialog v-model:open="confirmOpen">
-      <DialogContent class="max-w-sm rounded-xl">
-        <DialogHeader>
-          <DialogTitle>{{ $t('chat.confirm.title') }}</DialogTitle>
-          <DialogDescription>{{ $t('chat.confirm.body', { name }) }}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter class="gap-2">
-          <Button variant="outline" class="rounded-full" @click="editMessage">{{
-            $t('chat.confirm.edit')
-          }}</Button>
-          <Button variant="destructive" class="rounded-full" @click="chat.sendAnyway">{{
-            $t('chat.confirm.send')
-          }}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
 
     <Dialog v-model:open="unsendOpen">
       <DialogContent class="max-w-sm rounded-xl">

@@ -47,7 +47,7 @@ const items = computed(() => {
         :description="$t('chat.empty.body')"
       >
         <Button as-child variant="outline" class="rounded-full">
-          <NuxtLink :to="ROUTES.app.matches">{{ $t('chat.empty.action') }}</NuxtLink>
+          <NuxtLink :to="ROUTES.app.members">{{ $t('chat.empty.action') }}</NuxtLink>
         </Button>
       </SharedEmptyState>
       <template v-else>

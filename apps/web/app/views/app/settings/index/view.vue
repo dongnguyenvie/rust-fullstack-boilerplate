@@ -3,7 +3,6 @@ import { AuthProvider } from '@repo/core';
 import { useSession } from '~/core/session/composables/use-session';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { useDiscoverySettings, useProfilePause } from '~/features/profile';
 import {
   useAccountSettings,
   SettingsDeleteAccountDialog,
@@ -12,7 +11,7 @@ import {
   SettingsSignOutEverywhereDialog,
 } from '~/features/settings';
 import AccountColumn from './account-column.vue';
-import DiscoveryColumn from './discovery-column.vue';
+import LinksColumn from './links-column.vue';
 import { computed, onMounted, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
@@ -21,15 +20,13 @@ import SharedLoadError from '~/shared/components/load-error.vue';
 import { Button } from '~/shared/ui/button';
 
 /**
- * Settings: discovery and pause on the left, language and account on the
+ * Settings: links on the left, language and account on the
  * right from `lg` up; one column on phones.
  */
 const { t } = useI18n();
 useHead({ title: () => t('settings.title') });
 
 const { signOut } = useSession();
-const discovery = useDiscoverySettings();
-const pause = useProfilePause();
 const account = useAccountSettings();
 const emailOpen = ref(false);
 const phoneOpen = ref(false);
@@ -38,11 +35,11 @@ const signOutEverywhereOpen = ref(false);
 const signingOut = ref(false);
 
 async function loadAll() {
-  await Promise.all([discovery.refresh(), pause.refresh(), account.refresh()]);
+  await account.refresh();
 }
 onMounted(loadAll);
 
-const failed = computed(() => !!discovery.loadFailure.value || !!account.loadFailure.value);
+const failed = computed(() => !!account.loadFailure.value);
 const hasEmailIdentity = computed(
   () => !!account.account.value?.identities.some((i) => i.provider === AuthProvider.EMAIL),
 );
@@ -77,7 +74,7 @@ async function signOutEverywhere() {
   <div class="flex flex-col gap-6 px-4 py-6 md:px-8">
     <header class="flex items-center gap-3">
       <Button variant="ghost" size="icon" as-child>
-        <NuxtLink :to="ROUTES.app.profile" :aria-label="$t('profile.title')">
+        <NuxtLink :to="ROUTES.app.home" :aria-label="$t('nav.app.home')">
           <ArrowLeft class="size-5" />
         </NuxtLink>
       </Button>
@@ -87,7 +84,7 @@ async function signOutEverywhere() {
     <SharedLoadError v-if="failed" @retry="loadAll" />
 
     <div v-else class="grid items-start gap-6 lg:grid-cols-2">
-      <DiscoveryColumn :discovery="discovery" :pause="pause" />
+      <LinksColumn />
 
       <!-- QA-20: account plus the device / communication preferences on the right, so the columns end at about the same height -->
       <AccountColumn

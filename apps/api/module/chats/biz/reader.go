@@ -14,9 +14,15 @@ type Blocks interface {
 	BlockedAmong(ctx context.Context, userID string, others []string) (map[string]bool, error)
 }
 
-// Members reads member accounts (users module): status (CHA-28), first name, locale, demo flag.
+// Members reads member accounts (users module): status (CHA-28), first name, locale.
 type Members interface {
 	ChatMembers(ctx context.Context, ids []string) (map[string]usersport.ChatMember, error)
+}
+
+// Photos reads the first gallery photo of members (photos module, PHO-12): read URLs keyed by
+// member id, absent for an empty gallery.
+type Photos interface {
+	FirstPhotos(ctx context.Context, userIDs []string) (map[string]string, error)
 }
 
 // ConversationGate is CHA-123 (P4.1): whether one member may open a conversation with another,

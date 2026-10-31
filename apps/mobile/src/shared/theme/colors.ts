@@ -21,9 +21,6 @@ export const COLORS = {
   black: '#000000',
   like: '#10B981',
   pass: '#F43F5E',
-  superlike: '#3B82F6',
-  boost: '#A855F7',
-  gold: '#F5B83D',
   rose: EMBER.rose,
   orange: EMBER.orange,
   plum: PLUM[600],
@@ -65,14 +62,10 @@ export const SCHEMES = {
 export const GRADIENTS = {
   /** The ember brand fill (buttons, logo), 135deg. */
   brand: [EMBER.rose, EMBER[500], EMBER.orange],
-  /** Likes-you tile and the Gold plan. */
-  gold: [COLORS.gold, EMBER.orange],
   plus: [PLUM[600], '#818CF8'],
   platinum: [SCHEMES.dark.muted, SCHEMES.light.ink2],
   /** The call screen background. */
   call: [PLUM[900], SCHEMES.dark.canvas],
-  /** The "It's a match" background. */
-  match: ['#1E1B4B', PLUM[600], EMBER.rose],
   /** Bottom of a photo card, under the name. */
   scrim: ['rgba(10,6,20,0)', 'rgba(10,6,20,0.85)'],
 } as const;

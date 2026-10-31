@@ -6,8 +6,8 @@ import { useSafetyStore } from '../safety-store';
  * Block and report from anywhere (WEB-67..70). Callers open a dialog here;
  * `SafetyHost`, mounted once in the app layout, shows it, so the dialog and
  * its confirmation outlive the page that opened it. `blocked` lists the
- * members blocked in this tab: the deck, likes-you and the match lists drop
- * them at once, before any refetch (SAF-3).
+ * members blocked in this tab: the lists drop them
+ * at once, before any refetch (SAF-3).
  */
 export function useSafety() {
   const { dialog, blocked } = storeToRefs(useSafetyStore());

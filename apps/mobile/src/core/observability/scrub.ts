@@ -19,7 +19,6 @@ const SENSITIVE_KEYS = new Set([
   'variables',
   'email',
   'name',
-  'birthday',
 ]);
 
 /** Deep copy with sensitive keys replaced; request bodies are dropped whole. */

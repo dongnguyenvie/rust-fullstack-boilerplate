@@ -21,8 +21,6 @@ type Group = 'queues' | 'manage' | 'setup';
 /** ADM-7a: the sidebar's groups (mockup section 06); the dashboard sits above them. */
 const GROUP_OF: Partial<Record<NavItem['to'], Group>> = {
   [ROUTES.admin.reports]: 'queues',
-  [ROUTES.admin.photos]: 'queues',
-  [ROUTES.admin.verifications]: 'queues',
   [ROUTES.admin.appeals]: 'queues',
   [ROUTES.admin.flags]: 'queues',
   [ROUTES.admin.users]: 'manage',
@@ -31,7 +29,6 @@ const GROUP_OF: Partial<Record<NavItem['to'], Group>> = {
   [ROUTES.admin.campaigns]: 'manage',
   [ROUTES.admin.metrics]: 'manage',
   [ROUTES.admin.audit]: 'manage',
-  [ROUTES.admin.promoCodes]: 'setup',
   [ROUTES.admin.settings]: 'setup',
   [ROUTES.admin.legal]: 'setup',
   [ROUTES.admin.admins]: 'setup',
@@ -66,10 +63,6 @@ function pill(path: string): { count: number; hot: boolean } | null {
     switch (path) {
       case ROUTES.admin.reports:
         return { count: openReportCount(value), hot: value.autoHidden > 0 };
-      case ROUTES.admin.photos:
-        return { count: value.pendingPhotos, hot: false };
-      case ROUTES.admin.verifications:
-        return { count: value.pendingVerifications, hot: false };
       case ROUTES.admin.appeals:
         return { count: value.pendingAppeals, hot: false };
       case ROUTES.admin.flags:

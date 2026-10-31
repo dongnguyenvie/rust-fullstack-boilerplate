@@ -56,6 +56,12 @@ export const ALLOW = [
     line: 'underage|Underage|UNDERAGE',
     why: 'report reason and ban reason `underage` (SAF-16, SAF-35, MOD-18, MOD-22, MOD-80)',
   })),
+  // The ban reason `underage` comes from the API (SAF/MOD rules kept), so the client shows it too.
+  {
+    path: 'apps/mobile/src/features/auth/**',
+    line: 'underage',
+    why: 'ban reason `underage` from the API (MOD-18, MOD-22), shown on the banned screen',
+  },
 ];
 
 export const GROUPS = [

@@ -3,18 +3,21 @@ title: "BP-1.24 API: demo members out with the demo seed"
 id: BP-1.24
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-24
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 24
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 10
 ---
 
 # BP-1.24 API: demo members out with the demo seed
@@ -54,4 +57,14 @@ Always: commit on `task/bp-1-24` as you go (`<area>: <what>`, last line `BP-1.24
 
 ## Notes
 
+- Shipped: `is_demo` dropped (migration `users_drop_is_demo`); `MatchesReads` (port, biz, module) deleted; `DemoAmong` / `DemoMembers` gone from users, moderation, subscriptions, `internal/app`; chats `AdminCounts` and `ChatMember.IsDemo`; notifications campaign and mail audience; users admin storage filters and `DemoUserIDs`; `cmd/seed/demo.go`, `-demo-only`, `seed:demo`; config `Seed` struct (demo fields and `SEED_DEV_EMAIL`, only the demo seed used them) and `.env.example`.
+- Also touched (not listed, same change): `module/subscriptions/storage/metrics.go` (dropped `exclude` params and the two id reads), `module/subscriptions/biz/deps.go`, `module/users/biz/chats_reads.go` (owns `FindUsers` now), `module/users/biz/deps.go`.
+- `gates:api`: all green except `check:migrations` (baseline changed vs origin/master, plan decision). OpenAPI contract unchanged (no `openapi` run needed).
+- `check:strip apps/api packages`: 0 demo hits; 14 left are other terms (core rbac/permission/time `birthday`, email templates `matches` copy and discover URL, repo-skills `matches` variable) outside this ticket's files.
+- Spec drift for the spec owner: ADM-40 / ENG-404 text may still mention demo members being left out of metrics.
+- *Tests needed*: unit: `MemberMetrics.Run`, `DayCounts.Run`, `AdminCounts.Messages/FirstMessages` count everyone; http: migration up/down of `users_drop_is_demo` on an empty DB; integration: `seed` runs without S3 and `SEED_DEMO*` is ignored.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 10m: demo members out: is_demo dropped, demo filters/ports/seed removed

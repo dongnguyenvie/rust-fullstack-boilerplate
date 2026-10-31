@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
-import { BadgeCheck, EyeOff, Flag, Gavel, Hand, Images, ShieldAlert } from 'lucide-vue-next';
+import { EyeOff, Flag, Gavel, Hand, ShieldAlert } from 'lucide-vue-next';
 import { NuxtLink } from '#components';
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminPermissions } from '~/features/admin';
@@ -52,20 +52,6 @@ const tiles = computed(() => {
           ? ROUTES.admin.reports
           : null,
       hot: value.autoHidden > 0,
-    },
-    {
-      key: 'pendingPhotos',
-      icon: Images,
-      count: value.pendingPhotos,
-      oldest: value.oldestPendingPhotoAt,
-      to: can(PermissionKey.PHOTO_REVIEW) ? ROUTES.admin.photos : null,
-    },
-    {
-      key: 'pendingVerifications',
-      icon: BadgeCheck,
-      count: value.pendingVerifications,
-      oldest: value.oldestPendingVerificationAt,
-      to: can(PermissionKey.PHOTO_REVIEW) ? ROUTES.admin.verifications : null,
     },
     {
       key: 'pendingAppeals',

@@ -51,27 +51,19 @@ export const ROUTES = {
   },
   /** The web version of the member app — needs a session. */
   app: {
-    discover: page('/app/discover'),
-    matches: page('/app/matches'),
-    matchDetail: pageWith('/app/matches/:id()'),
+    /** Where sign-in lands: welcome and links to the demo screens. */
+    home: page('/app/home'),
+    /** My photos and the members list (photos module). */
+    gallery: page('/app/gallery'),
+    galleryMember: pageWith('/app/gallery/:id()'),
     chats: page('/app/chats'),
     chatDetail: pageWith('/app/chats/:id()'),
-    likes: page('/app/likes'),
-    /** Today's Top Picks (DIS-134). */
-    topPicks: page('/app/top-picks'),
-    /** Explore themes and one theme's deck (DIS-134). */
-    explore: page('/app/explore'),
-    exploreTheme: pageWith('/app/explore/:theme()'),
-    profile: page('/app/profile'),
-    profilePreview: page('/app/profile/preview'),
     settings: page('/app/settings'),
-    settingsSubscription: page('/app/settings/subscription'),
-    /** Invite a friend: link, progress, enter a code (SUB-36). */
-    invite: page('/app/invite'),
     /** Download my data; the export-ready email links here (ACC-142). */
     settingsData: page('/app/settings/data'),
-    /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
+    /** Safety center: block and report, guidelines. */
     safety: page('/app/safety'),
+    members: page('/app/members'),
   },
   /** Admin console — needs a session with an admin role. */
   admin: {
@@ -82,8 +74,6 @@ export const ROUTES = {
     dashboard: page('/admin'),
     reports: page('/admin/reports'),
     reportDetail: pageWith('/admin/reports/:id()'),
-    photos: page('/admin/photos'),
-    verifications: page('/admin/verifications'),
     /** Ban and suspension appeals (MOD-84). */
     appeals: page('/admin/appeals'),
     flags: page('/admin/flags'),
@@ -95,8 +85,6 @@ export const ROUTES = {
     /** Marketing email campaigns (ADM-34); `new` opens an empty draft. */
     campaigns: page('/admin/campaigns'),
     campaignDetail: pageWith('/admin/campaigns/:id()'),
-    /** Server promo codes (SUB-28). */
-    promoCodes: page('/admin/promo-codes'),
     support: page('/admin/support'),
     /** Versions, store URLs, maintenance (ADM-30). */
     settings: page('/admin/settings'),
@@ -126,24 +114,16 @@ export const PUBLIC_FOOTER_LINKS = [
 ] as const;
 
 /**
- * The member app's four tabs, same order as the mobile app. Rendered as a
+ * The member app's tabs. Rendered as a
  * bottom tab bar on small screens and a left rail on desktop. `icon` is a
  * lucide-vue-next component name resolved by the nav components.
  */
 export const APP_NAV = [
-  { labelKey: 'nav.app.discover', to: ROUTES.app.discover, icon: 'Flame' },
-  { labelKey: 'nav.app.matches', to: ROUTES.app.matches, icon: 'Heart' },
+  { labelKey: 'nav.app.home', to: ROUTES.app.home, icon: 'House' },
+  { labelKey: 'nav.app.members', to: ROUTES.app.members, icon: 'Users' },
   { labelKey: 'nav.app.chats', to: ROUTES.app.chats, icon: 'MessageCircle' },
-  { labelKey: 'nav.app.profile', to: ROUTES.app.profile, icon: 'User' },
-] as const;
-
-/**
- * Discover's own sections (DIS-134): extra rail entries on desktop, and the
- * "For you · Top Picks · Explore" switch on top of each section's page.
- */
-export const DISCOVER_NAV = [
-  { labelKey: 'nav.app.topPicks', to: ROUTES.app.topPicks, icon: 'Crown' },
-  { labelKey: 'nav.app.explore', to: ROUTES.app.explore, icon: 'Compass' },
+  { labelKey: 'nav.app.gallery', to: ROUTES.app.gallery, icon: 'Images' },
+  { labelKey: 'nav.app.settings', to: ROUTES.app.settings, icon: 'Settings' },
 ] as const;
 
 /**
@@ -159,18 +139,6 @@ export const ADMIN_NAV = [
     to: ROUTES.admin.reports,
     icon: 'Flag',
     permission: PermissionKey.REPORT_READ,
-  },
-  {
-    labelKey: 'nav.admin.photos',
-    to: ROUTES.admin.photos,
-    icon: 'Images',
-    permission: PermissionKey.PHOTO_REVIEW,
-  },
-  {
-    labelKey: 'nav.admin.verifications',
-    to: ROUTES.admin.verifications,
-    icon: 'BadgeCheck',
-    permission: PermissionKey.PHOTO_REVIEW,
   },
   {
     labelKey: 'nav.admin.appeals',
@@ -213,12 +181,6 @@ export const ADMIN_NAV = [
     to: ROUTES.admin.campaigns,
     icon: 'Mail',
     permission: PermissionKey.CAMPAIGN_WRITE,
-  },
-  {
-    labelKey: 'nav.admin.promoCodes',
-    to: ROUTES.admin.promoCodes,
-    icon: 'Ticket',
-    permission: PermissionKey.APP_CONFIG_WRITE,
   },
   {
     labelKey: 'nav.admin.settings',

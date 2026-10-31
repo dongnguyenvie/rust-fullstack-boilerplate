@@ -2,13 +2,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { onRealtimeReconnect, useRealtimeEvent } from '@/core/api';
 import { createEmitter } from '@/core/store';
-import {
-  applyMessage,
-  applyUnsent,
-  closeConversation,
-  loadUnread,
-  useConversations,
-} from './conversations-store';
+import { applyMessage, applyUnsent, loadUnread, useConversations } from './conversations-store';
 import type { ChatMessage } from './types';
 
 type Listener = {
@@ -28,8 +22,7 @@ export function onChatEvents(listener: Listener) {
 
 /**
  * Realtime for chats while signed in (CHA-13, CHA-15): the `messageAdded` event for all
- * conversations feeds the list, the badge and the open chat; an ended match closes its
- * conversation; a socket reconnect or the app coming to the foreground refetches.
+ * conversations feeds the list, the badge and the open chat; a socket reconnect or the app coming to the foreground refetches.
  * Mounted once under the tabs; renders nothing.
  */
 export function ChatEvents() {
@@ -52,9 +45,6 @@ export function ChatEvents() {
       void loadUnread();
     }
     events.emit({ type: 'unsent', message });
-  });
-  useRealtimeEvent('match.removed', ({ data }) => {
-    closeConversation({ matchId: data.matchId });
   });
 
   useEffect(() => {

@@ -6,17 +6,16 @@ import {
   type ChatConversationItem,
   type ChatMessageItem,
 } from '../chat-types';
-import { emitChatEvent } from '../chat-events';
 import { storeToRefs } from 'pinia';
 import { useChatStore } from '../chat-store';
 import { computed } from 'vue';
 
 /**
  * The member's conversation list (CHA-21..23) and unread badge (CHA-20),
- * shared by the chat pages, the matches page and sidebar, the nav and the
+ * shared by the chat pages, the nav and the
  * tab title. One `messageAdded` realtime event for all conversations
  * (`ChatListener` in the app layout) keeps it live; it is refetched on
- * reconnect, tab focus and every match change, since no event is assumed
+ * reconnect and tab focus, since no event is assumed
  * delivered (CHA-15).
  */
 export function useChatInbox() {
@@ -69,8 +68,7 @@ export function useChatInbox() {
   /**
    * A live message: its conversation moves to the top with the new preview,
    * and counts as unread unless it is mine or on screen. A conversation not
-   * in the list yet (its first message, CHA-3) means a refetch, and the
-   * match leaves the new-matches strip.
+   * in the list yet (its first message) means a refetch.
    */
   function applyMessage(message: ChatMessageItem): { known: boolean } {
     const current = items.value.find((item) => item.id === message.conversationId);
@@ -112,17 +110,6 @@ export function useChatInbox() {
     if (!message.mine && current?.unreadCount) void refresh();
   }
 
-  /**
-   * CHA-101, CHA-102: the video call switches changed (mine from `setVideoCalls`,
-   * either from `callChanged`): the list row and the open conversation follow.
-   */
-  function applyVideoCalls(conversationId: string, videoCalls: ChatConversationItem['videoCalls']) {
-    if (items.value.some((item) => item.id === conversationId)) {
-      items.value = items.value.map((item) => (item.id === conversationId ? { ...item, videoCalls } : item));
-    }
-    emitChatEvent({ type: 'videoCalls', conversationId, videoCalls });
-  }
-
   /** After `markConversationRead`: nothing left unread in it. */
   function markedRead(conversationId: string) {
     const current = items.value.find((item) => item.id === conversationId);
@@ -157,7 +144,6 @@ export function useChatInbox() {
     refreshUnread,
     applyMessage,
     applyUnsent,
-    applyVideoCalls,
     markedRead,
     remove,
   };

@@ -29,8 +29,6 @@ import (
 type Providers struct {
 	// Accounts reads the account behind an app account token (users).
 	Accounts biz.Accounts
-	// DemoMembers leaves demo members out of the revenue metrics (users).
-	DemoMembers biz.DemoMembers
 }
 
 // Module is the subscriptions module.
@@ -45,7 +43,7 @@ type Module struct {
 func New(d platform.Deps, p Providers) *Module {
 	bd := biz.Deps{
 		Clock: d.Clock, Log: d.Log, Cache: d.Cache, Events: d.Events, Analytics: d.Analytics, Audit: d.Audit, Stores: d.Stores,
-		Accounts: p.Accounts, DemoMembers: p.DemoMembers,
+		Accounts: p.Accounts,
 	}
 	store := storage.New(d.DB)
 	return &Module{
