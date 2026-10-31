@@ -15,29 +15,8 @@ import (
 	"api/common/apperror/problem"
 	"api/component/realtime"
 	"api/middleware"
-	"api/module/realtime/biz"
 	"api/module/realtime/model"
-	"api/module/realtime/port"
 )
-
-// Handler serves the realtime endpoint.
-type Handler struct {
-	// Hub serves an authenticated upgrade; nil leaves the route out.
-	Hub    nethttp.Handler
-	Guards *middleware.Guards
-	Events []port.Event
-}
-
-// tokenFromProtocol moves a token offered as a subprotocol into the Authorization header, so the
-// member guard reads it; a request with an Authorization header keeps it.
-func tokenFromProtocol(c *gin.Context) {
-	if c.GetHeader("Authorization") == "" {
-		if t := biz.TokenFromProtocols(c.Request.Header.Values("Sec-WebSocket-Protocol")); t != "" {
-			c.Request.Header.Set("Authorization", "Bearer "+t)
-		}
-	}
-	c.Next()
-}
 
 // Recheck returns the per-ping session check of the hub: it runs the member guard on a bearer
 // token and reports whether it still passes (not revoked, not banned, not expired).
@@ -60,15 +39,8 @@ func Recheck(g *middleware.Guards) func(ctx context.Context, token string) bool 
 	}
 }
 
-// RegisterGin mounts the WebSocket route.
-func (h *Handler) RegisterGin(r gin.IRouter) {
-	if h.Hub != nil {
-		r.GET(model.Path, tokenFromProtocol, h.Guards.GinMemberAuth(), gin.WrapH(h.Hub))
-	}
-}
-
-// Register documents the endpoint and its events.
-func (h *Handler) Register(api huma.API) {
+// registerRealtime documents the endpoint and its events (the 101 response is a oneOf of them).
+func (h *Handler) registerRealtime(api huma.API) {
 	oas := api.OpenAPI()
 	reg := oas.Components.Schemas
 	refs := make([]*huma.Schema, 0, len(h.Events))

@@ -22,6 +22,7 @@ import (
 	"api/module/photos"
 	"api/module/profiles"
 	"api/module/realtime"
+	realtimeport "api/module/realtime/port"
 	"api/module/safety"
 	"api/module/subscriptions"
 	"api/module/support"
@@ -119,7 +120,7 @@ func modules(d platform.Deps) []Module {
 			members: us.Members(), blocks: sf.Port(), matches: mt.Port(), chats: ch.Port(), swipes: sw.Reads(), verifications: mod.Port(),
 		}),
 		// Before the modules that document realtime events on its operation (matches).
-		realtime.New(d, ch),
+		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch}})),
 		ph,
 		pr,
 		au,
