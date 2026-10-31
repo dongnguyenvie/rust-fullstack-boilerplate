@@ -14,7 +14,7 @@ type Blocks interface {
 	BlockedAmong(ctx context.Context, userID string, others []string) (map[string]bool, error)
 }
 
-// Members reads member accounts (users module): status (CHA-28), first name, locale, demo flag.
+// Members reads member accounts (users module): status (CHA-28), first name, locale.
 type Members interface {
 	ChatMembers(ctx context.Context, ids []string) (map[string]usersport.ChatMember, error)
 }

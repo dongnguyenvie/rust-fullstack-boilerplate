@@ -10,13 +10,11 @@ import (
 
 // MemberMetricsStore is what the member counts need from storage.
 type MemberMetricsStore interface {
-	// ActiveCounts are the DAU, WAU and MAU of the members last active up to the day (demo members left out).
+	// ActiveCounts are the DAU, WAU and MAU of the members last active up to the day.
 	ActiveCounts(ctx context.Context, day adminport.MetricDay) (dau, wau, mau int64, err error)
-	// DemoUserIDs are the demo members.
-	DemoUserIDs(ctx context.Context) ([]string, error)
-	// SignUpIDs are the non-demo members created in [start, end).
+	// SignUpIDs are the members created in [start, end).
 	SignUpIDs(ctx context.Context, start, end time.Time) ([]string, error)
-	// OnboardingCompletions counts the non-demo members that finished onboarding in [start, end).
+	// OnboardingCompletions counts the members that finished onboarding in [start, end).
 	OnboardingCompletions(ctx context.Context, start, end time.Time) (int64, error)
 }
 
@@ -47,11 +45,7 @@ func (u *MemberMetrics) Run(ctx context.Context, day adminport.MetricDay, snapsh
 		total(enum.AdminMetricDau, dau)
 		total(enum.AdminMetricWau, wau)
 		total(enum.AdminMetricMau, mau)
-		demo, err := u.store.DemoUserIDs(ctx)
-		if err != nil {
-			return nil, err
-		}
-		platforms, err := u.d.Identities.ActiveUsersByPlatform(ctx, day.Start, demo)
+		platforms, err := u.d.Identities.ActiveUsersByPlatform(ctx, day.Start, nil)
 		if err != nil {
 			return nil, err
 		}

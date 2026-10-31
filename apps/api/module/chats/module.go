@@ -29,7 +29,7 @@ type Providers struct {
 	Files biz.Files
 	// Blocks reports blocked pairs (safety).
 	Blocks biz.Blocks
-	// Members are the status, first name, locale and demo flag of members (users).
+	// Members are the status, first name and locale of members (users).
 	Members biz.Members
 	// Photos are the first gallery photos of members (photos).
 	Photos biz.Photos

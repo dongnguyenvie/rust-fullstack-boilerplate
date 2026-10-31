@@ -26,7 +26,7 @@ type MetricValue struct {
 	Value      float64
 }
 
-// MetricSource computes the counts of the metrics a module owns. Demo members are left out.
+// MetricSource computes the counts of the metrics a module owns.
 type MetricSource interface {
 	// Metrics lists what Compute returns; the nightly job replaces those rows of the day.
 	Metrics() []enum.AdminMetric
@@ -62,7 +62,7 @@ type UserListItem struct {
 // UserDirectory is the member data the console searches (provided by the users module).
 type UserDirectory interface {
 	Search(ctx context.Context, q UserSearch) (paging.Page[UserListItem], error)
-	// Exists reports a real (non-demo) member.
+	// Exists reports a member.
 	Exists(ctx context.Context, userID string) (bool, error)
 }
 

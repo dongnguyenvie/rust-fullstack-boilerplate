@@ -41,8 +41,7 @@ type Deps struct {
 	Audit     audit.Writer
 	Stores    storeverify.Stores
 
-	Accounts    Accounts
-	DemoMembers DemoMembers
+	Accounts Accounts
 }
 
 // storeErr maps a storeverify error to the client error.

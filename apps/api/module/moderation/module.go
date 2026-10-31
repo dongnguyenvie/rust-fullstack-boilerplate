@@ -1,6 +1,6 @@
 // Package moderation is the moderator queues (reports and flags), warn / suspend / ban /
 // restore, member notices, the ban list and appeals (moderation.md, MOD-*). It reads safety's
-// reports and flags, admin's staff accounts and users' demo members through their ports, and
+// reports and flags, admin's staff accounts through their ports, and
 // binds auth's ban-list and appeal ports through Port().
 package moderation
 
@@ -32,8 +32,6 @@ type Providers struct {
 	UserFlags biz.UserFlags
 	// Staff are the moderators' emails (admin).
 	Staff biz.Staff
-	// DemoMembers leaves demo members out of the REPORTS and BANS metrics (users).
-	DemoMembers biz.DemoMembers
 }
 
 // Module is the moderation module.
@@ -52,7 +50,7 @@ func New(d platform.Deps, p Providers) *Module {
 		Clock: d.Clock, Log: d.Log, Events: d.Events, Jobs: d.Jobs, Audit: d.Audit, Cache: d.Cache, Limiter: d.RateLimit,
 		Signer: d.Uploads, Mail: templates.New(d.Mailer),
 		Config:   biz.Config{BanListSecret: cfg.BanListSecret, PublicWebURL: d.Config.PublicWebURL},
-		Accounts: p.Accounts, Reports: p.Reports, Flags: p.UserFlags, Staff: p.Staff, DemoMembers: p.DemoMembers,
+		Accounts: p.Accounts, Reports: p.Reports, Flags: p.UserFlags, Staff: p.Staff,
 	}
 	return &Module{d: d, store: store, deps: deps, guards: d.Guards}
 }
