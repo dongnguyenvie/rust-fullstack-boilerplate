@@ -55,4 +55,11 @@ The whole spec.
 
 ## Notes
 
+- Test stack (coordinator): never touch other projects' containers (laradock holds 5432 / 6379;
+  heart-flint-platform owns the `heart-flint-*` container names). Use a throwaway stack named
+  `go-ts-test-*` on free ports: Postgres `postgres:16-alpine` on 55432, MinIO on 59000 / 59001
+  (bucket created with `mc`), Mailpit on 51025 / 58025; memory drivers, so no Redis. HF-2.7 writes
+  `apps/api/scripts/test-stack.sh` (up / down / env) and `apps/api/.env.test.example`; later test
+  phases reuse them. Stop the stack at the end (`down`), volumes included.
+
 ## Log

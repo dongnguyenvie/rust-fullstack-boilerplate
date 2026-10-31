@@ -55,6 +55,13 @@ The dating modules have tests for their rules and main flows; every bug found is
 
 ## Notes
 
+- Test stack (coordinator): never touch other projects' containers (laradock holds 5432 / 6379;
+  heart-flint-platform owns the `heart-flint-*` container names). Use a throwaway stack named
+  `go-ts-test-*` on free ports: Postgres `postgres:16-alpine` on 55432, MinIO on 59000 / 59001
+  (bucket created with `mc`), Mailpit on 51025 / 58025; memory drivers, so no Redis. HF-2.7 writes
+  `apps/api/scripts/test-stack.sh` (up / down / env) and `apps/api/.env.test.example`; later test
+  phases reuse them. Stop the stack at the end (`down`), volumes included.
+
 - From HF-3.5 (coordinator), verify against the spec and turn differences into fix phases: no OCSP revocation check on the App Store JWS chain; ACTIVE_SUBSCRIPTIONS now ranks PLATINUM above GOLD (NestJS ranked only GOLD and PLUS); promo code audit rows are written outside the promo transaction.
 
 - From HF-3.1 (coordinator): cross-module writes are no longer one transaction (pause / resume
