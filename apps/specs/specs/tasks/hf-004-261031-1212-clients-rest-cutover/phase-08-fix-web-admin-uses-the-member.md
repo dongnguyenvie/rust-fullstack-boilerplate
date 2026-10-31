@@ -3,7 +3,7 @@ title: "HF-4.8 Fix: Web admin uses the member legal service and dropped the memb
 id: HF-4.8
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 8
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.8 Fix: Web admin uses the member legal service and dropped the member detail bits (ban list, reports made, photo screening) for lack of typed API
@@ -47,3 +48,4 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-8)
+- 2026-10-31 in-progress → done (task/hf-4-8): Admin legal page reads adminLegalDocument; member detail built from typed AdminUserSections (ban list, reports made with reported member id only, photo screenings merged per photo). web typechecks clean.
