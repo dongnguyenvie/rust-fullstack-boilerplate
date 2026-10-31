@@ -87,6 +87,9 @@ var _ adminport.UserDetailSection = (*Section)(nil)
 // Name implements admin port.UserDetailSection.
 func (s *Section) Name() string { return "swipes" }
 
+// Shape implements admin port.UserDetailSection.
+func (s *Section) Shape() any { return SwipeActivity{} }
+
 // Load implements admin port.UserDetailSection.
 func (s *Section) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	swipes, likes, err := s.store.Activity(ctx, userID)

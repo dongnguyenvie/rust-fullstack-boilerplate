@@ -97,9 +97,9 @@ func (m *Module) Directory() adminport.UserDirectory { return m.svc }
 // DetailSections are the users sections of the admin member detail (admin.WithUserDetailSections).
 func (m *Module) DetailSections() []adminport.UserDetailSection {
 	return []adminport.UserDetailSection{
-		section{name: "account", load: m.svc.AdminAccount},
-		section{name: "member", load: m.svc.AdminMember},
-		section{name: "sessions", load: m.svc.AdminSessions},
+		section{name: "account", shape: biz.AdminAccountInfo{}, load: m.svc.AdminAccount},
+		section{name: "member", shape: biz.AdminMemberInfo{}, load: m.svc.AdminMember},
+		section{name: "sessions", shape: []biz.AdminSessionInfo{}, load: m.svc.AdminSessions},
 	}
 }
 
@@ -107,11 +107,14 @@ func (m *Module) DetailSections() []adminport.UserDetailSection {
 func (m *Module) Metrics() adminport.MetricSource { return metrics{svc: m.svc} }
 
 type section struct {
-	name string
-	load func(ctx context.Context, userID string, canSeePrivate bool) (any, error)
+	name  string
+	shape any
+	load  func(ctx context.Context, userID string, canSeePrivate bool) (any, error)
 }
 
 func (s section) Name() string { return s.name }
+
+func (s section) Shape() any { return s.shape }
 
 func (s section) Load(ctx context.Context, userID string, canSeePrivate bool) (any, error) {
 	return s.load(ctx, userID, canSeePrivate)

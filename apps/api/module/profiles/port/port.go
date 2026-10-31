@@ -35,6 +35,9 @@ func (a *Adapter) Section() DetailSection { return DetailSection{svc: a.svc} }
 // Name is the key of the section.
 func (DetailSection) Name() string { return "profile" }
 
+// Shape is the type of the section.
+func (DetailSection) Shape() any { return biz.AdminProfile{} }
+
 // Load reads the member's profile fields and discovery settings.
 func (s DetailSection) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	return s.svc.AdminProfile(ctx, userID)

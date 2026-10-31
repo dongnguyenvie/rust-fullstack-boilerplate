@@ -103,6 +103,9 @@ func (a *Adapter) Section() DetailSection { return DetailSection{svc: a.svc} }
 // Name is the key of the section.
 func (DetailSection) Name() string { return "photos" }
 
+// Shape is the type of the section.
+func (DetailSection) Shape() any { return []biz.AdminPhoto{} }
+
 // Load lists every photo of the member, removed and rejected ones included.
 func (s DetailSection) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	return s.svc.AdminPhotos(ctx, userID)

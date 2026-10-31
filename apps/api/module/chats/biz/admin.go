@@ -67,6 +67,9 @@ func (s *Service) UserDetail() UserDetailSection { return UserDetailSection{s: s
 // Name implements adminport.UserDetailSection.
 func (UserDetailSection) Name() string { return "chat" }
 
+// Shape implements adminport.UserDetailSection.
+func (UserDetailSection) Shape() any { return ChatStats{} }
+
 // Load implements adminport.UserDetailSection.
 func (u UserDetailSection) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	return u.s.store.ChatStats(ctx, userID)

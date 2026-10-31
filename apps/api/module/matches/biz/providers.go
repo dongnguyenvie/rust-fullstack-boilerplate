@@ -65,6 +65,9 @@ var _ adminport.UserDetailSection = (*Section)(nil)
 // Name implements admin port.UserDetailSection.
 func (s *Section) Name() string { return "matches" }
 
+// Shape implements admin port.UserDetailSection.
+func (s *Section) Shape() any { return MatchActivity{} }
+
 // Load implements admin port.UserDetailSection.
 func (s *Section) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	n, err := s.store.MatchCount(ctx, userID)

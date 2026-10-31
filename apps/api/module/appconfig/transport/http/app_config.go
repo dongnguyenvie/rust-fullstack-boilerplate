@@ -246,6 +246,23 @@ func (h *Handler) Register(api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "adminLegalDocument", Method: nethttp.MethodGet, Path: "/admin/legal-documents/{type}",
+		Summary: "Current legal document in a locale, as the console edits it (falls back to English)", Tags: []string{"admin-appconfig"},
+		Security: middleware.AdminSecurity, Middlewares: admin,
+	}, func(ctx context.Context, in *LegalDocumentInput) (*LegalDocumentOutput, error) {
+		d, err := h.Svc.LegalDocument(ctx, in.Type, in.Locale)
+		if err != nil {
+			return nil, err
+		}
+		out := &LegalDocumentOutput{}
+		if d != nil {
+			l := toLegal(*d)
+			out.Body.Document = &l
+		}
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "adminPublishLegalDocument", Method: nethttp.MethodPost, Path: "/admin/legal-documents",
 		Summary: "Publish a legal document version", Tags: []string{"admin-appconfig"}, Security: middleware.AdminSecurity,
 		Middlewares: admin, DefaultStatus: nethttp.StatusCreated,
