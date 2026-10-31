@@ -67,7 +67,7 @@ export function supportRequestReceivedSubject(p: SupportRequestReceivedProps): s
 export const supportRequestReceivedPreviewProps = {
   audience: 'member',
   category: 'BUG',
-  message: 'The app closes when I open my matches.',
+  message: 'The app closes when I open my chats.',
   locale: 'en',
 } satisfies SupportRequestReceivedProps;
 

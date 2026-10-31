@@ -51,12 +51,12 @@ export function fillCampaignText(
 }
 
 export const marketingCampaignPreviewProps = {
-  subject: 'People near you are waiting, {firstName}',
-  preview: 'New members joined near you this week',
-  body: 'Hi {firstName},\n\nNew people joined Boilerplate near you this week. Open the app and see who is around.\n\nSee you soon!',
+  subject: 'What is new in Boilerplate, {firstName}',
+  preview: 'A few things changed this week',
+  body: 'Hi {firstName},\n\nThere is something new in Boilerplate this week. Open the app and take a look.\n\nSee you soon!',
   firstName: 'Alex',
   ctaLabel: 'Open Boilerplate',
-  ctaUrl: 'http://localhost:3001/app/discover',
+  ctaUrl: 'http://localhost:3001/app',
   unsubscribeUrl: 'http://localhost:3001/unsubscribe?token=preview',
   locale: 'en',
 } satisfies MarketingCampaignProps;
