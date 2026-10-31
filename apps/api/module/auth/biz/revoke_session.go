@@ -41,7 +41,7 @@ func (u *RevokeSession) Run(ctx context.Context, userID, sessionID string) (bool
 		}
 		u.sessions.forget(ctx, []string{sessionID})
 		if revoked && sess != nil && sess.UserID == userID {
-			return u.d.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: userID, DeviceID: sess.DeviceID})
+			return u.d.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: userID, DeviceID: sess.DeviceID, SessionID: sessionID})
 		}
 		return nil
 	})

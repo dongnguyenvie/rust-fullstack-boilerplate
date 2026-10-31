@@ -36,6 +36,7 @@ func New(d platform.Deps, p Providers) *Module {
 	deps := biz.Deps{}
 	if h, ok := d.Realtime.(*componentrealtime.Hub); ok {
 		deps.Closer = h
+		deps.SessionCloser = h
 		h.SetMaxSocketsPerMember(d.Config.Realtime.MaxSocketsPerMember)
 		h.SetRecheck(rthttp.Recheck(d.Guards))
 	}
