@@ -718,7 +718,9 @@ function cmdDecide({ positional }) {
   if (open.length)
     console.log(
       `\ntell the workers of: ${open.map((ph) => `${ph.id} (${ph.data.status || 'todo'})`).join(', ')}\n` +
-        `commit plan.md on ${planBranchOf(plan)}; running workers: git merge ${planBranchOf(plan)} and re-read *Decisions*`,
+        (plan.data.mode === 'solo'
+          ? 'commit plan.md and sync; running workers: sync and re-read *Decisions*'
+          : `commit plan.md on ${planBranchOf(plan)}; running workers: git merge ${planBranchOf(plan)} and re-read *Decisions*`),
     );
 }
 
@@ -863,6 +865,9 @@ function cmdCheck({ flags }) {
         } else if (plan.phases.length === 0 && d.status && !STATUSES.includes(d.status)) {
           errors.push(`${t.rel}: status "${d.status}"`);
         }
+        // An unknown mode would brief workers as coordinated without saying so.
+        if (t.kind === 'plan' && d.mode && !MODES.includes(d.mode))
+          errors.push(`${t.rel}: mode "${d.mode}" (${MODES.join(', ')})`);
       }
     }
   }
