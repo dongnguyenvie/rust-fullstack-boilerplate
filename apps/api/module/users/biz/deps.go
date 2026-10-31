@@ -34,6 +34,7 @@ type Store interface {
 	UpdateLocaleStore
 	MembersStore
 	MatchesReadsStore
+	ChatsReadsStore
 	UnderageStore
 	AuthReadsStore
 	DeleteAccountStore
