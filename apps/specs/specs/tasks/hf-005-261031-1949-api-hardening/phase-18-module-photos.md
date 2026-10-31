@@ -62,5 +62,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 - From HF-5.6: photos Locked(fn func(tx Store)) is still a store bound to its transaction (D2 / ENG-489 gap): move it to InTx(ctx) on dbtx and publish photoUploaded / videoUploaded inside that transaction. (from HF-5.6)
 - From HF-5.9: module/photos/{biz,port}/matches_reads.go added BlurPreviews (batch) with a blurOf helper; make BlurPreview (likes_blur.go) call blurOf instead of its own copy. (from HF-5.9)
+- From HF-5.15: module/photos/discovery_reads.go type-asserts the photos biz.Store; replace it with a Module.store field (as the convention keeps it). (from HF-5.15)
 
 ## Log
