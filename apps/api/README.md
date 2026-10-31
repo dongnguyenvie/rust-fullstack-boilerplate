@@ -21,8 +21,7 @@ internal/enum/      enums mirrored from packages/core (same strings, one file pe
 common/             apperror (+ codes.go, problem/), paging, clock, ids (UUID v7), validate, reqctx
 middleware/         recover, request context, access log, CORS, auth guards, permissions, rate limit
 component/<x>/      an interface + one sub-package per implementation (cache/memory, queue/memory, ...);
-                    realtime/ is the WebSocket hub over pubsub; imageproc/ and storeverify/ are
-                    interfaces only for now (no-op adapters in internal/app/noop.go)
+                    realtime/ is the WebSocket hub over pubsub
 module/<name>/      module.go, model/, biz/, storage/, transport/http/, port/ (only if others need it)
 ```
 
@@ -71,8 +70,8 @@ same behaviour as `component/cache/memory` (copies, expiry, `Incr` keeps the win
 
 Cross-module calls: the consumer declares the interface it needs in its own `biz`; `internal/app`
 wires the provider, or a no-op adapter in `internal/app/noop.go` (with a `// TODO(<task id>)`) while
-the provider does not exist; `noop.go` also holds the late bindings of a module built after its
-consumer.
+the provider does not exist; `noop.go` holds the late bindings of a module built after its consumer
+(every provider is merged now, so it has no no-op adapter left).
 
 ## Commands
 
