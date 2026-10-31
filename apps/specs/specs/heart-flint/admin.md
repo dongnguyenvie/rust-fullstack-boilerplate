@@ -130,7 +130,7 @@ for the UI (ADM-7).
 
 | Rule | Value |
 |---|---|
-| ADM-15 | Failures are counted per account across password and TOTP steps: 5 in 15 min lock it for 15 min (`ADMIN_LOCKED`, with `until`). Sign-in, failed sign-in, lock, TOTP enrolment / reset, password change, admin create / role / disable / enable and `permission_denied` are all audited. |
+| ADM-15 | Failures are counted per account across password and TOTP steps: 5 in 15 min lock it for 15 min (`ADMIN_LOCKED`, with `until`). The count is atomic: one `UPDATE … SET failed_attempts = failed_attempts + 1 … RETURNING` both counts and reads it, so concurrent wrong attempts can never all see a count below the limit. Sign-in, failed sign-in, lock, TOTP enrolment / reset, password change, admin create / role / disable / enable and `permission_denied` are all audited. |
 | ADM-16 | An admin cannot change their own role or disable themselves (ADM-5), and the last active `admin` cannot be demoted or disabled (`LAST_ADMIN`). Disabling an admin or resetting their TOTP ends their sessions. |
 | ADM-17 | The moderation history in user detail is the audit events whose `targetUserId` is the member (written by moderation actions), shown with the acting admin, plus the reports received and made. |
 | ADM-18 | The first admin is created by `pnpm --filter api seed` (`cmd/seed`) from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 12 characters); it is a no-op when the email exists. |
