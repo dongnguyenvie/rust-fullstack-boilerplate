@@ -8,8 +8,8 @@ dev commands are in [`README.md`](../README.md).
 
 | Path | What | Read first |
 |---|---|---|
-| `apps/api` | Go: Gin + huma (OpenAPI 3.1) + GORM + Postgres + goose, port 7001 | [api-architecture.md](api-architecture.md), `apps/api/README.md`, `module/support`, `module/matches` |
-| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console under `/admin`, port 3001 | [web-architecture.md](web-architecture.md), `app/features/settings`, `app/core/api` |
+| `apps/api` | Go: Gin + huma (OpenAPI 3.1) + GORM + Postgres + goose, port 7001 | [api-architecture.md](api-architecture.md), `apps/api/README.md`, `module/support`, `module/chats` |
+| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (home, members, chat, photos, profile), public legal pages, admin console under `/admin`, port 3001 | [web-architecture.md](web-architecture.md), `app/features/settings`, `app/core/api` |
 | `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | [mobile-architecture.md](mobile-architecture.md) (same `features` / `shared` / `core` layout as web, `core/api` = the Orval service layer), `src/features/settings`, `app/settings` |
 | `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/boilerplate/_index.md` |
 | `packages/core` | Enums, constants and helpers shared by web, mobile and email (the Go API mirrors the enums and error codes it uses) | `src/index.ts`, `README.md` |
@@ -22,8 +22,8 @@ dev commands are in [`README.md`](../README.md).
 ## API modules
 
 `apps/api/module/<name>/` holds one domain module each: `admin`, `appconfig`, `auth`, `chats`,
-`discovery`, `files`, `matches`, `moderation`, `notifications`, `photos`, `profiles`, `realtime`,
-`safety`, `subscriptions`, `support`, `swipes`, `users` (ENG-350). Infrastructure is not a module:
+`files`, `moderation`, `notifications`, `photos`, `realtime`,
+`safety`, `subscriptions`, `support`, `users` (ENG-350). Infrastructure is not a module:
 `component/<x>/` (cache, queue and pubsub with memory and Redis drivers, the events outbox, realtime hub, mailer, push, uploads, ...), `common/`,
 `middleware/` and `internal/{config,platform,enum}` never import a module (ENG-470).
 `internal/app/modules.go` is the one list that builds the modules and wires the interfaces they

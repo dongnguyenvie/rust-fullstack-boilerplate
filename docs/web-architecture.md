@@ -73,7 +73,7 @@ layouts → shell ↗
   // chat/composables/use-message-events.ts: onAppEvent('user.blocked', ({ userId }) => …);
   ```
 
-  UI that combines features is composed one level up: the matches sidebar exposes a
+  UI that combines features is composed one level up: the members sidebar exposes a
   `messages` slot that the app layout fills with the chat list.
 
 ## Imports

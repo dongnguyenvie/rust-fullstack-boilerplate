@@ -32,7 +32,7 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
-(`bp-012-261027-1430-match-expiry/plan.md`, `BP-12`) and one phase file per worker ticket
+(`bp-012-261027-1430-reminders/plan.md`, `BP-12`) and one phase file per worker ticket
 (`phase-01-api-schema.md`, `BP-12.1`). Agents use the skills `task-plan`, `task-run` and
 `task-coordinate` (`pnpm skills:link` once per clone); `pnpm task --help` lists every command.
 
@@ -138,7 +138,7 @@ No `build`, no dev server and no tests in feature work; tests run only in test t
 ## 6. Commit (ENG-533)
 
 ```
-api(matches): create match once on mutual like
+api(chats): open a conversation once per pair
 
 BP-12.1
 ```

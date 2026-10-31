@@ -98,7 +98,7 @@ app/ (routes, layouts) → features/<x> (barrels) → shared, core
   The single exception is `src/i18n`, which imports each feature's `i18n/` (ENG-494).
 - The feature graph has no cycle. When a lower feature must tell a higher one something, it emits
   on a `createEmitter` and the higher one listens from its store (ENG-498): safety's block emits
-  `onMemberBlocked`, and `matches-store` and `conversations-store` drop the row.
+  `onMemberBlocked`, and `conversations-store` drops the row.
 - Only a `use-*.ts` hook, a `*-store.ts`, `src/core` or a headless bridge calls the API; a screen or
   component never imports a generated service or hook (ENG-370).
 
