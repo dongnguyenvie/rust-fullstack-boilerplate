@@ -3,18 +3,19 @@ title: "HF-3.2 API Go: discovery, swipes, matches"
 id: HF-3.2
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-2
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 2
+started: "2026-10-31"
 ---
 
 # HF-3.2 API Go: discovery, swipes, matches
@@ -60,3 +61,5 @@ top picks, explore, matches list and unmatch of `discovery.md` and `matching.md`
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-2)
