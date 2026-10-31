@@ -3,19 +3,20 @@ title: "HF-2.8 Fix: Foundation wiring gaps: admin invite mail is plain text (mod
 id: HF-2.8
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-8
+branch: plan/hf-2
 blocked_by: [HF-2.3, HF-2.4, HF-2.5, HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5]
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 8
+started: "2026-10-31"
 ---
 
 # HF-2.8 Fix: Foundation wiring gaps: admin invite mail is plain text (module/admin/module.go TODO HF-2.4, use the admin-invite template), the appconfig maintenance / force-update gate is not installed on the /v1 group (APP-25, APP-26; appconfig.Module.Gate in internal/app/http.go), component/push Message lacks channelId / priority / ttl / collapseId and Sender has no receipts call (CHA-116, NTF-3)
@@ -80,3 +81,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
   `component/uploadprovider/**`, `internal/app/{modules,noop,deps}.go`.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-8)
