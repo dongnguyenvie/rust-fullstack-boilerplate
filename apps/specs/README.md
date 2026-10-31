@@ -40,12 +40,12 @@ Create `specs/my-feature.md`. Subfolders work:
 
 ```yaml
 ---
-title: Discovery
-description: The card deck, filters, like limits, super likes and rewind.
+title: Photos
+description: The member gallery: upload, list, delete and reorder.
 order: 13
-depends_on: ['boilerplate/profile']
-prefixes: [DIS]
-covers: 'Deck query, exclusions, ordering, auto-widen, swipes, like limit'
+depends_on: ['boilerplate/accounts']
+prefixes: [PHO]
+covers: 'Upload, HEIC conversion, gallery order, limits'
 ---
 ```
 
@@ -99,7 +99,7 @@ server, so the deployed board is read-only.
 
 `dist/` is static, but this is a client-routed SPA: whatever serves it must fall
 back to `index.html` for unknown paths, or a deep link like
-`/specs/boilerplate/discovery` will 404 on refresh. `vite preview` already
+`/specs/boilerplate/photos` will 404 on refresh. `vite preview` already
 does this.
 
 ## Where the specs come from

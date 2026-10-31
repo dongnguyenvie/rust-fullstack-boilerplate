@@ -13,7 +13,7 @@
 export enum PermissionKey {
   // Members
   USER_READ = 'user:read',
-  /** Email, identities, devices, IP, birthday. */
+  /** Email, identities, devices, IP. */
   USER_READ_PRIVATE = 'user:read_private',
   USER_WARN = 'user:warn',
   USER_SUSPEND = 'user:suspend',
@@ -43,7 +43,7 @@ export enum PermissionKey {
   AUDIT_READ = 'audit:read',
   /** Versions, maintenance, legal. */
   APP_CONFIG_WRITE = 'app_config:write',
-  /** Manage admins and roles, change a birthday (P1.3). */
+  /** Manage admins and roles. */
   ADMIN_WRITE = 'admin:write',
   /** Marketing email campaigns (notifications.md MKT-7..19). */
   CAMPAIGN_WRITE = 'campaign:write',

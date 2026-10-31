@@ -3,8 +3,8 @@ import { computed } from 'vue';
 import { formatDuration } from '~/shared/utils/format-duration';
 
 /**
- * ENG-144: a live label for a future ISO timestamp (a code's resend, the daily
- * like-limit reset, a Boost's end): `m:ss`, `h:mm:ss` from one hour.
+ * ENG-144: a live label for a future ISO timestamp (a code's resend, a quota
+ * reset, a suspension's end): `m:ss`, `h:mm:ss` from one hour.
  *
  * `getTarget` is read on every tick rather than passed as a ref so the target
  * can change out from under it (e.g. the reset time arriving from the API

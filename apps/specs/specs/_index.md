@@ -6,9 +6,9 @@ order: 0
 
 # Boilerplate — spec hub
 
-Boilerplate is a Tinder-style dating app: members build a profile, swipe through
-suitable people nearby, and only people who both swiped right can message each
-other.
+Boilerplate is a Go + TypeScript foundation (auth, users, admin, files, realtime,
+notifications) with five demo modules: chats, photos, safety, moderation and
+store subscriptions.
 
 ➡️ **[Boilerplate spec](/specs/boilerplate/_index)** — start here. Product in one
 paragraph, glossary, the seven business-logic principles expanded into numbered

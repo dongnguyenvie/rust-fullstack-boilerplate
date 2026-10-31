@@ -121,7 +121,7 @@ status `onboarding` (ACC-10, ACC-15, ACC-152, ACC-174); setting the name moves i
 
 | ID | Rule |
 |---|---|
-| ACC-180 | `me` returns `onboarding { completed, nextStep }` with `nextStep` `NAME` (no valid name yet) or `DONE`. There are no other onboarding steps: no birthday, gender, photos or location are asked for. |
+| ACC-180 | `me` returns `onboarding { completed, nextStep }` with `nextStep` `NAME` (no valid name yet) or `DONE`. There are no other onboarding steps: no date of birth, gender, photos or location are asked for. |
 | ACC-181 | Name: 1–30 characters after trimming (`FIRST_NAME_MAX` in `@repo/core`); Unicode letters (Vietnamese diacritics included), spaces, `-` and `'` only (`FIRST_NAME_PATTERN`) → else `INVALID_FIRST_NAME`. `updateOnboarding({ name })` saves it; the same rule applies when the member changes it later. The client checks it locally first and prefills it from the Google / Apple / Facebook name when there is one. |
 | ACC-182 | `completeOnboarding` requires a valid name plus the current consent (ACC-25) → else `ONBOARDING_INCOMPLETE` with `nextStep` (or `consentRequired: true`). It sets status `active` and is idempotent once done. |
 | ACC-183 | Clients (mobile onboarding entry, ACC-127; web the same route): one screen with the name field and "Continue", which calls `updateOnboarding` then `completeOnboarding` and routes to the signed-in home. |

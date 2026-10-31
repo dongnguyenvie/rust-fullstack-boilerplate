@@ -16,7 +16,7 @@ type SubscriptionAccount struct {
 }
 
 // SubscriptionsReads answers the subscriptions module's member reads, one query per call: the
-// account behind a referral (SUB-32..35).
+// account behind a store notification (SUB-32..35).
 type SubscriptionsReads interface {
 	// Account is the member's account, or nil when there is no such member.
 	Account(ctx context.Context, userID string) (*SubscriptionAccount, error)

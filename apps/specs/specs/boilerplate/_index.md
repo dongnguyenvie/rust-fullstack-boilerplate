@@ -91,7 +91,7 @@ stable; a principle the strip cut stays as a withdrawn stub (see *Spec conventio
 
 ### P1 — 18+ is a hard rule
 
-- **P1.1** (withdrawn: the boilerplate collects no birthday; a fork that needs an age gate adds its own rule)
+- **P1.1** (withdrawn: the boilerplate collects no date of birth; a fork that needs an age gate adds its own rule)
 
 ### P2 — Block beats everything
 
@@ -100,7 +100,7 @@ stable; a principle the strip cut stays as a withdrawn stub (see *Spec conventio
 - **P2.2** A blocked pair never appears in each other's member directory or
   conversation list, and cannot open each other's profile or gallery (API returns
   `NOT_FOUND`, never `FORBIDDEN`).
-- **P2.3** (withdrawn: there are no matches to end; blocking closes the pair's conversation to new messages through the conversation gate)
+- **P2.3** (withdrawn: there is no pairing to end; blocking closes the pair's conversation to new messages through the conversation gate)
 - **P2.4** (withdrawn)
 - **P2.5** Every read path that returns another member (directory, conversations,
   profile or gallery by id, notifications) applies the block filter in the database
