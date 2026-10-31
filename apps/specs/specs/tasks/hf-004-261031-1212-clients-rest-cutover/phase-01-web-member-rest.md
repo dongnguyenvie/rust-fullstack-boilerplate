@@ -3,18 +3,19 @@ title: "HF-4.1 Web member app: GraphQL to REST (Orval), realtime client"
 id: HF-4.1
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: web
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-1
+branch: plan/hf-2
 blocked_by: [HF-2.3, HF-2.4, HF-2.5, HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 1
+started: "2026-10-31"
 ---
 
 # HF-4.1 Web member app: GraphQL to REST (Orval), realtime client
@@ -65,3 +66,5 @@ Orval-generated service layer and the realtime client; the shared `core/api` exi
   (comment at :216) and reword WEB-44a in `web.md` in the same commit.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-1)
