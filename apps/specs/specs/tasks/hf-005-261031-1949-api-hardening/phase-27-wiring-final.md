@@ -3,18 +3,20 @@ title: "HF-5.27 API: wiring cleanup and the table-ownership gate without debt"
 id: HF-5.27
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-27
+branch: plan/hf-5
 blocked_by: [HF-5.13, HF-5.14, HF-5.15, HF-5.16, HF-5.17, HF-5.18, HF-5.19, HF-5.20, HF-5.23, HF-5.24, HF-5.25, HF-5.26, HF-5.32, HF-5.33]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 27
+started: "2026-10-31"
+started_at: "2026-10-31T15:14:11.707Z"
 ---
 
 # HF-5.27 API: wiring cleanup and the table-ownership gate without debt
@@ -70,3 +72,5 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 - From HF-5.20: module order still matters for realtime: matches appends its realtime frames to /v1/realtime from its own documentRealtime call, so realtime must be registered before matches. Make the matches port implement realtime's RealtimeEvents source (realtime.Providers.Sources, Catalog) and drop documentRealtime, so modules.go order is free; contract stays byte-identical. (from HF-5.20)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-27)
