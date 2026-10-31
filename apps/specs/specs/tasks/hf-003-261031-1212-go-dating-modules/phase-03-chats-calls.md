@@ -3,7 +3,7 @@ title: "HF-3.3 API Go: chats and calls, realtime over WebSocket"
 id: HF-3.3
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 3
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.3 API Go: chats and calls, realtime over WebSocket
@@ -96,3 +97,4 @@ GraphQL subscription delivered as a realtime event on `GET /v1/realtime`.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-3)
+- 2026-10-31 in-progress → done (task/hf-3-3): chats (conversations, messages text/photo/GIF/voice, unsend, read, typing, viewing, icebreakers, classifier, limits, retention, LiveKit calls) and realtime module (WS /v1/realtime, subprotocol auth, 7 events oneOf)
