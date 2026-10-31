@@ -54,4 +54,12 @@ type Closer interface {
 	CloseUser(ctx context.Context, userID string, code websocket.StatusCode, reason string) error
 }
 
-var _ Closer = (*Hub)(nil)
+// SessionCloser ends the sockets of one session only (sign-out of one device).
+type SessionCloser interface {
+	CloseSession(ctx context.Context, userID, sessionID string, code websocket.StatusCode, reason string) error
+}
+
+var (
+	_ Closer        = (*Hub)(nil)
+	_ SessionCloser = (*Hub)(nil)
+)

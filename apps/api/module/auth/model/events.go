@@ -15,6 +15,8 @@ const (
 type SignedOutEvent struct {
 	UserID   string `json:"userId"`
 	DeviceID string `json:"deviceId"`
+	// SessionID is the session that ended; the realtime hub closes only its sockets (ENG-37).
+	SessionID string `json:"sessionId"`
 }
 
 // SignedOutEverywhereEvent is the payload of TopicSignedOutEverywhere.

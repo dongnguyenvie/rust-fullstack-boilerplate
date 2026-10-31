@@ -9,4 +9,6 @@ import componentrealtime "api/component/realtime"
 type Deps struct {
 	// Closer ends a member's sockets; nil when the hub is not the realtime component.
 	Closer componentrealtime.Closer
+	// SessionCloser ends the sockets of one session; nil when the hub is not the realtime component.
+	SessionCloser componentrealtime.SessionCloser
 }

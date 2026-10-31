@@ -42,6 +42,6 @@ func (u *SignOut) Run(ctx context.Context, sessionID string) error {
 		if sess == nil {
 			return nil
 		}
-		return u.d.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: sess.UserID, DeviceID: sess.DeviceID})
+		return u.d.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: sess.UserID, DeviceID: sess.DeviceID, SessionID: sessionID})
 	})
 }

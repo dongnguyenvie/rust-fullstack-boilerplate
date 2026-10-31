@@ -47,6 +47,8 @@ type frame struct {
 	Leave    string    `json:"leave,omitempty"`
 	// Close ends the member's connections with this code and reason.
 	Close *closeFrame `json:"close,omitempty"`
+	// Session, when set with Close, limits the close to the sockets of that session.
+	Session string `json:"session,omitempty"`
 }
 
 type closeFrame struct {
@@ -107,6 +109,12 @@ func (h *Hub) CloseUser(ctx context.Context, userID string, code websocket.Statu
 	return h.publish(ctx, userTopic+userID, frame{Close: &closeFrame{Code: int(code), Reason: reason}})
 }
 
+// CloseSession closes only the sockets of one session of the member, on every process (ENG-37);
+// the member'"'"'s other sessions stay open.
+func (h *Hub) CloseSession(ctx context.Context, userID, sessionID string, code websocket.StatusCode, reason string) error {
+	return h.publish(ctx, userTopic+userID, frame{Close: &closeFrame{Code: int(code), Reason: reason}, Session: sessionID})
+}
+
 func (h *Hub) publish(ctx context.Context, topic string, f frame) error {
 	raw, err := json.Marshal(f)
 	if err != nil {
@@ -157,7 +165,7 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// The request context ends when the handler returns; the connection lives on its own one.
 	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
-	c := &conn{hub: h, ws: ws, userID: m.UserID, token: bearerToken(r), out: make(chan []byte, sendBuffer), rooms: map[string]pubsub.Subscription{}, cancel: cancel, away: make(chan struct{}), kick: make(chan closeFrame, 1)}
+	c := &conn{hub: h, ws: ws, userID: m.UserID, sessionID: m.SessionID, token: bearerToken(r), out: make(chan []byte, sendBuffer), rooms: map[string]pubsub.Subscription{}, cancel: cancel, away: make(chan struct{}), kick: make(chan closeFrame, 1)}
 	switch h.add(c) {
 	case addClosed:
 		cancel()
@@ -261,9 +269,11 @@ type conn struct {
 	hub    *Hub
 	ws     *websocket.Conn
 	userID string
-	token  string
-	out    chan []byte
-	cancel context.CancelFunc
+	// sessionID is the session behind the socket's token.
+	sessionID string
+	token     string
+	out       chan []byte
+	cancel    context.CancelFunc
 	// kick asks serve to close the socket with a code (session ended, too slow); one is enough.
 	kick chan closeFrame
 	// away is closed by Hub.Close: serve sends 1001 and returns. Cancelling the ctx instead would cut
@@ -360,6 +370,9 @@ func (c *conn) pump(ctx context.Context, sub pubsub.Subscription) {
 		}
 		switch {
 		case f.Close != nil:
+			if f.Session != "" && f.Session != c.sessionID {
+				continue
+			}
 			c.closeWith(websocket.StatusCode(f.Close.Code), f.Close.Reason)
 		case f.Join != "":
 			c.join(ctx, f.Join)

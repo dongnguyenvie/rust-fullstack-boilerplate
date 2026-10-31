@@ -13,11 +13,12 @@ import (
 
 // listen registers the listeners that close the sockets of a member whose session ended (ENG-37,
 // D6): sign-out (a device or everywhere), account deletion, ban and suspension. Each event runs
-// once per deployment (ENG-474). Single-device sign-outs close all of the member's sockets too:
-// the other devices refresh their token and reconnect, and the per-ping token check (SetRecheck)
-// closes a revoked session even if an event is late.
+// once per deployment (ENG-474). A single-device sign-out closes only that session's sockets;
+// the per-ping token check (SetRecheck) closes a revoked session even if an event is late.
 func (m *Module) listen(r queue.Registry) {
-	events.Listen(r, model.Lane, authport.TopicSignedOut, m.closeSessions)
+	events.Listen(r, model.Lane, authport.TopicSignedOut, func(ctx context.Context, e model.SessionEnded) error {
+		return m.close.RunSession(ctx, e.UserID, e.SessionID)
+	})
 	events.Listen(r, model.Lane, authport.TopicSignedOutEverywhere, m.closeSessions)
 	events.Listen(r, model.Lane, usersport.TopicDeleted, m.closeSessions)
 	events.Listen(r, model.Lane, moderationport.TopicActionTaken, func(ctx context.Context, e model.SessionEnded) error {
