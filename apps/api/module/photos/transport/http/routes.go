@@ -1,5 +1,5 @@
-// Package http is the REST surface of the photos module (the member's photos and profile video),
-// one file per operation (ENG-355).
+// Package http is the REST surface of the photos module (the member gallery), one file per
+// operation (ENG-355).
 package http
 
 import (
@@ -25,9 +25,6 @@ func (h *Handler) Register(api huma.API) {
 	h.registerConfirmPhotoUpload(api)
 	h.registerReorderPhotos(api)
 	h.registerDeletePhoto(api)
-	h.registerMyVideo(api)
-	h.registerCreateVideoUpload(api)
-	h.registerConfirmVideoUpload(api)
-	h.registerDeleteVideo(api)
+	h.registerMemberPhotos(api)
 	// gen:operations
 }

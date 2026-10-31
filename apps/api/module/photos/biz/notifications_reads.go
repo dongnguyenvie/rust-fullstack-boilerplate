@@ -4,8 +4,8 @@ import "context"
 
 // NotificationsReadStore is what the notifications reads need from storage.
 type NotificationsReadStore interface {
-	// LivePhotoCounts are the live (not deleted) photos per member among userIDs, whatever their
-	// moderation status (one query); members without one are absent.
+	// LivePhotoCounts are the live (not deleted) photos per member among userIDs, (one query);
+	// members without one are absent.
 	LivePhotoCounts(ctx context.Context, userIDs []string) (map[string]int, error)
 }
 

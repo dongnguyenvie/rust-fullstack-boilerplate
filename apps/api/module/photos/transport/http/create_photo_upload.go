@@ -21,7 +21,7 @@ func (h *Handler) registerCreatePhotoUpload(api huma.API) {
 	uc := biz.NewCreatePhotoUpload(h.Store, h.Deps)
 	huma.Register(api, huma.Operation{
 		OperationID: "createPhotoUpload", Method: http.MethodPost, Path: "/photos/uploads",
-		Summary: "Step 1: a presigned PUT URL for a new photo (PRO-20, PRO-21)", Tags: []string{tag},
+		Summary: "Step 1: a presigned PUT URL for a new photo (PHO-1..3)", Tags: []string{tag},
 		Security: middleware.MemberSecurity, Middlewares: huma.Middlewares{h.Guards.MemberAuth(api)},
 	}, func(ctx context.Context, in *struct{ Body CreatePhotoUploadInput }) (*httpx.Output[CreateUploadOutput], error) {
 		userID, err := httpx.MemberID(ctx)
@@ -29,6 +29,6 @@ func (h *Handler) registerCreatePhotoUpload(api huma.API) {
 			return nil, err
 		}
 		up, err := uc.Run(ctx, userID, in.Body.ContentType, in.Body.SizeBytes)
-		return httpx.Wrap(CreateUploadOutput{Upload: mediaUploadOf(up)}, err)
+		return httpx.Wrap(createUploadOutputOf(up), err)
 	})
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"api/internal/enum"
 	"api/module/photos/model"
 )
 
@@ -14,18 +13,14 @@ type AdminPhotosStore interface {
 	AllPhotos(ctx context.Context, userID string) ([]model.Photo, error)
 }
 
-// AdminPhoto is one photo of a member's detail page in the admin console (ADM-19). Rejected and
-// removed photos stay listed: the reviewer needs the whole picture. The admin module serves it
-// as a detail section, so it keeps its wire tags.
+// AdminPhoto is one photo of a member's detail page in the admin console (ADM-19). Removed photos
+// stay listed. The admin module serves it as a detail section, so it keeps its wire tags.
 type AdminPhoto struct {
-	ID               string                     `json:"id"`
-	Position         int                        `json:"position"`
-	ModerationStatus enum.PhotoModerationStatus `json:"moderationStatus" enum:"PENDING,APPROVED,REJECTED"`
-	RejectionReason  *string                    `json:"rejectionReason"`
-	ModeratedAt      *time.Time                 `json:"moderatedAt"`
-	URL              *string                    `json:"url" doc:"Short-lived signed URL; null once removed or when signing failed"`
-	DeletedAt        *time.Time                 `json:"deletedAt"`
-	CreatedAt        time.Time                  `json:"createdAt"`
+	ID        string     `json:"id"`
+	Position  int        `json:"position"`
+	URL       *string    `json:"url" doc:"Short-lived signed URL; null once removed or when signing failed"`
+	DeletedAt *time.Time `json:"deletedAt"`
+	CreatedAt time.Time  `json:"createdAt"`
 }
 
 // AdminPhotos lists every photo of a member, live ones first in position order.
@@ -48,11 +43,7 @@ func (u *AdminPhotos) Run(ctx context.Context, userID string) ([]AdminPhoto, err
 	}
 	out := make([]AdminPhoto, 0, len(rows))
 	for _, p := range rows {
-		item := AdminPhoto{
-			ID: p.ID, Position: p.Position, ModerationStatus: p.ModerationStatus,
-			RejectionReason: p.RejectionReason, ModeratedAt: p.ModeratedAt, DeletedAt: p.DeletedAt,
-			CreatedAt: p.CreatedAt,
-		}
+		item := AdminPhoto{ID: p.ID, Position: p.Position, DeletedAt: p.DeletedAt, CreatedAt: p.CreatedAt}
 		if p.DeletedAt == nil {
 			if link, err := u.urls.of(ctx, p.StorageKey, model.AdminPhotoURLTTL); err == nil {
 				item.URL = &link

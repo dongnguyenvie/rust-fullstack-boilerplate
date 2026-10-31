@@ -3,18 +3,20 @@ title: "BP-1.9 API: photos as a member gallery"
 id: BP-1.9
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-9
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 9
+started: "2026-11-01"
+started_at: "2026-10-31T19:39:47.751Z"
 ---
 
 # BP-1.9 API: photos as a member gallery
@@ -57,3 +59,5 @@ Always: commit on `task/bp-1-9` as you go (`<area>: <what>`, last line `BP-1.9`)
 - Rewrite PRO-20..28 citations to the PHO rules of photos.md (mapping in BP-1.3 Notes). (from BP-1.2)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

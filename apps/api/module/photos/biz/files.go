@@ -19,6 +19,7 @@ type UploadRequest struct {
 type UploadSlot struct {
 	FileID    string
 	URL       string
+	Headers   map[string]string
 	ExpiresAt time.Time
 }
 
@@ -44,11 +45,18 @@ type Files interface {
 
 // Members is what photos asks of the users module.
 type Members interface {
-	// OnboardingCompleted reports a member past onboarding: the photo minimum applies (PRO-23).
-	OnboardingCompleted(ctx context.Context, userID string) (bool, error)
+	// Visible reports a member whose gallery others may read: it exists and is not suspended,
+	// banned or deleted (PHO-9).
+	Visible(ctx context.Context, userID string) (bool, error)
 }
 
-// Objects reads and writes whole objects of the bucket (blurred copies, normalized originals).
+// BlockChecker is what photos asks of the safety module (PHO-9, SAF-40).
+type BlockChecker interface {
+	// IsBlockedEitherWay reports a block between a and b.
+	IsBlockedEitherWay(ctx context.Context, a, b string) (bool, error)
+}
+
+// Objects reads and writes whole objects of the bucket (the normalized originals, the export).
 type Objects interface {
 	Get(ctx context.Context, key string) ([]byte, error)
 	Put(ctx context.Context, key string, data []byte, contentType string) error

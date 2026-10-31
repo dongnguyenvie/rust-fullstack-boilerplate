@@ -31,24 +31,3 @@ func compactPhotos(ctx context.Context, store CompactPositionsStore, d Deps, use
 	}
 	return nil
 }
-
-// CompactPositions closes the gaps of a member's photo set (moderation, after it removes a photo).
-type CompactPositions struct {
-	store CompactPositionsStore
-	d     Deps
-}
-
-// NewCompactPositions returns the use case.
-func NewCompactPositions(store CompactPositionsStore, d Deps) *CompactPositions {
-	return &CompactPositions{store: store, d: d}
-}
-
-// Run compacts the member's positions under the member's lock.
-func (u *CompactPositions) Run(ctx context.Context, userID string) error {
-	return u.store.InTx(ctx, func(ctx context.Context) error {
-		if err := u.store.Lock(ctx, photoLock(userID)); err != nil {
-			return err
-		}
-		return compactPhotos(ctx, u.store, u.d, userID)
-	})
-}

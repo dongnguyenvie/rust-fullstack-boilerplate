@@ -6,56 +6,30 @@ import (
 	"strings"
 	"time"
 
-	"api/internal/enum"
 	"api/module/photos/model"
 )
 
-// Photo is a profile photo as clients see it; other modules put it on their own responses (the
-// public profile), so it keeps its wire tags.
+// Photo is a gallery photo as clients see it; other modules put it on their own responses, so it
+// keeps its wire tags.
 type Photo struct {
-	ID               string                     `json:"id" format:"uuid"`
-	Position         int                        `json:"position" doc:"0-based slot; 0 is the main photo"`
-	Width            int                        `json:"width"`
-	Height           int                        `json:"height"`
-	ContentType      string                     `json:"contentType"`
-	SizeBytes        int                        `json:"sizeBytes"`
-	ModerationStatus enum.PhotoModerationStatus `json:"moderationStatus" enum:"PENDING,APPROVED,REJECTED"`
-	RejectionReason  *string                    `json:"rejectionReason"`
-	CreatedAt        time.Time                  `json:"createdAt"`
-	UpdatedAt        time.Time                  `json:"updatedAt"`
-	URL              string                     `json:"url" doc:"Signed GET URL (about an hour), or the CDN URL"`
+	ID        string    `json:"id" format:"uuid"`
+	URL       string    `json:"url" doc:"Short-lived signed GET URL (15 minutes by default), or the CDN URL"`
+	Position  int       `json:"position" doc:"0-based slot; 0 is shown first"`
+	Width     int       `json:"width"`
+	Height    int       `json:"height"`
+	CreatedAt time.Time `json:"createdAt"`
 }
 
-// ProfileVideo is the profile video as clients see it (others only ever get an APPROVED one);
-// like Photo it is on other modules' responses.
-type ProfileVideo struct {
-	ID               string                     `json:"id" format:"uuid"`
-	DurationMs       int                        `json:"durationMs"`
-	Width            int                        `json:"width"`
-	Height           int                        `json:"height"`
-	ContentType      string                     `json:"contentType"`
-	SizeBytes        int                        `json:"sizeBytes"`
-	ModerationStatus enum.PhotoModerationStatus `json:"moderationStatus" enum:"PENDING,APPROVED,REJECTED"`
-	RejectionReason  *string                    `json:"rejectionReason"`
-	CreatedAt        time.Time                  `json:"createdAt"`
-	URL              string                     `json:"url"`
-}
-
-// LikePreview is a server-blurred tile: no user id, name, age or original photo URL (MAT-27);
-// matches and discovery put it on their responses.
-type LikePreview struct {
-	ImageURL *string `json:"imageUrl"`
-}
-
-// MediaUpload is step 1 of a photo or video upload (shared by both, ENG-65).
+// MediaUpload is step 1 of a photo upload (PHO-3).
 type MediaUpload struct {
 	UploadID  string
-	UploadURL string
+	URL       string
+	Headers   map[string]string
 	ExpiresAt time.Time
 }
 
 // urls makes the read URL of a stored key: a short-lived signed GET URL, or <CDN>/<key> when a
-// CDN fronts the bucket (PRO-39).
+// CDN fronts the bucket (PHO-10).
 type urls struct {
 	signer Signer
 	cdn    string
@@ -79,11 +53,7 @@ func (u urls) photo(ctx context.Context, p model.Photo) (Photo, error) {
 	if err != nil {
 		return Photo{}, err
 	}
-	return Photo{
-		ID: p.ID, Position: p.Position, Width: p.Width, Height: p.Height, ContentType: p.ContentType,
-		SizeBytes: p.SizeBytes, ModerationStatus: p.ModerationStatus, RejectionReason: p.RejectionReason,
-		CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt, URL: link,
-	}, nil
+	return Photo{ID: p.ID, URL: link, Position: p.Position, Width: p.Width, Height: p.Height, CreatedAt: p.CreatedAt}, nil
 }
 
 func (u urls) photos(ctx context.Context, rows []model.Photo) ([]Photo, error) {
@@ -96,27 +66,4 @@ func (u urls) photos(ctx context.Context, rows []model.Photo) ([]Photo, error) {
 		out = append(out, p)
 	}
 	return out, nil
-}
-
-func (u urls) video(ctx context.Context, v model.ProfileVideo) (ProfileVideo, error) {
-	link, err := u.of(ctx, v.StorageKey, model.PhotoURLTTL)
-	if err != nil {
-		return ProfileVideo{}, err
-	}
-	return ProfileVideo{
-		ID: v.ID, DurationMs: v.DurationMs, Width: v.Width, Height: v.Height, ContentType: v.ContentType,
-		SizeBytes: v.SizeBytes, ModerationStatus: v.ModerationStatus, RejectionReason: v.RejectionReason,
-		CreatedAt: v.CreatedAt, URL: link,
-	}, nil
-}
-
-// MediaURL is the read URL of a stored photo or video key (PRO-39).
-type MediaURL struct{ urls urls }
-
-// NewMediaURL returns the use case.
-func NewMediaURL(d Deps) *MediaURL { return &MediaURL{urls: newURLs(d)} }
-
-// Run is the URL of key.
-func (u *MediaURL) Run(ctx context.Context, key string) (string, error) {
-	return u.urls.of(ctx, key, model.PhotoURLTTL)
 }

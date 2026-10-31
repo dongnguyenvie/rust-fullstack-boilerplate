@@ -28,7 +28,7 @@ func (h *Handler) registerConfirmPhotoUpload(api huma.API) {
 	uc := biz.NewConfirmPhotoUpload(h.Store, h.Deps)
 	huma.Register(api, huma.Operation{
 		OperationID: "confirmPhotoUpload", Method: http.MethodPost, Path: "/photos",
-		Summary: "Step 2: after the PUT, creates the photo at its slot, pending moderation. Idempotent", Tags: []string{tag},
+		Summary: "Step 2: after the PUT, creates the photo at its slot. Idempotent", Tags: []string{tag},
 		Security: middleware.MemberSecurity, Middlewares: huma.Middlewares{h.Guards.MemberAuth(api)},
 	}, func(ctx context.Context, in *struct{ Body ConfirmPhotoUploadInput }) (*httpx.Output[PhotoOutput], error) {
 		userID, err := httpx.MemberID(ctx)

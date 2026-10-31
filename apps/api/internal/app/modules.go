@@ -61,7 +61,7 @@ func modules(d platform.Deps) []Module {
 
 	phLate := &photosLate{}
 	ph := photos.New(d, provide("photos", photos.Providers{
-		Files: photosFiles{fl.Port()}, Members: photosMembers{phLate}, Objects: photosObjects{d.Uploads},
+		Files: photosFiles{fl.Port()}, Members: photosMembers{phLate}, Blocks: photosBlocks{phLate}, Objects: photosObjects{d.Uploads},
 	}))
 
 	usLate := &usersLate{}
@@ -89,14 +89,15 @@ func modules(d platform.Deps) []Module {
 		Members: us.ChatsReads(), Matches: chatsNoMatches{},
 	}))
 	sfLate.chats, exports.chats = ch.SafetyReads(), ch
+	phLate.blocks = sf.Port()
 
 	mdLate := &moderationLate{}
-	mdPhotos, mdSafety := ph.ModerationReads(), sf.ModerationReads()
+	mdPhotos, mdSafety := photosNoModeration{}, sf.ModerationReads()
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
 		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts()},
 		ProfileFields: moderationNoProfiles{}, Badges: moderationNoProfiles{}, Flags: sf.Port(), ChatPhotos: ch.Port(),
 		Reports: mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
-		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
+		Originals: mdPhotos, Removals: mdPhotos, PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
 		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: moderationFiles{fl.Port()},
 	}))
 	auLate.moderation = mod.Port()
