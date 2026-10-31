@@ -11,6 +11,7 @@ import { en as legal } from '@/features/legal/i18n/en';
 import { en as support } from '@/features/support/i18n/en';
 import { en as safety } from '@/features/safety/i18n/en';
 import { en as home } from '@/features/home/i18n/en';
+import { en as members } from '@/features/members/i18n/en';
 
 /**
  * Every EN message: the app-shell namespaces (`common`, `tabs`, `errors`) plus one namespace per
@@ -30,6 +31,7 @@ export const en = {
   support,
   safety,
   home,
+  members,
 };
 
 export type Resources = typeof en;

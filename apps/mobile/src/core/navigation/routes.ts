@@ -38,6 +38,7 @@ export const routes = {
   }),
 
   // Root stacks
+  members: '/members',
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),
   safety: '/safety',
   safetyContacts: '/safety/contacts',

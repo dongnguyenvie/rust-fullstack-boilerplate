@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { attempt, type ApiError } from '@/core/api';
 import { conversations, unreadSummary } from '@/core/api/__generated__/chats/chats';
-import { onVideoCallsChanged } from '@/features/calls';
 import { onMemberBlocked } from '@/features/safety';
 import { createEmitter, createStore } from '@/core/store';
 import type { Conversation, ChatMessage } from './types';
@@ -127,47 +126,35 @@ export function markReadLocally(conversationId: string) {
   });
 }
 
-const closed = createEmitter<[conversationId: string | null, matchId: string | null]>();
+const closed = createEmitter<[conversationId: string | null]>();
 
 /**
- * Unmatch, block, ban or deletion (CHA-24..29): the row goes and an open chat screen
- * leaves. Either id is enough; the cause is never known here.
+ * Block, ban or deletion (CHA-24..29): the row goes and an open chat screen leaves. The
+ * conversation id or the other member's id is enough; the cause is never known here.
  */
 export function closeConversation({
   conversationId = null,
-  matchId = null,
+  userId = null,
 }: {
   conversationId?: string | null;
-  matchId?: string | null;
+  userId?: string | null;
 }) {
-  const gone = store.get().items.find((c) => c.id === conversationId || c.matchId === matchId);
+  const gone = store
+    .get()
+    .items.find((c) => c.id === conversationId || (userId !== null && c.otherUserId === userId));
   if (gone) {
     store.set({
       items: store.get().items.filter((c) => c !== gone),
       unreadMessages: Math.max(0, store.get().unreadMessages - gone.unreadCount),
     });
   }
-  closed.emit(gone?.id ?? conversationId, gone?.matchId ?? matchId);
+  closed.emit(gone?.id ?? conversationId);
 }
 
 export const onConversationClosed = closed.on;
 
-// SAF-3, SAF-10: a blocked or reported member's conversation leaves the list at once; a block from
-// a call knows only the conversation.
-onMemberBlocked(({ matchId, conversationId }) => {
-  if (!matchId && !conversationId) return;
-  const listed = conversationId ? findConversation(conversationId) : undefined;
-  closeConversation({ matchId: matchId ?? listed?.matchId ?? null, conversationId });
-});
-
-// CHA-101, CHA-102: a video-call switch heard by calls updates the list row.
-onVideoCallsChanged((conversationId, videoCalls) => patchConversation(conversationId, { videoCalls }));
-
-/** CHA-102: a switch change from `callEvents` or my own `setVideoCalls`. */
-function patchConversation(conversationId: string, patch: Partial<Conversation>) {
-  if (!store.get().items.some((c) => c.id === conversationId)) return;
-  store.set({ items: store.get().items.map((c) => (c.id === conversationId ? { ...c, ...patch } : c)) });
-}
+// SAF-3, SAF-10: a blocked or reported member's conversation leaves the list at once.
+onMemberBlocked(({ userId, conversationId }) => closeConversation({ conversationId, userId }));
 
 export function findConversation(conversationId: string): Conversation | undefined {
   return store.get().items.find((c) => c.id === conversationId);
@@ -177,7 +164,7 @@ export function setActiveConversation(conversationId: string | null) {
   active = conversationId;
 }
 
-/** The conversation list (CHA-21..23), shared by the Chat tab, the Matches tab and the realtime listener. */
+/** The conversation list (CHA-21..23), shared by the Chat tab, the tab badge and the realtime listener. */
 export function useConversations() {
   const snapshot = store.use();
   const refresh = useCallback((silent = false) => load(true, silent), []);
