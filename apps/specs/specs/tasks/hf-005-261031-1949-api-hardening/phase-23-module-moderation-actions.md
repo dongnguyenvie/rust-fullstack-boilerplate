@@ -13,7 +13,7 @@ branch:
 blocked_by: [HF-5.22]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 23
 ---
 
@@ -65,5 +65,7 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 - [ ] `pnpm gates:api`; no tests. Before done: `git merge plan/hf-5`, run it again.
 
 ## Notes
+
+- From HF-5.2: moderation Act still runs its audit and afterAction (session revocation, ended matches, event) on the request ctx after commit; register them with dbtx.AfterCommit (runs on WithoutCancel). (from HF-5.2)
 
 ## Log

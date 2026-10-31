@@ -60,12 +60,12 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 	now := s.now()
 	var report *model.Report
 	var blockCreated bool
-	err = s.Store.Tx(ctx, func(tx Store) error {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
 		var err error
-		if blockCreated, err = tx.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: reporterID, BlockedID: in.UserID, CreatedAt: now}); err != nil {
+		if blockCreated, err = s.Store.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: reporterID, BlockedID: in.UserID, CreatedAt: now}); err != nil {
 			return err
 		}
-		open, err := tx.OpenReport(ctx, reporterID, in.UserID, now.Add(-model.Rules.ReportMergeWindow))
+		open, err := s.Store.OpenReport(ctx, reporterID, in.UserID, now.Add(-model.Rules.ReportMergeWindow))
 		if err != nil {
 			return err
 		}
@@ -83,7 +83,7 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 			}
 			open.Priority = priorityOf(reasons, open.Priority)
 			open.UpdatedAt = now
-			if err := tx.UpdateReport(ctx, open); err != nil {
+			if err := s.Store.UpdateReport(ctx, open); err != nil {
 				return err
 			}
 			report = open
@@ -96,7 +96,7 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 			if details != "" {
 				report.Details = &details
 			}
-			if err := tx.CreateReport(ctx, report); err != nil {
+			if err := s.Store.CreateReport(ctx, report); err != nil {
 				return err
 			}
 		}
@@ -104,7 +104,7 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 		if err != nil {
 			return err
 		}
-		return tx.CreateSnapshot(ctx, snap)
+		return s.Store.CreateSnapshot(ctx, snap)
 	})
 	if err != nil {
 		return err

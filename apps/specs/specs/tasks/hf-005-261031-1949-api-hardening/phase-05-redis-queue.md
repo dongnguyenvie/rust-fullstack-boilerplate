@@ -13,7 +13,7 @@ branch:
 blocked_by: [HF-5.3, HF-5.4]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 5
 ---
 
@@ -65,5 +65,7 @@ ENG-484..488, ENG-103, D3, D4.
 - [ ] `pnpm gates:api`. Before done: `git merge plan/hf-5`, run it again.
 
 ## Notes
+
+- HF-5.4 kept REDIS_QUEUE_DB in internal/config/redis.go for you; ENG-569 says REDIS_URL only: use REDIS_URL (db in the URL) and delete REDIS_QUEUE_DB unless asynq needs a separate DB. Extend config.validate (queue redis still refused) and buildDrivers in internal/app/drivers.go; gen api:component does not fit an existing component (write the driver by hand). (from HF-5.4)
 
 ## Log

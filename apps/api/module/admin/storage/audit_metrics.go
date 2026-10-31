@@ -7,6 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/module/admin/biz"
 	"api/module/admin/model"
@@ -19,7 +20,7 @@ type auditRow struct {
 
 // Query implements biz.AuditStore.
 func (s *Store) Query(ctx context.Context, f biz.AuditFilter) ([]biz.AuditRow, error) {
-	q := s.db.WithContext(ctx).Table("admin_audit_events AS e").
+	q := dbtx.Conn(ctx, s.db).Table("admin_audit_events AS e").
 		Select("e.*, a.email AS actor_email").
 		Joins("LEFT JOIN admin_accounts a ON a.id = e.actor_id")
 	if f.ActorID != "" {
@@ -59,7 +60,7 @@ func (s *Store) Query(ctx context.Context, f biz.AuditFilter) ([]biz.AuditRow, e
 // Range implements biz.MetricsStore.
 func (s *Store) Range(ctx context.Context, metrics []string, from, to string) ([]biz.StoredMetric, error) {
 	var rows []model.DailyMetric
-	err := s.db.WithContext(ctx).
+	err := dbtx.Conn(ctx, s.db).
 		Where("metric IN ? AND date >= ? AND date <= ?", metrics, from, to).
 		Find(&rows).Error
 	if err != nil {
@@ -111,6 +112,6 @@ func (s *Store) ReplaceDay(ctx context.Context, date string, metrics []string, r
 // MetricsEmpty reports that daily_metrics has no row at all (ADM-42 start-up backfill).
 func (s *Store) MetricsEmpty(ctx context.Context) (bool, error) {
 	var n int
-	err := s.db.WithContext(ctx).Raw("SELECT count(*) FROM (SELECT 1 FROM daily_metrics LIMIT 1) t").Scan(&n).Error
+	err := dbtx.Conn(ctx, s.db).Raw("SELECT count(*) FROM (SELECT 1 FROM daily_metrics LIMIT 1) t").Scan(&n).Error
 	return n == 0, err
 }

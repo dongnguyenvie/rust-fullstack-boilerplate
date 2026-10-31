@@ -10,10 +10,10 @@ import (
 
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/internal/enum"
 	adminport "api/module/admin/port"
-	discoveryport "api/module/discovery/port"
 	"api/module/swipes/biz"
 	"api/module/swipes/model"
 )
@@ -28,14 +28,6 @@ var (
 
 // New returns a store on db.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
-
-// conn is the transaction ctx carries, or the pool.
-func (s *Store) conn(ctx context.Context) *gorm.DB {
-	if tx, ok := discoveryport.TxFrom(ctx); ok {
-		return tx.WithContext(ctx)
-	}
-	return s.db.WithContext(ctx)
-}
 
 // pgArray passes a slice as one Postgres array parameter; cast it in SQL.
 type pgArray []string
@@ -61,7 +53,7 @@ type memberRow struct {
 // Member implements biz.Store.
 func (s *Store) Member(ctx context.Context, userID string) (*biz.SwiperRow, error) {
 	var rows []memberRow
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT u.status, (u.lat IS NOT NULL AND u.lng IS NOT NULL) AS has_location, u.time_zone,
 			(u.onboarding_completed_at IS NOT NULL) AS onboarded,
 			(SELECT count(*) FROM photos p
@@ -79,13 +71,13 @@ func (s *Store) Member(ctx context.Context, userID string) (*biz.SwiperRow, erro
 
 // FindSwipe implements biz.Store.
 func (s *Store) FindSwipe(ctx context.Context, swiperID, targetID string) (*model.Swipe, error) {
-	return first[model.Swipe](s.conn(ctx).Where("swiper_id = ? AND target_id = ?", swiperID, targetID))
+	return dbtx.First[model.Swipe](dbtx.Conn(ctx, s.db).Where("swiper_id = ? AND target_id = ?", swiperID, targetID))
 }
 
 // LikedBy implements biz.Store.
 func (s *Store) LikedBy(ctx context.Context, swiperID, targetID string) (bool, error) {
 	var n int64
-	err := s.conn(ctx).Model(&model.Swipe{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Swipe{}).
 		Where("swiper_id = ? AND target_id = ? AND action IN ('LIKE', 'SUPER_LIKE')", swiperID, targetID).
 		Limit(1).Count(&n).Error
 	return n > 0, err
@@ -94,18 +86,18 @@ func (s *Store) LikedBy(ctx context.Context, swiperID, targetID string) (bool, e
 // InSwiperLock implements biz.Store: the advisory lock serialises a member's swipes and rewinds,
 // so "the last swipe" and the allowance counts are well defined (DIS-52).
 func (s *Store) InSwiperLock(ctx context.Context, userID string, fn func(ctx context.Context) error) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtext(?))`, "swipes:"+userID).Error; err != nil {
+	return dbtx.Run(ctx, s.db, func(ctx context.Context) error {
+		if err := dbtx.Conn(ctx, s.db).Exec(`SELECT pg_advisory_xact_lock(hashtext(?))`, "swipes:"+userID).Error; err != nil {
 			return err
 		}
-		return fn(discoveryport.WithTx(ctx, tx))
+		return fn(ctx)
 	})
 }
 
 // CreateSwipe implements biz.Store.
 func (s *Store) CreateSwipe(ctx context.Context, row *model.Swipe) error {
 	row.ID = ids.New()
-	err := s.conn(ctx).Create(row).Error
+	err := dbtx.Conn(ctx, s.db).Create(row).Error
 	if errors.Is(err, gorm.ErrDuplicatedKey) {
 		return biz.ErrSwipeExists
 	}
@@ -118,7 +110,7 @@ func (s *Store) Sent(ctx context.Context, swiperID string, actions []string, sin
 		Used   int
 		Oldest *time.Time
 	}
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT count(*)::int AS used, min(created_at) AS oldest FROM swipes
 		WHERE swiper_id = ? AND action = ANY(?::text[]) AND created_at > ?`,
 		swiperID, pgArray(actions), since).Scan(&rows).Error
@@ -131,7 +123,7 @@ func (s *Store) Sent(ctx context.Context, swiperID string, actions []string, sin
 // PlanSuperLikes implements biz.Store.
 func (s *Store) PlanSuperLikes(ctx context.Context, swiperID string, since time.Time) (int, error) {
 	var n int64
-	err := s.conn(ctx).Model(&model.Swipe{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Swipe{}).
 		Where("swiper_id = ? AND action = 'SUPER_LIKE' AND super_like_source = 'PLAN' AND created_at >= ?", swiperID, since).
 		Count(&n).Error
 	return int(n), err
@@ -139,12 +131,12 @@ func (s *Store) PlanSuperLikes(ctx context.Context, swiperID string, since time.
 
 // LastSwipe implements biz.Store.
 func (s *Store) LastSwipe(ctx context.Context, swiperID string) (*model.Swipe, error) {
-	return first[model.Swipe](s.conn(ctx).Where("swiper_id = ?", swiperID).Order("created_at desc, id desc"))
+	return dbtx.First[model.Swipe](dbtx.Conn(ctx, s.db).Where("swiper_id = ?", swiperID).Order("created_at desc, id desc"))
 }
 
 // LastRewindAt implements biz.Store.
 func (s *Store) LastRewindAt(ctx context.Context, swiperID string) (*time.Time, error) {
-	r, err := first[model.SwipeRewind](s.conn(ctx).Where("swiper_id = ?", swiperID).Order("undone_at desc"))
+	r, err := dbtx.First[model.SwipeRewind](dbtx.Conn(ctx, s.db).Where("swiper_id = ?", swiperID).Order("undone_at desc"))
 	if err != nil || r == nil {
 		return nil, err
 	}
@@ -153,7 +145,7 @@ func (s *Store) LastRewindAt(ctx context.Context, swiperID string) (*time.Time, 
 
 // Rewind implements biz.Store: the swipe is deleted and remembered as undone.
 func (s *Store) Rewind(ctx context.Context, row *model.Swipe, undoneAt time.Time) error {
-	db := s.conn(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	if err := db.Delete(&model.Swipe{}, "id = ?", row.ID).Error; err != nil {
 		return err
 	}
@@ -166,14 +158,14 @@ func (s *Store) Rewind(ctx context.Context, row *model.Swipe, undoneAt time.Time
 // Swiped implements biz.Store.
 func (s *Store) Swiped(ctx context.Context, viewerID string) ([]string, error) {
 	var out []string
-	err := s.conn(ctx).Model(&model.Swipe{}).Where("swiper_id = ?", viewerID).Pluck("target_id", &out).Error
+	err := dbtx.Conn(ctx, s.db).Model(&model.Swipe{}).Where("swiper_id = ?", viewerID).Pluck("target_id", &out).Error
 	return out, err
 }
 
 // UnswipedSenders implements biz.Store.
 func (s *Store) UnswipedSenders(ctx context.Context, viewerID string, actions []string) ([]string, error) {
 	var out []string
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT s.swiper_id FROM swipes s
 		WHERE s.target_id = ?::uuid
 			AND s.action = ANY(?::text[])
@@ -185,7 +177,7 @@ func (s *Store) UnswipedSenders(ctx context.Context, viewerID string, actions []
 // SentLikes implements biz.Store.
 func (s *Store) SentLikes(ctx context.Context, swiperID string, since time.Time, limit int) ([]biz.SentLikeRow, error) {
 	var rows []biz.SentLikeRow
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT s.target_id, s.action, s.created_at
 		FROM swipes s
 		JOIN users u ON u.id = s.target_id AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
@@ -203,7 +195,7 @@ func (s *Store) SentLikes(ctx context.Context, swiperID string, since time.Time,
 
 // Purge implements biz.Store: ACC-61 removes swipes sent and received.
 func (s *Store) Purge(ctx context.Context, userID string) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("swiper_id = ? OR target_id = ?", userID, userID).Delete(&model.Swipe{}).Error; err != nil {
 			return err
 		}
@@ -217,7 +209,7 @@ func (s *Store) SwipesByAction(ctx context.Context, day adminport.MetricDay) (ma
 		Action string
 		Value  int
 	}
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT s.action, count(*)::int AS value
 		FROM swipes s
 		WHERE s.created_at >= ? AND s.created_at < ?
@@ -239,23 +231,11 @@ func (s *Store) Activity(ctx context.Context, userID string) (int, int, error) {
 		Swipes int
 		Likes  int
 	}
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT count(*)::int AS swipes, count(*) FILTER (WHERE action IN ('LIKE', 'SUPER_LIKE'))::int AS likes
 		FROM swipes WHERE swiper_id = ?`, userID).Scan(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return 0, 0, err
 	}
 	return rows[0].Swipes, rows[0].Likes, nil
-}
-
-func first[T any](q *gorm.DB) (*T, error) {
-	var row T
-	err := q.Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
 }

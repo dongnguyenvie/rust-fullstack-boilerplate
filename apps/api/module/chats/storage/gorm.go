@@ -13,6 +13,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/chats/biz"
 	"api/module/chats/model"
@@ -25,8 +26,6 @@ var _ biz.Store = (*Store)(nil)
 
 // New returns a store on db.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
-
-func (s *Store) q(ctx context.Context) *gorm.DB { return s.db.WithContext(ctx) }
 
 func isDuplicate(err error) bool {
 	var pg *pgconn.PgError
@@ -50,7 +49,7 @@ func activeCallStatuses() []string {
 // Conversation implements biz.Store.
 func (s *Store) Conversation(ctx context.Context, id string) (model.Conversation, []model.Member, bool, error) {
 	var c model.Conversation
-	err := s.q(ctx).Where("id = ?", id).Take(&c).Error
+	err := dbtx.Conn(ctx, s.db).Where("id = ?", id).Take(&c).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return c, nil, false, nil
 	}
@@ -64,14 +63,14 @@ func (s *Store) Conversation(ctx context.Context, id string) (model.Conversation
 // Members implements biz.Store.
 func (s *Store) Members(ctx context.Context, conversationID string) ([]model.Member, error) {
 	var out []model.Member
-	err := s.q(ctx).Where("conversation_id = ?", conversationID).Find(&out).Error
+	err := dbtx.Conn(ctx, s.db).Where("conversation_id = ?", conversationID).Find(&out).Error
 	return out, err
 }
 
 // MatchUnmatched implements biz.Store.
 func (s *Store) MatchUnmatched(ctx context.Context, matchID string) (bool, bool, error) {
 	var rows []struct{ UnmatchedAt *time.Time }
-	err := s.q(ctx).Table("matches").Select("unmatched_at").Where("id = ?", matchID).Limit(1).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Table("matches").Select("unmatched_at").Where("id = ?", matchID).Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return false, false, err
 	}
@@ -85,7 +84,7 @@ func (s *Store) OpenUsers(ctx context.Context, userIDs []string) (map[string]boo
 		return out, nil
 	}
 	var ids []string
-	err := s.q(ctx).Table("users").Where("id IN ? AND status IN ?", userIDs, openStatuses()).Pluck("id", &ids).Error
+	err := dbtx.Conn(ctx, s.db).Table("users").Where("id IN ? AND status IN ?", userIDs, openStatuses()).Pluck("id", &ids).Error
 	for _, id := range ids {
 		out[id] = true
 	}
@@ -103,7 +102,7 @@ func (s *Store) withMembers(ctx context.Context, convs []model.Conversation) ([]
 		ids[i] = c.ID
 	}
 	var members []model.Member
-	if err := s.q(ctx).Where("conversation_id IN ?", ids).Find(&members).Error; err != nil {
+	if err := dbtx.Conn(ctx, s.db).Where("conversation_id IN ?", ids).Find(&members).Error; err != nil {
 		return nil, err
 	}
 	by := map[string][]model.Member{}
@@ -119,8 +118,8 @@ func (s *Store) withMembers(ctx context.Context, convs []model.Conversation) ([]
 
 // ListConversations implements biz.Store.
 func (s *Store) ListConversations(ctx context.Context, userID string, after *biz.ConversationCursor, limit int) ([]biz.ConversationRow, error) {
-	q := s.q(ctx).Where("closed_at IS NULL AND last_message_at IS NOT NULL").
-		Where("id IN (?)", s.q(ctx).Table("conversation_members").Select("conversation_id").Where("user_id = ?", userID))
+	q := dbtx.Conn(ctx, s.db).Where("closed_at IS NULL AND last_message_at IS NOT NULL").
+		Where("id IN (?)", dbtx.Conn(ctx, s.db).Table("conversation_members").Select("conversation_id").Where("user_id = ?", userID))
 	if after != nil {
 		q = q.Where("(last_message_at < ? OR (last_message_at = ? AND id < ?))", after.At, after.At, after.ID)
 	}
@@ -138,7 +137,7 @@ func (s *Store) UnmatchedAmong(ctx context.Context, matchIDs []string) (map[stri
 		return out, nil
 	}
 	var ids []string
-	err := s.q(ctx).Table("matches").Where("id IN ? AND unmatched_at IS NOT NULL", matchIDs).Pluck("id", &ids).Error
+	err := dbtx.Conn(ctx, s.db).Table("matches").Where("id IN ? AND unmatched_at IS NOT NULL", matchIDs).Pluck("id", &ids).Error
 	for _, id := range ids {
 		out[id] = true
 	}
@@ -152,7 +151,7 @@ func (s *Store) MessagesByID(ctx context.Context, ids []string) (map[string]mode
 		return out, nil
 	}
 	var rows []model.Message
-	err := s.q(ctx).Where("id IN ? AND deleted_at IS NULL", ids).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("id IN ? AND deleted_at IS NULL", ids).Find(&rows).Error
 	for _, m := range rows {
 		out[m.ID] = m
 	}
@@ -187,7 +186,7 @@ func (s *Store) UnreadRows(ctx context.Context, userID string, conversationIDs [
 		SenderID       string
 		Unread         int
 	}
-	if err := s.q(ctx).Raw(sql, args...).Scan(&rows).Error; err != nil {
+	if err := dbtx.Conn(ctx, s.db).Raw(sql, args...).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make([]biz.UnreadRow, len(rows))
@@ -205,7 +204,7 @@ func visibleTo(q *gorm.DB, viewerID string) *gorm.DB {
 
 // ListMessages implements biz.Store.
 func (s *Store) ListMessages(ctx context.Context, mq biz.MessageQuery) ([]model.Message, error) {
-	q := visibleTo(s.q(ctx).Where("conversation_id = ? AND deleted_at IS NULL", mq.ConversationID), mq.ViewerID)
+	q := visibleTo(dbtx.Conn(ctx, s.db).Where("conversation_id = ? AND deleted_at IS NULL", mq.ConversationID), mq.ViewerID)
 	order := "id DESC"
 	if mq.Before != "" {
 		q = q.Where("id < ?", mq.Before)
@@ -224,8 +223,8 @@ func (s *Store) ListMessages(ctx context.Context, mq biz.MessageQuery) ([]model.
 // ConversationOfMatch implements biz.Store.
 func (s *Store) ConversationOfMatch(ctx context.Context, matchID, userID string) (model.Conversation, bool, error) {
 	var rows []model.Conversation
-	err := s.q(ctx).Where("match_id = ?", matchID).
-		Where("id IN (?)", s.q(ctx).Table("conversation_members").Select("conversation_id").Where("user_id = ?", userID)).
+	err := dbtx.Conn(ctx, s.db).Where("match_id = ?", matchID).
+		Where("id IN (?)", dbtx.Conn(ctx, s.db).Table("conversation_members").Select("conversation_id").Where("user_id = ?", userID)).
 		Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return model.Conversation{}, false, err
@@ -236,7 +235,7 @@ func (s *Store) ConversationOfMatch(ctx context.Context, matchID, userID string)
 // ActiveMatchMembers implements biz.Store.
 func (s *Store) ActiveMatchMembers(ctx context.Context, matchID, userID string) (string, string, bool, error) {
 	var rows []struct{ UserLowID, UserHighID string }
-	err := s.q(ctx).Table("matches").Select("user_low_id, user_high_id").
+	err := dbtx.Conn(ctx, s.db).Table("matches").Select("user_low_id, user_high_id").
 		Where("id = ? AND unmatched_at IS NULL AND (user_low_id = ? OR user_high_id = ?)", matchID, userID, userID).
 		Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
@@ -248,7 +247,7 @@ func (s *Store) ActiveMatchMembers(ctx context.Context, matchID, userID string) 
 // OpenForMatch implements biz.Store.
 func (s *Store) OpenForMatch(ctx context.Context, conversationID, matchID string, userIDs [2]string, now time.Time) (string, error) {
 	var id string
-	err := s.q(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		c := model.Conversation{ID: conversationID, MatchID: matchID, CreatedAt: now, UpdatedAt: now}
 		if err := tx.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "match_id"}}, DoNothing: true}).Create(&c).Error; err != nil {
 			return err
@@ -269,7 +268,7 @@ func (s *Store) OpenForMatch(ctx context.Context, conversationID, matchID string
 
 // CloseForMatch implements biz.Store.
 func (s *Store) CloseForMatch(ctx context.Context, matchID string, now time.Time) error {
-	return s.q(ctx).Model(&model.Conversation{}).Where("match_id = ? AND closed_at IS NULL", matchID).
+	return dbtx.Conn(ctx, s.db).Model(&model.Conversation{}).Where("match_id = ? AND closed_at IS NULL", matchID).
 		Updates(map[string]any{"closed_at": now, "updated_at": now}).Error
 }
 
@@ -278,7 +277,7 @@ func (s *Store) CloseForMatch(ctx context.Context, matchID string, now time.Time
 // MessageByClientID implements biz.Store.
 func (s *Store) MessageByClientID(ctx context.Context, senderID, clientMessageID string) (model.Message, bool, error) {
 	var rows []model.Message
-	err := s.q(ctx).Where("sender_id = ? AND client_message_id = ?", senderID, clientMessageID).Limit(1).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("sender_id = ? AND client_message_id = ?", senderID, clientMessageID).Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return model.Message{}, false, err
 	}
@@ -288,7 +287,7 @@ func (s *Store) MessageByClientID(ctx context.Context, senderID, clientMessageID
 // Message implements biz.Store.
 func (s *Store) Message(ctx context.Context, id string) (model.Message, bool, error) {
 	var rows []model.Message
-	err := s.q(ctx).Where("id = ?", id).Limit(1).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("id = ?", id).Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return model.Message{}, false, err
 	}
@@ -305,7 +304,7 @@ func bump(tx *gorm.DB, m model.Message) error {
 
 // CreateMessage implements biz.Store.
 func (s *Store) CreateMessage(ctx context.Context, m model.Message, doBump bool) error {
-	err := s.q(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&m).Error; err != nil {
 			return err
 		}
@@ -326,13 +325,13 @@ func (s *Store) SetPhotoStatus(ctx context.Context, id string, status enum.Photo
 	if deleted != nil {
 		set["deleted_at"] = *deleted
 	}
-	return s.q(ctx).Model(&model.Message{}).Where("id = ?", id).Updates(set).Error
+	return dbtx.Conn(ctx, s.db).Model(&model.Message{}).Where("id = ?", id).Updates(set).Error
 }
 
 // ApprovePhoto implements biz.Store.
 func (s *Store) ApprovePhoto(ctx context.Context, id string) (model.Message, error) {
 	var m model.Message
-	err := s.q(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Model(&model.Message{}).Where("id = ?", id).Update("photo_status", enum.PhotoModerationStatusApproved).Error; err != nil {
 			return err
 		}
@@ -347,17 +346,17 @@ func (s *Store) ApprovePhoto(ctx context.Context, id string) (model.Message, err
 // MarkUnsent implements biz.Store.
 func (s *Store) MarkUnsent(ctx context.Context, id string, at time.Time) (model.Message, error) {
 	var m model.Message
-	if err := s.q(ctx).Model(&model.Message{}).Where("id = ?", id).Update("unsent_at", at).Error; err != nil {
+	if err := dbtx.Conn(ctx, s.db).Model(&model.Message{}).Where("id = ?", id).Update("unsent_at", at).Error; err != nil {
 		return m, err
 	}
-	err := s.q(ctx).Where("id = ?", id).Take(&m).Error
+	err := dbtx.Conn(ctx, s.db).Where("id = ?", id).Take(&m).Error
 	return m, err
 }
 
 // FileLocation implements biz.Store.
 func (s *Store) FileLocation(ctx context.Context, fileID string) (string, string, error) {
 	var rows []struct{ StorageKey, Bucket string }
-	err := s.q(ctx).Table("files").Select("storage_key, bucket").Where("id = ?", fileID).Limit(1).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Table("files").Select("storage_key, bucket").Where("id = ?", fileID).Limit(1).Find(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return "", "", err
 	}
@@ -369,14 +368,14 @@ func (s *Store) FileLocation(ctx context.Context, fileID string) (string, string
 // VisibleMessage implements biz.Store.
 func (s *Store) VisibleMessage(ctx context.Context, conversationID, messageID, viewerID string) (bool, error) {
 	var n int64
-	err := visibleTo(s.q(ctx).Model(&model.Message{}).Where("id = ? AND conversation_id = ? AND deleted_at IS NULL", messageID, conversationID), viewerID).
+	err := visibleTo(dbtx.Conn(ctx, s.db).Model(&model.Message{}).Where("id = ? AND conversation_id = ? AND deleted_at IS NULL", messageID, conversationID), viewerID).
 		Count(&n).Error
 	return n > 0, err
 }
 
 // AdvanceRead implements biz.Store.
 func (s *Store) AdvanceRead(ctx context.Context, conversationID, userID, messageID string, at time.Time) (bool, error) {
-	res := s.q(ctx).Model(&model.Member{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.Member{}).
 		Where("conversation_id = ? AND user_id = ? AND (last_read_message_id IS NULL OR last_read_message_id < ?)", conversationID, userID, messageID).
 		Updates(map[string]any{"last_read_message_id": messageID, "last_read_at": at})
 	return res.RowsAffected > 0, res.Error
@@ -385,7 +384,7 @@ func (s *Store) AdvanceRead(ctx context.Context, conversationID, userID, message
 // Member implements biz.Store.
 func (s *Store) Member(ctx context.Context, conversationID, userID string) (model.Member, error) {
 	var m model.Member
-	err := s.q(ctx).Where("conversation_id = ? AND user_id = ?", conversationID, userID).Take(&m).Error
+	err := dbtx.Conn(ctx, s.db).Where("conversation_id = ? AND user_id = ?", conversationID, userID).Take(&m).Error
 	return m, err
 }
 
@@ -401,7 +400,7 @@ func (s *Store) IcebreakerPeople(ctx context.Context, userIDs []string) (map[str
 		JobTitle  *string
 		School    *string
 	}
-	err := s.q(ctx).Table("users u").
+	err := dbtx.Conn(ctx, s.db).Table("users u").
 		Select("u.id, u.first_name, u.locale, p.interests::text AS interests, p.job_title, p.school").
 		Joins("LEFT JOIN profiles p ON p.user_id = u.id").
 		Where("u.id IN ?", userIDs).Scan(&rows).Error

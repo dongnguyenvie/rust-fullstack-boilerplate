@@ -14,6 +14,7 @@ import (
 // Drivers of the infrastructure components (internal/app picks the implementation).
 const (
 	DriverMemory = "memory"
+	DriverRedis  = "redis"
 )
 
 // Config is the whole environment of the API process: every variable of .env.example.
@@ -154,16 +155,6 @@ type Expo struct {
 	AccessToken string `env:"EXPO_ACCESS_TOKEN"`
 }
 
-// Redis is the shared Redis of the future redis drivers (CACHE_DRIVER / PUBSUB_DRIVER / QUEUE_DRIVER).
-type Redis struct {
-	Host      string `env:"REDIS_HOST" envDefault:"localhost"`
-	Port      int    `env:"REDIS_PORT" envDefault:"6379"`
-	Password  string `env:"REDIS_PASSWORD"`
-	DB        int    `env:"REDIS_DB" envDefault:"0"`
-	QueueDB   int    `env:"REDIS_QUEUE_DB" envDefault:"2"`
-	KeyPrefix string `env:"REDIS_KEY_PREFIX"`
-}
-
 // Stores are the App Store and Google Play in-app purchase settings (subscriptions.md).
 type Stores struct {
 	AppStoreBundleID             string   `env:"APP_STORE_BUNDLE_ID"`
@@ -302,12 +293,15 @@ func (c *Config) validate() error {
 	for name, driver := range map[string]string{
 		"CACHE_DRIVER":  c.CacheDriver,
 		"PUBSUB_DRIVER": c.PubSubDriver,
-		"QUEUE_DRIVER":  c.QueueDriver,
 	} {
-		if driver != DriverMemory {
-			errs = append(errs, fmt.Errorf("config: %s=%q is not implemented (memory)", name, driver))
+		if driver != DriverMemory && driver != DriverRedis {
+			errs = append(errs, fmt.Errorf("config: %s=%q is not implemented (memory, redis)", name, driver))
 		}
 	}
+	if c.QueueDriver != DriverMemory {
+		errs = append(errs, fmt.Errorf("config: QUEUE_DRIVER=%q is not implemented (memory)", c.QueueDriver))
+	}
+	errs = append(errs, c.validateRedis()...)
 	return errors.Join(errs...)
 }
 

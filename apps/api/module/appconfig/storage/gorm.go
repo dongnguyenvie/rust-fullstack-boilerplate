@@ -10,6 +10,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/appconfig/biz"
 	"api/module/appconfig/model"
@@ -26,7 +27,7 @@ func New(db *gorm.DB) *Store { return &Store{db: db} }
 // GetOrCreateConfig reads the settings row, creating it on first read.
 func (s *Store) GetOrCreateConfig(ctx context.Context) (model.AppConfig, error) {
 	row := model.AppConfig{ID: model.RowID, UpdatedAt: time.Now().UTC()}
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
 		return row, err
 	}
@@ -40,7 +41,7 @@ func (s *Store) SaveConfig(ctx context.Context, changes map[string]any) (model.A
 		return model.AppConfig{}, err
 	}
 	changes["updated_at"] = time.Now().UTC()
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	if err := db.Model(&model.AppConfig{}).Where("id = ?", model.RowID).Updates(changes).Error; err != nil {
 		return model.AppConfig{}, err
 	}
@@ -52,7 +53,7 @@ func (s *Store) SaveConfig(ctx context.Context, changes map[string]any) (model.A
 // LatestLegal returns the most recently published document of a type and locale.
 func (s *Store) LatestLegal(ctx context.Context, t enum.LegalDocumentType, l enum.Locale) (model.LegalDocument, bool, error) {
 	var d model.LegalDocument
-	err := s.db.WithContext(ctx).Where("type = ? AND locale = ?", t, l).Order("published_at DESC").Take(&d).Error
+	err := dbtx.Conn(ctx, s.db).Where("type = ? AND locale = ?", t, l).Order("published_at DESC").Take(&d).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return d, false, nil
 	}
@@ -61,7 +62,7 @@ func (s *Store) LatestLegal(ctx context.Context, t enum.LegalDocumentType, l enu
 
 // CreateLegal inserts a document.
 func (s *Store) CreateLegal(ctx context.Context, d model.LegalDocument) error {
-	err := s.db.WithContext(ctx).Create(&d).Error
+	err := dbtx.Conn(ctx, s.db).Create(&d).Error
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return model.ErrVersionExists

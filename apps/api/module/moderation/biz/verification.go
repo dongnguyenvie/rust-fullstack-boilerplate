@@ -81,11 +81,11 @@ func (s *Service) StartVerification(ctx context.Context, userID string) (Verific
 	pose := enum.VerificationPoseValues[rand.IntN(len(enum.VerificationPoseValues))] //nolint:gosec // a pose is not a secret
 	now := s.Clock.Now()
 	v := model.Verification{ID: ids.New(), UserID: userID, Pose: string(pose), Status: model.VerificationStarted, CreatedAt: now, UpdatedAt: now}
-	err = s.Store.Tx(ctx, func(tx Store) error {
-		if err := tx.DeleteStartedVerifications(ctx, userID, nil); err != nil {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.DeleteStartedVerifications(ctx, userID, nil); err != nil {
 			return err
 		}
-		return tx.CreateVerification(ctx, &v)
+		return s.Store.CreateVerification(ctx, &v)
 	})
 	return VerificationStart{ID: v.ID, Pose: pose}, err
 }
@@ -151,8 +151,8 @@ func (s *Service) SubmitVerification(ctx context.Context, userID, requestID stri
 		photoIDs[i] = p.ID
 	}
 	now := s.Clock.Now()
-	err = s.Store.Tx(ctx, func(tx Store) error {
-		if p, err := tx.PendingVerification(ctx, userID); err != nil || p != nil {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if p, err := s.Store.PendingVerification(ctx, userID); err != nil || p != nil {
 			if err != nil {
 				return err
 			}
@@ -165,7 +165,7 @@ func (s *Service) SubmitVerification(ctx context.Context, userID, requestID stri
 		}
 		v.Status, v.PhotoIDs, v.SubmittedAt, v.UpdatedAt = model.VerificationPending, photoIDs, &now, now
 		v.StorageKey, v.Bucket = &file.Key, &file.Bucket
-		return tx.UpdateVerification(ctx, v)
+		return s.Store.UpdateVerification(ctx, v)
 	})
 	if err != nil {
 		return MyVerification{}, err
@@ -284,8 +284,8 @@ func (s *Service) decideVerification(ctx context.Context, v *model.Verification,
 	if moderatorID != "" {
 		v.ReviewedByID = &moderatorID
 	}
-	err := s.Store.Tx(ctx, func(tx Store) error {
-		won, err := tx.DecideVerification(ctx, v, approve, now)
+	err := s.Store.InTx(ctx, func(ctx context.Context) error {
+		won, err := s.Store.DecideVerification(ctx, v, approve, now)
 		if err != nil {
 			return err
 		}
@@ -293,11 +293,11 @@ func (s *Service) decideVerification(ctx context.Context, v *model.Verification,
 			return model.ErrAlreadyResolved
 		}
 		if approve {
-			if err := tx.SetVerified(ctx, v.UserID, now, v.PhotoIDs); err != nil {
+			if err := s.Store.SetVerified(ctx, v.UserID, now, v.PhotoIDs); err != nil {
 				return err
 			}
 		}
-		return tx.DropClaims(ctx, enum.QueueItemTypeVerification, []string{v.ID})
+		return s.Store.DropClaims(ctx, enum.QueueItemTypeVerification, []string{v.ID})
 	})
 	if err != nil {
 		return err

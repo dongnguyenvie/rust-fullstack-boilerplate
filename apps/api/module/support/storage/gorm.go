@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/support/biz"
 	"api/module/support/model"
@@ -23,13 +24,13 @@ func New(db *gorm.DB) *Store { return &Store{db: db} }
 
 // Create inserts a request.
 func (s *Store) Create(ctx context.Context, r model.Request) error {
-	return s.db.WithContext(ctx).Create(&r).Error
+	return dbtx.Conn(ctx, s.db).Create(&r).Error
 }
 
 // Find finds a request.
 func (s *Store) Find(ctx context.Context, id string) (model.Request, bool, error) {
 	var r model.Request
-	err := s.db.WithContext(ctx).Where("id = ?", id).Take(&r).Error
+	err := dbtx.Conn(ctx, s.db).Where("id = ?", id).Take(&r).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return r, false, nil
 	}
@@ -37,7 +38,7 @@ func (s *Store) Find(ctx context.Context, id string) (model.Request, bool, error
 }
 
 func (s *Store) filtered(ctx context.Context, f biz.ListFilter) *gorm.DB {
-	q := s.db.WithContext(ctx).Model(&model.Request{})
+	q := dbtx.Conn(ctx, s.db).Model(&model.Request{})
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
 	}
@@ -76,7 +77,7 @@ func (s *Store) Close(ctx context.Context, id, actorID string, note *string) (bo
 	if note != nil {
 		set["admin_note"] = *note
 	}
-	res := s.db.WithContext(ctx).Model(&model.Request{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.Request{}).
 		Where("id = ? AND status = ?", id, enum.SupportRequestStatusOpen).Updates(set)
 	return res.RowsAffected > 0, res.Error
 }
@@ -89,7 +90,7 @@ func (s *Store) Members(ctx context.Context, userIDs []string) (map[string]model
 		FirstName *string
 	}
 	var rows []user
-	err := s.db.WithContext(ctx).Table("users").Select("id, email, first_name").Where("id IN ?", userIDs).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Table("users").Select("id, email, first_name").Where("id IN ?", userIDs).Find(&rows).Error
 	out := make(map[string]model.Member, len(rows))
 	for _, u := range rows {
 		out[u.ID] = model.Member{Email: u.Email, FirstName: u.FirstName}

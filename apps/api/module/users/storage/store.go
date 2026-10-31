@@ -12,6 +12,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/internal/enum"
 	adminport "api/module/admin/port"
@@ -38,18 +39,6 @@ func conflict(err error) error {
 	return err
 }
 
-func first[T any](q *gorm.DB) (*T, error) {
-	var row T
-	err := q.Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
-}
-
 func lockIdentities(tx *gorm.DB, userID string) error {
 	// Serialises identity changes of one member so two unlinks cannot remove the last two.
 	return tx.Exec("SELECT pg_advisory_xact_lock(hashtext(?))", "identities:"+userID).Error
@@ -62,12 +51,12 @@ func (s *Store) FindUser(ctx context.Context, id string) (*model.User, error) {
 	if !ids.Valid(id) {
 		return nil, nil
 	}
-	return first[model.User](s.db.WithContext(ctx).Where("id = ?", id))
+	return dbtx.First[model.User](dbtx.Conn(ctx, s.db).Where("id = ?", id))
 }
 
 // FindUserByEmail implements biz.MemberStore.
 func (s *Store) FindUserByEmail(ctx context.Context, email string) (*model.User, error) {
-	return first[model.User](s.db.WithContext(ctx).Where("email = ?", email))
+	return dbtx.First[model.User](dbtx.Conn(ctx, s.db).Where("email = ?", email))
 }
 
 // UpdateUser implements biz.MemberStore.
@@ -80,19 +69,19 @@ func (s *Store) UpdateUser(ctx context.Context, id string, fields map[string]any
 		values[k] = v
 	}
 	values["updated_at"] = time.Now().UTC()
-	return s.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", id).Updates(values).Error
+	return dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("id = ?", id).Updates(values).Error
 }
 
 // ConfirmBirthday implements biz.MemberStore.
 func (s *Store) ConfirmBirthday(ctx context.Context, id string, birthday, now time.Time) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ? AND birthday_confirmed_at IS NULL", id).
+	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("id = ? AND birthday_confirmed_at IS NULL", id).
 		Updates(map[string]any{"birthday": birthday, "birthday_confirmed_at": now, "updated_at": now})
 	return res.RowsAffected > 0, res.Error
 }
 
 // CompleteOnboarding implements biz.MemberStore.
 func (s *Store) CompleteOnboarding(ctx context.Context, id string, now time.Time) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.User{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).
 		Where("id = ? AND onboarding_completed_at IS NULL AND status = ?", id, string(enum.MemberStatusOnboarding)).
 		Updates(map[string]any{"status": string(enum.MemberStatusActive), "onboarding_completed_at": now, "updated_at": now})
 	return res.RowsAffected > 0, res.Error
@@ -110,13 +99,13 @@ func (s *Store) FindUsers(ctx context.Context, userIDs []string) ([]model.User, 
 		return nil, nil
 	}
 	var rows []model.User
-	err := s.db.WithContext(ctx).Where("id IN ?", valid).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("id IN ?", valid).Find(&rows).Error
 	return rows, err
 }
 
 // TransitionStatus implements biz.MemberStore.
 func (s *Store) TransitionStatus(ctx context.Context, id, from, to string, now time.Time) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ? AND status = ?", id, from).
+	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("id = ? AND status = ?", id, from).
 		Updates(map[string]any{"status": to, "updated_at": now})
 	return res.RowsAffected > 0, res.Error
 }
@@ -124,7 +113,7 @@ func (s *Store) TransitionStatus(ctx context.Context, id, from, to string, now t
 // SuspendedBefore implements biz.MemberStore.
 func (s *Store) SuspendedBefore(ctx context.Context, now time.Time, limit int) ([]string, error) {
 	var out []string
-	err := s.db.WithContext(ctx).Model(&model.User{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.User{}).
 		Where("status = ? AND suspended_until IS NOT NULL AND suspended_until < ?", string(enum.MemberStatusSuspended), now).
 		Order("suspended_until ASC").Limit(limit).Pluck("id", &out).Error
 	return out, err
@@ -136,7 +125,7 @@ func (s *Store) IdentityChangesSince(ctx context.Context, since time.Time, limit
 		UserID    string
 		ChangedAt time.Time
 	}
-	err := s.db.WithContext(ctx).Model(&model.Identity{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Identity{}).
 		Select("user_id, MAX(updated_at) AS changed_at").Group("user_id").
 		Having("MAX(updated_at) > ?", since).Order("changed_at ASC").Limit(limit).Scan(&rows).Error
 	out := make([]port.IdentityStamp, len(rows))
@@ -151,18 +140,18 @@ func (s *Store) IdentityChangesSince(ctx context.Context, since time.Time, limit
 // ListIdentities implements biz.IdentityStore.
 func (s *Store) ListIdentities(ctx context.Context, userID string) ([]model.Identity, error) {
 	var rows []model.Identity
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).Order("created_at ASC").Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Order("created_at ASC").Find(&rows).Error
 	return rows, err
 }
 
 // FindIdentityBySubject implements biz.IdentityStore.
 func (s *Store) FindIdentityBySubject(ctx context.Context, provider, subject string) (*model.Identity, error) {
-	return first[model.Identity](s.db.WithContext(ctx).Where("provider = ? AND provider_user_id = ?", provider, subject))
+	return dbtx.First[model.Identity](dbtx.Conn(ctx, s.db).Where("provider = ? AND provider_user_id = ?", provider, subject))
 }
 
 // CreateIdentity implements biz.IdentityStore.
 func (s *Store) CreateIdentity(ctx context.Context, i model.Identity) error {
-	return conflict(s.db.WithContext(ctx).Create(&i).Error)
+	return conflict(dbtx.Conn(ctx, s.db).Create(&i).Error)
 }
 
 // contactEmail is ACC-23: the email identity first, then Google, Apple, Facebook.
@@ -180,7 +169,7 @@ func contactEmail(identities []model.Identity) string {
 // UnlinkIdentity implements biz.IdentityStore.
 func (s *Store) UnlinkIdentity(ctx context.Context, userID, identityID string) (*model.Identity, error) {
 	var removed model.Identity
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := lockIdentities(tx, userID); err != nil {
 			return err
 		}
@@ -226,20 +215,20 @@ func (s *Store) UnlinkIdentity(ctx context.Context, userID, identityID string) (
 // EmailTaken implements biz.IdentityStore.
 func (s *Store) EmailTaken(ctx context.Context, userID, email string) (bool, error) {
 	var n int64
-	err := s.db.WithContext(ctx).Model(&model.Identity{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Identity{}).
 		Where("user_id <> ? AND ((provider = ? AND provider_user_id = ?) OR email = ?)", userID, string(enum.AuthProviderEmail), email, email).
 		Count(&n).Error
 	if err != nil || n > 0 {
 		return n > 0, err
 	}
-	err = s.db.WithContext(ctx).Model(&model.User{}).Where("email = ? AND id <> ?", email, userID).Count(&n).Error
+	err = dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("email = ? AND id <> ?", email, userID).Count(&n).Error
 	return n > 0, err
 }
 
 // PhoneTaken implements biz.IdentityStore.
 func (s *Store) PhoneTaken(ctx context.Context, userID, phone string) (bool, error) {
 	var n int64
-	err := s.db.WithContext(ctx).Model(&model.Identity{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Identity{}).
 		Where("provider = ? AND provider_user_id = ? AND user_id <> ?", string(enum.AuthProviderPhone), phone, userID).Count(&n).Error
 	return n > 0, err
 }
@@ -247,7 +236,7 @@ func (s *Store) PhoneTaken(ctx context.Context, userID, phone string) (bool, err
 // SetEmailIdentity implements biz.IdentityStore.
 func (s *Store) SetEmailIdentity(ctx context.Context, userID, email string, now time.Time) (string, string, error) {
 	var previous, locale string
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := lockIdentities(tx, userID); err != nil {
 			return err
 		}
@@ -256,7 +245,7 @@ func (s *Store) SetEmailIdentity(ctx context.Context, userID, email string, now 
 			return err
 		}
 		locale, previous = u.Locale, u.Email
-		current, err := first[model.Identity](tx.Where("user_id = ? AND provider = ?", userID, string(enum.AuthProviderEmail)))
+		current, err := dbtx.First[model.Identity](tx.Where("user_id = ? AND provider = ?", userID, string(enum.AuthProviderEmail)))
 		if err != nil {
 			return err
 		}
@@ -284,11 +273,11 @@ func (s *Store) SetEmailIdentity(ctx context.Context, userID, email string, now 
 // SetPhoneIdentity implements biz.IdentityStore.
 func (s *Store) SetPhoneIdentity(ctx context.Context, userID, phone string, now time.Time) (string, string, error) {
 	var previous, locale string
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := lockIdentities(tx, userID); err != nil {
 			return err
 		}
-		current, err := first[model.Identity](tx.Where("user_id = ? AND provider = ?", userID, string(enum.AuthProviderPhone)))
+		current, err := dbtx.First[model.Identity](tx.Where("user_id = ? AND provider = ?", userID, string(enum.AuthProviderPhone)))
 		if err != nil {
 			return err
 		}
@@ -317,8 +306,8 @@ func (s *Store) SetPhoneIdentity(ctx context.Context, userID, phone string, now 
 // MarkDeleted implements biz.DeletionStore.
 func (s *Store) MarkDeleted(ctx context.Context, userID string, now, purgeAfter time.Time, reason *string) (bool, error) {
 	ok := false
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		u, err := first[model.User](tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", userID))
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
+		u, err := dbtx.First[model.User](tx.Clauses(clause.Locking{Strength: "UPDATE"}).Where("id = ?", userID))
 		if err != nil || u == nil || u.Status == string(enum.MemberStatusDeleted) {
 			return err
 		}
@@ -333,7 +322,7 @@ func (s *Store) MarkDeleted(ctx context.Context, userID string, now, purgeAfter 
 
 // MarkDeletedUnderage implements biz.DeletionStore.
 func (s *Store) MarkDeletedUnderage(ctx context.Context, userID string, hashes []string, blockUntil, now time.Time) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		for _, h := range hashes {
 			err := tx.Clauses(clause.OnConflict{
 				Columns: []clause.Column{{Name: "value_hash"}}, DoUpdates: clause.AssignmentColumns([]string{"expires_at"}),
@@ -351,7 +340,7 @@ func (s *Store) MarkDeletedUnderage(ctx context.Context, userID string, hashes [
 
 // AppleGrantOf implements biz.DeletionStore.
 func (s *Store) AppleGrantOf(ctx context.Context, userID string) (string, string, bool, error) {
-	i, err := first[model.Identity](s.db.WithContext(ctx).
+	i, err := dbtx.First[model.Identity](dbtx.Conn(ctx, s.db).
 		Where("user_id = ? AND provider = ? AND refresh_token_enc IS NOT NULL AND client_id IS NOT NULL", userID, string(enum.AuthProviderApple)))
 	if err != nil || i == nil {
 		return "", "", false, err
@@ -361,7 +350,7 @@ func (s *Store) AppleGrantOf(ctx context.Context, userID string) (string, string
 
 // Restore implements biz.DeletionStore.
 func (s *Store) Restore(ctx context.Context, userID, status string) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.User{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).
 		Where("id = ? AND status = ? AND purged_at IS NULL", userID, string(enum.MemberStatusDeleted)).
 		Updates(map[string]any{
 			"status": status, "deleted_at": nil, "purge_after": nil, "deletion_reason": nil,
@@ -373,7 +362,7 @@ func (s *Store) Restore(ctx context.Context, userID, status string) (bool, error
 // OverduePurges implements biz.DeletionStore.
 func (s *Store) OverduePurges(ctx context.Context, before time.Time, limit int) ([]model.User, error) {
 	var rows []model.User
-	err := s.db.WithContext(ctx).Select("id", "purge_after").
+	err := dbtx.Conn(ctx, s.db).Select("id", "purge_after").
 		Where("status = ? AND purged_at IS NULL AND purge_after < ?", string(enum.MemberStatusDeleted), before).
 		Order("purge_after ASC").Limit(limit).Find(&rows).Error
 	return rows, err
@@ -381,7 +370,7 @@ func (s *Store) OverduePurges(ctx context.Context, before time.Time, limit int) 
 
 // PurgeUser implements biz.PurgeStore.
 func (s *Store) PurgeUser(ctx context.Context, userID string) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		for _, table := range []string{"sessions", "identities", "consents", "data_exports", "passports", "passport_recents"} {
 			if err := tx.Exec("DELETE FROM "+table+" WHERE user_id = ?", userID).Error; err != nil {
 				return err
@@ -400,18 +389,18 @@ func (s *Store) PurgeUser(ctx context.Context, userID string) error {
 
 // LatestExport implements biz.ExportStore.
 func (s *Store) LatestExport(ctx context.Context, userID string) (*model.DataExport, error) {
-	return first[model.DataExport](s.db.WithContext(ctx).Where("user_id = ?", userID).Order("requested_at DESC"))
+	return dbtx.First[model.DataExport](dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Order("requested_at DESC"))
 }
 
 // LatestCountedExport implements biz.ExportStore.
 func (s *Store) LatestCountedExport(ctx context.Context, userID string) (*model.DataExport, error) {
-	return first[model.DataExport](s.db.WithContext(ctx).
+	return dbtx.First[model.DataExport](dbtx.Conn(ctx, s.db).
 		Where("user_id = ? AND status <> ?", userID, string(enum.DataExportStatusFailed)).Order("requested_at DESC"))
 }
 
 // CreateExport implements biz.ExportStore.
 func (s *Store) CreateExport(ctx context.Context, row model.DataExport) error {
-	return s.db.WithContext(ctx).Create(&row).Error
+	return dbtx.Conn(ctx, s.db).Create(&row).Error
 }
 
 // FindExport implements biz.ExportStore.
@@ -419,12 +408,12 @@ func (s *Store) FindExport(ctx context.Context, id string) (*model.DataExport, e
 	if !ids.Valid(id) {
 		return nil, nil
 	}
-	return first[model.DataExport](s.db.WithContext(ctx).Where("id = ?", id))
+	return dbtx.First[model.DataExport](dbtx.Conn(ctx, s.db).Where("id = ?", id))
 }
 
 // MarkExportReady implements biz.ExportStore.
 func (s *Store) MarkExportReady(ctx context.Context, id string, readyAt, expiresAt time.Time, key, bucket string, size int64) error {
-	return s.db.WithContext(ctx).Model(&model.DataExport{}).Where("id = ?", id).Updates(map[string]any{
+	return dbtx.Conn(ctx, s.db).Model(&model.DataExport{}).Where("id = ?", id).Updates(map[string]any{
 		"status": string(enum.DataExportStatusReady), "ready_at": readyAt, "expires_at": expiresAt,
 		"storage_key": key, "bucket": bucket, "size_bytes": size,
 	}).Error
@@ -432,7 +421,7 @@ func (s *Store) MarkExportReady(ctx context.Context, id string, readyAt, expires
 
 // MarkExportFailed implements biz.ExportStore.
 func (s *Store) MarkExportFailed(ctx context.Context, id string) error {
-	return s.db.WithContext(ctx).Model(&model.DataExport{}).
+	return dbtx.Conn(ctx, s.db).Model(&model.DataExport{}).
 		Where("id = ? AND status = ?", id, string(enum.DataExportStatusPending)).
 		Update("status", string(enum.DataExportStatusFailed)).Error
 }
@@ -440,28 +429,28 @@ func (s *Store) MarkExportFailed(ctx context.Context, id string) error {
 // DueExports implements biz.ExportStore.
 func (s *Store) DueExports(ctx context.Context, now time.Time, limit int) ([]model.DataExport, error) {
 	var rows []model.DataExport
-	err := s.db.WithContext(ctx).Where("status = ? AND expires_at <= ?", string(enum.DataExportStatusReady), now).
+	err := dbtx.Conn(ctx, s.db).Where("status = ? AND expires_at <= ?", string(enum.DataExportStatusReady), now).
 		Limit(limit).Find(&rows).Error
 	return rows, err
 }
 
 // MarkExportExpired implements biz.ExportStore.
 func (s *Store) MarkExportExpired(ctx context.Context, id string) error {
-	return s.db.WithContext(ctx).Model(&model.DataExport{}).Where("id = ?", id).
+	return dbtx.Conn(ctx, s.db).Model(&model.DataExport{}).Where("id = ?", id).
 		Updates(map[string]any{"status": string(enum.DataExportStatusExpired), "storage_key": nil, "bucket": nil}).Error
 }
 
 // ExportsOf implements biz.ExportStore.
 func (s *Store) ExportsOf(ctx context.Context, userID string) ([]model.DataExport, error) {
 	var rows []model.DataExport
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Find(&rows).Error
 	return rows, err
 }
 
 // ListConsents implements biz.ExportStore.
 func (s *Store) ListConsents(ctx context.Context, userID string) ([]model.Consent, error) {
 	var rows []model.Consent
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).Order("accepted_at ASC").Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Order("accepted_at ASC").Find(&rows).Error
 	return rows, err
 }
 
@@ -469,24 +458,24 @@ func (s *Store) ListConsents(ctx context.Context, userID string) ([]model.Consen
 
 // FindPassport implements biz.PassportStore.
 func (s *Store) FindPassport(ctx context.Context, userID string) (*model.Passport, error) {
-	return first[model.Passport](s.db.WithContext(ctx).Where("user_id = ?", userID))
+	return dbtx.First[model.Passport](dbtx.Conn(ctx, s.db).Where("user_id = ?", userID))
 }
 
 // DeletePassport implements biz.PassportStore.
 func (s *Store) DeletePassport(ctx context.Context, userID string) error {
-	return s.db.WithContext(ctx).Delete(&model.Passport{}, "user_id = ?", userID).Error
+	return dbtx.Conn(ctx, s.db).Delete(&model.Passport{}, "user_id = ?", userID).Error
 }
 
 // ListRecents implements biz.PassportStore.
 func (s *Store) ListRecents(ctx context.Context, userID string, limit int) ([]model.PassportRecent, error) {
 	var rows []model.PassportRecent
-	err := s.db.WithContext(ctx).Where("user_id = ?", userID).Order("used_at DESC").Limit(limit).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Order("used_at DESC").Limit(limit).Find(&rows).Error
 	return rows, err
 }
 
 // SetPassport implements biz.PassportStore.
 func (s *Store) SetPassport(ctx context.Context, p model.Passport, keepRecents int) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		err := tx.Clauses(clause.OnConflict{
 			Columns:   []clause.Column{{Name: "user_id"}},
 			DoUpdates: clause.AssignmentColumns([]string{"place_id", "lat", "lng", "set_at"}),
@@ -513,14 +502,14 @@ func (s *Store) SetPassport(ctx context.Context, p model.Passport, keepRecents i
 // PassportsOf implements biz.PassportStore.
 func (s *Store) PassportsOf(ctx context.Context, userIDs []string) ([]model.Passport, error) {
 	var rows []model.Passport
-	err := s.db.WithContext(ctx).Where("user_id IN ?", userIDs).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("user_id IN ?", userIDs).Find(&rows).Error
 	return rows, err
 }
 
 // AnyUnderageBlock implements biz.UnderageStore.
 func (s *Store) AnyUnderageBlock(ctx context.Context, hashes []string, now time.Time) (bool, error) {
 	var n int64
-	err := s.db.WithContext(ctx).Model(&model.UnderageBlock{}).Where("value_hash IN ? AND expires_at > ?", hashes, now).Count(&n).Error
+	err := dbtx.Conn(ctx, s.db).Model(&model.UnderageBlock{}).Where("value_hash IN ? AND expires_at > ?", hashes, now).Count(&n).Error
 	return n > 0, err
 }
 
@@ -532,7 +521,7 @@ func escapeLike(s string) string {
 
 // SearchUsers implements biz.AdminStore.
 func (s *Store) SearchUsers(ctx context.Context, q biz.AdminUserQuery) ([]model.User, error) {
-	db := s.db.WithContext(ctx).Model(&model.User{}).Where("NOT is_demo")
+	db := dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("NOT is_demo")
 	if q.Email != "" {
 		db = db.Where("email = ?", q.Email)
 	}
@@ -576,21 +565,21 @@ func (s *Store) SearchUsers(ctx context.Context, q biz.AdminUserQuery) ([]model.
 // UserIDsBySubject implements biz.AdminStore.
 func (s *Store) UserIDsBySubject(ctx context.Context, subject string) ([]string, error) {
 	var userIDs []string
-	err := s.db.WithContext(ctx).Model(&model.Identity{}).Where("provider_user_id = ?", subject).Pluck("user_id", &userIDs).Error
+	err := dbtx.Conn(ctx, s.db).Model(&model.Identity{}).Where("provider_user_id = ?", subject).Pluck("user_id", &userIDs).Error
 	return userIDs, err
 }
 
 // ActiveSessions implements biz.AdminStore.
 func (s *Store) ActiveSessions(ctx context.Context, userID string, now time.Time) ([]model.Session, error) {
 	var rows []model.Session
-	err := s.db.WithContext(ctx).Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", userID, now).
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", userID, now).
 		Order("last_used_at DESC").Find(&rows).Error
 	return rows, err
 }
 
 // MemberMetrics implements biz.AdminStore.
 func (s *Store) MemberMetrics(ctx context.Context, day adminport.MetricDay, snapshots bool) ([]adminport.MetricValue, error) {
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	var out []adminport.MetricValue
 	total := func(m enum.AdminMetric, v int64) {
 		out = append(out, adminport.MetricValue{Metric: m, Dimensions: map[string]string{}, Value: float64(v)})

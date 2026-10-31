@@ -1,5 +1,5 @@
-# Local dev services: Postgres, Redis and Mailpit. The API runs on memory drivers today (CACHE_DRIVER,
-# PUBSUB_DRIVER, QUEUE_DRIVER), so Redis is started for the Redis drivers to come and is not read yet.
+# Local dev services: Postgres, Redis and Mailpit. The API runs on memory drivers by default; Redis is
+# read when CACHE_DRIVER=redis or PUBSUB_DRIVER=redis (REDIS_URL=redis://localhost:6379/0).
 #
 #   docker compose -f docker-compose.dev.yml up -d
 #

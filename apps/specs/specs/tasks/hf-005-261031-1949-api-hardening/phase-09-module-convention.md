@@ -13,7 +13,7 @@ branch:
 blocked_by: [HF-5.2, HF-5.6]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 9
 ---
 
@@ -75,5 +75,7 @@ ENG-350, ENG-352, ENG-355, ENG-480, ENG-512, ENG-517, ENG-567, ENG-571 as HF-5.1
 - [ ] `pnpm gates:api`, `pnpm gen:check`. Before done: `git merge plan/hf-5`, run them again.
 
 ## Notes
+
+- pnpm gen api:component <existing> <driver> writes a Ping driver and a new <name>test suite, wrong for a component whose interface and internal/testutil/contract suite exist (HF-5.4 wrote the Redis drivers by hand). Make api:component add a driver sub-package + contract hookup to an existing component (ENG-512, ENG-517). (from HF-5.4)
 
 ## Log

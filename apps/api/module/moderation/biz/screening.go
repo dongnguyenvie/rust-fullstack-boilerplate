@@ -360,8 +360,8 @@ func (s *Service) decide(ctx context.Context, r *model.PhotoReview, out outcome,
 	}
 	r.UpdatedAt = now
 	mediaBefore := ""
-	err := s.Store.Tx(ctx, func(tx Store) error {
-		if err := tx.UpdateReview(ctx, r); err != nil {
+	err := s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.UpdateReview(ctx, r); err != nil {
 			return err
 		}
 		if out.Status == enum.PhotoReviewStatusNeedsReview {
@@ -373,11 +373,11 @@ func (s *Service) decide(ctx context.Context, r *model.PhotoReview, out outcome,
 				status, reason = enum.PhotoModerationStatusRejected, out.Reason
 			}
 			var err error
-			if mediaBefore, err = tx.SetMediaStatus(ctx, r, status, reason, now); err != nil {
+			if mediaBefore, err = s.Store.SetMediaStatus(ctx, r, status, reason, now); err != nil {
 				return err
 			}
 		}
-		return tx.DropClaims(ctx, enum.QueueItemTypePhoto, []string{r.ID})
+		return s.Store.DropClaims(ctx, enum.QueueItemTypePhoto, []string{r.ID})
 	})
 	if err != nil {
 		return nil, err

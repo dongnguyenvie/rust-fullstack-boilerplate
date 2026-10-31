@@ -24,10 +24,11 @@ import (
 	photosport "api/module/photos/port"
 )
 
-// Store is the moderation storage. Tx runs fn in one transaction on a Store bound to it.
+// Store is the moderation storage. InTx runs fn in one transaction (common/dbtx): every Store call, and
+// every call to another module, made with the ctx fn receives joins it.
 type Store interface {
 	indexStore
-	Tx(ctx context.Context, fn func(tx Store) error) error
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 
 	// Claims (MOD-12).
 	TakeClaim(ctx context.Context, itemType enum.QueueItemType, itemID, moderatorID string, expires, now time.Time) (bool, error)

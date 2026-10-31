@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 
+	"api/common/dbtx"
 	"api/module/matches/biz"
 	"api/module/matches/model"
 )
@@ -10,7 +11,7 @@ import (
 // Export lists every match of the member, active or ended, oldest first.
 func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportMatch, error) {
 	var rows []model.Match
-	err := s.db.WithContext(ctx).Where("user_low_id = ? OR user_high_id = ?", userID, userID).
+	err := dbtx.Conn(ctx, s.db).Where("user_low_id = ? OR user_high_id = ?", userID, userID).
 		Order("created_at ASC").Find(&rows).Error
 	out := make([]biz.ExportMatch, len(rows))
 	for i, m := range rows {

@@ -25,7 +25,7 @@ type BoostStore interface {
 	// LikesDuring counts likes and super likes the member received in [from, to).
 	LikesDuring(ctx context.Context, userID string, from, to time.Time) (int, error)
 	// InBoostLock runs fn in a transaction holding the member's Boost advisory lock; ctx carries
-	// the transaction (port.WithTx) and the store calls inside it join it.
+	// the transaction (common/dbtx) and the store calls inside it join it.
 	InBoostLock(ctx context.Context, userID string, fn func(ctx context.Context) error) error
 	CreateBoost(ctx context.Context, b model.Boost) error
 	DismissSummary(ctx context.Context, userID, boostID string, now time.Time) error

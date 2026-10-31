@@ -3,13 +3,14 @@ package storage
 import (
 	"context"
 
+	"api/common/dbtx"
 	"api/module/safety/biz"
 	"api/module/safety/model"
 )
 
 // Export lists the blocks the member made and the reports they filed, oldest first.
 func (s *Store) Export(ctx context.Context, userID string) (biz.Export, error) {
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	out := biz.Export{Blocks: []biz.ExportBlock{}, Reports: []biz.ExportReport{}}
 	var blocks []model.Block
 	if err := db.Where("blocker_id = ?", userID).Order("created_at ASC").Find(&blocks).Error; err != nil {

@@ -294,15 +294,15 @@ func (s *Service) ResolveReport(ctx context.Context, actorID string, in ResolveR
 		if in.DismissReason != "" {
 			resolution = string(in.DismissReason)
 		}
-		err := s.Store.Tx(ctx, func(tx Store) error {
-			closed, err := tx.CloseReport(ctx, r.ID, enum.ReportStatusDismissed, resolution, actorID, now)
+		err := s.Store.InTx(ctx, func(ctx context.Context) error {
+			closed, err := s.Store.CloseReport(ctx, r.ID, enum.ReportStatusDismissed, resolution, actorID, now)
 			if err != nil {
 				return err
 			}
 			if !closed {
 				return model.ErrAlreadyResolved
 			}
-			return tx.DropClaims(ctx, enum.QueueItemTypeReport, []string{r.ID})
+			return s.Store.DropClaims(ctx, enum.QueueItemTypeReport, []string{r.ID})
 		})
 		if err != nil {
 			return ReportItem{}, err
@@ -320,8 +320,8 @@ func (s *Service) ResolveReport(ctx context.Context, actorID string, in ResolveR
 		act := *in.Action
 		act.UserID, act.Note, act.ReportID = r.ReportedID, note, r.ID
 		var closedIDs []string
-		taken, err := s.Act(ctx, actorID, act, func(tx Store, a model.Action) error {
-			open, err := tx.OpenReportsOfTarget(ctx, r.ReportedID)
+		taken, err := s.Act(ctx, actorID, act, func(ctx context.Context, a model.Action) error {
+			open, err := s.Store.OpenReportsOfTarget(ctx, r.ReportedID)
 			if err != nil {
 				return err
 			}
@@ -333,10 +333,10 @@ func (s *Service) ResolveReport(ctx context.Context, actorID string, in ResolveR
 			if !found {
 				return model.ErrAlreadyResolved
 			}
-			if err := tx.CloseReports(ctx, closedIDs, enum.ReportStatusActioned, string(a.Type), actorID, now); err != nil {
+			if err := s.Store.CloseReports(ctx, closedIDs, enum.ReportStatusActioned, string(a.Type), actorID, now); err != nil {
 				return err
 			}
-			return tx.DropClaims(ctx, enum.QueueItemTypeReport, closedIDs)
+			return s.Store.DropClaims(ctx, enum.QueueItemTypeReport, closedIDs)
 		})
 		if err != nil {
 			return ReportItem{}, err

@@ -36,7 +36,7 @@ type MatchRef struct {
 // Matcher creates matches. The matches module provides it; without it nobody matches.
 type Matcher interface {
 	// OnPositiveSwipe runs inside the transaction that stored a like or super like (ctx carries it,
-	// discovery port.TxFrom) and returns the match when this swipe completes a pair.
+	// common/dbtx) and returns the match when this swipe completes a pair.
 	OnPositiveSwipe(ctx context.Context, s Swipe) (*MatchRef, error)
 	// MatchBetween is any match of the pair, active or ended, seen by viewerID.
 	MatchBetween(ctx context.Context, viewerID, otherID string) (*MatchRef, error)
