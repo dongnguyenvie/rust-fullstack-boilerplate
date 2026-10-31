@@ -74,3 +74,15 @@ list when the run ends (owner request, 2026-10-31).
 18. **Follow-ups reported in a worker's Notes reach later phases only if the coordinator copies
     them.** Fix: `pnpm task note ABC-12.5 "<text>"` and the coordinator step "copy each follow-up
     from a done phase's Notes into the ticket that owns it".
+19. **"Append-only" shared wiring still conflicts on every merge** (`internal/app/modules.go`,
+    `noop.go`: two phases append at the same spot, git cannot merge them). The coordinator resolved
+    each by hand. Fix (stack design, carried into the generators): one file per module
+    (`internal/app/module_<name>.go` registering itself, `noop_<name>.go`), so parallel phases never
+    touch the same file; the skill's "shared wiring" rule should prefer per-owner files to
+    append-only lists.
+20. **`pnpm task fix` uses the whole bug text as the phase title**, so the title is a paragraph.
+    Fix: `--title` plus the long text in *Expected / Actual*.
+21. **A worker's follow-up message can arrive after it finished** (HF-2.4 got "use the
+    admin-invite template" too late; the TODO stayed). Fix: the coordinator turns late follow-ups
+    into a fix phase right away (done here: HF-2.8), and the brief says "check messages once more
+    before `worker_done`" (Orca's worker guide already does; the repo brief should too).
