@@ -3,7 +3,7 @@ title: "HF-4.6 Tests: full gates, e2e web smoke, API and worker boot"
 id: HF-4.6
 kind: phase
 plan: HF-4
-status: blocked
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
@@ -91,3 +91,4 @@ The whole spec.
 - 2026-10-31 todo → in-progress (task/hf-4-6)
 - 2026-10-31 in-progress → blocked (task/hf-4-6): waiting for HF-4.11
 - 2026-10-31 waiting for HF-4.12 too
+- 2026-10-31 blocked → in-progress (task/hf-4-6)
