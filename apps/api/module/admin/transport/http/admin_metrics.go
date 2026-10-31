@@ -15,7 +15,7 @@ import (
 type metricsInput struct {
 	From     string              `query:"from" format:"date" doc:"First business day, inclusive (ADM-40)"`
 	To       string              `query:"to" format:"date" doc:"Last business day, inclusive; not after today"`
-	Metrics  []enum.AdminMetric  `query:"metrics" minItems:"1" enum:"DAU,WAU,MAU,SIGN_UPS,ONBOARDING_COMPLETIONS,SWIPES,MATCHES,FIRST_MESSAGES,MESSAGES,REPORTS,BANS,ACTIVE_SUBSCRIPTIONS,REVENUE" doc:"Repeat the parameter per metric"`
+	Metrics  []enum.AdminMetric  `query:"metrics" minItems:"1" enum:"DAU,WAU,MAU,SIGN_UPS,ONBOARDING_COMPLETIONS,FIRST_MESSAGES,MESSAGES,REPORTS,BANS,ACTIVE_SUBSCRIPTIONS,REVENUE" doc:"Repeat the parameter per metric"`
 	Platform enum.DevicePlatform `query:"platform" enum:"IOS,ANDROID,WEB" doc:"Applies to DAU and sign-ups only (ADM-45)"`
 }
 

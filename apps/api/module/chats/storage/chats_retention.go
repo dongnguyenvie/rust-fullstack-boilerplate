@@ -20,8 +20,6 @@ func (s *Store) ScrubMessages(ctx context.Context, ids []string, at time.Time) e
 	return dbtx.Conn(ctx, s.db).Model(&model.Message{}).Where("id IN ?", ids).Updates(map[string]any{
 		"scrubbed_at": at, "text": nil,
 		"photo_file_id": nil, "photo_key": nil, "photo_bucket": nil,
-		"gif_provider": nil, "gif_id": nil, "gif_url": nil, "gif_still_url": nil, "gif_width": nil, "gif_height": nil,
-		"voice_file_id": nil, "voice_key": nil, "voice_bucket": nil, "voice_waveform": model.Ints{},
 	}).Error
 }
 
@@ -34,18 +32,9 @@ func (s *Store) ClosedBefore(ctx context.Context, cutoff time.Time, limit int) (
 
 // MessageFiles implements biz.ChatsRetentionStore.
 func (s *Store) MessageFiles(ctx context.Context, conversationIDs []string) ([]string, error) {
-	var rows []struct{ PhotoFileID, VoiceFileID *string }
-	err := dbtx.Conn(ctx, s.db).Model(&model.Message{}).Select("photo_file_id, voice_file_id").
-		Where("conversation_id IN ? AND (photo_file_id IS NOT NULL OR voice_file_id IS NOT NULL)", conversationIDs).
-		Scan(&rows).Error
 	var out []string
-	for _, r := range rows {
-		for _, f := range []*string{r.PhotoFileID, r.VoiceFileID} {
-			if f != nil {
-				out = append(out, *f)
-			}
-		}
-	}
+	err := dbtx.Conn(ctx, s.db).Model(&model.Message{}).
+		Where("conversation_id IN ? AND photo_file_id IS NOT NULL", conversationIDs).Pluck("photo_file_id", &out).Error
 	return out, err
 }
 

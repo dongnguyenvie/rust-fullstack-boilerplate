@@ -1,6 +1,6 @@
 // Package port is what other modules may use of the photos module: the first photo of many
-// members (PHO-12), the galleries and counts the safety, users and notifications consumers still
-// read, and the admin detail section. internal/app hands the Adapter to the consumers' interfaces.
+// members (PHO-12), the live photos safety snapshots for reports, and the admin detail section.
+// internal/app hands the Adapter to the consumers' interfaces.
 package port
 
 import (
@@ -20,18 +20,15 @@ type SourcePhoto = biz.SourcePhoto
 
 // Adapter answers other modules from the photos use cases.
 type Adapter struct {
-	first   *biz.FirstPhotos
-	gallery *biz.GalleryPhotos
-	counts  *biz.PhotoCounts
-	live    *biz.LivePhotos
-	admin   *biz.AdminPhotos
+	first *biz.FirstPhotos
+	live  *biz.LivePhotos
+	admin *biz.AdminPhotos
 }
 
 // New builds the adapter on the module's store and deps.
 func New(store biz.Store, d biz.Deps) *Adapter {
 	return &Adapter{
-		first: biz.NewFirstPhotos(store, d), gallery: biz.NewGalleryPhotos(store, d),
-		counts: biz.NewPhotoCounts(store), live: biz.NewLivePhotos(store), admin: biz.NewAdminPhotos(store, d),
+		first: biz.NewFirstPhotos(store, d), live: biz.NewLivePhotos(store), admin: biz.NewAdminPhotos(store, d),
 	}
 }
 
@@ -39,21 +36,6 @@ func New(store biz.Store, d biz.Deps) *Adapter {
 // a member with an empty gallery is absent (PHO-12).
 func (a *Adapter) FirstPhotos(ctx context.Context, userIDs []string) (map[string]string, error) {
 	return a.first.Run(ctx, userIDs)
-}
-
-// VisiblePhotos are the galleries of userIDs by user id, in position order.
-func (a *Adapter) VisiblePhotos(ctx context.Context, userIDs []string) (map[string][]Photo, error) {
-	return a.gallery.Run(ctx, userIDs)
-}
-
-// CountUsable is the member's photos not removed; kept for users' onboarding check until BP-1.8.
-func (a *Adapter) CountUsable(ctx context.Context, userID string) (int, error) {
-	return a.counts.Active(ctx, userID)
-}
-
-// CountActive is the member's photos not removed.
-func (a *Adapter) CountActive(ctx context.Context, userID string) (int, error) {
-	return a.counts.Active(ctx, userID)
 }
 
 // LivePhotos lists the member's photos that are not deleted, in position order (SAF-34).

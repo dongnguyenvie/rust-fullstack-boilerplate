@@ -3,13 +3,11 @@ package app
 import (
 	"context"
 	"errors"
-	"time"
 
 	"api/component/uploadprovider"
 	"api/internal/enum"
 	filesport "api/module/files/port"
 	photosbiz "api/module/photos/biz"
-	photosport "api/module/photos/port"
 	usersport "api/module/users/port"
 )
 
@@ -19,7 +17,7 @@ import (
 type photosLate struct {
 	users  usersport.Members
 	blocks interface {
-		IsBlockedEitherWay(ctx context.Context, x, y string) (bool, error)
+		IsBlocked(ctx context.Context, x, y string) (bool, error)
 	}
 }
 
@@ -41,8 +39,8 @@ func (m photosMembers) Visible(ctx context.Context, userID string) (bool, error)
 // photosBlocks gives photos the block check of safety.
 type photosBlocks struct{ late *photosLate }
 
-func (b photosBlocks) IsBlockedEitherWay(ctx context.Context, x, y string) (bool, error) {
-	return b.late.blocks.IsBlockedEitherWay(ctx, x, y)
+func (b photosBlocks) IsBlocked(ctx context.Context, x, y string) (bool, error) {
+	return b.late.blocks.IsBlocked(ctx, x, y)
 }
 
 // photosFiles gives photos the files module (presign, confirm with the object key, attach, release).
@@ -89,43 +87,4 @@ func (o photosObjects) Put(ctx context.Context, key string, data []byte, content
 		return errPhotosNoUploads
 	}
 	return o.uploads.Put(ctx, key, data, contentType)
-}
-
-// photosNoModeration stands in for the photo reads moderation's screening and selfie verification
-// still ask: photos has no screening step any more, so nothing is pending, approved or rewritten.
-// TODO(BP-1.6): goes with the screening and verification providers.
-type photosNoModeration struct{}
-
-func (photosNoModeration) NormalizeOriginal(context.Context, []byte) (photosport.NormalizedImage, error) {
-	return photosport.NormalizedImage{}, errors.New("photos: no screening step")
-}
-
-func (photosNoModeration) RemoveRejected(context.Context, string) (bool, error) { return false, nil }
-func (photosNoModeration) RemoveRejectedVideo(context.Context, string) (bool, error) {
-	return false, nil
-}
-func (photosNoModeration) IsMainPhoto(context.Context, string) (bool, error) { return false, nil }
-
-func (photosNoModeration) RewriteOriginal(context.Context, string, string, string, int, int, int) error {
-	return nil
-}
-
-func (photosNoModeration) SetModerationStatus(context.Context, string, bool, enum.PhotoModerationStatus, *string, time.Time) (string, error) {
-	return "", nil
-}
-
-func (photosNoModeration) PendingMedia(context.Context, bool, time.Time, string, int) ([]photosport.ModerationMedia, error) {
-	return nil, nil
-}
-
-func (photosNoModeration) ApprovedMedia(context.Context, string) ([]photosport.ModerationMedia, error) {
-	return nil, nil
-}
-
-func (photosNoModeration) ApprovedPhotos(context.Context, []string) ([]photosport.ModerationMedia, error) {
-	return nil, nil
-}
-
-func (photosNoModeration) ApprovedPhotosOf(context.Context, string) ([]photosport.ModerationMedia, error) {
-	return nil, nil
 }

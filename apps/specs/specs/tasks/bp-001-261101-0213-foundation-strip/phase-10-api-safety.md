@@ -3,18 +3,21 @@ title: "BP-1.10 API: safety trimmed to block and report"
 id: BP-1.10
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-10
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 10
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 4
 ---
 
 # BP-1.10 API: safety trimmed to block and report
@@ -54,4 +57,26 @@ Always: commit on `task/bp-1-10` as you go (`<area>: <what>`, last line `BP-1.10
 
 ## Notes
 
+Shipped: `module/safety` is block, report (snapshots, auto-hide) and user flags. Cut: contact blocking (SAF-47..57: `contact_*` biz, storage, model, routes `reportableContacts`, `contactBlockConfig`, `contactBlocks`, `syncContactBlocks`, `removeAllContactBlocks`), offensive-send confirmations, swipe guard and like-ratio check, match ending, past contacts, both jobs (nightly like-ratio, send-anyway purge; only the `users.purged` listener is left). Providers now `Members`, `Snapshots`, `Conversations`, `Objects`. Port keeps `BlockedAmong`, `IsBlocked(a, b)` (renamed from `IsBlockedEitherWay`, no outside caller), `BlockedIDs`, `RaiseFlag`, `ResolveFlag`, `AutoHiddenIDs` and `ModerationReads`. Snapshot keeps the name and the gallery; chat evidence drops GIF / voice. Enums trimmed in Go and `@repo/core`: `ReportContext` MATCH / PAST_CONTACT, `UserFlagType` LIKE_EVERYONE / OFFENSIVE_MESSAGES, `ContactKind`. The BP-1.4 `TODO(BP-1.10)` markers are resolved. There is no unblock operation in the module (the ticket Goal says "unblock"; SAF-1 is "no unblock"), left as is.
+
+For BP-1.13 (shared files):
+
+- Tables no longer used: `contact_blocks`, `contact_identity_hashes`, `contact_index_state`, `offensive_send_confirmations`; drop them from the baseline and from `module/users/registry.go` (rows for them, `check:user-data` is green now only because the baseline is unchanged).
+- Error codes to drop in `common/apperror/codes.go` and `@repo/core` SafetyErrorCode: `PEPPER_OUTDATED`, `INVALID_HASHES`.
+- Config: `Moderation.ContactBlockPepper` / `CONTACT_BLOCK_PEPPER` in `internal/config/config.go` (and its test, `.env` examples); `CONTACT_BLOCK_RULES` if present.
+- `UserFlagType.PHOTO_REJECTIONS` stays until BP-1.6 removes screening; then drop it from the enum (Go + core). Moderation's huma `enum:"..."` tags (`admin_flag_queue.go`, `schemas.go`) still list `LIKE_EVERYONE`, `OFFENSIVE_MESSAGES`, `MATCH`, `PAST_CONTACT`: BP-1.6 owns them.
+- `modules.go` `safety.New(...)` call updated (providers above); `internal/app/adapters_safety.go` is trimmed (`safetyNoMatches`, `safetyNoSwipes`, cards, identities removed).
+- Consumers: chats (BP-1.5) and the BP-1.4 chats stub bind `Blocks` to `sf.Port()` (`BlockedAmong`, `IsBlocked`); users directory (BP-1.8), photos (BP-1.9) can bind `IsBlocked` / `BlockedIDs` / `AutoHiddenIDs`.
+- Gates: `pnpm gates:api` passes entirely (check:go incl. openapi, enums, user-data, migrations; lint:names) plus `format:check`. `pnpm check:openapi` regenerates nothing; the contract lost 5 operations, the web / mobile Orval outputs follow in BP-1.14 / 1.18.
+
+Tests needed (BP-1.23):
+
+- http, `module/safety`: blockUser idempotent; self `INVALID_TARGET`; unknown `NOT_FOUND`; reportUser blocks too, merges a repeat report inside 30 days, `OTHER` needs details, 11th report of the day `RATE_LIMITED`.
+- unit, `biz/auto_hide`: UNDERAGE hides at once; 3 distinct trusted reporters in 30 days hide; low-trust reports trigger neither.
+- unit, `biz/block_reads`: `BlockedAmong` and `IsBlocked` count a block either way.
+- integration, `users.purged` listener deletes the member's blocks, keeps reports.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 4m: safety trimmed to block, report, flags; contact blocking, offensive-send, swipe checks, match ports out

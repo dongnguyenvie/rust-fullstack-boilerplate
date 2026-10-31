@@ -9,7 +9,7 @@ import (
 	"api/module/moderation/model"
 )
 
-var noticeTypes = []string{string(enum.ModerationActionTypeWarn), string(enum.ModerationActionTypeClearContent)}
+var noticeTypes = []string{string(enum.ModerationActionTypeWarn)}
 
 // CreateAction implements biz.Store.
 func (s *Store) CreateAction(ctx context.Context, a *model.Action) error {

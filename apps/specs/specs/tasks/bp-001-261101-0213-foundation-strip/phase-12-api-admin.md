@@ -3,18 +3,21 @@ title: "BP-1.12 API: admin adapted"
 id: BP-1.12
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-12
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 12
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 3
 ---
 
 # BP-1.12 API: admin adapted
@@ -55,3 +58,6 @@ Always: commit on `task/bp-1-12` as you go (`<area>: <what>`, last line `BP-1.12
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 3m: Cut AdminMetric SWIPES/MATCHES (enum, core mirror, aggregation map, query enum). Rest of admin (sign-in, RBAC, accounts, audit, kept-module metrics/sections) already clean after BP-1.4; no TODO(BP-1.12) left. For BP-1.13: shared permission keys photo:review, flag:review (+ RBAC role grants), Tier/Flagged filters in adminUsers (Tier maps to users' AdminDirectory; reshape with BP-1.7/1.8), modules.go admin.Providers wiring needs re-check once kept modules land. Tests needed: unit admin biz metrics aggregation map covers every AdminMetric; http adminMetrics rejects SWIPES.

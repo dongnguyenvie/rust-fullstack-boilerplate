@@ -39,15 +39,13 @@ func NewMembers(store MembersStore, d Deps) *Members { return &Members{store: st
 func toPortMember(u *model.User) port.Member {
 	return port.Member{
 		ID: u.ID, Email: contactEmailOf(u), Phone: u.Phone, FirstName: u.FirstName, Status: u.Status,
-		Locale: u.Locale, TimeZone: u.TimeZone, Lat: u.Lat, Lng: u.Lng, CreatedAt: u.CreatedAt,
+		Locale: u.Locale, TimeZone: u.TimeZone, CreatedAt: u.CreatedAt,
 	}
 }
 
 func toAccount(u *model.User) port.Account {
 	return port.Account{
-		ID: u.ID, Status: u.Status, FirstName: u.FirstName, Birthday: u.Birthday, Gender: u.Gender,
-		InterestedIn: []string(u.InterestedIn), Lat: u.Lat, Lng: u.Lng, LastActiveAt: u.LastActiveAt,
-		Locale: u.Locale, SuspendedUntil: u.SuspendedUntil, OnboardingDone: u.OnboardingCompletedAt != nil,
+		ID: u.ID, Status: u.Status, FirstName: u.FirstName, LastActiveAt: u.LastActiveAt, Locale: u.Locale, SuspendedUntil: u.SuspendedUntil, OnboardingDone: u.OnboardingCompletedAt != nil,
 		Purged: u.PurgedAt != nil,
 	}
 }
@@ -107,11 +105,6 @@ func (u *Members) AccountsByID(ctx context.Context, ids []string) ([]port.Accoun
 		out[i] = toAccount(&rows[i])
 	}
 	return out, err
-}
-
-// SetInterestedIn implements port.Members.
-func (u *Members) SetInterestedIn(ctx context.Context, id string, genders []string) error {
-	return u.store.UpdateUser(ctx, id, map[string]any{"interested_in": TextArray(genders)})
 }
 
 // TransitionStatus implements port.Members.

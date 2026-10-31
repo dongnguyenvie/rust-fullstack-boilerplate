@@ -12,7 +12,7 @@ import (
 
 // AdminCampaignAudienceInput is the input of adminCampaignAudience.
 type AdminCampaignAudienceInput struct {
-	Segment enum.CampaignSegment `query:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,NO_PHOTOS"`
+	Segment enum.CampaignSegment `query:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,ONBOARDING_UNFINISHED"`
 }
 
 // AdminCampaignAudienceOutput is the output of adminCampaignAudience (MKT-8): members the segment would reach right now.

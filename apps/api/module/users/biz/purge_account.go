@@ -16,15 +16,14 @@ type PurgeAccountStore interface {
 	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 	// ExportsOf lists the member's data export rows.
 	ExportsOf(ctx context.Context, userID string) ([]model.DataExport, error)
-	// PurgeUser deletes the data export rows, passport and its recents, and anonymises the users
+	// PurgeUser deletes the data export rows and anonymises the users
 	// row into a tombstone; the sessions, identities and consents go through Deps.Identities.
 	PurgeUser(ctx context.Context, userID string) error
 }
 
 // PurgeAccount is the users.purge-account job, 30 days after deletion (ACC-61). The users row stays
-// as an anonymised tombstone so reports, ban-list entries, underage blocks and audit rows keep
-// their reference; modules owning other member data (photos, files, swipes, push tokens,
-// messages) listen to users.purged (registry.go). Idempotent: a retry finishes the rest.
+// as an anonymised tombstone so reports, ban-list entries and audit rows keep their reference;
+// modules owning other member data (photos, files, push tokens, messages) listen to users.purged (registry.go). Idempotent: a retry finishes the rest.
 type PurgeAccount struct {
 	store PurgeAccountStore
 	d     Deps

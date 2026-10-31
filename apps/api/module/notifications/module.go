@@ -1,5 +1,4 @@
-// Package notifications is push (Expo) for new matches, messages, calls, super likes and
-// verification results, the per-type settings, and marketing email: consent, campaigns, the
+// Package notifications is push (Expo) for new messages, the per-type settings, and marketing email: consent, campaigns, the
 // one-click unsubscribe and the provider events that suppress an address (NTF-*, MKT-*).
 package notifications
 
@@ -13,12 +12,10 @@ import (
 	"api/component/mailer/templates"
 	"api/component/queue"
 	"api/component/ratelimit"
-	"api/internal/enum"
 	"api/internal/platform"
 	"api/middleware"
 	authport "api/module/auth/port"
 	chatsport "api/module/chats/port"
-	moderationport "api/module/moderation/port"
 	"api/module/notifications/biz"
 	"api/module/notifications/model"
 	"api/module/notifications/storage"
@@ -33,18 +30,10 @@ type Providers struct {
 	Accounts biz.Accounts
 	// Blocks reports blocked pairs (safety).
 	Blocks biz.Blocks
-	// Matches reads the state of a match (matches).
-	Matches biz.Matches
-	// Chats reads conversations, calls, presence and the unread total (chats).
+	// Chats reads conversations, presence and the unread total (chats).
 	Chats biz.Chats
-	// Swipes reads the swipe of a pair (swipes).
-	Swipes biz.Swipes
-	// Verifications reads the decision of a verification request (moderation).
-	Verifications biz.Verifications
 	// MailMembers are the member reads of tokens and marketing mail (users).
 	MailMembers biz.MailMembers
-	// Photos counts the photos of members, for the NO_PHOTOS segment (photos).
-	Photos biz.LivePhotos
 	// Admins reads the address of a staff account, for a test send (admin).
 	Admins biz.Admins
 }
@@ -74,8 +63,7 @@ func New(d platform.Deps, p Providers) *Module {
 				PublicAPIURL:      d.Config.PublicAPIURL,
 				MarketingFrom:     d.Config.Mail.MarketingMailFrom,
 			},
-			Accounts: p.Accounts, Blocks: p.Blocks, Matches: p.Matches, Chats: p.Chats, Swipes: p.Swipes,
-			Verifications: p.Verifications, MailMembers: p.MailMembers, Photos: p.Photos, Admins: p.Admins,
+			Accounts: p.Accounts, Blocks: p.Blocks, Chats: p.Chats, MailMembers: p.MailMembers, Admins: p.Admins,
 		},
 	}
 }
@@ -105,11 +93,6 @@ func (m *Module) Jobs(r queue.Registry) {
 	events.Listen(r, model.Lane, authport.TopicSignedOutEverywhere, gone.Run)
 	events.Listen(r, model.Lane, usersport.TopicDeleted, gone.Run)
 	events.Listen(r, model.Lane, usersport.TopicPurged, biz.NewOnUserPurged(m.store, m.deps).Run)
-	// TODO(BP-1.11): the matches.created / matches.extended and swipes.super_liked listeners went
-	// with those modules; their pushes and the Matches / Swipes providers go out.
 	events.Listen(r, model.Lane, chatsport.TopicMessageSent, biz.NewOnMessageSent(m.deps).Run)
-	events.Listen(r, model.Lane, chatsport.TopicCallRinging, biz.NewOnCall(m.deps, enum.NotificationTypeIncomingCall, "call").Run)
-	events.Listen(r, model.Lane, chatsport.TopicCallMissed, biz.NewOnCall(m.deps, enum.NotificationTypeMissedCall, "missed-call").Run)
-	events.Listen(r, model.Lane, moderationport.TopicVerificationDecided, biz.NewOnVerificationDecided(m.deps).Run)
 	// gen:jobs
 }

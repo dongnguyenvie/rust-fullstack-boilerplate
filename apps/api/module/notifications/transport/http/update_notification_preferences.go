@@ -13,10 +13,7 @@ import (
 // UpdateNotificationPreferencesInput is the input of updateNotificationPreferences: only the given toggles change.
 type UpdateNotificationPreferencesInput struct {
 	Body struct {
-		NewMatch       *bool `json:"newMatch,omitempty"`
-		NewMessage     *bool `json:"newMessage,omitempty"`
-		SuperLike      *bool `json:"superLike,omitempty"`
-		AccountUpdates *bool `json:"accountUpdates,omitempty"`
+		NewMessage *bool `json:"newMessage,omitempty"`
 	}
 }
 
@@ -29,9 +26,7 @@ func (h *Handler) registerUpdateNotificationPreferences(api huma.API) {
 				return nil, err
 			}
 			b := in.Body
-			p, err := uc.Run(ctx, id, biz.PreferencesPatch{
-				NewMatch: b.NewMatch, NewMessage: b.NewMessage, SuperLike: b.SuperLike, AccountUpdates: b.AccountUpdates,
-			})
+			p, err := uc.Run(ctx, id, biz.PreferencesPatch{NewMessage: b.NewMessage})
 			if err != nil {
 				return nil, err
 			}

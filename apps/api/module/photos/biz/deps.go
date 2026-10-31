@@ -21,10 +21,8 @@ type Store interface {
 	DeletePhotoStore
 	MemberPhotosStore
 	FirstPhotosStore
-	GalleryPhotosStore
 	AdminPhotosStore
 	LivePhotosStore
-	PhotoCountsStore
 	ExportStore
 	// gen:store
 }

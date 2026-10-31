@@ -12,9 +12,6 @@ import (
 	"api/module/notifications/model"
 )
 
-// callRingTTL is how long an incoming-call push lives (CHA-110, CHA-116): the ringing lasts 30 s.
-const callRingTTL = 30 * time.Second
-
 // DeliverPushStore is what delivering a push needs from storage.
 type DeliverPushStore interface {
 	GetPreferencesStore
@@ -76,21 +73,16 @@ func (u *DeliverPush) Run(ctx context.Context, j model.PushJob) (bool, error) {
 	if j.Type == enum.NotificationTypeNewMessage {
 		count = u.burstCount(ctx, j)
 	}
-	text := model.PushTextFor(j.Type, pc.RecipientLocale, model.PushTextInput{Name: pc.ActorName, Text: j.Text, Count: count, Approved: pc.Approved})
+	text := model.PushTextFor(j.Type, pc.RecipientLocale, model.PushTextInput{Name: pc.ActorName, Text: j.Text, Count: count})
 	badge := u.gate.Badge(ctx, j.RecipientID)
 	data := map[string]any{
-		"type": j.Type, "matchId": nilIfEmpty(j.MatchID), "conversationId": nilIfEmpty(j.ConversationID),
-		"callId": nilIfEmpty(j.CallID), "verificationRequestId": nilIfEmpty(j.VerificationRequestID),
-		"url": model.DeepLink(j.Type, j.MatchID, j.ConversationID, j.CallID),
+		"type": j.Type, "conversationId": nilIfEmpty(j.ConversationID),
+		"url": model.DeepLink(j.Type, j.ConversationID),
 	}
 	msgs := make([]push.Message, len(valid))
 	for i, t := range valid {
 		msgs[i] = push.Message{To: t.Token, Title: text.Title, Body: text.Body, Data: data, Sound: "default", Badge: badge}
-		switch j.Type {
-		case enum.NotificationTypeIncomingCall:
-			ttl := int(callRingTTL / time.Second)
-			msgs[i].ChannelID, msgs[i].Priority, msgs[i].TTL = "calls", "high", &ttl
-		case enum.NotificationTypeNewMessage:
+		if j.Type == enum.NotificationTypeNewMessage {
 			// NTF-3: a burst in one conversation replaces the earlier notification.
 			msgs[i].CollapseID = j.ConversationID
 		}

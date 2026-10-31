@@ -34,7 +34,7 @@ func (u *MemberPhotos) Run(ctx context.Context, viewerID, memberID string) ([]Ph
 		if !visible {
 			return nil, model.ErrNotFound
 		}
-		blocked, err := u.d.Blocks.IsBlockedEitherWay(ctx, viewerID, memberID)
+		blocked, err := u.d.Blocks.IsBlocked(ctx, viewerID, memberID)
 		if err != nil {
 			return nil, err
 		}

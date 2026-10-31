@@ -8,7 +8,9 @@ import (
 	chatsbiz "api/module/chats/biz"
 	moderationport "api/module/moderation/port"
 	photosbiz "api/module/photos/biz"
+	photosport "api/module/photos/port"
 	safetybiz "api/module/safety/biz"
+	safetyport "api/module/safety/port"
 	subscriptionsbiz "api/module/subscriptions/biz"
 	subscriptionsport "api/module/subscriptions/port"
 	usersbiz "api/module/users/biz"
@@ -20,6 +22,22 @@ type usersLate struct {
 	// moderation takes users' accounts (users ↔ moderation).
 	moderation      *moderationport.Adapter
 	moderationReads moderationport.UsersReads
+	// safety answers the blocks of the member directory (users ↔ safety).
+	safety *safetyport.Adapter
+}
+
+// usersBlocks answers the members in a block with the viewer (the member directory, ACC-190).
+type usersBlocks struct{ late *usersLate }
+
+func (b usersBlocks) BlockedIDs(ctx context.Context, userID string) ([]string, error) {
+	return b.late.safety.BlockedIDs(ctx, userID)
+}
+
+// usersPhotos answers the first photo of each directory member from photos, in one batch.
+type usersPhotos struct{ photos *photosport.Adapter }
+
+func (p usersPhotos) FirstPhotoURLs(ctx context.Context, ids []string) (map[string]string, error) {
+	return p.photos.FirstPhotos(ctx, ids)
 }
 
 // usersBans answers users' ban-list check (a new email or phone) from moderation.
@@ -75,38 +93,22 @@ type usersExports struct {
 
 var _ usersbiz.Exports = (*usersExports)(nil)
 
-// Profile is empty: the profiles module is gone.
-// TODO(BP-1.8): the export loses its profile, matches and swipes files.
-func (e *usersExports) Profile(context.Context, string) (usersbiz.ProfileExport, error) {
-	return usersbiz.ProfileExport{Prompts: []any{}, ConnectedAccounts: []any{}}, nil
-}
-
 func (e *usersExports) Photos(ctx context.Context, userID string) (usersbiz.PhotosExport, error) {
 	p, err := e.photos.Export(ctx, userID)
-	out := usersbiz.PhotosExport{Photos: nonNil(p.Photos), Video: p.Video}
+	out := usersbiz.PhotosExport{Photos: nonNil(p.Photos)}
 	for _, b := range p.Bodies {
 		out.Bodies = append(out.Bodies, usersbiz.ExportFile{Name: b.Name, Body: b.Body})
 	}
 	return out, err
 }
 
-// Matches is empty: the matches module is gone (TODO(BP-1.8) above).
-func (e *usersExports) Matches(context.Context, string) ([]usersbiz.ExportRecord, error) {
-	return []usersbiz.ExportRecord{}, nil
-}
-
 func (e *usersExports) Messages(ctx context.Context, userID string) ([]usersbiz.ExportRecord, error) {
 	rows, err := e.chats.Export(ctx, userID)
 	out := make([]usersbiz.ExportRecord, len(rows))
 	for i, m := range rows {
-		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.MatchID}
+		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.RecipientID}
 	}
 	return out, err
-}
-
-// Swipes is empty: the swipes module is gone (TODO(BP-1.8) above).
-func (e *usersExports) Swipes(context.Context, string) ([]usersbiz.ExportRecord, error) {
-	return []usersbiz.ExportRecord{}, nil
 }
 
 func (e *usersExports) Safety(ctx context.Context, userID string) (usersbiz.SafetyExport, error) {

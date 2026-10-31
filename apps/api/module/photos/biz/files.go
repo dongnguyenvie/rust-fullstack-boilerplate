@@ -52,8 +52,8 @@ type Members interface {
 
 // BlockChecker is what photos asks of the safety module (PHO-9, SAF-40).
 type BlockChecker interface {
-	// IsBlockedEitherWay reports a block between a and b.
-	IsBlockedEitherWay(ctx context.Context, a, b string) (bool, error)
+	// IsBlocked reports a block between a and b.
+	IsBlocked(ctx context.Context, a, b string) (bool, error)
 }
 
 // Objects reads and writes whole objects of the bucket (the normalized originals, the export).

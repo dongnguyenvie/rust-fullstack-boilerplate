@@ -1,5 +1,5 @@
 // Package storage is the chats module's persistence with GORM, on its own tables only
-// (conversations, conversation_members, messages, call_sessions): every query starts from
+// (conversations, conversation_members, messages): every query starts from
 // dbtx.Conn, so it joins the transaction ctx carries (ENG-489).
 package storage
 
