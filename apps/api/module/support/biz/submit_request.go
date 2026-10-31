@@ -12,10 +12,9 @@ import (
 	"api/module/support/model"
 )
 
-type submitStore interface {
+// SubmitRequestStore is what SubmitRequest needs from storage.
+type SubmitRequestStore interface {
 	Create(ctx context.Context, r model.Request) error
-	// Members returns the account email and first name by user id.
-	Members(ctx context.Context, userIDs []string) (map[string]model.Member, error)
 }
 
 // SubmitInput is a support request.
@@ -29,9 +28,20 @@ type SubmitInput struct {
 	AttachmentFileID string
 }
 
-// Submit saves a request from a signed-in member (userID set) or from the website (userID empty,
+// SubmitRequest saves a request from a signed-in member (userID set) or from the website (userID empty,
 // email required), claims the screenshot, and mails the inbox and the requester.
-func (s *Service) Submit(ctx context.Context, userID string, in SubmitInput) (Row, error) {
+type SubmitRequest struct {
+	store SubmitRequestStore
+	d     Deps
+}
+
+// NewSubmitRequest returns the use case.
+func NewSubmitRequest(store SubmitRequestStore, d Deps) *SubmitRequest {
+	return &SubmitRequest{store: store, d: d}
+}
+
+// Run saves the request.
+func (u *SubmitRequest) Run(ctx context.Context, userID string, in SubmitInput) (Row, error) {
 	email := validate.NormalizeEmail(in.Email)
 	if userID == "" && email == "" {
 		return Row{}, model.ErrEmailRequired
@@ -46,7 +56,7 @@ func (s *Service) Submit(ctx context.Context, userID string, in SubmitInput) (Ro
 
 	r := model.Request{
 		ID: ids.New(), Category: in.Category, Message: msg, Status: enum.SupportRequestStatusOpen,
-		CreatedAt: s.clock.Now(),
+		CreatedAt: u.d.Clock.Now(),
 	}
 	if userID != "" {
 		r.UserID = &userID
@@ -67,11 +77,11 @@ func (s *Service) Submit(ctx context.Context, userID string, in SubmitInput) (Ro
 		if userID == "" {
 			return Row{}, model.ErrInvalidAttachment
 		}
-		f, err := s.files.Get(ctx, in.AttachmentFileID, userID)
+		f, err := u.d.Files.Get(ctx, in.AttachmentFileID, userID)
 		if err != nil || f.FeatureType != enum.FileFeatureTypeSupportScreenshot {
 			return Row{}, model.ErrInvalidAttachment
 		}
-		ok, err := s.files.Attach(ctx, in.AttachmentFileID, userID)
+		ok, err := u.d.Files.Attach(ctx, in.AttachmentFileID, userID)
 		if err != nil {
 			return Row{}, err
 		}
@@ -81,30 +91,19 @@ func (s *Service) Submit(ctx context.Context, userID string, in SubmitInput) (Ro
 		attached = true
 		r.AttachmentFileID = &in.AttachmentFileID
 	}
-	if err := s.store.Create(ctx, r); err != nil {
+	if err := u.store.Create(ctx, r); err != nil {
 		if attached {
-			_ = s.files.Release(ctx, in.AttachmentFileID)
+			_ = u.d.Files.Release(ctx, in.AttachmentFileID)
 		}
 		return Row{}, err
 	}
 
-	member := s.member(ctx, r)
+	rd := reader{u.d}
+	member := rd.member(ctx, r)
 	to := email
 	if to == "" && member.Email != nil {
 		to = *member.Email
 	}
-	s.mails.RequestReceived(ctx, r, to)
-	return s.row(ctx, r, member), nil
-}
-
-// member looks up the account of a signed-in request; zero when anonymous or on a read failure.
-func (s *Service) member(ctx context.Context, r model.Request) model.Member {
-	if r.UserID == nil {
-		return model.Member{}
-	}
-	m, err := s.store.Members(ctx, []string{*r.UserID})
-	if err != nil {
-		return model.Member{}
-	}
-	return m[*r.UserID]
+	mails{u.d}.requestReceived(ctx, r, to)
+	return rd.row(ctx, r, member), nil
 }

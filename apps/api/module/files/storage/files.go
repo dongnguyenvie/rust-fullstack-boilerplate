@@ -1,4 +1,3 @@
-// Package storage is the GORM implementation of the files biz store.
 package storage
 
 import (
@@ -10,17 +9,8 @@ import (
 
 	"api/common/dbtx"
 	"api/internal/enum"
-	"api/module/files/biz"
 	"api/module/files/model"
 )
-
-// Store is the GORM store.
-type Store struct{ db *gorm.DB }
-
-var _ biz.Store = (*Store)(nil)
-
-// New returns a store on db.
-func New(db *gorm.DB) *Store { return &Store{db: db} }
 
 // Create inserts a file.
 func (s *Store) Create(ctx context.Context, f model.File) error {

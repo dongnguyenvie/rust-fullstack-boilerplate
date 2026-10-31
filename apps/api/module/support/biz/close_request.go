@@ -11,7 +11,9 @@ import (
 	"api/module/support/model"
 )
 
-type closeStore interface {
+// CloseRequestStore is what CloseRequest needs from storage.
+type CloseRequestStore interface {
+	Find(ctx context.Context, id string) (model.Request, bool, error)
 	// Close moves an OPEN request to CLOSED and reports whether this call did it.
 	Close(ctx context.Context, id, actorID string, note *string) (bool, error)
 }
@@ -23,9 +25,20 @@ type CloseInput struct {
 	ReplyToMember bool
 }
 
-// Close closes a request (APP-20) and audits it. A reply needs a note and a recipient.
-func (s *Service) Close(ctx context.Context, actorID string, in CloseInput, meta Meta) (Row, error) {
-	existing, ok, err := s.store.Find(ctx, in.ID)
+// CloseRequest closes a request (APP-20) and audits it. A reply needs a note and a recipient.
+type CloseRequest struct {
+	store CloseRequestStore
+	d     Deps
+}
+
+// NewCloseRequest returns the use case.
+func NewCloseRequest(store CloseRequestStore, d Deps) *CloseRequest {
+	return &CloseRequest{store: store, d: d}
+}
+
+// Run closes the request and returns it.
+func (u *CloseRequest) Run(ctx context.Context, actorID string, in CloseInput, meta Meta) (Row, error) {
+	existing, ok, err := u.store.Find(ctx, in.ID)
 	if err != nil {
 		return Row{}, err
 	}
@@ -46,7 +59,7 @@ func (s *Service) Close(ctx context.Context, actorID string, in CloseInput, meta
 		}
 		if existing.Email != nil {
 			replyTo = *existing.Email
-		} else if m := s.member(ctx, existing); m.Email != nil {
+		} else if m := (reader{u.d}).member(ctx, existing); m.Email != nil {
 			replyTo = *m.Email
 		}
 		if replyTo == "" {
@@ -57,21 +70,21 @@ func (s *Service) Close(ctx context.Context, actorID string, in CloseInput, meta
 	if note != "" {
 		notePtr = &note
 	}
-	won, err := s.store.Close(ctx, in.ID, actorID, notePtr)
+	won, err := u.store.Close(ctx, in.ID, actorID, notePtr)
 	if err != nil {
 		return Row{}, err
 	}
 	if !won {
 		return Row{}, model.ErrAlreadyClosed
 	}
-	_ = s.audit.Write(ctx, audit.Event{
+	_ = u.d.Audit.Write(ctx, audit.Event{
 		ActorID: actorID, Action: model.AuditActionClose, EntityType: model.AuditEntitySupportRequest, EntityID: in.ID,
 		BeforeState: map[string]string{"status": string(existing.Status)},
 		AfterState:  map[string]string{"status": string(enum.SupportRequestStatusClosed)},
 		ActorIP:     meta.IP, UserAgent: meta.UserAgent,
 	})
 	if replyTo != "" {
-		s.mails.Reply(ctx, replyTo, note, existing.Message, existing.Locale)
+		mails{u.d}.reply(ctx, replyTo, note, existing.Message, existing.Locale)
 	}
-	return s.Get(ctx, in.ID)
+	return loadRow(ctx, u.store, u.d, in.ID)
 }

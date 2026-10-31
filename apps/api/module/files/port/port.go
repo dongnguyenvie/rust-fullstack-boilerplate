@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"api/internal/enum"
+	"api/module/files/biz"
+	"api/module/files/model"
 )
 
 // File is the view of a file other modules need.
@@ -50,4 +52,65 @@ type Files interface {
 	Release(ctx context.Context, id string) error
 	// ReadURL is a signed GET URL valid for ttl; "" when the file no longer exists.
 	ReadURL(ctx context.Context, id string, ttl time.Duration) (string, error)
+}
+
+var _ Files = (*Adapter)(nil)
+
+// Adapter answers other modules from the files use cases.
+type Adapter struct {
+	presign *biz.CreatePresignedUpload
+	confirm *biz.ConfirmUpload
+	get     *biz.GetFile
+	attach  *biz.Attach
+	release *biz.Release
+	readURL *biz.ReadURL
+}
+
+// New wraps the use cases.
+func New(presign *biz.CreatePresignedUpload, confirm *biz.ConfirmUpload, get *biz.GetFile,
+	attach *biz.Attach, release *biz.Release, readURL *biz.ReadURL) *Adapter {
+	return &Adapter{presign: presign, confirm: confirm, get: get, attach: attach, release: release, readURL: readURL}
+}
+
+func view(f model.File) File {
+	return File{
+		ID: f.ID, FeatureType: f.FeatureType, Status: f.Status,
+		StorageKey: f.StorageKey, Bucket: f.Bucket, ContentType: f.ContentType, Size: f.Size,
+	}
+}
+
+// Presign implements Files.
+func (a *Adapter) Presign(ctx context.Context, userID string, in PresignInput) (Upload, error) {
+	r, err := a.presign.Run(ctx, userID, biz.PresignInput{
+		Filename: in.Filename, ContentType: in.ContentType, FileSize: in.FileSize, FeatureType: in.FeatureType,
+	})
+	if err != nil {
+		return Upload{}, err
+	}
+	return Upload{File: view(r.File), UploadURL: r.UploadURL, ExpiresIn: r.ExpiresIn, ExpiresAt: r.ExpiresAt}, nil
+}
+
+// Confirm implements Files.
+func (a *Adapter) Confirm(ctx context.Context, id, userID string) (File, error) {
+	f, err := a.confirm.Run(ctx, id, userID)
+	return view(f), err
+}
+
+// Get implements Files.
+func (a *Adapter) Get(ctx context.Context, id, userID string) (File, error) {
+	f, err := a.get.Run(ctx, id, userID)
+	return view(f), err
+}
+
+// Attach implements Files.
+func (a *Adapter) Attach(ctx context.Context, id, userID string) (bool, error) {
+	return a.attach.Run(ctx, id, userID)
+}
+
+// Release implements Files.
+func (a *Adapter) Release(ctx context.Context, id string) error { return a.release.Run(ctx, id) }
+
+// ReadURL implements Files.
+func (a *Adapter) ReadURL(ctx context.Context, id string, ttl time.Duration) (string, error) {
+	return a.readURL.Run(ctx, id, ttl)
 }

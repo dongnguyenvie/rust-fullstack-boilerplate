@@ -75,6 +75,7 @@ func modules(d platform.Deps) []Module {
 		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
 	}))
 	w.users, w.passports = us.Members(), us.Passports()
+	sp := support.New(d, provide("support", support.Providers{Files: fl.Port(), Members: us.SupportReads()}))
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
 	pr := profiles.New(d, provide("profiles", profiles.Providers{
@@ -114,7 +115,7 @@ func modules(d platform.Deps) []Module {
 			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,
-		support.New(d, fl.Port()),
+		sp,
 		notifications.New(d, pushGate{
 			members: us.Members(), blocks: sf.Port(), matches: mt.Port(), chats: ch.Port(), swipes: sw.Reads(), verifications: mod.Port(),
 		}),
