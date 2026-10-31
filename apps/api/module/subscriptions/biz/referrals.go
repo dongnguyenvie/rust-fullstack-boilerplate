@@ -11,18 +11,19 @@ import (
 	"api/common/ids"
 	"api/internal/enum"
 	"api/module/subscriptions/model"
+	usersport "api/module/users/port"
 )
 
 // MyInvite is SUB-31: the member's code, link and how far the rewards are.
 type MyInvite struct {
-	Code          string `json:"code"`
-	Link          string `json:"link"`
-	RewardDays    int    `json:"rewardDays"`
-	MaxRewards    int    `json:"maxRewards"`
-	RewardedCount int    `json:"rewardedCount" doc:"Rewards earned so far (REWARDED referrals)"`
-	PendingCount  int    `json:"pendingCount" doc:"Invitees who have not reached the active days yet"`
-	CanApplyCode  bool   `json:"canApplyCode" doc:"SUB-32: this member can still enter someone else's code"`
-	Invited       bool   `json:"invited" doc:"This member was invited by someone"`
+	Code          string
+	Link          string
+	RewardDays    int
+	MaxRewards    int
+	RewardedCount int
+	PendingCount  int
+	CanApplyCode  bool
+	Invited       bool
 }
 
 const day = 24 * time.Hour
@@ -32,17 +33,35 @@ var badStatuses = map[enum.MemberStatus]bool{
 	enum.MemberStatusSuspended: true, enum.MemberStatusBanned: true, enum.MemberStatusDeleted: true, enum.MemberStatusHidden: true,
 }
 
-func usable(a *Account) bool { return a != nil && !a.Deleted && a.IsActive && !badStatuses[a.Status] }
+func usable(a *usersport.SubscriptionAccount) bool {
+	return a != nil && !a.Deleted && !badStatuses[a.Status]
+}
+
+// ReferralsStore is what the invites need from storage.
+type ReferralsStore interface {
+	txStore
+	InviteCodeOf(ctx context.Context, userID string) (*model.InviteCode, error)
+	InviteByCode(ctx context.Context, code string) (*model.InviteCode, error)
+	CreateInviteCode(ctx context.Context, c *model.InviteCode) error
+	CountReferrals(ctx context.Context, inviterID string, status enum.ReferralStatus) (int, error)
+	ReferralOf(ctx context.Context, inviteeID string) (*model.Referral, error)
+	CreateReferral(ctx context.Context, r *model.Referral) error
+	PendingReferrals(ctx context.Context, limit int) ([]model.Referral, error)
+	// ClaimReferral moves a PENDING referral to REWARDED; false when another run did.
+	ClaimReferral(ctx context.Context, id string, now time.Time) (bool, error)
+	ReopenReferral(ctx context.Context, id string) error
+	CloseReferral(ctx context.Context, id string, status enum.ReferralStatus, reason *string, now time.Time) error
+}
 
 // Referrals is SUB-31..35: invite codes, applying them and the reward once the invitee stayed active.
 type Referrals struct {
-	store Store
+	store ReferralsStore
 	d     Deps
 	ent   *Entitlements
 }
 
 // NewReferrals builds the service.
-func NewReferrals(store Store, d Deps, ent *Entitlements) *Referrals {
+func NewReferrals(store ReferralsStore, d Deps, ent *Entitlements) *Referrals {
 	return &Referrals{store: store, d: d, ent: ent}
 }
 
@@ -64,7 +83,7 @@ func (r *Referrals) MyInvite(ctx context.Context, userID string) (MyInvite, erro
 	if err != nil {
 		return MyInvite{}, err
 	}
-	acc, err := r.store.Account(ctx, userID)
+	acc, err := r.d.Accounts.Account(ctx, userID)
 	if err != nil {
 		return MyInvite{}, err
 	}
@@ -93,7 +112,7 @@ func (r *Referrals) applyOnce(ctx context.Context, userID, code string) error {
 	if invite == nil {
 		return model.ErrInviteCodeInvalid
 	}
-	inviter, err := r.store.Account(ctx, invite.UserID)
+	inviter, err := r.d.Accounts.Account(ctx, invite.UserID)
 	if err != nil {
 		return err
 	}
@@ -108,14 +127,14 @@ func (r *Referrals) applyOnce(ctx context.Context, userID, code string) error {
 	} else if ref != nil {
 		return model.ErrInviteAlreadyApplied
 	}
-	me, err := r.store.Account(ctx, userID)
+	me, err := r.d.Accounts.Account(ctx, userID)
 	if err != nil {
 		return err
 	}
 	if me == nil || !r.inWindow(me.CreatedAt) {
 		return model.ErrInviteWindowClosed
 	}
-	if same, err := r.store.SharesDevice(ctx, invite.UserID, userID); err != nil {
+	if same, err := r.d.Devices.SharesDevice(ctx, invite.UserID, userID); err != nil {
 		return err
 	} else if same {
 		return model.ErrInviteDeviceMatch
@@ -151,7 +170,7 @@ func (r *Referrals) SettleDue(ctx context.Context) (int, error) {
 
 func (r *Referrals) settle(ctx context.Context, ref *model.Referral) (bool, error) {
 	now := r.d.Clock.Now()
-	invitee, err := r.store.Account(ctx, ref.InviteeID)
+	invitee, err := r.d.Accounts.Account(ctx, ref.InviteeID)
 	if err != nil {
 		return false, err
 	}
@@ -167,14 +186,14 @@ func (r *Referrals) settle(ctx context.Context, ref *model.Referral) (bool, erro
 	if now.Sub(*invitee.OnboardingCompletedAt) < model.InviteQualifyDays*day {
 		return false, nil
 	}
-	inviter, err := r.store.Account(ctx, ref.InviterID)
+	inviter, err := r.d.Accounts.Account(ctx, ref.InviterID)
 	if err != nil {
 		return false, err
 	}
 	if !usable(inviter) {
 		return r.close(ctx, ref.ID, enum.ReferralStatusRejected, "INVITER_INACTIVE")
 	}
-	if same, err := r.store.SharesDevice(ctx, ref.InviterID, ref.InviteeID); err != nil {
+	if same, err := r.d.Devices.SharesDevice(ctx, ref.InviterID, ref.InviteeID); err != nil {
 		return false, err
 	} else if same {
 		return r.close(ctx, ref.ID, enum.ReferralStatusRejected, "DEVICE_MATCH")

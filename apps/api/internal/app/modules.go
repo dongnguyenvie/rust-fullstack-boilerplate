@@ -63,8 +63,11 @@ func modules(d platform.Deps) []Module {
 	auLate := &authLate{}
 	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
 	w.revoke = au.Accounts().RevokeAllSessions
-	passports := &latePassports{}
-	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
+	sbLate := &subscriptionsLate{}
+	sbUsers := subscriptionsUsers{sbLate}
+	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
+		Passports: sbUsers, Accounts: sbUsers, DemoMembers: sbUsers, Devices: au.SubscriptionsReads(),
+	}))
 	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
 		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
@@ -72,7 +75,7 @@ func modules(d platform.Deps) []Module {
 	}))
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
-	passports.p = us.Passports()
+	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
 		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
 	mtLate := &matchesLate{}
