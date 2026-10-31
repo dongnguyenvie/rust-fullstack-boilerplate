@@ -74,8 +74,6 @@ export const ROUTES = {
     dashboard: page('/admin'),
     reports: page('/admin/reports'),
     reportDetail: pageWith('/admin/reports/:id()'),
-    photos: page('/admin/photos'),
-    verifications: page('/admin/verifications'),
     /** Ban and suspension appeals (MOD-84). */
     appeals: page('/admin/appeals'),
     flags: page('/admin/flags'),

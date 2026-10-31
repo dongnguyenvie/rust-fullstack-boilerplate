@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ClearableField, ModerationActionType } from '@repo/core';
+import { ModerationActionType } from '@repo/core';
 import type { SanctionInput } from '~/core/api/__generated__/admin/models';
 import type { ApiFailure } from '~/core/api/api-errors';
 import { useResolveReport } from '~/features/admin-queues';
@@ -24,9 +24,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { Textarea } from '~/shared/ui/textarea';
 
 /**
- * Warn / clear content / suspend / ban / restore (ADM-13, MOD-16): reason key
- * and a note of at least 10 characters (plus the days for a suspension, the
- * field for clear content), then a confirm step that states the effect.
+ * Warn / suspend / ban / restore (ADM-13, MOD-16): reason key
+ * and a note of at least 10 characters (plus the days for a suspension), then a confirm step that states the effect.
  * With `reportId` it is the report's Take action (ADM-28): the reason starts at
  * `presetReason` and the sanction goes through `adminResolveReport`, closing every
  * open report on the member.
@@ -48,14 +47,12 @@ const { moderate } = useModerateUser();
 const reason = ref<string>('');
 const note = ref('');
 const days = ref<number>(7);
-const field = ref<ClearableField | ''>('');
 const confirming = ref(false);
 const saving = ref(false);
 const failure = ref<ApiFailure | null>(null);
 
 const kind = computed(() => props.action?.toLowerCase() ?? 'warn');
 const isSuspend = computed(() => props.action === ModerationActionType.SUSPEND);
-const isClear = computed(() => props.action === ModerationActionType.CLEAR_CONTENT);
 const daysValid = computed(
   () =>
     !isSuspend.value ||
@@ -65,11 +62,7 @@ const daysValid = computed(
 );
 const noteLength = computed(() => note.value.trim().length);
 const valid = computed(
-  () =>
-    reason.value !== '' &&
-    noteLength.value >= SANCTION_RULES.noteMin &&
-    daysValid.value &&
-    (!isClear.value || field.value !== ''),
+  () => reason.value !== '' && noteLength.value >= SANCTION_RULES.noteMin && daysValid.value,
 );
 
 watch(open, (isOpen) => {
@@ -77,7 +70,6 @@ watch(open, (isOpen) => {
   reason.value = props.presetReason ?? '';
   note.value = '';
   days.value = 7;
-  field.value = '';
   confirming.value = false;
   failure.value = null;
 });
@@ -89,7 +81,6 @@ async function submit() {
     type: props.action as SanctionInput['type'],
     reason: reason.value,
     days: isSuspend.value ? days.value : undefined,
-    field: isClear.value && field.value ? (field.value as SanctionInput['field']) : undefined,
   };
   failure.value = props.reportId
     ? await takeAction(props.reportId, sanction, note.value.trim())
@@ -123,20 +114,6 @@ async function submit() {
             <SelectContent>
               <SelectItem v-for="key in SANCTION_REASONS" :key="key" :value="key">
                 {{ $t(`admin.reasons.${key}`) }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div v-if="isClear" class="grid gap-2">
-          <Label for="admin-action-field">{{ $t('admin.actions.field') }}</Label>
-          <Select v-model="field">
-            <SelectTrigger id="admin-action-field" class="w-full">
-              <SelectValue :placeholder="$t('admin.actions.fieldPlaceholder')" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="value in Object.values(ClearableField)" :key="value" :value="value">
-                {{ $t(`admin.clearableField.${value}`) }}
               </SelectItem>
             </SelectContent>
           </Select>
@@ -178,12 +155,7 @@ async function submit() {
       <div v-else class="space-y-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm">
         <p class="font-medium">{{ $t('admin.actions.confirmTitle') }}</p>
         <p>
-          {{
-            $t(`admin.actions.${kind}.effect`, {
-              days,
-              field: field ? $t(`admin.clearableField.${field}`) : '',
-            })
-          }}
+          {{ $t(`admin.actions.${kind}.effect`, { days }) }}
         </p>
         <p class="text-muted-foreground">
           {{ $t('admin.actions.reason') }}: {{ $t(`admin.reasons.${reason}`) }}

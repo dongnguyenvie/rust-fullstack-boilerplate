@@ -29,10 +29,6 @@ export const AUDIT_ACTIONS = [
   'role.delete',
   'report.resolve',
   'flag.dismiss',
-  'photo.approve',
-  'photo.reject',
-  'verification.approve',
-  'verification.reject',
   'evidence.view',
   'ban_list.add',
   'ban_list.remove',
@@ -45,6 +41,4 @@ export const AUDIT_ACTIONS = [
   'campaign.update',
   'campaign.schedule',
   'campaign.test_send',
-  'promo_code.create',
-  'promo_code.set_active',
 ] as const;
