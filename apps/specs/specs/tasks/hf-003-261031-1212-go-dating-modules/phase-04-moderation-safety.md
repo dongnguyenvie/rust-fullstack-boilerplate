@@ -3,18 +3,19 @@ title: "HF-3.4 API Go: moderation and safety"
 id: HF-3.4
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-4
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 4
+started: "2026-10-31"
 ---
 
 # HF-3.4 API Go: moderation and safety
@@ -59,3 +60,5 @@ user flags, and replace auth's ban-list and appeals no-ops.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-4)
