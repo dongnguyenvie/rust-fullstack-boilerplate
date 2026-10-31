@@ -3,7 +3,7 @@ package model
 import "time"
 
 // Entitlement is one plan granted to a member (SUB-4), table entitlements. Store grants have
-// TransactionID; promo and referral grants do not (SUB-30).
+// TransactionID; other grants do not (SUB-30).
 type Entitlement struct {
 	ID            string    `gorm:"column:id;primaryKey"`
 	UserID        string    `gorm:"column:user_id"`

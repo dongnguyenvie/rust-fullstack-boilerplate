@@ -1,5 +1,5 @@
 /**
- * Report, flag and contact-block vocabularies (safety.md, moderation.md Queues).
+ * Report and flag vocabularies (safety.md, moderation.md Queues).
  * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 

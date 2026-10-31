@@ -30,7 +30,6 @@ func productionEnv(t *testing.T) {
 		"APP_ENCRYPTION_KEY":              "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
 		"MARKETING_UNSUBSCRIBE_SECRET":    "unsubscribe-secret",
 		"BAN_LIST_SECRET":                 "ban-list-secret",
-		"CONTACT_BLOCK_PEPPER":            "contact-block-pepper",
 		"JWT_PRIVATE_KEY":                 priv,
 		"JWT_PUBLIC_KEY":                  pub,
 		"SMS_PROVIDER":                    "twilio",

@@ -27,11 +27,8 @@ type BuildDataExportStore interface {
 const exportReadme = `Boilerplate: a copy of your personal data
 
 account.json                 your account and linked sign-in methods
-profile.json                 your profile and discovery settings
 photos/                      your photos (originals) and photos.json
-matches.json                 your matches (the other member's first name only)
 messages.json                the messages you sent
-swipes.json                  your swipes (the other member's first name only)
 blocks_reports_made.json     blocks you made and reports you filed
 consents.json                the documents you accepted
 subscriptions.json           your store purchases and entitlements

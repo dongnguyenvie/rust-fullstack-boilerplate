@@ -25,9 +25,9 @@ import { ErrorCode, SubscriptionTier, TIER_ENTITLEMENTS, dayjs } from '@repo/cor
 
 ```
 packages/core/src/
-├── constants/   # one file per domain: auth, chat, discovery, match, profile, rbac,
+├── constants/   # one file per domain: auth, chat, member, photo, rbac,
 │                # safety, subscription, support, error-code, analytics-event…
-├── enums/       # one file per domain: member, profile, photo, swipe, chat, moderation,
+├── enums/       # one file per domain: member, photo, chat, moderation,
 │                # safety, subscription, permission, role-name… Every export is an enum
 │                # (or a subset const object); the API mirrors the ones it uses in Go (ENG-104,
 │                # ENG-574)

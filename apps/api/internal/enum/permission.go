@@ -5,7 +5,7 @@ package enum
 // PermissionKey mirrors PermissionKey (packages/core enums/permission.enum.ts).
 //
 // Every grantable staff permission, in `resource:verb` form.
-// RBAC covers staff only (admin console): members of the dating app carry no
+// RBAC covers staff only (admin console): members carry no
 // role. This enum is the single source of truth for permission keys — handlers
 // check a member (`@PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })`),
 // the seed writes them into the `permissions` table, and roles grant a subset
