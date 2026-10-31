@@ -3,7 +3,7 @@ title: "HF-5.7 API: security of auth and admin sign-in"
 id: HF-5.7
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 7
 started: "2026-10-31"
-started_at: "2026-10-31T13:21:34.350Z"
+finished: "2026-10-31"
+minutes: 8
 ---
 
 # HF-5.7 API: security of auth and admin sign-in
@@ -62,16 +63,41 @@ The security rules HF-5.1 wrote (member token check, admin sign-in, OTP, social 
 
 ## Acceptance
 
-- [ ] Each finding above maps to a changed line; production boot with the old sample key fails with
+- [x] Each finding above maps to a changed line; production boot with the old sample key fails with
       a message naming `JWT_PRIVATE_KEY`.
 
 ## Gates
 
-- [ ] `pnpm gates:api` (and `pnpm gates:core` if `ErrorCode` changed). Before done: `git merge
+- [x] `pnpm gates:api` (and `pnpm gates:core` if `ErrorCode` changed). Before done: `git merge
       plan/hf-5`, run them again.
 
 ## Notes
 
+- Map: H1 `internal/config/security.go` (`checkJWTKeys`, one call in `validate()`; the API keeps
+  only the SHA-256 of the sample's PKIX public key, checked on both vars) and `.env.example` (both
+  vars empty, openssl commands); M5 `validate_token.go` `memberRefused` (cache hit and DB path);
+  M3 `CountFailure` (one `UPDATE … RETURNING`) + `Lock` in `admin/storage/store.go`, used by
+  `registerFailure`; M4 `ClaimTotpStep` + migration `20261031132520_admin_totp_last_step.sql`
+  (`ResetTotp` clears it), `verifyCode` returns the matched step; L7 `SecretSize: 20`; L1
+  `storedChallenge.Kind`, `verifyOtp(kind)` for sign-in; L2 `verifier.go` Facebook emails never
+  verified, `resolveMember` refuses with `IDENTITY_IN_USE`; L3 `jwks.go` `jwksRefetchInterval`.
+  No new error code, OpenAPI unchanged.
+- Outside the owned files: `module/admin/biz/auth_test.go` (the fake store follows the
+  `AuthStore` change, else `go vet` fails) and the one call line in `internal/config/config.go`
+  (D10).
+- Decision (`pnpm task decide`): outside production both JWT vars empty make a throwaway pair at
+  boot, so a fresh clone still boots with the empty `.env.example`. `scripts/setup.mjs` could
+  write a persistent pair into `apps/api/.env` instead (not owned here).
+- OTP kind is inferred from the subject in `issueOtp` (an email has `@`, E.164 never), so
+  `phone_otp.go` did not change. The port `VerifyOtp` (users' change / link flows) stays
+  kind-agnostic: note on HF-5.13. Challenges issued before deploy have no kind and answer
+  `OTP_EXPIRED` at sign-in (10 min TTL).
+- Facebook against `user.email` (not an identity) is refused through the unique `users.email`
+  index: `CreateMember` conflicts twice and `signIn` answers `IDENTITY_IN_USE`. An explicit
+  `users.email` lookup would need a new method in `module/auth/storage` (not owned; HF-5.12).
+- TOTP steps are single-use now: tests that reuse a code inside one step fail (note on HF-5.29).
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-7)
+- 2026-10-31 in-progress → done (task/hf-5-7) in 8m: sample JWT key refused in production (fingerprint) and blanked in .env.example with a dev throwaway pair; banned/suspended member tokens refused; atomic admin failure count; single-use TOTP steps (totp_last_step migration) and 160-bit secrets; typed OTP challenges; Facebook emails never link; JWKS refetch once a minute

@@ -60,6 +60,7 @@ ENG-536 and every rule HF-5.1 changed.
 ## Notes
 
 - From HF-5.2: docs/api-architecture.md must describe the transaction carrier (dbtx.Conn / dbtx.Run / InTx / dbtx.AfterCommit, savepoints, the check:structure rule ENG-489). (from HF-5.2)
+- ENG-576 / ENG-75: document the throwaway JWT pair outside production (HF-5.7 decision) and the openssl commands of apps/api/.env.example; apps/api/scripts/test-stack.sh still uses the old sample pair (allowed outside production). (from HF-5.7)
 - From HF-5.8: document PUBLIC_API_DOCS, APP_STORE_ACCEPT_SANDBOX, REALTIME_MAX_SOCKETS_PER_MEMBER (per process), the 30 s per-ping token recheck and the close codes in docs/api-architecture.md realtime and the web/mobile architecture docs. (from HF-5.8)
 
 ## Log
