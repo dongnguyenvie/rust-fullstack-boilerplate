@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.14]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 16
 ---
 
@@ -49,5 +49,7 @@ Always: commit on `task/bp-1-16` as you go (`<area>: <what>`, last line `BP-1.16
 - [ ] `pnpm gates:web`, `pnpm check:strip apps/web` (for owned paths).
 
 ## Notes
+
+- From BP-1.9: photos API changed shape: responses wrap {data}, ids instead of objects, flat upload (presign+confirm, HEIC normalised on confirm). See BP-1.9 Notes. (from BP-1.9)
 
 ## Log

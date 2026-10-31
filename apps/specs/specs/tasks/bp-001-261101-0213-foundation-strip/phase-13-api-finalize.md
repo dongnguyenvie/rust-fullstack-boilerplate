@@ -59,5 +59,6 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 - From BP-1.3: packages/core leftovers listed in BP-1.3 Notes (phase-03-spec-kept.md). (from BP-1.3)
 - From BP-1.6: go mod tidy (rekognition likely unused); enums FileFeatureTypeVerificationSelfie, ReportResolutionClearContent, ModerationPriority, PermissionKeyContentClear/PhotoReview, NotificationTypeVerificationDecided + core mirrors; dead code ph.ModerationReads(), ChatPhotos port methods, platform.Deps image/upload use (see BP-1.6 Notes). (from BP-1.6)
 - Leftover TODO(BP-1.11) shims now unused by notifications: chats/port/port.go (lines ~21, ~58), chats/port/events.go (~10), moderation/port/port.go VerificationOutcome + TopicVerificationDecided: delete them if nothing references them (grep TODO(BP-1. after all merges; none may remain). (from BP-1.11)
+- Coordinator: plan/bp-1 now holds 8 parallel API merges that were gated separately. FIRST run pnpm gates:api on the merged state and fix any cross-merge breakage. Then: every 'For BP-1.13' list in the Notes of phases 1.4-1.12 (read them all), grep 'TODO(BP-1.' must end at 0, go mod tidy. The test stack (apps/api/scripts/test-stack.sh up / down) may run on this machine for the empty-DB migrate + seed check; stop it at the end.
 
 ## Log
