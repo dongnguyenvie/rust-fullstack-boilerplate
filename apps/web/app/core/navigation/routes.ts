@@ -53,12 +53,15 @@ export const ROUTES = {
   app: {
     /** Where sign-in lands: welcome and links to the demo screens. */
     home: page('/app/home'),
+    /** My photos and the members list (photos module). */
+    gallery: page('/app/gallery'),
+    galleryMember: pageWith('/app/gallery/:id()'),
     chats: page('/app/chats'),
     chatDetail: pageWith('/app/chats/:id()'),
     settings: page('/app/settings'),
     /** Download my data; the export-ready email links here (ACC-142). */
     settingsData: page('/app/settings/data'),
-    /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
+    /** Safety center: block and report, guidelines. */
     safety: page('/app/safety'),
   },
   /** Admin console — needs a session with an admin role. */

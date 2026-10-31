@@ -3,18 +3,20 @@ title: "BP-1.16 Web: photo gallery and block or report demo, subscriptions out"
 id: BP-1.16
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: web
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-16
 blocked_by: [BP-1.14]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 16
+started: "2026-11-01"
+started_at: "2026-10-31T20:31:07.250Z"
 ---
 
 # BP-1.16 Web: photo gallery and block or report demo, subscriptions out
@@ -53,3 +55,5 @@ Always: commit on `task/bp-1-16` as you go (`<area>: <what>`, last line `BP-1.16
 - From BP-1.9: photos API changed shape: responses wrap {data}, ids instead of objects, flat upload (presign+confirm, HEIC normalised on confirm). See BP-1.9 Notes. (from BP-1.9)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
