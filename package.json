@@ -36,7 +36,7 @@
     "check:errors": "node scripts/check-web-errors.mjs",
     "check:strip": "node scripts/check-strip.mjs",
     "lint:spec": "node scripts/lint-spec.mjs",
-    "test:api": "pnpm --filter api exec go test -race ./...",
+    "test:api": "pnpm --filter api test",
     "e2e:web": "node scripts/e2e-web/smoke.mjs",
     "verify": "pnpm typecheck:all && pnpm test:api",
     "typecheck:all": "pnpm check:lockfile && pnpm generate && pnpm check:generated && pnpm check:i18n && pnpm check:api:web && pnpm check:api:mobile && pnpm check:deps && pnpm check:errors && pnpm check:go && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
