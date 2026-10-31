@@ -3,18 +3,21 @@ title: "BP-1.25 API: chats member summary photo through photos"
 id: BP-1.25
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-25
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 25
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.25 API: chats member summary photo through photos
@@ -53,3 +56,6 @@ Always: commit on `task/bp-1-25` as you go (`<area>: <what>`, last line `BP-1.25
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 1m: chats Photos provider (FirstPhotos) fills member summary photoUrl; bound in modules.go to photos port. Tests needed (unit): conversations fills photoUrl, null for empty gallery.
