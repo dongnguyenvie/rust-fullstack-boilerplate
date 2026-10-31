@@ -73,7 +73,7 @@ export function EmailSignInScreen() {
             returnKeyType="send"
             onSubmitEditing={submit}
           />
-          {error ? <Text className="text-pass">{error}</Text> : null}
+          {error ? <Text className="text-danger">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={pending || trimmed.length === 0} onPress={submit}>

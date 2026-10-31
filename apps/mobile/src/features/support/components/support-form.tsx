@@ -169,7 +169,7 @@ export function SupportForm({ initialCategory }: { initialCategory?: SupportCate
         </View>
       ) : null}
 
-      {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+      {error ? <Text className="text-sm text-danger">{error}</Text> : null}
 
       <Button variant="primary" size="lg" disabled={pending} onPress={send}>
         {pending ? <ActivityIndicator color={COLORS.white} /> : null}

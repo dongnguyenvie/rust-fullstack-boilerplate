@@ -35,7 +35,7 @@ export function OnboardingLayout({ title, subtitle, action, error, footer, child
           {children}
         </ScrollView>
         <View className="gap-2 px-6 pb-6 pt-2">
-          {error ? <Text className="text-pass">{error}</Text> : null}
+          {error ? <Text className="text-danger">{error}</Text> : null}
           <Button
             variant="primary"
             size="lg"

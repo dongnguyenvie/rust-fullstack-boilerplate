@@ -142,7 +142,7 @@ export function SignInCodeScreen(params: SignInCodeParams) {
             </Pressable>
           ) : null}
           <OtpInput value={code} onChangeText={onChange} autoFocus editable={!dead && !verifying} />
-          {error ? <Text className="text-pass">{error}</Text> : null}
+          {error ? <Text className="text-danger">{error}</Text> : null}
           <Button variant="ghost" disabled={wait > 0 || resending || resendingPhone} onPress={resend}>
             {resending || resendingPhone ? <ActivityIndicator /> : null}
             <Text className="text-primary">

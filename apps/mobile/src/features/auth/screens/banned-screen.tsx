@@ -131,7 +131,7 @@ export function BannedScreen(params: BannedParams) {
               <Text className="self-end text-xs text-muted-foreground">
                 {message.length} / {APPEAL_MESSAGE.max}
               </Text>
-              {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+              {error ? <Text className="text-sm text-danger">{error}</Text> : null}
             </View>
           ) : null}
         </ScrollView>

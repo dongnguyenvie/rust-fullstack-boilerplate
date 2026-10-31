@@ -173,7 +173,7 @@ export function PhotoGrid({ grid }: { grid: PhotoGridState }) {
           <EmptyTile key={`empty-${i}`} onPress={grid.loading ? undefined : choose} />
         ))}
       </View>
-      {error ? <Text className="text-pass">{photoErrorMessage(t, error)}</Text> : null}
+      {error ? <Text className="text-danger">{photoErrorMessage(t, error)}</Text> : null}
     </View>
   );
 }

@@ -55,7 +55,7 @@ export function WelcomeScreen() {
             </Text>
           </View>
           {error ? (
-            <Text className="text-center font-semibold text-pass">{errorMessage(t, 'auth', error)}</Text>
+            <Text className="text-center font-semibold text-danger">{errorMessage(t, 'auth', error)}</Text>
           ) : null}
           {appleAvailable ? (
             <Button

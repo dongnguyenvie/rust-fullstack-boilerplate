@@ -19,8 +19,8 @@ export const EMBER = { 400: '#94A3B8', 500: '#64748B', rose: '#475569', orange: 
 export const COLORS = {
   white: '#FFFFFF',
   black: '#000000',
-  like: '#10B981',
-  pass: '#F43F5E',
+  success: '#10B981',
+  danger: '#F43F5E',
   rose: EMBER.rose,
   orange: EMBER.orange,
   plum: PLUM[600],

@@ -102,8 +102,8 @@ export function MessageBubble({
         <Pressable className={`gap-1 ${align}`} onPress={onRetry} aria-label={t('common.retry')}>
           {body}
           <View className="flex-row items-center gap-1">
-            <RotateCw size={12} color={COLORS.pass} />
-            <Text className="text-xs text-pass">{t('chat.failed')}</Text>
+            <RotateCw size={12} color={COLORS.danger} />
+            <Text className="text-xs text-danger">{t('chat.failed')}</Text>
           </View>
         </Pressable>
       ) : (
