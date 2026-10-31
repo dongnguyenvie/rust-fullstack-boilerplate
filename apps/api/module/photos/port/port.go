@@ -55,6 +55,7 @@ type Adapter struct {
 	compact             *biz.CompactPositions
 	live                *biz.LivePhotos
 	admin               *biz.AdminPhotos
+	approvedCounts      *biz.ApprovedCounts
 }
 
 // New builds the adapter on the module's store and deps.
@@ -65,6 +66,7 @@ func New(store biz.Store, d biz.Deps) *Adapter {
 		normalize: biz.NewNormalizeOriginal(d), removeRejected: biz.NewRemoveRejected(store, d),
 		removeRejectedVideo: biz.NewRemoveRejectedVideo(store, d), counts: biz.NewPhotoCounts(store),
 		compact: biz.NewCompactPositions(store, d), live: biz.NewLivePhotos(store), admin: biz.NewAdminPhotos(store, d),
+		approvedCounts: biz.NewApprovedCounts(store),
 	}
 }
 
