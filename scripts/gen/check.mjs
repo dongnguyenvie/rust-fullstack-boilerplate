@@ -7,7 +7,8 @@
  *    templates as they are now. Your checkout is never written to.
  * 2. Installs and generates there (`pnpm install --frozen-lockfile --prefer-offline`, `pnpm generate`).
  * 3. Generates one sample of every target (Go module `samples`, enum `SampleKind`, hooks and
- *    composables over the sample operations, …), reruns each to show it adds nothing twice,
+ *    composables over the sample operations, …), checks the Go module has the file set of the
+ *    reference module `matches` (ENG-350, ENG-517), reruns each to show it adds nothing twice,
  *    regenerates `openapi.yaml` and both Orval clients, and has a screen call the sample hooks.
  * 4. Runs the gates the samples touch, then removes the worktree (`--keep` leaves it for a look).
  *
@@ -89,7 +90,7 @@ const REFUSED = [
 ];
 /** Files the samples must have written (beyond what the gates already compile). */
 const EXPECTED_FILES = [
-  'apps/api/module/samplenotes/model/model.go',
+  'apps/api/module/samplenotes/model/errors.go',
   'apps/api/component/samplesearch/samplesearchtest/suite.go',
   'apps/api/component/samplesearch/memory/memory_test.go',
   'apps/api/internal/enum/sample.go',
@@ -127,6 +128,28 @@ const GATES = [
   ['mobile unused', 'pnpm', '--filter', 'mobile', 'lint:unused'],
   ['mobile typecheck', 'pnpm', '--filter', 'mobile', 'typecheck'],
 ];
+
+/**
+ * ENG-350, ENG-517: `api:module samples` writes the file set of the reference module `matches`
+ * (entity `sample` ↔ `match`, table `samples` ↔ `matches`): every file of the fresh module exists
+ * there, so the generator and the reference cannot drift apart.
+ */
+function sameShape(out) {
+  const prefix = 'apps/api/module/samples/';
+  const written = [...out.matchAll(/^created[^:]*:\s+(\S+)$/gm)]
+    .map((m) => m[1])
+    .filter((f) => f.startsWith(prefix))
+    .map((f) => f.slice(prefix.length));
+  const missing = written
+    .map((f) => f.replace(/\bsamples\.go$/, 'matches.go').replace(/\bsample\.go$/, 'match.go'))
+    .filter((f) => !existsSync(join(REPO_ROOT, 'apps/api/module/matches', f)));
+  const ok = written.length > 0 && missing.length === 0;
+  results.push({ label: 'api:module writes the file set of module/matches', ok });
+  console.log(
+    `  ${ok ? '✓' : '✗'} api:module samples writes the file set of module/matches${written.length ? '' : ' (no file written)'}`,
+  );
+  for (const f of missing) console.log(`      module/matches has no ${f}`);
+}
 
 const results = [];
 const t0 = Date.now();
@@ -235,7 +258,12 @@ try {
       `  ${failed ? '✗' : '✓'} rerun of ${batch.length} samples: ${failed ? `${failed} changed something` : 'nothing changed'} (${secs(start)})`,
     );
   };
-  for (const args of SAMPLES) gen(args);
+  let moduleOut = '';
+  for (const args of SAMPLES) {
+    const res = gen(args);
+    if (args[0] === 'api:module' && args[1] === 'samples') moduleOut = res.out;
+  }
+  sameShape(moduleOut);
   rerun(SAMPLES);
   for (const [label, args] of [
     ['build @repo/core (SampleKind)', ['--filter', '@repo/core', 'build']],

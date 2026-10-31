@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -39,6 +40,9 @@ func start(t *testing.T, tune ...func(*config.Config)) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The client sends a per-harness X-Forwarded-For; one trusted hop makes it the client IP, so the
+	// per-IP limits of one test never reach another (a redis cache keeps them across harnesses).
+	cfg.TrustProxyHops = 1
 	for _, f := range tune {
 		f(cfg)
 	}
@@ -67,7 +71,9 @@ func start(t *testing.T, tune ...func(*config.Config)) *harness {
 		_ = rt.Close(ctx)
 	})
 	c := testutil.NewClient(srv.URL)
-	c.IP = fmt.Sprintf("10.%d.%d.%d", time.Now().Nanosecond()%250, time.Now().UnixMilli()%250, ids.New()[35]%250)
+	var b [3]byte
+	_, _ = rand.Read(b[:])
+	c.IP = fmt.Sprintf("10.%d.%d.%d", b[0], b[1], 1+b[2]%250)
 	return &harness{rt: rt, c: c, cfg: cfg}
 }
 
@@ -552,6 +558,8 @@ func TestUsersLocaleAndOnboardingPatch(t *testing.T) {
 type adminSess struct {
 	Access, Refresh, Email, Secret string
 	Recovery                       []string
+	// Code is the TOTP code the enrolment spent; its step cannot sign in again (ACC-82).
+	Code string
 }
 
 // makeAdmin inserts an active account with a known password and no authenticator.
@@ -575,7 +583,19 @@ func (h *harness) makeAdmin(t *testing.T, role string, mustChange bool) (email, 
 
 func totpCode(t *testing.T, secret string) string {
 	t.Helper()
-	c, err := totp.GenerateCodeCustom(secret, time.Now(), totp.ValidateOpts{Period: 30, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1})
+	return totpCodeAt(t, secret, time.Now())
+}
+
+// totpNextCode is the code of the next 30 s step: inside the ±1 step tolerance and later than a step
+// spent just now, so a second sign-in needs no wait (TOTP steps are single-use, ACC-82).
+func totpNextCode(t *testing.T, secret string) string {
+	t.Helper()
+	return totpCodeAt(t, secret, time.Now().Add(30*time.Second))
+}
+
+func totpCodeAt(t *testing.T, secret string, at time.Time) string {
+	t.Helper()
+	c, err := totp.GenerateCodeCustom(secret, at, totp.ValidateOpts{Period: 30, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -599,12 +619,13 @@ func (h *harness) enrolAdmin(t *testing.T, email, password string) adminSess {
 		t.Fatalf("totp setup: %d %s", r.Status, r.Body)
 	}
 	secret := r.Map(t)["secret"].(string)
-	r = h.c.Post(t, "/v1/admin/auth/totp/confirm", "", map[string]any{"challengeId": ch, "code": totpCode(t, secret)})
+	code := totpCode(t, secret)
+	r = h.c.Post(t, "/v1/admin/auth/totp/confirm", "", map[string]any{"challengeId": ch, "code": code})
 	if r.Status != 200 {
 		t.Fatalf("totp confirm: %d %s", r.Status, r.Body)
 	}
 	m := r.Map(t)
-	s := adminSess{Access: m["accessToken"].(string), Refresh: m["refreshToken"].(string), Email: email, Secret: secret}
+	s := adminSess{Access: m["accessToken"].(string), Refresh: m["refreshToken"].(string), Email: email, Secret: secret, Code: code}
 	for _, c := range m["recoveryCodes"].([]any) {
 		s.Recovery = append(s.Recovery, c.(string))
 	}
@@ -661,11 +682,22 @@ func TestAdminSignInFlow(t *testing.T) {
 	if r := h.c.Post(t, "/v1/admin/auth/totp/verify", "", map[string]any{"challengeId": ch, "code": "000000"}); r.Status != 401 || r.Problem(t).Code != "INVALID_TOTP" {
 		t.Fatalf("wrong totp: %d %s", r.Status, r.Body)
 	}
-	r = h.c.Post(t, "/v1/admin/auth/totp/verify", "", map[string]any{"challengeId": ch, "code": totpCode(t, s.Secret)})
+	// ACC-82: the code the enrolment spent is refused (its step is claimed, or out of the window).
+	if r := h.c.Post(t, "/v1/admin/auth/totp/verify", "", map[string]any{"challengeId": ch, "code": s.Code}); r.Status != 401 || r.Problem(t).Code != "INVALID_TOTP" {
+		t.Fatalf("replayed enrolment code: %d %s", r.Status, r.Body)
+	}
+	next := totpNextCode(t, s.Secret)
+	r = h.c.Post(t, "/v1/admin/auth/totp/verify", "", map[string]any{"challengeId": ch, "code": next})
 	if r.Status != 200 {
 		t.Fatalf("verify: %d %s", r.Status, r.Body)
 	}
 	second := r.Map(t)
+	// the same code twice: the step is spent
+	r = h.c.Post(t, "/v1/admin/auth/sign-in", "", map[string]any{"email": email, "password": pw})
+	ch = r.Map(t)["challengeId"].(string)
+	if r := h.c.Post(t, "/v1/admin/auth/totp/verify", "", map[string]any{"challengeId": ch, "code": next}); r.Status != 401 || r.Problem(t).Code != "INVALID_TOTP" {
+		t.Fatalf("replayed totp: %d %s", r.Status, r.Body)
+	}
 
 	// refresh, then sign out
 	r = h.c.Post(t, "/v1/admin/auth/refresh", "", map[string]any{"refreshToken": second["refreshToken"]})

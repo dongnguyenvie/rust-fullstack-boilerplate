@@ -1,6 +1,6 @@
 package model
 
-// Domain events on pubsub. Modules holding per-device data (push tokens, NTF-9) listen to the
+// Domain events (the outbox, ENG-91). Modules holding per-device data (push tokens, NTF-9) listen to the
 // sign-outs; analytics listens to signedUp.
 const (
 	// TopicSignedOut is one device signed out or revoked by its owner.
@@ -15,6 +15,8 @@ const (
 type SignedOutEvent struct {
 	UserID   string `json:"userId"`
 	DeviceID string `json:"deviceId"`
+	// SessionID is the session that ended; the realtime hub closes only its sockets (ENG-37).
+	SessionID string `json:"sessionId"`
 }
 
 // SignedOutEverywhereEvent is the payload of TopicSignedOutEverywhere.

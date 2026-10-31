@@ -4,11 +4,28 @@ import (
 	"context"
 	"time"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/component/cache"
 	"api/internal/enum"
 	"api/module/subscriptions/model"
 )
+
+// PlanRow is one current (ACTIVE / GRACE, not ended) entitlement.
+type PlanRow struct {
+	Plan      enum.SubscriptionTier
+	ExpiresAt time.Time
+}
+
+// EntitlementsStore is what the entitlements need from storage.
+type EntitlementsStore interface {
+	txStore
+	CurrentPlans(ctx context.Context, userID string, now time.Time) ([]PlanRow, error)
+	// RunningGrant is the ACTIVE grant of source and plan with the latest end, or nil.
+	RunningGrant(ctx context.Context, userID string, source enum.EntitlementSource, plan enum.SubscriptionTier, now time.Time) (*model.Entitlement, error)
+	CreateEntitlement(ctx context.Context, e *model.Entitlement) error
+	ExtendEntitlement(ctx context.Context, id string, expiresAt, now time.Time) error
+}
 
 type cachedPlan struct {
 	Plan enum.SubscriptionTier `json:"plan"`
@@ -19,13 +36,13 @@ type cachedPlan struct {
 // Entitlements is SUB-4: what a member's plan grants, computed server-side (P7.3). The highest
 // ACTIVE / GRACE plan that has not ended wins. It is the provider of every module's Entitlements.
 type Entitlements struct {
-	store Store
+	store EntitlementsStore
 	d     Deps
 	cache cache.Typed[cachedPlan]
 }
 
 // NewEntitlements builds the service.
-func NewEntitlements(store Store, d Deps) *Entitlements {
+func NewEntitlements(store EntitlementsStore, d Deps) *Entitlements {
 	return &Entitlements{store: store, d: d, cache: cache.NewTyped[cachedPlan](d.Cache, model.EntitlementCachePrefix)}
 }
 
@@ -94,13 +111,14 @@ func (e *Entitlements) compute(ctx context.Context, userID string, now time.Time
 	return best, nil
 }
 
-// afterChange drops the cache, then announces started / ended (analytics, DIS-115).
-func (e *Entitlements) afterChange(ctx context.Context, userID string, before enum.SubscriptionTier, productID, store *string) {
-	e.Invalidate(ctx, userID)
+// afterChange runs inside the transaction of a plan change: it announces started / ended
+// (ENG-91), so the event commits with the change; the cache drop, the passport (DIS-115) and the
+// analytics event follow the commit.
+func (e *Entitlements) afterChange(ctx context.Context, userID string, before enum.SubscriptionTier, productID, store *string) error {
+	dbtx.AfterCommit(ctx, func(ctx context.Context) { e.Invalidate(ctx, userID) })
 	after, err := e.PlanFromDatabase(ctx, userID)
 	if err != nil {
-		e.d.Log.WarnContext(ctx, "subscriptions: plan after change unknown", "user", userID, "err", err)
-		return
+		return err
 	}
 	ev := model.SubscriptionEvent{UserID: userID, ProductID: productID, Store: store}
 	var event, topic string
@@ -111,17 +129,21 @@ func (e *Entitlements) afterChange(ctx context.Context, userID string, before en
 		ev.Plan, event, topic = before, "subscription_ended", model.TopicEnded
 		// DIS-115: the end of the last paid plan sends a passporting member home.
 		if e.d.Passports != nil {
-			if err := e.d.Passports.ClearPassport(ctx, userID); err != nil {
-				e.d.Log.WarnContext(ctx, "subscriptions: passport not cleared", "user", userID, "err", err)
-			}
+			dbtx.AfterCommit(ctx, func(ctx context.Context) {
+				if err := e.d.Passports.ClearPassport(ctx, userID); err != nil {
+					e.d.Log.WarnContext(ctx, "subscriptions: passport not cleared", "user", userID, "err", err)
+				}
+			})
 		}
 	default:
-		return
+		return nil
 	}
-	publish(ctx, e.d, topic, ev)
-	e.d.Analytics.Capture(userID, event, map[string]any{
-		"plan": string(ev.Plan), "store": orUnknown(store), "product_id": orUnknown(productID),
+	dbtx.AfterCommit(ctx, func(context.Context) {
+		e.d.Analytics.Capture(userID, event, map[string]any{
+			"plan": string(ev.Plan), "store": orUnknown(store), "product_id": orUnknown(productID),
+		})
 	})
+	return e.d.Events.Publish(ctx, topic, ev)
 }
 
 func orUnknown(s *string) string {
@@ -132,7 +154,7 @@ func orUnknown(s *string) string {
 }
 
 // Grant is SUB-29: a new time-limited plan starting now, inside the transaction of ctx when there
-// is one. It returns the entitlement id; the caller announces it (afterChange) after commit.
+// is one. It returns the entitlement id; the caller announces it (afterChange) in that transaction.
 func (e *Entitlements) grant(ctx context.Context, userID string, plan enum.SubscriptionTier, days int, source enum.EntitlementSource) (string, error) {
 	now := e.d.Clock.Now()
 	row := &model.Entitlement{
@@ -149,19 +171,20 @@ func (e *Entitlements) extendOrGrant(ctx context.Context, userID string, plan en
 	if err != nil {
 		return err
 	}
-	now := e.d.Clock.Now()
-	running, err := e.store.RunningGrant(ctx, userID, source, plan, now)
-	if err != nil {
-		return err
-	}
-	if running != nil {
-		err = e.store.ExtendEntitlement(ctx, running.ID, running.ExpiresAt.Add(time.Duration(days)*24*time.Hour), now)
-	} else {
-		_, err = e.grant(ctx, userID, plan, days, source)
-	}
-	if err != nil {
-		return err
-	}
-	e.afterChange(ctx, userID, before, nil, nil)
-	return nil
+	return e.store.InTx(ctx, func(ctx context.Context) error {
+		now := e.d.Clock.Now()
+		running, err := e.store.RunningGrant(ctx, userID, source, plan, now)
+		if err != nil {
+			return err
+		}
+		if running != nil {
+			err = e.store.ExtendEntitlement(ctx, running.ID, running.ExpiresAt.Add(time.Duration(days)*24*time.Hour), now)
+		} else {
+			_, err = e.grant(ctx, userID, plan, days, source)
+		}
+		if err != nil {
+			return err
+		}
+		return e.afterChange(ctx, userID, before, nil, nil)
+	})
 }

@@ -2,12 +2,21 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
+	"time"
 
 	"api/common/ids"
 	"api/internal/enum"
 	"api/module/photos/model"
 )
+
+// ConfirmPhotoUploadStore is what step 2 of a photo upload needs from storage.
+type ConfirmPhotoUploadStore interface {
+	TxStore
+	PhotoByFile(ctx context.Context, userID, fileID string) (*model.Photo, error)
+	CountActive(ctx context.Context, userID string) (int, error)
+	ShiftPositions(ctx context.Context, userID string, from int, at time.Time) error
+	CreatePhoto(ctx context.Context, p *model.Photo) error
+}
 
 // ConfirmPhotoInput is step 2 of a photo upload.
 type ConfirmPhotoInput struct {
@@ -21,20 +30,32 @@ type ConfirmPhotoInput struct {
 
 // ConfirmPhotoUpload creates the photo PENDING at its slot after the PUT. Idempotent: a retried
 // confirm returns the photo the first one created. A new photo is handed to moderation (MOD-3).
-func (s *Service) ConfirmPhotoUpload(ctx context.Context, userID string, in ConfirmPhotoInput) (Photo, error) {
+type ConfirmPhotoUpload struct {
+	store ConfirmPhotoUploadStore
+	d     Deps
+	urls  urls
+}
+
+// NewConfirmPhotoUpload returns the use case.
+func NewConfirmPhotoUpload(store ConfirmPhotoUploadStore, d Deps) *ConfirmPhotoUpload {
+	return &ConfirmPhotoUpload{store: store, d: d, urls: newURLs(d)}
+}
+
+// Run confirms the upload and stores the photo; photos.photoUploaded commits with the row.
+func (u *ConfirmPhotoUpload) Run(ctx context.Context, userID string, in ConfirmPhotoInput) (Photo, error) {
 	if min(in.Width, in.Height) < model.PhotoMinSidePx {
 		return Photo{}, model.ErrPhotoInvalid
 	}
-	existing, err := s.Store.PhotoByFile(ctx, userID, in.UploadID)
+	existing, err := u.store.PhotoByFile(ctx, userID, in.UploadID)
 	if err != nil {
 		return Photo{}, err
 	}
 	if existing != nil {
-		return s.photoDTO(ctx, *existing)
+		return u.urls.photo(ctx, *existing)
 	}
 
 	// Checks the object exists with the declared size and type.
-	file, err := s.Files.Confirm(ctx, in.UploadID, userID)
+	file, err := u.d.Files.Confirm(ctx, in.UploadID, userID)
 	if err != nil {
 		return Photo{}, err
 	}
@@ -43,23 +64,25 @@ func (s *Service) ConfirmPhotoUpload(ctx context.Context, userID string, in Conf
 	}
 
 	var photo model.Photo
-	created := false
-	err = s.Store.Locked(ctx, photoLock(userID), func(tx Store) error {
-		again, err := tx.PhotoByFile(ctx, userID, file.ID)
+	err = u.store.InTx(ctx, func(ctx context.Context) error {
+		if err := u.store.Lock(ctx, photoLock(userID)); err != nil {
+			return err
+		}
+		again, err := u.store.PhotoByFile(ctx, userID, file.ID)
 		if err != nil || again != nil {
 			if again != nil {
 				photo = *again
 			}
 			return err
 		}
-		count, err := tx.CountActive(ctx, userID)
+		count, err := u.store.CountActive(ctx, userID)
 		if err != nil {
 			return err
 		}
 		if count >= model.PhotosMax {
 			return model.ErrPhotosMax
 		}
-		attached, err := s.Files.Attach(ctx, file.ID, userID)
+		attached, err := u.d.Files.Attach(ctx, file.ID, userID)
 		if err != nil {
 			return err
 		}
@@ -70,9 +93,9 @@ func (s *Service) ConfirmPhotoUpload(ctx context.Context, userID string, in Conf
 		if in.Position != nil && *in.Position >= 0 && *in.Position < count {
 			position = *in.Position
 		}
-		now := s.Clock.Now()
+		now := u.d.Clock.Now()
 		if position < count {
-			if err := tx.ShiftPositions(ctx, userID, position, now); err != nil {
+			if err := u.store.ShiftPositions(ctx, userID, position, now); err != nil {
 				return err
 			}
 		}
@@ -84,28 +107,16 @@ func (s *Service) ConfirmPhotoUpload(ctx context.Context, userID string, in Conf
 			ModerationStatus: enum.PhotoModerationStatusPending,
 			CreatedAt:        now, UpdatedAt: now,
 		}
-		created = true
-		return tx.CreatePhoto(ctx, &photo)
+		if err := u.store.CreatePhoto(ctx, &photo); err != nil {
+			return err
+		}
+		return u.d.Events.Publish(ctx, model.TopicPhotoUploaded, model.PhotoUploaded{
+			PhotoID: photo.ID, UserID: userID, FileID: photo.FileID, StorageKey: photo.StorageKey,
+			Bucket: photo.Bucket, ModerationStatus: photo.ModerationStatus,
+		})
 	})
 	if err != nil {
 		return Photo{}, err
 	}
-	if created {
-		s.publish(ctx, model.TopicPhotoUploaded, model.PhotoUploaded{
-			PhotoID: photo.ID, UserID: userID, FileID: photo.FileID, StorageKey: photo.StorageKey,
-			Bucket: photo.Bucket, ModerationStatus: photo.ModerationStatus,
-		})
-	}
-	return s.photoDTO(ctx, photo)
-}
-
-// publish sends a domain event; a failure is logged and never fails the request (ENG-36).
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	data, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, data)
-	}
-	if err != nil {
-		s.Log.ErrorContext(ctx, "photos: publish failed", "topic", topic, "err", err)
-	}
+	return u.urls.photo(ctx, photo)
 }

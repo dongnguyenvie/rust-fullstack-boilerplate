@@ -10,77 +10,62 @@ import (
 
 // Claim is a moderator's hold on a queue item (MOD-12).
 type Claim struct {
-	ItemType      enum.QueueItemType `json:"itemType" enum:"PHOTO,REPORT,VERIFICATION"`
-	ItemID        string             `json:"itemId"`
-	ModeratorID   string             `json:"moderatorId"`
-	ModeratorName string             `json:"moderatorName" doc:"The staff account's email: admin accounts carry no name"`
-	ClaimedAt     time.Time          `json:"claimedAt"`
-	ExpiresAt     time.Time          `json:"expiresAt"`
+	ItemType enum.QueueItemType
+	ItemID   string
+	// ModeratorID holds the claim; ModeratorName is the staff account's email (admin accounts
+	// carry no name).
+	ModeratorID   string
+	ModeratorName string
+	ClaimedAt     time.Time
+	ExpiresAt     time.Time
 }
 
-// ClaimItem takes or refreshes the caller's claim for another 30 minutes; CLAIMED when someone
-// else holds a live one.
-func (s *Service) ClaimItem(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemID string) (Claim, error) {
-	exists, open, err := s.Store.ItemState(ctx, typ, itemID)
-	if err != nil {
-		return Claim{}, err
-	}
-	if !exists {
-		return Claim{}, model.ErrNotFound
-	}
-	if !open {
-		return Claim{}, model.ErrAlreadyResolved
-	}
-	now := s.Clock.Now()
-	taken, err := s.Store.TakeClaim(ctx, typ, itemID, moderatorID, now.Add(model.ClaimTTL), now)
-	if err != nil {
-		return Claim{}, err
-	}
-	claims, err := s.claimsFor(ctx, typ, []string{itemID})
-	if err != nil {
-		return Claim{}, err
-	}
-	c, ok := claims[itemID]
-	if !taken || !ok {
-		holder := ""
-		if ok {
-			holder = c.ModeratorName
-		}
-		return Claim{}, model.ErrClaimed(holder)
-	}
-	return c, nil
+// Staff are the staff accounts (admin): moderators carry no name, the console shows their email.
+type Staff interface {
+	StaffEmails(ctx context.Context, ids []string) (map[string]string, error)
 }
 
-// ReleaseItem lets go of the caller's own claim.
-func (s *Service) ReleaseItem(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemID string) error {
-	return s.Store.ReleaseClaim(ctx, typ, itemID, moderatorID)
+// ClaimsStore is what the claims need from storage.
+type ClaimsStore interface {
+	LiveClaims(ctx context.Context, itemType enum.QueueItemType, itemIDs []string, now time.Time) ([]model.Claim, error)
+	DropClaims(ctx context.Context, itemType enum.QueueItemType, itemIDs []string) error
 }
 
-// assertFree refuses a decision on an item someone else holds a live claim on.
-func (s *Service) assertFree(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemIDs []string) error {
+// Claims are the moderators' live holds on queue items (MOD-12), shared by the queues, the
+// report resolution and the screening and verification sub-folders (their Claims).
+type Claims struct {
+	store ClaimsStore
+	d     Deps
+}
+
+// NewClaims returns the use case.
+func NewClaims(store ClaimsStore, d Deps) *Claims { return &Claims{store: store, d: d} }
+
+// AssertFree refuses a decision on an item someone else holds a live claim on.
+func (u *Claims) AssertFree(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemIDs []string) error {
 	if len(itemIDs) == 0 {
 		return nil
 	}
-	rows, err := s.Store.LiveClaims(ctx, typ, itemIDs, s.Clock.Now())
+	rows, err := u.store.LiveClaims(ctx, typ, itemIDs, u.d.Clock.Now())
 	if err != nil {
 		return err
 	}
 	for _, r := range rows {
 		if r.ModeratorID != moderatorID {
-			names, _ := s.Store.StaffEmails(ctx, []string{r.ModeratorID})
+			names, _ := u.d.Staff.StaffEmails(ctx, []string{r.ModeratorID})
 			return model.ErrClaimed(names[r.ModeratorID])
 		}
 	}
 	return nil
 }
 
-// claimsFor are the live claims on items, by item id, with the holder's name.
-func (s *Service) claimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs []string) (map[string]Claim, error) {
+// ClaimsFor are the live claims on items, by item id, with the holder's name.
+func (u *Claims) ClaimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs []string) (map[string]Claim, error) {
 	out := map[string]Claim{}
 	if len(itemIDs) == 0 {
 		return out, nil
 	}
-	rows, err := s.Store.LiveClaims(ctx, typ, itemIDs, s.Clock.Now())
+	rows, err := u.store.LiveClaims(ctx, typ, itemIDs, u.d.Clock.Now())
 	if err != nil || len(rows) == 0 {
 		return out, err
 	}
@@ -88,7 +73,7 @@ func (s *Service) claimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs
 	for i, r := range rows {
 		ids[i] = r.ModeratorID
 	}
-	names, err := s.Store.StaffEmails(ctx, ids)
+	names, err := u.d.Staff.StaffEmails(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +83,11 @@ func (s *Service) claimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs
 	return out, nil
 }
 
-// SweepClaims deletes expired rows (they are already free; this keeps the table small).
-func (s *Service) SweepClaims(ctx context.Context) error {
-	return s.Store.SweepClaims(ctx, s.Clock.Now())
+// DropClaims frees items that were decided; with the ctx of the decision it joins its
+// transaction.
+func (u *Claims) DropClaims(ctx context.Context, typ enum.QueueItemType, itemIDs []string) error {
+	if len(itemIDs) == 0 {
+		return nil
+	}
+	return u.store.DropClaims(ctx, typ, itemIDs)
 }

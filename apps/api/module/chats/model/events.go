@@ -6,8 +6,8 @@ import (
 	"api/internal/enum"
 )
 
-// Domain events this module publishes on the pubsub component, after commit: JSON payloads with
-// camelCase fields.
+// Domain events this module publishes (component/events, written in the transaction of the
+// change, ENG-91): JSON payloads with camelCase fields.
 const (
 	// TopicMessageSent is: a message became visible to the recipient (text at once, a photo once
 	// approved). Notifications (NTF-2), analytics and matches (MAT-61) listen.
@@ -22,12 +22,6 @@ const (
 	// TopicCallRinging and TopicCallMissed are CHA-116, CHA-117; notifications listens.
 	TopicCallRinging = "chats.callRinging"
 	TopicCallMissed  = "chats.callMissed"
-)
-
-// Topics this module consumes (published by matches, HF-3.2).
-const (
-	TopicMatchCreated   = "matches.created"
-	TopicMatchUnmatched = "matches.unmatched"
 )
 
 // MessageSentEvent is the payload of chats.messageSent.
@@ -94,22 +88,3 @@ const (
 	EventConversationRead = "conversationRead"
 	EventCallChanged      = "callChanged"
 )
-
-// Jobs of the chats lane.
-const (
-	// JobCallTimeout is the delayed `chats.call-timeout` (CHA-110, CHA-113).
-	JobCallTimeout = "chats.call-timeout"
-	// JobRetention is `housekeeping.chats-retention` (CHA-27, CHA-93), daily at 03:00 UTC.
-	JobRetention         = "housekeeping.chats-retention"
-	RetentionScheduleID  = "chats-retention"
-	RetentionSchedule    = "0 3 * * *"
-	CallTimeoutRing      = "ring"
-	CallTimeoutTimeLimit = "limit"
-)
-
-// CallTimeoutJob is the payload of chats.call-timeout: `ring` (still ringing after 30 s → MISSED)
-// or `limit` (still ongoing after 2 h → ENDED).
-type CallTimeoutJob struct {
-	CallID string `json:"callId"`
-	Kind   string `json:"kind"`
-}

@@ -130,6 +130,7 @@
     },
     "errors": {
       "NETWORK": "We couldn't reach Heart Flint. Check your connection and try again.",
+      "IDENTITY_IN_USE": "This email already belongs to an account. Sign in with the method you used before, then link Facebook in Settings.",
       "OTP_EXPIRED": "This code has expired. Request a new one.",
       "OTP_INVALID": "That code isn't right. {attemptsLeft} attempts left.",
       "OTP_LOCKED": "Too many wrong attempts. Request a new code.",

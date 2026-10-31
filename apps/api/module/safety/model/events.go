@@ -2,17 +2,14 @@ package model
 
 import "api/internal/enum"
 
-// Domain events of the safety module (ENG-91), published after commit with camelCase payloads.
+// Domain events of the safety module (ENG-91), published in the transaction of the change with
+// camelCase payloads.
 const (
 	TopicBlocked    = "safety.blocked"
 	TopicReported   = "safety.reported"
 	TopicAutoHidden = "safety.autoHidden"
 	TopicFlagged    = "safety.flagged"
 )
-
-// TopicUserPurged is the topic of the users module safety listens to.
-// TODO(HF-2.3): read it from module/users/port once it re-exports its events.
-const TopicUserPurged = "users.purged"
 
 // UserLifecycle is the payload of the users lifecycle events.
 type UserLifecycle struct {

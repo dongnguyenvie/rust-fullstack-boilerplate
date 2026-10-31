@@ -8,7 +8,7 @@ import type {
   MatchCreatedEvent,
   MatchRemovedEvent,
 } from './__generated__/member/models';
-import { getAccessToken } from '~/core/session/session';
+import { getAccessToken, refreshSession, signOut } from '~/core/session/session';
 
 /**
  * The realtime client: one WebSocket to `GET /v1/realtime`, authenticated
@@ -32,6 +32,17 @@ export type RealtimeEventOf<T extends RealtimeEventType> = Extract<RealtimeEvent
 const PROTOCOL = 'heartflint.realtime.v1';
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10_000, 30_000];
 
+/** Close codes of D6 (ENG-37); any other code takes the backoff path. */
+const CLOSE_SHUTTING_DOWN = 1001;
+const CLOSE_SESSION_ENDED = 4001;
+const CLOSE_TOO_SLOW = 4008;
+const CLOSE_TOO_MANY_SOCKETS = 4029;
+/**
+ * A 4001 this soon after the socket opened means the new token was refused too: sign out
+ * instead of refreshing again, so a rejected session cannot loop.
+ */
+const SESSION_STABLE_MS = 60_000;
+
 type Listener = (event: RealtimeEvent) => void;
 
 let wsUrl = '';
@@ -39,6 +50,9 @@ let socket: WebSocket | null = null;
 let running = false;
 let attempt = 0;
 let retryTimer: ReturnType<typeof setTimeout> | null = null;
+let lastOpenAt = 0;
+/** Set when the close may have dropped events: the next open refetches. */
+let refetchOnOpen = false;
 const listeners = new Set<Listener>();
 const reconnectListeners = new Set<() => void>();
 
@@ -49,8 +63,10 @@ async function connect() {
   const ws = new WebSocket(wsUrl, [PROTOCOL, `bearer.${token}`]);
   socket = ws;
   ws.onopen = () => {
-    const recovered = attempt > 0;
+    const recovered = attempt > 0 || refetchOnOpen;
     attempt = 0;
+    refetchOnOpen = false;
+    lastOpenAt = Date.now();
     // Events missed while offline are not replayed: listeners refetch what they show.
     if (recovered) reconnectListeners.forEach((listener) => listener());
   };
@@ -62,19 +78,59 @@ async function connect() {
       // A frame that is not a JSON envelope (ping text, junk) is ignored.
     }
   };
-  ws.onclose = () => {
+  ws.onclose = (close) => {
     if (socket === ws) socket = null;
     if (!running) return;
-    const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
-    attempt += 1;
-    retryTimer = setTimeout(() => void connect(), delay);
+    switch (close.code) {
+      case CLOSE_SESSION_ENDED:
+        // Never a blind reconnect: refresh once or sign out.
+        void recoverSession();
+        return;
+      case CLOSE_TOO_MANY_SOCKETS:
+        // Over the per-member socket cap: stop until the member signs in again.
+        halt();
+        return;
+      case CLOSE_TOO_SLOW:
+      case CLOSE_SHUTTING_DOWN:
+        refetchOnOpen = true;
+        break;
+      default:
+        break;
+    }
+    scheduleReconnect();
   };
+}
+
+function scheduleReconnect() {
+  const delay = BACKOFF_MS[Math.min(attempt, BACKOFF_MS.length - 1)]!;
+  attempt += 1;
+  retryTimer = setTimeout(() => void connect(), delay);
+}
+
+/** After a 4001: one token refresh and a reconnect, or sign out when the refresh fails. */
+async function recoverSession() {
+  const stable = Date.now() - lastOpenAt > SESSION_STABLE_MS;
+  if (stable && (await refreshSession())) {
+    attempt = 0;
+    void connect();
+    return;
+  }
+  await signOut();
+}
+
+function halt() {
+  running = false;
+  attempt = 0;
+  refetchOnOpen = false;
+  if (retryTimer) clearTimeout(retryTimer);
+  retryTimer = null;
 }
 
 /** Starts the connection while signed in (the api plugin calls this). */
 export function startRealtime(url: string) {
   wsUrl = url;
   running = true;
+  lastOpenAt = 0;
   void connect();
 }
 
@@ -85,10 +141,7 @@ export function restartRealtime() {
 }
 
 export function stopRealtime() {
-  running = false;
-  attempt = 0;
-  if (retryTimer) clearTimeout(retryTimer);
-  retryTimer = null;
+  halt();
   socket?.close(1000, 'signed out');
   socket = null;
 }

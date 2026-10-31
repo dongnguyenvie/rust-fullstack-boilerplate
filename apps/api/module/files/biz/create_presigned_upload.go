@@ -12,7 +12,8 @@ import (
 	"api/module/files/model"
 )
 
-type createStore interface {
+// CreatePresignedUploadStore is what CreatePresignedUpload needs from storage.
+type CreatePresignedUploadStore interface {
 	Create(ctx context.Context, f model.File) error
 }
 
@@ -43,12 +44,6 @@ var photoFeatures = []enum.FileFeatureType{
 	enum.FileFeatureTypeVerificationSelfie, enum.FileFeatureTypeSupportScreenshot,
 }
 
-// privateFeatures are never public, whatever the request says.
-var privateFeatures = []enum.FileFeatureType{
-	enum.FileFeatureTypeChatPhoto, enum.FileFeatureTypeProfileVideo, enum.FileFeatureTypeChatVoice,
-	enum.FileFeatureTypeVerificationSelfie, enum.FileFeatureTypeSupportScreenshot,
-}
-
 func has(list []enum.FileFeatureType, f enum.FileFeatureType) bool {
 	for _, x := range list {
 		if x == f {
@@ -71,7 +66,18 @@ func fileFolder(userID string, feature enum.FileFeatureType, folder string) stri
 
 // CreatePresignedUpload checks the request against the limits of its feature, writes a PENDING
 // row and presigns the PUT (CFS flow, step 1).
-func (s *Service) CreatePresignedUpload(ctx context.Context, userID string, in PresignInput) (Presigned, error) {
+type CreatePresignedUpload struct {
+	store CreatePresignedUploadStore
+	d     Deps
+}
+
+// NewCreatePresignedUpload returns the use case.
+func NewCreatePresignedUpload(store CreatePresignedUploadStore, d Deps) *CreatePresignedUpload {
+	return &CreatePresignedUpload{store: store, d: d}
+}
+
+// Run writes the PENDING row and presigns the PUT.
+func (u *CreatePresignedUpload) Run(ctx context.Context, userID string, in PresignInput) (Presigned, error) {
 	if !model.IsAcceptedType(in.FeatureType, in.ContentType) || in.FileSize < 1 || in.FileSize > model.UploadMaxBytes {
 		return Presigned{}, model.ErrFileInvalid
 	}
@@ -88,28 +94,31 @@ func (s *Service) CreatePresignedUpload(ctx context.Context, userID string, in P
 	if has(photoFeatures, in.FeatureType) && !contains(model.PhotoTypes, in.ContentType) {
 		return Presigned{}, model.ErrFileInvalid
 	}
-	isPublic := in.IsPublic && !has(privateFeatures, in.FeatureType)
+	isPublic := in.IsPublic && model.CanBePublic(in.FeatureType)
 
-	ttl := s.ttl
+	ttl := u.d.TTL
+	if ttl <= 0 {
+		ttl = 15 * time.Minute
+	}
 	if in.ExpiresIn > 0 {
 		ttl = time.Duration(in.ExpiresIn) * time.Second
 	}
 	id := ids.New()
 	ext := unsafeName.ReplaceAllString(path.Ext(in.Filename), "")
 	key := fileFolder(userID, in.FeatureType, in.Folder) + "/" + id + ext
-	put, err := s.uploads.PresignPut(ctx, key, in.ContentType, int64(in.FileSize), ttl)
+	put, err := u.d.Uploads.PresignPut(ctx, key, in.ContentType, int64(in.FileSize), ttl)
 	if err != nil {
 		return Presigned{}, err
 	}
 	f := model.File{
-		ID: id, OwnerUserID: userID, StorageKey: key, Bucket: s.uploads.Bucket(),
+		ID: id, OwnerUserID: userID, StorageKey: key, Bucket: u.d.Uploads.Bucket(),
 		OriginalName: in.Filename, ContentType: in.ContentType, Size: in.FileSize,
 		FeatureType: in.FeatureType, IsPublic: isPublic, Status: enum.FileStatusPending,
 	}
 	if in.Folder != "" {
 		f.Folder = &in.Folder
 	}
-	if err := s.store.Create(ctx, f); err != nil {
+	if err := u.store.Create(ctx, f); err != nil {
 		return Presigned{}, err
 	}
 	return Presigned{

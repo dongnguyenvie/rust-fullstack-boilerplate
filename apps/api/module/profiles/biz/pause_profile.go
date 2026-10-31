@@ -2,62 +2,54 @@ package biz
 
 import (
 	"context"
-	"strconv"
 
 	"api/internal/enum"
 	"api/module/profiles/model"
 )
 
-// PauseProfile is PRO-60: ACTIVE → PAUSED, hidden from decks and likes-you while matches and
-// chats keep working. Idempotent; any other status (onboarding, hidden, suspended, …) is refused.
-func (s *Service) PauseProfile(ctx context.Context, userID string) (MyProfile, error) {
-	m, err := s.member(ctx, userID)
-	if err != nil {
-		return MyProfile{}, err
-	}
-	if m.Status == enum.MemberStatusPaused {
-		return s.MyProfile(ctx, userID)
-	}
-	if m.Status != enum.MemberStatusActive {
-		return MyProfile{}, refusePause(m.Status)
-	}
-	moved, err := s.Members.TransitionStatus(ctx, userID, enum.MemberStatusActive, enum.MemberStatusPaused)
-	if err != nil {
-		return MyProfile{}, err
-	}
-	if !moved {
-		return MyProfile{}, model.ErrPauseNotAllowed
-	}
-	now := s.Clock.Now()
-	if err := s.Store.SaveProfile(ctx, userID, map[string]any{"paused_at": now}, nil, now); err != nil {
-		return MyProfile{}, err
-	}
-	return s.MyProfile(ctx, userID)
+// PauseProfileStore is what pausing needs from storage.
+type PauseProfileStore interface {
+	UpdateProfileStore
 }
 
-// ResumeProfile is PRO-63: PAUSED → ACTIVE at once. Idempotent for an active member.
-func (s *Service) ResumeProfile(ctx context.Context, userID string) (MyProfile, error) {
-	m, err := s.member(ctx, userID)
+// PauseProfile is PRO-60: ACTIVE → PAUSED, hidden from decks and likes-you while matches and
+// chats keep working.
+type PauseProfile struct {
+	store PauseProfileStore
+	d     Deps
+	view  *MyProfile
+}
+
+// NewPauseProfile returns the use case.
+func NewPauseProfile(store PauseProfileStore, d Deps) *PauseProfile {
+	return &PauseProfile{store: store, d: d, view: NewMyProfile(store, d)}
+}
+
+// Run pauses the profile. Idempotent; any other status (onboarding, hidden, suspended, …) is
+// refused.
+func (u *PauseProfile) Run(ctx context.Context, userID string) (MyProfileView, error) {
+	m, err := memberOf(ctx, u.d.Members, userID)
 	if err != nil {
-		return MyProfile{}, err
+		return MyProfileView{}, err
 	}
-	if m.Status == enum.MemberStatusActive {
-		return s.MyProfile(ctx, userID)
+	if m.Status == enum.MemberStatusPaused {
+		return u.view.Run(ctx, userID)
 	}
-	if m.Status != enum.MemberStatusPaused {
-		return MyProfile{}, refusePause(m.Status)
+	if m.Status != enum.MemberStatusActive {
+		return MyProfileView{}, refusePause(m.Status)
 	}
-	moved, err := s.Members.TransitionStatus(ctx, userID, enum.MemberStatusPaused, enum.MemberStatusActive)
+	moved, err := u.d.Members.TransitionStatus(ctx, userID, enum.MemberStatusActive, enum.MemberStatusPaused)
 	if err != nil {
-		return MyProfile{}, err
+		return MyProfileView{}, err
 	}
 	if !moved {
-		return MyProfile{}, model.ErrPauseNotAllowed
+		return MyProfileView{}, model.ErrPauseNotAllowed
 	}
-	if err := s.Store.SaveProfile(ctx, userID, map[string]any{"paused_at": nil}, nil, s.Clock.Now()); err != nil {
-		return MyProfile{}, err
+	now := u.d.Clock.Now()
+	if err := u.store.SaveProfile(ctx, userID, map[string]any{"paused_at": now}, nil, now); err != nil {
+		return MyProfileView{}, err
 	}
-	return s.MyProfile(ctx, userID)
+	return u.view.Run(ctx, userID)
 }
 
 func refusePause(status enum.MemberStatus) error {
@@ -66,5 +58,3 @@ func refusePause(status enum.MemberStatus) error {
 	}
 	return model.ErrPauseNotAllowed
 }
-
-func itoa(i int) string { return strconv.Itoa(i) }

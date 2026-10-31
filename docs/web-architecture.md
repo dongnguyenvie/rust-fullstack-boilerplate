@@ -140,7 +140,10 @@ routes; ENG-386), always through a generated tag module: no hand-written URL or 
 hand-written payload type (`pnpm check:api:web`, ENG-66, ENG-131). The member Vue Query client
 keeps no data across mounts, so composables expose `refresh()` / `loadMore()` (ENG-433). Realtime is
 one WebSocket to `/v1/realtime` in `core/api/realtime.ts`, with typed events from the generated
-models. After the API changed: `pnpm --filter api openapi`, `pnpm --filter web api:generate`. A new
+models. The client maps the close codes of ENG-37: `4001` (session ended) refreshes the token once
+and reconnects, and signs out when the refresh fails or the socket is refused again right after
+opening; `4008` (too slow) and `1001` (server shutting down) reconnect on backoff and refetch on the
+next open; `4029` (too many sockets) stops reconnecting; any other close backs off. After the API changed: `pnpm --filter api openapi`, `pnpm --filter web api:generate`. A new
 tag in use is added to `MEMBER_TAGS` or `ADMIN_TAGS` in `orval.config.ts`; a generated tag no feature
 uses is removed from it.
 

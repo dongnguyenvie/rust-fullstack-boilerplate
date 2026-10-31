@@ -16,12 +16,13 @@ import (
 	"api/common/ids"
 	"api/component/audit/memory"
 	cachemem "api/component/cache/memory"
+	eventsmem "api/component/events/memory"
 	"api/component/observability"
-	pubmem "api/component/pubsub/memory"
 	"api/component/storeverify"
 	"api/internal/enum"
 	"api/module/subscriptions/biz"
 	"api/module/subscriptions/model"
+	usersport "api/module/users/port"
 )
 
 // fakeStore implements only what these tests reach; any other call panics on the nil embed.
@@ -132,9 +133,14 @@ func (f *fakeStore) MarkNotificationProcessed(_ context.Context, id string, now 
 	}
 	return nil
 }
-func (f *fakeStore) Account(context.Context, string) (*biz.Account, error) {
-	return &biz.Account{}, nil
+
+// fakeAccounts answers every member as an existing account.
+type fakeAccounts struct{}
+
+func (fakeAccounts) Account(context.Context, string) (*usersport.SubscriptionAccount, error) {
+	return &usersport.SubscriptionAccount{}, nil
 }
+
 func (f *fakeStore) PromoByCode(_ context.Context, code string) (*model.PromoCode, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -203,11 +209,11 @@ func newRig() *rig {
 	st := newStore()
 	clk := clock.NewFixed(time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC))
 	apple := &fakeApple{}
-	d := biz.Deps{Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Cache: cachemem.New(time.Minute), PubSub: pubmem.New(16),
-		Analytics: observability.NoopAnalytics{}, Stores: storeverify.Stores{AppStore: apple}}
+	d := biz.Deps{Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Cache: cachemem.New(time.Minute), Events: eventsmem.New(nil),
+		Analytics: observability.NoopAnalytics{}, Stores: storeverify.Stores{AppStore: apple}, Audit: memory.New(), Accounts: fakeAccounts{}}
 	ent := biz.NewEntitlements(st, d)
 	cons := biz.NewConsumables(st, d)
-	return &rig{st: st, clk: clk, ent: ent, apple: apple, subs: biz.NewSubscriptions(st, d, ent, cons), promo: biz.NewPromoCodes(st, d, ent, memory.New())}
+	return &rig{st: st, clk: clk, ent: ent, apple: apple, subs: biz.NewSubscriptions(st, d, ent, cons), promo: biz.NewPromoCodes(st, d, ent)}
 }
 
 func (r *rig) grant(uid, plan string, from, to time.Time, status string) {

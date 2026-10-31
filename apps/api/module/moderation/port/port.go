@@ -1,6 +1,7 @@
 // Package port is what other modules may use of the moderation module: the ban list and the
 // appeal offer of a refused sign-in (auth, ACC-70..73, MOD-81), the dashboard metrics and the
-// sections of a member's detail page (admin). internal/app hands the Adapter to the consumers'
+// sections of a member's detail page (admin), the verification outcome (notifications) and the
+// report id of the admin member search (users). internal/app hands the Adapter to the consumers'
 // interfaces.
 package port
 
@@ -11,6 +12,7 @@ import (
 	adminport "api/module/admin/port"
 	"api/module/moderation/biz"
 	"api/module/moderation/model"
+	verificationbiz "api/module/moderation/verification/biz"
 )
 
 // BanQuery is the identity of a sign-in the ban list is asked about.
@@ -22,6 +24,9 @@ type BanHit = biz.BanHit
 // AppealOffer is what a refused sign-in says about appealing (MOD-81).
 type AppealOffer = biz.AppealOffer
 
+// VerificationOutcome is the decision of a verification request (the push of NTF-27).
+type VerificationOutcome = verificationbiz.Outcome
+
 // Events published by the module (ENG-91).
 const (
 	TopicPhotoDecided          = model.TopicPhotoDecided
@@ -30,44 +35,75 @@ const (
 	TopicVerificationDecided   = model.TopicVerificationDecided
 )
 
-// Adapter answers other modules from the moderation use cases.
-type Adapter struct{ svc *biz.Service }
+// ReportIndex is the report id search of the admin member search (ADM-8).
+type ReportIndex interface {
+	ReportedUserOf(ctx context.Context, reportID string) (string, bool, error)
+}
 
-// New wraps the service.
-func New(svc *biz.Service) *Adapter { return &Adapter{svc: svc} }
+// Cases are the use cases the Adapter answers from.
+type Cases struct {
+	FindBan       *biz.FindBan
+	Offers        *biz.AppealOffers
+	EndSuspension *biz.EndSuspension
+	DayCounts     *biz.DayCounts
+	Outcome       *verificationbiz.VerificationOutcome
+	Reports       ReportIndex
+	// Sections are the blocks of a member's detail page (transport/http renders them).
+	Sections []adminport.UserDetailSection
+}
+
+// Adapter answers other modules from the moderation use cases.
+type Adapter struct{ c Cases }
+
+// New wraps the use cases.
+func New(c Cases) *Adapter { return &Adapter{c: c} }
 
 // FindBan answers a sign-in: the oldest listed entry matching the email, subject or phone, nil
 // when none (ACC-71).
 func (a *Adapter) FindBan(ctx context.Context, q BanQuery) (*BanHit, error) {
-	return a.svc.FindBan(ctx, q)
+	return a.c.FindBan.Run(ctx, q)
 }
 
 // IsBanned reports a ban-list hit.
 func (a *Adapter) IsBanned(ctx context.Context, q BanQuery) (bool, error) {
-	hit, err := a.svc.FindBan(ctx, q)
+	hit, err := a.c.FindBan.Run(ctx, q)
 	return hit != nil, err
 }
 
 // OfferForUser is the appeal offer of the member's current sanction.
 func (a *Adapter) OfferForUser(ctx context.Context, userID string) (AppealOffer, error) {
-	return a.svc.OfferForUser(ctx, userID)
+	return a.c.Offers.ForUser(ctx, userID)
 }
 
 // OfferForBan is the appeal offer of a ban-list hit.
 func (a *Adapter) OfferForBan(ctx context.Context, q BanQuery) (AppealOffer, error) {
-	return a.svc.OfferForBan(ctx, q)
+	return a.c.Offers.ForBan(ctx, q)
 }
 
 // EndSuspension ends a member's suspension if it ran out (a sign-in may call it lazily).
 func (a *Adapter) EndSuspension(ctx context.Context, userID string) (bool, error) {
-	return a.svc.EndSuspension(ctx, userID, "")
+	return a.c.EndSuspension.Run(ctx, userID, "")
+}
+
+// Sections are the blocks of a member's detail page that moderation owns: the sanctions, the
+// reports and flags, the ban list and the photo screenings.
+func (a *Adapter) Sections() []adminport.UserDetailSection { return a.c.Sections }
+
+// VerificationOutcome reads one verification request; ok false when there is none.
+func (a *Adapter) VerificationOutcome(ctx context.Context, id string) (VerificationOutcome, bool, error) {
+	return a.c.Outcome.Run(ctx, id)
+}
+
+// ReportedUserOf is the reported member of a report id (the admin member search by report id).
+func (a *Adapter) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {
+	return a.c.Reports.ReportedUserOf(ctx, reportID)
 }
 
 // Metrics is the dashboard metric source of reports and bans (the admin port's MetricSource).
-func (a *Adapter) Metrics() Metrics { return Metrics{svc: a.svc} }
+func (a *Adapter) Metrics() Metrics { return Metrics{counts: a.c.DayCounts} }
 
 // Metrics counts REPORTS and BANS per day.
-type Metrics struct{ svc *biz.Service }
+type Metrics struct{ counts *biz.DayCounts }
 
 var _ adminport.MetricSource = Metrics{}
 
@@ -78,7 +114,7 @@ func (Metrics) Metrics() []enum.AdminMetric {
 
 // Compute measures a day.
 func (m Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) ([]adminport.MetricValue, error) {
-	reports, bans, err := m.svc.DayCounts(ctx, day.Start, day.End)
+	reports, bans, err := m.counts.Run(ctx, day.Start, day.End)
 	if err != nil {
 		return nil, err
 	}
@@ -86,63 +122,4 @@ func (m Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) (
 		{Metric: enum.AdminMetricReports, Value: float64(reports)},
 		{Metric: enum.AdminMetricBans, Value: float64(bans)},
 	}, nil
-}
-
-// Sections are the blocks of a member's detail page that moderation owns: the sanctions and the
-// reports and flags against the member.
-func (a *Adapter) Sections() []adminport.UserDetailSection {
-	return []adminport.UserDetailSection{
-		section{name: "sanctions", shape: []biz.Action{}, svc: a.svc},
-		section{name: "reports", shape: biz.ReportsSectionData{}, svc: a.svc},
-		section{name: "banList", shape: biz.OnBanListSection{}, svc: a.svc},
-		section{name: "photoScreenings", shape: []biz.PhotoScreening{}, svc: a.svc},
-	}
-}
-
-type section struct {
-	name  string
-	shape any
-	svc   *biz.Service
-}
-
-// Shape is the type of the section.
-func (s section) Shape() any { return s.shape }
-
-// Name is the key of the section.
-func (s section) Name() string { return s.name }
-
-// Load reads the section of the member.
-func (s section) Load(ctx context.Context, userID string, _ bool) (any, error) {
-	switch s.name {
-	case "sanctions":
-		return s.svc.ModerationActions(ctx, userID)
-	case "banList":
-		return s.svc.OnBanList(ctx, userID)
-	case "photoScreenings":
-		return s.svc.PhotoScreenings(ctx, userID)
-	}
-	return s.svc.ReportsSection(ctx, userID)
-}
-
-// VerificationOutcome is the decision of a verification request (the push of NTF-27).
-type VerificationOutcome = biz.VerificationOutcome
-
-// VerificationOutcome reads one verification request; ok false when there is none.
-func (a *Adapter) VerificationOutcome(ctx context.Context, id string) (VerificationOutcome, bool, error) {
-	return a.svc.VerificationOutcome(ctx, id)
-}
-
-// ReportedUserOf is the reported member of a report id (the admin member search by report id).
-func (a *Adapter) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {
-	return a.svc.ReportedUserOf(ctx, reportID)
-}
-
-// FlaggedUserIDs are members with an unresolved flag (the admin member search filter).
-func (a *Adapter) FlaggedUserIDs(ctx context.Context) ([]string, error) {
-	return a.svc.FlaggedUserIDs(ctx)
-}
-
-// OpenReportedUserIDs are members with an open report against them (the admin member search filter).
-func (a *Adapter) OpenReportedUserIDs(ctx context.Context) ([]string, error) {
-	return a.svc.OpenReportedUserIDs(ctx)
 }

@@ -107,13 +107,3 @@ const (
 	ContactPhone  = "PHONE"
 	ContactEmail  = "EMAIL"
 )
-
-// Jobs.
-const (
-	JobNightlyLikeRatio      = "safety.nightlyLikeRatio"
-	ScheduleNightlyLikeRatio = "safety:nightly-like-ratio"
-	CronNightlyLikeRatio     = "0 4 * * *"
-	JobPurgeSentAnyway       = "safety.purgeSentAnyway"
-	SchedulePurgeSentAnyway  = "safety:purge-sent-anyway"
-	CronPurgeSentAnyway      = "30 4 * * *"
-)

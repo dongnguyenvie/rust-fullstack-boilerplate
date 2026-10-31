@@ -8,48 +8,51 @@ import (
 
 	"api/component/queue"
 	"api/internal/platform"
+	"api/middleware"
 	"api/module/photos/biz"
 	"api/module/photos/port"
 	"api/module/photos/storage"
 	photoshttp "api/module/photos/transport/http"
 )
 
-// Option wires what other modules provide.
-type Option func(*biz.Deps)
-
-// WithFiles sets the files module (presign, confirm, attach, release).
-func WithFiles(f biz.Files) Option { return func(d *biz.Deps) { d.Files = f } }
-
-// WithMembers sets the users module's onboarding check.
-func WithMembers(m biz.Members) Option { return func(d *biz.Deps) { d.Members = m } }
-
-// WithObjects sets whole-object reads and writes of the bucket.
-func WithObjects(o biz.Objects) Option { return func(d *biz.Deps) { d.Objects = o } }
+// Providers are what other modules provide (ENG-473, ENG-571); internal/app checks at boot that
+// none is nil.
+type Providers struct {
+	// Files presigns, confirms, attaches and releases uploads (files).
+	Files biz.Files
+	// Members reports a member past onboarding (users).
+	Members biz.Members
+	// Objects reads and writes whole objects of the bucket (the upload provider).
+	Objects biz.Objects
+}
 
 // Module is the photos module.
 type Module struct {
-	handler *photoshttp.Handler
-	port    *port.Adapter
+	store  *storage.Store
+	deps   biz.Deps
+	guards *middleware.Guards
 }
 
 // New builds the module.
-func New(d platform.Deps, opts ...Option) *Module {
-	bd := biz.Deps{
-		Store: storage.New(d.DB), Signer: d.Uploads, Images: d.Images, PubSub: d.PubSub,
-		Clock: d.Clock, Log: d.Log, CDNURL: d.Config.S3.PhotoCDNURL,
+func New(d platform.Deps, p Providers) *Module {
+	return &Module{
+		store:  storage.New(d.DB),
+		guards: d.Guards,
+		deps: biz.Deps{
+			Clock: d.Clock, Log: d.Log, Events: d.Events, Signer: d.Uploads, Images: d.Images,
+			CDNURL: d.Config.S3.PhotoCDNURL,
+			Files:  p.Files, Members: p.Members, Objects: p.Objects,
+		},
 	}
-	for _, opt := range opts {
-		opt(&bd)
-	}
-	svc := biz.New(bd)
-	return &Module{handler: &photoshttp.Handler{Svc: svc, Guards: d.Guards}, port: port.New(svc)}
 }
 
 // Port is what other modules receive.
-func (m *Module) Port() *port.Adapter { return m.port }
+func (m *Module) Port() *port.Adapter { return port.New(m.store, m.deps) }
 
-// Register adds the operations.
-func (m *Module) Register(api huma.API) { m.handler.Register(api) }
+// Register adds the operations under /v1/photos and /v1/profile-video.
+func (m *Module) Register(api huma.API) {
+	(&photoshttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
+}
 
 // Jobs registers nothing: screening and the purge of rejected media are moderation's lane.
 func (m *Module) Jobs(r queue.Registry) {

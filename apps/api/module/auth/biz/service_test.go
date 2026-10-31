@@ -14,24 +14,26 @@ import (
 
 	"api/common/apperror"
 	"api/common/clock"
+	"api/common/reqctx"
 	"api/component/cache"
 	"api/component/cache/memory"
+	eventsmem "api/component/events/memory"
 	"api/component/mailer/templates"
 	"api/component/observability"
-	pubmem "api/component/pubsub/memory"
 	"api/component/ratelimit"
 	"api/component/tokenprovider"
 	"api/internal/enum"
 	"api/module/auth/biz"
 	"api/module/auth/model"
 	"api/module/auth/port"
+	usersport "api/module/users/port"
 )
 
 // ---- fakes ----
 
 type fakeStore struct {
 	mu          sync.Mutex
-	members     map[string]*model.Member
+	members     map[string]*usersport.AuthMember
 	identities  []model.Identity
 	sessions    map[string]*model.Session
 	consents    map[string]bool
@@ -40,29 +42,31 @@ type fakeStore struct {
 }
 
 func newStore() *fakeStore {
-	return &fakeStore{members: map[string]*model.Member{}, sessions: map[string]*model.Session{}, consents: map[string]bool{}}
+	return &fakeStore{members: map[string]*usersport.AuthMember{}, sessions: map[string]*model.Session{}, consents: map[string]bool{}}
 }
 
-func (f *fakeStore) FindIdentity(_ context.Context, provider, subject string) (*model.Identity, *model.Member, error) {
+func (f *fakeStore) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return fn(ctx)
+}
+
+func (f *fakeStore) FindIdentity(_ context.Context, provider, subject string) (*model.Identity, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for i := range f.identities {
 		if f.identities[i].Provider == provider && f.identities[i].ProviderUserID == subject {
 			id := f.identities[i]
-			m := *f.members[id.UserID]
-			return &id, &m, nil
+			return &id, nil
 		}
 	}
-	return nil, nil, nil
+	return nil, nil
 }
 
-func (f *fakeStore) FindMemberByVerifiedEmail(_ context.Context, email string) (*model.Member, error) {
+func (f *fakeStore) FindIdentityByVerifiedEmail(_ context.Context, email string) (*model.Identity, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for _, i := range f.identities {
 		if i.EmailVerified && i.Email != nil && *i.Email == email {
-			m := *f.members[i.UserID]
-			return &m, nil
+			return &i, nil
 		}
 	}
 	return nil, nil
@@ -75,23 +79,44 @@ func (f *fakeStore) CreateIdentity(_ context.Context, i model.Identity) error {
 	return nil
 }
 
-func (f *fakeStore) SetMemberName(_ context.Context, userID, name string) error {
+func (f *fakeStore) CreateConsents(_ context.Context, c biz.ConsentRecord) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.members[userID].Name = &name
+	f.consents[c.UserID+"TERMS"+c.Versions.TermsVersion] = true
+	f.consents[c.UserID+"PRIVACY"+c.Versions.PrivacyVersion] = true
 	return nil
 }
 
-func (f *fakeStore) CreateMember(_ context.Context, m model.Member, i model.Identity, c biz.ConsentRecord) error {
+// The users module's AuthReads, over the same maps.
+
+func (f *fakeStore) Create(_ context.Context, m usersport.AuthMember) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.createErr != nil {
 		return f.createErr
 	}
 	f.members[m.ID] = &m
-	f.identities = append(f.identities, i)
-	f.consents[m.ID+"TERMS"+c.Versions.TermsVersion] = true
-	f.consents[m.ID+"PRIVACY"+c.Versions.PrivacyVersion] = true
+	return nil
+}
+
+func (f *fakeStore) SetName(_ context.Context, userID, name string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.members[userID].Name = &name
+	return nil
+}
+
+func (f *fakeStore) Find(_ context.Context, id string) (*usersport.AuthMember, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if m := f.members[id]; m != nil {
+		c := *m
+		return &c, nil
+	}
+	return nil, nil
+}
+
+func (f *fakeStore) TouchLastActive(context.Context, string, time.Time, time.Duration) error {
 	return nil
 }
 
@@ -182,16 +207,6 @@ func (f *fakeStore) ListActiveSessions(_ context.Context, userID string, now tim
 	return out, nil
 }
 
-func (f *fakeStore) FindMember(_ context.Context, id string) (*model.Member, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if m := f.members[id]; m != nil {
-		c := *m
-		return &c, nil
-	}
-	return nil, nil
-}
-
 func (f *fakeStore) HasConsent(_ context.Context, userID, document, version string) (bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -216,7 +231,6 @@ func (f *fakeStore) FindLiveSession(_ context.Context, id string, now time.Time)
 	return nil, nil
 }
 
-func (f *fakeStore) TouchLastActive(context.Context, string, time.Time) error    { return nil }
 func (f *fakeStore) SetAppleGrant(context.Context, string, string, string) error { return nil }
 
 type mailbox struct {
@@ -292,30 +306,30 @@ func (fakeTokens) Parse(token, audience string) (tokenprovider.Claims, error) {
 // ---- harness ----
 
 type harness struct {
-	svc   *biz.Service
+	svc   *service
 	store *fakeStore
 	mail  *mailbox
 	clk   *clock.Fixed
 	ban   *noBan
 	cache cache.Cache
+	deps  biz.Deps
 }
 
 func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
 	t.Helper()
 	c := memory.New(time.Minute)
 	t.Cleanup(func() { _ = c.Close() })
-	ps := pubmem.New(8)
-	t.Cleanup(func() { _ = ps.Close() })
+	ps := eventsmem.New(nil)
 	h := &harness{store: newStore(), mail: &mailbox{}, clk: clock.NewFixed(time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)), ban: &noBan{}, cache: c}
 	d := biz.Deps{
 		Settings:  biz.Settings{OTPSecret: "test-secret", AccessTTL: 15 * time.Minute, RefreshTTL: 30 * 24 * time.Hour, MaxSessions: 5},
-		Store:     h.store,
+		Members:   h.store,
 		Log:       slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Clock:     h.clk,
 		Cache:     c,
 		Limiter:   ratelimit.NewFixedWindow(c, "rl:"),
 		Tokens:    fakeTokens{},
-		PubSub:    ps,
+		Events:    ps,
 		Analytics: observability.NoopAnalytics{},
 		Mail:      h.mail,
 		BanList:   h.ban,
@@ -325,7 +339,8 @@ func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
 	for _, m := range mut {
 		m(&d)
 	}
-	h.svc = biz.New(d)
+	h.svc = newService(h.store, d)
+	h.deps = d
 	return h
 }
 
@@ -437,6 +452,16 @@ func TestVerifyOtp(t *testing.T) {
 		}
 		if _, err := h.svc.VerifyOtp(t.Context(), ch.ChallengeID, h.mail.last()); code(t, err) != apperror.CodeOtpExpired {
 			t.Fatalf("a code is single use: %v", err)
+		}
+	})
+	t.Run("a challenge of the other kind is unknown (ACC-152)", func(t *testing.T) {
+		h := newHarness(t)
+		ch, _ := h.svc.RequestEmailOtp(t.Context(), "a@b.co", enum.LocaleEn, "1.1.1.1")
+		if _, err := h.svc.verifyOtp.Phone(t.Context(), ch.ChallengeID, h.mail.last()); code(t, err) != apperror.CodeOtpExpired {
+			t.Fatalf("an email code verified as a phone: %v", err)
+		}
+		if _, err := h.svc.VerifyOtp(t.Context(), ch.ChallengeID, h.mail.last()); err != nil {
+			t.Fatalf("the email challenge still verifies by email: %v", err)
 		}
 	})
 	t.Run("unknown challenge is expired", func(t *testing.T) {
@@ -565,15 +590,15 @@ func TestSignIn(t *testing.T) {
 		future, past := now.Add(time.Hour), now.Add(-time.Hour)
 		cases := []struct {
 			name   string
-			mut    func(*model.Member)
+			mut    func(*usersport.AuthMember)
 			want   string
 			wantOK bool
 		}{
-			{"banned", func(m *model.Member) { m.Status = "BANNED" }, apperror.CodeAccountBanned, false},
-			{"suspended until later", func(m *model.Member) { m.Status = "SUSPENDED"; m.SuspendedUntil = &future }, apperror.CodeAccountSuspended, false},
-			{"suspended indefinitely", func(m *model.Member) { m.Status = "SUSPENDED" }, apperror.CodeAccountSuspended, false},
-			{"suspension elapsed", func(m *model.Member) { m.Status = "SUSPENDED"; m.SuspendedUntil = &past }, "", true},
-			{"deleted", func(m *model.Member) { m.Status = "DELETED"; m.DeletedAt = &past }, apperror.CodeAccountPendingDeletion, false},
+			{"banned", func(m *usersport.AuthMember) { m.Status = "BANNED" }, apperror.CodeAccountBanned, false},
+			{"suspended until later", func(m *usersport.AuthMember) { m.Status = "SUSPENDED"; m.SuspendedUntil = &future }, apperror.CodeAccountSuspended, false},
+			{"suspended indefinitely", func(m *usersport.AuthMember) { m.Status = "SUSPENDED" }, apperror.CodeAccountSuspended, false},
+			{"suspension elapsed", func(m *usersport.AuthMember) { m.Status = "SUSPENDED"; m.SuspendedUntil = &past }, "", true},
+			{"deleted", func(m *usersport.AuthMember) { m.Status = "DELETED"; m.DeletedAt = &past }, apperror.CodeAccountPendingDeletion, false},
 		}
 		for _, tc := range cases {
 			t.Run(tc.name, func(t *testing.T) {
@@ -659,4 +684,126 @@ func signInAgain(t *testing.T, h *harness, email string) port.AuthPayload {
 		t.Fatal(err)
 	}
 	return p
+}
+
+// service gathers the use cases a test drives under the method names of the operations.
+type service struct {
+	requestEmailOtp *biz.RequestEmailOtp
+	verifyEmailOtp  *biz.VerifyEmailOtp
+	verifyOtp       *biz.VerifyOtp
+	refresh         *biz.RefreshSession
+	signOut         *biz.SignOut
+	signOutAll      *biz.SignOutEverywhere
+	revokeSession   *biz.RevokeSession
+	mySessions      *biz.MySessions
+	validate        *biz.ValidateMemberToken
+	redeem          *biz.RedeemRestoreToken
+	hasConsent      *biz.HasCurrentConsent
+	acceptConsent   *biz.AcceptConsent
+}
+
+func newService(store biz.Store, d biz.Deps) *service {
+	return &service{
+		requestEmailOtp: biz.NewRequestEmailOtp(d), verifyEmailOtp: biz.NewVerifyEmailOtp(store, d), verifyOtp: biz.NewVerifyOtp(d),
+		refresh: biz.NewRefreshSession(store, d), signOut: biz.NewSignOut(store, d), signOutAll: biz.NewSignOutEverywhere(store, d),
+		revokeSession: biz.NewRevokeSession(store, d), mySessions: biz.NewMySessions(store, d),
+		validate: biz.NewValidateMemberToken(store, d), redeem: biz.NewRedeemRestoreToken(d),
+		hasConsent: biz.NewHasCurrentConsent(store, d), acceptConsent: biz.NewAcceptConsent(store, d),
+	}
+}
+
+func (s *service) RequestEmailOtp(ctx context.Context, email string, locale enum.Locale, ip string) (port.OtpChallenge, error) {
+	return s.requestEmailOtp.Run(ctx, email, locale, ip)
+}
+
+func (s *service) VerifyEmailOtp(ctx context.Context, challengeID, code string, sc biz.SignInContext) (port.AuthPayload, error) {
+	return s.verifyEmailOtp.Run(ctx, challengeID, code, sc)
+}
+
+// VerifyOtp checks an email challenge (the kind every test here requests).
+func (s *service) VerifyOtp(ctx context.Context, challengeID, code string) (string, error) {
+	return s.verifyOtp.Email(ctx, challengeID, code)
+}
+
+func (s *service) RefreshSession(ctx context.Context, refreshToken, deviceID string, meta port.ClientMeta) (port.AuthPayload, error) {
+	return s.refresh.Run(ctx, refreshToken, deviceID, meta)
+}
+
+func (s *service) SignOut(ctx context.Context, sessionID string) error {
+	return s.signOut.Run(ctx, sessionID)
+}
+
+func (s *service) SignOutEverywhere(ctx context.Context, userID string) error {
+	return s.signOutAll.Run(ctx, userID)
+}
+
+func (s *service) RevokeSession(ctx context.Context, userID, sessionID string) (bool, error) {
+	return s.revokeSession.Run(ctx, userID, sessionID)
+}
+
+func (s *service) MySessions(ctx context.Context, userID, currentSessionID string) ([]biz.MemberSession, error) {
+	return s.mySessions.Run(ctx, userID, currentSessionID)
+}
+
+func (s *service) ValidateMemberToken(ctx context.Context, token string) (reqctx.Member, error) {
+	return s.validate.ValidateMemberToken(ctx, token)
+}
+
+func (s *service) RedeemRestoreToken(ctx context.Context, token string) (string, bool, error) {
+	return s.redeem.Run(ctx, token)
+}
+
+func (s *service) HasCurrentConsent(ctx context.Context, userID string) (bool, error) {
+	return s.hasConsent.HasCurrentConsent(ctx, userID)
+}
+
+func (s *service) AcceptConsent(ctx context.Context, userID string, c biz.ConsentVersions, meta port.ClientMeta) error {
+	return s.acceptConsent.Run(ctx, userID, c, meta)
+}
+
+// fbVerifier answers every Facebook token with one identity.
+type fbVerifier struct{ v port.VerifiedIdentity }
+
+func (fbVerifier) Google(context.Context, string, []string) (port.VerifiedIdentity, error) {
+	return port.VerifiedIdentity{}, errors.New("not google")
+}
+
+func (fbVerifier) Apple(context.Context, string, string, []string) (port.VerifiedIdentity, error) {
+	return port.VerifiedIdentity{}, errors.New("not apple")
+}
+
+func (f fbVerifier) FacebookLimited(context.Context, string, string, string) (port.VerifiedIdentity, error) {
+	return f.v, nil
+}
+
+func (f fbVerifier) FacebookAccessToken(context.Context, string, string, string) (port.VerifiedIdentity, error) {
+	return f.v, nil
+}
+
+// ACC-174: a Facebook email never links: an unknown Facebook id whose email belongs to a member is
+// IDENTITY_IN_USE and creates nothing; an unused email creates a member.
+func TestFacebookEmailOfAnExistingMemberIsIdentityInUse(t *testing.T) {
+	email := "fb@b.co"
+	var verifier fbVerifier
+	h := newHarness(t, func(d *biz.Deps) {
+		d.Settings.FacebookAppID, d.Settings.FacebookSecret = "app", "secret"
+		d.Verifier = &verifier
+	})
+	owner := h.signIn(t, email)
+	signInFB := func(subject, mail string) (port.AuthPayload, error) {
+		verifier.v = port.VerifiedIdentity{Subject: subject, Email: &mail, EmailVerified: true}
+		uc := biz.NewSignInWithFacebook(h.store, h.deps)
+		return uc.Run(t.Context(), "token", enum.FacebookTokenKindAccessToken, "", sc())
+	}
+	before := len(h.store.members)
+	if _, err := signInFB("fb-1", email); code(t, err) != apperror.CodeIdentityInUse {
+		t.Fatalf("a Facebook email of a member linked or signed in: %v", err)
+	}
+	if len(h.store.members) != before {
+		t.Fatal("a member was created")
+	}
+	p, err := signInFB("fb-2", "fresh@b.co")
+	if err != nil || !p.IsNewUser || p.User.ID == owner.User.ID {
+		t.Fatalf("an unused Facebook email creates a member: %+v %v", p, err)
+	}
 }

@@ -12,8 +12,8 @@ import (
 
 	"api/common/apperror"
 	"api/common/clock"
+	eventsmem "api/component/events/memory"
 	"api/component/observability"
-	pubmem "api/component/pubsub/memory"
 	"api/component/queue"
 	"api/component/uploadprovider"
 	"api/internal/enum"
@@ -25,11 +25,10 @@ import (
 // store embeds the interface: only the methods a test needs are written, any other call panics.
 type store struct {
 	biz.Store
-	mu       sync.Mutex
-	users    map[string]*model.User
-	purged   []string
-	exports  []model.DataExport
-	grantEnc string
+	mu      sync.Mutex
+	users   map[string]*model.User
+	purged  []string
+	exports []model.DataExport
 }
 
 func (s *store) FindUser(_ context.Context, id string) (*model.User, error) {
@@ -41,6 +40,8 @@ func (s *store) FindUser(_ context.Context, id string) (*model.User, error) {
 	}
 	return nil, nil
 }
+
+func (s *store) InTx(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
 
 func (s *store) MarkDeleted(_ context.Context, id string, now, purgeAfter time.Time, reason *string) (bool, error) {
 	s.mu.Lock()
@@ -65,9 +66,17 @@ func (s *store) Restore(_ context.Context, id, status string) (bool, error) {
 	return true, nil
 }
 
-func (s *store) AppleGrantOf(context.Context, string) (string, string, bool, error) {
-	return s.grantEnc, "client", s.grantEnc != "", nil
+// identities is the auth side users reads: only the Apple grant and the purge are used.
+type identities struct {
+	authport.UsersReads
+	grantEnc string
 }
+
+func (i *identities) AppleGrantOf(context.Context, string) (string, string, bool, error) {
+	return i.grantEnc, "client", i.grantEnc != "", nil
+}
+
+func (i *identities) PurgeMember(context.Context, string) error { return nil }
 
 func (s *store) OverduePurges(_ context.Context, before time.Time, _ int) ([]model.User, error) {
 	s.mu.Lock()
@@ -161,13 +170,17 @@ func (u *uploads) Delete(_ context.Context, key string) error {
 }
 
 type rig struct {
-	svc  *biz.Service
-	st   *store
-	acc  *accounts
-	jobs *jobs
-	up   *uploads
-	clk  *clock.Fixed
-	ps   *pubmem.PubSub
+	del     *biz.DeleteAccount
+	restore *biz.RestoreAccount
+	purge   *biz.PurgeAccount
+	sweep   *biz.PurgeSweep
+	st      *store
+	ident   *identities
+	acc     *accounts
+	jobs    *jobs
+	up      *uploads
+	clk     *clock.Fixed
+	ps      *eventsmem.Outbox
 }
 
 func newRig(t *testing.T) *rig {
@@ -178,13 +191,15 @@ func newRig(t *testing.T) *rig {
 		jobs: &jobs{},
 		up:   &uploads{},
 		clk:  clock.NewFixed(time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)),
-		ps:   pubmem.New(16),
+		ps:   eventsmem.New(nil),
 	}
-	t.Cleanup(func() { _ = r.ps.Close() })
-	r.svc = biz.New(biz.Deps{
-		Store: r.st, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Clock: r.clk, PubSub: r.ps,
-		Jobs: r.jobs, Uploads: r.up, Analytics: observability.NoopAnalytics{}, Accounts: r.acc,
-	})
+	r.ident = &identities{}
+	d := biz.Deps{
+		Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Clock: r.clk, Events: r.ps,
+		Jobs: r.jobs, Uploads: r.up, Analytics: observability.NoopAnalytics{}, Accounts: r.acc, Identities: r.ident,
+	}
+	r.del, r.restore = biz.NewDeleteAccount(r.st, d), biz.NewRestoreAccount(r.st, d)
+	r.purge, r.sweep = biz.NewPurgeAccount(r.st, d), biz.NewPurgeSweep(r.st, d)
 	return r
 }
 
@@ -207,9 +222,8 @@ func TestDeleteAccount(t *testing.T) {
 	t.Run("marks deleted, ends sessions, schedules the purge 30 days out, publishes", func(t *testing.T) {
 		r := newRig(t)
 		r.add("u1", "ACTIVE")
-		sub, _ := r.ps.Subscribe(t.Context(), model.TopicDeleted)
 		reason := "  leaving  "
-		d, err := r.svc.DeleteAccount(t.Context(), "u1", &reason)
+		d, err := r.del.Run(t.Context(), "u1", &reason)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -226,25 +240,24 @@ func TestDeleteAccount(t *testing.T) {
 		if len(r.jobs.enqueued) != 1 || r.jobs.enqueued[0].name != model.JobPurgeAccount || r.jobs.enqueued[0].delay != 30*24*time.Hour {
 			t.Fatalf("jobs %+v", r.jobs.enqueued)
 		}
-		select {
-		case m := <-sub.C():
-			var ev model.LifecycleEvent
-			_ = json.Unmarshal(m.Payload, &ev)
-			if ev.UserID != "u1" {
-				t.Fatalf("event %+v", ev)
-			}
-		case <-time.After(time.Second):
+		published := r.ps.Published(model.TopicDeleted)
+		if len(published) != 1 {
 			t.Fatal("users.deleted not published")
+		}
+		var ev model.LifecycleEvent
+		_ = json.Unmarshal(published[0].Payload, &ev)
+		if ev.UserID != "u1" {
+			t.Fatalf("event %+v", ev)
 		}
 	})
 	t.Run("deleting twice or an unknown member is not found", func(t *testing.T) {
 		r := newRig(t)
 		r.add("u1", "ACTIVE")
-		_, _ = r.svc.DeleteAccount(t.Context(), "u1", nil)
-		if _, err := r.svc.DeleteAccount(t.Context(), "u1", nil); errCode(t, err) != apperror.CodeNotFound {
+		_, _ = r.del.Run(t.Context(), "u1", nil)
+		if _, err := r.del.Run(t.Context(), "u1", nil); errCode(t, err) != apperror.CodeNotFound {
 			t.Fatal(err)
 		}
-		if _, err := r.svc.DeleteAccount(t.Context(), "nobody", nil); errCode(t, err) != apperror.CodeNotFound {
+		if _, err := r.del.Run(t.Context(), "nobody", nil); errCode(t, err) != apperror.CodeNotFound {
 			t.Fatal(err)
 		}
 	})
@@ -252,7 +265,7 @@ func TestDeleteAccount(t *testing.T) {
 		for _, st := range []string{"SUSPENDED", "BANNED"} {
 			r := newRig(t)
 			r.add("u1", st)
-			if _, err := r.svc.DeleteAccount(t.Context(), "u1", nil); err != nil {
+			if _, err := r.del.Run(t.Context(), "u1", nil); err != nil {
 				t.Fatalf("%s: %v", st, err)
 			}
 		}
@@ -260,8 +273,8 @@ func TestDeleteAccount(t *testing.T) {
 	t.Run("a stored Apple grant is revoked through a job", func(t *testing.T) {
 		r := newRig(t)
 		r.add("u1", "ACTIVE")
-		r.st.grantEnc = "enc"
-		_, _ = r.svc.DeleteAccount(t.Context(), "u1", nil)
+		r.ident.grantEnc = "enc"
+		_, _ = r.del.Run(t.Context(), "u1", nil)
 		found := false
 		for _, e := range r.jobs.enqueued {
 			found = found || e.name == model.JobRevokeAppleGrant
@@ -287,7 +300,7 @@ func TestRestoreAccount(t *testing.T) {
 	t.Run("restores an onboarded member to ACTIVE and opens a session", func(t *testing.T) {
 		r := newRig(t)
 		deleted(r, "", "ACTIVE", true)
-		p, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{})
+		p, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{})
 		if err != nil || p.AccessToken == "" {
 			t.Fatalf("%+v %v", p, err)
 		}
@@ -298,7 +311,7 @@ func TestRestoreAccount(t *testing.T) {
 	t.Run("never onboarded goes back to ONBOARDING", func(t *testing.T) {
 		r := newRig(t)
 		deleted(r, "", "ONBOARDING", false)
-		if _, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{}); err != nil {
+		if _, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{}); err != nil {
 			t.Fatal(err)
 		}
 		if r.st.users["u1"].Status != "ONBOARDING" {
@@ -308,7 +321,7 @@ func TestRestoreAccount(t *testing.T) {
 	t.Run("a suspension survives a restore and no session opens", func(t *testing.T) {
 		r := newRig(t)
 		deleted(r, "", "SUSPENDED", true)
-		_, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{})
+		_, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{})
 		if errCode(t, err) != apperror.CodeAccountSuspended {
 			t.Fatal(err)
 		}
@@ -319,7 +332,7 @@ func TestRestoreAccount(t *testing.T) {
 	t.Run("a ban survives a restore", func(t *testing.T) {
 		r := newRig(t)
 		deleted(r, "", "BANNED", true)
-		if _, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeAccountBanned {
+		if _, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeAccountBanned {
 			t.Fatal(err)
 		}
 		if len(r.acc.started) != 0 {
@@ -329,14 +342,14 @@ func TestRestoreAccount(t *testing.T) {
 	t.Run("unknown token, token reuse and a window that passed are unavailable", func(t *testing.T) {
 		r := newRig(t)
 		deleted(r, "", "ACTIVE", true)
-		if _, err := r.svc.RestoreAccount(t.Context(), "bad", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
+		if _, err := r.restore.Run(t.Context(), "bad", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
 			t.Fatal(err)
 		}
 		r.clk.Advance(11 * 24 * time.Hour)
-		if _, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
+		if _, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
 			t.Fatalf("past purgeAfter: %v", err)
 		}
-		if _, err := r.svc.RestoreAccount(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
+		if _, err := r.restore.Run(t.Context(), "tok", dev, authport.ClientMeta{}); errCode(t, err) != apperror.CodeRestoreUnavailable {
 			t.Fatalf("token reuse: %v", err)
 		}
 	})
@@ -352,20 +365,17 @@ func TestPurge(t *testing.T) {
 		u.PurgeAfter = &due
 		key := "exports/u1.zip"
 		r.st.exports = []model.DataExport{{StorageKey: &key}}
-		sub, _ := r.ps.Subscribe(t.Context(), model.TopicPurged)
-		if err := r.svc.RunPurge(t.Context(), purgePayload("u1")); err != nil {
+		if err := r.purge.Run(t.Context(), purgePayload("u1")); err != nil {
 			t.Fatal(err)
 		}
 		if len(r.st.purged) != 1 || len(r.up.deleted) != 1 || r.up.deleted[0] != key {
 			t.Fatalf("purged %v deleted %v", r.st.purged, r.up.deleted)
 		}
-		select {
-		case <-sub.C():
-		case <-time.After(time.Second):
+		if len(r.ps.Published(model.TopicPurged)) != 1 {
 			t.Fatal("users.purged not published")
 		}
 		// idempotent
-		if err := r.svc.RunPurge(t.Context(), purgePayload("u1")); err != nil || len(r.st.purged) != 1 {
+		if err := r.purge.Run(t.Context(), purgePayload("u1")); err != nil || len(r.st.purged) != 1 {
 			t.Fatalf("second run: %v purged %v", err, r.st.purged)
 		}
 	})
@@ -373,7 +383,7 @@ func TestPurge(t *testing.T) {
 		r := newRig(t)
 		r.add("active", "ACTIVE")
 		for _, id := range []string{"active", "ghost"} {
-			if err := r.svc.RunPurge(t.Context(), purgePayload(id)); err != nil {
+			if err := r.purge.Run(t.Context(), purgePayload(id)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -386,7 +396,7 @@ func TestPurge(t *testing.T) {
 		u := r.add("u1", "DELETED")
 		later := r.clk.Now().Add(48 * time.Hour)
 		u.PurgeAfter = &later
-		if err := r.svc.RunPurge(t.Context(), purgePayload("u1")); err != nil {
+		if err := r.purge.Run(t.Context(), purgePayload("u1")); err != nil {
 			t.Fatal(err)
 		}
 		if len(r.st.purged) != 0 || len(r.jobs.enqueued) != 1 || r.jobs.enqueued[0].delay != 48*time.Hour {
@@ -395,7 +405,7 @@ func TestPurge(t *testing.T) {
 	})
 	t.Run("a bad payload is permanent, not retried", func(t *testing.T) {
 		r := newRig(t)
-		if err := r.svc.RunPurge(t.Context(), []byte("{")); !queue.IsPermanent(err) {
+		if err := r.purge.Run(t.Context(), []byte("{")); !queue.IsPermanent(err) {
 			t.Fatalf("got %v", err)
 		}
 	})
@@ -407,7 +417,7 @@ func TestPurge(t *testing.T) {
 		recent := r.add("recent", "DELETED")
 		b := r.clk.Now().Add(-10 * time.Minute)
 		recent.PurgeAfter = &b
-		if err := r.svc.RunPurgeSweep(t.Context(), nil); err != nil {
+		if err := r.sweep.Run(t.Context(), nil); err != nil {
 			t.Fatal(err)
 		}
 		if len(r.jobs.enqueued) != 1 {

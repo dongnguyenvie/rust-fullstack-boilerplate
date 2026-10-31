@@ -33,6 +33,7 @@ type store struct {
 	accounts map[string]*model.Account
 	sessions map[string]*model.Session
 	codes    map[string]map[string]bool // admin -> hash -> used
+	steps    map[string]int64           // admin -> last accepted TOTP step
 }
 
 func (s *store) AccountByEmail(_ context.Context, email string) (*model.Account, error) {
@@ -87,12 +88,37 @@ func (s *store) UseRecoveryCode(_ context.Context, id, hash string, _ time.Time)
 	return false, nil
 }
 
-func (s *store) SaveFailures(_ context.Context, id string, attempts int, ws, lu *time.Time) error {
+func (s *store) CountFailure(_ context.Context, id string, now, floor time.Time) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.accounts[id]
-	a.FailedAttempts, a.FailedWindowStart, a.LockedUntil = attempts, ws, lu
+	if a.FailedWindowStart != nil && a.FailedWindowStart.After(floor) {
+		a.FailedAttempts++
+	} else {
+		a.FailedAttempts, a.FailedWindowStart = 1, &now
+	}
+	return a.FailedAttempts, nil
+}
+
+func (s *store) Lock(_ context.Context, id string, until, _ time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.accounts[id]
+	a.FailedAttempts, a.FailedWindowStart, a.LockedUntil = 0, nil, &until
 	return nil
+}
+
+func (s *store) ClaimTotpStep(_ context.Context, id string, step int64) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.steps == nil {
+		s.steps = map[string]int64{}
+	}
+	if last, ok := s.steps[id]; ok && last >= step {
+		return false, nil
+	}
+	s.steps[id] = step
+	return true, nil
 }
 
 func (s *store) CreateSession(_ context.Context, sess *model.Session, at time.Time) error {
@@ -190,7 +216,7 @@ func (tokens) Parse(tok, aud string) (tokenprovider.Claims, error) {
 }
 
 type rig struct {
-	auth  *biz.Auth
+	auth  *authFacade
 	st    *store
 	clk   *clock.Fixed
 	audit *auditmem.Writer
@@ -219,7 +245,7 @@ func newRig(t *testing.T) *rig {
 		},
 		clk: clock.NewFixed(now), audit: auditmem.New(),
 	}
-	r.auth = biz.NewAuth(r.st, biz.Deps{
+	r.auth = newAuthFacade(r.st, biz.Deps{
 		Hasher: h, Tokens: tokens{}, Cipher: cipher, Audit: r.audit, Clock: r.clk,
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
@@ -309,9 +335,17 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 		if err != nil || in.TotpSetupRequired || !in.TotpRequired {
 			t.Fatalf("%+v %v", in, err)
 		}
+		// The enrolment spent this step's code (ACC-82): it cannot sign in again.
+		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now())); codeOf(t, err) != apperror.CodeInvalidTotp {
+			t.Fatalf("the enrolment code replayed: %v", err)
+		}
+		r.clk.Advance(30 * time.Second)
 		sess, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now()))
 		if err != nil || sess.AccessToken == "" || len(sess.RecoveryCodes) != 0 {
 			t.Fatalf("%+v %v", sess, err)
+		}
+		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now())); codeOf(t, err) != apperror.CodeInvalidTotp {
+			t.Fatalf("a TOTP step is single-use (ACC-82): %v", err)
 		}
 		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now().Add(30*time.Second))); err != nil {
 			t.Fatalf("one step of drift is allowed: %v", err)
@@ -509,4 +543,52 @@ func TestPermissionDenied(t *testing.T) {
 		t.Error("an unknown role grants nothing")
 	}
 	_ = reqctx.Admin{}
+}
+
+// authFacade groups the sign-in use cases under the names the tests use.
+type authFacade struct {
+	signIn         *biz.SignIn
+	verify         *biz.VerifyTotp
+	setup          *biz.TotpSetup
+	confirm        *biz.TotpConfirm
+	refresh        *biz.Refresh
+	signOut        *biz.SignOut
+	change         *biz.ChangePassword
+	validateTokens *biz.ValidateToken
+}
+
+func newAuthFacade(st *store, d biz.Deps) *authFacade {
+	return &authFacade{
+		signIn: biz.NewSignIn(st, d), verify: biz.NewVerifyTotp(st, d), setup: biz.NewTotpSetup(st, d),
+		confirm: biz.NewTotpConfirm(st, d), refresh: biz.NewRefresh(st, d), signOut: biz.NewSignOut(st, d),
+		change: biz.NewChangePassword(st, d), validateTokens: biz.NewValidateToken(st, d),
+	}
+}
+
+func (a *authFacade) SignIn(ctx context.Context, email, pw string) (biz.SignInResult, error) {
+	return a.signIn.Run(ctx, email, pw)
+}
+func (a *authFacade) VerifyTotp(ctx context.Context, ch, code string) (biz.Session, error) {
+	return a.verify.Run(ctx, ch, code)
+}
+func (a *authFacade) TotpSetup(ctx context.Context, ch string) (biz.TotpSetupResult, error) {
+	return a.setup.Run(ctx, ch)
+}
+func (a *authFacade) TotpConfirm(ctx context.Context, ch, code string) (biz.Session, error) {
+	return a.confirm.Run(ctx, ch, code)
+}
+func (a *authFacade) Refresh(ctx context.Context, tok string) (biz.Session, error) {
+	return a.refresh.Run(ctx, tok)
+}
+func (a *authFacade) SignOut(ctx context.Context, ad reqctx.Admin) error {
+	return a.signOut.Run(ctx, ad)
+}
+func (a *authFacade) ChangePassword(ctx context.Context, ad reqctx.Admin, cur, next string) error {
+	return a.change.Run(ctx, ad, cur, next)
+}
+func (a *authFacade) ValidateAdminToken(ctx context.Context, tok string) (reqctx.Admin, error) {
+	return a.validateTokens.ValidateAdminToken(ctx, tok)
+}
+func (a *authFacade) ValidateAdminTokenAllowTemporary(ctx context.Context, tok string) (reqctx.Admin, error) {
+	return a.validateTokens.ValidateAdminTokenAllowTemporary(ctx, tok)
 }

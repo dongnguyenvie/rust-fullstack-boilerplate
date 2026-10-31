@@ -3,13 +3,14 @@ package storage
 import (
 	"context"
 
+	"api/common/dbtx"
 	"api/module/subscriptions/biz"
 	"api/module/subscriptions/model"
 )
 
 // Export lists the member's store transactions and entitlements, oldest first.
 func (s *Store) Export(ctx context.Context, userID string) (biz.Export, error) {
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	out := biz.Export{Transactions: []biz.ExportTransaction{}, Entitlements: []biz.ExportEntitlement{}}
 	var txs []model.StoreTransaction
 	if err := db.Where("user_id = ?", userID).Order("purchased_at ASC").Find(&txs).Error; err != nil {

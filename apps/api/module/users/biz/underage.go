@@ -9,7 +9,7 @@ import (
 	"api/common/apperror"
 	"api/component/crypto"
 	"api/internal/enum"
-	"api/module/users/model"
+	authport "api/module/auth/port"
 )
 
 // UnderageStore keeps the HMACs of identity values that failed the 18+ check (P1.2, ACC-74).
@@ -51,7 +51,7 @@ func providerSubject(provider, subject string) string {
 // IdentityValues are the canonical strings shared by the ban list (moderation) and the underage
 // block, so a value blocked by one hashes the same in the other. Placeholder addresses
 // (`*.invalid`) are not identity values.
-func IdentityValues(emails []string, identities []model.Identity) []IdentityValue {
+func IdentityValues(emails []string, identities []authport.UserIdentity) []IdentityValue {
 	seen := map[string]bool{}
 	var out []IdentityValue
 	add := func(kind, value string) {
@@ -83,26 +83,32 @@ func IdentityValues(emails []string, identities []model.Identity) []IdentityValu
 	return out
 }
 
-// underageHashes are HMAC-SHA256(BAN_LIST_SECRET, value), the hash both lists store.
-func (s *Service) underageHashes(identities []model.Identity) ([]string, error) {
+// underage is the HMAC side of the 18+ block, shared by the birthday and the deletion use cases.
+type underage struct {
+	store UnderageStore
+	d     Deps
+}
+
+// hashes are HMAC-SHA256(BAN_LIST_SECRET, value), the hash both lists store.
+func (u underage) hashes(identities []authport.UserIdentity) ([]string, error) {
 	values := IdentityValues(nil, identities)
 	if len(values) == 0 {
 		return nil, nil
 	}
-	if s.Settings.BanListSecret == "" {
+	if u.d.Settings.BanListSecret == "" {
 		return nil, apperror.Internal(errors.New("BAN_LIST_SECRET is not set"))
 	}
 	out := make([]string, len(values))
 	for i, v := range values {
-		out[i] = crypto.HMACSHA256([]byte(s.Settings.BanListSecret), []byte(v.Value))
+		out[i] = crypto.HMACSHA256([]byte(u.d.Settings.BanListSecret), []byte(v.Value))
 	}
 	return out, nil
 }
 
-func (s *Service) isUnderageBlocked(ctx context.Context, identities []model.Identity) (bool, error) {
-	hashes, err := s.underageHashes(identities)
+func (u underage) blocked(ctx context.Context, identities []authport.UserIdentity) (bool, error) {
+	hashes, err := u.hashes(identities)
 	if err != nil || len(hashes) == 0 {
 		return false, err
 	}
-	return s.Store.AnyUnderageBlock(ctx, hashes, s.Clock.Now())
+	return u.store.AnyUnderageBlock(ctx, hashes, u.d.Clock.Now())
 }

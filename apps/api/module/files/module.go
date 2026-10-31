@@ -10,85 +10,58 @@ import (
 
 	"api/component/queue"
 	"api/internal/platform"
+	"api/middleware"
 	"api/module/files/biz"
 	"api/module/files/model"
 	"api/module/files/port"
 	"api/module/files/storage"
-	filehttp "api/module/files/transport/http"
+	fileshttp "api/module/files/transport/http"
 )
 
-const jobCleanupOrphans = "files.cleanup-orphans"
-
-// Module is the files module.
+// Module is the files module; it needs no other module's providers.
 type Module struct {
-	svc     *biz.Service
-	handler *filehttp.Handler
-	d       platform.Deps
+	store  *storage.Store
+	deps   biz.Deps
+	guards *middleware.Guards
 }
 
 // New builds the module.
 func New(d platform.Deps) *Module {
-	svc := biz.New(storage.New(d.DB), d.Uploads, d.Clock, d.Log, biz.Options{
-		PublicURL: d.Config.S3.PublicURL,
-		KeyPrefix: d.Config.S3.KeyPrefix,
-		TTL:       time.Duration(d.Config.S3.PresignTTLS) * time.Second,
-	})
-	return &Module{svc: svc, handler: &filehttp.Handler{Svc: svc, Guards: d.Guards}, d: d}
+	return &Module{
+		store:  storage.New(d.DB),
+		guards: d.Guards,
+		deps: biz.Deps{
+			Clock: d.Clock, Log: d.Log, Uploads: d.Uploads,
+			PublicURL: d.Config.S3.PublicURL,
+			KeyPrefix: d.Config.S3.KeyPrefix,
+			TTL:       time.Duration(d.Config.S3.PresignTTLS) * time.Second,
+		},
+	}
 }
 
-// Register adds the operations.
-func (m *Module) Register(api huma.API) { m.handler.Register(api) }
+// Register adds the operations under /v1/files.
+func (m *Module) Register(api huma.API) {
+	(&fileshttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
+}
 
 // Jobs binds the hourly orphan cleanup.
 func (m *Module) Jobs(r queue.Registry) {
-	r.Register(jobCleanupOrphans, func(ctx context.Context, _ queue.Job) error {
-		_, err := m.svc.CleanupOrphans(ctx)
+	cleanup := biz.NewCleanupOrphans(m.store, m.deps)
+	r.Register(model.JobCleanupOrphans, func(ctx context.Context, _ queue.Job) error {
+		_, err := cleanup.Run(ctx)
 		return err
 	})
-	if err := r.Schedule("files-cleanup-orphans", "0 * * * *", jobCleanupOrphans, nil); err != nil {
-		m.d.Log.Error("schedule files cleanup", "err", err)
+	if err := r.Schedule(model.ScheduleCleanupOrphans, model.CronCleanupOrphans, model.JobCleanupOrphans, nil); err != nil {
+		m.deps.Log.Error("schedule files cleanup", "err", err)
 	}
 	// gen:jobs
 }
 
 // Port is the files module for other modules.
-func (m *Module) Port() port.Files { return portAdapter{svc: m.svc} }
-
-type portAdapter struct{ svc *biz.Service }
-
-func view(f model.File) port.File {
-	return port.File{
-		ID: f.ID, FeatureType: f.FeatureType, Status: f.Status,
-		StorageKey: f.StorageKey, Bucket: f.Bucket, ContentType: f.ContentType, Size: f.Size,
-	}
-}
-
-func (p portAdapter) Presign(ctx context.Context, userID string, in port.PresignInput) (port.Upload, error) {
-	r, err := p.svc.CreatePresignedUpload(ctx, userID, biz.PresignInput{
-		Filename: in.Filename, ContentType: in.ContentType, FileSize: in.FileSize, FeatureType: in.FeatureType,
-	})
-	if err != nil {
-		return port.Upload{}, err
-	}
-	return port.Upload{File: view(r.File), UploadURL: r.UploadURL, ExpiresIn: r.ExpiresIn, ExpiresAt: r.ExpiresAt}, nil
-}
-
-func (p portAdapter) Confirm(ctx context.Context, id, userID string) (port.File, error) {
-	f, err := p.svc.ConfirmUpload(ctx, id, userID)
-	return view(f), err
-}
-
-func (p portAdapter) Get(ctx context.Context, id, userID string) (port.File, error) {
-	f, err := p.svc.Get(ctx, id, userID)
-	return view(f), err
-}
-
-func (p portAdapter) Attach(ctx context.Context, id, userID string) (bool, error) {
-	return p.svc.Attach(ctx, id, userID)
-}
-
-func (p portAdapter) Release(ctx context.Context, id string) error { return p.svc.Release(ctx, id) }
-
-func (p portAdapter) ReadURL(ctx context.Context, id string, ttl time.Duration) (string, error) {
-	return p.svc.ReadURLByID(ctx, id, ttl)
+func (m *Module) Port() port.Files {
+	return port.New(
+		biz.NewCreatePresignedUpload(m.store, m.deps), biz.NewConfirmUpload(m.store, m.deps),
+		biz.NewGetFile(m.store, m.deps), biz.NewAttach(m.store, m.deps), biz.NewRelease(m.store, m.deps),
+		biz.NewReadURL(m.store, m.deps),
+	)
 }
