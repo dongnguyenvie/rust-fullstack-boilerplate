@@ -41,7 +41,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
           </NuxtLink>
         </dd>
         <dt class="text-muted-foreground">{{ $t('admin.queues.report.columns.reasons') }}</dt>
-        <dd>{{ reasonLabels(report.reasons) }}</dd>
+        <dd>{{ reasonLabels(report.reasons ?? []) }}</dd>
         <dt class="text-muted-foreground">{{ $t('admin.queues.report.context') }}</dt>
         <dd>{{ $t(`admin.queues.reportContext.${report.context}`) }}</dd>
         <dt class="text-muted-foreground">{{ $t('admin.queues.report.filed') }}</dt>

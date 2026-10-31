@@ -1,14 +1,16 @@
 import {
-  AdminAppConfigDocument,
-  AdminUpdateAppConfigDocument,
-  type AdminUpdateAppConfigInput,
-  type AppConfigFieldsFragment,
-} from '~/graphql';
-import { adminRequest } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminAppConfig,
+  adminUpdateAppConfig,
+} from '~/core/api/__generated__/admin/admin-appconfig/admin-appconfig';
+import type {
+  AdminUpdateAppConfigBody,
+  AppConfig as ApiAppConfig,
+} from '~/core/api/__generated__/admin/models';
+import { adminCall } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
-export type AppConfig = AppConfigFieldsFragment;
+export type AppConfig = ApiAppConfig;
 
 /** Min / latest versions, store URLs and maintenance (APP-21..28, `app_config:write`). */
 export function useAdminAppConfig() {
@@ -18,18 +20,18 @@ export function useAdminAppConfig() {
   const failure = ref<ApiFailure | null>(null);
 
   async function refresh() {
-    const result = await adminRequest(AdminAppConfigDocument, {});
+    const result = await adminCall(() => adminAppConfig());
     loading.value = false;
     failure.value = result.failure;
-    if (!result.failure) config.value = result.data.adminAppConfig.appConfig;
+    if (!result.failure) config.value = result.data.appConfig;
   }
 
-  async function save(input: AdminUpdateAppConfigInput): Promise<ApiFailure | null> {
+  async function save(input: AdminUpdateAppConfigBody): Promise<ApiFailure | null> {
     saving.value = true;
-    const result = await adminRequest(AdminUpdateAppConfigDocument, { input });
+    const result = await adminCall(() => adminUpdateAppConfig(input));
     saving.value = false;
     failure.value = result.failure;
-    if (!result.failure) config.value = result.data.adminUpdateAppConfig.appConfig;
+    if (!result.failure) config.value = result.data.appConfig;
     return result.failure;
   }
 

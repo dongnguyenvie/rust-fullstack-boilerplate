@@ -1,15 +1,18 @@
+import { AppealStatus, type AppealDecision } from '@repo/core';
 import {
-  AdminAppealQueueDocument,
-  AdminDecideBanAppealDocument,
-  AppealStatus,
-  type AdminAppealQueueQuery,
-  type AppealDecision,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminAppealQueue,
+  adminDecideBanAppeal,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type {
+  AdminAppealQueueStatus,
+  AppealItem,
+  DecideBanAppealInputBodyDecision,
+} from '~/core/api/__generated__/admin/models';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { ref, watch } from 'vue';
 
-export type AppealQueueRow = AdminAppealQueueQuery['adminAppealQueue']['data'][number];
+export type AppealQueueRow = AppealItem;
 
 const PAGE_SIZE = 20;
 
@@ -24,9 +27,13 @@ export function useAppealQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminAppealQueueDocument, {
-      input: { status: status.value, first: PAGE_SIZE, after: pages.after.value },
-    });
+    const result = await adminCall(() =>
+      adminAppealQueue({
+        status: status.value as AdminAppealQueueStatus,
+        first: PAGE_SIZE,
+        ...(pages.after.value ? { after: pages.after.value } : {}),
+      }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -34,8 +41,8 @@ export function useAppealQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminAppealQueue.data;
-    pages.received(result.data.adminAppealQueue.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function refresh() {
@@ -49,9 +56,9 @@ export function useAppealQueue() {
   }
 
   async function decide(id: string, decision: AppealDecision, note: string): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminDecideBanAppealDocument, {
-      input: { appealId: id, decision, note },
-    });
+    const result = await adminCall(() =>
+      adminDecideBanAppeal(id, { decision: decision as DecideBanAppealInputBodyDecision, note }),
+    );
     if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
     return result.failure;
   }

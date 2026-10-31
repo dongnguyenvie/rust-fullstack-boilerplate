@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { UserFlagType } from '~/graphql';
+import { UserFlagType } from '@repo/core';
 import type { FlagQueueRow } from '~/features/admin-queues';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Button } from '~/shared/ui/button';

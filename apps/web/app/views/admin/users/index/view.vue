@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
+import type { MemberStatus } from '@repo/core';
 import { useDebounceFn } from '@vueuse/core';
 import { Users } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
@@ -49,7 +50,7 @@ const columnDefs = computed<ColDef<AdminUserRow>[]>(() => [
     headerName: t('admin.users.columns.status'),
     cellRenderer: badgeCell<AdminUserRow>((row) => ({
       label: t(`admin.memberStatus.${row.status}`),
-      ...MEMBER_STATUS_BADGE[row.status],
+      ...MEMBER_STATUS_BADGE[row.status as MemberStatus],
     })),
     width: 130,
   },

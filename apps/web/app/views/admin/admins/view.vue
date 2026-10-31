@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { UserPlus } from 'lucide-vue-next';
-import type { RoleName } from '~/graphql';
+import type { RoleName } from '@repo/core';
 import { useAdminErrorMessage, useAdminSessionStore, AdminConfirmDialog } from '~/features/admin';
 import { useAdminAccounts, type AdminAccountRow, AdminAccountsInviteDialog } from '~/features/admin-accounts';
 import AccountsTable from './accounts-table.vue';

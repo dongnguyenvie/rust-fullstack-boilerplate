@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Locale } from '~/graphql';
+import type { Locale } from '@repo/core';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/shared/ui/dialog';
 
 /** Preview (MKT-7): the rendered email for one locale, in a sandboxed frame. */

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { Gavel } from 'lucide-vue-next';
-import { AppealDecision, AppealStatus } from '~/graphql';
+import { AppealDecision, AppealStatus } from '@repo/core';
 import { useAdminErrorMessage, useAdminPermissions } from '~/features/admin';
 import { useAppealQueue, AdminQueuesAppealDecisionDialog } from '~/features/admin-queues';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import AppealCard from './appeal-card.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useHead, useI18n } from '#imports';

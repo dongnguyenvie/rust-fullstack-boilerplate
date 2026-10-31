@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { PhotoReviewKind, ModerationPriority } from '~/graphql';
+import { PhotoReviewKind, ModerationPriority } from '@repo/core';
 import { type PhotoQueueRow, percent, useQueueAge } from '~/features/admin-queues';
 import { computed } from 'vue';
 import { NuxtLink } from '#components';
@@ -23,7 +23,7 @@ defineEmits<{ focus: []; toggle: []; approve: []; reject: [] }>();
 const age = useQueueAge();
 
 /** Top-level labels first, each with its confidence; the label that queued it is highlighted. */
-const labels = computed(() => [...props.row.labels].sort((a, b) => b.confidence - a.confidence));
+const labels = computed(() => [...(props.row.labels ?? [])].sort((a, b) => b.confidence - a.confidence));
 </script>
 
 <template>
@@ -74,7 +74,7 @@ const labels = computed(() => [...props.row.labels].sort((a, b) => b.confidence 
         >
           {{ label.name }} {{ percent(label.confidence) }}
         </Badge>
-        <Badge v-if="row.labels.length === 0 && row.reason" variant="destructive">
+        <Badge v-if="!row.labels?.length && row.reason" variant="destructive">
           {{
             $te(`admin.queues.photo.screeningReason.${row.reason}`)
               ? $t(`admin.queues.photo.screeningReason.${row.reason}`)

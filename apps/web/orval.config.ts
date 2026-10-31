@@ -37,12 +37,8 @@ const ADMIN_TAGS = [
 
 const INPUT = '../api/openapi.yaml';
 
-/** The spec lacks the `id` path parameter on adminSetAccountRole (an API bug, reported in HF-4.1 Notes). */
+/** Spec fixes Orval needs. */
 function fixSpec(spec: any) {
-  const op = spec.paths?.['/v1/admin/accounts/{id}/role']?.put;
-  if (op && !op.parameters) {
-    op.parameters = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }];
-  }
   // `legalDocument?locale=` and `LegalDocument.locale` share one enum name, which Orval emits twice.
   for (const methods of Object.values<any>(spec.paths ?? {})) {
     for (const op of Object.values<any>(methods)) {
@@ -55,7 +51,7 @@ function fixSpec(spec: any) {
   return spec;
 }
 
-function output(target: string, tags: string[]) {
+function output(target: string, tags: string[], mutator: string) {
   return {
     input: { target: INPUT, filters: { tags }, override: { transformer: fixSpec } },
     output: {
@@ -66,7 +62,10 @@ function output(target: string, tags: string[]) {
       httpClient: 'fetch' as const,
       clean: true,
       override: {
-        mutator: { path: './app/core/api/client.ts', name: 'apiFetch' },
+        mutator: {
+          path: mutator === 'client' ? './app/core/api/client.ts' : './app/features/admin/admin-fetch.ts',
+          name: mutator === 'client' ? 'apiFetch' : 'adminFetch',
+        },
         fetch: { includeHttpResponseReturnType: false },
       },
     },
@@ -74,6 +73,6 @@ function output(target: string, tags: string[]) {
 }
 
 export default defineConfig({
-  member: output('member', MEMBER_TAGS),
-  admin: output('admin', ADMIN_TAGS),
+  member: output('member', MEMBER_TAGS, 'client'),
+  admin: output('admin', ADMIN_TAGS, 'admin-fetch'),
 });

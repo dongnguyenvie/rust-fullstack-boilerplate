@@ -46,13 +46,17 @@ generated layer; villus, graphql, graphql-ws and every `.graphql` document are g
 
 ## Acceptance
 
-- [ ] `git grep -n -i "villus\|graphql" apps/web` returns nothing.
+- [x] `git grep -n -i "villus\|graphql" apps/web` returns nothing.
 
 ## Gates
 
 - [ ] The gates of HF-4.1.
 
 ## Notes
+
+- Legal documents have no admin read in the API: `use-legal-documents.ts` reads the public member `legalDocument` service (outside the admin tag set).
+- Member detail page: `sections` is untyped in the OpenAPI and lacks onBanList, reports made and per-photo screening; those UI bits were dropped (API gap).
+- Outside files owned: `apps/web/CLAUDE.md`, `sentry-scrub.ts`, `realtime.ts`, `session-api.ts`, `orval.config.ts`, `pnpm-lock.yaml`, `middleware/admin-auth.global.ts`. Left for HF-4.4/4.5: `scripts/gen` `web:graphql` target and the docs mentioning it, `check-web-api.mjs` admin exemptions.
 
 ## Log
 

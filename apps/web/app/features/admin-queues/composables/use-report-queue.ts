@@ -1,15 +1,16 @@
-import {
-  AdminReportQueueDocument,
-  type AdminReportQueueQuery,
-  type ReportReason,
-  type ReportStatus,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ReportReason, ReportStatus } from '@repo/core';
+import { adminReportQueue } from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type {
+  AdminReportQueueReason,
+  AdminReportQueueStatus,
+  ReportItem,
+} from '~/core/api/__generated__/admin/models';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { fetchQueueCounts, type QueueCounts } from '../queue-api';
 import { reactive, ref } from 'vue';
 
-export type ReportQueueRow = AdminReportQueueQuery['adminReportQueue']['data'][number];
+export type ReportQueueRow = ReportItem;
 
 const PAGE_SIZE = 25;
 
@@ -32,9 +33,14 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
   async function load() {
     busy.value = true;
     const [result, nextCounts] = await Promise.all([
-      adminRequest(AdminReportQueueDocument, {
-        input: { status: filters.status, reason: filters.reason, first: PAGE_SIZE, after: pages.after.value },
-      }),
+      adminCall(() =>
+        adminReportQueue({
+          ...(filters.status ? { status: filters.status as AdminReportQueueStatus } : {}),
+          ...(filters.reason ? { reason: filters.reason as AdminReportQueueReason } : {}),
+          first: PAGE_SIZE,
+          ...(pages.after.value ? { after: pages.after.value } : {}),
+        }),
+      ),
       fetchQueueCounts(),
     ]);
     busy.value = false;
@@ -45,8 +51,8 @@ export function useReportQueue(initial: Partial<ReportQueueFilters> = {}) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminReportQueue.data;
-    pages.received(result.data.adminReportQueue.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function search() {

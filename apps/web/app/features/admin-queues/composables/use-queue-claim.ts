@@ -1,12 +1,11 @@
-import { ErrorCode } from '@repo/core';
+import { ErrorCode, type QueueItemType } from '@repo/core';
 import {
-  AdminClaimQueueItemDocument,
-  AdminReleaseQueueItemDocument,
-  type QueueClaimFieldsFragment,
-  type QueueItemType,
-} from '~/graphql';
-import { adminRequest } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminClaimQueueItem,
+  adminReleaseQueueItem,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type { Claim, ClaimInputBodyType } from '~/core/api/__generated__/admin/models';
+import { adminCall } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { type MaybeRefOrGetter, onBeforeUnmount, onMounted, ref, toValue, watch } from 'vue';
 import { setInterval } from '#imports';
 
@@ -19,26 +18,28 @@ const REFRESH_MS = 10 * 60 * 1000;
  * moderator's claim when `CLAIMED` came back; deciding is then refused.
  */
 export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string | null>) {
-  const claim = ref<QueueClaimFieldsFragment | null>(null);
-  const heldBy = ref<QueueClaimFieldsFragment | null>(null);
+  const claim = ref<Claim | null>(null);
+  const heldBy = ref<Claim | null>(null);
   const failure = ref<ApiFailure | null>(null);
   let timer: ReturnType<typeof setInterval> | null = null;
 
   async function take() {
     const itemId = toValue(id);
     if (!itemId) return;
-    const result = await adminRequest(AdminClaimQueueItemDocument, { input: { type, id: itemId } });
+    const result = await adminCall(() =>
+      adminClaimQueueItem({ type: type as ClaimInputBodyType, id: itemId }),
+    );
     if (itemId !== toValue(id)) return;
     if (result.failure) {
       claim.value = null;
       heldBy.value =
         result.failure.code === ErrorCode.CLAIMED
-          ? ((result.failure.extras.claim as QueueClaimFieldsFragment | null) ?? null)
+          ? ((result.failure.extras.claim as Claim | null) ?? null)
           : null;
       failure.value = result.failure.code === ErrorCode.CLAIMED ? null : result.failure;
       return;
     }
-    claim.value = result.data.adminClaimQueueItem.claim;
+    claim.value = result.data.claim;
     heldBy.value = null;
     failure.value = null;
   }
@@ -46,7 +47,7 @@ export function useQueueClaim(type: QueueItemType, id: MaybeRefOrGetter<string |
   function release(itemId: string | null) {
     if (!itemId || claim.value?.itemId !== itemId) return;
     claim.value = null;
-    void adminRequest(AdminReleaseQueueItemDocument, { input: { type, id: itemId } });
+    void adminCall(() => adminReleaseQueueItem({ type: type as ClaimInputBodyType, id: itemId }));
   }
 
   function onVisible() {

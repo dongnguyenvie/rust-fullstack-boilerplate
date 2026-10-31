@@ -1,4 +1,4 @@
-import { SubscriptionTier } from '~/graphql';
+import { SubscriptionTier } from '@repo/core';
 
 /** SUB-28: the plans a code can grant. */
 export const PROMO_PLANS = [SubscriptionTier.PLUS, SubscriptionTier.GOLD, SubscriptionTier.PLATINUM] as const;

@@ -1,5 +1,5 @@
 import { PermissionKey } from '@repo/core';
-import { MemberStatus, ModerationActionType, ReportReason } from '~/graphql';
+import { MemberStatus, ModerationActionType, ReportReason } from '@repo/core';
 
 /**
  * Reason keys offered by the action form (MOD-16). They mirror the report

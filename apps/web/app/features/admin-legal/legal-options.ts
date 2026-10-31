@@ -1,4 +1,4 @@
-import { LegalDocumentType, Locale } from '~/graphql';
+import { LegalDocumentType, Locale } from '@repo/core';
 
 export const LEGAL_TYPES = [
   LegalDocumentType.TERMS,

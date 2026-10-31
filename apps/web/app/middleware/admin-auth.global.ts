@@ -1,6 +1,5 @@
 import { ADMIN_ROUTES_PREFIX, ROUTES } from '~/core/navigation/routes';
 import {
-  initAdminClient,
   screenPermission,
   restoreAdminSession,
   setAdminSessionExpiredHandler,
@@ -21,7 +20,6 @@ import { defineNuxtRouteMiddleware, navigateTo, useRouter } from '#imports';
 export default defineNuxtRouteMiddleware(async (to) => {
   if (!to.path.startsWith(ADMIN_ROUTES_PREFIX)) return;
 
-  initAdminClient();
   setAdminSessionExpiredHandler(() => {
     const router = useRouter();
     void router.push({ path: ROUTES.admin.signIn, query: { redirect: router.currentRoute.value.fullPath } });

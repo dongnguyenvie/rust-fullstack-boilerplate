@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, Copy } from 'lucide-vue-next';
-import { RoleName } from '~/graphql';
-import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
+import { RoleName } from '@repo/core';
+import type { ActionResult, ApiFailure } from '~/core/api/api-errors';
 import { useAdminErrorMessage } from '~/features/admin';
 import type { AdminInvite } from '../composables/use-admin-accounts';
 import { computed, ref, watch } from 'vue';

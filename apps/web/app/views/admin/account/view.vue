@@ -2,7 +2,7 @@
 import { ADMIN_PASSWORD_MIN_LENGTH } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminAccount, useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { computed, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
 import { pushAlert } from '~/core/shell/alerts-store';
