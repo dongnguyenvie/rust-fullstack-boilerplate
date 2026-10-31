@@ -11,6 +11,10 @@ import (
 	"encoding/json"
 )
 
+// Subprotocol is the WebSocket subprotocol the hub selects when a client offers it (browsers offer
+// it beside their access token, see module/realtime).
+const Subprotocol = "heartflint.realtime.v1"
+
 // Envelope is one frame sent to a client. Type names the event (e.g. "match.created"); the payload
 // shapes are documented as OpenAPI components by the modules that send them.
 type Envelope struct {

@@ -181,24 +181,6 @@ func (g *Guards) GinMemberAuth() gin.HandlerFunc {
 	}
 }
 
-// GinMemberAuthWS is GinMemberAuth for the WebSocket upgrade: a browser cannot set headers on a
-// WebSocket, so the token may also come as the `token` query parameter.
-func (g *Guards) GinMemberAuthWS() gin.HandlerFunc {
-	return func(c *gin.Context) {
-		header := c.GetHeader("Authorization")
-		if header == "" && c.Query("token") != "" {
-			header = "Bearer " + c.Query("token")
-		}
-		ctx, err := g.authMember(c.Request.Context(), header)
-		if err != nil {
-			problem.Write(c, nil, err)
-			return
-		}
-		c.Request = c.Request.WithContext(ctx)
-		c.Next()
-	}
-}
-
 // GinAdminAuth is AdminAuth for a Gin route.
 func (g *Guards) GinAdminAuth() gin.HandlerFunc {
 	return func(c *gin.Context) {

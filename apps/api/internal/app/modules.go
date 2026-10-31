@@ -9,12 +9,14 @@ import (
 	"api/module/admin"
 	"api/module/appconfig"
 	"api/module/auth"
+	"api/module/chats"
 	"api/module/discovery"
 	"api/module/files"
 	"api/module/matches"
 	"api/module/notifications"
 	"api/module/photos"
 	"api/module/profiles"
+	"api/module/realtime"
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
@@ -51,15 +53,19 @@ func modules(d platform.Deps) []Module {
 	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, ph.Port()))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
+	ch := chats.New(d, fl.Port(), noopBlocks{}, pr.Port())
 	return []Module{
 		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
 			admin.WithUserDetailSections(us.DetailSections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
-			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
+			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail())),
 		fl,
 		ac,
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		// Before the modules that document realtime events on its operation (matches).
+		realtime.New(d, ch),
 		ph,
 		pr,
 		au,
@@ -68,6 +74,7 @@ func modules(d platform.Deps) []Module {
 			discovery.WithProviders(pr.Port(), noopEntitlements{}, noopBalances{}, ph.Port())),
 		sw,
 		mt,
+		ch,
 	}
 }
 

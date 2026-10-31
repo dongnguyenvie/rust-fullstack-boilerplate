@@ -46,7 +46,7 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, opts Options
 	var srv *http.Server
 	serveErr := make(chan error, 1)
 	if opts.HTTP {
-		engine, _ := NewHTTP(rt.Deps, rt.Hub, mods)
+		engine, _ := NewHTTP(rt.Deps, mods)
 		srv = &http.Server{
 			Addr:              ":" + strconv.Itoa(cfg.Port),
 			Handler:           engine,
