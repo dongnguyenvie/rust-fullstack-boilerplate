@@ -30,16 +30,11 @@ const SendAttempts = 5
 // PushJob is the payload of JobPush: one queued notification. Whether it is still wanted is
 // decided when it runs.
 type PushJob struct {
-	Type                  enum.NotificationType `json:"type"`
-	RecipientID           string                `json:"recipientId"`
-	ActorID               string                `json:"actorId"`
-	MatchID               string                `json:"matchId,omitempty"`
-	ConversationID        string                `json:"conversationId,omitempty"`
-	CallID                string                `json:"callId,omitempty"`
-	VerificationRequestID string                `json:"verificationRequestId,omitempty"`
-	Text                  string                `json:"text,omitempty"`
-	// ExpiresAtMs is the match expiry a match_expiring reminder was queued for (epoch ms).
-	ExpiresAtMs int64 `json:"expiresAt,omitempty"`
+	Type           enum.NotificationType `json:"type"`
+	RecipientID    string                `json:"recipientId"`
+	ActorID        string                `json:"actorId"`
+	ConversationID string                `json:"conversationId,omitempty"`
+	Text           string                `json:"text,omitempty"`
 }
 
 // ReceiptsJob is the payload of JobReceipts: the Expo tickets to check.
@@ -66,10 +61,8 @@ type SendJob struct {
 // PushContext is what a delivery needs once the quiet rules passed.
 type PushContext struct {
 	RecipientLocale string
-	// ActorName is the first name shown; empty for a super like (DIS-42) and a verification result.
+	// ActorName is the first name shown.
 	ActorName string
-	// Approved is the outcome of a verification_decided push.
-	Approved bool
 }
 
 // ScheduleSendDelay is how long after the dispatch the n-th send of a campaign is due: the sends

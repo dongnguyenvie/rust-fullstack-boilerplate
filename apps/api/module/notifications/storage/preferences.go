@@ -24,17 +24,8 @@ func (s *Store) SavePreferences(ctx context.Context, userID string, changes map[
 	now := time.Now().UTC()
 	row := model.DefaultPreferences(userID)
 	row.UpdatedAt, row.CreatedAt = now, now
-	if v, ok := changes["new_match"].(bool); ok {
-		row.NewMatch = v
-	}
 	if v, ok := changes["new_message"].(bool); ok {
 		row.NewMessage = v
-	}
-	if v, ok := changes["super_like"].(bool); ok {
-		row.SuperLike = v
-	}
-	if v, ok := changes["account_updates"].(bool); ok {
-		row.AccountUpdates = v
 	}
 	set := map[string]any{"updated_at": now}
 	for k, v := range changes {

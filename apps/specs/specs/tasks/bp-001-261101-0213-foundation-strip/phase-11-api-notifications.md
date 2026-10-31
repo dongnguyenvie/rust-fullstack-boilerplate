@@ -3,18 +3,20 @@ title: "BP-1.11 API: notifications adapted"
 id: BP-1.11
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-11
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 11
+started: "2026-11-01"
+started_at: "2026-10-31T19:43:17.605Z"
 ---
 
 # BP-1.11 API: notifications adapted
@@ -55,3 +57,5 @@ Always: commit on `task/bp-1-11` as you go (`<area>: <what>`, last line `BP-1.11
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

@@ -125,8 +125,8 @@ func modules(d platform.Deps) []Module {
 		mod,
 		ad,
 		notifications.New(d, provide("notifications", notifications.Providers{
-			Accounts: us.Members(), Blocks: sf.Port(), Matches: notificationsNoMatches{}, Chats: ch.Port(), Swipes: notificationsNoSwipes{}, Verifications: mod.Port(),
-			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: ad.NotificationsReads(),
+			Accounts: us.Members(), Blocks: sf.Port(), Chats: ch.Port(),
+			MailMembers: us.NotificationsReads(), Admins: ad.NotificationsReads(),
 		})),
 		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch}})),
 	}

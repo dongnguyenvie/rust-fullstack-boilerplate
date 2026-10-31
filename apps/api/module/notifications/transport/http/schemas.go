@@ -60,10 +60,7 @@ func (h *Handler) adminOp(api huma.API, id, method, path, summary string) huma.O
 
 // NotificationPreferences are the per-type push toggles (NTF-13).
 type NotificationPreferences struct {
-	NewMatch       bool `json:"newMatch"`
-	NewMessage     bool `json:"newMessage"`
-	SuperLike      bool `json:"superLike"`
-	AccountUpdates bool `json:"accountUpdates"`
+	NewMessage bool `json:"newMessage"`
 }
 
 // NotificationPreferencesOutput is the output of notificationPreferences and updateNotificationPreferences.
@@ -75,7 +72,7 @@ type NotificationPreferencesOutput struct {
 
 func preferencesOut(p model.Preferences) *NotificationPreferencesOutput {
 	out := &NotificationPreferencesOutput{}
-	out.Body.Preferences = NotificationPreferences{NewMatch: p.NewMatch, NewMessage: p.NewMessage, SuperLike: p.SuperLike, AccountUpdates: p.AccountUpdates}
+	out.Body.Preferences = NotificationPreferences{NewMessage: p.NewMessage}
 	return out
 }
 
@@ -113,7 +110,7 @@ type CampaignStats struct {
 type Campaign struct {
 	ID          string               `json:"id"`
 	Name        string               `json:"name"`
-	Segment     enum.CampaignSegment `json:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,NO_PHOTOS"`
+	Segment     enum.CampaignSegment `json:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,ONBOARDING_UNFINISHED"`
 	Status      enum.CampaignStatus  `json:"status" enum:"DRAFT,SCHEDULED,SENDING,SENT,CANCELLED"`
 	SubjectEn   string               `json:"subjectEn"`
 	SubjectVi   string               `json:"subjectVi"`
@@ -163,7 +160,7 @@ func campaignOut(c biz.Campaign, err error) (*AdminCampaignOutput, error) {
 // CampaignContent is the whole content of a campaign (MKT-7): both locales required, the body is plain text.
 type CampaignContent struct {
 	Name       string               `json:"name" minLength:"1" maxLength:"120"`
-	Segment    enum.CampaignSegment `json:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,NO_PHOTOS"`
+	Segment    enum.CampaignSegment `json:"segment" enum:"ALL_OPTED_IN,INACTIVE_14_DAYS,INACTIVE_30_DAYS,ONBOARDING_UNFINISHED"`
 	SubjectEn  string               `json:"subjectEn" minLength:"1" maxLength:"150"`
 	SubjectVi  string               `json:"subjectVi" minLength:"1" maxLength:"150"`
 	PreviewEn  string               `json:"previewEn,omitempty" maxLength:"200"`
