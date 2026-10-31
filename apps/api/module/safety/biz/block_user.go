@@ -18,13 +18,6 @@ type Members interface {
 	TransitionStatus(ctx context.Context, userID string, from, to enum.MemberStatus) (bool, error)
 }
 
-// MatchEnder is what safety asks of the matches module to end a pair's match.
-type MatchEnder interface {
-	// EndBetween ends the pair's live match with the reason (the generic matches:removed event
-	// and the conversation closing follow); a no-op without one.
-	EndBetween(ctx context.Context, a, b, reason, actorID string) error
-}
-
 // BlockUserStore is what blocking needs from storage.
 type BlockUserStore interface {
 	InTx(ctx context.Context, fn func(ctx context.Context) error) error
@@ -32,7 +25,7 @@ type BlockUserStore interface {
 	CreateBlock(ctx context.Context, b *model.Block) (bool, error)
 }
 
-// BlockUser is SAF-1..7: idempotent; the pair's match ends with the generic removal (SAF-5).
+// BlockUser is SAF-1..7: idempotent; chats reads the block through the conversation gate (CHA-123).
 type BlockUser struct {
 	store BlockUserStore
 	d     Deps
@@ -54,9 +47,6 @@ func (u *BlockUser) Run(ctx context.Context, blockerID, blockedID string) error 
 		if err != nil {
 			return err
 		}
-		if err := endMatchAfterBlock(ctx, u.d, blockerID, blockedID); err != nil {
-			return err
-		}
 		return publishBlocked(ctx, u.d, blockerID, blockedID, created)
 	})
 }
@@ -74,11 +64,6 @@ func assertTarget(ctx context.Context, d Deps, actorID, targetID string) error {
 		return model.ErrNotFound
 	}
 	return nil
-}
-
-// endMatchAfterBlock ends the match (SAF-5).
-func endMatchAfterBlock(ctx context.Context, d Deps, blockerID, blockedID string) error {
-	return d.MatchEnder.EndBetween(ctx, blockerID, blockedID, model.MatchEndedBlock, blockerID)
 }
 
 // publishBlocked tells listeners about a new block row, in the transaction that made it.

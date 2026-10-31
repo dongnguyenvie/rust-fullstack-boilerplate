@@ -1,21 +1,11 @@
 package biz
 
 import (
-	"context"
-	"errors"
 	"strings"
-	"time"
 
-	"api/common/apperror"
-	"api/component/crypto"
 	"api/internal/enum"
 	authport "api/module/auth/port"
 )
-
-// UnderageStore keeps the HMACs of identity values that failed the 18+ check (P1.2, ACC-74).
-type UnderageStore interface {
-	AnyUnderageBlock(ctx context.Context, hashes []string, now time.Time) (bool, error)
-}
 
 // IdentityValue is one canonical identity value (ACC-70, ACC-156); Kind is email, phone or subject.
 type IdentityValue struct {
@@ -48,8 +38,7 @@ func providerSubject(provider, subject string) string {
 	return strings.ToLower(provider) + ":" + subject
 }
 
-// IdentityValues are the canonical strings shared by the ban list (moderation) and the underage
-// block, so a value blocked by one hashes the same in the other. Placeholder addresses
+// IdentityValues are the canonical strings shared with the ban list (moderation). Placeholder addresses
 // (`*.invalid`) are not identity values.
 func IdentityValues(emails []string, identities []authport.UserIdentity) []IdentityValue {
 	seen := map[string]bool{}
@@ -81,34 +70,4 @@ func IdentityValues(emails []string, identities []authport.UserIdentity) []Ident
 		}
 	}
 	return out
-}
-
-// underage is the HMAC side of the 18+ block, shared by the birthday and the deletion use cases.
-type underage struct {
-	store UnderageStore
-	d     Deps
-}
-
-// hashes are HMAC-SHA256(BAN_LIST_SECRET, value), the hash both lists store.
-func (u underage) hashes(identities []authport.UserIdentity) ([]string, error) {
-	values := IdentityValues(nil, identities)
-	if len(values) == 0 {
-		return nil, nil
-	}
-	if u.d.Settings.BanListSecret == "" {
-		return nil, apperror.Internal(errors.New("BAN_LIST_SECRET is not set"))
-	}
-	out := make([]string, len(values))
-	for i, v := range values {
-		out[i] = crypto.HMACSHA256([]byte(u.d.Settings.BanListSecret), []byte(v.Value))
-	}
-	return out, nil
-}
-
-func (u underage) blocked(ctx context.Context, identities []authport.UserIdentity) (bool, error) {
-	hashes, err := u.hashes(identities)
-	if err != nil || len(hashes) == 0 {
-		return false, err
-	}
-	return u.store.AnyUnderageBlock(ctx, hashes, u.d.Clock.Now())
 }

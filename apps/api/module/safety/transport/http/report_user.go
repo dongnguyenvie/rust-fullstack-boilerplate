@@ -17,7 +17,7 @@ type ReportUserInput struct {
 	UserID         string             `json:"userId" format:"uuid"`
 	Reason         enum.ReportReason  `json:"reason" enum:"FAKE_PROFILE,INAPPROPRIATE_PHOTOS,INAPPROPRIATE_MESSAGES,HARASSMENT,SPAM_SCAM,UNDERAGE,OFFLINE_BEHAVIOR,OTHER"`
 	Details        string             `json:"details,omitempty" maxLength:"500" doc:"Required for OTHER"`
-	Context        enum.ReportContext `json:"context" enum:"PROFILE,CHAT,MATCH,PAST_CONTACT"`
+	Context        enum.ReportContext `json:"context" enum:"PROFILE,CHAT"`
 	ConversationID string             `json:"conversationId,omitempty" format:"uuid"`
 }
 

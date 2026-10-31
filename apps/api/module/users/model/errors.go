@@ -9,10 +9,6 @@ import (
 // Refusals of the users module, (packages/core UserErrorCode).
 var (
 	ErrInvalidFirstName     = apperror.New(http.StatusBadRequest, apperror.CodeInvalidFirstName, "invalid first name")
-	ErrUnderage             = apperror.New(http.StatusForbidden, apperror.CodeUnderage, "members must be 18 or older")
-	ErrInvalidBirthday      = apperror.New(http.StatusBadRequest, apperror.CodeInvalidBirthday, "invalid birthday")
-	ErrBirthdayLocked       = apperror.New(http.StatusForbidden, apperror.CodeBirthdayLocked, "birthday already confirmed")
-	ErrInvalidLocation      = apperror.New(http.StatusBadRequest, apperror.CodeInvalidLocation, "invalid location")
 	ErrOnboardingIncomplete = apperror.New(http.StatusBadRequest, apperror.CodeOnboardingIncomplete, "onboarding incomplete")
 	ErrIdentityInUse        = apperror.New(http.StatusConflict, apperror.CodeIdentityInUse, "identity in use")
 	ErrLastIdentity         = apperror.New(http.StatusConflict, apperror.CodeLastIdentity, "last sign-in method")
@@ -26,8 +22,6 @@ var (
 	ErrExportNotReady       = apperror.New(http.StatusBadRequest, apperror.CodeExportNotReady, "export not ready")
 	ErrExportExpired        = apperror.New(http.StatusBadRequest, apperror.CodeExportExpired, "export expired")
 	ErrOnboardingRequired   = apperror.New(http.StatusForbidden, apperror.CodeOnboardingRequired, "onboarding required")
-	ErrEntitlementRequired  = apperror.New(http.StatusForbidden, apperror.CodeEntitlementRequired, "entitlement required")
-	ErrPlaceNotFound        = apperror.New(http.StatusNotFound, apperror.CodePlaceNotFound, "place not found")
 	ErrRateLimited          = apperror.New(http.StatusTooManyRequests, apperror.CodeRateLimited, "too many requests")
 	ErrTextContactInfo      = apperror.New(http.StatusBadRequest, apperror.CodeTextContactInfo, "text carries contact info")
 	ErrPermissionRequired   = apperror.New(http.StatusForbidden, apperror.CodePermissionRequired, "permission required")

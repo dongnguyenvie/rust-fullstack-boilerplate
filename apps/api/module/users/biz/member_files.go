@@ -16,27 +16,17 @@ type ExportFile struct {
 }
 
 // ExportRecord is one row of a module's export file. Row is marshalled as the owning module
-// exports it; Key is the row's own id and Ref the member the row names (a match's other member, a
-// swipe's target, a block's or report's member) or, for a message, the match it belongs to.
+// exports it; Key is the row's own id and Ref the member the row names (a block's or report's
+// member) or, for a message, the conversation it belongs to.
 type ExportRecord struct {
 	Row any
 	Key string
 	Ref string
 }
 
-// ProfileExport is the profile part of profile.json.
-type ProfileExport struct {
-	Profile           any
-	Prompts           any
-	ConnectedAccounts any
-	DiscoverySettings any
-}
-
-// PhotosExport is the photos part of the export: photos.json, the video of profile.json and the
-// original files.
+// PhotosExport is the photos part of the export: photos.json and the original files.
 type PhotosExport struct {
 	Photos any
-	Video  any
 	Bodies []ExportFile
 }
 
@@ -46,17 +36,11 @@ type SafetyExport struct {
 	Reports []ExportRecord
 }
 
-// Exports adds the member's files each module owns (profile.json, photos/, matches.json, ...,
-// ACC-141). Other members appear by first name only (the rule is here, the data is the module's).
+// Exports adds the member's files each module owns (photos/, messages.json, ..., ACC-141). Other members appear by first name only (the rule is here, the data is the module's).
 type Exports interface {
-	Profile(ctx context.Context, userID string) (ProfileExport, error)
 	Photos(ctx context.Context, userID string) (PhotosExport, error)
-	// Matches are the member's matches; Ref is the other member.
-	Matches(ctx context.Context, userID string) ([]ExportRecord, error)
-	// Messages are the messages the member sent; Ref is the match id.
+	// Messages are the messages the member sent; Ref is the conversation id.
 	Messages(ctx context.Context, userID string) ([]ExportRecord, error)
-	// Swipes are the member's swipes; Ref is the target.
-	Swipes(ctx context.Context, userID string) ([]ExportRecord, error)
 	Safety(ctx context.Context, userID string) (SafetyExport, error)
 	Subscriptions(ctx context.Context, userID string) (any, error)
 }
@@ -100,14 +84,9 @@ func (f memberFiles) own(ctx context.Context, userID string) ([]ExportFile, erro
 	for i, id := range identities {
 		methods[i] = map[string]any{"provider": id.Provider, "email": id.Email, "linkedAt": id.CreatedAt}
 	}
-	var location any
-	if m.Lat != nil && m.Lng != nil {
-		location = map[string]any{"lat": *m.Lat, "lng": *m.Lng, "updatedAt": m.LocationUpdatedAt}
-	}
 	account := map[string]any{
-		"id": m.ID, "email": m.Email, "phone": m.Phone, "firstName": m.FirstName, "birthday": dateOnly(m.Birthday),
-		"gender": m.Gender, "interestedIn": []string(m.InterestedIn), "locale": m.Locale, "timeZone": m.TimeZone,
-		"status": m.Status, "location": location, "createdAt": m.CreatedAt,
+		"id": m.ID, "email": m.Email, "phone": m.Phone, "firstName": m.FirstName, "locale": m.Locale, "timeZone": m.TimeZone,
+		"status": m.Status, "createdAt": m.CreatedAt,
 		"onboardingCompletedAt": m.OnboardingCompletedAt, "signInMethods": methods,
 	}
 	accepted := make([]map[string]any, len(consents))
@@ -122,23 +101,11 @@ func (f memberFiles) own(ctx context.Context, userID string) ([]ExportFile, erro
 // modules is the files of the other modules, each other member named by first name.
 func (f memberFiles) modules(ctx context.Context, userID string) ([]ExportFile, error) {
 	x := f.d.Exports
-	prof, err := x.Profile(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
 	pics, err := x.Photos(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
-	matches, err := x.Matches(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
 	messages, err := x.Messages(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	swipes, err := x.Swipes(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -152,12 +119,7 @@ func (f memberFiles) modules(ctx context.Context, userID string) ([]ExportFile, 
 	}
 
 	var others []string
-	otherOf := make(map[string]string, len(matches))
-	for _, m := range matches {
-		others = append(others, m.Ref)
-		otherOf[m.Key] = m.Ref
-	}
-	for _, group := range [][]ExportRecord{swipes, made.Blocks, made.Reports} {
+	for _, group := range [][]ExportRecord{made.Blocks, made.Reports} {
 		for _, r := range group {
 			others = append(others, r.Ref)
 		}
@@ -167,30 +129,9 @@ func (f memberFiles) modules(ctx context.Context, userID string) ([]ExportFile, 
 		return nil, err
 	}
 
-	files := []ExportFile{
-		{Name: "profile.json", JSON: map[string]any{
-			"profile": prof.Profile, "prompts": prof.Prompts, "video": pics.Video,
-			"connectedAccounts": prof.ConnectedAccounts, "discoverySettings": prof.DiscoverySettings,
-		}},
-		{Name: "photos/photos.json", JSON: pics.Photos},
-	}
+	files := []ExportFile{{Name: "photos/photos.json", JSON: pics.Photos}}
 	files = append(files, pics.Bodies...)
-	named := []struct {
-		file, field string
-		rows        []ExportRecord
-		nameOf      func(ExportRecord) string
-	}{
-		{"matches.json", "withFirstName", matches, func(r ExportRecord) string { return r.Ref }},
-		{"messages.json", "toFirstName", messages, func(r ExportRecord) string { return otherOf[r.Ref] }},
-		{"swipes.json", "onFirstName", swipes, func(r ExportRecord) string { return r.Ref }},
-	}
-	for _, n := range named {
-		out, err := withNames(n.rows, n.field, names, n.nameOf)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, ExportFile{Name: n.file, JSON: out})
-	}
+	files = append(files, ExportFile{Name: "messages.json", JSON: rowsOf(messages)})
 	blocks, err := withNames(made.Blocks, "firstName", names, func(r ExportRecord) string { return r.Ref })
 	if err != nil {
 		return nil, err
@@ -203,6 +144,15 @@ func (f memberFiles) modules(ctx context.Context, userID string) ([]ExportFile, 
 		ExportFile{Name: "blocks_reports_made.json", JSON: map[string]any{"blocks": blocks, "reports": reports}},
 		ExportFile{Name: "subscriptions.json", JSON: subs})
 	return files, nil
+}
+
+// rowsOf is the rows as the owning module exports them.
+func rowsOf(rows []ExportRecord) []any {
+	out := make([]any, len(rows))
+	for i, r := range rows {
+		out[i] = r.Row
+	}
+	return out
 }
 
 // withNames is each row as an object with the first name of its member next to it.

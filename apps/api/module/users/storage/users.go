@@ -3,10 +3,10 @@ package storage
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/lib/pq"
 	"gorm.io/gorm/clause"
 
 	"api/common/dbtx"
@@ -41,9 +41,6 @@ func (s *Store) FindUserByEmail(ctx context.Context, email string) (*model.User,
 func (s *Store) UpdateUser(ctx context.Context, id string, fields map[string]any) error {
 	values := make(map[string]any, len(fields)+1)
 	for k, v := range fields {
-		if arr, ok := v.(biz.TextArray); ok {
-			v = pq.StringArray(arr)
-		}
 		values[k] = v
 	}
 	values["updated_at"] = time.Now().UTC()
@@ -55,13 +52,6 @@ func (s *Store) EmailTaken(ctx context.Context, userID, email string) (bool, err
 	var n int64
 	err := dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("email = ? AND id <> ?", email, userID).Count(&n).Error
 	return n > 0, err
-}
-
-// ConfirmBirthday implements biz.ConfirmBirthdayStore.
-func (s *Store) ConfirmBirthday(ctx context.Context, id string, birthday, now time.Time) (bool, error) {
-	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).Where("id = ? AND birthday_confirmed_at IS NULL", id).
-		Updates(map[string]any{"birthday": birthday, "birthday_confirmed_at": now, "updated_at": now})
-	return res.RowsAffected > 0, res.Error
 }
 
 // CompleteOnboarding implements biz.CompleteOnboardingStore.
@@ -122,32 +112,6 @@ func (s *Store) MarkDeleted(ctx context.Context, userID string, now, purgeAfter 
 	return ok, err
 }
 
-// MarkDeletedUnderage implements biz.DeleteUnderageStore.
-func (s *Store) MarkDeletedUnderage(ctx context.Context, userID string, hashes []string, blockUntil, now time.Time) error {
-	return dbtx.Run(ctx, s.db, func(ctx context.Context) error {
-		tx := dbtx.Conn(ctx, s.db)
-		for _, h := range hashes {
-			err := tx.Clauses(clause.OnConflict{
-				Columns: []clause.Column{{Name: "value_hash"}}, DoUpdates: clause.AssignmentColumns([]string{"expires_at"}),
-			}).Create(&model.UnderageBlock{ValueHash: h, ExpiresAt: blockUntil, CreatedAt: now}).Error
-			if err != nil {
-				return err
-			}
-		}
-		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]any{
-			"status": string(enum.MemberStatusDeleted), "deleted_at": now, "purge_after": now,
-			"status_before_deletion": nil, "updated_at": now,
-		}).Error
-	})
-}
-
-// AnyUnderageBlock implements biz.UnderageStore.
-func (s *Store) AnyUnderageBlock(ctx context.Context, hashes []string, now time.Time) (bool, error) {
-	var n int64
-	err := dbtx.Conn(ctx, s.db).Model(&model.UnderageBlock{}).Where("value_hash IN ? AND expires_at > ?", hashes, now).Count(&n).Error
-	return n > 0, err
-}
-
 // Restore implements biz.RestoreAccountStore.
 func (s *Store) Restore(ctx context.Context, userID, status string) (bool, error) {
 	res := dbtx.Conn(ctx, s.db).Model(&model.User{}).
@@ -168,21 +132,39 @@ func (s *Store) OverduePurges(ctx context.Context, before time.Time, limit int) 
 	return rows, err
 }
 
-// PurgeUser implements biz.PurgeAccountStore: the data exports, passport and recents go, the users
+// PurgeUser implements biz.PurgeAccountStore: the data exports go, the users
 // row becomes a tombstone.
 func (s *Store) PurgeUser(ctx context.Context, userID string) error {
 	return dbtx.Run(ctx, s.db, func(ctx context.Context) error {
 		tx := dbtx.Conn(ctx, s.db)
-		for _, row := range []any{&model.DataExport{}, &model.Passport{}, &model.PassportRecent{}} {
+		for _, row := range []any{&model.DataExport{}} {
 			if err := tx.Where("user_id = ?", userID).Delete(row).Error; err != nil {
 				return err
 			}
 		}
 		now := time.Now().UTC()
 		return tx.Model(&model.User{}).Where("id = ?", userID).Updates(map[string]any{
-			"email": model.PurgedEmail(userID), "phone": nil, "name": nil, "first_name": nil, "birthday": nil,
-			"birthday_confirmed_at": nil, "gender": nil, "interested_in": pq.StringArray{}, "lat": nil, "lng": nil,
-			"location_updated_at": nil, "deletion_reason": nil, "purged_at": now, "updated_at": now,
+			"email": model.PurgedEmail(userID), "phone": nil, "name": nil, "first_name": nil,
+			"deletion_reason": nil, "purged_at": now, "updated_at": now,
 		}).Error
 	})
 }
+
+// ListDirectory implements biz.MemberDirectoryStore.
+func (s *Store) ListDirectory(ctx context.Context, q biz.DirectoryQuery) ([]model.User, error) {
+	tx := dbtx.Conn(ctx, s.db).Where("status = ? AND id <> ?", string(enum.MemberStatusActive), q.ViewerID)
+	if len(q.Exclude) > 0 {
+		tx = tx.Where("id NOT IN ?", q.Exclude)
+	}
+	if q.Query != "" {
+		tx = tx.Where("first_name ILIKE ?", "%"+likeEscaper.Replace(q.Query)+"%")
+	}
+	if q.After != nil {
+		tx = tx.Where("(created_at, id) < (?, ?)", q.After.At, q.After.ID)
+	}
+	var rows []model.User
+	err := tx.Order("created_at DESC, id DESC").Limit(q.Limit).Find(&rows).Error
+	return rows, err
+}
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)

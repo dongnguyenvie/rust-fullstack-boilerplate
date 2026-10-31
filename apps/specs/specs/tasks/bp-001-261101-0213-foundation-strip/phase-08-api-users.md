@@ -3,18 +3,21 @@ title: "BP-1.8 API: users adapted, member directory"
 id: BP-1.8
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-8
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 8
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 7
 ---
 
 # BP-1.8 API: users adapted, member directory
@@ -54,4 +57,30 @@ Always: commit on `task/bp-1-8` as you go (`<area>: <what>`, last line `BP-1.8`)
 
 ## Notes
 
+Shipped: onboarding is `name` only (ACC-180..183: `nextStep` NAME / DONE, `updateOnboarding` saves `firstName`, `completeOnboarding` needs the name and the current consent); cut birthday / gender / interestedIn / location / underage block / passports (columns off the `User` entity, operations, biz, storage, `geocoding`, jobs untouched: purge, Apple revoke, export, sweeps stay); new `GET /v1/members` (`members`, `first` ≤ 50 default 20, `query` name filter, newest first) and `GET /v1/members/{memberId}` (`member`, NOT_FOUND when not ACTIVE or blocked) written by hand after `pnpm gen api:operation` (ACC-190..195); the directory reads blocks through `biz.Blocks` (`adapters_users.go` → safety `BlockedIDs`) and photos through `biz.Photos.FirstPhotoURLs` (→ photos `VisiblePhotos`, first photo). Export loses profile, matches, swipes and the video. `DiscoveryReads`, `ProfilesReads`, `SwipesReads` module accessors and their port / storage removed; `OnboardingStep` is `NAME`, `DONE` (Go and `packages/core`). Admin `member` section is `firstName`, `locale`, `paused`.
+
+For BP-1.13 (shared files):
+
+- `module/users/registry.go`: drop the rows `underage_blocks`, `passports`, `passport_recents`.
+- Baseline: drop tables `underage_blocks`, `passports`, `passport_recents`; drop `users` columns `birthday`, `birthday_confirmed_at`, `gender`, `interested_in`, `lat`, `lng`, `location_updated_at`.
+- `common/apperror/codes.go` and `packages/core` error codes no longer used by users: `UNDERAGE`, `INVALID_BIRTHDAY`, `BIRTHDAY_LOCKED`, `INVALID_LOCATION`, `PLACE_NOT_FOUND`, `ENTITLEMENT_REQUIRED` (check other modules first).
+- Config: `Users.LocationMinIntervalS` / `USERS_LOCATION_MIN_INTERVAL_S` is unused (`internal/config/config.go`, env examples).
+- `internal/app/modules.go`: I edited the `users.New(...)` providers (dropped `Entitlements`, `Photos` now `usersPhotos{}`, added `Blocks`) and one line `exports.safety, usLate.safety = sf, sf.Port()`; both are in the users wiring.
+- Shim left on purpose: `users.Module.Passports()` returns a no-op (`module/users/passports.go`, `port/passports.go`) because `modules.go` and `adapters_subscriptions.go` (BP-1.7) still call `ClearPassport`; delete both with that provider.
+- `MatchesReads` (users) still has `ActiveAmong` and `DemoAmong`; moderation uses `DemoAmong` through `modules.go` (`DemoMembers: us.MatchesReads()`), rename / trim when BP-1.6 and 1.13 settle it. Same for `ChatsReads` (BP-1.5) and `SafetyReads.Shown` (past contacts, BP-1.10).
+- `cmd/seed` still sets `gender` / `birthday` / location on members (BP-1.21); `usersAdminIndex.PaidAmong(tier)` still uses `enum.SubscriptionTier` (BP-1.12).
+- Clients: `OnboardingStep` lost `BIRTHDAY`, `GENDER`, `INTERESTED_IN`, `PHOTOS`, `LOCATION`; `Me` lost `birthday`, `gender`, `interestedIn`, `lat`, `lng`; operations `confirmBirthday`, `updateLocation`, `searchPlaces`, `myPassport`, `setPassportLocation`, `clearPassportLocation` removed; web and mobile fix this in BP-1.14 / 1.18.
+
+Shared checks: all of `pnpm gates:api` pass on this branch (check:enums, check:user-data and check:migrations too, since the baseline still holds the old tables).
+
+Tests needed (BP-1.23):
+
+- http, `module/users`: `GET /v1/members` excludes self, blocked both ways and non-active members, newest first, cursor paging, `query` filter; `GET /v1/members/{id}` NOT_FOUND when blocked or not ACTIVE.
+- unit, `module/users/biz`: `updateOnboarding` rejects an invalid name (`INVALID_FIRST_NAME`); `completeOnboarding` → ACTIVE once name and consent exist, `ONBOARDING_INCOMPLETE` otherwise.
+- integration, `module/users`: data export has no profile / matches / swipes files; purge keeps the tombstone.
+- the existing `biz/deletion_test.go` was not run (no tests in this ticket).
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 7m: users adapted: name-only onboarding, dating fields/passports/underage cut, GET /v1/members and /v1/members/{id}; gates:api green
