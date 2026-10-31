@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-2.7, HF-3.7, HF-3.8]
+blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-3.7, HF-3.8]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
