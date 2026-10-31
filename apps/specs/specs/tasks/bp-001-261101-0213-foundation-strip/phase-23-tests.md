@@ -3,18 +3,20 @@ title: "BP-1.23 Tests: API unit tests and kept-module tests"
 id: BP-1.23
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-23
 blocked_by: [BP-1.30]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 23
+started: "2026-11-01"
+started_at: "2026-10-31T21:04:24.076Z"
 ---
 
 # BP-1.23 Tests: API unit tests and kept-module tests
@@ -57,3 +59,5 @@ Always: commit on `task/bp-1-23` (`test: <what>`, last line `BP-1.23`), merge `o
 - Stale tests from BP-1.13: internal/app/hardening_http_test.go promo codes (SUB-28), http_test.go swipe text, newMatch preference, gender/interestedIn PATCH, members_http_test.go birthday/gender columns. Plus BP-1.13 Tests needed list. (from BP-1.13)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
