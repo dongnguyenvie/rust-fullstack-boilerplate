@@ -49,7 +49,7 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
-	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
+	ph := photos.New(d, provide("photos", photos.Providers{Files: photosFiles{fl.Port()}, Members: onboarding{w}, Objects: photosObjects{d.Uploads}}))
 	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
 	sf := safety.New(d, provide("safety", safety.Providers{
 		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
@@ -67,16 +67,20 @@ func modules(d platform.Deps) []Module {
 	auLate := &authLate{}
 	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
 	w.revoke = au.Accounts().RevokeAllSessions
-	passports := &latePassports{}
-	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
+	sbLate := &subscriptionsLate{}
+	sbUsers := subscriptionsUsers{sbLate}
+	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
+		Passports: sbUsers, Accounts: sbUsers, DemoMembers: sbUsers, Devices: au.SubscriptionsReads(),
+	}))
 	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
 		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
 		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
 	}))
 	w.users, w.passports = us.Members(), us.Passports()
+	sp := support.New(d, provide("support", support.Providers{Files: fl.Port(), Members: us.SupportReads()}))
 	auLate.members = us.AuthReads()
-	passports.p = us.Passports()
+	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
 	pr := profiles.New(d, provide("profiles", profiles.Providers{
 		Members: profileMembers{w}, Passports: profilePassports{w}, Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
 	}))
@@ -87,8 +91,11 @@ func modules(d platform.Deps) []Module {
 		Likes: matchesSwipes{mtLate}, Likers: matchesSwipes{mtLate}, Conversations: matchesChats{mtLate},
 		ActiveMembers: us.MatchesReads(), DemoMembers: us.MatchesReads(),
 	}))
-	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
-		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
+	sw := swipes.New(d, provide("swipes", swipes.Providers{
+		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Balances: sb.Balances(),
+		Guard: swipeGuard{check: sf.Port().SwipeCheck}, Matcher: mt.Matcher(), Members: us.SwipesReads(),
+		DemoMembers: us.SwipesReads(), Photos: ph.Port(), Matches: mt.SwipesReads(),
+	}))
 	ch := chats.New(d, provide("chats", chats.Providers{
 		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
 		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
@@ -112,7 +119,7 @@ func modules(d platform.Deps) []Module {
 			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,
-		support.New(d, fl.Port()),
+		sp,
 		notifications.New(d, provide("notifications", notifications.Providers{
 			Accounts: us.Members(), Blocks: sf.Port(), Matches: mt.Port(), Chats: ch.Port(), Swipes: sw.Reads(), Verifications: mod.Port(),
 			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: notificationsAdmins{ntLate},

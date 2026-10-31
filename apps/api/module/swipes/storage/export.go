@@ -8,7 +8,9 @@ import (
 	"api/module/swipes/model"
 )
 
-// Export lists the member's swipes, oldest first.
+var _ biz.ExportStore = (*Store)(nil)
+
+// Export implements biz.ExportStore.
 func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportSwipe, error) {
 	var rows []model.Swipe
 	err := dbtx.Conn(ctx, s.db).Where("swiper_id = ?", userID).Order("created_at ASC").Find(&rows).Error
