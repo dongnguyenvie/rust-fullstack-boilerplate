@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6, HF-2.8, HF-2.9]
+blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6, HF-2.8, HF-2.9, HF-2.10]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
@@ -71,3 +71,4 @@ dating modules are tested in HF-3.6).
 
 - 2026-10-31 waiting for HF-2.8 too
 - 2026-10-31 waiting for HF-2.9 too
+- 2026-10-31 waiting for HF-2.10 too
