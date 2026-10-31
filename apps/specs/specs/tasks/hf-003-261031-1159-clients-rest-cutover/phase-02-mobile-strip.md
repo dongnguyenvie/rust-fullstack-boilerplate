@@ -3,18 +3,19 @@ title: "HF-3.2 Mobile: business features out"
 id: HF-3.2
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-2
+branch: plan/hf-2
 blocked_by: []
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 2
+started: "2026-10-31"
 ---
 
 # HF-3.2 Mobile: business features out
@@ -60,3 +61,5 @@ tab; native plugins of removed features gone; still on GraphQL.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-2)
