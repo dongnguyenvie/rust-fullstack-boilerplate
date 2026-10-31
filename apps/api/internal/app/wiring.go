@@ -189,18 +189,27 @@ type moderationAccounts struct{ w *wiring }
 
 func (m moderationAccounts) States(ctx context.Context, ids []string) (map[string]moderationbiz.AccountState, error) {
 	rows, err := m.w.users.AccountsByID(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	members, err := m.w.users.MembersByID(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	emails := make(map[string]string, len(members))
+	for _, c := range members {
+		if c.Email != nil {
+			emails[c.ID] = *c.Email
+		}
+	}
 	out := make(map[string]moderationbiz.AccountState, len(rows))
 	for _, a := range rows {
-		st := moderationbiz.AccountState{
+		out[a.ID] = moderationbiz.AccountState{
 			Exists: !a.Purged, Status: enum.MemberStatus(a.Status), SuspendedUntil: a.SuspendedUntil,
-			OnboardingCompleted: a.OnboardingDone, FirstName: a.FirstName, Locale: a.Locale,
+			OnboardingCompleted: a.OnboardingDone, FirstName: a.FirstName, Locale: a.Locale, Email: emails[a.ID],
 		}
-		if c, ok, cerr := m.w.users.MemberByID(ctx, a.ID); cerr == nil && ok && c.Email != nil {
-			st.Email = *c.Email
-		}
-		out[a.ID] = st
 	}
-	return out, err
+	return out, nil
 }
 
 func (m moderationAccounts) SetStatus(ctx context.Context, userID string, status enum.MemberStatus, until *time.Time) error {

@@ -36,7 +36,7 @@ func (s *Service) ClaimItem(ctx context.Context, moderatorID string, typ enum.Qu
 	if err != nil {
 		return Claim{}, err
 	}
-	claims, err := s.claimsFor(ctx, typ, []string{itemID})
+	claims, err := s.ClaimsFor(ctx, typ, []string{itemID})
 	if err != nil {
 		return Claim{}, err
 	}
@@ -56,8 +56,8 @@ func (s *Service) ReleaseItem(ctx context.Context, moderatorID string, typ enum.
 	return s.Store.ReleaseClaim(ctx, typ, itemID, moderatorID)
 }
 
-// assertFree refuses a decision on an item someone else holds a live claim on.
-func (s *Service) assertFree(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemIDs []string) error {
+// AssertFree refuses a decision on an item someone else holds a live claim on.
+func (s *Service) AssertFree(ctx context.Context, moderatorID string, typ enum.QueueItemType, itemIDs []string) error {
 	if len(itemIDs) == 0 {
 		return nil
 	}
@@ -74,8 +74,8 @@ func (s *Service) assertFree(ctx context.Context, moderatorID string, typ enum.Q
 	return nil
 }
 
-// claimsFor are the live claims on items, by item id, with the holder's name.
-func (s *Service) claimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs []string) (map[string]Claim, error) {
+// ClaimsFor are the live claims on items, by item id, with the holder's name.
+func (s *Service) ClaimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs []string) (map[string]Claim, error) {
 	out := map[string]Claim{}
 	if len(itemIDs) == 0 {
 		return out, nil
@@ -96,6 +96,12 @@ func (s *Service) claimsFor(ctx context.Context, typ enum.QueueItemType, itemIDs
 		out[r.ItemID] = Claim{ItemType: typ, ItemID: r.ItemID, ModeratorID: r.ModeratorID, ModeratorName: names[r.ModeratorID], ClaimedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt}
 	}
 	return out, nil
+}
+
+// DropClaims frees items that were decided; with the ctx of the decision it joins its
+// transaction.
+func (s *Service) DropClaims(ctx context.Context, typ enum.QueueItemType, itemIDs []string) error {
+	return s.Store.DropClaims(ctx, typ, itemIDs)
 }
 
 // SweepClaims deletes expired rows (they are already free; this keeps the table small).

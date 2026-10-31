@@ -67,5 +67,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Notes
 
 - From HF-5.2: moderation Act still runs its audit and afterAction (session revocation, ended matches, event) on the request ctx after commit; register them with dbtx.AfterCommit (runs on WithoutCancel). (from HF-5.2)
+- From HF-5.13: nothing calls moderation FlaggedUserIDs / OpenReportedUserIDs any more (users uses the new users_reads FlaggedAmong / OpenReportedAmong); delete them. (from HF-5.13)
 
 ## Log

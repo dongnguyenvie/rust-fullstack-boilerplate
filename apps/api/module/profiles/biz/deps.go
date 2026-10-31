@@ -35,6 +35,8 @@ type Store interface {
 	DisconnectSpotifyStore
 	RefreshStaleSpotifyStore
 	ExportStore
+	DiscoveryReadStore
+	ModerationReadsStore
 	// gen:store
 }
 

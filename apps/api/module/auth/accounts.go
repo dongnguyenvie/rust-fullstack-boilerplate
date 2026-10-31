@@ -72,8 +72,14 @@ func (a *accounts) RequestPhoneOtp(ctx context.Context, phone port.ParsedPhone, 
 	return a.requestPhoneOtp.Run(ctx, phone, locale, ip)
 }
 
-func (a *accounts) VerifyOtp(ctx context.Context, challengeID, code string) (string, error) {
-	return a.verifyOtp.Run(ctx, challengeID, code)
+// VerifyEmailOtp checks an email challenge; a phone challenge answers OTP_EXPIRED (ACC-152).
+func (a *accounts) VerifyEmailOtp(ctx context.Context, challengeID, code string) (string, error) {
+	return a.verifyOtp.Email(ctx, challengeID, code)
+}
+
+// VerifyPhoneOtp checks a phone challenge; an email challenge answers OTP_EXPIRED (ACC-152).
+func (a *accounts) VerifyPhoneOtp(ctx context.Context, challengeID, code string) (string, error) {
+	return a.verifyOtp.Phone(ctx, challengeID, code)
 }
 
 func (a *accounts) SendPhoneChangedNotice(ctx context.Context, previousE164, newE164 string, locale enum.Locale) {

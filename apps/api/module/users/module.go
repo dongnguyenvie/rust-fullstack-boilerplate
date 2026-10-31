@@ -5,15 +5,14 @@ package users
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"api/component/mailer/templates"
 	"api/component/queue"
-	"api/internal/enum"
 	"api/internal/platform"
+	"api/middleware"
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
 	"api/module/users/biz"
@@ -24,24 +23,30 @@ import (
 	usershttp "api/module/users/transport/http"
 )
 
-// Providers are the cross-module interfaces users consumes; internal/app wires them (no-ops
-// until their module is merged).
+// Providers are what other modules provide (ENG-473, ENG-571); internal/app checks at boot that
+// none is nil.
 type Providers struct {
-	// Accounts is the auth module (auth.Module.Accounts).
-	Accounts     authport.Accounts
-	BanList      biz.BanList
-	Photos       biz.Photos
+	// Accounts is the auth module (sign-in checks, OTP, sessions).
+	Accounts authport.Accounts
+	// Identities are the auth tables users reads and changes: identities, sessions, consents (auth).
+	Identities authport.UsersReads
+	// BanList answers the ban list (moderation).
+	BanList biz.BanList
+	// Photos counts the member's photos (photos).
+	Photos biz.Photos
+	// Entitlements are the plan values (subscriptions).
 	Entitlements biz.Entitlements
-	AdminIndex   biz.AdminUserIndex
-	// ExportSources add other modules' files to the data export.
-	ExportSources []biz.ExportSource
+	// AdminIndex answers the member search filters and marks (subscriptions, moderation).
+	AdminIndex biz.AdminUserIndex
+	// Exports are the files of the other modules in the data export.
+	Exports biz.Exports
 }
 
 // Module is the users module.
 type Module struct {
-	svc  *biz.Service
-	http *usershttp.Handler
-	log  *slog.Logger
+	store  *storage.Store
+	deps   biz.Deps
+	guards *middleware.Guards
 }
 
 const (
@@ -52,83 +57,66 @@ const (
 
 // New builds the module.
 func New(d platform.Deps, p Providers) *Module {
-	interval := time.Duration(d.Config.Users.LocationMinIntervalS) * time.Second
-	svc := biz.New(biz.Deps{
-		Settings: biz.Settings{
-			LocationMinInterval: interval, BanListSecret: d.Config.Moderation.BanListSecret, PublicWebURL: d.Config.PublicWebURL,
+	return &Module{
+		store:  storage.New(d.DB),
+		guards: d.Guards,
+		deps: biz.Deps{
+			Settings: biz.Settings{
+				LocationMinInterval: time.Duration(d.Config.Users.LocationMinIntervalS) * time.Second,
+				BanListSecret:       d.Config.Moderation.BanListSecret, PublicWebURL: d.Config.PublicWebURL,
+			},
+			Log: d.Log.With("module", "users"), Clock: d.Clock, Cache: d.Cache, Limiter: d.RateLimit, Events: d.Events,
+			Jobs: d.Jobs, Uploads: d.Uploads, Audit: d.Audit, Analytics: d.Analytics,
+			Mail: templates.New(d.Mailer), Geocoding: geocoding.New(),
+			Accounts: p.Accounts, Identities: p.Identities, BanList: p.BanList, Photos: p.Photos,
+			Entitlements: p.Entitlements, AdminIndex: p.AdminIndex, Exports: p.Exports,
 		},
-		Store: storage.New(d.DB), Log: d.Log.With("module", "users"), Clock: d.Clock, Cache: d.Cache,
-		Limiter: d.RateLimit, Events: d.Events, Jobs: d.Jobs, Uploads: d.Uploads, Audit: d.Audit, Analytics: d.Analytics,
-		Accounts: p.Accounts, BanList: p.BanList, Photos: p.Photos, Entitlements: p.Entitlements,
-		Mail: templates.New(d.Mailer), Geocoding: geocoding.New(), ExportSources: p.ExportSources, AdminIndex: p.AdminIndex,
-	})
-	return &Module{svc: svc, http: usershttp.New(svc, d.Guards, p.Accounts, d.RateLimit), log: d.Log}
+	}
 }
 
 // Register adds the operations to the /v1 group.
-func (m *Module) Register(api huma.API) { m.http.Register(api) }
+func (m *Module) Register(api huma.API) {
+	(&usershttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
+}
 
 // Jobs binds the purge, the Apple revoke, the data export and the hourly sweeps.
 func (m *Module) Jobs(r queue.Registry) {
 	retry := []queue.HandlerOption{queue.WithAttempts(retryAttempts), queue.WithBackoff(retryBackoff)}
-	r.Register(model.JobPurgeAccount, func(ctx context.Context, j queue.Job) error { return m.svc.RunPurge(ctx, j.Payload) }, retry...)
-	r.Register(model.JobRevokeAppleGrant, func(ctx context.Context, j queue.Job) error { return m.svc.RunAppleRevoke(ctx, j.Payload) }, retry...)
+	purge := biz.NewPurgeAccount(m.store, m.deps)
+	r.Register(model.JobPurgeAccount, func(ctx context.Context, j queue.Job) error { return purge.Run(ctx, j.Payload) }, retry...)
+	revoke := biz.NewRevokeAppleGrant(m.deps)
+	r.Register(model.JobRevokeAppleGrant, func(ctx context.Context, j queue.Job) error { return revoke.Run(ctx, j.Payload) }, retry...)
+	build := biz.NewBuildDataExport(m.store, m.deps)
 	r.Register(model.JobBuildDataExport, func(ctx context.Context, j queue.Job) error {
-		return m.svc.RunBuildDataExport(ctx, j, exportTries)
+		return build.Run(ctx, j, exportTries)
 	}, queue.WithAttempts(exportTries))
-	r.Register(model.JobPurgeSweep, func(ctx context.Context, j queue.Job) error { return m.svc.RunPurgeSweep(ctx, j.Payload) })
-	r.Register(model.JobExportExpiry, func(ctx context.Context, j queue.Job) error { return m.svc.RunExportExpiry(ctx, j.Payload) })
+	sweep := biz.NewPurgeSweep(m.store, m.deps)
+	r.Register(model.JobPurgeSweep, func(ctx context.Context, j queue.Job) error { return sweep.Run(ctx, j.Payload) })
+	expiry := biz.NewExportExpiry(m.store, m.deps)
+	r.Register(model.JobExportExpiry, func(ctx context.Context, j queue.Job) error { return expiry.Run(ctx, j.Payload) })
 	for _, s := range []string{model.JobPurgeSweep, model.JobExportExpiry} {
 		if err := r.Schedule(s, "0 * * * *", s, nil); err != nil {
-			m.log.Error("users: schedule not registered", "job", s, "err", err)
+			m.deps.Log.Error("users: schedule not registered", "job", s, "err", err)
 		}
 	}
 	// gen:jobs
 }
 
 // Members is the member lookup other modules use.
-func (m *Module) Members() port.Members { return m.svc }
+func (m *Module) Members() port.Members { return biz.NewMembers(m.store, m.deps) }
 
 // Passports is the passport cities other modules show.
-func (m *Module) Passports() port.Passports { return m.svc }
+func (m *Module) Passports() port.Passports { return biz.NewPassports(m.store, m.deps) }
 
 // Directory is the admin member search (admin.WithUserDirectory).
-func (m *Module) Directory() adminport.UserDirectory { return m.svc }
+func (m *Module) Directory() adminport.UserDirectory { return biz.NewAdminDirectory(m.store, m.deps) }
 
 // DetailSections are the users sections of the admin member detail (admin.WithUserDetailSections).
 func (m *Module) DetailSections() []adminport.UserDetailSection {
-	return []adminport.UserDetailSection{
-		section{name: "account", shape: biz.AdminAccountInfo{}, load: m.svc.AdminAccount},
-		section{name: "member", shape: biz.AdminMemberInfo{}, load: m.svc.AdminMember},
-		section{name: "sessions", shape: []biz.AdminSessionInfo{}, load: m.svc.AdminSessions},
-	}
+	return usershttp.DetailSections(m.store, m.deps)
 }
 
 // Metrics is the dashboard source of the member counts (admin.WithMetricSources).
-func (m *Module) Metrics() adminport.MetricSource { return metrics{svc: m.svc} }
-
-type section struct {
-	name  string
-	shape any
-	load  func(ctx context.Context, userID string, canSeePrivate bool) (any, error)
-}
-
-func (s section) Name() string { return s.name }
-
-func (s section) Shape() any { return s.shape }
-
-func (s section) Load(ctx context.Context, userID string, canSeePrivate bool) (any, error) {
-	return s.load(ctx, userID, canSeePrivate)
-}
-
-type metrics struct{ svc *biz.Service }
-
-func (metrics) Metrics() []enum.AdminMetric {
-	return []enum.AdminMetric{
-		enum.AdminMetricDau, enum.AdminMetricWau, enum.AdminMetricMau, enum.AdminMetricSignUps, enum.AdminMetricOnboardingCompletions,
-	}
-}
-
-func (m metrics) Compute(ctx context.Context, day adminport.MetricDay, snapshots bool) ([]adminport.MetricValue, error) {
-	return m.svc.MemberMetrics(ctx, day, snapshots)
+func (m *Module) Metrics() adminport.MetricSource {
+	return metrics{uc: biz.NewMemberMetrics(m.store, m.deps)}
 }
