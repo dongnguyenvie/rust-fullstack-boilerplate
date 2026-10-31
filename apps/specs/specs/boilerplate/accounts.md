@@ -1,10 +1,10 @@
 ---
 title: Accounts
-description: Sign-in with email OTP, phone SMS OTP, Google and Apple; linked identities, consent, device sessions, recovery, change email, delete account, ban list, admin accounts.
+description: Sign-in with email OTP, phone SMS OTP, Google, Apple and Facebook; linked identities, consent, device sessions, name-only onboarding, member directory, recovery, change email, delete account, data export, ban list, admin accounts.
 order: 11
 depends_on: ['boilerplate/_index']
 prefixes: [ACC]
-covers: 'Email OTP, Google / Apple / Facebook sign-in, phone sign-in (SMS OTP), identities, consent, sessions, recovery, change email, delete account, data export, ban list, admin accounts, mobile auth screens'
+covers: 'Email OTP, Google / Apple / Facebook sign-in, phone sign-in (SMS OTP), identities, consent, sessions, onboarding (name), member directory, recovery, change email, delete account, data export, ban list, admin accounts, mobile auth screens'
 ---
 
 # Accounts
@@ -13,17 +13,17 @@ Module: `auth` (challenges, identities, sessions, admin login) and `users` (user
 row, status, consent, deletion). Principles: [P1, P3](/specs/boilerplate/_index). Phase: 🟢 MVP.
 
 A **user** is one account. It has one or more **identities** (ways to sign in),
-one or more **sessions** (one per device), and — for members — one profile
-([Profile](/specs/boilerplate/profile)).
+one or more **sessions** (one per device), a **name** (set in onboarding, ACC-180) and
+optionally a photo gallery ([Photos](/specs/boilerplate/photos)). Other members find
+them in the [member directory](#member-directory).
 
 ## Member status
 
 | Status | Set by | Can sign in | Visible to others |
 |---|---|---|---|
 | `onboarding` | account creation | yes | no |
-| `active` | onboarding complete | yes | yes |
-| `paused` | member ([PRO-60](/specs/boilerplate/profile)) | yes | matches / chats only |
-| `hidden` | moderation auto-hide | yes | matches / chats only |
+| `active` | onboarding complete | yes | yes (member directory, ACC-190) |
+| `hidden` | moderation auto-hide | yes | existing conversations only |
 | `suspended` | moderator | no — `ACCOUNT_SUSPENDED` with `until` | no |
 | `banned` | moderator | no — `ACCOUNT_BANNED` | no |
 | `deleted` | member (ACC-60) | only to restore (ACC-62) | no |
@@ -71,7 +71,7 @@ Phase: 🔵 Post-MVP (NOL-64).
 | ACC-172 | `LIMITED_LOGIN` (iOS, which has no access token without App Tracking consent): the token is an OIDC JWT verified against the Facebook JWKS (`https://www.facebook.com/.well-known/oauth/openid/jwks/`, cached and refetched as ACC-13): signature, `iss = https://www.facebook.com`, `aud` = the Facebook app id, `exp`, and `nonce` equal to the raw nonce the client generated. `sub` is the subject; `email` and `given_name` are read from the claims when present. |
 | ACC-173 | Data we read: the subject, the email (only if present) and the first name. Nothing else; no friends, photos or posts, and the access token is never stored. |
 | ACC-174 | A Facebook email is never trusted to link accounts: Facebook does not guarantee the member proved they own it, so ACC-15 and ACC-93 do not apply to it. Unknown `(FACEBOOK, id)` whose email equals an existing user's email identity or `user.email` → `IDENTITY_IN_USE` and nothing is created; the owner signs in their usual way and links Facebook from Settings (ACC-176). With an unused email or no email a user is created (consent required, ACC-25); without one the member adds an email later (ACC-48). |
-| ACC-175 | Ban list: `facebook:<id>` is checked and written like `google:<sub>` (ACC-70, ACC-71, ACC-94), including the under-18 block (ACC-74). |
+| ACC-175 | Ban list: `facebook:<id>` is checked and written like `google:<sub>` (ACC-70, ACC-71, ACC-94). |
 | ACC-176 | A signed-in member links Facebook from Settings (ACC-21): same verification and `IDENTITY_IN_USE` / `LAST_IDENTITY` rules; a member has at most one Facebook identity (ACC-20 becomes 1–5 identities). `user.email` falls back to the Facebook email after Apple (ACC-23). |
 | ACC-177 | Clients: iOS uses Limited Login with a random nonce; Android uses the classic login with `public_profile` and `email` and sends the access token; web loads the Facebook JS SDK on demand, calls `FB.login` with the same permissions and sends the access token. Cancelling is silent. Welcome and Settings (ACC-120, ACC-129) show "Continue with Facebook" / "Link Facebook" wherever Google is shown. |
 | ACC-178 | Config: `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` (API), `EXPO_PUBLIC_FACEBOOK_APP_ID`, `EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN` (mobile), `NUXT_PUBLIC_FACEBOOK_APP_ID` (web). Unset → the button is hidden on the clients and the API answers `INVALID_ID_TOKEN`. |
@@ -114,6 +114,33 @@ Phase: 🔵 Post-MVP (NOL-64).
 | ACC-41 | Client storage: the refresh token and the device id live in the OS secure store (Keychain / Keystore); the access token is kept in memory only. The client refreshes when the access token expires within 30 s or a call returns `UNAUTHENTICATED`, with one refresh in flight at a time (ACC-32), then retries the call once. |
 | ACC-179 | Sign-in switches the session atomically: the tokens are stored, then the signed-in state is set, and the mobile query cache is cleared in the same render as that state change, so the first screen after sign-in (onboarding) queries with the new token and never shows signed-out data. The auth header is read from the store at request time. "Try again" on a load error refetches from the network. |
 
+## Onboarding
+
+Onboarding is one step: the name. Phone, email and social sign-in all create the user in
+status `onboarding` (ACC-10, ACC-15, ACC-152, ACC-174); setting the name moves it to `active`.
+
+| ID | Rule |
+|---|---|
+| ACC-180 | `me` returns `onboarding { completed, nextStep }` with `nextStep` `NAME` (no valid name yet) or `DONE`. There are no other onboarding steps: no birthday, gender, photos or location are asked for. |
+| ACC-181 | Name: 1–30 characters after trimming (`FIRST_NAME_MAX` in `@repo/core`); Unicode letters (Vietnamese diacritics included), spaces, `-` and `'` only (`FIRST_NAME_PATTERN`) → else `INVALID_FIRST_NAME`. `updateOnboarding({ name })` saves it; the same rule applies when the member changes it later. The client checks it locally first and prefills it from the Google / Apple / Facebook name when there is one. |
+| ACC-182 | `completeOnboarding` requires a valid name plus the current consent (ACC-25) → else `ONBOARDING_INCOMPLETE` with `nextStep` (or `consentRequired: true`). It sets status `active` and is idempotent once done. |
+| ACC-183 | Clients (mobile onboarding entry, ACC-127; web the same route): one screen with the name field and "Continue", which calls `updateOnboarding` then `completeOnboarding` and routes to the signed-in home. |
+
+## Member directory
+
+The list of other members, and the entry point of the chat, block and report demos.
+Module `users`; photos come from the photos module port, blocks from the safety one
+(ENG-473).
+
+| ID | Rule |
+|---|---|
+| ACC-190 | `members` (`GET /v1/members`, `MemberAuth`, query `first`, `after`) lists members in status `active`, except the caller and except every member the caller blocked or who blocked the caller (SAF-1). The block filter is part of the query (not applied after paging), so a page is never short because of blocks. `onboarding`, `hidden`, `suspended`, `banned` and `deleted` members are never listed. |
+| ACC-191 | Paged per ENG-61: `{ data, pageInfo }`, newest first by sign-up (`created_at` desc, tie on `id` desc); the cursor carries both. `first` defaults to 20, max 50. |
+| ACC-192 | A row is `{ id, name, photoUrl }`: `photoUrl` is a signed URL of the first photo (lowest position) of the member's gallery ([Photos](/specs/boilerplate/photos)), `null` when the gallery is empty. Nothing else: never email, phone, status or sign-up date. Photos of a page are read in one batch call (fixed number of queries). |
+| ACC-193 | `member` (`GET /v1/members/{memberId}`) returns `{ member }` with the ACC-192 fields. The caller's own id, an unknown id, a member not `active` or a pair blocked in either direction → `NOT_FOUND`, with no hint which (P3.4). |
+| ACC-194 | Demo entry point: from a row (or the `member` view) the client opens a conversation with chats `createConversation({ memberId })` ([Chat](/specs/boilerplate/chat)), blocks with `blockUser` and reports with `reportUser` ([Safety](/specs/boilerplate/safety)). After a block the member is gone from the list on the next fetch (ACC-190); the client also removes the row at once. |
+| ACC-195 | Clients: a "Members" screen (mobile tab, web `/app/members`) shows the list with infinite scroll, a placeholder avatar when `photoUrl` is null, pull-to-refresh, and an empty state "No members yet". Tapping a row opens the member view (photo, name, "Message", "Block", "Report"). |
+
 ## Recovery and change email
 
 | ID | Rule |
@@ -127,9 +154,9 @@ Phase: 🔵 Post-MVP (NOL-64).
 
 | ID | Rule |
 |---|---|
-| ACC-60 | Settings → Delete account → confirm screen → `deleteAccount`. No OTP or password is required. In one transaction: status `deleted`, `deleted_at = now`, all sessions revoked and push tokens deleted, every match ended (the other member gets the generic `matches:removed`, P3.2). The profile disappears from every deck and likes-you list immediately. The confirm screen states that an App Store / Google Play subscription must be cancelled in the store. |
-| ACC-61 | 30 days after `deleted_at`, a purge job hard-deletes the profile, photos (database rows and storage objects), swipes, identities, sessions and consent rows. Kept: ban-list hashes (ACC-70), reports about the user and their evidence (180 days, P4.3), audit log entries, and anonymous counters. |
-| ACC-62 | Signing in with an identity of a `deleted` account within the 30 days returns `ACCOUNT_PENDING_DELETION` with `purgeAt`. The client offers "Restore account"; `restoreAccount` sets status back to `active` (or `onboarding` if it never finished) with profile, photos, swipes and blocks intact. Ended matches stay ended. |
+| ACC-60 | Settings → Delete account → confirm screen → `deleteAccount`. No OTP or password is required. In one transaction: status `deleted`, `deleted_at = now`, all sessions revoked and push tokens deleted, every open conversation of the member closed (the other member sees it closed, with no reason, P3.2). The member disappears from the member directory (ACC-190) immediately. The confirm screen states that an App Store / Google Play subscription must be cancelled in the store. |
+| ACC-61 | 30 days after `deleted_at`, a purge job hard-deletes the name, photos (database rows and storage objects), identities, sessions and consent rows. Kept: ban-list hashes (ACC-70), reports about the user and their evidence (180 days, P4.3), audit log entries, and anonymous counters. |
+| ACC-62 | Signing in with an identity of a `deleted` account within the 30 days returns `ACCOUNT_PENDING_DELETION` with `purgeAt`. The client offers "Restore account"; `restoreAccount` sets status back to `active` (or `onboarding` if it never finished) with name, photos and blocks intact. Closed conversations stay closed. |
 | ACC-63 | On deletion the API revokes the user's Apple grant (Apple `revoke` endpoint) if an Apple identity exists. Failure is retried by the purge queue and does not block deletion. |
 | ACC-64 | Deleting a banned or suspended account is allowed; the ban-list entries remain. |
 
@@ -141,7 +168,7 @@ Phase: 🔵 Post-MVP (NOL-64).
 | ACC-71 | OTP verification or Google / Apple sign-in whose value is on the ban list returns `ACCOUNT_BANNED` and creates no user. The refusal carries the appeal fields of [MOD-81](/specs/boilerplate/moderation#appeals). |
 | ACC-72 | Linking or changing to a banned identity returns `ACCOUNT_BANNED` and does not change the account. |
 | ACC-73 | Canonical email for ban checks: trim, lower-case, drop everything from `+` to `@` in the local part; for `gmail.com` and `googlemail.com` also remove dots in the local part and use `gmail.com`. Identity uniqueness (ACC-20) uses the plain lower-cased email, not the canonical one. |
-| ACC-74 | The under-18 block (P1.2) uses the same hash list with an expiry of 365 days: the same secret and the same value forms as the ban list (canonical email, bare E.164 phone, `<provider>:<sub>`), built by one helper, so a value blocked by one list hashes equal in the other. |
+| ACC-74 | (withdrawn) |
 
 ## Phone sign-in
 
@@ -189,14 +216,14 @@ Phase: 🔵 Post-MVP (NOL-63).
 
 | ID | Rule |
 |---|---|
-| ACC-100 | Operations: `me`, `updateOnboarding`, `confirmBirthday`, `updateLocation`, `completeOnboarding`, `updateLocale`, `myIdentities`, `linkGoogleIdentity`, `linkAppleIdentity`, `unlinkIdentity`, `requestEmailChange`, `confirmEmailChange`, `deleteAccount`, `restoreAccount`, `requestDataExport`, `myDataExport`, `downloadDataExport` (ACC-140..145). Errors use the ACC-91 shape. `deleteAccount` is open before consent (ACC-27); `restoreAccount` needs no session. |
+| ACC-100 | Operations: `me`, `updateOnboarding`, `completeOnboarding` (ACC-180..182), `members`, `member` (ACC-190..195), `updateLocale`, `myIdentities`, `linkGoogleIdentity`, `linkAppleIdentity`, `unlinkIdentity`, `requestEmailChange`, `confirmEmailChange`, `deleteAccount`, `restoreAccount`, `requestDataExport`, `myDataExport`, `downloadDataExport` (ACC-140..145). Errors use the ACC-91 shape. `deleteAccount` is open before consent (ACC-27); `restoreAccount` needs no session. |
 | ACC-101 | Change email: `requestEmailChange(newEmail, locale?)` checks the address (`INVALID_EMAIL`; `IDENTITY_IN_USE` when another user has it as an email identity, an identity email or `user.email`; `ACCOUNT_BANNED` per ACC-72), then sends the OTP through the auth OTP service, so ACC-1 to ACC-11 (cooldown, rate limits, attempts) apply. The pending change lives 10 minutes per user; a new request replaces it. `confirmEmailChange(code)` verifies it (`OTP_*` errors as in auth; no pending change → `OTP_EXPIRED`), replaces or adds the `EMAIL` identity, sets `user.email` to it (ACC-23) and sends the ACC-47 notice to the previous address. |
 | ACC-106 | Linking (ACC-21): `linkGoogleIdentity(idToken)` and `linkAppleIdentity(identityToken, rawNonce, authorizationCode?)` verify the token as in ACC-13 and return the linked identity. Already linked to the caller → returned as is. Linked to another user, or the caller already has a different identity of that provider (ACC-20) → `IDENTITY_IN_USE`. A banned value → `ACCOUNT_BANNED` (ACC-72). Adding an email identity is `requestEmailChange` / `confirmEmailChange` (ACC-48). |
 | ACC-107 | Apple grant (ACC-17, ACC-63): `signInWithApple` and `linkAppleIdentity` take an optional `authorizationCode`. The API exchanges it at Apple's token endpoint with a client secret signed by the Sign in with Apple key (`APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`) for the token's `aud`, and stores the refresh token AES-GCM encrypted on the identity with that client id. A failed exchange is logged and never fails the sign-in. Deleting the account, or unlinking the Apple identity, queues a revoke job on the `users` queue (10 attempts, exponential backoff) that does not block the deletion. Without the key configured both steps are skipped. |
 | ACC-102 | `unlinkIdentity(id)` → `LAST_IDENTITY` when it is the only one, `NOT_FOUND` when it is not the caller's. After unlinking, `user.email` is recomputed by ACC-23. |
 | ACC-103 | Restore: signing in to a `deleted` account returns `ACCOUNT_PENDING_DELETION` with `purgeAt` and a `restoreToken` (single-use, 15 min; `null` once the purge date passed). `restoreAccount(restoreToken, device)` returns an `AuthPayload` for the restored account. An unknown, used or expired token, or an account past its purge date → `RESTORE_UNAVAILABLE`. A suspension in force at deletion comes back with the account (`ACCOUNT_SUSPENDED`, no session); a banned account cannot be restored (`ACCOUNT_BANNED`). |
-| ACC-104 | `deleteAccount(reason?)` stores the optional reason (≤ 500 characters, removed by the purge) and returns `{ deletedAt, purgeAt }`. It emits `users.deleted`; the matches, chats and notifications modules end matches and drop push tokens on it. Other modules use `UsersService.isActiveMember` (status `ACTIVE`) or filter on status. |
-| ACC-105 | The purge is a delayed job on the `users` lane (`users.purge-account`, ENG-102) at `purgeAfter` (`deleted_at` + 30 days). It re-reads the user and does nothing if the account was restored. It deletes every storage object and file row the member uploaded (photos included), photo rows, sessions, identities and consent rows, clears the onboarding fields and replaces the email with a tombstone address. The user row stays so reports, ban-list entries, underage blocks and audit entries keep their reference. It then emits `users.purged`; swipes, push tokens and messages (anonymised, author shown as "Deleted user") are handled by their modules on that event. |
+| ACC-104 | `deleteAccount(reason?)` stores the optional reason (≤ 500 characters, removed by the purge) and returns `{ deletedAt, purgeAt }`. It emits `users.deleted`; the chats and notifications modules close the member's conversations and drop push tokens on it. Other modules use `UsersService.isActiveMember` (status `ACTIVE`) or filter on status. |
+| ACC-105 | The purge is a delayed job on the `users` lane (`users.purge-account`, ENG-102) at `purgeAfter` (`deleted_at` + 30 days). It re-reads the user and does nothing if the account was restored. It deletes every storage object and file row the member uploaded (photos included), photo rows, sessions, identities and consent rows, clears the name and replaces the email with a tombstone address. The user row stays so reports, ban-list entries and audit entries keep their reference. It then emits `users.purged`; push tokens and messages (anonymised, author shown as "Deleted user") are handled by their modules on that event. |
 | ACC-108 | An hourly sweep re-enqueues purges lost from the queue: accounts in `deleted` with `purgeAfter` more than 1 hour in the past and no `purgedAt` (500 per run, oldest first). A missing job is added again with the same job id, a failed one is retried. The job's own re-check keeps a duplicate harmless. |
 
 ## Mobile client (auth screens)
@@ -210,11 +237,11 @@ Phase: 🔵 Post-MVP (NOL-63).
 | ACC-124 | Sign out calls `signOut` (ACC-37) and clears the local session even when the call fails (offline). |
 | ACC-125 | A sign-in that returns `ACCOUNT_PENDING_DELETION` opens the Restore screen: "Restore your account?" with the purge date, "Restore account" (`restoreAccount` with the error's `restoreToken`, then the payload is stored as a sign-in) and "Not now" (back to Welcome). Without a token (purge date passed) only the unavailable message and "Not now" are shown. |
 | ACC-126 | Apple sign-in sends the `authorizationCode` from the native sheet (ACC-17, ACC-107). |
-| ACC-127 | Members in status `ONBOARDING` land on the onboarding entry, which reads `me.onboarding.nextStep` and opens that step ([PRO-101](/specs/boilerplate/profile)); a `me.status` other than `ONBOARDING` updates the stored snapshot so routing moves on to the tabs. |
+| ACC-127 | Members in status `ONBOARDING` land on the onboarding entry, which reads `me.onboarding.nextStep` and opens the name step (ACC-183); a `me.status` other than `ONBOARDING` updates the stored snapshot so routing moves on to the tabs. |
 | ACC-128 | Settings (opened from the Profile tab) lists the account email and the linked sign-in methods. Change email: new address checked locally → `requestEmailChange` with the UI language → the code screen (autofill, submits on the 6th digit, resend countdown) → `confirmEmailChange`; errors use the auth texts plus `IDENTITY_IN_USE`. A member without an email identity adds one the same way (ACC-48). |
 | ACC-129 | Sign-in methods: each identity with Unlink (confirm dialog; `LAST_IDENTITY` is also checked locally), then "Link Google" / "Link Apple" (iOS, when available) for the missing providers through the native sheets (`linkGoogleIdentity`, `linkAppleIdentity` with the `authorizationCode`). |
 | ACC-130 | Sign out asks for confirmation, then ACC-124. Sign out everywhere asks for confirmation, calls `signOutEverywhere` (ACC-38) and clears the local session; offline it keeps the session and shows the network error, because the other devices would stay signed in. |
-| ACC-131 | Delete account is its own screen: what happens now (hidden at once, matches end), the 30-day restore window (ACC-61, ACC-62), the store subscription notice (ACC-60) and an optional reason (≤ 500 characters). A confirm dialog calls `deleteAccount(reason?)`; on success the analytics id is reset and the local session cleared, which routes to Welcome. |
+| ACC-131 | Delete account is its own screen: what happens now (gone from the member directory at once, conversations close), the 30-day restore window (ACC-61, ACC-62), the store subscription notice (ACC-60) and an optional reason (≤ 500 characters). A confirm dialog calls `deleteAccount(reason?)`; on success the analytics id is reset and the local session cleared, which routes to Welcome. |
 | ACC-110 | (withdrawn → ACC-125) |
 | ACC-111 | (withdrawn → ACC-126) |
 | ACC-112 | (withdrawn → ACC-127) |
@@ -227,8 +254,8 @@ A member can ask for a copy of their personal data and gets a download link by e
 
 | ID | Rule |
 |---|---|
-| ACC-140 | Settings → "Download my data" calls `requestDataExport`. It creates a `DataExport` row (`status`, `requested_at`, `ready_at`, `expires_at`, `file_key`) with status `PENDING` and queues a job on the `users` queue. A member gets one request per 24 hours (counted from `requested_at` of their latest non-`FAILED` export); another one earlier → `EXPORT_RATE_LIMITED` with `retryAt`. Allowed for `active`, `paused` and `hidden` members; not for `deleted`, `suspended` or `banned` ones (they cannot sign in). |
-| ACC-141 | The job builds one ZIP and stores it under the private prefix `exports/<userId>/<exportId>.zip` (never public). Contents:<br>• `account.json`: id, email, phone, first name, birthday, gender, interested in, locale, time zone, status, created at, last location update (coordinates included, because they are the member's own), linked sign-in methods (provider and email only, never tokens or secrets).<br>• `profile.json`: profile fields and discovery settings.<br>• `photos/`: the original files of the member's photos (not deleted ones), named by position, plus `photos/photos.json` (position, moderation status, upload date).<br>• `matches.json`: each match with the other member's **first name only**, when it started, and whether and when it ended. No end reason, no ids of the other member.<br>• `messages.json`: only the messages the member sent (text or "photo" marker, sent at, conversation id, the match's other member's first name). Messages received are not included, and chat photos are not included.<br>• `swipes.json`: the member's own swipes (action, date; the target's first name only).<br>• `blocks_reports_made.json`: blocks the member made and reports they filed (reasons, details, context, date, status). Not included: reports **about** the member, moderation notes, internal flags and risk scores, other members' data beyond a first name, and the ban list.<br>• `consents.json`: accepted document, version, date, platform.<br>• `subscriptions.json`: store transactions (store, product, dates, status) and entitlements. No receipts payloads.<br>• `README.txt`: what each file holds. |
+| ACC-140 | Settings → "Download my data" calls `requestDataExport`. It creates a `DataExport` row (`status`, `requested_at`, `ready_at`, `expires_at`, `file_key`) with status `PENDING` and queues a job on the `users` queue. A member gets one request per 24 hours (counted from `requested_at` of their latest non-`FAILED` export); another one earlier → `EXPORT_RATE_LIMITED` with `retryAt`. Allowed for `onboarding`, `active` and `hidden` members; not for `deleted`, `suspended` or `banned` ones (they cannot sign in). |
+| ACC-141 | The job builds one ZIP and stores it under the private prefix `exports/<userId>/<exportId>.zip` (never public). Contents:<br>• `account.json`: id, email, phone, name, locale, time zone, status, created at, linked sign-in methods (provider and email only, never tokens or secrets).<br>• `photos/`: the original files of the member's gallery photos (not deleted ones), named by position, plus `photos/photos.json` (position, upload date).<br>• `messages.json`: only the messages the member sent (text or "photo" marker, sent at, conversation id, the other member's name). Messages received are not included, and chat photos are not included.<br>• `blocks_reports_made.json`: blocks the member made and reports they filed (reasons, details, context, date, status). Not included: reports **about** the member, moderation notes, internal flags and risk scores, other members' data beyond a name, and the ban list.<br>• `consents.json`: accepted document, version, date, platform.<br>• `subscriptions.json`: store transactions (store, product, dates, status) and entitlements. No receipts payloads.<br>• `README.txt`: what each file holds. |
 | ACC-142 | When the file is stored the row becomes `READY` with `ready_at` and `expires_at = ready_at + 7 days`, and the member gets the `data-export-ready` email (EN / VI by the member's locale) with a link to the web app's data page (`/app/settings/data`). The page needs a signed-in session; signed out, it asks to sign in first. The email carries no file and no storage URL. |
 | ACC-143 | `downloadDataExport(id)` (member only, own export, status `READY`, not expired) returns a storage URL valid 5 minutes. A foreign or unknown id → `NOT_FOUND`; expired → `EXPORT_EXPIRED`; not ready → `EXPORT_NOT_READY`. |
 | ACC-144 | An hourly sweep sets exports past `expires_at` to `EXPIRED` and deletes their file from storage; `file_key` becomes null. The row stays for the status display and the 24-hour limit. A job that fails after its retries sets `FAILED` (shown as "Something went wrong, try again"); it does not use up the 24-hour allowance. The account purge (ACC-61) deletes export rows and files. |
@@ -250,6 +277,8 @@ A member can ask for a copy of their personal data and gets a download link by e
 | `OTP_COOLDOWN` | ACC-7 |
 | `RATE_LIMITED` | ACC-9 |
 | `INVALID_ID_TOKEN` | ACC-13 |
+| `INVALID_FIRST_NAME` | ACC-181 |
+| `ONBOARDING_INCOMPLETE` | ACC-182 |
 | `IDENTITY_IN_USE` | ACC-21, ACC-47 |
 | `LAST_IDENTITY` | ACC-22 |
 | `CONSENT_REQUIRED` / `CONSENT_OUTDATED` | ACC-25, ACC-27 |
@@ -257,6 +286,5 @@ A member can ask for a copy of their personal data and gets a download link by e
 | `ACCOUNT_SUSPENDED` / `ACCOUNT_BANNED` | status table, ACC-71 |
 | `ACCOUNT_PENDING_DELETION` | ACC-62 |
 | `RESTORE_UNAVAILABLE` | ACC-103 |
-| `UNDERAGE` | P1.2, PRO-4 |
 | `ADMIN_LOCKED` | ACC-83 |
 | `EXPORT_RATE_LIMITED` / `EXPORT_NOT_READY` / `EXPORT_EXPIRED` | ACC-140, ACC-143 |

@@ -51,5 +51,6 @@ Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22
 ## Notes
 
 - Leftovers from BP-1.2: engineering.md dating terms (~108, incl. mobile-tree rules ENG-344/375/376/492) and app-settings.md (1) to rewrite; run check:strip apps/specs to 0. (from BP-1.2)
+- From BP-1.3: _index.md Spec conventions cites SUB-2/TIER_QUOTAS (now SUB-48); engineering.md cites withdrawn SUB-29 and MOD-67: rewrite. (from BP-1.3)
 
 ## Log
