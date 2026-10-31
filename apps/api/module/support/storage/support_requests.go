@@ -1,4 +1,3 @@
-// Package storage is the GORM implementation of the support biz store.
 package storage
 
 import (
@@ -13,14 +12,6 @@ import (
 	"api/module/support/biz"
 	"api/module/support/model"
 )
-
-// Store is the GORM store.
-type Store struct{ db *gorm.DB }
-
-var _ biz.Store = (*Store)(nil)
-
-// New returns a store on db.
-func New(db *gorm.DB) *Store { return &Store{db: db} }
 
 // Create inserts a request.
 func (s *Store) Create(ctx context.Context, r model.Request) error {
@@ -80,20 +71,4 @@ func (s *Store) Close(ctx context.Context, id, actorID string, note *string) (bo
 	res := dbtx.Conn(ctx, s.db).Model(&model.Request{}).
 		Where("id = ? AND status = ?", id, enum.SupportRequestStatusOpen).Updates(set)
 	return res.RowsAffected > 0, res.Error
-}
-
-// Members reads the account email and first name of signed-in requesters.
-func (s *Store) Members(ctx context.Context, userIDs []string) (map[string]model.Member, error) {
-	type user struct {
-		ID        string
-		Email     *string
-		FirstName *string
-	}
-	var rows []user
-	err := dbtx.Conn(ctx, s.db).Table("users").Select("id, email, first_name").Where("id IN ?", userIDs).Find(&rows).Error
-	out := make(map[string]model.Member, len(rows))
-	for _, u := range rows {
-		out[u.ID] = model.Member{Email: u.Email, FirstName: u.FirstName}
-	}
-	return out, err
 }
