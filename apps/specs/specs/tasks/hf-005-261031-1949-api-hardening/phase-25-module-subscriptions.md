@@ -3,7 +3,7 @@ title: HF-5.25 API module subscriptions to the convention
 id: HF-5.25
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 25
 started: "2026-10-31"
-started_at: "2026-10-31T14:48:41.453Z"
+finished: "2026-10-31"
+minutes: 11
 ---
 
 # HF-5.25 API module subscriptions to the convention
@@ -68,6 +69,12 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 - From HF-5.13: nothing calls subscriptions PaidUserIDs / PaidUsers() any more (users uses the new users_reads PaidAmong); delete them. (from HF-5.13)
 
+- Plan cache (`entitlements.go`): it already invalidates through the cache component (`cache.Delete` after commit), so it works across replicas with the Redis cache; no change. A `PlanOf` that read before a commit can still set a stale value for up to the 5 min TTL (not fixed).
+- `users.is_active` is mapped by no model and written by nothing (always true), so the referral `usable` check no longer reads it.
+- Revenue and ACTIVE_SUBSCRIPTIONS leave demo members out through `DemoMembers` (users) with the ids passed as an exclusion list, so no read of `users` remains.
+- repo-skills: none.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-25)
+- 2026-10-31 in-progress → done (task/hf-5-25) in 11m: subscriptions on the convention: Providers + late holder (noop.go gone), one file per operation, wire structs in transport, store split, UpdateTransaction by column map, debt file deleted, contract identical
