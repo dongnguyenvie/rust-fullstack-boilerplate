@@ -50,8 +50,11 @@ func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
 	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
-	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(safetyMatches{w}), safety.WithConversations(safetyConversations{w}),
-		safety.WithObjects(d.Uploads), safety.WithSwipes(safetySwipes{w}))
+	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
+	sf := safety.New(d, provide("safety", safety.Providers{
+		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
+		IdentitySource: sfMembers, Conversations: safetyConversations{w}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{w},
+	}))
 	w.blocks = sf.Port()
 	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
 		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
