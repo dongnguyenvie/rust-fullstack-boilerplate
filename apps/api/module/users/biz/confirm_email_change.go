@@ -30,7 +30,7 @@ func (u *ConfirmEmailChange) Run(ctx context.Context, userID, code string) (stri
 	if !ok {
 		return "", model.ErrOtpExpired
 	}
-	email, err := u.d.Accounts.VerifyOtp(ctx, p.ChallengeID, code)
+	email, err := u.d.Accounts.VerifyEmailOtp(ctx, p.ChallengeID, code)
 	if err != nil {
 		return "", err
 	}

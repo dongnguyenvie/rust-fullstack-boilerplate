@@ -3,7 +3,7 @@ title: "HF-5.32 API: kind-checked OTP verify for email change and phone link"
 id: HF-5.32
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 32
 started: "2026-10-31"
-started_at: "2026-10-31T14:43:43.281Z"
+finished: "2026-10-31"
+minutes: 3
 ---
 
 # HF-5.32 API: kind-checked OTP verify for email change and phone link
@@ -61,3 +62,4 @@ challenge answers `OTP_EXPIRED`.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-32)
+- 2026-10-31 in-progress → done (task/hf-5-32) in 3m: auth exposes VerifyEmailOtp / VerifyPhoneOtp (kind-checked, ACC-152; wrong kind = OTP_EXPIRED); users confirm email/phone change call their own kind; VerifyOtp removed from port.Accounts and the users interface. Kept biz VerifyOtp.Run (kind-less) only because auth/biz/service_test.go (not owned) calls it: delete it when that harness moves to Email/Phone. Contract unchanged; gates:api passed after merging plan/hf-5.

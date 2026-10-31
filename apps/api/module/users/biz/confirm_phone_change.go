@@ -30,7 +30,7 @@ func (u *ConfirmPhoneChange) Run(ctx context.Context, userID, code string) (stri
 	if !ok {
 		return "", model.ErrOtpExpired
 	}
-	phone, err := u.d.Accounts.VerifyOtp(ctx, p.ChallengeID, code)
+	phone, err := u.d.Accounts.VerifyPhoneOtp(ctx, p.ChallengeID, code)
 	if err != nil {
 		return "", err
 	}
