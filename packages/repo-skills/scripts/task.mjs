@@ -603,9 +603,9 @@ function cmdDone({ positional, flags }) {
   const task = movable(findTask(loadPlans().plans, positional[0] ?? ''));
   let tokens;
   if (flags.tokens !== undefined) {
-    tokens = Number(String(flags.tokens).replace(/[_,]/g, ''));
-    if (!Number.isFinite(tokens) || tokens < 0)
-      throw new TaskError(`--tokens must be a number (got "${flags.tokens}")`);
+    const digits = String(flags.tokens).replace(/[_,]/g, '');
+    tokens = Number(digits);
+    if (!/^\d+$/.test(digits)) throw new TaskError(`--tokens must be a whole number (got "${flags.tokens}")`);
   }
   setStatus(task, 'done', flags.note, { tokens });
 }
