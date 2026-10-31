@@ -3,7 +3,7 @@ title: "BP-1.13 API: new baseline, error codes, enums, registry, contract"
 id: BP-1.13
 kind: phase
 plan: BP-1
-status: in-progress
+status: blocked
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,7 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 13
 started: "2026-11-01"
-started_at: "2026-10-31T20:04:58.465Z"
+minutes: 19
 ---
 
 # BP-1.13 API: new baseline, error codes, enums, registry, contract
@@ -62,7 +62,17 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 - From BP-1.6: go mod tidy (rekognition likely unused); enums FileFeatureTypeVerificationSelfie, ReportResolutionClearContent, ModerationPriority, PermissionKeyContentClear/PhotoReview, NotificationTypeVerificationDecided + core mirrors; dead code ph.ModerationReads(), ChatPhotos port methods, platform.Deps image/upload use (see BP-1.6 Notes). (from BP-1.6)
 - Leftover TODO(BP-1.11) shims now unused by notifications: chats/port/port.go (lines ~21, ~58), chats/port/events.go (~10), moderation/port/port.go VerificationOutcome + TopicVerificationDecided: delete them if nothing references them (grep TODO(BP-1. after all merges; none may remain). (from BP-1.11)
 - Coordinator: plan/bp-1 now holds 8 parallel API merges that were gated separately. FIRST run pnpm gates:api on the merged state and fix any cross-merge breakage. Then: every 'For BP-1.13' list in the Notes of phases 1.4-1.12 (read them all), grep 'TODO(BP-1.' must end at 0, go mod tidy. The test stack (apps/api/scripts/test-stack.sh up / down) may run on this machine for the empty-DB migrate + seed check; stop it at the end.
+- Shipped (BP-1.13): new baseline for the kept modules (the 2 later migrations apply on top; migrate, seed and goose reset verified on an empty DB with the test stack, stopped afterwards); error codes, `internal/enum` and `@repo/core` enums/constants trimmed to the kept modules (check:enums 46 enums / 98 codes); registry 37/37; dead port shims removed, `TODO(BP-1.` at 0; go mod tidy (rekognition, livekit out); files feature types and caps (no video/voice/selfie); presign `Headers` passed through to photos (PHO-3); huma enum tags fixed; PRO/DIS/MAT citations rewritten (prefixes 0, names 0); dead Spotify, chat (offensive text, GIPHY, LiveKit), users location and CONTACT_BLOCK_PEPPER config + env removed (ENG-74/75/77 updated); data export README and mail copy without profile/matches/swipes; `cmd/seed/demo.go` slimmed to names + gallery photos.
+- check:migrations is red on plan/bp-1 for the in-place baseline edit (plan decision, coordinator answer A); green once the plan PR merges.
+- Blocked, left for a split: demo-member removal (ENG-404) across ~20 files: users `IsDemo` / `MatchesReads` port (only DemoMembers uses it) / storage `NOT is_demo` filters / member_metrics / admin_directory, moderation day_counts + `DemoMembers` dep, subscriptions metrics + providers, chats admin_counts, notifications send_campaign, admin user detail + port, `internal/app` modules.go + adapters_subscriptions.go, the `is_demo` column in the baseline, config Seed fields + `.env.example` SEED_DEMO*, `apps/api/README.md`, `package.json` seed:demo, and `cmd/seed` (BP-1.21). Best done with BP-1.21 so the seed and the column go together. These are the remaining `check:strip apps/api packages` terms hits (~85), plus stale test files below.
+- Stale tests (BP-1.23): `internal/app/hardening_http_test.go` promo codes (SUB-28), `http_test.go` swipe text, `newMatch` preference, gender/interestedIn PATCH, `members_http_test.go` birthday/gender columns. They hit the terms group too.
+- Not done: chats member summary `photoUrl` (chat.md API) needs a photos provider for chats (photos port FirstPhotos); see the note in `chats/biz/conversation_view.go`.
+- Spec drift for BP-1.22 / spec owner: engineering.md analytics rows (match_created, first_like, swipe_made, deck_viewed, profile_opened; ENG-15/17/34, acceptance 3) still describe removed events; users first_name social-handle check vs withdrawn SAF-30..32 and core `text-rules.ts`.
+- `scripts/strip-terms.mjs` ALLOW: `underage` in safety/moderation (SAF-16, SAF-35, MOD-18, MOD-22, MOD-80, kept in safety.md), `packages/repo-skills/IMPROVEMENTS.md` (history).
+- Client gates red (ENG-564): web and mobile still call removed operations (BP-1.14+).
+- *Tests needed*: baseline migrate + down on an empty DB; data export README contents; files feature caps and accepted types; presign headers passthrough to photos; conversations pair check; config production-required list without CONTACT_BLOCK_PEPPER.
 
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): demo-member removal (ENG-404, ~20 files + is_demo column, with BP-1.21) and stale tests left; see Notes
