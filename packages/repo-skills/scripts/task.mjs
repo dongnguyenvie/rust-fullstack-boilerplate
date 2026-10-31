@@ -312,7 +312,7 @@ function cmdFix({ positional, flags }) {
   const what = words.join(' ').trim();
   if (!testIdText || !what || !flags.area) {
     throw new TaskError(
-      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
+      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model ${MODELS.join('|')}] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
     );
   }
   const { plans } = loadPlans();
@@ -726,7 +726,8 @@ function cmdDecide({ positional }) {
 
 /**
  * Time and tokens per model, area and plan from the closed phases (`done` records minutes, and
- * tokens when given), plus how many fix phases each model's work needed: data for sizing phases.
+ * tokens when given), plus the fix phases in each group and the test phases that found the most:
+ * data for sizing phases.
  */
 function cmdStats({ flags }) {
   const { plans } = loadPlans();
@@ -1152,7 +1153,7 @@ function cmdPrompt({ positional, flags }) {
   }
   if (isTest) {
     step(
-      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --title "<short>" --area <area> [--model sonnet|opus when the fix needs design] --test "<file › name>" --expected "…" --actual "…". A failure from a missing generated file or a service that is not running is environment, not a bug: rebuild it (setup, generate) and rerun before filing anything.`,
+      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --title "<short>" --area <area> [--model ${MODELS.filter((m) => m !== FIX_MODEL).join('|')} when the fix needs design] --test "<file › name>" --expected "…" --actual "…". A failure from a missing generated file or a service that is not running is environment, not a bug: rebuild it (setup, generate) and rerun before filing anything.`,
     );
   } else if (gate) {
     step(
