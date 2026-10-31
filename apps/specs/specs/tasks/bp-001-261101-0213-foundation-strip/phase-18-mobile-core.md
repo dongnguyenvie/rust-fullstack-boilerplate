@@ -3,7 +3,7 @@ title: "BP-1.18 Mobile: dating out, home tab, onboarding and native plugins trim
 id: BP-1.18
 kind: phase
 plan: BP-1
-status: blocked
+status: done
 area: mobile
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-01"
 order: 18
 started: "2026-11-01"
 minutes: 6
+finished: "2026-11-01"
 ---
 
 # BP-1.18 Mobile: dating out, home tab, onboarding and native plugins trimmed
@@ -66,3 +67,4 @@ Always: commit on `task/bp-1-18` as you go (`<area>: <what>`, last line `BP-1.18
 
 - 2026-11-01 todo → in-progress (Nolan)
 - 2026-11-01 in-progress → blocked (Nolan): Mobile core done; gates red only in chat/photos/safety/subscriptions (BP-1.19/1.20)
+- 2026-11-01 blocked → done (Nolan): coordinator: remaining red gates are in BP-1.19/BP-1.20 paths; shared theme leftovers split to BP-1.26
