@@ -1,4 +1,4 @@
-// Package biz is the member's own account: onboarding steps, locale, location, passport,
+// Package biz is the member's own account: the onboarding name, locale, the member directory,
 // identities and contact changes, deletion / restore / purge, the data export and the admin
 // member search. Each file is one use case with the interfaces it needs.
 package biz
@@ -6,7 +6,6 @@ package biz
 import (
 	"context"
 	"log/slog"
-	"time"
 
 	"api/common/clock"
 	"api/component/audit"
@@ -28,17 +27,13 @@ type Store interface {
 	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 	MyAccountStore
 	UpdateOnboardingStore
-	ConfirmBirthdayStore
-	UpdateLocationStore
 	CompleteOnboardingStore
 	UpdateLocaleStore
 	MembersStore
 	MatchesReadsStore
 	ChatsReadsStore
-	UnderageStore
 	AuthReadsStore
 	DeleteAccountStore
-	DeleteUnderageStore
 	RestoreAccountStore
 	PurgeAccountStore
 	PurgeSweepStore
@@ -47,8 +42,6 @@ type Store interface {
 	DownloadDataExportStore
 	BuildDataExportStore
 	ExportExpiryStore
-	SearchPlacesStore
-	PassportStore
 	AdminDirectoryStore
 	AdminAccountStore
 	AdminMemberStore
@@ -56,6 +49,7 @@ type Store interface {
 	LinkIdentityStore
 	UnlinkIdentityStore
 	ContactChangeStore
+	MemberDirectoryStore
 	// gen:store
 }
 
@@ -85,22 +79,22 @@ type Identities interface {
 	authport.UsersReads
 }
 
-// BanList answers whether an identity value is on the ban list (moderation, BP-3.4).
+// BanList answers whether an identity value is on the ban list (moderation).
 type BanList interface {
 	IsBanned(ctx context.Context, q authport.BanListQuery) (bool, error)
 }
 
-// Photos counts the member's photos (photos module, BP-3.1).
+// Photos answers the photo of a member in the directory (photos module, PHO-12).
 type Photos interface {
-	// CountUsable is the photos not removed and not rejected (onboarding, PRO-2).
-	CountUsable(ctx context.Context, userID string) (int, error)
-	// CountActive is the photos not removed (analytics).
-	CountActive(ctx context.Context, userID string) (int, error)
+	// FirstPhotoURLs is the URL of the first visible photo by member id, in one batch; a member
+	// without a photo is absent.
+	FirstPhotoURLs(ctx context.Context, ids []string) (map[string]string, error)
 }
 
-// Entitlements answers whether the member's plan has a paid feature (subscriptions, BP-3.5).
-type Entitlements interface {
-	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
+// Blocks answers the blocks of a member (safety module).
+type Blocks interface {
+	// BlockedIDs are the members in a block with userID, either way.
+	BlockedIDs(ctx context.Context, userID string) ([]string, error)
 }
 
 // Mailer sends a templated mail of packages/email by name (component/mailer/templates).
@@ -110,9 +104,8 @@ type Mailer interface {
 
 // Settings are the config values the module reads.
 type Settings struct {
-	LocationMinInterval time.Duration
-	BanListSecret       string
-	PublicWebURL        string
+	BanListSecret string
+	PublicWebURL  string
 }
 
 // Deps are the components and providers the use cases share.
@@ -128,13 +121,12 @@ type Deps struct {
 	Audit     audit.Writer
 	Analytics observability.Analytics
 	Mail      Mailer
-	Geocoding Geocoding
 
-	Accounts     Accounts
-	Identities   Identities
-	BanList      BanList
-	Photos       Photos
-	Entitlements Entitlements
+	Accounts   Accounts
+	Identities Identities
+	BanList    BanList
+	Photos     Photos
+	Blocks     Blocks
 	// AdminIndex answers the member search filters other modules own.
 	AdminIndex AdminUserIndex
 	// Exports are the files other modules add to the data export, one source per module.
@@ -146,8 +138,4 @@ func localeOf(l string) enum.Locale {
 		return enum.LocaleVi
 	}
 	return enum.LocaleEn
-}
-
-func rateRule(limit int, window time.Duration) ratelimit.Rule {
-	return ratelimit.Rule{Limit: limit, Window: window}
 }

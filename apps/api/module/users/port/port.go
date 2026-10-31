@@ -1,5 +1,5 @@
 // Package port is what other modules may import from users: member lookups (support,
-// notifications, admin) and the passport cities other modules show (profiles, discovery).
+// notifications, admin, safety, moderation).
 package port
 
 import (
@@ -16,8 +16,6 @@ type Member struct {
 	Status    string
 	Locale    string
 	TimeZone  string
-	Lat       *float64
-	Lng       *float64
 	CreatedAt time.Time
 }
 
@@ -29,14 +27,12 @@ type Members interface {
 	MembersByID(ctx context.Context, ids []string) ([]Member, error)
 	// MemberByEmail returns the member owning the contact address, or false.
 	MemberByEmail(ctx context.Context, email string) (Member, bool, error)
-	// IsActiveMember is true only for ACTIVE members (discovery, swipes, likes-you filter on it).
+	// IsActiveMember is true only for ACTIVE members (the member directory, chats).
 	IsActiveMember(ctx context.Context, id string) (bool, error)
 	// Account returns the member's account fields, or false when there is no such member.
 	Account(ctx context.Context, id string) (Account, bool, error)
 	// AccountsByID returns the accounts among ids that exist (one query), in no set order.
 	AccountsByID(ctx context.Context, ids []string) ([]Account, error)
-	// SetInterestedIn saves the genders the member wants to see (PRO-52).
-	SetInterestedIn(ctx context.Context, id string, genders []string) error
 	// TransitionStatus moves the member from one status to another; false when it was not `from`.
 	TransitionStatus(ctx context.Context, id, from, to string) (bool, error)
 	// SetStatus sets the status (and the end of a suspension) whatever it was (moderation sanctions).
@@ -54,11 +50,6 @@ type Account struct {
 	ID             string
 	Status         string
 	FirstName      *string
-	Birthday       *time.Time
-	Gender         *string
-	InterestedIn   []string
-	Lat            *float64
-	Lng            *float64
 	LastActiveAt   *time.Time
 	Locale         string
 	SuspendedUntil *time.Time
@@ -78,24 +69,4 @@ type IdentityValue struct {
 type IdentityStamp struct {
 	UserID    string
 	ChangedAt time.Time
-}
-
-// Place is a catalog city (DIS-110).
-type Place struct {
-	ID          string
-	Name        string
-	CountryCode string
-	Lat         float64
-	Lng         float64
-}
-
-// Passports answers which members swipe from a passport city (DIS-113, DIS-114).
-type Passports interface {
-	// AppliedPassports returns the passport city of each member whose passport applies (stored
-	// and still entitled); members at home are absent.
-	AppliedPassports(ctx context.Context, userIDs []string) (map[string]Place, error)
-	// CountryName is the country of a catalog city in the locale ("en" or "vi").
-	CountryName(code, locale string) string
-	// ClearPassport sends the member home (DIS-115: the plan went back to Free); recents stay.
-	ClearPassport(ctx context.Context, userID string) error
 }

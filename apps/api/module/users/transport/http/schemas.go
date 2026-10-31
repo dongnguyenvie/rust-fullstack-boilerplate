@@ -7,27 +7,19 @@ import (
 	"api/module/users/biz"
 )
 
-// OnboardingStatus is PRO-2: the first step that is not complete, DONE once every step is.
+// OnboardingStatus is ACC-180: NAME until the first name is saved, DONE after.
 type OnboardingStatus struct {
 	Completed bool                `json:"completed"`
 	NextStep  enum.OnboardingStep `json:"nextStep"`
 }
 
-// MyAccount is the signed-in member's own account. Coordinates are the member's own and never shown to
-// others (PRO-11).
+// MyAccount is the signed-in member's own account.
 type MyAccount struct {
 	ID                    string            `json:"id"`
 	Email                 *string           `json:"email" doc:"Null for a member who signed up with a phone number only (ACC-152)"`
 	Phone                 *string           `json:"phone"`
 	Status                enum.MemberStatus `json:"status"`
 	FirstName             *string           `json:"firstName"`
-	Birthday              *string           `json:"birthday" format:"date"`
-	BirthdayConfirmedAt   *time.Time        `json:"birthdayConfirmedAt"`
-	Gender                *enum.Gender      `json:"gender"`
-	InterestedIn          []enum.Gender     `json:"interestedIn"`
-	Lat                   *float64          `json:"lat"`
-	Lng                   *float64          `json:"lng"`
-	LocationUpdatedAt     *time.Time        `json:"locationUpdatedAt"`
 	TimeZone              string            `json:"timeZone"`
 	Locale                enum.Locale       `json:"locale"`
 	OnboardingCompletedAt *time.Time        `json:"onboardingCompletedAt"`
@@ -36,9 +28,8 @@ type MyAccount struct {
 
 func myAccountOf(m biz.Me) MyAccount {
 	return MyAccount{
-		ID: m.ID, Email: m.Email, Phone: m.Phone, Status: m.Status, FirstName: m.FirstName, Birthday: m.Birthday,
-		BirthdayConfirmedAt: m.BirthdayConfirmedAt, Gender: m.Gender, InterestedIn: m.InterestedIn, Lat: m.Lat, Lng: m.Lng,
-		LocationUpdatedAt: m.LocationUpdatedAt, TimeZone: m.TimeZone, Locale: m.Locale,
+		ID: m.ID, Email: m.Email, Phone: m.Phone, Status: m.Status, FirstName: m.FirstName,
+		TimeZone: m.TimeZone, Locale: m.Locale,
 		OnboardingCompletedAt: m.OnboardingCompletedAt, Onboarding: OnboardingStatus{Completed: m.Onboarding.Completed, NextStep: m.Onboarding.NextStep},
 	}
 }
@@ -113,44 +104,13 @@ func dataExportBodyOf(d *biz.DataExport) DataExportOutputBody {
 	}}
 }
 
-// Place is a catalog city; countryName is in the member's locale.
-type Place struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	CountryCode string `json:"countryCode"`
-	CountryName string `json:"countryName"`
+// MemberCard is one member of the directory (ACC-192).
+type MemberCard struct {
+	ID       string  `json:"id"`
+	Name     string  `json:"name"`
+	PhotoURL *string `json:"photoUrl" doc:"The first photo, or null"`
 }
 
-func placeOf(p biz.Place) Place {
-	return Place{ID: p.ID, Name: p.Name, CountryCode: p.CountryCode, CountryName: p.CountryName}
-}
-
-func placesOf(ps []biz.Place) []Place {
-	out := make([]Place, len(ps))
-	for i, p := range ps {
-		out[i] = placeOf(p)
-	}
-	return out
-}
-
-// PassportStatus is the passport in use, the recent places and whether the plan allows it (DIS-112).
-type PassportStatus struct {
-	Active         *Place     `json:"active" doc:"The city in use, or null at the real location"`
-	SetAt          *time.Time `json:"setAt"`
-	Recent         []Place    `json:"recent" doc:"Last distinct places set, newest first"`
-	CanUsePassport bool       `json:"canUsePassport"`
-}
-
-// PassportOutputBody is the passport status (DIS-112).
-type PassportOutputBody struct {
-	Passport PassportStatus `json:"passport"`
-}
-
-func passportBodyOf(s biz.PassportStatus) PassportOutputBody {
-	out := PassportStatus{SetAt: s.SetAt, Recent: placesOf(s.Recent), CanUsePassport: s.CanUsePassport}
-	if s.Active != nil {
-		p := placeOf(*s.Active)
-		out.Active = &p
-	}
-	return PassportOutputBody{Passport: out}
+func memberCardOf(r biz.MemberDirectoryRow) MemberCard {
+	return MemberCard{ID: r.ID, Name: r.Name, PhotoURL: r.PhotoURL}
 }

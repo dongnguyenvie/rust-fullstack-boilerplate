@@ -67,8 +67,8 @@ func modules(d platform.Deps) []Module {
 	usLate := &usersLate{}
 	exports := &usersExports{photos: ph, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
-		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: usersBans{usLate}, Photos: ph.Port(),
-		Entitlements: sb.Entitlements(), AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: usersBans{usLate},
+		Photos: usersPhotos{ph.Port()}, Blocks: usersBlocks{usLate}, AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
 	}))
 	auLate.users = us.AuthReads()
 	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
@@ -81,7 +81,7 @@ func modules(d platform.Deps) []Module {
 	sf := safety.New(d, provide("safety", safety.Providers{
 		Members: sfMembers, Snapshots: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads},
 	}))
-	exports.safety = sf
+	exports.safety, usLate.safety = sf, sf.Port()
 
 	ch := chats.New(d, provide("chats", chats.Providers{
 		Files: fl.Port(), Blocks: sf.Port(), Profiles: chatsNoProfiles{}, ProfileDetails: chatsNoProfiles{},

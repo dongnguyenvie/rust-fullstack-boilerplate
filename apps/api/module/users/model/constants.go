@@ -4,23 +4,12 @@ import "time"
 
 // Account rules.
 const (
-	// MinMemberAge and MaxMemberAge bound a confirmed birthday (packages/core member constants).
-	MinMemberAge = 18
-	MaxMemberAge = 100
 	// FirstNameMax is in characters, after trimming (PRO-3).
 	FirstNameMax = 30
 	// DeleteAccountReasonMax is the optional deletion reason (ACC-60).
 	DeleteAccountReasonMax = 500
-	// PhotosMin is the photos onboarding needs (PHOTO_LIMITS.min).
-	PhotosMin = 2
-	// UnderageBlockDays: an identity that failed the 18+ check stays blocked (P1.2, ACC-74).
-	UnderageBlockDays = 365
 	// DeletionGraceDays: a deleted account can be restored, then it is purged (ACC-61, ACC-62).
 	DeletionGraceDays = 30
-	// LocationThrottleBypassKm: a move further than this always passes the throttle (PRO-10).
-	LocationThrottleBypassKm = 1
-	// LocationMinInterval is the default of USERS_LOCATION_MIN_INTERVAL_S (PRO-10).
-	LocationMinInterval = 15 * time.Minute
 	// ContactChangeTTL is a pending change of email or phone (ACC-47), the OTP TTL.
 	ContactChangeTTL = 10 * time.Minute
 )
@@ -30,17 +19,6 @@ const (
 	ExportCooldown       = 24 * time.Hour
 	ExportTTL            = 7 * 24 * time.Hour
 	ExportDownloadURLTTL = 5 * time.Minute
-)
-
-// Passport (DIS-110..118).
-const (
-	PassportSnapKm        = 100
-	PassportRecentMax     = 5
-	PlaceQueryMin         = 2
-	PlaceSearchDefault    = 10
-	PlaceSearchMax        = 20
-	PassportChangesPerDay = 10
-	PassportChangeWindow  = 24 * time.Hour
 )
 
 // Admin member search (ADM-8..10).
