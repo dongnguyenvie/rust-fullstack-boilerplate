@@ -100,3 +100,8 @@ list when the run ends (owner request, 2026-10-31).
     could not see it. Fix: the stack convention names schemas by module when generic (or a schema
     namer with the module prefix), `check:openapi` reports collisions clearly, and the coordinator's
     after-merge gate list always includes the contract dump.
+25. **A convention agreed with one worker did not reach the others.** HF-2.3's question created
+    `apperror.WithExtra`; the coordinator told HF-2.4 / HF-2.5 but not HF-3.2, which put the same
+    extras in problem `details`. Fix: a convention decided mid-run is written into the plan's
+    *Design* (or the stack's `CLAUDE.md`) in the same minute and broadcast to every open worker;
+    `pnpm task decide` (item 2) would do both.
