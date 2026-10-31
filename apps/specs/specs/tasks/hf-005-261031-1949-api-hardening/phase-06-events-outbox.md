@@ -3,7 +3,7 @@ title: "HF-5.6 API: domain events outbox (component/events)"
 id: HF-5.6
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: yes
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 6
 started: "2026-10-31"
-started_at: "2026-10-31T13:17:20.640Z"
+finished: "2026-10-31"
+minutes: 29
 ---
 
 # HF-5.6 API: domain events outbox (component/events)
@@ -169,3 +170,4 @@ API process, the relay a worker). Chosen **(c)**; (b) can come later without cha
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-6)
+- 2026-10-31 in-progress → done (task/hf-5-6) in 29m: component/events (Postgres outbox, relay in the worker role, memory driver, contract suite), outbox_events migration, every publisher and listener converted (realtime included), owners' ports re-export topics, api:event writes the outbox form; gates:api and gen:check green
