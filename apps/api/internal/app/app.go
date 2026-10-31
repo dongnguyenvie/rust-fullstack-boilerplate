@@ -25,6 +25,9 @@ type Options struct {
 // Run builds everything and serves until ctx is done (SIGINT / SIGTERM), then shuts down within
 // SHUTDOWN_TIMEOUT_MS (shutdown).
 func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, opts Options) error {
+	if err := checkDeploy(cfg, log, opts.Worker); err != nil {
+		return err
+	}
 	rt, err := Build(ctx, cfg, log)
 	if err != nil {
 		return err
@@ -38,9 +41,7 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, opts Options
 		if err := rt.Queue.Start(ctx); err != nil {
 			return errors.Join(err, rt.Close(context.Background()))
 		}
-		log.Info("queue workers started", "driver", cfg.QueueDriver)
-	} else if cfg.QueueDriver == config.DriverMemory {
-		log.Warn("workers off with the memory queue: jobs enqueued here never run")
+		log.Info("queue workers started", "driver", cfg.QueueDriver, "deployMode", cfg.DeployMode)
 	}
 
 	var srv *http.Server
