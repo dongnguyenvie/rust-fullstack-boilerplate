@@ -17,24 +17,36 @@ import (
 // snsBodyMax caps an SNS envelope.
 const snsBodyMax = 256 * 1024
 
+// webhooks are the plain routes' use cases.
+type webhooks struct {
+	unsubscribe *biz.Unsubscribe
+	events      *biz.ProviderEvent
+	sns         *biz.VerifySNS
+}
+
 // RegisterWebhooks mounts the plain routes for mail clients and the email provider (no member auth,
 // excluded from the OpenAPI document):
 //   - POST /email/unsubscribe?token= : RFC 8058 one-click (MKT-14), body List-Unsubscribe=One-Click;
 //   - POST /email/events : provider events (MKT-17, MKT-18), shared secret header;
 //   - POST /email/events/ses : Amazon SES events through SNS (MKT-20), SNS signature.
 func (h *Handler) RegisterWebhooks(r gin.IRouter) {
-	r.POST("/email/unsubscribe", h.oneClick)
-	r.POST("/email/events", h.events)
-	r.POST("/email/events/ses", h.sesEvents)
+	w := webhooks{
+		unsubscribe: biz.NewUnsubscribe(h.Store, h.Deps),
+		events:      biz.NewProviderEvent(h.Store, h.Deps),
+		sns:         biz.NewVerifySNS(h.Deps),
+	}
+	r.POST("/email/unsubscribe", w.oneClick)
+	r.POST("/email/events", w.providerEvents)
+	r.POST("/email/events/ses", w.sesEvents)
 }
 
 func fail(c *gin.Context) {
 	problem.Write(c, nil, apperror.Unauthenticated("unauthorized"))
 }
 
-func (h *Handler) oneClick(c *gin.Context) {
+func (w webhooks) oneClick(c *gin.Context) {
 	m := biz.Meta{IP: c.ClientIP(), UserAgent: c.Request.UserAgent()}
-	if err := h.Svc.Unsubscribe(c.Request.Context(), c.Query("token"), enum.MarketingConsentSourceOneClick, m); err != nil {
+	if err := w.unsubscribe.Run(c.Request.Context(), c.Query("token"), enum.MarketingConsentSourceOneClick, m); err != nil {
 		if apperror.From(err).Code == apperror.CodeInvalidUnsubscribeToken {
 			fail(c)
 			return
@@ -45,8 +57,8 @@ func (h *Handler) oneClick(c *gin.Context) {
 	c.Status(nethttp.StatusOK)
 }
 
-func (h *Handler) events(c *gin.Context) {
-	if !h.Svc.WebhookAuthorized(c.GetHeader("x-email-webhook-secret")) {
+func (w webhooks) providerEvents(c *gin.Context) {
+	if !w.events.Authorized(c.GetHeader("x-email-webhook-secret")) {
 		fail(c)
 		return
 	}
@@ -66,7 +78,7 @@ func (h *Handler) events(c *gin.Context) {
 		if ev.Type != "bounce" && ev.Type != "complaint" && ev.Type != "open" {
 			continue
 		}
-		if err := h.Svc.HandleProviderEvent(c.Request.Context(), ev); err != nil {
+		if err := w.events.Run(c.Request.Context(), ev); err != nil {
 			problem.Write(c, nil, err)
 			return
 		}
@@ -75,8 +87,8 @@ func (h *Handler) events(c *gin.Context) {
 }
 
 // sesEvents: SNS posts JSON as text/plain, so the body is read raw.
-func (h *Handler) sesEvents(c *gin.Context) {
-	if !h.Svc.SNSEnabled() {
+func (w webhooks) sesEvents(c *gin.Context) {
+	if !w.sns.Enabled() {
 		fail(c)
 		return
 	}
@@ -86,20 +98,20 @@ func (h *Handler) sesEvents(c *gin.Context) {
 		return
 	}
 	var env biz.SNSEnvelope
-	if json.Unmarshal(raw, &env) != nil || !h.Svc.VerifySNS(c.Request.Context(), env) {
+	if json.Unmarshal(raw, &env) != nil || !w.sns.Run(c.Request.Context(), env) {
 		fail(c)
 		return
 	}
 	ctx := c.Request.Context()
 	switch env.Type {
 	case "SubscriptionConfirmation":
-		if err := h.Svc.ConfirmSNSSubscription(ctx, env); err != nil {
+		if err := w.sns.Confirm(ctx, env); err != nil {
 			problem.Write(c, nil, err)
 			return
 		}
 	case "Notification":
 		for _, ev := range biz.SNSEvents(env) {
-			if err := h.Svc.HandleProviderEvent(ctx, ev); err != nil {
+			if err := w.events.Run(ctx, ev); err != nil {
 				problem.Write(c, nil, err)
 				return
 			}
