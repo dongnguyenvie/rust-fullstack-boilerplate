@@ -118,12 +118,13 @@ Waves: [1.1] → [1.2, 1.3, 1.4] → [1.5–1.12, up to 5 at once] → [1.13] �
 | [BP-1.19](./phase-19-mobile-chats) | Mobile: members and chats demo, calls out | mobile | sonnet | no | BP-1.18, BP-1.25 |
 | [BP-1.20](./phase-20-mobile-photos-safety-store) | Mobile: photo gallery, block or report, store paywall | mobile | sonnet | no | BP-1.18 |
 | [BP-1.21](./phase-21-infra) | Email, seeds, e2e smoke, generator samples | infra | sonnet | no | BP-1.13 |
-| [BP-1.22](./phase-22-docs) | Docs and agent guides | docs | sonnet | no | BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21, BP-1.24, BP-1.25, BP-1.26, BP-1.27 |
+| [BP-1.22](./phase-22-docs) | Docs and agent guides | docs | sonnet | no | BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21, BP-1.24, BP-1.25, BP-1.26, BP-1.27, BP-1.28 |
 | [BP-1.23](./phase-23-tests) | Tests: foundation boots and passes | test | sonnet | no | BP-1.22 |
 | [BP-1.24](./phase-24-api-demo-out) | API: demo members out with the demo seed | api | sonnet | no | BP-1.13 |
 | [BP-1.25](./phase-25-api-chats-photo) | API: chats member summary photo through photos | api | sonnet | no | BP-1.13 |
 | [BP-1.26](./phase-26-mobile-theme) | Mobile: shared theme and UI dating leftovers | mobile | haiku | no | BP-1.18 |
 | [BP-1.27](./phase-27-web-nav) | Web: Members and Gallery in the app nav | web | haiku | no | BP-1.15, BP-1.16 |
+| [BP-1.28](./phase-28-mobile-gates) | Mobile: gates green on the merged plan | mobile | sonnet | no | BP-1.19, BP-1.20, BP-1.26 |
 <!-- phases:end -->
 
 ## Success criteria
