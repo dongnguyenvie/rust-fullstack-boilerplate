@@ -23,7 +23,7 @@ Plan: [BP-1](./plan)
 
 ## Goal
 
-Docs and agent guides describe the boilerplate (§3.11 docs part); `docs/new-project.md` rewritten for the next fork of this boilerplate (its keep/remove table = the modules now present, demo modules marked borderline).
+Docs and agent guides describe the boilerplate (§3.11 docs part). Not in this phase (moved to BP-1.30): `docs/new-project.md`, `scripts/strip-terms.mjs`, spec drift notes, the repo-wide strip sweep; leave those Notes items for BP-1.30.
 
 ## Spec
 
@@ -31,7 +31,7 @@ ENG-536.
 
 ## Files owned
 
-- Modify: `docs/*.md`, `apps/api/README.md`, package READMEs, `SUMMARY.md` (foundation feature list + demo modules), root `CLAUDE.md` app rows, `apps/*/CLAUDE.md`, `mockups/` (remove Heart Flint redesign or mark as reference), `scripts/strip-terms.mjs` rewritten for the next fork.
+- Modify: `docs/*.md`, `apps/api/README.md`, package READMEs, `SUMMARY.md` (foundation feature list + demo modules), root `CLAUDE.md` app rows, `apps/*/CLAUDE.md`, `mockups/` (remove the dating redesign or mark it as reference). Not owned: `docs/new-project.md`, `scripts/strip-terms.mjs`, `apps/specs/**` (BP-1.30).
 
 ## Steps
 
@@ -46,7 +46,7 @@ Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22
 
 ## Gates
 
-- [ ] `pnpm gates:docs`, `pnpm check:strip docs`, `pnpm format:check`.
+- [ ] `pnpm gates:docs`, `pnpm check:strip docs` (except `docs/new-project.md`), `pnpm format:check`.
 
 ## Notes
 

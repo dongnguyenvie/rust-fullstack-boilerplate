@@ -1,0 +1,55 @@
+---
+title: "BP-1.30 Spec drift, final strip sweep, new-project guide for the next fork"
+id: BP-1.30
+kind: phase
+plan: BP-1
+status: todo
+area: docs
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [BP-1.22, BP-1.29]
+specs: []
+created: 2026-11-01
+updated: 2026-11-01
+order: 30
+---
+
+# BP-1.30 Spec drift, final strip sweep, new-project guide for the next fork
+
+Plan: [BP-1](./plan)
+
+## Goal
+
+The repo is clean for the strip: spec drift fixed, `pnpm check:strip` passes repo-wide (review group reviewed), and the guide for the next fork matches this boilerplate.
+
+## Spec
+
+ENG-561, ENG-562, ENG-540; `docs/new-project.md` §6.
+
+## Files owned
+
+- Modify: `apps/specs/specs/boilerplate/**` (drift items only: withdraw or reword, never renumber), `docs/new-project.md` (rewrite for forking this boilerplate: the keep/remove table lists the modules now present, with chats / photos / safety / moderation / subscriptions as borderline demo modules; examples `acme`/`ACM`), `scripts/strip-terms.mjs` (rewrite for the next fork: terms of the demo modules become the next strip's terms; keep the ALLOW entries that still apply), small leftovers anywhere that `check:strip` names (e.g. `packages/core` `birthday`).
+
+## Steps
+
+1. Merge `origin/plan/bp-1`. Read the Notes of BP-1.22 (spec drift and sweep items from BP-1.2, 1.3, 1.13, 1.24) and BP-1.29.
+2. Fix spec drift (analytics rows ENG-15/17/34, SUB-2 / SUB-29 / MOD-67 citations, ADM-40 / ENG-404 demo text, first-name social-handle check vs withdrawn SAF-30..32 and core `text-rules.ts`).
+3. `pnpm check:strip --all`: fix or ALLOW (with reason) every hit; review the `review` group.
+4. Then rewrite `docs/new-project.md` and `scripts/strip-terms.mjs` for the next fork. Run `pnpm check:strip` one last time with the rewritten list and record the next-fork baseline in Notes (that run is expected to show the demo modules' terms).
+
+Always: commit on `task/bp-1-30` (`docs: <what>`, last line `BP-1.30`), merge `origin/plan/bp-1` before the final gate, push `task/bp-1-30` to origin. No tests.
+
+## Acceptance
+
+- [ ] Step 3 clean before the rewrite; guide and term list match the boilerplate.
+
+## Gates
+
+- [ ] `pnpm gates:spec`, `pnpm gates:docs`, `pnpm lint:names`, `pnpm format:check`, `pnpm task check`.
+
+## Notes
+
+## Log
