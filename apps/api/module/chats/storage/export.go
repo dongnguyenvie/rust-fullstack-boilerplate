@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/chats/biz"
 )
@@ -19,7 +20,7 @@ func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportMessage,
 		Text           *string
 		CreatedAt      time.Time
 	}
-	err := s.q(ctx).Table("messages AS m").
+	err := dbtx.Conn(ctx, s.db).Table("messages AS m").
 		Select("m.id, m.conversation_id, c.match_id, m.kind, m.text, m.created_at").
 		Joins("JOIN conversations c ON c.id = m.conversation_id").
 		Where("m.sender_id = ? AND m.deleted_at IS NULL AND m.unsent_at IS NULL", userID).

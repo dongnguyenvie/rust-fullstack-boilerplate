@@ -48,7 +48,7 @@ type LikerRow struct {
 	LikedAt    time.Time
 }
 
-// Store persists matches. Calls join the transaction ctx carries (discovery port.TxFrom).
+// Store persists matches. Calls join the transaction ctx carries (common/dbtx).
 type Store interface {
 	// LockPair takes the pair advisory lock until the transaction ends (MAT-3).
 	LockPair(ctx context.Context, low, high string) error

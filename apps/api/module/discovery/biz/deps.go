@@ -28,7 +28,7 @@ type Entitlements interface {
 }
 
 // Balances are the purchased consumables (SUB-43, SUB-44; provided by subscriptions). Spend joins
-// the transaction ctx carries (port.TxFrom); ref dedupes a spend.
+// the transaction ctx carries (common/dbtx); ref dedupes a spend.
 type Balances interface {
 	Balance(ctx context.Context, userID string, kind enum.ConsumableKind) (int, error)
 	Spend(ctx context.Context, userID string, kind enum.ConsumableKind, ref string) (bool, error)

@@ -49,7 +49,7 @@ var sanctioned = map[enum.MemberStatus]bool{enum.MemberStatusSuspended: true, en
 // Act takes one action on a member. within runs in the same transaction after the action row
 // exists (a report resolution closes its reports with it, MOD-17). The audit entry, session
 // revocation, ended matches, expiry job and event follow the commit.
-func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within func(tx Store, a model.Action) error) (Action, error) {
+func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within func(ctx context.Context, a model.Action) error) (Action, error) {
 	note, reason := strings.TrimSpace(in.Note), strings.TrimSpace(in.Reason)
 	if len(note) < model.NoteMin {
 		return Action{}, model.ErrNoteRequired
@@ -96,8 +96,8 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 	var cleared *string
 	var next *enum.MemberStatus
 	var nextUntil *time.Time
-	err = s.Store.Tx(ctx, func(tx Store) error {
-		if err := tx.CreateAction(ctx, &action); err != nil {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.CreateAction(ctx, &action); err != nil {
 			return err
 		}
 		switch in.Type {
@@ -111,7 +111,7 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 			if err != nil {
 				return err
 			}
-			if banAdded, err = tx.InsertBanEntries(ctx, rows); err != nil {
+			if banAdded, err = s.Store.InsertBanEntries(ctx, rows); err != nil {
 				return err
 			}
 		case enum.ModerationActionTypeRestore:
@@ -122,7 +122,7 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 				}
 				next = &n
 			}
-			if banRemoved, err = tx.DeleteBanEntriesOfBans(ctx, in.UserID); err != nil {
+			if banRemoved, err = s.Store.DeleteBanEntriesOfBans(ctx, in.UserID); err != nil {
 				return err
 			}
 		case enum.ModerationActionTypeWarn:
@@ -132,17 +132,17 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 				next, nextUntil = &n, st.SuspendedUntil
 			}
 		case enum.ModerationActionTypeClearContent:
-			if cleared, err = tx.ClearField(ctx, in.UserID, *field); err != nil {
+			if cleared, err = s.Store.ClearField(ctx, in.UserID, *field); err != nil {
 				return err
 			}
 		}
 		if in.Type != enum.ModerationActionTypeClearContent {
-			if err := tx.ResolveAutoHide(ctx, in.UserID, string(in.Type), now); err != nil {
+			if err := s.Store.ResolveAutoHide(ctx, in.UserID, string(in.Type), now); err != nil {
 				return err
 			}
 		}
 		if within != nil {
-			if err := within(tx, action); err != nil {
+			if err := within(ctx, action); err != nil {
 				return err
 			}
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"api/common/dbtx"
 	"api/module/chats/model"
 )
 
@@ -14,7 +15,7 @@ func (s *Store) ConversationOfPair(ctx context.Context, a, b string) (string, er
 		low, high = high, low
 	}
 	var ids []string
-	err := s.q(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT c.id FROM conversations c
 		JOIN matches m ON m.id = c.match_id
 		WHERE m.user_low_id = ? AND m.user_high_id = ?
@@ -28,7 +29,7 @@ func (s *Store) ConversationOfPair(ctx context.Context, a, b string) (string, er
 // LastMessages implements biz.Store.
 func (s *Store) LastMessages(ctx context.Context, conversationID string, limit int) ([]model.Message, error) {
 	var rows []model.Message
-	err := s.q(ctx).Where("conversation_id = ?", conversationID).Order("id DESC").Limit(limit).Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("conversation_id = ?", conversationID).Order("id DESC").Limit(limit).Find(&rows).Error
 	slices.Reverse(rows)
 	return rows, err
 }

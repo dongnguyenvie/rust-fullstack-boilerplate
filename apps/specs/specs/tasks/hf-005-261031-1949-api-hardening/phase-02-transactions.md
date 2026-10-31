@@ -3,7 +3,7 @@ title: "HF-5.2 API: one transaction key (common/dbtx) in every store, after-comm
 id: HF-5.2
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 2
 started: "2026-10-31"
-started_at: "2026-10-31T13:07:14.730Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.2 API: one transaction key (common/dbtx) in every store, after-commit without cancel, gate
@@ -67,9 +68,9 @@ The *Transactions* rule HF-5.1 added; ENG-480; D2.
 
 ## Acceptance
 
-- [ ] `grep -rn "TxFrom\|WithTx" apps/api` finds only `common/dbtx`.
-- [ ] `check:structure` fails on a planted `s.db.WithContext(ctx)` in a storage file (try it, revert).
-- [ ] The sanction, promo audit and match announce paths read as one transaction / WithoutCancel.
+- [x] `grep -rn "TxFrom\|WithTx" apps/api` finds only `common/dbtx`.
+- [x] `check:structure` fails on a planted `s.db.WithContext(ctx)` in a storage file (try it, revert).
+- [x] The sanction, promo audit and match announce paths read as one transaction / WithoutCancel.
 
 ## Gates
 
@@ -77,6 +78,25 @@ The *Transactions* rule HF-5.1 added; ENG-480; D2.
 
 ## Notes
 
+- `dbtx`: `Run` keeps the `AfterCommit` functions registered inside it (a savepoint hands them to
+  its parent, a rollback drops them) and runs them after the outermost commit on
+  `context.WithoutCancel` without the transaction; outside a transaction `AfterCommit` runs at
+  once. `First[T]` replaced the nine per-module `first` copies in `storage` (D8).
+- Every store: the per-store `conn` / `q` / `tx` helpers are gone, queries start from
+  `dbtx.Conn(ctx, s.db)`. Entry points that pass `ctx` to a callback (`InTx`, `InSwiperLock`,
+  `InBoostLock`) are `dbtx.Run`; store-internal multi-statement writes that only use `tx` keep
+  `dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB))` (a savepoint inside a carried
+  transaction), which the gate allows.
+- safety and moderation: `Tx(fn func(tx Store))` → `InTx(fn func(ctx))`; moderation `Act`'s
+  `within` callback takes `ctx` instead of a tx-bound `Store`, so the sanction, its action row and
+  `Accounts.SetStatus` (users) commit together. The swipe's match announce is registered with
+  `dbtx.AfterCommit` inside `InSwiperLock`.
+- Left for the module phases: moderation `Act` still runs its audit and `afterAction` (session
+  revocation, ended matches, event) on the request ctx after commit, so a client that leaves can
+  cancel them (HF-5.23, `dbtx.AfterCommit`); `docs/api-architecture.md` does not mention the
+  carrier yet (HF-5.28).
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-2)
+- 2026-10-31 in-progress → done (task/hf-5-2) in 9m: one transaction carrier: every store on dbtx.Conn/dbtx.Run, safety+moderation InTx, WithTx/TxFrom deleted, dbtx.AfterCommit (WithoutCancel) for the match announce, dbtx.First, check:structure carrier rule

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/notifications/model"
 )
@@ -38,7 +39,7 @@ func audienceWhere(segment enum.CampaignSegment) (string, []any) {
 func (s *Store) AudienceCount(ctx context.Context, segment enum.CampaignSegment) (int, error) {
 	where, args := audienceWhere(segment)
 	var n int64
-	err := s.db.WithContext(ctx).Raw(fmt.Sprintf("SELECT count(*)::bigint FROM users u WHERE %s", where), args...).Scan(&n).Error
+	err := dbtx.Conn(ctx, s.db).Raw(fmt.Sprintf("SELECT count(*)::bigint FROM users u WHERE %s", where), args...).Scan(&n).Error
 	return int(n), err
 }
 
@@ -53,6 +54,6 @@ func (s *Store) AudienceBatch(ctx context.Context, segment enum.CampaignSegment,
 	q += " ORDER BY u.id LIMIT ?"
 	args = append(args, limit)
 	var out []model.Recipient
-	err := s.db.WithContext(ctx).Raw(q, args...).Scan(&out).Error
+	err := dbtx.Conn(ctx, s.db).Raw(q, args...).Scan(&out).Error
 	return out, err
 }

@@ -6,17 +6,16 @@ import (
 	"context"
 	"database/sql/driver"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"time"
 
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/internal/enum"
 	"api/module/discovery/biz"
 	"api/module/discovery/model"
-	"api/module/discovery/port"
 )
 
 // Store implements every store interface of biz.
@@ -31,14 +30,6 @@ var (
 
 // New returns a store on db.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
-
-// conn is the transaction ctx carries, or the pool.
-func (s *Store) conn(ctx context.Context) *gorm.DB {
-	if tx, ok := port.TxFrom(ctx); ok {
-		return tx.WithContext(ctx)
-	}
-	return s.db.WithContext(ctx)
-}
 
 // jsonStrings scans a JSON array of strings (select arrays with to_json).
 type jsonStrings []string
@@ -89,7 +80,7 @@ type viewerRow struct {
 // Viewer implements biz.ViewerStore.
 func (s *Store) Viewer(ctx context.Context, userID string) (*biz.ViewerRow, error) {
 	var rows []viewerRow
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT u.status, u.lat, u.lng, u.gender, to_json(u.interested_in) AS interested_in, u.birthday,
 			u.time_zone, ds.max_distance_km, ds.age_min, ds.age_max, ds.widen_when_empty,
 			COALESCE(to_json(pr.interests), '[]'::json) AS interests, pr.looking_for,
@@ -122,7 +113,7 @@ type deckRow struct {
 func (s *Store) Deck(ctx context.Context, q biz.DeckQuery) ([]biz.DeckRow, error) {
 	sql := deckQuery(q)
 	var rows []deckRow
-	if err := s.conn(ctx).Raw(sql.String(), sql.args...).Scan(&rows).Error; err != nil {
+	if err := dbtx.Conn(ctx, s.db).Raw(sql.String(), sql.args...).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make([]biz.DeckRow, len(rows))
@@ -134,7 +125,7 @@ func (s *Store) Deck(ctx context.Context, q biz.DeckQuery) ([]biz.DeckRow, error
 
 // RecordBoostViews implements biz.DeckStore.
 func (s *Store) RecordBoostViews(ctx context.Context, userIDs []string) error {
-	return s.conn(ctx).Exec(`
+	return dbtx.Conn(ctx, s.db).Exec(`
 		UPDATE boosts SET views = views + 1
 		WHERE user_id = ANY(?::uuid[]) AND starts_at <= now() AND ends_at > now()`, pgArray(userIDs)).Error
 }
@@ -142,7 +133,7 @@ func (s *Store) RecordBoostViews(ctx context.Context, userIDs []string) error {
 // IncognitoHidden implements biz.IncognitoStore.
 func (s *Store) IncognitoHidden(ctx context.Context, viewerID string) ([]string, error) {
 	var out []string
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT p.user_id FROM profiles p
 		WHERE p.incognito
 			AND p.user_id <> ?::uuid
@@ -159,7 +150,7 @@ func (s *Store) BoostMember(ctx context.Context, userID string) (*biz.BoostMembe
 		Status   string
 		TimeZone string
 	}
-	err := s.conn(ctx).Raw(`SELECT status, time_zone FROM users WHERE id = ?`, userID).Scan(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Raw(`SELECT status, time_zone FROM users WHERE id = ?`, userID).Scan(&rows).Error
 	if err != nil || len(rows) == 0 {
 		return nil, err
 	}
@@ -169,7 +160,7 @@ func (s *Store) BoostMember(ctx context.Context, userID string) (*biz.BoostMembe
 // CountPlanBoosts implements biz.BoostStore.
 func (s *Store) CountPlanBoosts(ctx context.Context, userID, period string) (int, error) {
 	var n int64
-	err := s.conn(ctx).Model(&model.Boost{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Boost{}).
 		Where("user_id = ? AND source = ? AND period = ?", userID, string(enum.BoostSourcePlan), period).
 		Count(&n).Error
 	return int(n), err
@@ -177,20 +168,20 @@ func (s *Store) CountPlanBoosts(ctx context.Context, userID, period string) (int
 
 // RunningBoost implements biz.BoostStore.
 func (s *Store) RunningBoost(ctx context.Context, userID string, now time.Time) (*model.Boost, error) {
-	return first[model.Boost](s.conn(ctx).
+	return dbtx.First[model.Boost](dbtx.Conn(ctx, s.db).
 		Where("user_id = ? AND starts_at <= ? AND ends_at > ?", userID, now, now).Order("starts_at desc"))
 }
 
 // PendingSummary implements biz.BoostStore.
 func (s *Store) PendingSummary(ctx context.Context, userID string, now time.Time) (*model.Boost, error) {
-	return first[model.Boost](s.conn(ctx).
+	return dbtx.First[model.Boost](dbtx.Conn(ctx, s.db).
 		Where("user_id = ? AND ends_at <= ? AND summary_seen_at IS NULL", userID, now).Order("ends_at desc"))
 }
 
 // LikesDuring implements biz.BoostStore.
 func (s *Store) LikesDuring(ctx context.Context, userID string, from, to time.Time) (int, error) {
 	var n int64
-	err := s.conn(ctx).Table("swipes").
+	err := dbtx.Conn(ctx, s.db).Table("swipes").
 		Where("target_id = ? AND action IN ('LIKE', 'SUPER_LIKE') AND created_at >= ? AND created_at < ?", userID, from, to).
 		Count(&n).Error
 	return int(n), err
@@ -198,18 +189,18 @@ func (s *Store) LikesDuring(ctx context.Context, userID string, from, to time.Ti
 
 // InBoostLock implements biz.BoostStore.
 func (s *Store) InBoostLock(ctx context.Context, userID string, fn func(ctx context.Context) error) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec(`SELECT pg_advisory_xact_lock(hashtext(?))`, "boost:"+userID).Error; err != nil {
+	return dbtx.Run(ctx, s.db, func(ctx context.Context) error {
+		if err := dbtx.Conn(ctx, s.db).Exec(`SELECT pg_advisory_xact_lock(hashtext(?))`, "boost:"+userID).Error; err != nil {
 			return err
 		}
-		return fn(port.WithTx(ctx, tx))
+		return fn(ctx)
 	})
 }
 
 // CreateBoost implements biz.BoostStore.
 func (s *Store) CreateBoost(ctx context.Context, b model.Boost) error {
 	b.ID, b.CreatedAt = ids.New(), b.StartsAt
-	return s.conn(ctx).Create(&b).Error
+	return dbtx.Conn(ctx, s.db).Create(&b).Error
 }
 
 // DismissSummary implements biz.BoostStore.
@@ -217,14 +208,14 @@ func (s *Store) DismissSummary(ctx context.Context, userID, boostID string, now 
 	if !ids.Valid(boostID) {
 		return nil
 	}
-	return s.conn(ctx).Model(&model.Boost{}).
+	return dbtx.Conn(ctx, s.db).Model(&model.Boost{}).
 		Where("id = ? AND user_id = ? AND summary_seen_at IS NULL AND ends_at <= ?", boostID, userID, now).
 		Update("summary_seen_at", now).Error
 }
 
 // PurgeBoosts implements biz.BoostStore.
 func (s *Store) PurgeBoosts(ctx context.Context, userID string) error {
-	return s.conn(ctx).Where("user_id = ?", userID).Delete(&model.Boost{}).Error
+	return dbtx.Conn(ctx, s.db).Where("user_id = ?", userID).Delete(&model.Boost{}).Error
 }
 
 type topPickRow struct {
@@ -236,7 +227,7 @@ type topPickRow struct {
 func (s *Store) TopPicks(ctx context.Context, q biz.TopPicksQuery) ([]biz.TopPickRow, error) {
 	sql := topPicksQuery(q)
 	var rows []topPickRow
-	if err := s.conn(ctx).Raw(sql.String(), sql.args...).Scan(&rows).Error; err != nil {
+	if err := dbtx.Conn(ctx, s.db).Raw(sql.String(), sql.args...).Scan(&rows).Error; err != nil {
 		return nil, err
 	}
 	out := make([]biz.TopPickRow, len(rows))
@@ -248,7 +239,7 @@ func (s *Store) TopPicks(ctx context.Context, q biz.TopPicksQuery) ([]biz.TopPic
 
 // ActiveViewers implements biz.TopPicksStore.
 func (s *Store) ActiveViewers(ctx context.Context, since time.Time, after string, limit int) ([]string, error) {
-	q := s.conn(ctx).Table("users").Select("id").
+	q := dbtx.Conn(ctx, s.db).Table("users").Select("id").
 		Where("status = ? AND deleted_at IS NULL AND onboarding_completed_at IS NOT NULL AND lat IS NOT NULL AND last_active_at >= ?",
 			string(enum.MemberStatusActive), since)
 	if after != "" {
@@ -261,7 +252,7 @@ func (s *Store) ActiveViewers(ctx context.Context, since time.Time, after string
 
 // ReplaceTopPicks implements biz.TopPicksStore.
 func (s *Store) ReplaceTopPicks(ctx context.Context, viewerID string, picks []model.TopPick) error {
-	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	return dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Where("viewer_id = ?", viewerID).Delete(&model.TopPick{}).Error; err != nil {
 			return err
 		}
@@ -274,20 +265,20 @@ func (s *Store) ReplaceTopPicks(ctx context.Context, viewerID string, picks []mo
 
 // DeleteExpiredTopPicks implements biz.TopPicksStore.
 func (s *Store) DeleteExpiredTopPicks(ctx context.Context, now time.Time) error {
-	return s.conn(ctx).Where("expires_at < ?", now).Delete(&model.TopPick{}).Error
+	return dbtx.Conn(ctx, s.db).Where("expires_at < ?", now).Delete(&model.TopPick{}).Error
 }
 
 // LiveTopPicks implements biz.TopPicksStore.
 func (s *Store) LiveTopPicks(ctx context.Context, viewerID string, now time.Time) ([]model.TopPick, error) {
 	var rows []model.TopPick
-	err := s.conn(ctx).Where("viewer_id = ? AND expires_at > ?", viewerID, now).Order("rank asc").Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Where("viewer_id = ? AND expires_at > ?", viewerID, now).Order("rank asc").Find(&rows).Error
 	return rows, err
 }
 
 // StillListed implements biz.TopPicksStore.
 func (s *Store) StillListed(ctx context.Context, userIDs []string, minPhotos int) (map[string]bool, error) {
 	var found []string
-	err := s.conn(ctx).Raw(`
+	err := dbtx.Conn(ctx, s.db).Raw(`
 		SELECT u.id FROM users u
 		WHERE u.id = ANY(?::uuid[]) AND u.status = 'ACTIVE' AND u.deleted_at IS NULL
 			AND (
@@ -306,17 +297,5 @@ func (s *Store) StillListed(ctx context.Context, userIDs []string, minPhotos int
 
 // PurgeTopPicks implements biz.TopPicksStore.
 func (s *Store) PurgeTopPicks(ctx context.Context, userID string) error {
-	return s.conn(ctx).Where("viewer_id = ? OR candidate_id = ?", userID, userID).Delete(&model.TopPick{}).Error
-}
-
-func first[T any](q *gorm.DB) (*T, error) {
-	var row T
-	err := q.Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
+	return dbtx.Conn(ctx, s.db).Where("viewer_id = ? OR candidate_id = ?", userID, userID).Delete(&model.TopPick{}).Error
 }

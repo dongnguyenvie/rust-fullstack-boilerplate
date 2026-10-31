@@ -6,14 +6,19 @@
 //   - a module imports another module only through module/<other>/port;
 //   - component/* never imports module/*;
 //   - a module folder has module.go, model/, biz/ and transport/http/;
-//   - no directory name contains '-' or '_'.
+//   - no directory name contains '-' or '_';
+//   - in module/*/storage no query or transaction starts from a struct's *gorm.DB field
+//     (.WithContext( or .Transaction( on it): dbtx.Conn / dbtx.Run carry the transaction
+//     (ENG-480, ENG-489).
 package main
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -31,6 +36,8 @@ var (
 type checker struct {
 	root     string
 	failures []string
+	// storage maps a module/<m>/storage directory (relative) to its Go files (relative).
+	storage map[string][]string
 }
 
 func (c *checker) fail(format string, args ...any) {
@@ -42,9 +49,10 @@ func main() {
 	if len(os.Args) > 1 {
 		root = os.Args[1]
 	}
-	c := &checker{root: root}
+	c := &checker{root: root, storage: map[string][]string{}}
 	c.walk()
 	c.moduleLayout()
+	c.txCarrier()
 	if len(c.failures) > 0 {
 		for _, f := range c.failures {
 			fmt.Fprintln(os.Stderr, "check:structure:", f)
@@ -73,6 +81,10 @@ func (c *checker) walk() {
 		}
 		if strings.HasSuffix(rel, ".go") {
 			c.file(path, rel)
+			if _, part, ok := layer(rel); ok && part == "storage" {
+				dir := filepath.ToSlash(filepath.Dir(rel))
+				c.storage[dir] = append(c.storage[dir], rel)
+			}
 		}
 		return nil
 	})
@@ -159,4 +171,98 @@ func (c *checker) moduleLayout() {
 			}
 		}
 	}
+}
+
+// carrierCalls are the gorm.DB methods that bypass the transaction ctx carries when called on the
+// pool a store holds.
+var carrierCalls = []string{"WithContext", "Transaction"}
+
+// txCarrier fails on s.<field>.WithContext( / s.<field>.Transaction( in module/*/storage when
+// <field> is a struct field of type *gorm.DB: such a query or transaction ignores the transaction
+// ctx carries and asks the pool for a second connection (ENG-489).
+func (c *checker) txCarrier() {
+	for _, dir := range slices.Sorted(maps.Keys(c.storage)) {
+		fset := token.NewFileSet()
+		files := map[string]*ast.File{}
+		fields := map[string]bool{}
+		for _, rel := range c.storage[dir] {
+			f, err := parser.ParseFile(fset, filepath.Join(c.root, filepath.FromSlash(rel)), nil, parser.SkipObjectResolution)
+			if err != nil {
+				c.fail("%s: %v", rel, err)
+				continue
+			}
+			files[rel] = f
+			for name := range gormFields(f) {
+				fields[name] = true
+			}
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		for _, rel := range slices.Sorted(maps.Keys(files)) {
+			ast.Inspect(files[rel], func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				method, ok := call.Fun.(*ast.SelectorExpr)
+				if !ok || !slices.Contains(carrierCalls, method.Sel.Name) {
+					return true
+				}
+				field, ok := method.X.(*ast.SelectorExpr)
+				if !ok || !fields[field.Sel.Name] {
+					return true
+				}
+				recv, ok := field.X.(*ast.Ident)
+				if !ok {
+					return true
+				}
+				pos := fset.Position(call.Pos())
+				c.fail("%s:%d: %s.%s.%s( on a *gorm.DB field ignores the transaction ctx carries: start the query from dbtx.Conn(ctx, %s.%s) and a transaction with dbtx.Run (ENG-489)",
+					rel, pos.Line, recv.Name, field.Sel.Name, method.Sel.Name, recv.Name, field.Sel.Name)
+				return true
+			})
+		}
+	}
+}
+
+// gormFields are the names of the struct fields of type *gorm.DB declared in f.
+func gormFields(f *ast.File) map[string]bool {
+	gormName := ""
+	for _, spec := range f.Imports {
+		if imp, _ := strconv.Unquote(spec.Path.Value); imp == "gorm.io/gorm" {
+			gormName = "gorm"
+			if spec.Name != nil {
+				gormName = spec.Name.Name
+			}
+		}
+	}
+	out := map[string]bool{}
+	if gormName == "" {
+		return out
+	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		st, ok := n.(*ast.StructType)
+		if !ok {
+			return true
+		}
+		for _, field := range st.Fields.List {
+			star, ok := field.Type.(*ast.StarExpr)
+			if !ok {
+				continue
+			}
+			sel, ok := star.X.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "DB" {
+				continue
+			}
+			if pkg, ok := sel.X.(*ast.Ident); !ok || pkg.Name != gormName {
+				continue
+			}
+			for _, name := range field.Names {
+				out[name.Name] = true
+			}
+		}
+		return true
+	})
+	return out
 }

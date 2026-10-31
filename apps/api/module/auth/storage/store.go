@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/internal/enum"
 	"api/module/auth/biz"
@@ -34,18 +35,6 @@ func conflict(err error) error {
 	return err
 }
 
-func first[T any](q *gorm.DB) (*T, error) {
-	var row T
-	err := q.Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
-}
-
 func optional(s string) *string {
 	if s == "" {
 		return nil
@@ -55,7 +44,7 @@ func optional(s string) *string {
 
 // FindIdentity implements biz.SignInStore.
 func (s *Store) FindIdentity(ctx context.Context, provider, subject string) (*model.Identity, *model.Member, error) {
-	identity, err := first[model.Identity](s.db.WithContext(ctx).Where("provider = ? AND provider_user_id = ?", provider, subject))
+	identity, err := dbtx.First[model.Identity](dbtx.Conn(ctx, s.db).Where("provider = ? AND provider_user_id = ?", provider, subject))
 	if err != nil || identity == nil {
 		return nil, nil, err
 	}
@@ -65,7 +54,7 @@ func (s *Store) FindIdentity(ctx context.Context, provider, subject string) (*mo
 
 // FindMemberByVerifiedEmail implements biz.SignInStore.
 func (s *Store) FindMemberByVerifiedEmail(ctx context.Context, email string) (*model.Member, error) {
-	identity, err := first[model.Identity](s.db.WithContext(ctx).Where("email = ? AND email_verified", email))
+	identity, err := dbtx.First[model.Identity](dbtx.Conn(ctx, s.db).Where("email = ? AND email_verified", email))
 	if err != nil || identity == nil {
 		return nil, err
 	}
@@ -74,18 +63,18 @@ func (s *Store) FindMemberByVerifiedEmail(ctx context.Context, email string) (*m
 
 // CreateIdentity implements biz.SignInStore.
 func (s *Store) CreateIdentity(ctx context.Context, i model.Identity) error {
-	return conflict(s.db.WithContext(ctx).Create(&i).Error)
+	return conflict(dbtx.Conn(ctx, s.db).Create(&i).Error)
 }
 
 // SetMemberName implements biz.SignInStore.
 func (s *Store) SetMemberName(ctx context.Context, userID, name string) error {
-	return s.db.WithContext(ctx).Model(&model.Member{}).Where("id = ?", userID).
+	return dbtx.Conn(ctx, s.db).Model(&model.Member{}).Where("id = ?", userID).
 		Updates(map[string]any{"name": name, "updated_at": time.Now().UTC()}).Error
 }
 
 // CreateMember implements biz.SignInStore.
 func (s *Store) CreateMember(ctx context.Context, m model.Member, i model.Identity, c biz.ConsentRecord) error {
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(&m).Error; err != nil {
 			return err
 		}
@@ -114,20 +103,20 @@ func consentRows(c biz.ConsentRecord) []model.Consent {
 // HasConsent implements biz.ConsentStore.
 func (s *Store) HasConsent(ctx context.Context, userID, document, version string) (bool, error) {
 	var n int64
-	err := s.db.WithContext(ctx).Model(&model.Consent{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Consent{}).
 		Where("user_id = ? AND document = ? AND version = ?", userID, document, version).Limit(1).Count(&n).Error
 	return n > 0, err
 }
 
 // RecordConsent implements biz.ConsentStore.
 func (s *Store) RecordConsent(ctx context.Context, c biz.ConsentRecord) error {
-	return s.db.WithContext(ctx).Create(consentRows(c)).Error
+	return dbtx.Conn(ctx, s.db).Create(consentRows(c)).Error
 }
 
 // CreateSession implements biz.SessionStore.
 func (s *Store) CreateSession(ctx context.Context, row model.Session, maxSessions int) ([]string, error) {
 	var dropped []string
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		var replaced []string
 		if err := tx.Model(&model.Session{}).Where("user_id = ? AND device_id = ?", row.UserID, row.DeviceID).
 			Pluck("id", &replaced).Error; err != nil {
@@ -159,12 +148,12 @@ func (s *Store) CreateSession(ctx context.Context, row model.Session, maxSession
 
 // FindSessionByRefreshHash implements biz.SessionStore.
 func (s *Store) FindSessionByRefreshHash(ctx context.Context, hash string) (*model.Session, error) {
-	return first[model.Session](s.db.WithContext(ctx).Where("refresh_token_hash = ? OR previous_refresh_token_hash = ?", hash, hash))
+	return dbtx.First[model.Session](dbtx.Conn(ctx, s.db).Where("refresh_token_hash = ? OR previous_refresh_token_hash = ?", hash, hash))
 }
 
 // RotateSession implements biz.SessionStore.
 func (s *Store) RotateSession(ctx context.Context, id, oldHash, newHash string, expiresAt, now time.Time, meta port.ClientMeta) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.Session{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.Session{}).
 		Where("id = ? AND refresh_token_hash = ? AND revoked_at IS NULL", id, oldHash).
 		Updates(map[string]any{
 			"previous_refresh_token_hash": oldHash, "refresh_token_hash": newHash, "expires_at": expiresAt,
@@ -178,7 +167,7 @@ func (s *Store) FindSession(ctx context.Context, id string) (*model.Session, err
 	if !ids.Valid(id) {
 		return nil, nil
 	}
-	return first[model.Session](s.db.WithContext(ctx).Where("id = ?", id))
+	return dbtx.First[model.Session](dbtx.Conn(ctx, s.db).Where("id = ?", id))
 }
 
 // FindLiveSession implements biz.MemberCheckStore.
@@ -186,12 +175,12 @@ func (s *Store) FindLiveSession(ctx context.Context, id string, now time.Time) (
 	if !ids.Valid(id) {
 		return nil, nil
 	}
-	return first[model.Session](s.db.WithContext(ctx).Where("id = ? AND revoked_at IS NULL AND expires_at > ?", id, now))
+	return dbtx.First[model.Session](dbtx.Conn(ctx, s.db).Where("id = ? AND revoked_at IS NULL AND expires_at > ?", id, now))
 }
 
 // RevokeSession implements biz.SessionStore.
 func (s *Store) RevokeSession(ctx context.Context, id string, now time.Time) error {
-	return s.db.WithContext(ctx).Model(&model.Session{}).Where("id = ? AND revoked_at IS NULL", id).
+	return dbtx.Conn(ctx, s.db).Model(&model.Session{}).Where("id = ? AND revoked_at IS NULL", id).
 		Updates(map[string]any{"revoked_at": now, "updated_at": now}).Error
 }
 
@@ -200,7 +189,7 @@ func (s *Store) RevokeOwnSession(ctx context.Context, userID, id string, now tim
 	if !ids.Valid(id) {
 		return false, nil
 	}
-	res := s.db.WithContext(ctx).Model(&model.Session{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, userID).
+	res := dbtx.Conn(ctx, s.db).Model(&model.Session{}).Where("id = ? AND user_id = ? AND revoked_at IS NULL", id, userID).
 		Updates(map[string]any{"revoked_at": now, "updated_at": now})
 	return res.RowsAffected > 0, res.Error
 }
@@ -208,7 +197,7 @@ func (s *Store) RevokeOwnSession(ctx context.Context, userID, id string, now tim
 // RevokeAllSessions implements biz.SessionStore.
 func (s *Store) RevokeAllSessions(ctx context.Context, userID string, now time.Time) ([]string, error) {
 	var live []string
-	err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+	err := dbtx.Conn(ctx, s.db).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Model(&model.Session{}).Where("user_id = ? AND revoked_at IS NULL", userID).Pluck("id", &live).Error; err != nil {
 			return err
 		}
@@ -221,7 +210,7 @@ func (s *Store) RevokeAllSessions(ctx context.Context, userID string, now time.T
 // ListActiveSessions implements biz.SessionStore.
 func (s *Store) ListActiveSessions(ctx context.Context, userID string, now time.Time) ([]model.Session, error) {
 	var rows []model.Session
-	err := s.db.WithContext(ctx).Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", userID, now).
+	err := dbtx.Conn(ctx, s.db).Where("user_id = ? AND revoked_at IS NULL AND expires_at > ?", userID, now).
 		Order("last_used_at DESC").Find(&rows).Error
 	return rows, err
 }
@@ -231,17 +220,17 @@ func (s *Store) FindMember(ctx context.Context, id string) (*model.Member, error
 	if !ids.Valid(id) {
 		return nil, nil
 	}
-	return first[model.Member](s.db.WithContext(ctx).Where("id = ?", id))
+	return dbtx.First[model.Member](dbtx.Conn(ctx, s.db).Where("id = ?", id))
 }
 
 // TouchLastActive implements biz.MemberCheckStore.
 func (s *Store) TouchLastActive(ctx context.Context, userID string, now time.Time) error {
-	return s.db.WithContext(ctx).Model(&model.Member{}).Where("id = ?", userID).UpdateColumn("last_active_at", now).Error
+	return dbtx.Conn(ctx, s.db).Model(&model.Member{}).Where("id = ?", userID).UpdateColumn("last_active_at", now).Error
 }
 
 // SetAppleGrant implements biz.AppleGrantStore.
 func (s *Store) SetAppleGrant(ctx context.Context, subject, refreshTokenEnc, clientID string) error {
-	return s.db.WithContext(ctx).Model(&model.Identity{}).
+	return dbtx.Conn(ctx, s.db).Model(&model.Identity{}).
 		Where("provider = ? AND provider_user_id = ?", string(enum.AuthProviderApple), subject).
 		Updates(map[string]any{"refresh_token_enc": refreshTokenEnc, "client_id": clientID, "updated_at": time.Now().UTC()}).Error
 }

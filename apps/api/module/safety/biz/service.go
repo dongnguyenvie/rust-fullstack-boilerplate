@@ -15,9 +15,10 @@ import (
 	"api/module/safety/model"
 )
 
-// Store is the safety storage. Tx runs fn in one transaction on a Store bound to it.
+// Store is the safety storage. InTx runs fn in one transaction (common/dbtx): every Store call, and
+// every call to another module, made with the ctx fn receives joins it.
 type Store interface {
-	Tx(ctx context.Context, fn func(tx Store) error) error
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 
 	// CreateBlock inserts the pair; false when it already existed.
 	CreateBlock(ctx context.Context, b *model.Block) (bool, error)

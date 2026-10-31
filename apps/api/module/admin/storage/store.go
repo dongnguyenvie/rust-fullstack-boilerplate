@@ -38,26 +38,14 @@ func (s *Store) InTx(ctx context.Context, fn func(ctx context.Context) error) er
 	return dbtx.Run(ctx, s.db, fn)
 }
 
-func first[T any](q *gorm.DB) (*T, error) {
-	var row T
-	err := q.Take(&row).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
-	}
-	if err != nil {
-		return nil, err
-	}
-	return &row, nil
-}
-
 // AccountByEmail implements biz.AuthStore.
 func (s *Store) AccountByEmail(ctx context.Context, email string) (*model.Account, error) {
-	return first[model.Account](s.db.WithContext(ctx).Where("email = ?", email))
+	return dbtx.First[model.Account](dbtx.Conn(ctx, s.db).Where("email = ?", email))
 }
 
 // AccountByID implements biz.AuthStore.
 func (s *Store) AccountByID(ctx context.Context, id string) (*model.Account, error) {
-	return first[model.Account](s.db.WithContext(ctx).Where("id = ?", id))
+	return dbtx.First[model.Account](dbtx.Conn(ctx, s.db).Where("id = ?", id))
 }
 
 // ByID implements biz.AccountsStore.
@@ -67,7 +55,7 @@ func (s *Store) ByID(ctx context.Context, id string) (*model.Account, error) {
 
 // SavePendingTotp implements biz.AuthStore.
 func (s *Store) SavePendingTotp(ctx context.Context, id, secretEnc string) error {
-	return s.db.WithContext(ctx).Model(&model.Account{}).Where("id = ?", id).
+	return dbtx.Conn(ctx, s.db).Model(&model.Account{}).Where("id = ?", id).
 		Updates(map[string]any{"totp_pending_enc": secretEnc, "updated_at": time.Now().UTC()}).Error
 }
 
@@ -97,7 +85,7 @@ func (s *Store) EnableTotp(ctx context.Context, id, secretEnc string, codeHashes
 
 // UseRecoveryCode implements biz.AuthStore. Single use: the update only matches an unused code.
 func (s *Store) UseRecoveryCode(ctx context.Context, adminID, codeHash string, at time.Time) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.RecoveryCode{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.RecoveryCode{}).
 		Where("admin_id = ? AND code_hash = ? AND used_at IS NULL", adminID, codeHash).
 		Update("used_at", at)
 	return res.RowsAffected == 1, res.Error
@@ -105,7 +93,7 @@ func (s *Store) UseRecoveryCode(ctx context.Context, adminID, codeHash string, a
 
 // SaveFailures implements biz.AuthStore.
 func (s *Store) SaveFailures(ctx context.Context, id string, attempts int, windowStart, lockedUntil *time.Time) error {
-	return s.db.WithContext(ctx).Model(&model.Account{}).Where("id = ?", id).Updates(map[string]any{
+	return dbtx.Conn(ctx, s.db).Model(&model.Account{}).Where("id = ?", id).Updates(map[string]any{
 		"failed_attempts": attempts, "failed_window_start": windowStart, "locked_until": lockedUntil,
 		"updated_at": time.Now().UTC(),
 	}).Error
@@ -126,13 +114,13 @@ func (s *Store) CreateSession(ctx context.Context, sess *model.Session, at time.
 
 // SessionByRefreshHash implements biz.AuthStore.
 func (s *Store) SessionByRefreshHash(ctx context.Context, hash string) (*model.Session, error) {
-	return first[model.Session](s.db.WithContext(ctx).
+	return dbtx.First[model.Session](dbtx.Conn(ctx, s.db).
 		Where("refresh_token_hash = ? OR previous_refresh_token_hash = ?", hash, hash))
 }
 
 // RotateSession implements biz.AuthStore.
 func (s *Store) RotateSession(ctx context.Context, id, oldHash, newHash string, at time.Time, ip, ua string) (bool, error) {
-	res := s.db.WithContext(ctx).Model(&model.Session{}).
+	res := dbtx.Conn(ctx, s.db).Model(&model.Session{}).
 		Where("id = ? AND refresh_token_hash = ? AND revoked_at IS NULL", id, oldHash).
 		Updates(map[string]any{
 			"previous_refresh_token_hash": oldHash, "refresh_token_hash": newHash,
@@ -150,13 +138,13 @@ func nullable(s string) any {
 
 // RevokeSession implements biz.AuthStore.
 func (s *Store) RevokeSession(ctx context.Context, id string, at time.Time) error {
-	return s.db.WithContext(ctx).Model(&model.Session{}).Where("id = ? AND revoked_at IS NULL", id).
+	return dbtx.Conn(ctx, s.db).Model(&model.Session{}).Where("id = ? AND revoked_at IS NULL", id).
 		Update("revoked_at", at).Error
 }
 
 // RevokeOtherSessions implements biz.AuthStore.
 func (s *Store) RevokeOtherSessions(ctx context.Context, adminID, keepID string, at time.Time) error {
-	return revokeOthers(s.db.WithContext(ctx), adminID, keepID, at)
+	return revokeOthers(dbtx.Conn(ctx, s.db), adminID, keepID, at)
 }
 
 func revokeOthers(tx *gorm.DB, adminID, keepID string, at time.Time) error {
@@ -180,13 +168,13 @@ func (s *Store) ChangePassword(ctx context.Context, adminID, keepSessionID, hash
 // LiveAccount implements biz.AuthStore.
 func (s *Store) LiveAccount(ctx context.Context, adminID, sessionID string, now time.Time) (*model.Account, error) {
 	var live int64
-	err := s.db.WithContext(ctx).Model(&model.Session{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Session{}).
 		Where("id = ? AND admin_id = ? AND revoked_at IS NULL AND expires_at > ?", sessionID, adminID, now).
 		Count(&live).Error
 	if err != nil || live == 0 {
 		return nil, err
 	}
-	return first[model.Account](s.db.WithContext(ctx).
+	return dbtx.First[model.Account](dbtx.Conn(ctx, s.db).
 		Where("id = ? AND status = ?", adminID, string(enum.AdminStatusActive)))
 }
 
