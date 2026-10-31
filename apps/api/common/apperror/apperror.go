@@ -16,7 +16,9 @@ type Error struct {
 	Message string
 	// Details are optional per-field explanations (e.g. validation).
 	Details []FieldError
-	cause   error
+	// Extra are code-specific members a client reads (retryAfterSeconds, purgeAt, ...), keys camelCase.
+	Extra map[string]any
+	cause error
 }
 
 // FieldError explains one failing field or value.
@@ -45,6 +47,17 @@ func (e *Error) Wrap(cause error) *Error {
 func (e *Error) WithDetails(details ...FieldError) *Error {
 	c := *e
 	c.Details = append(append([]FieldError(nil), e.Details...), details...)
+	return &c
+}
+
+// WithExtra returns e with the member key set in Extra.
+func (e *Error) WithExtra(key string, value any) *Error {
+	c := *e
+	c.Extra = make(map[string]any, len(e.Extra)+1)
+	for k, v := range e.Extra {
+		c.Extra[k] = v
+	}
+	c.Extra[key] = value
 	return &c
 }
 
