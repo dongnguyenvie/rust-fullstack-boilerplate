@@ -3,9 +3,12 @@
 package s3
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"io"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -126,5 +129,32 @@ func (p *Provider) Head(ctx context.Context, key string) (uploadprovider.ObjectI
 // Delete implements uploadprovider.Provider.
 func (p *Provider) Delete(ctx context.Context, key string) error {
 	_, err := p.client.DeleteObject(ctx, &awss3.DeleteObjectInput{Bucket: aws.String(p.bucket), Key: aws.String(p.key(key))})
+	return err
+}
+
+// Get implements uploadprovider.Provider.
+func (p *Provider) Get(ctx context.Context, key string) ([]byte, error) {
+	out, err := p.client.GetObject(ctx, &awss3.GetObjectInput{Bucket: aws.String(p.bucket), Key: aws.String(p.key(key))})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = out.Body.Close() }()
+	return io.ReadAll(out.Body)
+}
+
+// Put implements uploadprovider.Provider.
+func (p *Provider) Put(ctx context.Context, key string, data []byte, contentType string) error {
+	_, err := p.client.PutObject(ctx, &awss3.PutObjectInput{
+		Bucket: aws.String(p.bucket), Key: aws.String(p.key(key)), Body: bytes.NewReader(data), ContentType: aws.String(contentType),
+	})
+	return err
+}
+
+// Copy implements uploadprovider.Provider.
+func (p *Provider) Copy(ctx context.Context, srcKey, dstKey string) error {
+	_, err := p.client.CopyObject(ctx, &awss3.CopyObjectInput{
+		Bucket: aws.String(p.bucket), Key: aws.String(p.key(dstKey)),
+		CopySource: aws.String((&url.URL{Path: p.bucket + "/" + p.key(srcKey)}).EscapedPath()),
+	})
 	return err
 }

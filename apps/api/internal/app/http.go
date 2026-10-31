@@ -62,12 +62,23 @@ func NewHTTP(d platform.Deps, mods []Module) (*gin.Engine, huma.API) {
 	v1 := huma.NewGroup(api, BasePath)
 	ginV1 := r.Group(BasePath)
 	for _, m := range mods {
+		if g, ok := m.(gater); ok {
+			v1.UseMiddleware(g.Gate(api))
+		}
+	}
+	for _, m := range mods {
 		m.Register(v1)
 		if gm, ok := m.(GinModule); ok {
 			gm.RegisterGin(ginV1)
 		}
 	}
 	return r, api
+}
+
+// gater is implemented by the module that installs the maintenance / force-update gate (APP-25,
+// APP-26) on the /v1 group.
+type gater interface {
+	Gate(api huma.API) func(huma.Context, func(huma.Context))
 }
 
 type healthOutput struct {

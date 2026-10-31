@@ -56,7 +56,10 @@ func (m *Module) Port() port.Files { return portAdapter{svc: m.svc} }
 type portAdapter struct{ svc *biz.Service }
 
 func view(f model.File) port.File {
-	return port.File{ID: f.ID, FeatureType: f.FeatureType, Status: f.Status}
+	return port.File{
+		ID: f.ID, FeatureType: f.FeatureType, Status: f.Status,
+		StorageKey: f.StorageKey, Bucket: f.Bucket, ContentType: f.ContentType, Size: f.Size,
+	}
 }
 
 func (p portAdapter) Presign(ctx context.Context, userID string, in port.PresignInput) (port.Upload, error) {

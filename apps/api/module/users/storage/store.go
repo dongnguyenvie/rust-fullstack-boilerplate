@@ -17,6 +17,7 @@ import (
 	adminport "api/module/admin/port"
 	"api/module/users/biz"
 	"api/module/users/model"
+	"api/module/users/port"
 )
 
 // Store implements biz.Store on Postgres.
@@ -95,6 +96,54 @@ func (s *Store) CompleteOnboarding(ctx context.Context, id string, now time.Time
 		Where("id = ? AND onboarding_completed_at IS NULL AND status = ?", id, string(enum.MemberStatusOnboarding)).
 		Updates(map[string]any{"status": string(enum.MemberStatusActive), "onboarding_completed_at": now, "updated_at": now})
 	return res.RowsAffected > 0, res.Error
+}
+
+// FindUsers implements biz.MemberStore.
+func (s *Store) FindUsers(ctx context.Context, userIDs []string) ([]model.User, error) {
+	valid := make([]string, 0, len(userIDs))
+	for _, id := range userIDs {
+		if ids.Valid(id) {
+			valid = append(valid, id)
+		}
+	}
+	if len(valid) == 0 {
+		return nil, nil
+	}
+	var rows []model.User
+	err := s.db.WithContext(ctx).Where("id IN ?", valid).Find(&rows).Error
+	return rows, err
+}
+
+// TransitionStatus implements biz.MemberStore.
+func (s *Store) TransitionStatus(ctx context.Context, id, from, to string, now time.Time) (bool, error) {
+	res := s.db.WithContext(ctx).Model(&model.User{}).Where("id = ? AND status = ?", id, from).
+		Updates(map[string]any{"status": to, "updated_at": now})
+	return res.RowsAffected > 0, res.Error
+}
+
+// SuspendedBefore implements biz.MemberStore.
+func (s *Store) SuspendedBefore(ctx context.Context, now time.Time, limit int) ([]string, error) {
+	var out []string
+	err := s.db.WithContext(ctx).Model(&model.User{}).
+		Where("status = ? AND suspended_until IS NOT NULL AND suspended_until < ?", string(enum.MemberStatusSuspended), now).
+		Order("suspended_until ASC").Limit(limit).Pluck("id", &out).Error
+	return out, err
+}
+
+// IdentityChangesSince implements biz.MemberStore.
+func (s *Store) IdentityChangesSince(ctx context.Context, since time.Time, limit int) ([]port.IdentityStamp, error) {
+	var rows []struct {
+		UserID    string
+		ChangedAt time.Time
+	}
+	err := s.db.WithContext(ctx).Model(&model.Identity{}).
+		Select("user_id, MAX(updated_at) AS changed_at").Group("user_id").
+		Having("MAX(updated_at) > ?", since).Order("changed_at ASC").Limit(limit).Scan(&rows).Error
+	out := make([]port.IdentityStamp, len(rows))
+	for i, r := range rows {
+		out[i] = port.IdentityStamp{UserID: r.UserID, ChangedAt: r.ChangedAt}
+	}
+	return out, err
 }
 
 // Identities.

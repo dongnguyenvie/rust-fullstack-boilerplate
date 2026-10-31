@@ -223,6 +223,9 @@ func (s *Service) AppliedPassports(ctx context.Context, userIDs []string) (map[s
 	return out, nil
 }
 
+// CountryName implements port.Passports.
+func (s *Service) CountryName(code, locale string) string { return countryName(code, locale) }
+
 // ClearPassport implements port.Passports: a plan back to Free sends the member home (DIS-115).
 func (s *Service) ClearPassport(ctx context.Context, userID string) error {
 	return s.Store.DeletePassport(ctx, userID)

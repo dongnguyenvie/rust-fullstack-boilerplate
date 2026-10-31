@@ -47,8 +47,7 @@ func InvalidPrompt(key string) *apperror.Error {
 
 // EntitlementRequired is ENTITLEMENT_REQUIRED naming the paid feature (DIS-85, DIS-90).
 func EntitlementRequired(feature string) *apperror.Error {
-	return apperror.New(http.StatusForbidden, apperror.CodeEntitlementRequired, "").
-		WithDetails(apperror.FieldError{Location: "entitlement", Value: feature})
+	return apperror.New(http.StatusForbidden, apperror.CodeEntitlementRequired, "").WithExtra("entitlement", feature)
 }
 
 // TextContactInfo is TEXT_CONTACT_INFO: field carries contact info matched by rule (PRO-74).

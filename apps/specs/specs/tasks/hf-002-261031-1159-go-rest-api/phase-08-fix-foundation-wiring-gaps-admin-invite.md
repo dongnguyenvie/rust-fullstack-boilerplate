@@ -3,7 +3,7 @@ title: "HF-2.8 Fix: Foundation wiring gaps: admin invite mail is plain text (mod
 id: HF-2.8
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 8
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.8 Fix: Foundation wiring gaps: admin invite mail is plain text (module/admin/module.go TODO HF-2.4, use the admin-invite template), the appconfig maintenance / force-update gate is not installed on the /v1 group (APP-25, APP-26; appconfig.Module.Gate in internal/app/http.go), component/push Message lacks channelId / priority / ttl / collapseId and Sender has no receipts call (CHA-116, NTF-3)
@@ -83,3 +84,4 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-8)
+- 2026-10-31 in-progress → done (task/hf-2-8): Shipped: admin-invite template mail; appconfig gate on /v1; push Message channelId/priority/ttl/collapseId + Sender.Receipts (receipts job disables dead tokens, call/message pushes use them); uploadprovider Get/Put/Copy; files port exposes key/bucket/size; adapters in internal/app/wiring.go replace noopPhotoFiles, noopOnboarding, noopObjects, noopMembers, noopPassports, noopBanList, noopSanctionAppeals, noopPhotos, noopAccounts, noopChats, noopVerificationFiles, noopSwipeGuard and noopMetricSource; safety Members (except Snapshot) wired; admin gets photos/profiles/moderation sections and moderation metrics; swipes/discovery/profiles errors use WithExtra; .env.example audience path. NOT done (needs new ports): PushGate (noopPushGate), safety Matches/Conversations/Swipes/Snapshot (noopSafety*, noopConversations, noopSwipes), adminUserIndex report/flag filters, users ExportSources (no provider yet).

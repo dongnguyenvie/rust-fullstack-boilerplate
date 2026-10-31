@@ -78,6 +78,16 @@ func (a *Adapter) RemoveRejectedVideo(ctx context.Context, videoID string) (bool
 	return a.svc.RemoveRejectedVideo(ctx, videoID)
 }
 
+// CountUsable is the member's photos not removed and not rejected (onboarding, PRO-2).
+func (a *Adapter) CountUsable(ctx context.Context, userID string) (int, error) {
+	return a.svc.Store.CountUsable(ctx, userID)
+}
+
+// CountActive is the member's photos not removed.
+func (a *Adapter) CountActive(ctx context.Context, userID string) (int, error) {
+	return a.svc.Store.CountActive(ctx, userID)
+}
+
 // CompactPositions closes the gaps of a member's photo set.
 func (a *Adapter) CompactPositions(ctx context.Context, userID string) error {
 	return a.svc.CompactPositions(ctx, userID)
