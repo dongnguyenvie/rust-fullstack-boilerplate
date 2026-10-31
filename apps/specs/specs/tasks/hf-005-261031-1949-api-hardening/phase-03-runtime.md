@@ -3,7 +3,7 @@ title: "HF-5.3 API: runtime hardening (timeouts, pool, readiness, shutdown drain
 id: HF-5.3
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 3
 started: "2026-10-31"
-started_at: "2026-10-31T13:07:53.128Z"
+finished: "2026-10-31"
+minutes: 12
 ---
 
 # HF-5.3 API: runtime hardening (timeouts, pool, readiness, shutdown drain)
@@ -107,3 +108,4 @@ and a shutdown that drains in steps and reports what it drops.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-3)
+- 2026-10-31 in-progress → done (task/hf-5-3) in 12m: server timeouts, REQUEST_TIMEOUT_MS deadline (503 TEMPORARILY_UNAVAILABLE at WARN), DSN statement_timeout and pool from config, /readyz (plain route) + staged shutdown with drain, memory queue drain/WARN drop log/ErrFull, hub 1001 + wait, touchLastActive without goroutine
