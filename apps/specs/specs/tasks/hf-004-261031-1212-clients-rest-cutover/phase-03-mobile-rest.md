@@ -3,7 +3,7 @@ title: "HF-4.3 Mobile: GraphQL to REST (Orval), realtime client"
 id: HF-4.3
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: mobile
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 3
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.3 Mobile: GraphQL to REST (Orval), realtime client
@@ -61,6 +62,17 @@ client; urql, graphql, graphql-ws and every `.graphql` document are gone.
 
 - From HF-2.2 (coordinator): mobile `check:structure` must learn the generated hooks for ENG-370 / ENG-371.
 
+- Outside owned files: root `.gitignore` and `.ls-lint.yml` now name `apps/mobile/src/core/api/__generated__` (was the
+  old graphql output); `pnpm generate` (HF-4.4) must run `pnpm --filter api openapi` before `mobile api:generate`.
+- `openapi.yaml` fails Orval validation (`/v1/admin/accounts/{id}/role` PUT lacks its path parameter):
+  `unsafeDisableValidation` is set; HF-2 should fix the contract. The `files` tag is not generated
+  (no mobile feature uses it); the duplicate enum Orval writes twice is removed by `scripts/dedupe-models.mjs`.
+- REST gaps: `exploreDeck` takes no `first`/`after` (one page per theme); matches no longer carry
+  `conversationId` / `unreadCount` / `lastMessage` (`matchConversation` is used); `ChatCall` has only
+  `otherUserId` (call peer loaded by `useProfile`). Typing/viewing: viewing is re-asserted every 30 s.
+- No native dependency added or removed (JS only: `@tanstack/react-query`, `orval`).
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-3)
+- 2026-10-31 in-progress → done (task/hf-4-3): Mobile on the Orval REST layer: apiFetch wrapper, realtime socket, query provider, every feature ported, check:api; urql/graphql removed
