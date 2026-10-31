@@ -3,7 +3,7 @@ title: "BP-1.16 Web: photo gallery and block or report demo, subscriptions out"
 id: BP-1.16
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 16
 started: "2026-11-01"
-started_at: "2026-10-31T20:31:07.250Z"
+finished: "2026-11-01"
+minutes: 3
 ---
 
 # BP-1.16 Web: photo gallery and block or report demo, subscriptions out
@@ -57,3 +58,4 @@ Always: commit on `task/bp-1-16` as you go (`<area>: <what>`, last line `BP-1.16
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 3m: Gallery /app/gallery (own photos: upload via presign+confirm, delete, reorder by ids; members list with search/paging and block/report menu), /app/gallery/:id member gallery with block/report; photo moderation status and past-contact reportable list removed; safety center now points to members list; home link, routes, EN/VI keys added. Not green repo-wide: web typecheck/i18n still fail only in chat/admin files owned by other phases (conversation.vue matchDetail, inbox.vue matches, admin photos/verifications, chat calls i18n keys). Touched outside owned files: routes.ts, views/app/home/view.vue, i18n en/vi (needed). Tests needed: unit use-my-photos (upload flow, reorder rollback), use-member-directory paging; integration gallery page; http memberPhotos NOT_FOUND when blocked.
