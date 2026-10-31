@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { prepareImage, type LocalImage } from '@/shared/utils/image';
 
-/** Long edge after resizing; PRO-21 allows up to 1600 px, the app sends 1080 px. */
+/** Long edge after resizing; PHO-4 allows up to 1600 px, the app sends 1080 px. */
 const LONG_EDGE_PX = 1080;
 
 export type PhotoSource = 'library' | 'camera';
@@ -32,7 +32,7 @@ export async function pickPhotos(source: PhotoSource, limit: number): Promise<Pi
 
 /**
  * Resizes to 1080 px on the long edge (never up) and re-encodes as JPEG 0.8. Re-encoding
- * drops EXIF, GPS included (PRO-21).
+ * drops EXIF, GPS included (PHO-4).
  */
 export function preparePhoto(image: LocalImage): Promise<LocalImage> {
   return prepareImage(image, { maxSide: LONG_EDGE_PX });

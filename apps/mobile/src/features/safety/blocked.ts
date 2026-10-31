@@ -6,9 +6,9 @@ const blocked = createEmitter<[member: BlockedMember]>();
 
 /**
  * After a block or a report (SAF-3, SAF-10): every list that shows the member drops them at once
- * through `onMemberBlocked` (the match list and the conversation list from their stores, the
+ * through `onMemberBlocked` (the member and conversation lists from their stores, the
  * Discover deck), so safety imports none of those features (ENG-498). The server's `matchRemoved`
- * and the likes-you refetch on focus cover the rest.
+ * and the refetch on focus cover the rest.
  */
 export function memberBlocked({ userId, matchId = null, conversationId = null }: BlockedMember) {
   blocked.emit({ userId, matchId, conversationId });

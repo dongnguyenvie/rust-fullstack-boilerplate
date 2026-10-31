@@ -69,11 +69,3 @@ export const GRADIENTS = {
   /** Bottom of a photo card, under the name. */
   scrim: ['rgba(10,6,20,0)', 'rgba(10,6,20,0.85)'],
 } as const;
-
-/** `#RRGGBB` at `opacity` (0..1) as `#RRGGBBAA`. */
-export function withAlpha(hex: string, opacity: number): string {
-  return `${hex}${Math.round(opacity * 255)
-    .toString(16)
-    .padStart(2, '0')
-    .toUpperCase()}`;
-}

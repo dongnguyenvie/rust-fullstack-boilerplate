@@ -62,6 +62,16 @@ export const ALLOW = [
     line: 'underage',
     why: 'ban reason `underage` from the API (MOD-18, MOD-22), shown on the banned screen',
   },
+  {
+    path: 'apps/mobile/src/features/safety/**',
+    line: 'underage|UNDERAGE',
+    why: 'report reason `underage` from the API (SAF-16), listed in the report sheet',
+  },
+  {
+    path: 'apps/mobile/src/features/subscriptions/purchase-sync.tsx',
+    line: 'isConsumable',
+    why: 'expo-iap `finishTransaction` option name (subscriptions are not consumed), not a product term',
+  },
 ];
 
 export const GROUPS = [
