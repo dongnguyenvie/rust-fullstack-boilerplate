@@ -113,3 +113,9 @@ list when the run ends (owner request, 2026-10-31).
 27. **Workers that did not merge the plan branch before finishing produced the hardest merges**
     (HF-3.4, HF-3.5: stale views of `modules.go`, resurrected no-ops). Fix: the brief's last step
     before `done` is `git merge <plan branch>` and the gates again.
+28. **A phase whose scope grew through coordinator Notes closed `done` with half of it left.**
+    HF-2.8 started as three small fixes (Sonnet), then collected every wiring follow-up in its Notes;
+    the worker did the titled fixes and 13 adapters, marked the phase done and reported the rest as
+    "needs new ports" (now HF-2.10, Opus). Fix: never grow a queued phase through Notes past its
+    title; make a new phase with its own model; and `worker_done` with work left should be
+    `blocked` (or `--outcome failed`), not done.
