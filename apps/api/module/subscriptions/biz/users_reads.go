@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"api/internal/enum"
-	"api/module/subscriptions/port"
 )
 
 // UsersReadsStore is the persistence of UsersReads.
@@ -19,8 +18,6 @@ type UsersReads struct {
 	store UsersReadsStore
 	d     Deps
 }
-
-var _ port.UsersReads = (*UsersReads)(nil)
 
 // NewUsersReads builds the reads.
 func NewUsersReads(store UsersReadsStore, d Deps) *UsersReads { return &UsersReads{store: store, d: d} }

@@ -11,27 +11,40 @@ import (
 
 // ConsumableProduct is one pack of the store catalog; the localised price comes from the store.
 type ConsumableProduct struct {
-	ProductID string              `json:"productId"`
-	Kind      enum.ConsumableKind `json:"kind"`
-	Quantity  int                 `json:"quantity"`
+	ProductID string
+	Kind      enum.ConsumableKind
+	Quantity  int
 }
 
 // ConsumableBalances are SUB-43: purchased credits left.
 type ConsumableBalances struct {
-	SuperLikes int `json:"superLikes"`
-	Boosts     int `json:"boosts"`
+	SuperLikes int
+	Boosts     int
+}
+
+// ConsumablesStore is what the consumables need from storage.
+type ConsumablesStore interface {
+	txStore
+	Balance(ctx context.Context, userID string, kind enum.ConsumableKind) (int, error)
+	Purchase(ctx context.Context, store enum.SubscriptionStore, transactionID string) (*model.BalanceLedgerEntry, error)
+	// InsertLedger returns ErrDuplicate for a purchase or refund already written.
+	InsertLedger(ctx context.Context, e *model.BalanceLedgerEntry) error
+	// LockBalance takes the member's balance lock until the transaction of ctx ends (SUB-44).
+	LockBalance(ctx context.Context, userID string, kind enum.ConsumableKind) error
 }
 
 // Consumables is SUB-42..47: purchased Super Likes and Boosts as an append-only ledger. The
 // balance is the sum of the entries; purchases and refunds are unique per store transaction, so
 // replays write once. It is the Balances provider of swipes and discovery.
 type Consumables struct {
-	store Store
+	store ConsumablesStore
 	d     Deps
 }
 
 // NewConsumables builds the service.
-func NewConsumables(store Store, d Deps) *Consumables { return &Consumables{store: store, d: d} }
+func NewConsumables(store ConsumablesStore, d Deps) *Consumables {
+	return &Consumables{store: store, d: d}
+}
 
 // Products is the SUB-42 catalog.
 func (c *Consumables) Products() []ConsumableProduct {
