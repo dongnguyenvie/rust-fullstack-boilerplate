@@ -3,7 +3,7 @@ title: "HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-rep
 id: HF-5.29
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: test
 model: opus
 brainstorm: no
@@ -17,8 +17,8 @@ updated: "2026-10-31"
 order: 29
 started: "2026-10-31"
 rerun: yes
-minutes: 19
-started_at: "2026-10-31T16:37:01.346Z"
+minutes: 32
+finished: "2026-10-31"
 ---
 
 # HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-replica
@@ -62,11 +62,11 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 
 ## Acceptance
 
-- [ ] Every success criterion of the plan is checked with its evidence in *Notes*.
+- [x] Every success criterion of the plan is checked with its evidence in *Notes*.
 
 ## Gates
 
-- [ ] All tests green; `pnpm gates:api`; `pnpm typecheck:all`.
+- [x] All tests green; `pnpm gates:api`; `pnpm typecheck:all`.
 
 ## Notes
 
@@ -83,7 +83,7 @@ component suite with the stack's Postgres and Redis), `pnpm --filter api test:ht
 `TEST_STACK_MODE=cluster pnpm --filter api test:http` (DEPLOY_MODE=cluster, redis drivers). The
 test stack now runs `go-ts-test-redis` on 56379; `scripts/test-stack.sh env cluster` prints the
 cluster variables; its JWT keys are empty (the throwaway pair of ENG-576), the sample pair is gone.
-Everything is green except the tests of the fix phases below, in both modes.
+Everything is green in both modes since the fix phases HF-5.35..38 (see *Rerun after HF-5.35..38*).
 
 New or changed tests, by checklist item:
 
@@ -107,12 +107,13 @@ New or changed tests, by checklist item:
   auth harness verifies by Email. ACC-174: `TestFacebookEmailOfAnExistingMemberIsIdentityInUse`.
 - Production refusals: `internal/config/config_test.go` (sample JWT key by fingerprint, missing
   pair, throwaway pair outside production, stub screening / face / SMS providers, deploy modes,
-  workers off on the memory queue). An empty SMTP_HOST is not refused: HF-5.35.
+  workers off on the memory queue). An empty SMTP_HOST is refused since HF-5.35.
 - Runtime: `TestReadyzFlips` (200, 503 when stopping and when the cache is down),
   `TestShutdownDrainsThenCloses1001` (Run: /readyz 503 and /healthz 200 during the drain, then
   1001), `TestRequestDeadline` (a row lock past REQUEST_TIMEOUT_MS answers 503 within the bound).
 - Realtime: `TestBanClosesSocketsWith4001`, `TestPerMemberSocketCap4029` (cap 2, the third socket
-  4029, a freed slot lets the member in), `TestSignOutClosesSocketWith4001` fails: HF-5.36.
+  4029, a freed slot lets the member in), `TestSignOutClosesSocketWith4001` (since HF-5.36: that
+  session's socket closes 4001, the member's other device stays open).
 - DIS-3 beyond 5000 swipes: `TestDeckExclusionsBeyond5000Swipes` (oldest swipes on the real
   candidates then 5200 newer ones; neither deck nor Top Picks returns them). deck_http_test.go
   cites DIS-4 instead of DIS-6. `TestDeckShowsEligibleCandidatesOnly` now has its own map corner
@@ -128,9 +129,9 @@ logs every job run and makes `subscriptions-expiry-sweep` per-minute; 20 000 dem
 | Check | Review | Now |
 |---|---|---|
 | 200 simultaneous mutual likes | pool froze in 7 of 10 bursts | 10 of 10 bursts (5 one-sided, 5 both at once): every request 200, max 1.22 s, exactly 1 match and 2 swipes per pair |
-| deck c=10 | — | crowd shape: 2 rps, p50 4.2 s; spread viewers: 69 rps, p50 95 ms, p99 2.55 s |
-| deck c=200 | ~80 rps, p50 2.29 s | crowd shape: 200 of 200 answer 503 at the 15 s deadline; spread viewers: 70 rps, p50 1.91 s, 11 of 1539 503 (HF-5.37) |
-| Top Picks first compute | 0.4 s (HF-5.15, 20k) | 1.42 s per viewer on 25k; 40 fresh viewers at once p50 9.4 s; cached call ~20 ms (HF-5.38) |
+| deck c=10 | — | crowd shape: 75 rps, p50 127 ms, p99 239 ms, all 200 (before HF-5.37: 2 rps, p50 4.2 s); spread viewers: 69 rps, p50 95 ms, p99 2.55 s |
+| deck c=200 | ~80 rps, p50 2.29 s | crowd shape: 74 rps, p50 2.63 s, p99 4.17 s, max 4.85 s, 1188 of 1188 200 (before HF-5.37: 200 of 200 503 at the 15 s deadline); one request alone 79 ms, 10 cards |
+| Top Picks first compute | 0.4 s (HF-5.15, 20k) | 40 fresh viewers at once: 40 of 40 200, 2 computed in the request (max 0.60 s), 38 empty at once (p50 60 ms), 20 s later 38 of 38 have 10 picks from the one-viewer batch job (before HF-5.38: 1.42 s alone, burst p50 9.4 s) |
 | 5000 sockets fan-out | 2000 of 2000, p50 56 ms, memory pub/sub | 2000 of 2000 over Redis, p50 44 ms; 30 009 goroutines and 566 MB heap with 5000 open (6 per socket), back to 29 after close |
 | SIGTERM under load, redis queue | 1022 of 1500 jobs lost (memory queue) | drain 2 s: 1500 accepted, 1203 mail jobs ran before exit, 297 on the next worker, 0 lost, 0 twice, 200 of 200 sockets closed 1001 after the drain; no drain: 2631 accepted, 2631 ran, 0 lost |
 | OTP verify across replicas | — | 40 of 40 (request on one api, verify on the other, both ways) |
@@ -140,11 +141,24 @@ logs every job run and makes `subscriptions-expiry-sweep` per-minute; 20 000 dem
 
 Success criteria: mutual likes — met; cluster with two `api --worker=false` and workers — met
 (OTP, realtime, schedule, listeners); SIGTERM loses no accepted job and sockets close 1001 — met;
-4001 at once — met for ban and suspension, sign-out over-closes (HF-5.36); production refusals —
-sample key and stubs met, empty SMTP_HOST not (HF-5.35); module convention — `check:structure`
+4001 at once — met (ban, suspension, and sign-out of one session since HF-5.36); production
+refusals — sample key, stubs and the log mailer (empty SMTP_HOST, since HF-5.35) met; module convention — `check:structure`
 passes and a probe file reading `users` from `module/matches/storage` fails it with ENG-567 (and
 ENG-489 for the non-dbtx query), `tabledebt/` is gone, `pnpm gen:check` passes; contract —
 `check:openapi`, `pnpm typecheck:all`, `pnpm gen:check`, `pnpm check:docs` pass.
+
+### Rerun after HF-5.35..38
+
+Reran only what failed: `TestProductionRefusesStubsAndTheLogMailer/SMTP_HOST=` passes (HF-5.35);
+`TestSignOutClosesSocketWith4001`, `TestBanClosesSocketsWith4001` and `TestPerMemberSocketCap4029`
+pass on memory and cluster drivers (HF-5.36); the deck load at c=10 / c=200 in the crowd shape and
+the 40-fresh-viewer Top Picks burst on a fresh bench (20 000 demo members plus 5 000 at one point,
+one `api --worker=false` plus one `worker`, DEPLOY_MODE=cluster on Redis, plain binaries) are in the
+table (HF-5.37, HF-5.38). Deck c=200 holds 74 rps against the review's ~80 on the same laptop
+with every request answered and a full page of 10; no new bug. The `photos: blur for a liker
+photo failed` warnings in the bench are the bench photos' fake storage keys (no S3 object).
+Then `pnpm --filter api test` (race, 21 packages ok) and `pnpm typecheck:all` pass once; the
+test stack is down.
 
 
 ## Log
@@ -156,3 +170,4 @@ ENG-489 for the non-dbtx query), `tabledebt/` is gone, `pnpm gen:check` passes; 
 - 2026-10-31 waiting for HF-5.37 too
 - 2026-10-31 waiting for HF-5.38 too
 - 2026-10-31 blocked → in-progress (task/hf-5-29)
+- 2026-10-31 in-progress → done (task/hf-5-29) in 32m: Rerun after HF-5.35..38: SMTP_HOST refusal and per-session sign-out 4001 tests pass (memory and cluster); deck crowd shape c=10 75 rps p50 127 ms, c=200 74 rps p50 2.63 s all 200; Top Picks 40 fresh viewers: 2 in-request, 38 empty then filled by the batch job within 20 s; full race suite and typecheck:all green
