@@ -70,6 +70,7 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 - From HF-5.15: Top Picks compute is now ~0.4 s per viewer (was 87 ms; exact, daily batch) on 20k demo members; measure it in the load rerun and decide whether it needs a bound (fix phase if so). Deck query went 74 ms -> 9-10 ms. (from HF-5.15)
 - From HF-5.32: auth biz VerifyOtp.Run (kind-less) stays only because auth/biz/service_test.go calls it; move that test to the Email/Phone verify and delete the kind-less Run. (from HF-5.32)
 - Test DIS-3 with a member who has more than 5000 swipes (HF-5.33): no swiped card returns to the deck or Top Picks. (from HF-5.16)
+- From HF-5.28: apps/api/scripts/test-stack.sh still sets the old sample JWT pair (refused in production only); switch it to a pair generated per stack or the empty-key throwaway path. apps/api/internal/app/deck_http_test.go:148 cites DIS-6, an undefined ID (lint:spec warns): cite the right DIS rule. (from HF-5.28)
 
 ## Log
 
