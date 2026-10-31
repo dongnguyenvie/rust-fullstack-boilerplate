@@ -62,8 +62,10 @@ list when the run ends (owner request, 2026-10-31).
 ### Coordination (`task-coordinate`, Orca)
 
 15. **Waiting on Orca.** `check --wait … | head -c` ended the wait early (the pipe closed on
-    keepalives). Fix: the skill shows the exact wait command (`grep -v '"_keepalive"'`) and says to
-    ack heartbeat batches, which otherwise hide `worker_done`.
+    keepalives), and `--types worker_done,escalation,question` still returns heartbeat-only batches,
+    so every wait wakes the coordinator for nothing. Fix: the skill ships a wait loop that acks
+    heartbeat-only batches and returns only on real messages (`grep -v '"_keepalive"'`, ack, retry);
+    or ask Orca for a heartbeat-free wait.
 16. **Stopping workers.** When the scope changed, the skill had no step for it. Fix: "scope change":
     `worker-stop`, inspect the worktree, `worktree --remove --force`, `status todo` with a note.
 17. **Leftover generated folders in the coordinator checkout** (`apps/api/src/@generated-dto` from
