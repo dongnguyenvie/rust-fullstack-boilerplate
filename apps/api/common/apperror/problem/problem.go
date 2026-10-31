@@ -96,6 +96,9 @@ func Install(log *slog.Logger) {
 		ctx := context.Background()
 		if hctx != nil {
 			ctx = hctx.Context()
+			if p := timedOut(hctx, log, status, errs); p != nil {
+				return p
+			}
 		}
 		for _, err := range errs {
 			var e *apperror.Error
@@ -131,4 +134,33 @@ func Write(c *gin.Context, log *slog.Logger, err error) {
 	p := From(c.Request.Context(), log, err)
 	c.Header("Content-Type", ContentType)
 	c.AbortWithStatusJSON(p.Status, p)
+}
+
+// timedOut answers 503 TEMPORARILY_UNAVAILABLE, logged at WARN with the operationId, for a server
+// error of an operation whose request deadline (middleware.RequestTimeout) has passed (ENG-575); a
+// 4xx answer stays as it is. It is nil when the deadline has not passed.
+func timedOut(hctx huma.Context, log *slog.Logger, status int, errs []error) *Problem {
+	ctx := hctx.Context()
+	if !errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return nil
+	}
+	for _, err := range errs {
+		var e *apperror.Error
+		if errors.As(err, &e) {
+			status = e.Status
+			break
+		}
+	}
+	if status < http.StatusInternalServerError {
+		return nil
+	}
+	cause := errors.Join(errs...)
+	if log != nil {
+		opID := ""
+		if op := hctx.Operation(); op != nil {
+			opID = op.OperationID
+		}
+		log.WarnContext(ctx, "request timed out", "operationId", opID, "requestId", reqctx.RequestID(ctx), "err", cause)
+	}
+	return From(ctx, nil, apperror.New(http.StatusServiceUnavailable, apperror.CodeTemporarilyUnavailable, "request timed out").Wrap(cause))
 }

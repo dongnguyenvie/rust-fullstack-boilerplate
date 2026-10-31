@@ -41,6 +41,7 @@ type Hub struct {
 	mu     sync.Mutex
 	conns  map[*conn]struct{}
 	closed bool
+	wg     sync.WaitGroup // one per served connection, for Close
 }
 
 var _ Sender = (*Hub)(nil)
@@ -92,6 +93,11 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		return
 	}
+	// The server's WriteTimeout and ReadTimeout (ENG-575) must not end a socket: clear the
+	// connection's deadlines before the upgrade. A writer that cannot set them has none to clear.
+	rc := http.NewResponseController(w)
+	_ = rc.SetWriteDeadline(time.Time{})
+	_ = rc.SetReadDeadline(time.Time{})
 	// A browser offers Subprotocol with its token (ENG-37: never the query string); the server
 	// selects Subprotocol, so the token is not echoed back.
 	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: h.origins, Subprotocols: []string{Subprotocol}})
@@ -101,10 +107,10 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	// The request context ends when the handler returns; the connection lives on its own one.
 	ctx, cancel := context.WithCancel(context.WithoutCancel(r.Context()))
-	c := &conn{hub: h, ws: ws, userID: m.UserID, out: make(chan []byte, sendBuffer), rooms: map[string]pubsub.Subscription{}, cancel: cancel}
+	c := &conn{hub: h, ws: ws, userID: m.UserID, out: make(chan []byte, sendBuffer), rooms: map[string]pubsub.Subscription{}, cancel: cancel, away: make(chan struct{})}
 	if !h.add(c) {
 		cancel()
-		_ = ws.Close(websocket.StatusGoingAway, "shutting down")
+		_ = ws.Close(websocket.StatusGoingAway, goingAwayReason)
 		return
 	}
 	defer h.remove(c)
@@ -118,6 +124,7 @@ func (h *Hub) add(c *conn) bool {
 		return false
 	}
 	h.conns[c] = struct{}{}
+	h.wg.Add(1)
 	return true
 }
 
@@ -125,11 +132,21 @@ func (h *Hub) remove(c *conn) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	delete(h.conns, c)
+	h.wg.Done()
 }
 
-// Close disconnects every client.
-func (h *Hub) Close() error {
+// goingAwayReason is the reason of the 1001 close frame on shutdown.
+const goingAwayReason = "server shutting down"
+
+// Close refuses new connections, closes every socket with 1001 going away (ENG-37) and waits for
+// their close handshakes until ctx is done; then the sockets left are cut and ctx's error is
+// returned. A second Close does nothing.
+func (h *Hub) Close(ctx context.Context) error {
 	h.mu.Lock()
+	if h.closed {
+		h.mu.Unlock()
+		return nil
+	}
 	h.closed = true
 	conns := make([]*conn, 0, len(h.conns))
 	for c := range h.conns {
@@ -137,9 +154,23 @@ func (h *Hub) Close() error {
 	}
 	h.mu.Unlock()
 	for _, c := range conns {
-		c.cancel()
+		c.goAway()
 	}
-	return nil
+	done := make(chan struct{})
+	go func() {
+		h.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		for _, c := range conns {
+			_ = c.ws.CloseNow() // already closed when its handshake ended: nothing to report
+		}
+		h.log.Warn("realtime: sockets cut at the shutdown deadline", "sockets", len(conns))
+		return ctx.Err()
+	}
 }
 
 // conn is one client connection.
@@ -149,10 +180,16 @@ type conn struct {
 	userID string
 	out    chan []byte
 	cancel context.CancelFunc
+	// away is closed by Hub.Close: serve sends 1001 and returns. Cancelling the ctx instead would cut
+	// the socket without a close frame.
+	away     chan struct{}
+	awayOnce sync.Once
 
 	mu    sync.Mutex
 	rooms map[string]pubsub.Subscription
 }
+
+func (c *conn) goAway() { c.awayOnce.Do(func() { close(c.away) }) }
 
 func (c *conn) serve(ctx context.Context) {
 	defer c.cancel()
@@ -171,6 +208,10 @@ func (c *conn) serve(ctx context.Context) {
 	defer ping.Stop()
 	for {
 		select {
+		case <-c.away:
+			// Waits for the client's close frame (bounded by the library, and by Hub.Close's deadline).
+			_ = c.ws.Close(websocket.StatusGoingAway, goingAwayReason)
+			return
 		case <-ctx.Done():
 			_ = c.ws.Close(websocket.StatusNormalClosure, "")
 			return

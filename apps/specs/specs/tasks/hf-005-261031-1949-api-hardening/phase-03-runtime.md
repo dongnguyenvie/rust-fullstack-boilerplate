@@ -40,6 +40,9 @@ and a shutdown that drains in steps and reports what it drops.
   `component/queue/memory/memory.go` (drain and logs), `component/realtime/hub.go` (shutdown wait
   and 1001 only; HF-5.8 adds the rest), `module/auth/biz/validate_token.go` (only the
   `touchLastActive` goroutine), `apps/api/.env.example`.
+- Added during the run: `common/apperror/problem/problem.go` (the deadline → 503 mapping; coordinator
+  approved, no other open phase owns it), `middleware/access_log.go` (skip `/readyz`, 503 at
+  `WARN`).
 
 ## Steps
 
@@ -66,14 +69,40 @@ and a shutdown that drains in steps and reports what it drops.
 
 ## Acceptance
 
-- [ ] `curl /readyz` is 200 running and 503 after SIGTERM until exit (manual run, no test files).
-- [ ] No `go func` in `module/auth/biz/validate_token.go`.
+- [x] `curl /readyz` is 200 running and 503 after SIGTERM until exit (manual run, no test files).
+- [x] No `go func` in `module/auth/biz/validate_token.go`.
 
 ## Gates
 
 - [ ] `pnpm gates:api`. Before done: `git merge plan/hf-5`, run it again.
 
 ## Notes
+
+- Manual run (throwaway Postgres `go-ts-hf5-3-pg` on :55433, removed): `/readyz` 200 running,
+  503 `TEMPORARILY_UNAVAILABLE` from SIGTERM through `SHUTDOWN_DRAIN_MS`, connection refused after
+  exit; a connection opened with the DSN option shows `statement_timeout = 10s` and cancels
+  `pg_sleep(11)` with 57014.
+- `/readyz` is a plain Gin route, outside the OpenAPI contract (D1, D9.1: the contract stays
+  identical); `/healthz` stays the huma operation it was. A later phase that wants `/readyz` in the
+  document adds it there.
+- Request deadline: `middleware.RequestTimeout` (Gin) sets the ctx deadline; `problem.Install`
+  turns a 5xx of an operation whose deadline passed into 503 `TEMPORARILY_UNAVAILABLE`, logged at
+  `WARN` with `operationId` (no Sentry). A 4xx answered after the deadline stays. Skipped paths:
+  `/v1/realtime`, `/v1/webhooks/*` and `/v1/email/events*` (the email provider webhooks, mounted
+  outside `/webhooks/`); ENG-575 names only `/webhooks/*`, so HF-5.28 may widen the wording.
+- Shutdown shares (`internal/app/app.go`): drain, then HTTP + hub 40 % of what is left, then the
+  queue 70 % of what is left, then `Runtime.Close` until the overall deadline. `Hub.Close` now takes
+  a ctx and is idempotent; the hub closes sockets through an `away` channel (cancelling the conn ctx
+  made coder/websocket cut the socket with no close frame, 1006).
+- Memory queue: `memory.ErrFull` after `memory.FullWait` (100 ms) on a full buffer for `Enqueue`;
+  schedule ticks and due delayed jobs still wait (no request waits on them) until `Close`. A job's
+  id stays taken while it runs, so the same id never runs twice at once.
+- Not done here (file not owned): the `WHERE last_active_at < now() - interval` guard on
+  `module/auth/storage/store.go` `TouchLastActive`. The per-member cache claim already throttles the
+  UPDATE to one per window per cache; the SQL guard matters once replicas share no cache, so it
+  belongs to HF-5.12 (auth to the convention), which owns that store after HF-5.2.
+- `cmd/seed` still opens its own pool without the runtime bounds (a one-shot command, not a request
+  or job path).
 
 ## Log
 
