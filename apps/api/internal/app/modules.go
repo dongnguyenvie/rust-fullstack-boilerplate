@@ -10,6 +10,8 @@ import (
 	"api/module/appconfig"
 	"api/module/files"
 	"api/module/notifications"
+	"api/module/photos"
+	"api/module/profiles"
 	"api/module/support"
 )
 
@@ -31,14 +33,17 @@ type GinModule interface {
 //
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
-	_ = d
 	fl := files.New(d)
+	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
 	return []Module{
 		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
 		fl,
 		appconfig.New(d),
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		ph,
+		profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+			profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{})),
 	}
 }
 

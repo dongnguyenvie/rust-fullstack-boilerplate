@@ -20,6 +20,7 @@ import (
 	cachememory "api/component/cache/memory"
 	"api/component/crypto"
 	"api/component/hasher/argon2id"
+	"api/component/imageproc/goimage"
 	"api/component/mailer"
 	maillog "api/component/mailer/log"
 	"api/component/mailer/smtp"
@@ -143,7 +144,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 		Tokens: tokens, Hasher: argon2id.New(argon2id.DefaultParams), Cipher: cipher,
 		Uploads: uploads, Mailer: mail, SMS: sender, Push: expo.New(cfg.Expo.AccessToken),
 		Audit: auditpostgres.New(db), Analytics: analytics, Guards: middleware.NewGuards(),
-		Realtime: rt.Hub, Images: noopImages{}, Stores: noopStores(),
+		Realtime: rt.Hub, Images: goimage.New(), Stores: noopStores(),
 	}
 	return rt, nil
 }
@@ -164,7 +165,7 @@ func Offline(cfg *config.Config, log *slog.Logger) *Runtime {
 			Hasher: argon2id.New(argon2id.DefaultParams), Cipher: cipher,
 			Mailer: mail, SMS: stub.New(log), Push: expo.New(""), Audit: a,
 			Analytics: observability.NoopAnalytics{}, Guards: middleware.NewGuards(),
-			Realtime: hub, Images: noopImages{}, Stores: noopStores(),
+			Realtime: hub, Images: goimage.New(), Stores: noopStores(),
 		},
 		close: []func(context.Context) error{
 			func(context.Context) error { return c.Close() },
