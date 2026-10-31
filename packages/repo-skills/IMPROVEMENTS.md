@@ -186,3 +186,32 @@ list when the run ends (owner request, 2026-10-31).
 41. **Measure to decide**: `done` records minutes, `--tokens` adds the tokens when the tool shows them,
     `pnpm task stats` sums them by model, area and plan with the fix phases each produced; size the
     next plan from that, not from a guess.
+
+## HF-5 run (2026-10-31, API hardening, 38 phases, Orca)
+
+42. **`decide` from a worker**: `pnpm task decide` prints "commit plan.md on plan/hf-5" to a
+    coordinated worker, who never commits on the plan branch; workers committed it on their task
+    branch and the coordinator cherry-picked it so parallel workers heard it early. Fix: in a
+    worktree, print "commit plan.md on your task branch and tell the coordinator".
+43. **`check` on placeholders**: `pnpm task check` treats placeholder paths in *Files owned*
+    (`tabledebt/<module>.txt`, `*_reads.go`, `internal/app/modules.go` as a one-line shared list)
+    as real files and printed ~100 overlap warnings per run for templated module phases, hiding the
+    real ones. Fix: skip paths with `<…>` or `*`, and let a plan mark a shared list file.
+44. **Brief vs ticket gates**: the brief says "all of `pnpm gates:<area>`" while a ticket's *Gates*
+    can add more (`gen:check`, `typecheck:all`); copy the ticket's Gates into the brief.
+45. **Warnings read as passes**: `lint:spec` exits 0 while printing an undefined-ID citation, so a
+    worker cannot tell a warning from a pass; print a summary line with the warning count.
+46. **Fix template has no files**: `pnpm task fix` leaves *Files owned* as a comment, so two fix
+    phases in one module could not be checked for overlap (HF-5.37 / HF-5.38 had to be serialised by
+    hand). Fix: `--files` on `task fix`.
+47. **Setup on a broken plan branch**: `pnpm task worktree --setup` runs `pnpm generate`, which fails
+    when the plan branch does not compile, so the fix phase for that very break could not get a
+    worker (HF-5.34 was done by the coordinator). Fix: `--setup` warns and continues on a failed
+    generate.
+48. **Provider files written by consumers**: parallel module phases added `<consumer>_reads.go` into
+    provider modules in the provider's old style; the provider's own conversion then broke the build
+    on merge twice (photos, admin). Fix in `task-plan`: when phases refactor providers and consumers
+    in parallel, the provider phase owns every file in its module and the consumer asks through a
+    note, or the plan orders providers first.
+49. **Orca wait**: a heartbeat-only batch hides later mail until acked; the coordinator wrote a
+    wait loop that acks heartbeat-only batches (see the on-hold `pnpm task orca-wait` item).
