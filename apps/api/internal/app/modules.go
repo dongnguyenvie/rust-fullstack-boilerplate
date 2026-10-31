@@ -80,8 +80,11 @@ func modules(d platform.Deps) []Module {
 		Likes: matchesSwipes{mtLate}, Likers: matchesSwipes{mtLate}, Conversations: matchesChats{mtLate},
 		ActiveMembers: us.MatchesReads(), DemoMembers: us.MatchesReads(),
 	}))
-	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
-		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
+	sw := swipes.New(d, provide("swipes", swipes.Providers{
+		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Balances: sb.Balances(),
+		Guard: swipeGuard{check: sf.Port().SwipeCheck}, Matcher: mt.Matcher(), Members: us.SwipesReads(),
+		DemoMembers: us.SwipesReads(), Photos: ph.Port(), Matches: mt.SwipesReads(),
+	}))
 	ch := chats.New(d, provide("chats", chats.Providers{
 		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
 		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
