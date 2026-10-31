@@ -38,9 +38,9 @@ func (q *eventsQueue) Start(ctx context.Context) error {
 }
 
 // withEvents builds the Postgres outbox on db: Deps.Events publishes into it, rt.Queue becomes
-// the routing queue above, the retention sweep is registered on the housekeeping lane, and the
-// relay stops (its batch in flight rolls back and is relayed on the next start) before the queue
-// and the database close.
+// the routing queue above, and the retention sweep is registered on the housekeeping lane. The
+// relay closes in Runtime.Close, after the queue drained and before pubsub, the cache and the
+// database (ENG-575); a batch in flight rolls back and is relayed on the next start.
 func withEvents(rt *Runtime, db *gorm.DB, log *slog.Logger) error {
 	outbox := eventspostgres.New(db, rt.Queue, log)
 	q := &eventsQueue{Queue: rt.Queue, outbox: outbox, relay: events.NewRelay(outbox, log, events.RelayInterval)}

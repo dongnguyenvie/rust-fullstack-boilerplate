@@ -598,13 +598,20 @@ type ${P}Event = model.${P}Event
 `;
   if (plan.exists(rel))
     plan.edit(rel, (text) =>
-      text.includes(`Topic${P} `) ? text : addGoImport(`${text.replace(/\s*$/, '\n')}${decl}`, `api/module/${m}/model`),
+      text.includes(`Topic${P} `)
+        ? text
+        : addGoImport(`${text.replace(/\s*$/, '\n')}${decl}`, `api/module/${m}/model`),
     );
-  else
+  else {
+    // The package comment goes in port.go; a module without one gets it here.
+    const doc = plan.exists(`${moduleDir(m)}/port/port.go`)
+      ? ''
+      : `// Package port is what other modules may use of the ${m} module (ENG-475).\n`;
     plan.create(
       rel,
-      `package port\n\nimport "api/module/${m}/model"\n\n// Events of the ${m} module other modules listen to (ENG-91, ENG-475).\n${decl}`,
+      `${doc}package port\n\nimport "api/module/${m}/model"\n\n// Events of the ${m} module other modules listen to (ENG-91, ENG-475).\n${decl}`,
     );
+  }
 }
 
 /**
@@ -672,12 +679,10 @@ func (s *Service) On${P}(ctx context.Context, e ${ref}.${P}Event) error {
   );
   const moduleRel = `${moduleDir(l)}/module.go`;
   plan.edit(moduleRel, (text) => {
-    let out = insertAtMarker(
-      text,
-      'jobs',
-      [`events.Listen(r, model.Lane, ${ref}.Topic${P}, m.svc.On${P})`],
-      { file: moduleRel, present: (t) => t.includes(`${ref}.Topic${P}, m.svc.On${P})`) },
-    );
+    let out = insertAtMarker(text, 'jobs', [`events.Listen(r, model.Lane, ${ref}.Topic${P}, m.svc.On${P})`], {
+      file: moduleRel,
+      present: (t) => t.includes(`${ref}.Topic${P}, m.svc.On${P})`),
+    });
     out = addGoImport(out, 'api/component/events');
     out = addGoImport(out, `api/module/${l}/model`);
     if (!same) out = addGoImport(out, `api/module/${m}/port`, `${m}port`);

@@ -136,6 +136,36 @@ API process, the relay a worker). Chosen **(c)**; (b) can come later without cha
 
 ## Notes
 
+- Shipped: `component/events` (interface, `Listen`, relay, `postgres/` outbox, `memory/` for
+  tests), migration `20261031132448_events_outbox.sql`, `internal/app/events.go` (+ one call in
+  `deps.go` `Build`), `platform.Deps.Events`, `contract.Events` (+ driver test files, not run here:
+  HF-5.29). Every publisher and listener converted, plus `module/realtime/listener.go` (HF-5.8,
+  on the coordinator's request: lane `realtime`, `Hub.CloseUser` keeps its pubsub broadcast). No
+  module imports `component/pubsub` any more. D5 refinements recorded in the plan's Decisions.
+- Publishes in the change's transaction: swipes (liked, superLiked, rewound), matches (created
+  inside the swipe transaction, unmatched, extended), users (deleted, restored, purged,
+  onboarded), subscriptions (started / ended: `afterChange` now runs in the transaction and
+  returns its error), safety (all four), chats (messageSent, photoPending, sentAnyway,
+  callRinging, callMissed), moderation (all four). Still alone, right after the change, returning
+  the error: auth `signedOut` / `signedOutEverywhere` (auth store has no `InTx`; HF-5.12),
+  `auth.signedUp` (logged, not returned, so a sign-in never fails on it; HF-5.12), chats
+  `spamSuspected` (no row, a cache marker), photos `photoUploaded` / `videoUploaded`: photos'
+  `Locked(fn func(tx Store))` is still a store bound to its transaction (D2 / ENG-489 gap HF-5.2
+  left), so its ctx cannot carry the outbox insert; HF-5.18 moves it to `dbtx` and the publish
+  inside (moderation's screening sweep heals a lost upload event meanwhile).
+- Outside "Files owned", needed for the above: `InTx` added to the matches, users and chats stores;
+  new `port/events.go` in auth, users, matches, chats, swipes (topic re-exports, ENG-475), and the
+  mirrored topic strings removed from the listeners' models (matches, swipes, discovery,
+  subscriptions, safety, chats, profiles, moderation, notifications); `module/users/registry.go`
+  (`outbox_events` None); `scripts/gen/index.mjs` (the `api:event` help text); the five
+  `*_test.go` files that built a memory pub/sub now use `component/events/memory`.
+- For later phases: `docs/api-architecture.md` (*Domain events*, ~line 215) still describes events
+  on `pubsub` (HF-5.28). Listeners run in no promised order: chats `OnMatchCreated` could open a
+  conversation for a match whose `unmatched` job ran first (HF-5.17: check the match is active).
+  notifications `OnSuperLiked` counts the pair in the cache before enqueueing, so a retry after a
+  failed enqueue skips the push (HF-5.24). In a rolling deploy an old worker's relay does not know
+  a listener added by the new code, so that listener misses events relayed meanwhile (HF-5.28,
+  deploy notes).
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-6)

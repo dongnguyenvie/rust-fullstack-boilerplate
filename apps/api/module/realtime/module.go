@@ -3,7 +3,6 @@
 package realtime
 
 import (
-	"context"
 	nethttp "net/http"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -42,11 +41,8 @@ func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 // RegisterGin mounts the WebSocket route.
 func (m *Module) RegisterGin(r gin.IRouter) { m.handler.RegisterGin(r) }
 
-// Jobs starts the listener that closes sockets (ENG-37); realtime has no job of its own.
+// Jobs registers the listeners that close sockets (ENG-37); realtime has no job of its own.
 func (m *Module) Jobs(r queue.Registry) {
-	// The listener that closes the sockets of a member whose session ended runs with the real queue.
-	if _, ok := r.(queue.Queue); ok {
-		go m.listen(context.Background())
-	}
+	m.listen(r)
 	// gen:jobs
 }

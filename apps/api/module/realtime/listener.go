@@ -2,60 +2,53 @@ package realtime
 
 import (
 	"context"
-	"encoding/json"
 
-	"api/component/pubsub"
+	"api/component/events"
+	"api/component/queue"
 	componentrealtime "api/component/realtime"
+	authport "api/module/auth/port"
+	moderationport "api/module/moderation/port"
+	usersport "api/module/users/port"
 )
 
-// Topics that end a member's sockets with 4001 (ENG-37, D6). The strings are the contract of the
-// publishing modules (auth, users, moderation); this module reads only their `userId`.
-const (
-	topicSignedOut           = "auth.signedOut"
-	topicSignedOutEverywhere = "auth.signedOutEverywhere"
-	topicUserDeleted         = "users.deleted"
-	topicActionTaken         = "moderation.actionTaken"
+// Lane is the queue lane of this module's listeners (ENG-476).
+const Lane = "realtime"
 
-	// Moderation action types that end a session.
+// Moderation action types that end a session.
+const (
 	actionSuspend = "SUSPEND"
 	actionBan     = "BAN"
 )
 
 const sessionEndedReason = "session ended"
 
-// listen closes the sockets of a member whose session ended: sign-out (a device or everywhere),
-// account deletion, ban and suspension. Each pubsub delivery reaches every process, and each hub
-// closes its own sockets. Single-device sign-outs close all of the member's sockets too: the other
-// devices refresh their token and reconnect, and the per-ping token check (SetRecheck) closes a
-// revoked session even if an event was missed.
-func (m *Module) listen(ctx context.Context) {
-	if m.closer == nil {
-		return
-	}
-	for _, topic := range []string{topicSignedOut, topicSignedOutEverywhere, topicUserDeleted, topicActionTaken} {
-		sub, err := m.d.PubSub.Subscribe(ctx, topic)
-		if err != nil {
-			m.d.Log.Error("realtime: subscribe failed", "topic", topic, "err", err)
-			continue
-		}
-		go m.consume(ctx, topic, sub)
-	}
+// sessionEnded is the part of the auth, users and moderation events this module reads.
+type sessionEnded struct {
+	UserID string `json:"userId"`
+	Type   string `json:"type"`
 }
 
-func (m *Module) consume(ctx context.Context, topic string, sub pubsub.Subscription) {
-	for msg := range sub.C() {
-		var e struct {
-			UserID string `json:"userId"`
-			Type   string `json:"type"`
+// listen registers the listeners that close the sockets of a member whose session ended (ENG-37,
+// D6): sign-out (a device or everywhere), account deletion, ban and suspension. Each event runs
+// once per deployment (ENG-474); Hub.CloseUser broadcasts the close on pubsub, so every process
+// closes its own sockets. Single-device sign-outs close all of the member's sockets too: the other
+// devices refresh their token and reconnect, and the per-ping token check (SetRecheck) closes a
+// revoked session even if an event is late.
+func (m *Module) listen(r queue.Registry) {
+	events.Listen(r, Lane, authport.TopicSignedOut, m.closeSessions)
+	events.Listen(r, Lane, authport.TopicSignedOutEverywhere, m.closeSessions)
+	events.Listen(r, Lane, usersport.TopicDeleted, m.closeSessions)
+	events.Listen(r, Lane, moderationport.TopicActionTaken, func(ctx context.Context, e sessionEnded) error {
+		if e.Type != actionSuspend && e.Type != actionBan {
+			return nil
 		}
-		if json.Unmarshal(msg.Payload, &e) != nil || e.UserID == "" {
-			continue
-		}
-		if topic == topicActionTaken && e.Type != actionSuspend && e.Type != actionBan {
-			continue
-		}
-		if err := m.closer.CloseUser(ctx, e.UserID, componentrealtime.CodeSessionEnded, sessionEndedReason); err != nil {
-			m.d.Log.Warn("realtime: close sockets failed", "user", e.UserID, "err", err)
-		}
+		return m.closeSessions(ctx, e)
+	})
+}
+
+func (m *Module) closeSessions(ctx context.Context, e sessionEnded) error {
+	if m.closer == nil || e.UserID == "" {
+		return nil
 	}
+	return m.closer.CloseUser(ctx, e.UserID, componentrealtime.CodeSessionEnded, sessionEndedReason)
 }

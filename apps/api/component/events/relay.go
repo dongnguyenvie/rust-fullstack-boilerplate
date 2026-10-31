@@ -6,6 +6,8 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+
+	"api/component/queue"
 )
 
 // Relay drains an Outbox into the queue in the worker role (ENG-474, ENG-488): every interval, and
@@ -42,7 +44,8 @@ func (r *Relay) Start(ctx context.Context) error {
 }
 
 // Close stops the relay and waits for the batch in flight until ctx is done (a batch cut short
-// rolls back; its events are relayed on the next start).
+// rolls back; its events are relayed on the next start). It runs after the queue drained
+// (ENG-575): a batch that meets the closed queue rolls back the same way, quietly.
 func (r *Relay) Close(ctx context.Context) error {
 	r.mu.Lock()
 	cancel, done := r.cancel, r.done
@@ -79,7 +82,7 @@ func (r *Relay) drain(ctx context.Context) {
 	for ctx.Err() == nil {
 		n, err := r.outbox.RelayOnce(ctx)
 		if err != nil {
-			if !errors.Is(err, context.Canceled) {
+			if !errors.Is(err, context.Canceled) && !errors.Is(err, queue.ErrClosed) {
 				r.log.ErrorContext(ctx, "events: relay failed", "component", "events", "err", err)
 			}
 			return

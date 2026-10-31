@@ -7,6 +7,7 @@ package memory
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"sync"
 	"time"
 
@@ -91,6 +92,9 @@ func (o *Outbox) RelayOnce(ctx context.Context) (int, error) {
 			continue
 		}
 		if err := o.Enqueue(ctx, o.jobs, r.event); err != nil {
+			if errors.Is(err, queue.ErrClosed) {
+				return relayed, err
+			}
 			continue
 		}
 		now := time.Now().UTC()

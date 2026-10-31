@@ -6,6 +6,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"time"
 
@@ -85,6 +86,9 @@ func (o *Outbox) RelayOnce(ctx context.Context) (int, error) {
 		for _, r := range rows {
 			e := events.Event{ID: r.ID, Topic: r.Topic, Payload: json.RawMessage(r.Payload), CreatedAt: r.CreatedAt}
 			if err := o.Enqueue(ctx, o.jobs, e); err != nil {
+				if errors.Is(err, queue.ErrClosed) {
+					return err // shutting down: the batch rolls back and waits for the next start
+				}
 				o.log.ErrorContext(ctx, "events: relay of one event failed", "component", "events", "event", r.ID, "topic", r.Topic, "err", err)
 				if err := conn.Exec(`UPDATE outbox_events SET attempts = attempts + 1, last_error = ? WHERE id = ?`, err.Error(), r.ID).Error; err != nil {
 					return err
