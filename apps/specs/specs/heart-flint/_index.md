@@ -93,7 +93,7 @@ and the spec is the one to fix.
 | **Block** | One member hiding another permanently, in both directions. |
 | **Report** | A member flagging another member to moderators, with a reason. Also blocks. |
 | **Tier** | A member's plan: `FREE`, `PLUS`, `GOLD` or `PLATINUM` (`SubscriptionTier`). The list and each tier's quotas are defined once in [SUB-2](/specs/heart-flint/subscriptions#entitlements). |
-| **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`PaidFeature` in `@repo/core`, mapped per tier by `TIER_ENTITLEMENTS`; the Prisma `Entitlement` model is the plan granted to a member). Granted only by the server after a verified store receipt. |
+| **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`PaidFeature` in `@repo/core`, mapped per tier by `TIER_ENTITLEMENTS`; the `entitlements` table holds the plan granted to a member). Granted only by the server after a verified store receipt. |
 | **Likes you** | The list of members who liked or super liked me and whom I have not swiped yet. |
 | **Rolling window** | A period measured back from "now", not reset at midnight (e.g. "last 12 h"). |
 
@@ -217,8 +217,8 @@ When a value changes, change the core export and this table in the same commit.
 | OTP wrong attempts | 5 | `OTP.maxAttempts` | ACC-6 |
 | OTP resend cooldown | 60 s | `OTP.resendCooldownSeconds` | ACC-7 |
 | OTP requests | 10 per email per 24 h, 30 per IP per h | `OTP.perEmailPerDay`, `OTP.perIpPerHour` | ACC-9 |
-| Access token TTL | 15 min | API config (`@core/config`) | ACC-30 |
-| Refresh token TTL | 30 days (sliding) | API config (`@core/config`) | ACC-31 |
+| Access token TTL | 15 min | API config (`internal/config`) | ACC-30 |
+| Refresh token TTL | 30 days (sliding) | API config (`internal/config`) | ACC-31 |
 | Account purge after deletion | 30 days | API `DELETION_GRACE_DAYS` | ACC-61 |
 | Photos per profile | 2 / 9 | `PHOTO_LIMITS.min`, `PHOTO_LIMITS.max` | PRO-20 |
 | Max distance | 2–160 km, default 80 | `DISCOVERY_LIMITS.maxDistanceMinKm` / `maxDistanceMaxKm` / `maxDistanceDefaultKm` | PRO-50 |
@@ -229,16 +229,15 @@ When a value changes, change the core export and this table in the same commit.
 
 ## API module map
 
-Every folder in `apps/api/src/modules/`, with what it owns, its spec and the BullMQ queue (lane)
-that carries its background work. Every lane is declared in `@jobs` (ENG-476, ENG-482); the
-module keeps the logic its handler calls. Spec files are named by feature and modules by noun, so
+Every folder in `apps/api/module/`, with what it owns, its spec and the queue lane that carries
+its background work (ENG-102, ENG-476): the module declares its lane's jobs and handlers and keeps
+the logic they call. Infrastructure outside `module/` is listed first (ENG-470). Spec files are named by feature and modules by noun, so
 one spec can cover several modules.
 
 | Module | Owns | Spec | Queue |
 |---|---|---|---|
-| `@core` | Config, Prisma, Redis, cache, logger, errors and filters, guards and principals, decorators, pipes, GraphQL setup, crypto, rate limiter, S3 and storage, email (OTP and account mail), observability, seed | [Engineering](/specs/heart-flint/engineering) | `mail` |
-| `@jobs` | BullMQ connection, every lane, job name, payload and schedule (`contracts/`), the producers, and the workers (`ProcessorsModule`, the top layer) including the `housekeeping` sweeps | [Engineering](/specs/heart-flint/engineering#api-structure) | all; `housekeeping` |
-| `@shared` | Scalars, validators, shared enums and DTOs, cursor pagination (`paginate()`), utils | [Engineering](/specs/heart-flint/engineering#graphql-naming-and-pagination) | — |
+| `component/*` | Cache, pub/sub, queue, rate limiter, token provider, hasher, crypto, upload provider (S3), mailer (OTP and account mail), SMS, push, audit log writer, realtime hub, image processing, observability; each an interface with its drivers (ENG-569) | [Engineering](/specs/heart-flint/engineering#api-structure) | `mail` |
+| `common/*`, `middleware/`, `internal/*` | Error contract, cursor pagination, clock, ids, validation, safe fetch; HTTP middlewares (auth, permissions, rate limit); config, `Deps`, wiring and the module list, enums mirrored from core | [Engineering](/specs/heart-flint/engineering#rest-contract-and-pagination) | `housekeeping` (sweeps registered by each module) |
 | `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/heart-flint/accounts) | — |
 | `users` | User row, status, consent, delete / restore / purge, underage block, data export, last active, Passport (`users/passport`) | [Accounts](/specs/heart-flint/accounts), [Discovery](/specs/heart-flint/discovery#passport) | `users` |
 | `profiles` | Profile fields, lifestyle, prompts, video, Spotify / Instagram, onboarding, discovery settings, pause, text rules | [Profile](/specs/heart-flint/profile) | — |
@@ -248,11 +247,12 @@ one spec can cover several modules.
 | `swipes` | Like / pass / super like, allowances, rewind | [Discovery](/specs/heart-flint/discovery#swipes) | — |
 | `matches` | Match creation, list, likes-you, unmatch, expiring matches | [Matching](/specs/heart-flint/matching) | `matches` |
 | `chats` | Conversations, messages, GIFs, voice notes, unsend, icebreakers, read receipts, typing, video calls, retention | [Chat](/specs/heart-flint/chat) | `chats` |
+| `realtime` | The member WebSocket `/v1/realtime`: auth, per-member delivery of realtime events over `pubsub` | [Engineering](/specs/heart-flint/engineering#realtime-websocket), [Chat](/specs/heart-flint/chat) | — |
 | `safety` | Block, block contacts, report, auto-hide, swipe and message rate limits, like-everyone flag | [Safety](/specs/heart-flint/safety) | — |
 | `moderation` | Photo and video screening, report / photo / flag queues and claims, sanctions, member notices, appeals, selfie verification | [Moderation](/specs/heart-flint/moderation) | `moderation` |
 | `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`notifications/marketing`) | [Notifications](/specs/heart-flint/notifications) | `notifications`, `marketing` |
 | `subscriptions` | Store receipt verification, store notifications, entitlements, free trial, promo codes, invite rewards, consumable packs | [Subscriptions](/specs/heart-flint/subscriptions) | — |
-| `app-config` | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) | — |
+| `appconfig` | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) | — |
 | `support` | Contact support / feedback, screenshot upload | [App settings](/specs/heart-flint/app-settings#support) | `support` |
 | `admin` | Admin console API: admin auth (password + TOTP), accounts and roles, user search and detail, audit log, metrics dashboard | [Admin](/specs/heart-flint/admin) | `metrics` |
 
