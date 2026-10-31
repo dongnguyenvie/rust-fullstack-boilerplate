@@ -3,18 +3,20 @@ title: "HF-5.9 API: one module convention: common helpers, generator, matches as
 id: HF-5.9
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-9
+branch: plan/hf-5
 blocked_by: [HF-5.2, HF-5.6]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 9
+started: "2026-10-31"
+started_at: "2026-10-31T13:48:20.246Z"
 ---
 
 # HF-5.9 API: one module convention: common helpers, generator, matches as reference, table-ownership gate
@@ -79,3 +81,5 @@ ENG-350, ENG-352, ENG-355, ENG-480, ENG-512, ENG-517, ENG-567, ENG-571 as HF-5.1
 - pnpm gen api:component <existing> <driver> writes a Ping driver and a new <name>test suite, wrong for a component whose interface and internal/testutil/contract suite exist (HF-5.4 wrote the Redis drivers by hand). Make api:component add a driver sub-package + contract hookup to an existing component (ENG-512, ENG-517). (from HF-5.4)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-9)
