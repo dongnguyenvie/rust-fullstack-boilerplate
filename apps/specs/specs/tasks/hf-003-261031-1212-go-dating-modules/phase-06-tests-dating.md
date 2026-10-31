@@ -55,6 +55,8 @@ The dating modules have tests for their rules and main flows; every bug found is
 
 ## Notes
 
+- From HF-3.5 (coordinator), verify against the spec and turn differences into fix phases: no OCSP revocation check on the App Store JWS chain; ACTIVE_SUBSCRIPTIONS now ranks PLATINUM above GOLD (NestJS ranked only GOLD and PLUS); promo code audit rows are written outside the promo transaction.
+
 - From HF-3.1 (coordinator): cross-module writes are no longer one transaction (pause / resume
   through `Members.TransitionStatus` then `profiles.paused_at`; `files.Attach` / `Release` outside the
   photo lock). Test the failure paths; a lost update or orphan is a fix phase.

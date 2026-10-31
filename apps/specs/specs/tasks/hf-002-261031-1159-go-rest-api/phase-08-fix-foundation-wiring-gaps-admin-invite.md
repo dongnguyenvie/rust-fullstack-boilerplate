@@ -43,6 +43,8 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Notes
 
+- Also (coordinator, after HF-3.5): `.env.example` comment of `GOOGLE_PLAY_PUBSUB_AUDIENCE` must name `/v1/webhooks/google-play`; `latePassports` stays (users needs entitlements first).
+
 - Also (coordinator, after HF-3.4): auth's `noopBanList` / `noopSanctionAppeals` and users'
   `noopBanList` are still no-ops: wire them to `module/moderation/port`; replace the HF-3.4 no-ops
   (`noopSafetyMembers`, `noopSafetyMatches`, `noopConversations`, `noopSwipes`, `noopAccounts`,
