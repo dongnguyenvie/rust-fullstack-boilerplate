@@ -1,5 +1,5 @@
-import type { ChatConversationFieldsFragment, ChatMessageFieldsFragment, GifFieldsFragment } from '@/graphql';
+import type { ChatConversation, ChatGif, ChatMessage as Message } from '@/core/api';
 
-export type Conversation = ChatConversationFieldsFragment;
-export type ChatMessage = ChatMessageFieldsFragment;
-export type Gif = GifFieldsFragment;
+export type Conversation = ChatConversation;
+export type ChatMessage = Message;
+export type Gif = ChatGif;

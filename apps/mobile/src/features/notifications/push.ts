@@ -4,10 +4,10 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import i18n from 'i18next';
 import { Platform } from 'react-native';
-import type { Client } from 'urql';
+import { attempt } from '@/core/api';
 import { getClientInfo } from '@/core/session';
 import { AnalyticsEvent, ignoreError, reportError, track } from '@/core/observability';
-import { RegisterPushTokenDocument, UnregisterPushTokenDocument } from '@/graphql';
+import { registerPushToken, unregisterPushToken } from '@/core/api/__generated__/notifications/notifications';
 import { storageKey } from '@/core/brand';
 
 /** Push `data` as the API sends it (notifications.md, API). */
@@ -123,18 +123,16 @@ function markPrompted() {
 export const pushSupported = () => Device.isDevice && !!projectId;
 
 /** NTF-7: with the OS permission, sends this device's Expo token to the API. Safe to call often. */
-export async function registerPush(client: Client) {
+export async function registerPush() {
   if (!pushSupported() || (await readPushPermission()) !== 'granted') return;
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
   const { deviceId, platform } = getClientInfo();
-  const { error } = await client
-    .mutation(RegisterPushTokenDocument, { input: { token, deviceId, platform } })
-    .toPromise();
-  if (!error) registeredToken = token;
+  const { ok } = await attempt(() => registerPushToken({ token, deviceId, platform }));
+  if (ok) registeredToken = token;
 }
 
 /** NTF-9: before sign-out, removes this device's token; the API also drops it with the session. */
-export async function unregisterPush(client: Client) {
+export async function unregisterPush() {
   const token = registeredToken;
   registeredToken = null;
   await Promise.all([
@@ -142,10 +140,7 @@ export async function unregisterPush(client: Client) {
     Notifications.dismissAllNotificationsAsync(),
   ]).catch(ignoreError('badge or tray not supported'));
   if (!token) return;
-  await client
-    .mutation(UnregisterPushTokenDocument, { input: { token } })
-    .toPromise()
-    .catch((e) => reportError(e, 'notifications.unregister'));
+  await unregisterPushToken({ token }).catch((e) => reportError(e, 'notifications.unregister'));
 }
 
 /** NTF-5: the app clears the badge once the member looks at their chats. */

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
 import { useRestoreAccount } from '../hooks/use-restore-account';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { formatDate } from '@/shared/utils/format-date';

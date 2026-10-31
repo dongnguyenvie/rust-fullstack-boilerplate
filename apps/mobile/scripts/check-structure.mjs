@@ -38,7 +38,8 @@ const exported = (text) =>
     (m) => m[1],
   );
 /** Headless components that bridge the API to a store (ENG-370): they may call the generated API. */
-const BRIDGES = /-events\.tsx$|\/purchase-sync\.tsx$|\/push-setup\.tsx$|\/app-status-gate\.tsx$/;
+const BRIDGES =
+  /-events\.tsx$|\/purchase-sync\.tsx$|\/push-setup\.tsx$|\/app-status-gate\.tsx$|\/notifications\/push\.ts$/;
 /** A `.tsx` that renders no UI of its own sits at its feature's root, next to the bridges. */
 const HEADLESS = /\/voice-player-host\.tsx$/;
 /** A context file holds its provider and its `useX` (ENG-392). */

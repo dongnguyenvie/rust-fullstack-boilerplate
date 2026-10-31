@@ -10,7 +10,7 @@ import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/auth';
 import { LoadError } from '@/shared/components/load-error';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { track } from '@/core/observability';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { COLORS, GRADIENTS, PLUM, SCHEMES } from '@/shared/theme/colors';

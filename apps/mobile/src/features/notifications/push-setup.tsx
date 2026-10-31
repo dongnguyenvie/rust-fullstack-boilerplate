@@ -2,7 +2,6 @@ import * as Notifications from 'expo-notifications';
 import { router, useGlobalSearchParams, usePathname, useSegments, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
-import { useClient } from 'urql';
 import { useAuthRoute } from '@/features/auth';
 import { onBeforeSignOut, useSessionState } from '@/core/session';
 import { setPendingLink, takePendingLink, usePendingLink } from './pending-link-store';
@@ -59,7 +58,6 @@ function onResponse(response: Notifications.NotificationResponse | null) {
  */
 export function PushSetup() {
   const ready = useAuthRoute() === 'tabs';
-  const client = useClient();
   const pathname = usePathname();
   const screen = useSegments().join('/');
   const params = useGlobalSearchParams<{ conversationId?: string; callId?: string }>();
@@ -80,7 +78,7 @@ export function PushSetup() {
   // Sign-in (or another member), app start, a new token, and coming back from the OS settings.
   useEffect(() => {
     if (!ready || !member?.id) return;
-    const register = () => void registerPush(client).catch((e) => reportError(e, 'notifications.register'));
+    const register = () => void registerPush().catch((e) => reportError(e, 'notifications.register'));
     register();
     const tokenSub = Notifications.addPushTokenListener(register);
     const appSub = AppState.addEventListener('change', (state) => state === 'active' && register());
@@ -88,7 +86,7 @@ export function PushSetup() {
       tokenSub.remove();
       appSub.remove();
     };
-  }, [ready, member?.id, client]);
+  }, [ready, member?.id]);
 
   // NTF-17: wait for the tabs and for `index` to redirect before opening the target.
   useEffect(() => {
@@ -122,7 +120,7 @@ export function PushSetup() {
       onAllow={() => {
         setPrompt(false);
         void requestPushPermission()
-          .then((p) => (p === 'granted' ? registerPush(client) : undefined))
+          .then((p) => (p === 'granted' ? registerPush() : undefined))
           .catch((e) => reportError(e, 'notifications.register'));
       }}
       onSkip={() => {

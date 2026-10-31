@@ -82,7 +82,7 @@ export function TrackRow({
           {track.title}
         </Text>
         <Text className="text-sm text-muted-foreground" numberOfLines={1}>
-          {track.artists.join(', ')}
+          {(track.artists ?? []).join(', ')}
         </Text>
       </View>
       {right}

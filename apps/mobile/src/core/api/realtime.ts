@@ -1,3 +1,4 @@
+import { REALTIME_PROTOCOL } from '@/core/brand';
 import { WS_URL } from '@/core/config';
 import { sessionStore } from '@/core/session';
 import { createEmitter } from '@/core/store';
@@ -25,7 +26,6 @@ export type RealtimeEvent =
 export type RealtimeEventType = RealtimeEvent['type'];
 type EventOf<T extends RealtimeEventType> = Extract<RealtimeEvent, { type: T }>;
 
-const PROTOCOL = 'heartflint.realtime.v1';
 const BACKOFF_MS = [1_000, 2_000, 4_000, 8_000, 15_000, 30_000];
 /** Close code that asks the server side to drop us; we use it to swap in a refreshed token. */
 const TOKEN_REFRESHED = 4205;
@@ -50,7 +50,7 @@ async function open() {
   if (sessionStore.needsRefresh()) await refreshSession();
   const { accessToken } = sessionStore.get();
   if (!accessToken || socket || listeners === 0) return schedule();
-  const ws = new WebSocket(WS_URL, [PROTOCOL, `bearer.${accessToken}`]);
+  const ws = new WebSocket(WS_URL, [REALTIME_PROTOCOL, `bearer.${accessToken}`]);
   socket = ws;
   ws.onopen = () => {
     attempt = 0;

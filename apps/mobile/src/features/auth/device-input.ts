@@ -1,4 +1,4 @@
-import type { DeviceInput } from '@/graphql';
+import type { DeviceInput } from '@/core/api';
 import { getClientInfo } from '@/core/session';
 
 /** The device every sign-in registers (ACC-33). */
@@ -8,6 +8,6 @@ export function deviceInput(): DeviceInput {
     deviceId: info.deviceId,
     platform: info.platform,
     appVersion: info.appVersion,
-    deviceName: info.deviceName,
+    deviceName: info.deviceName ?? undefined,
   };
 }

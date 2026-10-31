@@ -1,19 +1,17 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
-import { useClient, useQuery } from 'urql';
 import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
-import { fail, internalError, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
+import { attempt, fail, internalError, ok, type ApiError, type Photo, type Result } from '@/core/api';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
 import { reportError } from '@/core/observability';
 import { putMedia } from '@/core/upload';
 import {
-  ConfirmPhotoUploadDocument,
-  CreatePhotoUploadDocument,
-  DeletePhotoDocument,
-  MyPhotosDocument,
-  ReorderPhotosDocument,
-} from '@/graphql';
-import type { PhotoFieldsFragment } from '@/graphql';
+  confirmPhotoUpload,
+  createPhotoUpload,
+  deletePhoto,
+  reorderPhotos,
+  useMyPhotos,
+} from '@/core/api/__generated__/photos/photos';
 import { preparePhoto } from '../prepare';
 
 /** A local photo on its way to the API; it becomes a server photo once confirmed. */
@@ -36,16 +34,13 @@ export type PhotoUpload = {
  * confirmed photo at the next position: picking two at once keeps the first picked one first.
  */
 export function usePhotoGrid() {
-  const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyPhotosDocument, requestPolicy: 'cache-and-network' });
+  const query = useMyPhotos();
   const [uploads, setUploads] = useState<PhotoUpload[]>([]);
   const [removing, setRemoving] = useState<string | null>(null);
   /** Settles when the last queued upload is done confirming (or failed). */
   const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
-  const photos: PhotoFieldsFragment[] = [...(data?.myPhotos.photos ?? [])].sort(
-    (a, b) => a.position - b.position,
-  );
+  const photos: Photo[] = [...(query.data?.photos ?? [])].sort((a, b) => a.position - b.position);
   /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
   const usableCount = photos.filter((p) => p.moderationStatus !== PhotoModerationStatus.REJECTED).length;
   const freeSlots = Math.max(0, PHOTO_LIMITS.max - photos.length - uploads.length);
@@ -54,10 +49,8 @@ export function usePhotoGrid() {
     setUploads((list) => list.map((u) => (u.key === key ? { ...u, ...next } : u)));
   }, []);
 
-  const reload = useCallback(
-    () => client.query(MyPhotosDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
-    [client],
-  );
+  const { refetch } = query;
+  const reload = useCallback(() => refetch(), [refetch]);
 
   const run = useCallback(
     async (upload: PhotoUpload) => {
@@ -76,12 +69,10 @@ export function usePhotoGrid() {
           const put = await putMedia({
             file: { uri: image.uri, contentType: IMAGE_CONTENT_TYPE },
             create: async (sizeBytes) => {
-              const { data, error } = await client
-                .mutation(CreatePhotoUploadDocument, {
-                  input: { contentType: IMAGE_CONTENT_TYPE, sizeBytes },
-                })
-                .toPromise();
-              return data ? ok(data.createPhotoUpload.upload) : fail(readApiError(error));
+              const created = await attempt(() =>
+                createPhotoUpload({ contentType: IMAGE_CONTENT_TYPE, sizeBytes }),
+              );
+              return created.ok ? ok(created.value.upload) : created;
             },
             onProgress: (progress) => patch(key, { progress }),
           });
@@ -90,10 +81,8 @@ export function usePhotoGrid() {
           patch(key, { uploaded, progress: 1 });
         }
         await previous;
-        const { data, error } = await client
-          .mutation(ConfirmPhotoUploadDocument, { input: uploaded })
-          .toPromise();
-        return data ? ok() : fail(readApiError(error));
+        const confirmed = await attempt(() => confirmPhotoUpload(uploaded));
+        return confirmed.ok ? ok() : confirmed;
       };
       try {
         const result = await send();
@@ -108,7 +97,7 @@ export function usePhotoGrid() {
         void previous.then(release);
       }
     },
-    [client, patch, reload],
+    [patch, reload],
   );
 
   /** Queues picked images, up to the free slots; extra ones are dropped. */
@@ -137,28 +126,28 @@ export function usePhotoGrid() {
   const remove = useCallback(
     async (photoId: string): Promise<Result> => {
       setRemoving(photoId);
-      const result = await client.mutation(DeletePhotoDocument, { input: { id: photoId } }).toPromise();
+      const result = await attempt(() => deletePhoto(photoId));
       await reload();
       setRemoving(null);
-      return result.error ? fail(readApiError(result.error)) : ok();
+      return result.ok ? ok() : result;
     },
-    [client, reload],
+    [reload],
   );
 
   /** PRO-22: the complete ordered list of the member's photo ids; position 0 becomes the main photo. */
   const reorder = useCallback(
     async (photoIds: string[]): Promise<Result> => {
-      const result = await client.mutation(ReorderPhotosDocument, { input: { photoIds } }).toPromise();
+      const result = await attempt(() => reorderPhotos({ photoIds }));
       await reload();
-      return result.error ? fail(readApiError(result.error)) : ok();
+      return result.ok ? ok() : result;
     },
-    [client, reload],
+    [reload],
   );
 
   return {
     photos,
     uploads,
-    loading: fetching && !data,
+    loading: query.isPending,
     usableCount,
     freeSlots,
     uploading: uploads.some((u) => u.status === 'uploading'),

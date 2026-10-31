@@ -33,7 +33,7 @@ function DetailSection({ title, children }: { title: string; children: ReactNode
 }
 
 type MediaItem =
-  | { kind: 'photo'; photo: CardProfile['photos'][number] }
+  | { kind: 'photo'; photo: NonNullable<CardProfile['photos']>[number] }
   | { kind: 'video'; video: NonNullable<CardProfile['video']> }
   | { kind: 'prompt'; prompt: { key: string; answer: string } };
 
@@ -42,7 +42,7 @@ type MediaItem =
  * the remaining photos; prompts with no photo left to follow come next.
  */
 function mediaStream(profile: CardProfile): MediaItem[] {
-  const photos = profile.photos;
+  const photos = profile.photos ?? [];
   const prompts = profile.prompts ?? [];
   const items: MediaItem[] = [];
   const count = Math.max(photos.length, prompts.length);
@@ -165,10 +165,10 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
             <Text>{profile.bio}</Text>
           </DetailSection>
         ) : null}
-        {profile.interests.length > 0 ? (
+        {(profile.interests?.length ?? 0) > 0 ? (
           <DetailSection title={t('profileCard.interestsTitle')}>
             <View className="flex-row flex-wrap gap-2">
-              {profile.interests.map((key) => (
+              {profile.interests?.map((key) => (
                 <View key={key} className="rounded-full border border-input px-3 py-1">
                   <Text className="text-sm">{t(`profile.interests.${key}`, { defaultValue: key })}</Text>
                 </View>
@@ -181,9 +181,9 @@ export function ProfileDetails({ profile }: { profile: CardProfile }) {
             <LifestyleChips profile={profile} color={colors.muted} />
           </DetailSection>
         ) : null}
-        {spotify && spotify.topArtists.length > 0 ? (
+        {(spotify?.topArtists?.length ?? 0) > 0 ? (
           <DetailSection title={t('profileCard.topArtistsTitle')}>
-            <ArtistGrid artists={spotify.topArtists} />
+            <ArtistGrid artists={spotify?.topArtists ?? []} />
           </DetailSection>
         ) : null}
         {spotify?.anthem ? (

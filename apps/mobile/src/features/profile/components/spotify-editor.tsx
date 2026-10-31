@@ -9,7 +9,7 @@ import { Input } from '@/shared/ui/input';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { Text } from '@/shared/ui/text';
 import { ArtistGrid, TrackRow } from '@/features/profile-card';
-import { errorMessage, type ApiError, type Result } from '@/core/graphql';
+import { errorMessage, type ApiError, type Result } from '@/core/api';
 import { useSpotify } from '../hooks/use-spotify';
 import { useSpotifyTracks } from '../hooks/use-spotify-tracks';
 

@@ -7,7 +7,7 @@ import { useDialog } from '@/shared/components/confirm-dialog';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
 import { LoopingVideo } from '@/features/profile-card';
-import { errorMessage, type ApiError } from '@/core/graphql';
+import { errorMessage, type ApiError } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { useProfileVideo } from '../hooks/use-profile-video';
 

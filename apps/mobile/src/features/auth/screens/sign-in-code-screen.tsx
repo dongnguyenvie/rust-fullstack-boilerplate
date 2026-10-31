@@ -14,7 +14,7 @@ import { useRequestEmailOtp } from '../hooks/use-request-email-otp';
 import { useRequestPhoneOtp } from '../hooks/use-request-phone-otp';
 import { useVerifyEmailOtp } from '../hooks/use-verify-email-otp';
 import { useVerifyPhoneOtp } from '../hooks/use-verify-phone-otp';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { COLORS } from '@/shared/theme/colors';
 import { DEMO_INBOX_URL, DEMO_SMS_EMAIL_DOMAIN } from '@/core/config';
 import { ignoreError } from '@/core/observability';
@@ -58,8 +58,9 @@ export function SignInCodeScreen(params: SignInCodeParams) {
   const verifying = verifyingEmail || verifyingPhone;
   const wait = secondsUntil(resendAt, now);
   // ACC-160: on a demo build the SMS lands in the demo inbox (ACC-155); no hint elsewhere.
+  const demoInboxUrl = DEMO_INBOX_URL;
   const demoAddress =
-    isPhone && DEMO_INBOX_URL && params.e164 ? smsSandboxAddress(params.e164, DEMO_SMS_EMAIL_DOMAIN) : null;
+    isPhone && demoInboxUrl && params.e164 ? smsSandboxAddress(params.e164, DEMO_SMS_EMAIL_DOMAIN) : null;
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -123,11 +124,11 @@ export function SignInCodeScreen(params: SignInCodeParams) {
                 : t('auth.code.subtitle', { email: params.email })}
             </Text>
           </View>
-          {demoAddress && DEMO_INBOX_URL ? (
+          {demoAddress && demoInboxUrl ? (
             <Pressable
               accessibilityRole="link"
               onPress={() =>
-                void Linking.openURL(smsSandboxSearchUrl(DEMO_INBOX_URL, demoAddress)).catch(
+                void Linking.openURL(smsSandboxSearchUrl(demoInboxUrl, demoAddress)).catch(
                   ignoreError('no app handles the demo inbox link'),
                 )
               }

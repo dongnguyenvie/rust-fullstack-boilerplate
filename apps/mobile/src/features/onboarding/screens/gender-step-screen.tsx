@@ -8,7 +8,7 @@ import { OnboardingLayout } from '../components/onboarding-layout';
 import { useOnboardingNav } from '../hooks/use-onboarding-nav';
 import { useOnboardingState } from '../hooks/use-onboarding-state';
 import { useOnboardingSave } from '../hooks/use-onboarding-save';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 
 /** PRO-5: one of woman, man, nonbinary. */
 export function GenderStepScreen() {

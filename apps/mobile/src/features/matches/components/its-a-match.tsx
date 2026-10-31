@@ -10,7 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { Confetti } from './confetti';
 import { useCelebration } from '../hooks/use-celebration';
 import { COLORS, GRADIENTS } from '@/shared/theme/colors';
@@ -123,7 +123,7 @@ export function ItsAMatch({
         <View className="mb-[30px] mt-[26px] flex-row items-center">
           <Photo url={myPhoto} delay={150} />
           <View className="-ml-[26px]">
-            <Photo url={match.other.photos[0]?.url} delay={300} />
+            <Photo url={match.other.photos?.[0]?.url} delay={300} />
           </View>
         </View>
         <Text className="text-center text-white/85">{t('matches.celebration.body', { name })}</Text>

@@ -2,12 +2,11 @@ import { AnalyticsEvent, ConsumableKind } from '@repo/core';
 import { fetchProducts, initConnection, requestPurchase, type Product } from 'expo-iap';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
-import { useClient } from 'urql';
 import { sessionStore } from '@/core/session';
-import { internalError, readApiError, type ApiError } from '@/core/graphql';
+import { attempt, internalError, type ApiError, type ConsumableBalances } from '@/core/api';
 import { reportError, track } from '@/core/observability';
 import { purchaseStore } from '../purchase-store';
-import { ConsumableProductsDocument, MyBalancesDocument } from '@/graphql';
+import { consumableProducts, myBalances } from '@/core/api/__generated__/subscriptions/subscriptions';
 
 export type PackOption = {
   productId: string;
@@ -17,11 +16,10 @@ export type PackOption = {
   price: string;
 };
 
-export type Balances = { superLikes: number; boosts: number };
+export type Balances = ConsumableBalances;
 
 /** SUB-42, SUB-46: pack catalog from the API, store prices, balances and the purchase call. */
 export function usePacks() {
-  const client = useClient();
   const [catalog, setCatalog] = useState<
     { productId: string; kind: ConsumableKind; quantity: number }[] | null
   >(null);
@@ -31,24 +29,19 @@ export function usePacks() {
   const [error, setError] = useState<ApiError | null>(null);
 
   const loadBalances = useCallback(async () => {
-    const { data } = await client
-      .query(MyBalancesDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
-    if (data) setBalances(data.myBalances.balances);
-  }, [client]);
+    const result = await attempt(myBalances);
+    if (result.ok) setBalances(result.value.balances);
+  }, []);
 
   const load = useCallback(async () => {
     setStatus('loading');
     setError(null);
-    const [{ data, error: failure }] = await Promise.all([
-      client.query(ConsumableProductsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
-      loadBalances(),
-    ]);
-    if (!data) {
-      setError(readApiError(failure));
+    const [result] = await Promise.all([attempt(consumableProducts), loadBalances()]);
+    if (!result.ok) {
+      setError(result.error);
       return setStatus('error');
     }
-    const items = data.consumableProducts.products.map((p) => ({
+    const items = (result.value.products ?? []).map((p) => ({
       productId: p.productId,
       kind: p.kind as ConsumableKind,
       quantity: p.quantity,
@@ -66,7 +59,7 @@ export function usePacks() {
       setError(internalError());
       setStatus('error');
     }
-  }, [client, loadBalances]);
+  }, [loadBalances]);
 
   useEffect(() => {
     void load();

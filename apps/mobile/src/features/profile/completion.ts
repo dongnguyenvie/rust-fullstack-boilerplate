@@ -1,4 +1,4 @@
-import type { MyProfileFieldsFragment } from '@/graphql';
+import type { ProfileFields } from './types';
 
 /** What the completion hint can ask for, most valuable first. */
 type CompletionItem = 'photos' | 'bio' | 'interests' | 'lookingFor' | 'work' | 'school' | 'height';
@@ -10,7 +10,7 @@ const PHOTOS_DONE = 4;
  * Client-side completion score for the profile header (PRO-110): photos weigh most, then
  * bio, interests, looking for, work, school and height. Not stored anywhere.
  */
-export function profileCompletion(profile: MyProfileFieldsFragment | null, photoCount: number) {
+export function profileCompletion(profile: ProfileFields | null, photoCount: number) {
   const done: Record<CompletionItem, boolean> = {
     photos: photoCount >= PHOTOS_DONE,
     bio: Boolean(profile?.bio),

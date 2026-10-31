@@ -6,8 +6,7 @@ import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
 import { Text } from '@/shared/ui/text';
-import type { PhotoFieldsFragment } from '@/graphql';
-import { errorMessage, type ApiError } from '@/core/graphql';
+import { errorMessage, type ApiError, type Photo } from '@/core/api';
 import { cn } from '@/shared/utils/cn';
 import type { PhotoGridState, PhotoUpload } from '../hooks/use-photo-grid';
 import { usePhotoPicker } from '../hooks/use-photo-picker';
@@ -44,7 +43,7 @@ export function PhotoTile({
   onRemove,
   className = GRID_TILE,
 }: {
-  photo: PhotoFieldsFragment;
+  photo: Photo;
   main: boolean;
   removing: boolean;
   onRemove: () => void;

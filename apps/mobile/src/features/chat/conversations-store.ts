@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
-import { useClient, type Client } from 'urql';
-import { readApiError, type ApiError } from '@/core/graphql';
-import { ConversationsDocument, UnreadSummaryDocument } from '@/graphql';
+import { attempt, type ApiError } from '@/core/api';
+import { conversations, unreadSummary } from '@/core/api/__generated__/chats/chats';
 import { onVideoCallsChanged } from '@/features/calls';
 import { onMemberBlocked } from '@/features/safety';
 import { createEmitter, createStore } from '@/core/store';
@@ -43,7 +42,7 @@ let generation = 0;
 /** The conversation on screen: its incoming messages are read at once, so they never count as unread. */
 let active: string | null = null;
 
-async function load(client: Client, reset: boolean, silent = false) {
+async function load(reset: boolean, silent = false) {
   if (!reset && (store.get().loadingMore || !store.get().nextCursor)) return;
   const gen = reset ? ++generation : generation;
   if (reset)
@@ -54,21 +53,19 @@ async function load(client: Client, reset: boolean, silent = false) {
     );
   else store.set({ loadingMore: true, loadMoreError: null });
   const after = reset ? null : store.get().nextCursor;
-  const { data, error } = await client
-    .query(ConversationsDocument, { input: { first: PAGE_SIZE, after } }, { requestPolicy: 'network-only' })
-    .toPromise();
+  const result = await attempt(() => conversations({ first: PAGE_SIZE, after: after ?? undefined }));
   if (gen !== generation) return;
-  if (!data) {
-    const failure = readApiError(error);
+  if (!result.ok) {
+    const failure = result.error;
     const idle = { refreshing: false, loadingMore: false };
     if (store.get().status !== 'ready') return store.set({ ...idle, status: 'error', error: failure });
     return store.set({ ...idle, ...(reset ? { refreshError: failure } : { loadMoreError: failure }) });
   }
-  const page = data.conversations;
+  const page = result.value;
   const base = reset ? [] : store.get().items;
   const seen = new Set(base.map((c) => c.id));
   store.set({
-    items: [...base, ...page.data.filter((c) => !seen.has(c.id))],
+    items: [...base, ...(page.data ?? []).filter((c) => !seen.has(c.id))],
     nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null,
     status: 'ready',
     refreshing: false,
@@ -79,11 +76,9 @@ async function load(client: Client, reset: boolean, silent = false) {
   });
 }
 
-export async function loadUnread(client: Client) {
-  const { data } = await client
-    .query(UnreadSummaryDocument, {}, { requestPolicy: 'network-only' })
-    .toPromise();
-  if (data) store.set({ unreadMessages: data.unreadSummary.messages });
+export async function loadUnread() {
+  const result = await attempt(() => unreadSummary());
+  if (result.ok) store.set({ unreadMessages: result.value.messages });
 }
 
 /**
@@ -184,9 +179,8 @@ export function setActiveConversation(conversationId: string | null) {
 
 /** The conversation list (CHA-21..23), shared by the Chat tab, the Matches tab and the realtime listener. */
 export function useConversations() {
-  const client = useClient();
   const snapshot = store.use();
-  const refresh = useCallback((silent = false) => load(client, true, silent), [client]);
-  const loadMore = useCallback(() => load(client, false), [client]);
+  const refresh = useCallback((silent = false) => load(true, silent), []);
+  const loadMore = useCallback(() => load(false), []);
   return { ...snapshot, refresh, loadMore };
 }

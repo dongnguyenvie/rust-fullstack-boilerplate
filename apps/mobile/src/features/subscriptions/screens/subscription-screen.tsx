@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Separator } from '@/shared/ui/separator';
 import { Text } from '@/shared/ui/text';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { SettingsRow, SettingsSection } from '@/features/settings';
 import { routes } from '@/core/navigation/routes';
 import { formatDate } from '@/shared/utils/format-date';

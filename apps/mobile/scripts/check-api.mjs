@@ -2,8 +2,8 @@
 /**
  * Mobile API-layer gate (HF-4 *Design*): fails on a direct `fetch` / `XMLHttpRequest` / `WebSocket`
  * to the API outside `src/core/api` (and `src/core/upload.ts`, the presigned PUT to storage), on an
- * import of `__generated__` internals other than a tag module or `models`, on a leftover GraphQL
- * trace, and on a generated tag no feature uses.
+ * import of `__generated__` internals other than a tag module or `models`, on a leftover trace of the
+ * old client, and on a generated tag no feature uses.
  *
  * Usage: node scripts/check-api.mjs   (exits 1 on any finding)
  */
@@ -35,6 +35,7 @@ const DIRECT = [
   { re: /\bfetch\(\s*(`\$\{API_URL|API_URL|['"`]\/v1)/, what: 'direct fetch to the API' },
   { re: /new WebSocket\(/, what: 'direct WebSocket' },
 ];
+const OLD_CLIENT = new RegExp(['url' + 'ql', 'graph' + 'ql'].join('|'), 'i');
 const IMPORT = /from '@\/core\/api\/__generated__\/([^']+)'/g;
 const usedTags = new Set();
 
@@ -42,7 +43,7 @@ for (const { rel, text } of files) {
   const inApi = rel.startsWith('src/core/api/');
   if (!inApi)
     for (const { re, what } of DIRECT) if (re.test(text)) report(rel, `${what}; go through src/core/api`);
-  if (/\burql\b|\bgraphql\b|@\/graphql/i.test(text)) report(rel, 'GraphQL / urql trace');
+  if (OLD_CLIENT.test(text)) report(rel, 'trace of the old client');
   for (const m of text.matchAll(IMPORT)) {
     const [, target] = m;
     if (target === 'models') continue;

@@ -18,7 +18,6 @@ const MEMBER_TAGS = [
   'subscriptions',
   'notifications',
   'support',
-  'files',
   'appconfig',
 ];
 
@@ -32,11 +31,14 @@ export default defineConfig({
       client: 'react-query',
       httpClient: 'fetch',
       clean: true,
+      namingConvention: 'kebab-case',
       override: {
         mutator: { path: './src/core/api/client.ts', name: 'apiFetch' },
         // The service returns the body; `apiFetch` throws an ApiRequestError on a non-2xx response.
         fetch: { includeHttpResponseReturnType: false },
+        enumGenerationType: 'union',
       },
     },
+    hooks: { afterAllFilesWrite: 'node scripts/dedupe-models.mjs' },
   },
 });

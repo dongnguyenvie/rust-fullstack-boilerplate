@@ -1,7 +1,7 @@
 export type * from './__generated__/models';
 export { ApiProvider } from './api-provider';
 export { refreshSession } from './refresh';
-export { onRealtime, onRealtimeReconnect, type RealtimeEvent, type RealtimeEventType } from './realtime';
+export { onRealtimeReconnect } from './realtime';
 export { useRealtimeEvent } from './use-realtime-event';
 export {
   attempt,

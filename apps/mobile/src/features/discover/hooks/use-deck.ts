@@ -1,21 +1,21 @@
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useClient } from 'urql';
 import { SwipeAction } from '@repo/core';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
 import {
-  DiscoveryDeckDocument,
-  ExploreDeckDocument,
-  RewindDocument,
-  SwipeDocument,
-  SwipeLimitsDocument,
-} from '@/graphql';
-import type { SwipeMutation } from '@/graphql';
+  attempt,
+  fail,
+  ok,
+  type ApiError,
+  type DeckCard as ApiDeckCard,
+  type Result,
+  type SwipeMatch,
+} from '@/core/api';
+import { discoveryDeck, exploreDeck } from '@/core/api/__generated__/discovery/discovery';
+import { rewind as undoSwipe, swipe as sendSwipe, swipeLimits } from '@/core/api/__generated__/swipes/swipes';
 import type { DeckCard, SwipeLimits } from '../types';
 
 export type Direction = 'left' | 'right' | 'up';
-/** DIS-28 / MAT-10: the "It's a match" payload. */
-export type SwipeMatch = NonNullable<SwipeMutation['swipe']['match']>;
+export type { SwipeMatch };
 
 /** Discover error: an API code plus `resetsAt` for the limit codes (DIS-31, DIS-41). */
 export type DeckError = ApiError & { resetsAt?: string };
@@ -29,6 +29,11 @@ export const ACTION: Record<Direction, SwipeAction> = {
   up: SwipeAction.SUPER_LIKE,
 };
 const DIRECTION: Record<SwipeAction, Direction> = { LIKE: 'right', PASS: 'left', SUPER_LIKE: 'up' };
+
+/** A deck card with its photo and interest lists never null. */
+export function toDeckCard(card: ApiDeckCard): DeckCard {
+  return { ...card, photos: card.photos ?? [], interests: card.interests ?? [] };
+}
 
 const PAGE_SIZE = 10;
 /** DIS-12: ask for the next page when this many unswiped cards remain. */
@@ -55,7 +60,6 @@ export type Returning = { userId: string; from: Direction };
  * once, `swipe` runs in the background, a failure puts it back), `swipeLimits` and rewind.
  */
 export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
-  const client = useClient();
   const [cards, setCards] = useState<DeckCard[]>([]);
   const [status, setStatus] = useState<DeckStatus>('loading');
   const [error, setError] = useState<DeckError | null>(null);
@@ -74,11 +78,9 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
   callbacks.current = { onMatch, onLimit, onFailed };
 
   const refreshLimits = useCallback(async () => {
-    const { data } = await client
-      .query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
-    if (data) setLimits(data.swipeLimits.limits);
-  }, [client]);
+    const result = await attempt(swipeLimits);
+    if (result.ok) setLimits(result.value.limits);
+  }, []);
 
   const loadPage = useCallback(
     async (reset: boolean) => {
@@ -91,36 +93,31 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
         setStatus('loading');
       }
       try {
-        const vars = { first: PAGE_SIZE, after: cursor.current };
-        const { data, error: failure } = theme
-          ? await client
-              .query(ExploreDeckDocument, { input: { ...vars, theme } }, { requestPolicy: 'network-only' })
-              .toPromise()
-              .then((r) => ({
-                data: r.data ? { discoveryDeck: r.data.exploreDeck } : undefined,
-                error: r.error,
-              }))
-          : await client
-              .query(DiscoveryDeckDocument, { input: vars }, { requestPolicy: 'network-only' })
-              .toPromise();
+        // An Explore theme is one page (no cursor); the discovery deck pages by `after`.
+        const result = await attempt(() =>
+          theme
+            ? exploreDeck(theme)
+            : discoveryDeck({ first: PAGE_SIZE, after: cursor.current ?? undefined }),
+        );
         if (gen !== generation.current) return;
-        if (!data) {
-          const err = readApiError<DeckError>(failure);
+        if (!result.ok) {
+          const err: DeckError = result.error;
           setError(err);
           setStatus(err.code === 'LOCATION_REQUIRED' ? 'locationRequired' : 'error');
           return;
         }
-        const deck = data.discoveryDeck;
+        const deck = result.value;
+        const fresh = (deck.cards ?? []).map(toDeckCard);
         cursor.current = deck.pageInfo.hasNextPage ? (deck.pageInfo.endCursor ?? null) : null;
-        exhausted.current = deck.exhausted || !deck.pageInfo.hasNextPage;
+        exhausted.current = deck.exhausted || !deck.pageInfo.hasNextPage || Boolean(theme);
         setError(null);
         setWidened(deck.widened ?? null);
         // First photo of every new card now; the rest when it reaches the top three.
-        void Image.prefetch(deck.cards.flatMap((c) => c.photos.slice(0, 1).map((p) => p.url)));
+        void Image.prefetch(fresh.flatMap((c) => c.photos.slice(0, 1).map((p) => p.url)));
         setCards((held) => {
           const base = reset ? [] : held;
           const seen = new Set(base.map((c) => c.userId));
-          return [...base, ...deck.cards.filter((c) => !seen.has(c.userId))];
+          return [...base, ...fresh.filter((c) => !seen.has(c.userId))];
         });
         // An empty, exhausted deck is caught by the top-up effect below.
         setStatus(deck.paused ? 'paused' : 'ready');
@@ -128,7 +125,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
         if (gen === generation.current) fetchingPage.current = false;
       }
     },
-    [client, theme],
+    [theme],
   );
 
   const reload = useCallback(() => {
@@ -183,30 +180,27 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
         return l;
       });
 
-      const run = client
-        .mutation(SwipeDocument, { input: { targetId: card.userId, action } })
-        .toPromise()
-        .then(({ data, error: failure }) => {
-          if (data) {
-            setLimits(data.swipe.limits);
-            if (data.swipe.match) callbacks.current.onMatch(data.swipe.match, card);
-            return;
-          }
-          const err: DeckError = readApiError<DeckError>(failure);
-          // Already swiped (another device) or no longer a candidate: the card stays gone.
-          if (err.code === 'ALREADY_SWIPED' || err.code === 'NOT_FOUND') return;
-          putBack(card, direction);
-          void refreshLimits();
-          if (err.code === 'LIKE_LIMIT_REACHED' || err.code === 'SUPER_LIKE_LIMIT_REACHED')
-            callbacks.current.onLimit(err);
-          else if (err.code === 'LOCATION_REQUIRED') setStatus('locationRequired');
-          else if (err.code === 'PROFILE_PAUSED') void loadPage(true);
-          else callbacks.current.onFailed(err);
-        });
+      const run = attempt(() => sendSwipe({ targetId: card.userId, action })).then((result) => {
+        if (result.ok) {
+          setLimits(result.value.limits);
+          if (result.value.match) callbacks.current.onMatch(result.value.match, card);
+          return;
+        }
+        const err: DeckError = result.error;
+        // Already swiped (another device) or no longer a candidate: the card stays gone.
+        if (err.code === 'ALREADY_SWIPED' || err.code === 'NOT_FOUND') return;
+        putBack(card, direction);
+        void refreshLimits();
+        if (err.code === 'LIKE_LIMIT_REACHED' || err.code === 'SUPER_LIKE_LIMIT_REACHED')
+          callbacks.current.onLimit(err);
+        else if (err.code === 'LOCATION_REQUIRED') setStatus('locationRequired');
+        else if (err.code === 'PROFILE_PAUSED') void loadPage(true);
+        else callbacks.current.onFailed(err);
+      });
       pending.current.add(run);
       void run.finally(() => pending.current.delete(run));
     },
-    [client, putBack, refreshLimits, loadPage],
+    [putBack, refreshLimits, loadPage],
   );
 
   /** A blocked or reported member (SAF-3) leaves the deck without a swipe and cannot come back by rewind. */
@@ -220,13 +214,13 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
     setRewinding(true);
     try {
       await Promise.allSettled([...pending.current]);
-      const { data, error: failure } = await client.mutation(RewindDocument, {}).toPromise();
-      if (!data) {
+      const result = await attempt(undoSwipe);
+      if (!result.ok) {
         void refreshLimits();
-        return fail(readApiError<DeckError>(failure));
+        return fail<DeckError>(result.error);
       }
-      setLimits(data.rewind.limits);
-      const { targetId, action } = data.rewind.swipe;
+      setLimits(result.value.limits);
+      const { targetId, action } = result.value.swipe;
       const held = history.current.find((h) => h.card.userId === targetId);
       if (held) putBack(held.card, DIRECTION[action]);
       else void loadPage(true);
@@ -234,7 +228,7 @@ export function useDeck({ onMatch, onLimit, onFailed, theme }: Options) {
     } finally {
       setRewinding(false);
     }
-  }, [client, putBack, refreshLimits, loadPage]);
+  }, [putBack, refreshLimits, loadPage]);
 
   return {
     cards,

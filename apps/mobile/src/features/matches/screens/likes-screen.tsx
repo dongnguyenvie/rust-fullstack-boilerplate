@@ -13,7 +13,7 @@ import { UpsellSheet } from '../components/upsell-sheet';
 import { useLikesYou, type LikeAction, type LikeCard } from '../hooks/use-likes-you';
 import { InlineError, LoadError } from '@/shared/components/load-error';
 
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { COLORS } from '@/shared/theme/colors';
 

@@ -36,7 +36,7 @@ export function ProfilePreviewScreen() {
     );
   }
 
-  const hidden = Math.max(0, grid.photos.length - card.photos.length);
+  const hidden = Math.max(0, grid.photos.length - (card.photos ?? []).length);
 
   return (
     <ScrollView

@@ -17,7 +17,7 @@ import { useChangeLanguage } from '../hooks/use-change-language';
 import { useSettingsMe } from '../hooks/use-settings-me';
 import { useSignOutEverywhere } from '../hooks/use-sign-out-everywhere';
 import { getAnalyticsConsent, setAnalyticsConsent } from '@/core/observability';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 
 export function SettingsScreen() {

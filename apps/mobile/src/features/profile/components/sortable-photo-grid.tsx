@@ -12,8 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text } from '@/shared/ui/text';
-import type { PhotoFieldsFragment } from '@/graphql';
-import type { ApiError } from '@/core/graphql';
+import type { ApiError, Photo } from '@/core/api';
 import {
   EmptyTile,
   PhotoTile,
@@ -163,7 +162,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
   }, [serverKey]);
 
   const byId = new Map(grid.photos.map((p) => [p.id, p] as const));
-  const photos = order.map((id) => byId.get(id)).filter((p): p is PhotoFieldsFragment => Boolean(p));
+  const photos = order.map((id) => byId.get(id)).filter((p): p is Photo => Boolean(p));
   const tileW = width > 0 ? (width - GAP * (COLUMNS - 1)) / COLUMNS : 0;
   const size = useMemo(() => ({ tileW, tileH: tileW * 1.5 }), [tileW]);
   const rows = Math.ceil(PHOTO_LIMITS.max / COLUMNS);
@@ -185,7 +184,7 @@ export function SortablePhotoGrid({ grid }: { grid: PhotoGridState }) {
     [order, serverKey, grid.reorder],
   );
 
-  function remove(photo: PhotoFieldsFragment) {
+  function remove(photo: Photo) {
     // PRO-23: the API refuses it too; checking here avoids a round trip.
     if (photo.moderationStatus !== PhotoModerationStatus.REJECTED && grid.usableCount <= PHOTO_LIMITS.min) {
       setError({ code: 'PHOTOS_MIN' });

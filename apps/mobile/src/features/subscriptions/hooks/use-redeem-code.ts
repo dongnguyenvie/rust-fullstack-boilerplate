@@ -1,9 +1,8 @@
 import { openRedeemOfferCode } from 'expo-iap';
 import { useCallback } from 'react';
 import { Linking, Platform } from 'react-native';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
-import { RedeemPromoCodeDocument } from '@/graphql';
+import { redeemPromoCode } from '@/core/api/__generated__/subscriptions/subscriptions';
+import { attempt, ok, usePending, type Result } from '@/core/api';
 import { ignoreError, reportError } from '@/core/observability';
 
 /** Where Play promo codes are redeemed; the code can be typed there (SUB-27). */
@@ -14,7 +13,6 @@ const PLAY_REDEEM_URL = 'https://play.google.com/redeem';
  * codes (the result arrives through `PurchaseSync`), or a server promo code typed in the app.
  */
 export function useRedeemCode(onRedeemed: () => void) {
-  const client = useClient();
   const { pending, track } = usePending();
 
   const openStoreSheet = useCallback(async () => {
@@ -27,14 +25,12 @@ export function useRedeemCode(onRedeemed: () => void) {
   const redeemPromo = useCallback(
     (code: string): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client
-          .mutation(RedeemPromoCodeDocument, { input: { code } })
-          .toPromise();
-        if (!data) return fail(readApiError(error));
+        const result = await attempt(() => redeemPromoCode({ code }));
+        if (!result.ok) return result;
         onRedeemed();
         return ok();
       }),
-    [client, onRedeemed, track],
+    [onRedeemed, track],
   );
 
   return { pending, openStoreSheet, redeemPromo };

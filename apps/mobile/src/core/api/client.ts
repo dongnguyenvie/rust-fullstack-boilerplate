@@ -5,7 +5,8 @@ import { ApiRequestError, asGlobalError, problemToApiError, reportGlobalError } 
 import { refreshSession } from './refresh';
 
 /** Paths that never carry a bearer: the sign-in family, the token rotation itself and the public reads. */
-const ANONYMOUS = /^\/v1\/(auth\/(apple|google|facebook|email-otp|phone-otp|phone-countries|sessions\/refresh)|account-restores|app\/status|legal-documents)/;
+const ANONYMOUS =
+  /^\/v1\/(auth\/(apple|google|facebook|email-otp|phone-otp|phone-countries|sessions\/refresh)|account-restores|app\/status|legal-documents)/;
 
 async function send(url: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers);

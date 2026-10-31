@@ -12,7 +12,7 @@ import { isAppleAvailable, isFacebookAvailable } from '@/features/auth';
 import { SettingsRow, SettingsSection } from '../components/settings-row';
 import { useIdentities } from '../hooks/use-identities';
 import { useSettingsMe } from '../hooks/use-settings-me';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
