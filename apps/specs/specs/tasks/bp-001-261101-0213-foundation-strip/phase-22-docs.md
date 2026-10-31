@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 22
 ---
 
@@ -49,5 +49,7 @@ Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22
 - [ ] `pnpm gates:docs`, `pnpm check:strip docs`, `pnpm format:check`.
 
 ## Notes
+
+- Leftovers from BP-1.2: engineering.md dating terms (~108, incl. mobile-tree rules ENG-344/375/376/492) and app-settings.md (1) to rewrite; run check:strip apps/specs to 0. (from BP-1.2)
 
 ## Log
