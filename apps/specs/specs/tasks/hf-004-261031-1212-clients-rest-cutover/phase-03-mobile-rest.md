@@ -3,18 +3,19 @@ title: "HF-4.3 Mobile: GraphQL to REST (Orval), realtime client"
 id: HF-4.3
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-3
+branch: plan/hf-2
 blocked_by: [HF-2.3, HF-2.4, HF-2.5, HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 3
+started: "2026-10-31"
 ---
 
 # HF-4.3 Mobile: GraphQL to REST (Orval), realtime client
@@ -61,3 +62,5 @@ client; urql, graphql, graphql-ws and every `.graphql` document are gone.
 - From HF-2.2 (coordinator): mobile `check:structure` must learn the generated hooks for ENG-370 / ENG-371.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-3)
