@@ -3,18 +3,19 @@ title: "HF-4.6 Tests: full gates, e2e web smoke, API and worker boot"
 id: HF-4.6
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-6
+branch: plan/hf-2
 blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5, HF-4.7, HF-4.8, HF-4.9, HF-4.10]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 6
+started: "2026-10-31"
 ---
 
 # HF-4.6 Tests: full gates, e2e web smoke, API and worker boot
@@ -68,3 +69,4 @@ The whole spec.
 - 2026-10-31 waiting for HF-4.8 too
 - 2026-10-31 waiting for HF-4.9 too
 - 2026-10-31 waiting for HF-4.10 too
+- 2026-10-31 todo → in-progress (task/hf-4-6)
