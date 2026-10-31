@@ -11,10 +11,9 @@ import (
 
 // TierEntitlements is the SUB entitlements table: which tier grants what. One generic PREMIUM
 // entitlement; a fork re-specs its own tiers.
-var TierEntitlements = map[enum.SubscriptionTier][]enum.PaidFeature{
-	enum.SubscriptionTierFree: {},
-	// TODO(BP-1.8): PaidFeaturePassport goes with users' passport code.
-	enum.SubscriptionTierPremium: {enum.PaidFeaturePremium, enum.PaidFeaturePassport},
+var TierEntitlements = map[enum.SubscriptionTier][]enum.Entitlement{
+	enum.SubscriptionTierFree:    {},
+	enum.SubscriptionTierPremium: {enum.EntitlementPremium},
 }
 
 // TierRank is SUB-4: the higher plan wins when a member has several.
@@ -23,7 +22,7 @@ var TierRank = map[enum.SubscriptionTier]int{
 }
 
 // HasFeature reports whether tier grants f.
-func HasFeature(tier enum.SubscriptionTier, f enum.PaidFeature) bool {
+func HasFeature(tier enum.SubscriptionTier, f enum.Entitlement) bool {
 	return slices.Contains(TierEntitlements[tier], f)
 }
 

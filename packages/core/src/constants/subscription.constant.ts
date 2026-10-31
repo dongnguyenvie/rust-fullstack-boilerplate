@@ -1,10 +1,10 @@
 /** Store catalog and plan rank shared by api, web and mobile (subscriptions.md). */
-import { PaidFeature, SubscriptionPeriod, SubscriptionTier } from '../enums/subscription.enum';
+import { Entitlement, SubscriptionPeriod, SubscriptionTier } from '../enums/subscription.enum';
 
 /** SUB entitlements table: which tier grants what. One generic PREMIUM entitlement. */
-export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly PaidFeature[]> = {
+export const TIER_ENTITLEMENTS: Record<SubscriptionTier, readonly Entitlement[]> = {
   [SubscriptionTier.FREE]: [],
-  [SubscriptionTier.PREMIUM]: [PaidFeature.PREMIUM, PaidFeature.PASSPORT],
+  [SubscriptionTier.PREMIUM]: [Entitlement.PREMIUM],
 };
 
 export interface SubscriptionProductDef {

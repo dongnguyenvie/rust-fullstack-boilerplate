@@ -71,7 +71,7 @@ func (e *Entitlements) Invalidate(ctx context.Context, userID string) {
 }
 
 // Has is whether the member's plan grants f.
-func (e *Entitlements) Has(ctx context.Context, userID string, f enum.PaidFeature) (bool, error) {
+func (e *Entitlements) Has(ctx context.Context, userID string, f enum.Entitlement) (bool, error) {
 	plan, err := e.PlanOf(ctx, userID)
 	if err != nil {
 		return false, err

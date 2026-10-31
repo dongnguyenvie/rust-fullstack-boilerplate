@@ -120,18 +120,16 @@ const (
 // SubscriptionTierValues lists every SubscriptionTier.
 var SubscriptionTierValues = []SubscriptionTier{SubscriptionTierFree, SubscriptionTierPremium}
 
-// PaidFeature mirrors PaidFeature (packages/core enums/subscription.enum.ts).
+// Entitlement mirrors Entitlement (packages/core enums/subscription.enum.ts).
 //
 // Paid features the API enforces (SUB table "Entitlements"). Not the `entitlements` table, which
 // is a plan granted to a member.
-type PaidFeature string
+type Entitlement string
 
-// PaidFeature values.
+// Entitlement values.
 const (
-	PaidFeaturePremium PaidFeature = "PREMIUM"
-	// PaidFeaturePassport is still read by users' passport code; TODO(BP-1.8): drop with it.
-	PaidFeaturePassport PaidFeature = "PASSPORT"
+	EntitlementPremium Entitlement = "PREMIUM"
 )
 
-// PaidFeatureValues lists every PaidFeature.
-var PaidFeatureValues = []PaidFeature{PaidFeaturePremium, PaidFeaturePassport}
+// EntitlementValues lists every Entitlement.
+var EntitlementValues = []Entitlement{EntitlementPremium}

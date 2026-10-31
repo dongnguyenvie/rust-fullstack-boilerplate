@@ -207,7 +207,7 @@ func TestEntitlementExpiryDropsCachedPlan(t *testing.T) {
 	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierPremium {
 		t.Fatalf("%s", p)
 	}
-	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeaturePremium); !ok {
+	if ok, _ := r.ent.Has(ctx, "u", enum.EntitlementPremium); !ok {
 		t.Fatal("premium must have PREMIUM")
 	}
 	// the cached answer is not served past the soonest end
@@ -215,7 +215,7 @@ func TestEntitlementExpiryDropsCachedPlan(t *testing.T) {
 	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierFree {
 		t.Fatalf("expired plan still served: %s", p)
 	}
-	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeaturePremium); ok {
+	if ok, _ := r.ent.Has(ctx, "u", enum.EntitlementPremium); ok {
 		t.Fatal("expired plan keeps PREMIUM")
 	}
 }

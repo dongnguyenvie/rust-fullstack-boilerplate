@@ -62,8 +62,6 @@ export enum SubscriptionTier {
  * Paid features the API enforces (SUB table "Entitlements"). Not the `entitlements` table, which
  * is a plan granted to a member.
  */
-export enum PaidFeature {
+export enum Entitlement {
   PREMIUM = 'PREMIUM',
-  /** Still read by users' passport code; TODO(BP-1.8): drop with it. */
-  PASSPORT = 'PASSPORT',
 }
