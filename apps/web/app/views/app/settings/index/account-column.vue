@@ -40,7 +40,7 @@ const emit = defineEmits<{
           <div class="min-w-0">
             <p class="text-sm font-medium">{{ $t('settings.email.title') }}</p>
             <p class="truncate text-sm text-muted-foreground">
-              {{ account.account.value.me.me.email ?? '—' }}
+              {{ account.account.value.me.email ?? '—' }}
             </p>
           </div>
           <Button variant="outline" size="sm" class="rounded-full" @click="emit('editEmail')">
@@ -52,14 +52,12 @@ const emit = defineEmits<{
           <div class="min-w-0">
             <p class="text-sm font-medium">{{ $t('settings.phone.title') }}</p>
             <p class="truncate text-sm text-muted-foreground">
-              {{ account.account.value.me.me.phone ?? '—' }}
+              {{ account.account.value.me.phone ?? '—' }}
             </p>
           </div>
           <Button variant="outline" size="sm" class="rounded-full" @click="emit('editPhone')">
             {{
-              account.account.value.me.me.phone
-                ? $t('settings.phone.change')
-                : $t('settings.methods.addPhone')
+              account.account.value.me.phone ? $t('settings.phone.change') : $t('settings.methods.addPhone')
             }}
           </Button>
         </section>

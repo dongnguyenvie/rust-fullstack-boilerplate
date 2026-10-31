@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ErrorCode, OTP } from '@repo/core';
-import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { apiFailure, type ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { usePhoneChange } from '../composables/use-phone-change';
 import { computed, ref, watch } from 'vue';
 import { AuthPhoneField } from '~/features/auth';

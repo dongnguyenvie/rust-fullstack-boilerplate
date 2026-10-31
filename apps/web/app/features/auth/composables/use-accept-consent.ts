@@ -1,34 +1,27 @@
-import { useMutation } from 'villus';
-import { AcceptConsentDocument } from '~/graphql';
+import { acceptConsent } from '~/core/api/__generated__/member/auth/auth';
 import { reportError } from '~/core/analytics/report-error';
-import {
-  apiFailure,
-  isApiFailure,
-  operationFailure,
-  WebErrorCode,
-  type ApiFailure,
-} from '~/core/graphql/graphql-errors';
+import { apiFailure, errorFailure, ApiError, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
+import { ref } from 'vue';
 import { useCurrentConsent } from './use-current-consent';
 
 /** ACC-27: accepts the current Terms / Privacy versions, fetched fresh just before. */
 export function useAcceptConsent() {
   const consent = useCurrentConsent();
-  const { execute, isFetching } = useMutation(AcceptConsentDocument);
+  const pending = ref(false);
 
   async function accept(): Promise<ApiFailure | null> {
+    pending.value = true;
     try {
-      const input = await consent.get().catch((error) => {
-        throw operationFailure(error);
-      });
-      const { error } = await execute({ input });
-      if (error) throw operationFailure(error);
+      await acceptConsent(await consent.get());
       return null;
     } catch (error) {
-      if (isApiFailure(error)) return error;
+      if (error instanceof ApiError) return errorFailure(error);
       reportError(error, 'auth.consent');
       return apiFailure(WebErrorCode.UNKNOWN);
+    } finally {
+      pending.value = false;
     }
   }
 
-  return { pending: isFetching, accept };
+  return { pending, accept };
 }

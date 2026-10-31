@@ -1,24 +1,17 @@
-import type { CombinedError } from 'villus';
-import { useMutation, useQuery } from 'villus';
+import { OnboardingStep } from '@repo/core';
 import {
-  CompleteOnboardingDocument,
-  ConfirmBirthdayDocument,
-  OnboardingMeDocument,
-  OnboardingStep,
-  UpdateLocationDocument,
-  UpdateOnboardingDocument,
-  type OnboardingMeFieldsFragment,
-  type UpdateLocationInput,
-  type UpdateOnboardingInput,
-} from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+  completeOnboarding,
+  confirmBirthday as confirmBirthdayRequest,
+  me as fetchMe,
+  updateLocation,
+  updateOnboarding,
+} from '~/core/api/__generated__/member/users/users';
+import type { UpdateLocationInput, UpdateOnboardingInput } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import { ONBOARDING_STEPS, type OnboardingStepKey } from '../onboarding-steps';
+import { toOnboardingMe, type OnboardingMe } from '../onboarding-types';
 import { computed, ref } from 'vue';
-
-function failureOf(error: CombinedError | null): ApiFailure {
-  return error ? operationFailure(error) : apiFailure(WebErrorCode.NETWORK);
-}
 
 /**
  * Onboarding state for the web wizard (PRO-1, PRO-2): every step is saved when
@@ -28,25 +21,14 @@ function failureOf(error: CombinedError | null): ApiFailure {
  */
 export function useOnboarding() {
   const store = useSessionStore();
-  const me = ref<OnboardingMeFieldsFragment | null>(null);
+  const me = ref<OnboardingMe | null>(null);
   const step = ref<OnboardingStepKey>(OnboardingStep.NAME);
   const failure = ref<ApiFailure | null>(null);
   /** Set once completeOnboarding succeeded; the page then leaves for the app. */
   const done = ref(false);
 
-  const query = useQuery({ query: OnboardingMeDocument, fetchOnMount: false });
-  const update = useMutation(UpdateOnboardingDocument);
-  const birthday = useMutation(ConfirmBirthdayDocument);
-  const location = useMutation(UpdateLocationDocument);
-  const complete = useMutation(CompleteOnboardingDocument);
-
-  const saving = computed(
-    () =>
-      update.isFetching.value ||
-      birthday.isFetching.value ||
-      location.isFetching.value ||
-      complete.isFetching.value,
-  );
+  const saving = ref(false);
+  const loading = ref(false);
   const index = computed(() => ONBOARDING_STEPS.indexOf(step.value));
   const canGoBack = computed(() => previousStep() !== null);
 
@@ -69,7 +51,7 @@ export function useOnboarding() {
   }
 
   /** Moves to the server's next step, or finishes when it says DONE. */
-  async function advance(next: OnboardingMeFieldsFragment): Promise<ApiFailure | null> {
+  async function advance(next: OnboardingMe): Promise<ApiFailure | null> {
     me.value = next;
     const nextStep = next.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE || next.onboarding.completed) return finish();
@@ -82,67 +64,65 @@ export function useOnboarding() {
 
   async function start(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      failure.value = failureOf(error);
+    loading.value = true;
+    let loaded: OnboardingMe;
+    try {
+      loaded = toOnboardingMe((await fetchMe()).me);
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      loading.value = false;
     }
-    me.value = data.me.me;
-    if (data.me.me.onboarding.completed) return finish();
-    const nextStep = data.me.me.onboarding.nextStep;
+    me.value = loaded;
+    if (loaded.onboarding.completed) return finish();
+    const nextStep = loaded.onboarding.nextStep;
     if (nextStep === OnboardingStep.DONE) return finish();
     step.value = nextStep as OnboardingStepKey;
     return null;
   }
 
-  async function run<T>(
-    exec: () => Promise<{ data: T | null; error: CombinedError | null }>,
-    pick: (data: T) => OnboardingMeFieldsFragment,
+  async function run(
+    exec: () => Promise<{ me: Parameters<typeof toOnboardingMe>[0] }>,
   ): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await exec();
-    if (error || !data) {
-      failure.value = failureOf(error);
+    saving.value = true;
+    let next: OnboardingMe;
+    try {
+      next = toOnboardingMe((await exec()).me);
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      saving.value = false;
     }
-    return advance(pick(data));
+    return advance(next);
   }
 
-  const saveBasics = (input: UpdateOnboardingInput) =>
-    run(
-      () => update.execute({ input }),
-      (data) => data.updateOnboarding.me,
-    );
+  const saveBasics = (input: UpdateOnboardingInput) => run(() => updateOnboarding(input));
 
-  const confirmBirthday = (value: string) =>
-    run(
-      () => birthday.execute({ input: { birthday: value } }),
-      (data) => data.confirmBirthday.me,
-    );
+  const confirmBirthday = (value: string) => run(() => confirmBirthdayRequest({ birthday: value }));
 
-  const saveLocation = (input: UpdateLocationInput) =>
-    run(
-      () => location.execute({ input }),
-      (data) => data.updateLocation.me,
-    );
+  const saveLocation = (input: UpdateLocationInput) => run(() => updateLocation(input));
 
   /** Rechecks the server state, e.g. after photos were uploaded. */
-  const refresh = () =>
-    run(
-      () => query.execute(),
-      (data) => data.me.me,
-    );
+  const refresh = () => run(() => fetchMe());
 
   /** PRO-9: status becomes ACTIVE; the session store follows so the route guard lets /app through. */
   async function finish(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await complete.execute();
-    if (error || !data) {
-      failure.value = failureOf(error);
+    saving.value = true;
+    let completed: OnboardingMe;
+    try {
+      completed = toOnboardingMe((await completeOnboarding()).me);
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      saving.value = false;
     }
-    me.value = data.completeOnboarding.me;
-    store.$patch({ memberStatus: data.completeOnboarding.me.status });
+    me.value = completed;
+    store.$patch({ memberStatus: completed.status });
     done.value = true;
     return null;
   }
@@ -161,7 +141,7 @@ export function useOnboarding() {
     index,
     failure,
     saving,
-    loading: query.isFetching,
+    loading,
     done,
     canGoBack,
     start,

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { SpotifyArtistFieldsFragment } from '~/graphql';
+import type { SpotifyArtist } from '~/core/api/__generated__/member/models';
 
 /** PRO-166: round artist images with names; each opens the artist in Spotify. */
-defineProps<{ artists: readonly SpotifyArtistFieldsFragment[] }>();
+defineProps<{ artists: readonly SpotifyArtist[] }>();
 </script>
 
 <template>

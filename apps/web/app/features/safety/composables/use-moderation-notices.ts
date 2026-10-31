@@ -1,11 +1,10 @@
 import { useEventListener } from '@vueuse/core';
-import { useMutation, useQuery } from 'villus';
 import {
-  AcknowledgeModerationNoticeDocument,
-  MyModerationNoticesDocument,
-  type MyModerationNoticesQuery,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+  acknowledgeModerationNotice,
+  myModerationNotices,
+} from '~/core/api/__generated__/member/moderation/moderation';
+import type { Notice } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { computed, onMounted, ref } from 'vue';
 
 /**
@@ -13,15 +12,20 @@ import { computed, onMounted, ref } from 'vue';
  * mount and whenever the tab regains focus; `current` is the one to show.
  */
 export function useModerationNotices() {
-  const notices = ref<MyModerationNoticesQuery['myModerationNotices']['notices']>([]);
-  const query = useQuery({ query: MyModerationNoticesDocument, fetchOnMount: false });
-  const acknowledgeMutation = useMutation(AcknowledgeModerationNoticeDocument);
+  const notices = ref<Notice[]>([]);
+  const fetching = ref(false);
+  const acknowledging = ref(false);
 
   async function load() {
-    if (query.isFetching.value) return;
-    const { data, error } = await query.execute();
-    // A failed check keeps what is shown; the next focus retries.
-    if (!error && data) notices.value = data.myModerationNotices.notices;
+    if (fetching.value) return;
+    fetching.value = true;
+    try {
+      notices.value = (await myModerationNotices()).notices ?? [];
+    } catch {
+      // A failed check keeps what is shown; the next focus retries.
+    } finally {
+      fetching.value = false;
+    }
   }
 
   onMounted(load);
@@ -32,12 +36,18 @@ export function useModerationNotices() {
   /** "I understand" on `current`; it leaves the queue once the API has it. */
   async function acknowledge(): Promise<ApiFailure | null> {
     const notice = current.value;
-    if (!notice || acknowledgeMutation.isFetching.value) return null;
-    const { error } = await acknowledgeMutation.execute({ input: { id: notice.id } });
-    if (error) return operationFailure(error);
-    notices.value = notices.value.filter((n) => n.id !== notice.id);
-    return null;
+    if (!notice || acknowledging.value) return null;
+    acknowledging.value = true;
+    try {
+      await acknowledgeModerationNotice(notice.id);
+      notices.value = notices.value.filter((n) => n.id !== notice.id);
+      return null;
+    } catch (e) {
+      return errorFailure(e);
+    } finally {
+      acknowledging.value = false;
+    }
   }
 
-  return { current, acknowledging: acknowledgeMutation.isFetching, acknowledge };
+  return { current, acknowledging, acknowledge };
 }

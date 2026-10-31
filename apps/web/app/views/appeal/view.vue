@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
-import { AppealStatus } from '~/graphql';
+import { AppealStatus } from '@repo/core';
 import { usePendingAppeal } from '~/features/auth';
 import { useSessionStore } from '~/core/session/session-store';
 import AppealForm from './appeal-form.vue';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useUnmatch } from '../composables/use-unmatch';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { pushAlert } from '~/core/shell/alerts-store';
 import { Button } from '~/shared/ui/button';
 import {

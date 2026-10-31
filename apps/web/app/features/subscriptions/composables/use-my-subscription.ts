@@ -1,12 +1,7 @@
 import { useEventListener } from '@vueuse/core';
-import { useQuery } from 'villus';
-import {
-  MyBalancesDocument,
-  MySubscriptionDocument,
-  type MyBalancesQuery,
-  type MySubscriptionQuery,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { myBalances, mySubscription } from '~/core/api/__generated__/member/subscriptions/subscriptions';
+import type { ConsumableBalances, MySubscription } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { onMounted, ref } from 'vue';
 
 /**
@@ -14,24 +9,25 @@ import { onMounted, ref } from 'vue';
  * refetches whenever the tab regains focus: entitlements apply on their own.
  */
 export function useMySubscription() {
-  const subscription = ref<MySubscriptionQuery['mySubscription']['subscription'] | null>(null);
-  const balances = ref<MyBalancesQuery['myBalances']['balances'] | null>(null);
+  const subscription = ref<MySubscription | null>(null);
+  const balances = ref<ConsumableBalances | null>(null);
   /** Set only while nothing is on screen; a failed refetch on focus keeps the plan already shown. */
   const loadFailure = ref<ApiFailure | null>(null);
-  const query = useQuery({ query: MySubscriptionDocument, fetchOnMount: false });
-  const balancesQuery = useQuery({ query: MyBalancesDocument, fetchOnMount: false });
 
   async function refresh() {
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = subscription.value ? null : operationFailure(error);
+    try {
+      subscription.value = (await mySubscription()).subscription;
+      loadFailure.value = null;
+    } catch (error) {
+      loadFailure.value = subscription.value ? null : errorFailure(error);
       return;
     }
-    loadFailure.value = null;
-    subscription.value = data.mySubscription.subscription;
     // SUB-47: purchased packs; the plan stays visible if this one fails.
-    const packs = await balancesQuery.execute();
-    if (packs.data) balances.value = packs.data.myBalances.balances;
+    try {
+      balances.value = (await myBalances()).balances;
+    } catch {
+      // Keep the packs already shown.
+    }
   }
 
   onMounted(refresh);

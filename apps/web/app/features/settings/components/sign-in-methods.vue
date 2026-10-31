@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Apple, Mail, Phone } from 'lucide-vue-next';
-import { AuthProvider } from '~/graphql';
+import { AuthProvider } from '@repo/core';
 import { useSocialProviders } from '~/features/auth';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 import { useIdentityLinks } from '../composables/use-identity-links';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -24,7 +24,7 @@ const settingsError = useErrorMessage('settings');
 const providers = useSocialProviders();
 const { googleClientId, facebookAppId, appleServicesId, facebookReady } = providers;
 
-const identities = computed(() => props.state.account.value?.myIdentities.identities ?? []);
+const identities = computed(() => props.state.account.value?.identities ?? []);
 const linked = (provider: AuthProvider) =>
   identities.value.find((identity) => identity.provider === provider);
 const linkFailure = ref<ApiFailure | null>(null);
@@ -70,7 +70,7 @@ async function startFacebook() {
   await afterLink(await linkFacebook(facebook.data));
 }
 
-function label(provider: AuthProvider) {
+function label(provider: string) {
   return t(`settings.methods.providers.${provider}`);
 }
 </script>

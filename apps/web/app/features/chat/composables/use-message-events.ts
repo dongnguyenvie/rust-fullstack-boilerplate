@@ -1,13 +1,6 @@
 import { useDebounceFn, useDocumentVisibility, useEventListener } from '@vueuse/core';
-import { useSubscription } from 'villus';
-import {
-  MessageAddedDocument,
-  MessageUnsentDocument,
-  type MessageAddedSubscription,
-  type MessageUnsentSubscription,
-} from '~/graphql';
 import { onAppEvent } from '~/core/events/app-events';
-import { getSubscriptionClient } from '~/core/graphql/subscription-client';
+import { useRealtimeEvent } from '~/core/api/realtime';
 import { useItsAMatch } from '~/features/matches';
 import { emitChatEvent } from '../chat-events';
 import { useChatInbox } from './use-chat-inbox';
@@ -15,8 +8,8 @@ import { onBeforeUnmount, onMounted, watch, watchEffect } from 'vue';
 import { useTitlePrefix } from '~/shared/composables/use-title-prefix';
 
 /**
- * Live chat for the whole member app (CHA-13, CHA-15): one `messageAdded` and
- * one `messageUnsent` (CHA-92) for every conversation keep the list, the
+ * Live chat for the whole member app (CHA-13, CHA-15): the `messageAdded` and
+ * `messageUnsent` (CHA-92) realtime events for every conversation keep the list, the
  * unread badge and the open conversation current. After a reconnect, a tab
  * focus or a match change everything is refetched, because no event is
  * assumed delivered. The unread count also leads the tab title. Called once,
@@ -36,47 +29,32 @@ export function useMessageEvents() {
     }
   });
 
-  useSubscription<MessageAddedSubscription, MessageAddedSubscription | null>(
-    { query: MessageAddedDocument, variables: { input: {} } },
-    ({ data }) => {
-      const message = data?.messageAdded.message;
-      if (message) {
-        // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
-        if (!inbox.applyMessage(message).known) itsAMatch.changed();
-        emitChatEvent({ type: 'message', message });
-      }
-      return data ?? null;
-    },
-  );
-
-  // CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
-  useSubscription<MessageUnsentSubscription, MessageUnsentSubscription | null>(
-    { query: MessageUnsentDocument, variables: { input: {} } },
-    ({ data }) => {
-      const message = data?.messageUnsent.message;
-      if (message) {
-        inbox.applyUnsent(message);
-        emitChatEvent({ type: 'unsent', message });
-      }
-      return data ?? null;
-    },
-  );
-
   // Focus and visibility often fire together; one refetch is enough.
   const resync = useDebounceFn(() => {
     void inbox.refresh();
     emitChatEvent({ type: 'resync' });
   }, 300);
 
-  let offConnected: (() => void) | null = null;
-  onMounted(() => {
-    void inbox.refresh();
-    offConnected =
-      getSubscriptionClient()?.on('connected', (_socket, _payload, wasRetry) => {
-        if (wasRetry) void resync();
-      }) ?? null;
+  // Events missed while the socket was down are not replayed: refetch when it comes back.
+  useRealtimeEvent(
+    'messageAdded',
+    (event) => {
+      const message = event.data.message;
+      // A conversation's first message: it joins the list and its match leaves the new-matches strip (CHA-3).
+      if (!inbox.applyMessage(message).known) itsAMatch.changed();
+      emitChatEvent({ type: 'message', message });
+    },
+    () => void resync(),
+  );
+
+  // CHA-92: the placeholder replaces the message by id, in the list preview and the open conversation.
+  useRealtimeEvent('messageUnsent', (event) => {
+    const message = event.data.message;
+    inbox.applyUnsent(message);
+    emitChatEvent({ type: 'unsent', message });
   });
-  onBeforeUnmount(() => offConnected?.());
+
+  onMounted(() => void inbox.refresh());
 
   watch(itsAMatch.version, () => void inbox.refresh());
   useEventListener(window, 'focus', () => void resync());

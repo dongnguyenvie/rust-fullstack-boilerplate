@@ -1,14 +1,11 @@
-import { useMutation, useQuery } from 'villus';
 import { ErrorCode, findContactInfo, PROFILE_LIMITS, PROMPT_LIMITS } from '@repo/core';
+import { me as fetchMe, updateOnboarding } from '~/core/api/__generated__/member/users/users';
+import { myProfile, updateProfile } from '~/core/api/__generated__/member/profiles/profiles';
+import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import {
-  ProfileMeDocument,
-  ProfileUpdateOnboardingDocument,
-  UpdateProfileDocument,
-  type MyProfileFieldsFragment,
-  type ProfileMeFieldsFragment,
-} from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
-import {
+  normalizeProfile,
+  type MyProfileData,
+  type ProfileMe,
   charCount,
   isValidFirstName,
   PROFILE_TEXT_FIELDS,
@@ -42,8 +39,8 @@ function fieldOf(failure: ApiFailure): ProfileErrorKey | null {
  * when the first name or gender changed. API refusals land on their field.
  */
 export function useProfileEditor() {
-  const me = ref<ProfileMeFieldsFragment | null>(null);
-  const profile = ref<MyProfileFieldsFragment | null>(null);
+  const me = ref<ProfileMe | null>(null);
+  const profile = ref<MyProfileData | null>(null);
   const form = ref<ProfileForm | null>(null);
   const saved = ref<string>('');
   /** Field-level failures, API or local (with extras such as `rule` or `max`), keyed by field. */
@@ -52,14 +49,11 @@ export function useProfileEditor() {
   const failure = ref<ApiFailure | null>(null);
   const loadFailure = ref<ApiFailure | null>(null);
 
-  const query = useQuery({ query: ProfileMeDocument, fetchOnMount: false });
-  const updateProfile = useMutation(UpdateProfileDocument);
-  const updateBasics = useMutation(ProfileUpdateOnboardingDocument);
-
-  const saving = computed(() => updateProfile.isFetching.value || updateBasics.isFetching.value);
+  const loading = ref(false);
+  const saving = ref(false);
   const dirty = computed(() => !!form.value && JSON.stringify(form.value) !== saved.value);
 
-  function reset(nextMe: ProfileMeFieldsFragment, nextProfile: MyProfileFieldsFragment) {
+  function reset(nextMe: ProfileMe, nextProfile: MyProfileData) {
     me.value = nextMe;
     profile.value = nextProfile;
     form.value = toForm(nextMe, nextProfile);
@@ -68,14 +62,18 @@ export function useProfileEditor() {
 
   async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = operationFailure(error);
+    loading.value = true;
+    try {
+      const [account, mine] = await Promise.all([fetchMe(), myProfile()]);
+      reset(account.me, normalizeProfile(mine.profile));
+      serverErrors.value = {};
+      return null;
+    } catch (error) {
+      loadFailure.value = errorFailure(error);
       return loadFailure.value;
+    } finally {
+      loading.value = false;
     }
-    reset(data.me.me, data.myProfile.profile);
-    serverErrors.value = {};
-    return null;
   }
 
   /** Local checks, shown while typing; a server error on a field wins until that field changes. */
@@ -134,8 +132,8 @@ export function useProfileEditor() {
     },
   );
 
-  function fail(error: Parameters<typeof operationFailure>[0]): ApiFailure {
-    const refusal = operationFailure(error);
+  function fail(error: unknown): ApiFailure {
+    const refusal = errorFailure(error);
     const field = fieldOf(refusal);
     if (field) serverErrors.value = { ...serverErrors.value, [field]: refusal };
     else failure.value = refusal;
@@ -155,19 +153,28 @@ export function useProfileEditor() {
 
     // Profile fields first: nothing is stored when one fails (PRO-38a), so a
     // refusal there leaves the name untouched as well.
-    const result = await updateProfile.execute({ input: toProfileInput(f, profile.value) });
-    if (result.error || !result.data) return fail(result.error);
-    let nextMe = me.value;
-    if (Object.keys(basics).length) {
-      const basicsResult = await updateBasics.execute({ input: basics });
-      if (basicsResult.error || !basicsResult.data) {
-        profile.value = result.data.updateProfile.profile;
-        return fail(basicsResult.error);
+    saving.value = true;
+    try {
+      let nextProfile: MyProfileData;
+      try {
+        nextProfile = normalizeProfile((await updateProfile(toProfileInput(f, profile.value))).profile);
+      } catch (error) {
+        return fail(error);
       }
-      nextMe = basicsResult.data.updateOnboarding.me;
+      let nextMe = me.value;
+      if (Object.keys(basics).length) {
+        try {
+          nextMe = (await updateOnboarding(basics)).me;
+        } catch (error) {
+          profile.value = nextProfile;
+          return fail(error);
+        }
+      }
+      reset(nextMe, nextProfile);
+      return null;
+    } finally {
+      saving.value = false;
     }
-    reset(nextMe, result.data.updateProfile.profile);
-    return null;
   }
 
   function discard() {
@@ -183,7 +190,7 @@ export function useProfileEditor() {
     errors,
     failure,
     loadFailure,
-    loading: query.isFetching,
+    loading,
     saving,
     dirty,
     canSave,

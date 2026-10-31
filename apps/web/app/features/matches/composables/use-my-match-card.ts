@@ -1,14 +1,18 @@
-import { useQuery } from 'villus';
-import { MatchesMyCardPreviewDocument } from '~/graphql';
-import { computed } from 'vue';
+import { myCardPreview } from '~/core/api/__generated__/member/discovery/discovery';
+import type { DeckCard } from '~/core/api/__generated__/member/models';
+import { ref } from 'vue';
 
 /** The member's own card on "It's a match" (MAT-10): fetched the first time a match shows. */
 export function useMyMatchCard() {
-  const query = useQuery({ query: MatchesMyCardPreviewDocument, fetchOnMount: false });
-  const card = computed(() => query.data.value?.myCardPreview.card ?? null);
+  const card = ref<DeckCard | null>(null);
 
   async function refresh() {
-    if (!query.data.value) await query.execute();
+    if (card.value) return;
+    try {
+      card.value = (await myCardPreview()).card ?? null;
+    } catch {
+      // The dialog shows the initial instead of the photo.
+    }
   }
 
   return { card, refresh };

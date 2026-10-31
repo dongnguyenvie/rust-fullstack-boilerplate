@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { Music } from 'lucide-vue-next';
-import type { SpotifyTrackFieldsFragment } from '~/graphql';
+import type { SpotifyTrack } from '~/core/api/__generated__/member/models';
 
 /** PRO-166: an anthem row (album art, title, artists) that opens the track in Spotify. */
-defineProps<{ track: SpotifyTrackFieldsFragment }>();
+defineProps<{ track: SpotifyTrack }>();
 </script>
 
 <template>
@@ -26,7 +26,7 @@ defineProps<{ track: SpotifyTrackFieldsFragment }>();
     /></span>
     <span class="min-w-0 flex-1">
       <span class="block truncate text-sm font-semibold">{{ track.title }}</span>
-      <span class="block truncate text-xs text-muted-foreground">{{ track.artists.join(', ') }}</span>
+      <span class="block truncate text-xs text-muted-foreground">{{ (track.artists ?? []).join(', ') }}</span>
     </span>
   </a>
 </template>

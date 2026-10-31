@@ -3,9 +3,9 @@ import { ErrorCode } from '@repo/core';
 import { useEventListener, usePreferredReducedMotion } from '@vueuse/core';
 import { Compass, MapPin, PauseCircle, Sparkles } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { SwipeAction } from '~/graphql';
+import { SwipeAction } from '@repo/core';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useDeck, type DeckMatch } from '../composables/use-deck';
 import { useUpdateLocation } from '../composables/use-update-location';
 import type SwipeCard from './swipe-card.vue';
@@ -102,7 +102,7 @@ function openProfile() {
 }
 
 function stepProfilePhoto(delta: number) {
-  const count = top.value?.photos.length ?? 0;
+  const count = top.value?.photos?.length ?? 0;
   const next = profilePhoto.value + delta;
   if (next >= 0 && next < count) profilePhoto.value = next;
 }
@@ -171,7 +171,7 @@ useEventListener(window, 'keydown', (event: KeyboardEvent) => {
  * `<link rel="preload">`, the rest through `Image`.
  */
 const preloadLinks = computed(() =>
-  deck.cards.value.slice(1, 3).flatMap((card) => (card.photos[0] ? [card.photos[0].url] : [])),
+  deck.cards.value.slice(1, 3).flatMap((card) => (card.photos?.[0] ? [card.photos[0].url] : [])),
 );
 useHead({
   link: computed(() =>
@@ -181,8 +181,10 @@ useHead({
 const preloaded = new Set<string>();
 watch(
   () => [
-    ...(top.value?.photos.slice(1).map((photo) => photo.url) ?? []),
-    ...deck.cards.value.slice(1, 5).flatMap((card) => card.photos.slice(0, 2).map((photo) => photo.url)),
+    ...(top.value?.photos?.slice(1).map((photo) => photo.url) ?? []),
+    ...deck.cards.value
+      .slice(1, 5)
+      .flatMap((card) => (card.photos ?? []).slice(0, 2).map((photo) => photo.url)),
   ],
   (urls) => {
     for (const url of urls) {

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ErrorCode, REPORT_DETAILS_MAX } from '@repo/core';
 import { CircleCheck } from 'lucide-vue-next';
-import { ReportReason } from '~/graphql';
-import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { ReportReason } from '@repo/core';
+import { apiFailure, type ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { REPORT_REASONS, type SafetyTarget } from '../safety-types';
 import { useReportUser } from '../composables/use-report-user';
 import { computed, ref, watch } from 'vue';

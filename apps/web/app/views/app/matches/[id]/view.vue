@@ -10,9 +10,9 @@ import {
 import { useIntervalFn, useNow } from '@vueuse/core';
 import { ArrowLeft, HeartOff, Hourglass, MessageCircle } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ReportContext } from '~/graphql';
+import { ReportContext } from '@repo/core';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { computed, onMounted, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';

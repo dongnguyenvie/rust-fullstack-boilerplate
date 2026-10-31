@@ -5,13 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "nuxt dev",
-    "build": "pnpm run codegen && nuxt build",
+    "build": "pnpm run api:generate && nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview --dotenv .env",
     "lint": "eslint .",
-    "check-types": "node ../../scripts/check-web-graphql.mjs && node ../../scripts/check-web-structure.mjs && nuxt typecheck",
-    "codegen": "pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api schema:generate && graphql-codegen --config codegen.ts",
-    "codegen:watch": "graphql-codegen --config codegen.ts --watch"
+    "check-types": "node ../../scripts/check-web-api.mjs && node ../../scripts/check-web-structure.mjs && nuxt typecheck",
+    "api:generate": "orval --config orval.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.0",
@@ -23,6 +22,7 @@
     "@pinia/nuxt": "^1.0.3",
     "@repo/core": "workspace:*",
     "@sentry/nuxt": "^11.8.0",
+    "@tanstack/vue-query": "5.105.0",
     "@vueuse/core": "^15.0.0",
     "ag-grid-community": "36.2.0",
     "ag-grid-vue3": "36.2.0",
@@ -54,6 +54,7 @@
     "@types/qrcode": "^1.5.6",
     "eslint": "^10.13.0",
     "eslint-plugin-vue": "^10.11.1",
+    "orval": "8.46.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.0",
     "vue-eslint-parser": "^10.4.1",

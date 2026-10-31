@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { EMAIL_MAX_LENGTH, ErrorCode } from '@repo/core';
-import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, type ApiFailure } from '~/core/api/api-errors';
 import type { EmailChallenge } from '../auth-types';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useOtpRequest } from '../composables/use-otp-request';

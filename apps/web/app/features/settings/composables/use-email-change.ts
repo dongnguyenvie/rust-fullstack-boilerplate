@@ -1,28 +1,41 @@
-import { useMutation } from 'villus';
-import { ConfirmEmailChangeDocument, Locale, RequestEmailChangeDocument } from '~/graphql';
-import { operationFailure, type ActionResult, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { computed } from 'vue';
+import { confirmEmailChange, requestEmailChange } from '~/core/api/__generated__/member/users/users';
+import { RequestEmailChangeInputLocale } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ActionResult, type ApiFailure } from '~/core/api/api-errors';
+import { computed, ref } from 'vue';
 import { useI18n } from '#imports';
 
 /** ACC-47 / ACC-48 / ACC-101: `requestEmailChange` sends a code to the new address, `confirmEmailChange` applies it. */
 export function useEmailChange() {
   const { locale } = useI18n();
-  const request = useMutation(RequestEmailChangeDocument);
-  const confirm = useMutation(ConfirmEmailChangeDocument);
-  const busy = computed(() => request.isFetching.value || confirm.isFetching.value);
+  const pending = ref(0);
+  const busy = computed(() => pending.value > 0);
 
   /** Hands back when "Send a new code" is allowed. */
   async function requestCode(newEmail: string): Promise<ActionResult<string>> {
-    const { data, error } = await request.execute({
-      input: { newEmail, locale: locale.value === 'vi' ? Locale.VI : Locale.EN },
-    });
-    if (error || !data) return { data: null, failure: operationFailure(error) };
-    return { data: data.requestEmailChange.request.resendAvailableAt, failure: null };
+    pending.value++;
+    try {
+      const { request } = await requestEmailChange({
+        newEmail,
+        locale: locale.value === 'vi' ? RequestEmailChangeInputLocale.vi : RequestEmailChangeInputLocale.en,
+      });
+      return { data: request.resendAvailableAt, failure: null };
+    } catch (e) {
+      return { data: null, failure: errorFailure(e) };
+    } finally {
+      pending.value--;
+    }
   }
 
   async function confirmCode(code: string): Promise<ApiFailure | null> {
-    const { error } = await confirm.execute({ input: { code } });
-    return error ? operationFailure(error) : null;
+    pending.value++;
+    try {
+      await confirmEmailChange({ code });
+      return null;
+    } catch (e) {
+      return errorFailure(e);
+    } finally {
+      pending.value--;
+    }
   }
 
   return { busy, requestCode, confirmCode };

@@ -1,16 +1,14 @@
 import { ErrorCode, PHOTO_LIMITS } from '@repo/core';
-import { useMutation, useQuery } from 'villus';
 import {
-  ConfirmPhotoUploadDocument,
-  CreatePhotoUploadDocument,
-  DeletePhotoDocument,
-  MyPhotosDocument,
-  PhotoModerationStatus,
-  ReorderPhotosDocument,
-  type MyPhotoFieldsFragment,
-} from '~/graphql';
+  confirmPhotoUpload,
+  createPhotoUpload,
+  deletePhoto as deletePhotoRequest,
+  myPhotos,
+  reorderPhotos,
+} from '~/core/api/__generated__/member/photos/photos';
+import { PhotoModerationStatus, type Photo } from '~/core/api/__generated__/member/models';
 import { reportError } from '~/core/analytics/report-error';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
 import { putWithProgress } from '../put-with-progress';
 import { PhotoFileError, resizeImage } from '../resize-image';
@@ -33,15 +31,11 @@ export interface PendingUpload {
  * the order they were picked. Used by onboarding and the profile editor.
  */
 export function useMyPhotos() {
-  const photos = ref<MyPhotoFieldsFragment[]>([]);
+  const photos = ref<Photo[]>([]);
   const uploads = ref<PendingUpload[]>([]);
   const failure = ref<ApiFailure | null>(null);
 
-  const list = useQuery({ query: MyPhotosDocument, fetchOnMount: false });
-  const create = useMutation(CreatePhotoUploadDocument);
-  const confirm = useMutation(ConfirmPhotoUploadDocument);
-  const remove = useMutation(DeletePhotoDocument);
-  const reorder = useMutation(ReorderPhotosDocument);
+  const loading = ref(false);
 
   /** Non-rejected photos count toward the 2-photo minimum (PRO-7). */
   const usableCount = computed(
@@ -54,13 +48,17 @@ export function useMyPhotos() {
   const busy = computed(() => activeUploads.value > 0);
 
   async function refresh(): Promise<ApiFailure | null> {
-    const { data, error } = await list.execute();
-    if (error || !data) {
-      failure.value = operationFailure(error);
+    loading.value = true;
+    try {
+      const data = await myPhotos();
+      photos.value = [...(data.photos ?? [])].sort((a, b) => a.position - b.position);
+      return null;
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      loading.value = false;
     }
-    photos.value = [...data.myPhotos.photos].sort((a, b) => a.position - b.position);
-    return null;
   }
 
   function patchUpload(key: string, patch: Partial<PendingUpload>) {
@@ -91,11 +89,15 @@ export function useMyPhotos() {
     }
     if (image.blob.size > PHOTO_LIMITS.maxBytes) return apiFailure(WebErrorCode.PHOTO_TOO_LARGE);
 
-    const created = await create.execute({
-      input: { contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size },
-    });
-    if (created.error || !created.data) return operationFailure(created.error);
-    const { uploadId, uploadUrl } = created.data.createPhotoUpload.upload;
+    let uploadId: string;
+    let uploadUrl: string;
+    try {
+      ({ uploadId, uploadUrl } = (
+        await createPhotoUpload({ contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size })
+      ).upload);
+    } catch (error) {
+      return errorFailure(error);
+    }
 
     try {
       await putWithProgress(uploadUrl, image.blob, PHOTO_UPLOAD_TYPE, (fraction) =>
@@ -107,13 +109,12 @@ export function useMyPhotos() {
       return apiFailure(WebErrorCode.UPLOAD_FAILED);
     }
 
-    const confirmed = await confirm.execute({
-      input: { uploadId, width: image.width, height: image.height },
-    });
-    if (confirmed.error || !confirmed.data) return operationFailure(confirmed.error);
-    photos.value = [...photos.value, confirmed.data.confirmPhotoUpload.photo].sort(
-      (a, b) => a.position - b.position,
-    );
+    try {
+      const confirmed = await confirmPhotoUpload({ uploadId, width: image.width, height: image.height });
+      photos.value = [...photos.value, confirmed.photo].sort((a, b) => a.position - b.position);
+    } catch (error) {
+      return errorFailure(error);
+    }
     dismissUpload(key);
     return null;
   }
@@ -143,9 +144,10 @@ export function useMyPhotos() {
 
   async function deletePhoto(id: string): Promise<ApiFailure | null> {
     failure.value = null;
-    const { error } = await remove.execute({ input: { id } });
-    if (error) {
-      failure.value = operationFailure(error);
+    try {
+      await deletePhotoRequest(id);
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
     }
     // Positions are compacted server-side (PRO-23); reload rather than guess.
@@ -162,14 +164,15 @@ export function useMyPhotos() {
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved!);
     photos.value = next;
-    const { data, error } = await reorder.execute({ input: { photoIds: next.map((photo) => photo.id) } });
-    if (error || !data) {
+    try {
+      const data = await reorderPhotos({ photoIds: next.map((photo) => photo.id) });
+      photos.value = [...(data.photos ?? [])].sort((a, b) => a.position - b.position);
+      return null;
+    } catch (error) {
       photos.value = previous;
-      failure.value = operationFailure(error);
+      failure.value = errorFailure(error);
       return failure.value;
     }
-    photos.value = [...data.reorderPhotos.photos].sort((a, b) => a.position - b.position);
-    return null;
   }
 
   onScopeDispose(() => {
@@ -184,7 +187,7 @@ export function useMyPhotos() {
     freeSlots,
     hasMinimum,
     busy,
-    loading: list.isFetching,
+    loading,
     refresh,
     addFiles,
     dismissUpload,

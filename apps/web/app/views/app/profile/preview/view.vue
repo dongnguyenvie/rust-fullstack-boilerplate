@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { useMyCardPreview } from '~/features/profile';
 import { useMyPhotos } from '~/features/photos';
 import { computed, onMounted, ref } from 'vue';
@@ -35,7 +35,7 @@ async function load() {
 onMounted(load);
 
 const preview = myCard.card;
-const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?.photos.length ?? 0));
+const hiddenPhotos = computed(() => photos.photos.value.length - (preview.value?.photos?.length ?? 0));
 </script>
 
 <template>

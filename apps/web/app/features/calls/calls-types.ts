@@ -1,9 +1,16 @@
-import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '~/graphql';
+import type { ChatCall, ChatCallJoin, ChatVideoCallSettings } from '~/core/api/__generated__/member/models';
 import { formatDuration } from '~/shared/utils/format-duration';
 
-export type CallItem = CallFieldsFragment;
-export type CallJoin = CallJoinFieldsFragment;
-export type VideoCallSettings = VideoCallSettingsFieldsFragment;
+/** The other member as the call screen and the ringing dialog show them (read from the conversation). */
+export interface CallOther {
+  firstName: string | null;
+  photos: { url: string }[];
+}
+
+/** A call without its provider join (kept in `CallSession`), with the other member once known. */
+export type CallItem = Omit<ChatCall, 'join'> & { other: CallOther | null };
+export type CallJoin = ChatCallJoin;
+export type VideoCallSettings = ChatVideoCallSettings;
 
 /** CHA-110, CHA-113, CHA-119: timings, mirrored from the API's calls.constants.ts. */
 export const CALL_RING_MS = 30_000;

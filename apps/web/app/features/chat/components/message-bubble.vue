@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { AlertCircle, MoreHorizontal, Undo2, Video } from 'lucide-vue-next';
-import { CallStatus, MessageKind } from '~/graphql';
+import { ChatCallLogStatus, ChatMessageKind } from '~/core/api/__generated__/member/models';
 import { formatCallDuration } from '~/features/calls';
-import { apiFailure, WebErrorCode } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { apiFailure, WebErrorCode } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { ChatBubble } from '../chat-types';
 import { computed } from 'vue';
 import { useI18n } from '#imports';
@@ -42,11 +42,11 @@ const time = computed(() => fmt.time(props.bubble.createdAt));
 const callLabel = computed(() => {
   const call = props.bubble.call;
   switch (call?.status) {
-    case CallStatus.MISSED:
+    case ChatCallLogStatus.MISSED:
       return t(props.bubble.mine ? 'calls.log.noAnswer' : 'calls.log.missed');
-    case CallStatus.DECLINED:
+    case ChatCallLogStatus.DECLINED:
       return t('calls.log.declined');
-    case CallStatus.CANCELLED:
+    case ChatCallLogStatus.CANCELLED:
       return t('calls.log.cancelled');
     default:
       return call?.durationS != null
@@ -61,13 +61,13 @@ function onExpired() {
 </script>
 
 <template>
-  <div v-if="bubble.kind === MessageKind.CALL" class="flex justify-center py-1">
+  <div v-if="bubble.kind === ChatMessageKind.CALL" class="flex justify-center py-1">
     <span
       class="flex items-center gap-2 rounded-full border border-border bg-secondary px-3.5 py-1.5 text-13 text-muted-foreground"
     >
       <Video
         class="size-4"
-        :class="{ 'text-destructive': bubble.call?.status === CallStatus.MISSED && !bubble.mine }"
+        :class="{ 'text-destructive': bubble.call?.status === ChatCallLogStatus.MISSED && !bubble.mine }"
       />
       <span class="font-medium text-foreground">{{ callLabel }}</span>
       <span class="text-xs">{{ time }}</span>
@@ -102,7 +102,7 @@ function onExpired() {
         {{ $t('chat.unsentMessage') }}
       </p>
       <button
-        v-else-if="bubble.kind === MessageKind.PHOTO"
+        v-else-if="bubble.kind === ChatMessageKind.PHOTO"
         type="button"
         class="overflow-hidden rounded-[1.25rem] bg-muted"
         :class="{ 'opacity-60': bubble.local === 'pending' }"
@@ -122,7 +122,7 @@ function onExpired() {
         <span v-else class="block size-48" />
       </button>
       <div
-        v-else-if="bubble.kind === MessageKind.GIF"
+        v-else-if="bubble.kind === ChatMessageKind.GIF"
         class="w-56 overflow-hidden rounded-[1.25rem] bg-muted"
         :class="{ 'opacity-60': bubble.local === 'pending' }"
         :title="bubble.gif?.title || time"
@@ -137,7 +137,7 @@ function onExpired() {
         />
       </div>
       <ChatVoiceBubble
-        v-else-if="bubble.kind === MessageKind.VOICE"
+        v-else-if="bubble.kind === ChatMessageKind.VOICE"
         :class="{ 'opacity-60': bubble.local === 'pending' }"
         :title="time"
         :url="bubble.voiceUrl"

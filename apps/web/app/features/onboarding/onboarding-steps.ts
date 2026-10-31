@@ -1,4 +1,4 @@
-import { OnboardingStep } from '~/graphql';
+import { OnboardingStep } from '@repo/core';
 
 /** PRO-1: the steps in the order the API checks them. */
 export const ONBOARDING_STEPS = [

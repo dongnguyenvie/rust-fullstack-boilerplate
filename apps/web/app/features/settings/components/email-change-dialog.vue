@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ErrorCode, OTP } from '@repo/core';
-import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { apiFailure, type ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useEmailChange } from '../composables/use-email-change';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

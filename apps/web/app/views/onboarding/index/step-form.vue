@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { OnboardingStep } from '~/graphql';
+import { OnboardingStep } from '@repo/core';
 import {
   type OnboardingState,
   OnboardingBirthdayStep,

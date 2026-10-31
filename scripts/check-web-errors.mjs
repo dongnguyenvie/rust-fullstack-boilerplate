@@ -4,7 +4,7 @@
  * (generated code and locales aside):
  *
  * 1. No error code is written as a string. A quoted value that is a key of `ErrorCode`
- *    (`packages/core`), `WebErrorCode` or `HttpErrorCode` (`app/core/graphql/graphql-errors.ts`)
+ *    (`packages/core`), `WebErrorCode` or `HttpErrorCode` (`app/core/api/api-errors.ts`)
  *    is reported anywhere outside those definitions: compare and build with `ErrorCode.X`.
  * 2. No silently swallowed error. A `catch` block either uses the error it binds, rethrows,
  *    calls `reportError` / `ignoreError`, or says in a `//` comment why the failure is expected.
@@ -32,7 +32,7 @@ const SKIP_DIRS = new Set([
   '__generated__',
 ]);
 const SOURCE = /\.(ts|vue)$/;
-const WEB_CODES_FILE = 'app/core/graphql/graphql-errors.ts';
+const WEB_CODES_FILE = 'app/core/api/api-errors.ts';
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -77,7 +77,7 @@ for (const file of walk(WEB)) {
   const text = readFileSync(file, 'utf8');
   const lineOf = (index) => text.slice(0, index).split('\n').length;
 
-  if (rel !== WEB_CODES_FILE) {
+  if (rel !== WEB_CODES_FILE && rel !== 'app/core/graphql/graphql-errors.ts') {
     for (const match of text.matchAll(/(['"])([A-Z][A-Z0-9_]*)\1/g)) {
       if (codes.has(match[2]))
         findings.push(`${rel}:${lineOf(match.index)}  code '${match[2]}' as a string (ENG-300)`);

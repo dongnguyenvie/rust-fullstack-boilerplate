@@ -1,12 +1,12 @@
 import { defineEventHandler, getHeader } from 'h3';
-import { RefreshSessionDocument } from '~/graphql';
-import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
+import { fetchStatus, HttpErrorCode } from '~/core/api/api-errors';
 import {
-  callApi,
+  callRest,
   clearRefreshCookie,
   issueSession,
   readRefreshToken,
   routeError,
+  type ApiAuthPayload,
 } from '~/core/session/server/session-api';
 import { useRuntimeConfig } from '#imports';
 
@@ -25,10 +25,14 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi(event, useRuntimeConfig(event), RefreshSessionDocument, {
-      input: { refreshToken, deviceId },
-    });
-    return issueSession(event, result.refreshSession.session);
+    const result = await callRest<{ session: ApiAuthPayload }>(
+      event,
+      useRuntimeConfig(event),
+      'POST',
+      '/v1/auth/sessions/refresh',
+      { refreshToken, deviceId },
+    );
+    return issueSession(event, result.session);
   } catch (error) {
     // Expired, revoked or already rotated (ACC-32): the cookie is dead either way.
     if (fetchStatus(error) === 401) clearRefreshCookie(event);

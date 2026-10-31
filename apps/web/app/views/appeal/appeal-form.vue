@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { APPEAL_MESSAGE, ErrorCode } from '@repo/core';
 import { useBanAppeal } from '~/features/auth';
-import { apiFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { apiFailure, type ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { ref } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Button } from '~/shared/ui/button';

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import { CallStatus, MessageKind } from '~/graphql';
+import { ChatCallLogStatus, ChatMessageKind } from '~/core/api/__generated__/member/models';
 import { countLabel, mainPhoto, type ChatConversationItem } from '../chat-types';
 import { useI18n } from '#imports';
 import { NuxtLink } from '#components';
@@ -17,10 +17,10 @@ defineProps<{ items: ChatConversationItem[]; activeId?: string | null }>();
 const { t } = useI18n();
 const fmt = useFormat();
 
-const KIND_PREVIEW: Partial<Record<MessageKind, string>> = {
-  [MessageKind.PHOTO]: 'chat.photoMessage',
-  [MessageKind.GIF]: 'chat.gifMessage',
-  [MessageKind.VOICE]: 'chat.voiceMessage',
+const KIND_PREVIEW: Partial<Record<ChatMessageKind, string>> = {
+  [ChatMessageKind.PHOTO]: 'chat.photoMessage',
+  [ChatMessageKind.GIF]: 'chat.gifMessage',
+  [ChatMessageKind.VOICE]: 'chat.voiceMessage',
 };
 
 /**
@@ -35,8 +35,8 @@ function preview(item: ChatConversationItem): string {
   const last = item.lastMessage;
   if (!last) return t('chat.newMatchPreview');
   if (last.unsentAt) return t('chat.unsentMessage');
-  if (last.kind === MessageKind.CALL) {
-    if (last.call?.status !== CallStatus.MISSED) return t('calls.preview.call');
+  if (last.kind === ChatMessageKind.CALL) {
+    if (last.call?.status !== ChatCallLogStatus.MISSED) return t('calls.preview.call');
     return t(last.mine ? 'calls.preview.noAnswer' : 'calls.preview.missed');
   }
   const kindKey = KIND_PREVIEW[last.kind];

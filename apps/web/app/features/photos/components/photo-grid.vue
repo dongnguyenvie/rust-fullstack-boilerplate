@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { PHOTO_LIMITS } from '@repo/core';
 import { ImagePlus, X } from 'lucide-vue-next';
-import { PhotoModerationStatus } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { PhotoModerationStatus } from '~/core/api/__generated__/member/models';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
 import { computed, ref } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

@@ -8,7 +8,7 @@ import {
   useAcceptConsent,
   AuthCard,
 } from '~/features/auth';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import { ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';

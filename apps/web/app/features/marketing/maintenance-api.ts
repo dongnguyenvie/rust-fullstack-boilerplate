@@ -1,5 +1,5 @@
-import { AppStatusDocument, DevicePlatform } from '~/graphql';
-import { apiRequest } from '~/core/graphql/api-request';
+import { appStatus } from '~/core/api/__generated__/member/appconfig/appconfig';
+import { DevicePlatform } from '@repo/core';
 
 export interface MaintenanceState {
   enabled: boolean;
@@ -14,6 +14,11 @@ export interface MaintenanceState {
  * network blip never locks the member app; maintenance is also caught on the next request.
  */
 export async function fetchMaintenance(): Promise<MaintenanceState | null> {
-  const { data } = await apiRequest(AppStatusDocument, { platform: DevicePlatform.WEB, version: '0.0.0' });
-  return data?.appStatus.maintenance.enabled ? data.appStatus.maintenance : null;
+  try {
+    const { maintenance } = await appStatus({ platform: DevicePlatform.WEB, version: '0.0.0' });
+    return maintenance.enabled ? maintenance : null;
+  } catch {
+    // Fails open: no maintenance page when the API cannot say.
+    return null;
+  }
 }

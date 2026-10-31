@@ -2,9 +2,9 @@
 import { ErrorCode } from '@repo/core';
 import { useDebounceFn } from '@vueuse/core';
 import { Clock, LocateFixed, MapPin, Plane, Search } from 'lucide-vue-next';
-import type { PlaceFieldsFragment } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { Place } from '~/core/api/__generated__/member/models';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { usePassport } from '../composables/use-passport';
 import { computed, ref, watch } from 'vue';
 import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
@@ -34,9 +34,9 @@ const { passport, saving, searchPlaces, apply: applyPassport } = usePassport();
 const open = ref(false);
 const upsellOpen = ref(false);
 const text = ref('');
-const places = ref<PlaceFieldsFragment[]>([]);
+const places = ref<Place[]>([]);
 const searching = ref(false);
-const picked = ref<PlaceFieldsFragment | null>(null);
+const picked = ref<Place | null>(null);
 const failure = ref<ApiFailure | null>(null);
 const errorMessage = useErrorMessage('discover.passport');
 
