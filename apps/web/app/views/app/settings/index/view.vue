@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AuthProvider } from '~/graphql';
+import { AuthProvider } from '@repo/core';
 import { useSession } from '~/core/session/composables/use-session';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
@@ -44,7 +44,7 @@ onMounted(loadAll);
 
 const failed = computed(() => !!discovery.loadFailure.value || !!account.loadFailure.value);
 const hasEmailIdentity = computed(
-  () => !!account.account.value?.myIdentities.identities.some((i) => i.provider === AuthProvider.EMAIL),
+  () => !!account.account.value?.identities.some((i) => i.provider === AuthProvider.EMAIL),
 );
 
 async function onEmailChanged() {
@@ -104,13 +104,13 @@ async function signOutEverywhere() {
 
     <SettingsPhoneChangeDialog
       v-model:open="phoneOpen"
-      :has-phone="!!account.account.value?.me.me.phone"
+      :has-phone="!!account.account.value?.me.phone"
       @changed="onPhoneChanged"
     />
 
     <SettingsEmailChangeDialog
       v-model:open="emailOpen"
-      :current-email="account.account.value?.me.me.email ?? null"
+      :current-email="account.account.value?.me.email ?? null"
       :has-email-identity="hasEmailIdentity"
       @changed="onEmailChanged"
     />

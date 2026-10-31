@@ -10,7 +10,7 @@ import { Text } from '@/shared/ui/text';
 import { useMyProfile } from '@/features/profile';
 import { nameAge } from '@/features/profile-card';
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { DeckProfileSheet } from './deck-profile-sheet';
 
 import { LimitSheet, type LimitKind } from './limit-sheet';

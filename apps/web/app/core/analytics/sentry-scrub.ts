@@ -15,7 +15,7 @@ export function sentryEnvironment(siteEnv: string): string {
 
 /**
  * ENG-4: drops what must never reach Sentry: auth headers, cookies, request
- * bodies (GraphQL variables carry OTP codes, tokens and message text) and any
+ * bodies (request payloads carry OTP codes, tokens and message text) and any
  * user field except the opaque member id.
  */
 export function scrubEvent<T extends ErrorEvent>(event: T): T {
@@ -34,7 +34,7 @@ export function scrubEvent<T extends ErrorEvent>(event: T): T {
   return event;
 }
 
-/** Breadcrumb requests to the GraphQL endpoint carry no body, but keep the URL's query out. */
+/** Breadcrumb requests to the API carry no body, but keep the URL's query out. */
 export function scrubBreadcrumb<T extends { data?: Record<string, unknown> }>(breadcrumb: T): T {
   if (breadcrumb.data) {
     for (const key of ['request_body', 'body', 'variables']) {

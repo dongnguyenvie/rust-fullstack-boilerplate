@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useAdminErrorMessage } from '~/features/admin';
 import { PROMO_PLANS, type PromoCodeForm } from '~/features/admin-promo-codes';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import SharedFormError from '~/shared/components/form-error.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Button } from '~/shared/ui/button';

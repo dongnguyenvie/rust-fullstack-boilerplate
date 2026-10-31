@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BadgeCheck } from 'lucide-vue-next';
-import { MemberVerificationStatus } from '~/graphql';
+import { MemberVerificationStatus } from '@repo/core';
 import { useVerificationStatus } from '../composables/use-verification-status';
 import { computed } from 'vue';
 

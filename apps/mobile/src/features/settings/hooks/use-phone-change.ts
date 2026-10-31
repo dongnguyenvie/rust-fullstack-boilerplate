@@ -1,13 +1,12 @@
 import { Locale } from '@repo/core';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
-import { ConfirmPhoneChangeDocument, RequestPhoneChangeDocument } from '@/graphql';
-import { reloadAccount } from '../reload-account';
+import { attempt, ok, usePending, type Result } from '@/core/api';
+import { confirmPhoneChange, requestPhoneChange } from '@/core/api/__generated__/users/users';
+import { useReloadAccount } from './use-reload-account';
 
 /** ACC-157, ACC-158: OTP to the new number, then the code adds (or replaces) the phone identity. */
 export function usePhoneChange() {
-  const client = useClient();
   const { pending, track } = usePending();
+  const reloadAccount = useReloadAccount();
 
   const request = (
     newPhone: string,
@@ -15,23 +14,17 @@ export function usePhoneChange() {
     locale: Locale,
   ): Promise<Result<{ resendAvailableAt: string }>> =>
     track(async () => {
-      const { data, error } = await client
-        .mutation(RequestPhoneChangeDocument, {
-          input: { newPhone, country, locale: locale === Locale.VI ? 'VI' : 'EN' },
-        })
-        .toPromise();
-      return data
-        ? ok({ resendAvailableAt: data.requestPhoneChange.request.resendAvailableAt })
-        : fail(readApiError(error));
+      const result = await attempt(() =>
+        requestPhoneChange({ newPhone, country, locale: locale === Locale.VI ? 'vi' : 'en' }),
+      );
+      return result.ok ? ok({ resendAvailableAt: result.value.request.resendAvailableAt }) : result;
     });
 
   const confirm = (code: string): Promise<Result> =>
     track(async () => {
-      const { data, error } = await client
-        .mutation(ConfirmPhoneChangeDocument, { input: { code } })
-        .toPromise();
-      if (!data) return fail(readApiError(error));
-      await reloadAccount(client);
+      const result = await attempt(() => confirmPhoneChange({ code }));
+      if (!result.ok) return result;
+      await reloadAccount();
       return ok();
     });
 

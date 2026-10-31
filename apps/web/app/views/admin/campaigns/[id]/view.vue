@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { CampaignStatus, Locale } from '~/graphql';
+import { CampaignStatus, Locale } from '@repo/core';
 import { useAdminErrorMessage } from '~/features/admin';
 import {
   useAdminCampaign,
@@ -13,7 +13,7 @@ import {
   isEditable,
   type CampaignForm,
 } from '~/features/admin-campaigns';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import CampaignFormSection from './campaign-form-section.vue';
 import CancelDialog from './cancel-dialog.vue';
 import CampaignStats from './campaign-stats.vue';

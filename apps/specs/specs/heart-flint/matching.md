@@ -46,8 +46,8 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index). 
 
 | ID | Rule |
 |---|---|
-| MAT-40 | `matchCreated` subscription: the member who liked first receives the MAT-10 payload while the app is open. The second swiper gets it in the swipe response (`SwipeOutput.match`: `id`, `matchId`, `createdAt`, `isSuperLike`, `other`). |
-| MAT-41 | `matchRemoved` subscription: both members receive `{ matchId }` when a match ends, so open apps drop it (MAT-31). |
+| MAT-40 | `matchCreated` realtime event: the member who liked first receives the MAT-10 payload while the app is open. The second swiper gets it in the swipe response (`SwipeOutput.match`: `id`, `matchId`, `createdAt`, `isSuperLike`, `other`). |
+| MAT-41 | `matchRemoved` realtime event: both members receive `{ matchId }` when a match ends, so open apps drop it (MAT-31). |
 | MAT-42 | Domain events after commit, once each: `matches.created` (`matchId`, pair, `firstSwiperId`, `secondSwiperId`, `isSuperLike`) and `matches.unmatched` (`matchId`, pair, `endedBy`, `reason`). Notifications, chats and analytics listen; nothing in the unmatch path notifies the other member. |
 | MAT-43 | `users.deleted` and `users.purged` end the member's active matches with reason `deleted` (MAT-33). Ended and unmatched pairs are excluded from discovery for good (DIS-3, MAT-6). |
 
@@ -59,7 +59,7 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index). 
 | MAT-26 | Everyone sees the count: exact up to 99, then "99+". |
 | MAT-27 | `free` and `plus` members see up to 10 tiles, each with a blurred image only. The blur is made by the server (≤ 64 px wide, heavy Gaussian blur) and the API returns only that image URL — no user id, name, age or original photo URL (P7.3). Tapping a tile opens the Gold paywall. |
 | MAT-28 | `gold` members see the full list as cards (DIS-13 shape), super likes first, then likes from Platinum members (SUB-39), then newest like first, 20 per page. Like or pass from this list is a normal swipe (DIS-25); a like creates the match at once (MAT-1). |
-| MAT-44 | `likesYou(input: { first, after })` returns `count`, `previews` (free: up to 10 `{ imageUrl }` tiles, the image is cached in storage under a hash of the photo id), `profiles` (Gold: full public profiles with `isSuperLike`, `likedAt`), `pageInfo` and `unlocked`. The entitlement is `LIKES_YOU`, read through `ENTITLEMENT_SERVICE`. A liker without an approved photo gives a tile with a null `imageUrl`. |
+| MAT-44 | `likesYou(input: { first, after })` returns `count`, `previews` (free: up to 10 `{ imageUrl }` tiles, the image is cached in storage under a hash of the photo id), `profiles` (Gold: full public profiles with `isSuperLike`, `likedAt`), `pageInfo` and `unlocked`. The entitlement is `LIKES_YOU`, read through the entitlements interface matches declares (ENG-473). A liker without an approved photo gives a tile with a null `imageUrl`. |
 | MAT-29 | The count and the list update after every swipe, match, block and unmatch; the client refetches on tab focus. |
 
 ## Unmatch
@@ -81,7 +81,7 @@ it ends quietly, like an unmatch nobody chose.
 |---|---|
 | MAT-60 | Window: a match created after this feature ships stores `expires_at = created_at + 48 hours`. Matches created before it have `expires_at` null and never expire. |
 | MAT-61 | Either member may write first (no gender rule). The first message that becomes visible to the recipient (`chats.messageSent`; a chat photo counts once approved) sets `expires_at` to null for good; a match with messages never expires. |
-| MAT-62 | At `expires_at` a delayed job (`matches.expire`, BullMQ queue `matches`) ends the match through the unmatch path (MAT-30, MAT-31) with `ended_reason = expired` and `unmatched_by_id` null: the conversation closes, both apps get the generic `matchRemoved`, and nobody gets a push, email or notice. The job re-reads the row: it does nothing if the match already ended, if `expires_at` moved later (an extend schedules its own job) or became null, or if the conversation already has a message (then it clears `expires_at`). An hourly sweep ends any due match a lost job missed. |
+| MAT-62 | At `expires_at` a delayed job (`matches.expire`, lane `matches`) ends the match through the unmatch path (MAT-30, MAT-31) with `ended_reason = expired` and `unmatched_by_id` null: the conversation closes, both apps get the generic `matchRemoved`, and nobody gets a push, email or notice. The job re-reads the row: it does nothing if the match already ended, if `expires_at` moved later (an extend schedules its own job) or became null, or if the conversation already has a message (then it clears `expires_at`). An hourly sweep ends any due match a lost job missed. |
 | MAT-63 | An expired pair is like any ended pair (MAT-6): they never match again and never meet in discovery again (DIS-3). |
 | MAT-64 | Extend: `extendMatch(input: { matchId })` adds 24 hours to `expires_at`. Free, either member, **once per match** (`extended_at`, `extended_by` are stored). Fails with `NOT_FOUND` for an ended or foreign match, `EXTEND_NOT_ALLOWED` when the match has no `expires_at` (it has messages, or predates MAT-60), was already extended, or `expires_at` has passed. Returns the updated match (`{ match }`). The other member sees the new time on the next list fetch. |
 | MAT-65 | Reminder: 3 hours before `expires_at` both members get a `match_expiring` push (see [Notifications](/specs/heart-flint/notifications)), once per expiry time; an extend schedules a new reminder for the new time. It is skipped at send time when the match ended, has a message, or its `expires_at` changed, and it follows the member's `newMatch` toggle (NTF-13) and the quiet rules. |

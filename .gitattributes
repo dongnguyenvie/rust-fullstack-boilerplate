@@ -1,5 +1,5 @@
 # Line endings are LF in the repository and in every checkout (ENG-556): `pnpm format:check` and the
-# generated files (Prisma client, @generated-dto, schema.gql) are LF, so a CRLF checkout fails them.
+# generated files (openapi.yaml, the Orval clients, the Go mail templates) are LF, so a CRLF checkout fails them.
 * text=auto eol=lf
 
 # Windows scripts keep CRLF.

@@ -41,14 +41,14 @@ export function MatchesScreen() {
   // CHA-3: a match leaves the new-matches strip once its conversation has a message.
   const newMatches = useMemo(() => {
     const talking = new Set(conversations.items.map((c) => c.matchId));
-    return matches.items.filter((m) => !m.lastMessage && !talking.has(m.id));
+    return matches.items.filter((m) => !talking.has(m.id));
   }, [matches.items, conversations.items]);
 
   const likesTile = likes.data
     ? {
         count: likes.data.count,
         imageUrl: likes.data.unlocked
-          ? likes.data.profiles[0]?.profile.photos[0]?.url
+          ? likes.data.profiles[0]?.profile.photos?.[0]?.url
           : likes.data.previews[0]?.imageUrl,
       }
     : null;

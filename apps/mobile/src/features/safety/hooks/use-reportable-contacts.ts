@@ -1,18 +1,16 @@
-import { useQuery } from 'urql';
-import { ReportableContactsDocument } from '@/graphql';
-import { readApiError } from '@/core/graphql';
+import { readApiError } from '@/core/api';
+import { useReportableContacts as useReportableContactsQuery } from '@/core/api/__generated__/safety/safety';
 
 /** SAF-13: people I matched with before, whom I can still report. */
 export function useReportableContacts() {
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: ReportableContactsDocument,
-    requestPolicy: 'cache-and-network',
-  });
+  const q = useReportableContactsQuery();
   return {
-    contacts: data?.reportableContacts.contacts ?? null,
-    loading: fetching && !data,
-    refreshing: fetching && !!data,
-    error: !data && error ? readApiError(error) : null,
-    reload: () => refetch({ requestPolicy: 'network-only' }),
+    contacts: q.data ? (q.data.contacts ?? []) : null,
+    loading: q.isPending,
+    refreshing: q.isFetching && !!q.data,
+    error: !q.data && q.error ? readApiError(q.error) : null,
+    reload: async () => {
+      await q.refetch();
+    },
   };
 }

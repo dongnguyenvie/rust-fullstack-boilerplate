@@ -1,14 +1,18 @@
+import { ModerationDecision } from '@repo/core';
 import {
-  AdminReviewVerificationDocument,
-  AdminVerificationQueueDocument,
-  ModerationDecision,
-  type AdminVerificationQueueQuery,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminReviewVerification,
+  adminVerificationQueue,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type {
+  ReviewVerificationInputBodyDecision,
+  ReviewVerificationInputBodyReason,
+  VerificationItem,
+} from '~/core/api/__generated__/admin/models';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
-export type VerificationQueueRow = AdminVerificationQueueQuery['adminVerificationQueue']['data'][number];
+export type VerificationQueueRow = VerificationItem;
 
 const PAGE_SIZE = 20;
 
@@ -22,9 +26,12 @@ export function useVerificationQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminVerificationQueueDocument, {
-      input: { first: PAGE_SIZE, after: pages.after.value },
-    });
+    const result = await adminCall(() =>
+      adminVerificationQueue({
+        first: PAGE_SIZE,
+        ...(pages.after.value ? { after: pages.after.value } : {}),
+      }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -32,8 +39,8 @@ export function useVerificationQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminVerificationQueue.data;
-    pages.received(result.data.adminVerificationQueue.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function refresh() {
@@ -52,9 +59,14 @@ export function useVerificationQueue() {
     decision: ModerationDecision,
     reason?: string,
   ): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminReviewVerificationDocument, {
-      input: { requestId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
-    });
+    const result = await adminCall(() =>
+      adminReviewVerification(id, {
+        decision: decision as ReviewVerificationInputBodyDecision,
+        ...(decision === ModerationDecision.REJECT && reason
+          ? { reason: reason as ReviewVerificationInputBodyReason }
+          : {}),
+      }),
+    );
     if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
     return result.failure;
   }

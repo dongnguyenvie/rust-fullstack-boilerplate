@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PROFILE_LIMITS } from '@repo/core';
-import { Gender, LookingFor } from '~/graphql';
+import { Gender, LookingFor } from '@repo/core';
 import { type UpsellEntry, SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import type { useProfileEditor } from '../composables/use-profile-editor';
 import { charCount } from '../profile-form';

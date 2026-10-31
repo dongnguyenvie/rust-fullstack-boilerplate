@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ReportStatus } from '~/graphql';
+import { ReportStatus } from '@repo/core';
 import { type AdminReportDetail, useQueueAge } from '~/features/admin-queues';
 import { computed } from 'vue';
 import { useI18n } from '#imports';
@@ -15,12 +15,12 @@ const age = useQueueAge();
 
 /** The target's other open reports first; closed ones after. */
 const openAgainstTarget = computed(() =>
-  props.report.targetReports.filter(
+  (props.report.targetReports ?? []).filter(
     (row) => row.status === ReportStatus.OPEN || row.status === ReportStatus.IN_REVIEW,
   ),
 );
 const closedAgainstTarget = computed(() =>
-  props.report.targetReports.filter((row) => !openAgainstTarget.value.includes(row)),
+  (props.report.targetReports ?? []).filter((row) => !openAgainstTarget.value.includes(row)),
 );
 
 const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.reasons.${reason}`)).join(', ');
@@ -42,7 +42,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-if="report.targetReports.length === 0">
+        <TableRow v-if="(report.targetReports ?? []).length === 0">
           <TableCell colspan="3" class="text-center text-muted-foreground">{{
             $t('admin.detail.none')
           }}</TableCell>
@@ -54,7 +54,7 @@ const reasonLabels = (reasons: string[]) => reasons.map((reason) => t(`safety.re
           :class="{ 'text-muted-foreground': !openAgainstTarget.includes(other) }"
           @click="emit('open', other.id)"
         >
-          <TableCell>{{ reasonLabels(other.reasons) }}</TableCell>
+          <TableCell>{{ reasonLabels(other.reasons ?? []) }}</TableCell>
           <TableCell>{{ $t(`admin.queues.reportStatus.${other.status}`) }}</TableCell>
           <TableCell>{{ age(other.createdAt) }}</TableCell>
         </TableRow>

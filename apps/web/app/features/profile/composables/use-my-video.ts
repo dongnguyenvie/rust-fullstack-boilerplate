@@ -1,13 +1,12 @@
-import { useMutation, useQuery } from 'villus';
 import { ErrorCode, PROFILE_VIDEO_LIMITS } from '@repo/core';
 import {
-  ConfirmVideoUploadDocument,
-  CreateVideoUploadDocument,
-  DeleteVideoDocument,
-  MyVideoDocument,
-  type MyVideoFieldsFragment,
-} from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+  confirmVideoUpload,
+  createVideoUpload,
+  deleteVideo as deleteMyVideo,
+  myVideo,
+} from '~/core/api/__generated__/member/photos/photos';
+import type { CreateVideoUploadInput, ProfileVideo } from '~/core/api/__generated__/member/models';
+import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import { putWithProgress } from '~/features/photos';
 import { readVideoMetadata, VideoFileError, type VideoMetadata } from '../video-metadata';
 import { computed, ref } from 'vue';
@@ -19,29 +18,29 @@ import { computed, ref } from 'vue';
  * of the form Save: every action applies at once.
  */
 export function useMyVideo() {
-  const video = ref<MyVideoFieldsFragment | null>(null);
+  const video = ref<ProfileVideo | null>(null);
   /** 0..1 while a clip is going up, else null. */
   const progress = ref<number | null>(null);
   const failure = ref<ApiFailure | null>(null);
   const loadFailure = ref<ApiFailure | null>(null);
 
-  const query = useQuery({ query: MyVideoDocument, fetchOnMount: false });
-  const create = useMutation(CreateVideoUploadDocument);
-  const confirm = useMutation(ConfirmVideoUploadDocument);
-  const remove = useMutation(DeleteVideoDocument);
+  const loading = ref(false);
+  const deleting = ref(false);
 
   const uploading = computed(() => progress.value !== null);
-  const deleting = computed(() => remove.isFetching.value);
 
   async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = operationFailure(error);
+    loading.value = true;
+    try {
+      video.value = (await myVideo()).video ?? null;
+      return null;
+    } catch (error) {
+      loadFailure.value = errorFailure(error);
       return loadFailure.value;
+    } finally {
+      loading.value = false;
     }
-    video.value = data.myVideo.video ?? null;
-    return null;
   }
 
   /** Local checks → create → PUT → confirm; the failure of the step that failed, else `null`. */
@@ -60,11 +59,17 @@ export function useMyVideo() {
     }
     if (meta.durationMs > PROFILE_VIDEO_LIMITS.maxDurationMs) return apiFailure(WebErrorCode.VIDEO_TOO_LONG);
 
-    const created = await create.execute({
-      input: { contentType, sizeBytes: file.size, durationMs: meta.durationMs },
-    });
-    if (created.error || !created.data) return operationFailure(created.error);
-    const { uploadId, uploadUrl } = created.data.createVideoUpload.upload;
+    let created;
+    try {
+      created = await createVideoUpload({
+        contentType: contentType as CreateVideoUploadInput['contentType'],
+        sizeBytes: file.size,
+        durationMs: meta.durationMs,
+      });
+    } catch (error) {
+      return errorFailure(error);
+    }
+    const { uploadId, uploadUrl } = created.upload;
 
     try {
       await putWithProgress(uploadUrl, file, contentType, (fraction) => {
@@ -76,10 +81,12 @@ export function useMyVideo() {
       return apiFailure(WebErrorCode.UPLOAD_FAILED);
     }
 
-    const confirmed = await confirm.execute({ input: { uploadId, ...meta } });
-    if (confirmed.error || !confirmed.data) return operationFailure(confirmed.error);
-    video.value = confirmed.data.confirmVideoUpload.video;
-    return null;
+    try {
+      video.value = (await confirmVideoUpload({ uploadId, ...meta })).video;
+      return null;
+    } catch (error) {
+      return errorFailure(error);
+    }
   }
 
   async function upload(file: File): Promise<ApiFailure | null> {
@@ -96,10 +103,14 @@ export function useMyVideo() {
 
   async function deleteVideo(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { error } = await remove.execute();
-    if (error) {
-      failure.value = operationFailure(error);
+    deleting.value = true;
+    try {
+      await deleteMyVideo();
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      deleting.value = false;
     }
     video.value = null;
     return null;
@@ -112,7 +123,7 @@ export function useMyVideo() {
     deleting,
     failure,
     loadFailure,
-    loading: query.isFetching,
+    loading,
     refresh,
     upload,
     deleteVideo,

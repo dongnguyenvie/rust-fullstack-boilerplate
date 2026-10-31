@@ -1,15 +1,22 @@
-import { useMutation } from 'villus';
-import { BlockUserDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { blockUser } from '~/core/api/__generated__/member/safety/safety';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+import { ref } from 'vue';
 
 /** SAF-1..7: `blockUser`, silent for the other member and permanent. */
 export function useBlockUser() {
-  const { execute, isFetching } = useMutation(BlockUserDocument);
+  const pending = ref(false);
 
   async function block(userId: string): Promise<ApiFailure | null> {
-    const { error } = await execute({ input: { userId } });
-    return error ? operationFailure(error) : null;
+    pending.value = true;
+    try {
+      await blockUser({ userId });
+      return null;
+    } catch (e) {
+      return errorFailure(e);
+    } finally {
+      pending.value = false;
+    }
   }
 
-  return { pending: isFetching, block };
+  return { pending, block };
 }

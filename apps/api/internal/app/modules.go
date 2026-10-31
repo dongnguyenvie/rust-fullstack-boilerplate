@@ -1,0 +1,119 @@
+package app
+
+import (
+	"context"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/gin-gonic/gin"
+
+	"api/component/queue"
+	"api/internal/platform"
+	"api/module/admin"
+	"api/module/appconfig"
+	"api/module/auth"
+	"api/module/chats"
+	"api/module/discovery"
+	"api/module/files"
+	"api/module/matches"
+	matchesmodel "api/module/matches/model"
+	"api/module/moderation"
+	"api/module/notifications"
+	"api/module/photos"
+	"api/module/profiles"
+	"api/module/realtime"
+	"api/module/safety"
+	"api/module/subscriptions"
+	"api/module/support"
+	"api/module/swipes"
+	"api/module/users"
+	usersbiz "api/module/users/biz"
+)
+
+// Module is what internal/app needs from module/<name>.
+type Module interface {
+	// Register adds the module's operations to the /v1 group.
+	Register(api huma.API)
+	// Jobs binds the module's job handlers and schedules.
+	Jobs(r queue.Registry)
+}
+
+// GinModule is implemented by a module that also has plain Gin routes (webhooks with a raw body,
+// redirects); they are mounted under /v1 too.
+type GinModule interface {
+	RegisterGin(r gin.IRouter)
+}
+
+// modules is the one list of modules. Each module phase appends one line, e.g.
+//
+//	auth.New(d),
+func modules(d platform.Deps) []Module {
+	w := &wiring{}
+	fl := files.New(d)
+	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
+	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(safetyMatches{w}), safety.WithConversations(safetyConversations{w}),
+		safety.WithObjects(d.Uploads), safety.WithSwipes(safetySwipes{w}))
+	w.blocks = sf.Port()
+	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
+		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
+	w.moderation = mod.Port()
+	ac := appconfig.New(d)
+	au := auth.New(d, auth.Providers{BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()})
+	w.revoke = au.Accounts().RevokeAllSessions
+	passports := &latePassports{}
+	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
+	exp := &memberExport{w: w, photos: ph, safety: sf, subscriptions: sb}
+	us := users.New(d, users.Providers{
+		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
+		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
+	})
+	w.users, w.passports = us.Members(), us.Passports()
+	passports.p = us.Passports()
+	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
+		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
+	mt := matches.New(d, matches.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), ph.Port()))
+	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
+		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
+	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
+	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
+	w.endMatches = func(ctx context.Context, userID string) error {
+		_, err := mt.Ender().EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
+		return err
+	}
+	w.resolve = ch.Port().ResolvePhoto
+	return []Module{
+		admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
+			admin.WithUserDetailSections(us.DetailSections()...),
+			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
+			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
+			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail()),
+			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
+		fl,
+		ac,
+		support.New(d, fl.Port()),
+		notifications.New(d, pushGate{
+			members: us.Members(), blocks: sf.Port(), matches: mt.Port(), chats: ch.Port(), swipes: sw.Reads(), verifications: mod.Port(),
+		}),
+		// Before the modules that document realtime events on its operation (matches).
+		realtime.New(d, ch),
+		ph,
+		pr,
+		au,
+		us,
+		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
+			discovery.WithProviders(pr.Port(), sb.Entitlements(), sb.Balances(), ph.Port())),
+		sw,
+		mt,
+		ch,
+		sf,
+		mod,
+		sb,
+	}
+}
+
+// noJobs ignores registrations (the OpenAPI dump runs no job).
+type noJobs struct{}
+
+func (noJobs) Register(string, queue.Handler, ...queue.HandlerOption) {}
+func (noJobs) Schedule(string, string, string, []byte) error          { return nil }

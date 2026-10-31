@@ -1,11 +1,10 @@
-import { useMutation, useQuery } from 'villus';
 import {
-  DownloadDataExportDocument,
-  MyDataExportDocument,
-  RequestDataExportDocument,
-  type MyDataExportQuery,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+  downloadDataExport,
+  myDataExport,
+  requestDataExport,
+} from '~/core/api/__generated__/member/users/users';
+import type { DataExport } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
 /**
@@ -13,51 +12,56 @@ import { ref } from 'vue';
  * 24 hours) and the download of a ready file.
  */
 export function useDataExport() {
-  const latest = ref<MyDataExportQuery['myDataExport']['dataExport']>(null);
+  const latest = ref<DataExport | null>(null);
   const loaded = ref(false);
   const loadFailure = ref<ApiFailure | null>(null);
   const failure = ref<ApiFailure | null>(null);
-
-  const query = useQuery({ query: MyDataExportDocument, fetchOnMount: false });
-  const request = useMutation(RequestDataExportDocument);
-  const download = useMutation(DownloadDataExportDocument);
+  const requesting = ref(false);
+  const downloading = ref(false);
 
   async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = operationFailure(error);
+    try {
+      latest.value = (await myDataExport()).dataExport;
+      loaded.value = true;
+      return null;
+    } catch (e) {
+      loadFailure.value = errorFailure(e);
       return loadFailure.value;
     }
-    latest.value = data.myDataExport.dataExport;
-    loaded.value = true;
-    return null;
   }
 
   async function requestExport(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await request.execute();
-    if (error || !data) {
-      failure.value = operationFailure(error);
+    requesting.value = true;
+    try {
+      latest.value = (await requestDataExport()).dataExport;
+      return null;
+    } catch (e) {
+      failure.value = errorFailure(e);
       return failure.value;
+    } finally {
+      requesting.value = false;
     }
-    latest.value = data.requestDataExport.dataExport;
-    return null;
   }
 
   /** ACC-143: fetches a 5-minute storage URL and navigates to it. */
   async function downloadFile(): Promise<ApiFailure | null> {
     if (!latest.value) return null;
     failure.value = null;
-    const { data, error } = await download.execute({ input: { id: latest.value.id } });
-    if (error || !data) {
-      failure.value = operationFailure(error);
+    downloading.value = true;
+    try {
+      const { url } = await downloadDataExport(latest.value.id);
+      window.location.assign(url);
+      return null;
+    } catch (e) {
+      failure.value = errorFailure(e);
       // Expired meanwhile: show the new state.
       await refresh();
       return failure.value;
+    } finally {
+      downloading.value = false;
     }
-    window.location.assign(data.downloadDataExport.url);
-    return null;
   }
 
   return {
@@ -65,8 +69,8 @@ export function useDataExport() {
     loaded,
     loadFailure,
     failure,
-    requesting: request.isFetching,
-    downloading: download.isFetching,
+    requesting,
+    downloading,
     refresh,
     requestExport,
     downloadFile,

@@ -1,6 +1,6 @@
 /**
  * Moderation queue, sanction, appeal and verification vocabularies (moderation.md).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** What a `PhotoReview` screens (MOD-3, MOD-11, MOD-71). */

@@ -1,9 +1,10 @@
 import { ErrorCode } from '@repo/core';
-import { useMutation, useQuery } from 'villus';
-import { ExtendMatchDocument, MatchDocument } from '~/graphql';
-import { operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { extendMatch, match as fetchMatch } from '~/core/api/__generated__/member/matches/matches';
+import { errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
+import type { MatchItem } from '../matches-types';
 import { useItsAMatch } from './use-its-a-match';
-import { computed, watch } from 'vue';
+import { withConversation } from './match-conversations';
+import { computed, onMounted, ref, watch } from 'vue';
 
 /**
  * One match (MAT-13: the push target; also the match profile with Unmatch,
@@ -12,35 +13,54 @@ import { computed, watch } from 'vue';
  */
 export function useMatch(id: () => string) {
   const itsAMatch = useItsAMatch();
-  const query = useQuery({ query: MatchDocument, variables: () => ({ input: { id: id() } }) });
-  const match = computed(() => query.data.value?.match.match ?? null);
-  const failure = computed(() => (query.error.value ? operationFailure(query.error.value) : null));
+  const match = ref<MatchItem | null>(null);
+  const loading = ref(false);
+  const failure = ref<ApiFailure | null>(null);
   const gone = computed(() => failure.value?.code === ErrorCode.NOT_FOUND);
+  /** The latest request wins, so a slow answer for an earlier id never replaces a newer one. */
+  let run = 0;
 
-  watch(itsAMatch.version, () => void query.execute());
-
-  const extendMutation = useMutation(ExtendMatchDocument);
-
-  async function extend(): Promise<ApiFailure | null> {
-    const { data, error } = await extendMutation.execute({ input: { matchId: id() } });
-    if (error || !data) {
-      const extendFailure = operationFailure(error);
-      // The match may have changed (extended by the other member, a message, or ended).
-      if (extendFailure.code !== WebErrorCode.NETWORK) void query.execute();
-      return extendFailure;
+  async function refresh() {
+    const current = ++run;
+    loading.value = true;
+    try {
+      const { match: found } = await fetchMatch(id());
+      const item = await withConversation(found);
+      if (current !== run) return;
+      match.value = item;
+      failure.value = null;
+    } catch (error) {
+      if (current === run) failure.value = errorFailure(error);
+    } finally {
+      if (current === run) loading.value = false;
     }
-    query.data.value = { match: data.extendMatch };
-    itsAMatch.changed();
-    return null;
   }
 
-  return {
-    match,
-    loading: query.isFetching,
-    failure,
-    gone,
-    refresh: () => query.execute(),
-    extend,
-    extending: extendMutation.isFetching,
-  };
+  onMounted(refresh);
+  watch(id, () => {
+    match.value = null;
+    void refresh();
+  });
+  watch(itsAMatch.version, () => void refresh());
+
+  const extending = ref(false);
+
+  async function extend(): Promise<ApiFailure | null> {
+    extending.value = true;
+    try {
+      const { match: extended } = await extendMatch(id());
+      match.value = { conversationId: null, lastMessage: null, ...match.value, ...extended };
+      itsAMatch.changed();
+      return null;
+    } catch (error) {
+      const extendFailure = errorFailure(error);
+      // The match may have changed (extended by the other member, a message, or ended).
+      if (extendFailure.code !== WebErrorCode.NETWORK) void refresh();
+      return extendFailure;
+    } finally {
+      extending.value = false;
+    }
+  }
+
+  return { match, loading, failure, gone, refresh, extend, extending };
 }

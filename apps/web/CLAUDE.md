@@ -1,6 +1,6 @@
 # apps/web
 
-Nuxt 4 (srcDir `app/`, `~` = `app/`) + shadcn-vue + Tailwind 4 + Pinia + villus, port 3001: the web
+Nuxt 4 (srcDir `app/`, `~` = `app/`) + shadcn-vue + Tailwind 4 + Pinia + Orval (REST), port 3001: the web
 app, the public legal pages and the admin console. Map, reasons and worked examples:
 `docs/web-architecture.md`; tokens and theming: `docs/design-guidelines.md`. Rules:
 `apps/specs/specs/heart-flint/engineering.md` (*Web structure*, *Web data access*, *Web errors*,
@@ -12,20 +12,20 @@ app, the public legal pages and the admin console. Map, reasons and worked examp
 1. Layers `pages → views → features → shared → core`, and `layouts → shell`; `shared/` and `core/`
    import no feature, features import no view (ENG-380, ENG-459).
 2. A page holds only `definePageMeta`, its params and one `views/<same path>/view.vue` (ENG-460); a
-   view composes the screen and never runs a GraphQL operation (ENG-461).
+   view composes the screen and never calls the API (ENG-461).
 3. Outside a feature, import only its barrel `~/features/<x>`; inside, relative paths (ENG-458). The
    feature graph has no cycle: a lower feature raises an `AppEvents` event instead (ENG-459).
 4. Nothing is auto-imported: `vue`, `#imports`, `pinia`, `#components`, `~/shared/ui/<part>`, `.vue`
    default imports (ENG-382).
 5. A component used by one page sits next to its view; by two pages with a domain, in
    `features/<x>/components/`; without a domain, in `shared/` (ENG-462).
-6. GraphQL documents only in `graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql`,
-   grouped by API module, every one used (`pnpm gen web:graphql <operation>` adds one);
-   app code imports `~/graphql`; no inline `gql` and no hand-written payload types (ENG-131,
-   ENG-430).
-7. Only composables, `*-api.ts` topic files, stores, plugins and server routes run operations
-   (ENG-386): villus in the member app, `adminRequest` in the console, `apiRequest` where villus is
-   absent (ENG-431). No client cache; composables expose `refresh()` / `loadMore()` (ENG-433).
+6. The API is called only through the service layer Orval generates from `apps/api/openapi.yaml`
+   into `core/api/__generated__/{member,admin}/<tag>/` (`pnpm --filter web api:generate`); no
+   hand-written URL, `fetch` or payload type outside `core/api` (ENG-131, ENG-430).
+7. Only composables, `*-api.ts` topic files, stores, plugins and server routes call services
+   (ENG-386): generated hooks / services in the member app, `adminCall` over the admin services in
+   the console (ENG-431). No client cache beyond vue-query; composables expose `refresh()` /
+   `loadMore()` (ENG-433).
 8. Shared state is a Pinia store `features/<x>/<x>-store.ts`, options syntax, id = file name without
    `-store`; no `useState` (ENG-410..412).
 9. A failure is an `ApiFailure`; actions return `Promise<ApiFailure | null>` or `ActionResult<T>`;
@@ -46,7 +46,6 @@ app, the public legal pages and the admin console. Map, reasons and worked examp
 pnpm gen:page <route> [--layout <name>] [--feature <x>] [--title "Title"]   # = gen web:page
 pnpm gen:feature <name>                                                     # = gen web:feature
 pnpm gen web:admin-page <area> --permission <KEY> [--icon <LucideName>]
-pnpm gen web:graphql <operation> [--module <api-module>]                    # then: pnpm --filter web codegen
 ```
 
 `--dry` prints the plan; `pnpm gen <target> --help` shows every flag (ENG-510..514).
@@ -54,7 +53,7 @@ pnpm gen web:graphql <operation> [--module <api-module>]                    # th
 ## Gates
 
 ```sh
-pnpm --filter web check-types     # web check:graphql + check:web-structure (R1..R6), then nuxt typecheck
+pnpm --filter web check-types     # check-web-api + check:web-structure (R1..R6), then nuxt typecheck
 pnpm check:deps
 pnpm check:errors
 pnpm check:i18n                   # a literal @ is {'@'} (ENG-87)

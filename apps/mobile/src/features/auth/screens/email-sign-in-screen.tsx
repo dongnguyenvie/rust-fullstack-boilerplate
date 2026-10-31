@@ -10,7 +10,7 @@ import { Input } from '@/shared/ui/input';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { Text } from '@/shared/ui/text';
 import { useRequestEmailOtp } from '../hooks/use-request-email-otp';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { COLORS } from '@/shared/theme/colors';
 

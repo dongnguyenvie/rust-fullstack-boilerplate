@@ -2,8 +2,8 @@
 import { CheckCircle2 } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { ErrorCode } from '@repo/core';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { unsubscribeMarketingEmail, usePublicSeo } from '~/features/marketing';
 import { ref } from 'vue';
 import { useHead, useI18n, useLocalePath } from '#imports';

@@ -1,4 +1,4 @@
-import { AdminMetric } from '~/graphql';
+import { AdminMetric } from '@repo/core';
 import type { AdminMetricsData } from './composables/use-admin-metrics';
 
 /** ADM-47: for these a rise is bad news, so up reads red. */

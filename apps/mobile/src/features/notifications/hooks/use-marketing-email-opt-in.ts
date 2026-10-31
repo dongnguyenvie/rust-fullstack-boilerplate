@@ -1,27 +1,27 @@
 import { useState } from 'react';
-import { MarketingEmailConsentDocument, SetMarketingEmailOptInDocument } from '@/graphql';
-import { useClient, useQuery } from 'urql';
+import {
+  setMarketingEmailOptIn,
+  useMarketingEmailConsent,
+} from '@/core/api/__generated__/notifications/notifications';
 import { MemberConsentSource } from '@repo/core';
-import { fail, ok, readApiError, type Result } from '@/core/graphql';
+import { attempt, ok, type Result } from '@/core/api';
 
 /** MKT-4: the marketing email consent, off until the member turns it on. */
 export function useMarketingEmailOptIn() {
-  const client = useClient();
-  const [{ data }] = useQuery({ query: MarketingEmailConsentDocument, requestPolicy: 'cache-and-network' });
+  const query = useMarketingEmailConsent();
   const [local, setLocal] = useState<boolean | null>(null);
-  const optIn = local ?? data?.marketingEmailConsent.consent.optIn ?? false;
+  const optIn = local ?? query.data?.consent.optIn ?? false;
 
   async function toggle(
     value: boolean,
     source: MemberConsentSource = MemberConsentSource.SETTINGS,
   ): Promise<Result> {
     setLocal(value);
-    const result = await client
-      .mutation(SetMarketingEmailOptInDocument, { input: { optIn: value, source } })
-      .toPromise();
+    const result = await attempt(() => setMarketingEmailOptIn({ optIn: value, source }));
     setLocal(null);
-    return result.error ? fail(readApiError(result.error)) : ok();
+    if (result.ok) void query.refetch();
+    return result.ok ? ok() : result;
   }
 
-  return { optIn, loading: !data, toggle };
+  return { optIn, loading: !query.data, toggle };
 }

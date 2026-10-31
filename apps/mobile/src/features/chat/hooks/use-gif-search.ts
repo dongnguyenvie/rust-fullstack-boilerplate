@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useClient } from 'urql';
-import { SearchGifsDocument, TrendingGifsDocument } from '@/graphql';
-import { fail, ok, readApiError, type ApiError, type Result } from '@/core/graphql';
+import { attempt, ok, type ApiError, type PageChatGif, type Result } from '@/core/api';
+import { searchGifs, trendingGifs } from '@/core/api/__generated__/chats/chats';
 import type { Gif } from '../types';
 
 /** CHA-72: 24 per page; queries are 1–50 characters. */
@@ -11,10 +10,9 @@ export const GIF_QUERY_MAX = 50;
 /** CHA-75. */
 const DEBOUNCE_MS = 400;
 
-type GifPageData = { data: Gif[]; pageInfo: { hasNextPage: boolean; endCursor?: string | null } };
 type Page = { data: Gif[]; nextCursor: string | null };
-const toPage = (page: GifPageData): Page => ({
-  data: page.data,
+const toPage = (page: PageChatGif): Page => ({
+  data: page.data ?? [],
   nextCursor: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null,
 });
 
@@ -24,7 +22,6 @@ const toPage = (page: GifPageData): Page => ({
  */
 export function useGifSearch(open: boolean, query: string) {
   const { i18n } = useTranslation();
-  const client = useClient();
   const locale = i18n.language === 'vi' ? 'vi' : 'en';
   const [term, setTerm] = useState('');
   const [items, setItems] = useState<Gif[]>([]);
@@ -41,18 +38,15 @@ export function useGifSearch(open: boolean, query: string) {
 
   const fetchPage = useCallback(
     async (q: string, after: string | null): Promise<Result<Page>> => {
-      if (q) {
-        const { data, error: failed } = await client
-          .query(SearchGifsDocument, { input: { query: q, first: PAGE_SIZE, after, locale } })
-          .toPromise();
-        return data ? ok(toPage(data.searchGifs)) : fail(readApiError(failed));
-      }
-      const { data, error: failed } = await client
-        .query(TrendingGifsDocument, { input: { first: PAGE_SIZE, after } })
-        .toPromise();
-      return data ? ok(toPage(data.trendingGifs)) : fail(readApiError(failed));
+      const cursor = after ?? undefined;
+      const result = await attempt(() =>
+        q
+          ? searchGifs({ query: q, first: PAGE_SIZE, after: cursor, locale })
+          : trendingGifs({ first: PAGE_SIZE, after: cursor }),
+      );
+      return result.ok ? ok(toPage(result.value)) : result;
     },
-    [client, locale],
+    [locale],
   );
 
   const load = useCallback(

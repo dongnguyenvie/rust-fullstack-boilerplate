@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Clapperboard, RefreshCw, Trash2 } from 'lucide-vue-next';
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
-import { PhotoModerationStatus } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { PhotoModerationStatus } from '@repo/core';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useMyVideo } from '../composables/use-my-video';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from '#imports';

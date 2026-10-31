@@ -4,19 +4,20 @@
  *
  * 1. Visits the public pages signed out.
  * 2. Signs a fresh member in by email OTP, reading the code from Mailpit (so the OTP mail is
- *    really rendered and delivered), then sets the member ACTIVE in SQL to skip onboarding.
+ *    really rendered and delivered), then sets the member ACTIVE in SQL (`psql`) to skip onboarding.
  * 3. Signs the seeded admin in with password + TOTP, re-enrolling the authenticator each run
- *    (the enrolment secret is read off the page, the code made with the API's otplib).
+ *    (the enrolment secret is read off the page, the code made here: RFC 6238, SHA-1, 6 digits, 30 s).
  * 4. Visits every page in apps/web/app/pages as the right kind of user.
  *
- * A page fails on: a page error, `Failed to resolve component`, a 5xx response, a GraphQL error
- * (a placeholder id on a `[param]` page may answer NOT_FOUND), or a member / admin page that
+ * A page fails on: a page error, `Failed to resolve component`, a 5xx response, an API error
+ * (`application/problem+json` from `/v1/…`; a placeholder id on a `[param]` page may answer NOT_FOUND), or a member / admin page that
  * lands back on a sign-in page. Exit code 1 when anything failed.
  */
+import { spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -47,10 +48,22 @@ const PLACEHOLDER_ID = '00000000-0000-7000-8000-000000000000';
 /** What a placeholder id may legitimately answer on a `[param]` page (code or message, e.g. CAMPAIGN_NOT_FOUND). */
 const PARAM_ERROR_CODES = /NOT_FOUND/;
 
-// The API's own copies, so the TOTP math is the one the server verifies with.
-const apiRequire = createRequire(join(API_DIR, 'package.json'));
-const pg = apiRequire('pg');
-const { createGuardrails, generateSync } = await import(pathToFileURL(apiRequire.resolve('otplib')).href);
+/** The current TOTP code of a base32 secret (RFC 6238 defaults, what authenticator apps and the API use). */
+function totp(secret, now = Date.now()) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of secret.toUpperCase().replace(/=+$/, '')) {
+    const v = alphabet.indexOf(c);
+    if (v < 0) throw new Error(`TOTP secret is not base32: ${secret}`);
+    bits += v.toString(2).padStart(5, '0');
+  }
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
+  const mac = createHmac('sha1', key).update(counter).digest();
+  const offset = mac[mac.length - 1] & 0xf;
+  return String((mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
 
 function requireEnv(name) {
   if (!env[name]) throw new Error(`${name} is not set (process env or apps/api/.env).`);
@@ -58,23 +71,45 @@ function requireEnv(name) {
 }
 
 /** Dev databases only: this script rewrites member and admin rows. */
-function localDb() {
+function localDbUrl() {
   const url = requireEnv('DATABASE_URL');
-  const host = new URL(url).hostname;
-  if (!['localhost', '127.0.0.1', '::1'].includes(host)) {
-    throw new Error(`DATABASE_URL points at ${host}; the smoke only runs against a local database.`);
+  const parsed = new URL(url);
+  if (!['localhost', '127.0.0.1', '::1'].includes(parsed.hostname)) {
+    throw new Error(
+      `DATABASE_URL points at ${parsed.hostname}; the smoke only runs against a local database.`,
+    );
   }
-  return new pg.Client({ connectionString: url });
+  // `?schema=x` is the API's search_path shorthand; psql takes it as options.
+  const schema = parsed.searchParams.get('schema');
+  parsed.searchParams.delete('schema');
+  if (schema) parsed.searchParams.set('options', `-c search_path=${schema}`);
+  return parsed.toString();
 }
 
+const literal = (value) => (value === null ? 'NULL' : `'${String(value).replaceAll("'", "''")}'`);
+
+/**
+ * Runs one statement with `psql` (on the PATH, from the Postgres client tools); `$1…` are replaced by
+ * quoted literals. Returns `{ rows, rowCount }`: the rows of a `RETURNING`, as objects.
+ */
 async function sql(text, values = []) {
-  const client = localDb();
-  await client.connect();
-  try {
-    return await client.query(text, values);
-  } finally {
-    await client.end();
-  }
+  const statement = text.replace(/\$(\d+)/g, (_, n) => literal(values[Number(n) - 1]));
+  const returning = /\bRETURNING\b/i.test(statement);
+  const query = returning ? `WITH t AS (${statement}) SELECT row_to_json(t) FROM t` : statement;
+  // -q hides the command tag; a plain UPDATE / DELETE keeps it (`UPDATE 1`) for the row count.
+  const flags = returning ? ['-X', '-q', '-At'] : ['-X', '-At'];
+  const res = spawnSync('psql', [localDbUrl(), ...flags, '-v', 'ON_ERROR_STOP=1', '-c', query], {
+    encoding: 'utf8',
+  });
+  if (res.error) throw new Error(`psql not found (${res.error.message}): install the Postgres client tools`);
+  if (res.status !== 0) throw new Error(`psql: ${res.stderr.trim()}`);
+  if (!returning)
+    return { rows: [], rowCount: Number(/^(?:UPDATE|DELETE) (\d+)$/m.exec(res.stdout)?.[1] ?? 0) };
+  const rows = res.stdout
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => JSON.parse(line));
+  return { rows, rowCount: rows.length };
 }
 
 // ---------------------------------------------------------------- routes
@@ -125,18 +160,25 @@ function watch(page) {
     else if (status >= 400 && !(status === 401 && url.endsWith('/api/session/refresh'))) {
       notes.push(`${status} ${response.request().method()} ${url}`);
     }
-    if (!/\/graphql(\?|$)/.test(url) || response.request().method() !== 'POST') return;
+    // An API error is problem+json with a `code` (apperror); the operation is the method and path.
+    const api = new URL(url).pathname.match(/\/v1\/.*/)?.[0];
+    if (
+      !api ||
+      status < 400 ||
+      status >= 500 ||
+      !/problem\+json/.test(response.headers()['content-type'] ?? '')
+    )
+      return;
     try {
       const body = await response.json();
-      for (const error of body?.errors ?? []) {
-        const code = error.extensions?.code ?? error.extensions?.errorCode ?? '';
-        const request = response.request().postDataJSON() ?? {};
-        const op =
-          request.operationName ?? request.query?.match(/^\s*(?:query|mutation)\s+(\w+)/m)?.[1] ?? '?';
-        problems.push({ graphql: true, code, text: `GraphQL ${op}: ${code} ${error.message}` });
-      }
+      const code = body?.code ?? '';
+      problems.push({
+        api: true,
+        code,
+        text: `API ${response.request().method()} ${api}: ${status} ${code} ${body?.detail ?? body?.title ?? ''}`.trim(),
+      });
     } catch {
-      // Not JSON (a websocket upgrade or an aborted request): nothing to check.
+      // An aborted request: nothing to read.
     }
   });
   return {
@@ -258,7 +300,7 @@ async function signInAdmin(page, email, password) {
   const secretText = page.locator('p.font-mono');
   await secretText.waitFor({ timeout: 15_000 });
   const secret = (await secretText.innerText()).replace(/\s+/g, '');
-  const code = generateSync({ secret, guardrails: createGuardrails({ MIN_SECRET_BYTES: 10 }) });
+  const code = totp(secret);
   await page.fill('#admin-code', code);
   await page.click('form button[type="submit"]');
   // First enrolment shows the recovery codes once: tick "saved", then continue.
@@ -271,6 +313,161 @@ async function signInAdmin(page, email, password) {
   });
   await settle(page);
   return { landed: new URL(page.url()).pathname };
+}
+
+// ---------------------------------------------------------------- REST flow
+
+const API_URL = (env.E2E_API_URL ?? `http://127.0.0.1:${env.PORT ?? 7001}`).replace(/\/$/, '');
+
+/** One call to the Go API; throws with the problem+json `code` on a 4xx / 5xx. */
+async function api(method, path, { token, body } = {}) {
+  const res = await fetch(API_URL + path, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok)
+    throw new Error(`${method} ${path}: ${res.status} ${json.code ?? ''} ${json.detail ?? ''}`.trim());
+  return json;
+}
+
+/** Email OTP through Mailpit, consent, then ACTIVE in SQL (what onboarding sets). Returns { token, id, email }. */
+async function apiMember(label, { gender, interestedIn, firstName }) {
+  const email = `smoke-${label}+${Date.now()}@heartflint.dev`;
+  const since = Date.now() - 1000;
+  const { challenge } = await api('POST', '/v1/auth/email-otp', { body: { email, locale: 'en' } });
+  const { code } = await mailpitCode(email, since);
+  const device = { deviceId: crypto.randomUUID(), platform: 'WEB', deviceName: 'e2e smoke' };
+  // A new account accepts the current ToS / Privacy in the verify call (ACC-27).
+  const { versions } = await api('GET', '/v1/legal-documents');
+  const consent = {
+    termsVersion: versions.find((v) => v.type === 'TERMS').version,
+    privacyVersion: versions.find((v) => v.type === 'PRIVACY').version,
+  };
+  const { session } = await api('POST', '/v1/auth/email-otp/verify', {
+    body: { challengeId: challenge.challengeId, code, device, consent },
+  });
+  const set = await sql(
+    `UPDATE users SET status = 'ACTIVE', first_name = $2, birthday = '1995-06-15', gender = $3,
+       interested_in = ARRAY[$4], lat = 10.7769, lng = 106.7009, location_updated_at = now(),
+       time_zone = 'Asia/Ho_Chi_Minh', onboarding_completed_at = now() WHERE email = $1 RETURNING id`,
+    [email, firstName, gender, interestedIn],
+  );
+  if (set.rowCount !== 1) throw new Error(`Could not set ${email} ACTIVE.`);
+  // DIS-2: a card needs two approved photos (rows only; the objects are not in the bucket).
+  for (const position of [0, 1]) {
+    const fileId = crypto.randomUUID();
+    await sql(
+      `INSERT INTO photos (id, user_id, file_id, storage_key, bucket, position, width, height, content_type,
+         size_bytes, moderation_status, moderated_at, updated_at)
+       VALUES ($1, $2, $3, $4, 'go-ts-test', $5, 800, 1000, 'image/jpeg', 1000, 'APPROVED', now(), now())`,
+      [
+        crypto.randomUUID(),
+        set.rows[0].id,
+        fileId,
+        `photos/${set.rows[0].id}/${position}.jpg`,
+        String(position),
+      ],
+    );
+  }
+  return { token: session.accessToken, id: set.rows[0].id, email };
+}
+
+/** Next `type` frame on a WebSocket (browser-style subprotocol auth), or null after `ms`. */
+function waitFor(ws, type, ms = 10_000) {
+  return new Promise((resolveFrame) => {
+    const timer = setTimeout(() => resolveFrame(null), ms);
+    ws.addEventListener('message', function onMessage(event) {
+      const frame = JSON.parse(String(event.data));
+      if (frame.type !== type) return;
+      clearTimeout(timer);
+      ws.removeEventListener('message', onMessage);
+      resolveFrame(frame);
+    });
+  });
+}
+
+/**
+ * Two members through the REST API: B likes A, A likes B (a match, MatchCreated over the realtime socket),
+ * a chat message A to B arrives on B's socket, settings, deck and support request answer.
+ * Returns the steps it covered; throws on the first thing that fails.
+ */
+async function restFlow() {
+  const steps = [];
+  const a = await apiMember('a', { gender: 'WOMAN', interestedIn: 'MAN', firstName: 'SmokeA' });
+  const b = await apiMember('b', { gender: 'MAN', interestedIn: 'WOMAN', firstName: 'SmokeB' });
+  steps.push(`two members signed in by email OTP and set ACTIVE (${a.email}, ${b.email})`);
+
+  const wsUrl = API_URL.replace(/^http/, 'ws') + '/v1/realtime';
+  const open = (token) =>
+    new Promise((res, rej) => {
+      const ws = new WebSocket(wsUrl, ['heartflint.realtime.v1', `bearer.${token}`]);
+      ws.addEventListener('open', () => res(ws));
+      ws.addEventListener('error', () => rej(new Error('realtime socket refused')));
+    });
+  const wsA = await open(a.token);
+  const wsB = await open(b.token);
+  try {
+    const deck = await api('GET', '/v1/discovery/deck?first=5', { token: a.token });
+    steps.push(`discovery deck answers (${deck.cards?.length ?? 0} cards)`);
+
+    const matchOnB = waitFor(wsB, 'match.created');
+    const first = await api('POST', '/v1/swipes', {
+      token: b.token,
+      body: { targetId: a.id, action: 'LIKE' },
+    });
+    if (first.match) throw new Error('A match before A liked back');
+    const second = await api('POST', '/v1/swipes', {
+      token: a.token,
+      body: { targetId: b.id, action: 'LIKE' },
+    });
+    if (!second.match) throw new Error(`A liked B back and got no match: ${JSON.stringify(second)}`);
+    steps.push('B liked A, A liked B back: match created');
+    // MAT-40: the member who liked first gets match.created; the second swiper gets it in the swipe response.
+    if (!(await matchOnB)) throw new Error('match.created did not reach the first liker over /v1/realtime');
+    steps.push(
+      'match.created pushed to the first liker over /v1/realtime, in the swipe response for the second',
+    );
+
+    const matches = await api('GET', '/v1/matches?first=10', { token: a.token });
+    if (!(matches.data ?? []).length) throw new Error('GET /v1/matches is empty after a match');
+    const match = await api('GET', `/v1/matches/${second.match.id}/conversation`, { token: a.token });
+    const conversationId = match.conversation?.id ?? match.id ?? match.conversationId;
+    if (!conversationId) throw new Error(`No conversation for the match: ${JSON.stringify(match)}`);
+
+    const added = waitFor(wsB, 'messageAdded');
+    const text = `hello from the smoke ${Date.now()}`;
+    await api('POST', `/v1/conversations/${conversationId}/messages`, {
+      token: a.token,
+      body: { text, clientMessageId: crypto.randomUUID() },
+    });
+    const frame = await added;
+    if (!frame) throw new Error('messageAdded did not reach B over /v1/realtime');
+    steps.push(
+      `chat message A to B delivered in realtime (${JSON.stringify(frame.data).includes(text) ? 'text matches' : 'text not in frame'})`,
+    );
+    const history = await api('GET', `/v1/conversations/${conversationId}/messages?first=10`, {
+      token: b.token,
+    });
+    if (!JSON.stringify(history).includes(text)) throw new Error('Sent message missing from the history');
+
+    await api('GET', '/v1/me', { token: a.token });
+    await api('GET', '/v1/discovery-settings', { token: a.token });
+    steps.push('settings: /v1/me and /v1/discovery-settings answer');
+    await api('POST', '/v1/support-requests', {
+      token: a.token,
+      body: { category: 'FEEDBACK', message: 'e2e smoke support request', platform: 'WEB', locale: 'en' },
+    });
+    steps.push('support request submitted');
+  } finally {
+    wsA.close();
+    wsB.close();
+  }
+  return steps;
 }
 
 // ---------------------------------------------------------------- run
@@ -331,6 +528,8 @@ async function main() {
       memberResults.push(await visit(member, memberWatch, route));
     report(`Member pages (${email})`, memberResults);
     results.push(...memberResults);
+
+    steps.push(...(await restFlow()));
 
     // Admin: password + TOTP.
     const admin = await (await browser.newContext()).newPage();

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Check, RotateCcw } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { AppealDecision, AppealStatus } from '~/graphql';
+import { AppealDecision, AppealStatus } from '@repo/core';
 import { useAdminFormat } from '~/features/admin';
 import { type AppealQueueRow, useQueueAge } from '~/features/admin-queues';
 import { useI18n } from '#imports';
@@ -88,16 +88,18 @@ const reasonLabel = (reason: string) =>
 
       <div class="space-y-1 text-sm">
         <p class="text-xs font-medium uppercase text-muted-foreground">
-          {{ $t('admin.queues.appeal.reports', { count: row.reports.length }) }}
+          {{ $t('admin.queues.appeal.reports', { count: (row.reports ?? []).length }) }}
         </p>
-        <p v-if="row.reports.length === 0" class="text-muted-foreground">{{ $t('admin.detail.none') }}</p>
+        <p v-if="(row.reports ?? []).length === 0" class="text-muted-foreground">
+          {{ $t('admin.detail.none') }}
+        </p>
         <ul class="space-y-1">
           <li v-for="report in row.reports" :key="report.id" class="rounded-md border px-2 py-1">
             <NuxtLink
               :to="ROUTES.admin.reportDetail(report.id)"
               class="font-medium underline-offset-2 hover:underline"
             >
-              {{ report.reasons.map((reason) => $t(`safety.reasons.${reason}`)).join(', ') }}
+              {{ (report.reasons ?? []).map((reason) => $t(`safety.reasons.${reason}`)).join(', ') }}
             </NuxtLink>
             <span class="text-muted-foreground">
               · {{ formatDateTime(report.createdAt) }}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useClipboard } from '@vueuse/core';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useInvite } from '../composables/use-invite';
 import { computed, ref, watch } from 'vue';
 import { useRoute } from '#imports';

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
-import { SupportRequestStatus } from '~/graphql';
+import { SupportRequestStatus } from '@repo/core';
 import { useAdminFormat, useAdminPermissions } from '~/features/admin';
-import type { ActionResult } from '~/core/graphql/graphql-errors';
+import type { ActionResult } from '~/core/api/api-errors';
 import type { SupportRequestRow } from '../composables/use-support-requests';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from '#imports';

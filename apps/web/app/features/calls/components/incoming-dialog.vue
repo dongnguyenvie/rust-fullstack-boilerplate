@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useCalls } from '../composables/use-calls';
 import { Phone, PhoneOff } from 'lucide-vue-next';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { callPhoto, type CallItem } from '../calls-types';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from '#imports';

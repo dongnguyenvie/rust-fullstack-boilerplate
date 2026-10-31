@@ -1,9 +1,11 @@
-import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
-import type { AuthPayloadFieldsFragment } from '~/graphql';
-import { resolveApiUrls } from '~/core/graphql/api-url';
-import { errorCode, HttpErrorCode, WebErrorCode, type RouteErrorData } from '~/core/graphql/graphql-errors';
-import { postGraphQL } from '~/core/graphql/post-graphql';
+import { resolveApiUrls } from '~/core/api/api-url';
+import {
+  failureFromProblem,
+  WebErrorCode,
+  type ProblemBody,
+  type RouteErrorData,
+} from '~/core/api/api-errors';
 import type { ClientSession } from '../session-types';
 
 /**
@@ -18,7 +20,14 @@ const REFRESH_COOKIE = 'hf_refresh';
 const REFRESH_COOKIE_MAX_AGE = 30 * 24 * 60 * 60;
 
 /** `AuthPayload` (ACC-90), as far as the session routes read it. */
-export type ApiAuthPayload = AuthPayloadFieldsFragment;
+export interface ApiAuthPayload {
+  accessToken: string;
+  accessTokenExpiresAt: string;
+  refreshToken: string;
+  isNewUser: boolean;
+  needsConsent: boolean;
+  user: { id: string; status: string };
+}
 
 interface ApiConfig {
   public: { apiEndpoint?: unknown; useSsl?: unknown };
@@ -39,37 +48,45 @@ function forwardedHeaders(event: H3Event): Record<string, string> {
 }
 
 /**
- * Calls one API operation (a codegen document, so a schema drift fails the typecheck) on behalf of the browser. A GraphQL error becomes an
- * h3 error with the API's status (401 for `UNAUTHENTICATED` / `SESSION_REVOKED`,
- * so the browser treats it as "signed out") and its domain code and extras in
- * `data`; an unreachable API is 502.
+ * Calls one REST operation of the Go API on behalf of the browser (member session routes). A
+ * problem+json answer becomes an h3 error with the API's status and its `code` and `extra`
+ * in `data`; an unreachable API is 502.
  */
-export async function callApi<T, V extends Record<string, unknown> = Record<string, never>>(
+export async function callRest<T>(
   event: H3Event,
   config: ApiConfig,
-  document: TypedDocumentNode<T, V>,
-  variables?: V,
+  method: 'GET' | 'POST',
+  path: string,
+  body?: unknown,
 ): Promise<T> {
-  // The one server-side URL source (ENG-432): browser code reads it through `useApiConfig()`.
-  const { graphqlUrl } = resolveApiUrls(config.public.apiEndpoint, config.public.useSsl);
-  const response = await postGraphQL(graphqlUrl, document, variables, { headers: forwardedHeaders(event) });
-  if (response.status === null) throw routeError(502, WebErrorCode.NETWORK);
-
-  const error = response.errors[0];
-  if (error || !response.data) {
-    const code = errorCode(error) ?? HttpErrorCode.INTERNAL_SERVER_ERROR;
-    const {
-      code: _code,
-      statusCode: _statusCode,
-      message: _message,
-      error: _error,
-      ...extras
-    } = error?.extensions?.originalError ?? {};
-    const status = error?.extensions?.status;
-    const statusCode = typeof status === 'number' && status >= 400 && status < 500 ? status : 400;
-    throw routeError(statusCode, code, extras);
+  const { restUrl } = resolveApiUrls(config.public.apiEndpoint, config.public.useSsl);
+  let response: Response;
+  try {
+    response = await fetch(`${restUrl}${path}`, {
+      method,
+      headers: {
+        ...forwardedHeaders(event),
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw routeError(502, WebErrorCode.NETWORK);
   }
-  return response.data;
+  const text = await response.text();
+  let parsed: unknown;
+  try {
+    parsed = text ? JSON.parse(text) : undefined;
+  } catch {
+    // A non-JSON body (proxy error page) is treated as no body.
+    parsed = undefined;
+  }
+  if (!response.ok) {
+    const failure = failureFromProblem(parsed as ProblemBody | undefined, response.status);
+    const statusCode = response.status >= 400 && response.status < 500 ? response.status : 400;
+    throw routeError(statusCode, failure.code, failure.extras);
+  }
+  return parsed as T;
 }
 
 /**

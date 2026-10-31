@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import type { AuthPayloadFieldsFragment } from '@/graphql';
+import type { AuthPayload } from '@/core/api/__generated__/models';
 import { createStore } from '@/core/store';
 import { loadDeviceId } from './device';
 import { storageKey } from '@/core/brand';
@@ -12,10 +12,10 @@ const EXPIRY_MARGIN_MS = 30_000;
 type SessionStatus = 'loading' | 'signedOut' | 'signedIn';
 
 /** What a sign-in or refresh mutation returns. */
-type SessionTokens = Pick<AuthPayloadFieldsFragment, 'accessToken' | 'refreshToken'>;
+type SessionTokens = Pick<AuthPayload, 'accessToken' | 'refreshToken'>;
 
 /** The signed-in member as the last sign-in / refresh returned it; drives auth routing. */
-export type SessionMember = Pick<AuthPayloadFieldsFragment['user'], 'id' | 'email' | 'name' | 'status'>;
+export type SessionMember = Pick<AuthPayload['user'], 'id' | 'email' | 'name' | 'status'>;
 
 /** Sign-in / refresh payload (ACC-90); `user` and `needsConsent` are absent on older callers. */
 export type SessionPayload = SessionTokens & { user?: SessionMember; needsConsent?: boolean };

@@ -1,6 +1,6 @@
 /**
  * Report, flag and contact-block vocabularies (safety.md, moderation.md Queues).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** safety.md "Reasons". Stored upper-case; the clients map them to the EN / VI labels. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Images } from 'lucide-vue-next';
-import { ModerationDecision } from '~/graphql';
+import { ModerationDecision } from '@repo/core';
 import { useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
 import { usePhotoQueue, type PhotoQueueRow, AdminQueuesPhotoRejectDialog } from '~/features/admin-queues';
 import PhotoCard from './photo-card.vue';

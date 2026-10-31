@@ -1,15 +1,14 @@
+import { SupportRequestStatus, type SupportCategory } from '@repo/core';
+import type { SupportRequest } from '~/core/api/__generated__/admin/models';
 import {
-  AdminCloseSupportRequestDocument,
-  AdminSupportRequestsDocument,
-  SupportRequestStatus,
-  type SupportCategory,
-  type SupportRequestFieldsFragment,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
+  adminCloseSupportRequest,
+  adminSupportRequests,
+} from '~/core/api/__generated__/admin/admin-support/admin-support';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ActionResult, ApiFailure } from '~/core/api/api-errors';
 import { reactive, ref } from 'vue';
 
-export type SupportRequestRow = SupportRequestFieldsFragment;
+export type SupportRequestRow = SupportRequest;
 
 const PAGE_SIZE = 25;
 
@@ -31,14 +30,14 @@ export function useSupportRequests() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminSupportRequestsDocument, {
-      input: {
+    const result = await adminCall(() =>
+      adminSupportRequests({
         first: PAGE_SIZE,
-        after: pages.after.value,
-        status: filters.status,
-        category: filters.category,
-      },
-    });
+        after: pages.after.value ?? undefined,
+        status: filters.status ?? undefined,
+        category: filters.category ?? undefined,
+      }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -46,8 +45,8 @@ export function useSupportRequests() {
       rows.value = [];
       return;
     }
-    const { data, totalCount, pageInfo } = result.data.adminSupportRequests;
-    rows.value = data;
+    const { data, totalCount, pageInfo } = result.data;
+    rows.value = data ?? [];
     total.value = totalCount;
     pages.received(pageInfo);
   }
@@ -69,13 +68,13 @@ export function useSupportRequests() {
     replyToMember: boolean,
   ): Promise<ActionResult<SupportRequestRow>> {
     closing.value = true;
-    const result = await adminRequest(AdminCloseSupportRequestDocument, {
-      input: { id, note: note.trim() || null, replyToMember },
-    });
+    const result = await adminCall(() =>
+      adminCloseSupportRequest(id, { note: note.trim() || undefined, replyToMember }),
+    );
     closing.value = false;
     failure.value = result.failure;
     if (result.failure) return result;
-    const closed = result.data.adminCloseSupportRequest.request;
+    const closed = result.data.request;
     rows.value = rows.value.map((row) => (row.id === closed.id ? closed : row));
     return { data: closed, failure: null };
   }

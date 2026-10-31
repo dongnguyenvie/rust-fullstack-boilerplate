@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MapPin } from 'lucide-vue-next';
-import { MemberConsentSource } from '~/graphql';
+import { MemberConsentSource } from '@repo/core';
 import { useMarketingEmail } from '~/features/settings';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { deviceTimeZone } from '../onboarding-steps';

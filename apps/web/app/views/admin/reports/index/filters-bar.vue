@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ReportReason, ReportStatus } from '~/graphql';
+import { ReportReason, ReportStatus } from '@repo/core';
 import { openReportCount, statusCount, type QueueCounts } from '~/features/admin-queues';
 import { computed } from 'vue';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/shared/ui/select';

@@ -1,8 +1,0 @@
-query PhoneCountries {
-  phoneCountries {
-    countries {
-      code
-      dialCode
-    }
-  }
-}

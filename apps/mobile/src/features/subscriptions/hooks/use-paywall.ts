@@ -8,11 +8,9 @@ import {
 } from 'expo-iap';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Platform } from 'react-native';
-import { useClient } from 'urql';
 import { sessionStore } from '@/core/session';
-import { SubscriptionProductsDocument } from '@/graphql';
-import type { SubscriptionProductsQuery } from '@/graphql';
-import { internalError, readApiError, type ApiError } from '@/core/graphql';
+import { subscriptionProducts } from '@/core/api/__generated__/subscriptions/subscriptions';
+import { attempt, internalError, type ApiError, type SubscriptionProduct } from '@/core/api';
 import { reportError, track } from '@/core/observability';
 import { purchaseStore } from '../purchase-store';
 
@@ -47,7 +45,7 @@ function playTrial(offer: {
   };
 }
 
-type Catalog = SubscriptionProductsQuery['subscriptionProducts']['products'];
+type Catalog = SubscriptionProduct[];
 
 function perMonth(product: ProductSubscription, months: number): string | null {
   if (product.price == null || !product.currency || months <= 1) return null;
@@ -63,7 +61,6 @@ function perMonth(product: ProductSubscription, months: number): string | null {
 
 /** Catalog from the API, localised prices from the store (SUB-5), and the purchase call (SUB-6, SUB-9). */
 export function usePaywall() {
-  const client = useClient();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [storeProducts, setStoreProducts] = useState<ProductSubscription[] | null>(null);
   /** Product ids the App Store says this member can still get the free trial on. */
@@ -74,18 +71,17 @@ export function usePaywall() {
   const load = useCallback(async () => {
     setStatus('loading');
     setError(null);
-    const { data, error: failure } = await client
-      .query(SubscriptionProductsDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
-    if (!data) {
-      setError(readApiError(failure));
+    const result = await attempt(subscriptionProducts);
+    if (!result.ok) {
+      setError(result.error);
       return setStatus('error');
     }
-    setCatalog(data.subscriptionProducts.products);
+    const products = result.value.products ?? [];
+    setCatalog(products);
     try {
       await initConnection();
       const found = await fetchProducts({
-        skus: data.subscriptionProducts.products.map((p) => p.productId),
+        skus: products.map((p) => p.productId),
         type: 'subs',
       });
       const subs = (found ?? []).filter((p): p is ProductSubscription => p.type === 'subs');
@@ -117,7 +113,7 @@ export function usePaywall() {
       setError(internalError());
       setStatus('error');
     }
-  }, [client]);
+  }, []);
 
   useEffect(() => {
     void load();

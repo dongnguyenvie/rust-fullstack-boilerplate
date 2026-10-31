@@ -340,10 +340,12 @@
     "detail": {
       "back": "Back to users",
       "noName": "No name yet",
-      "onBanList": "On ban list",
       "flag": "Flag: {type} ({priority})",
       "suspendedUntil": "Suspended until {date}",
       "none": "Nothing here.",
+      "onBanList": "On the ban list",
+      "yes": "Yes",
+      "no": "No",
       "hidden": "Hidden (needs private data permission)",
       "tabs": {
         "profile": "Profile",

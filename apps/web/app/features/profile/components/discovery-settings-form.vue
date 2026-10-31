@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { DISCOVERY_LIMITS } from '@repo/core';
-import { Gender } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { Gender } from '@repo/core';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { useDiscoverySettings } from '../composables/use-discovery-settings';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from '#imports';

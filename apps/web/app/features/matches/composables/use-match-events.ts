@@ -1,11 +1,8 @@
-import { useQuery, useSubscription } from 'villus';
-import {
-  MatchCreatedDocument,
-  MatchRemovedDocument,
-  UnseenMatchesDocument,
-  type MatchCreatedSubscription,
-  type MatchRemovedSubscription,
-} from '~/graphql';
+import { ignoreError } from '~/core/analytics/report-error';
+import { matchConversation } from '~/core/api/__generated__/member/chats/chats';
+import { unseenMatches } from '~/core/api/__generated__/member/matches/matches';
+import type { MatchModel } from '~/core/api/__generated__/member/models';
+import { useRealtimeEvent } from '~/core/api/realtime';
 import { onAppEvent } from '~/core/events/app-events';
 import { toCard } from '../matches-types';
 import { useItsAMatch } from './use-its-a-match';
@@ -22,45 +19,32 @@ const REPLAY_MAX = 3;
 export function useMatchEvents() {
   const itsAMatch = useItsAMatch();
 
+  /** The match model has no conversation: the dialog's "Say hello" needs it, so it is read first. */
+  async function show(match: MatchModel) {
+    const conversationId = await matchConversation(match.id)
+      .then((summary) => summary.conversationId ?? null)
+      .catch(ignoreError('without a conversation the dialog links to the match page'));
+    itsAMatch.show({
+      matchId: match.id,
+      conversationId: conversationId ?? null,
+      isSuperLike: match.isSuperLike,
+      other: toCard(match.other),
+    });
+  }
+
   // A swipe made the match, or a block emptied some lists: discover and safety only raise the event.
   onAppEvent('match.found', (match) => itsAMatch.show(match));
   onAppEvent('user.blocked', () => itsAMatch.changed());
 
-  const unseen = useQuery({ query: UnseenMatchesDocument, fetchOnMount: false });
   onMounted(async () => {
-    await unseen.execute();
-    for (const match of (unseen.data.value?.unseenMatches.matches ?? []).slice(0, REPLAY_MAX)) {
-      itsAMatch.show({
-        matchId: match.id,
-        conversationId: match.conversationId ?? null,
-        isSuperLike: match.isSuperLike,
-        other: toCard(match.other),
-      });
+    try {
+      const { matches } = await unseenMatches();
+      for (const match of (matches ?? []).slice(0, REPLAY_MAX)) await show(match);
+    } catch {
+      // The "new" dots in the lists still mark them.
     }
   });
 
-  useSubscription<MatchCreatedSubscription, MatchCreatedSubscription | null>(
-    { query: MatchCreatedDocument },
-    ({ data }) => {
-      const match = data?.matchCreated.match;
-      if (match) {
-        itsAMatch.show({
-          matchId: match.id,
-          conversationId: match.conversationId ?? null,
-          isSuperLike: match.isSuperLike,
-          other: toCard(match.other),
-        });
-      }
-      return data ?? null;
-    },
-  );
-
-  useSubscription<MatchRemovedSubscription, MatchRemovedSubscription | null>(
-    { query: MatchRemovedDocument },
-    ({ data }) => {
-      const removed = data?.matchRemoved;
-      if (removed) itsAMatch.removed(removed.matchId);
-      return data ?? null;
-    },
-  );
+  useRealtimeEvent('match.created', (event) => void show(event.data.match));
+  useRealtimeEvent('match.removed', (event) => itsAMatch.removed(event.data.matchId));
 }

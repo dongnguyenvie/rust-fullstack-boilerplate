@@ -9,7 +9,7 @@ import { OtpInput } from '@/features/auth';
 import { Text } from '@/shared/ui/text';
 import { useEmailChange } from '../hooks/use-email-change';
 import { useSettingsMe } from '../hooks/use-settings-me';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { COLORS } from '@/shared/theme/colors';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ReportContext } from '@repo/core';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useOpenMatchChat } from '@/features/chat';
 import { useDialog } from '@/shared/components/confirm-dialog';
 import { useToast } from '@/shared/components/toast';

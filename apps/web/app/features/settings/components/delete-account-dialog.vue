@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DELETE_ACCOUNT_REASON_MAX } from '@repo/core';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 import { computed, ref, watch } from 'vue';
 import { navigateTo, useI18n } from '#imports';

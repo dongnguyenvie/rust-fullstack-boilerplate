@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LegalDocumentType, Locale } from '~/graphql';
+import { LegalDocumentType, Locale } from '@repo/core';
 import { useAdminErrorMessage, AdminConfirmDialog } from '~/features/admin';
 import DocumentsTable from './documents-table.vue';
 import EditorCard, { type LegalDraft } from './editor-card.vue';

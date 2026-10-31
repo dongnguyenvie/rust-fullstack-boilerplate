@@ -1,7 +1,7 @@
+import { CampaignSegment, CampaignStatus } from '@repo/core';
+import type { CampaignContent } from '~/core/api/__generated__/admin/models';
 import type { SoftBadge } from '~/shared/ui/badge';
-import { CampaignSegment, CampaignStatus, type AdminCreateCampaignInput } from '~/graphql';
 import type { AdminCampaignRow } from './composables/use-admin-campaigns';
-
 export const CAMPAIGN_SEGMENTS = Object.values(CampaignSegment);
 
 /** MKT-11: only a draft is edited; a scheduled one can still be cancelled. */
@@ -50,7 +50,7 @@ export function emptyCampaignForm(): CampaignForm {
 export function campaignToForm(campaign: AdminCampaignRow): CampaignForm {
   return {
     name: campaign.name,
-    segment: campaign.segment,
+    segment: campaign.segment as CampaignSegment,
     subjectEn: campaign.subjectEn,
     subjectVi: campaign.subjectVi,
     previewEn: campaign.previewEn,
@@ -63,8 +63,8 @@ export function campaignToForm(campaign: AdminCampaignRow): CampaignForm {
   };
 }
 
-export function formToInput(form: CampaignForm): AdminCreateCampaignInput {
-  const optional = (value: string) => value.trim() || null;
+export function formToInput(form: CampaignForm): CampaignContent {
+  const optional = (value: string) => value.trim() || undefined;
   return {
     name: form.name.trim(),
     segment: form.segment,

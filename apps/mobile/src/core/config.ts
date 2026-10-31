@@ -5,11 +5,11 @@
  */
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:7001').replace(/\/+$/, '');
 
-/** GraphQL endpoint over HTTP. */
-export const API_URL = `${API_BASE}/graphql`;
+/** Base URL of the Go API (REST under `/v1`). */
+export const API_URL = API_BASE;
 
-/** Same endpoint over WebSocket (`http` → `ws`, `https` → `wss`). */
-export const WS_URL = API_URL.replace(/^http/, 'ws');
+/** The realtime endpoint over WebSocket (`http` → `ws`, `https` → `wss`). */
+export const WS_URL = `${API_URL.replace(/^http/, 'ws')}/v1/realtime`;
 
 /** Google Sign-In client ids; the button is hidden without one. */
 export const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || undefined;

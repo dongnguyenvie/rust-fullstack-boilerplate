@@ -1,6 +1,6 @@
 /**
  * Support request vocabularies (app-settings.md APP-15).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** APP-15: what the requester is writing about. */

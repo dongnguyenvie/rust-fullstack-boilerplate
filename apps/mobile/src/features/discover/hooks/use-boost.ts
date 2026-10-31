@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
-import { ActivateBoostDocument, DismissBoostSummaryDocument, MyBoostDocument } from '@/graphql';
+import { attempt, ok, usePending, type Result } from '@/core/api';
+import { activateBoost, dismissBoostSummary, myBoost } from '@/core/api/__generated__/discovery/discovery';
 import type { BoostStatus } from '../types';
 
 /**
@@ -9,14 +8,13 @@ import type { BoostStatus } from '../types';
  * and `dismissBoostSummary`. `reload` runs on mount, on focus and when the countdown ends.
  */
 export function useBoost() {
-  const client = useClient();
   const [boost, setBoost] = useState<BoostStatus | null>(null);
   const { pending, track } = usePending();
 
   const reload = useCallback(async () => {
-    const { data } = await client.query(MyBoostDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-    if (data) setBoost(data.myBoost.boost);
-  }, [client]);
+    const result = await attempt(myBoost);
+    if (result.ok) setBoost(result.value.boost);
+  }, []);
 
   useEffect(() => {
     void reload();
@@ -26,24 +24,24 @@ export function useBoost() {
   const activate = useCallback(
     (): Promise<Result> =>
       track(async () => {
-        const { data, error } = await client.mutation(ActivateBoostDocument, {}).toPromise();
-        if (data) setBoost(data.activateBoost.boost);
-        if (error) {
-          void reload();
-          return fail(readApiError(error));
+        const result = await attempt(activateBoost);
+        if (result.ok) {
+          setBoost(result.value.boost);
+          return ok();
         }
-        return ok();
+        void reload();
+        return result;
       }),
-    [client, reload, track],
+    [reload, track],
   );
 
   const dismissSummary = useCallback(async () => {
     const id = boost?.summary?.id;
     if (!id) return;
     setBoost((b) => (b ? { ...b, summary: null } : b));
-    const { data } = await client.mutation(DismissBoostSummaryDocument, { input: { id } }).toPromise();
-    if (data) setBoost(data.dismissBoostSummary.boost);
-  }, [client, boost?.summary?.id]);
+    const result = await attempt(() => dismissBoostSummary({ id }));
+    if (result.ok) setBoost(result.value.boost);
+  }, [boost?.summary?.id]);
 
   return { boost, pending, activate, dismissSummary, reload };
 }

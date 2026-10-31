@@ -1,6 +1,6 @@
-import { AdminChangePasswordDocument, AdminMeDocument } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '../admin-client';
+import { adminChangePassword, adminMe } from '~/core/api/__generated__/admin/admin-auth/admin-auth';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { adminCall } from '../admin-client';
 import { useAdminSessionStore } from '../session/admin-session-store';
 
 /** The signed-in admin's own account (ADM-15). */
@@ -13,12 +13,10 @@ export function useAdminAccount() {
    * flag is cleared locally.
    */
   async function changePassword(currentPassword: string, newPassword: string): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminChangePasswordDocument, {
-      input: { currentPassword, newPassword },
-    });
+    const result = await adminCall(() => adminChangePassword({ currentPassword, newPassword }));
     if (result.failure) return result.failure;
-    const me = await adminRequest(AdminMeDocument, {});
-    if (!me.failure) store.setAdmin(me.data.adminMe.admin);
+    const me = await adminCall(() => adminMe());
+    if (!me.failure) store.setAdmin({ ...me.data.admin, permissions: me.data.admin.permissions ?? [] });
     else if (store.admin) store.setAdmin({ ...store.admin, mustChangePassword: false });
     return null;
   }

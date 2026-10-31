@@ -1,6 +1,6 @@
 /**
  * Member onboarding enums (MemberStatus lives in auth.enum) (accounts.md, profile.md).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** PRO-5 / PRO-6: a member's gender and the genders they want to meet. */

@@ -1,9 +1,9 @@
 import { defineEventHandler, getQuery, readBody } from 'h3';
-import { AdminConfirmTotpDocument, AdminVerifyTotpDocument } from '~/graphql';
-import { WebErrorCode } from '~/core/graphql/graphql-errors';
+import { WebErrorCode } from '~/core/api/api-errors';
 import { issueAdminSession } from '~/features/admin/session/server/admin-session-api';
 import type { AdminChallengeBody } from '~/features/admin/session/admin-session-types';
-import { callApi, routeError } from '~/core/session/server/session-api';
+import type { Session } from '~/core/api/__generated__/admin/models';
+import { callRest, routeError } from '~/core/session/server/session-api';
 import { useRuntimeConfig } from '#imports';
 
 /**
@@ -19,13 +19,15 @@ export default defineEventHandler(async (event) => {
   if (typeof body?.challengeId !== 'string' || typeof body.code !== 'string') {
     throw routeError(400, WebErrorCode.INVALID_REQUEST);
   }
-
-  const variables = { input: { challengeId: body.challengeId, code: body.code } };
-  const config = useRuntimeConfig(event);
-  // One call per branch keeps each result typed against its own document.
-  const payload =
-    step === 'confirm'
-      ? (await callApi(event, config, AdminConfirmTotpDocument, variables)).adminConfirmTotp.session
-      : (await callApi(event, config, AdminVerifyTotpDocument, variables)).adminVerifyTotp.session;
+  const payload = await callRest<Session>(
+    event,
+    useRuntimeConfig(event),
+    'POST',
+    `/v1/admin/auth/totp/${step}`,
+    {
+      challengeId: body.challengeId,
+      code: body.code,
+    },
+  );
   return issueAdminSession(event, payload);
 });

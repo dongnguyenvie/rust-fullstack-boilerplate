@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { SafetyTarget } from '../safety-types';
 import { useBlockUser } from '../composables/use-block-user';
 import { computed } from 'vue';

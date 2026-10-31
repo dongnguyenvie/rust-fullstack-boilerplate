@@ -3,24 +3,18 @@ node_modules
 
 # Build output
 dist
-apps/api/dist-worker
 .nuxt
 .output
 .turbo
 
 # Generated files
-apps/api/src/@generated-dto
-apps/web/app/graphql/__generated__
-apps/mobile/src/graphql/__generated__
-apps/api/schema.gql
-
-# Prisma migrations (auto-generated SQL)
-apps/api/prisma/migrations
+apps/web/app/core/api/__generated__
+apps/mobile/src/core/api/__generated__
+apps/api/openapi.yaml
 
 # Lock files
 pnpm-lock.yaml
 
-apps/api/src/modules/@core/prisma/generated
 apps/mobile/.expo
 apps/mobile/expo-env.d.ts
 

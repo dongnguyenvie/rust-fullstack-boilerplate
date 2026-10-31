@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
-import { errorMessage, internalError, type ApiError } from '@/core/graphql';
+import { errorMessage, internalError, type ApiError } from '@/core/api';
 import { cn } from '@/shared/utils/cn';
 
 type Props = {

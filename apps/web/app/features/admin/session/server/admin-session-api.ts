@@ -1,5 +1,5 @@
 import { deleteCookie, getCookie, setCookie, type H3Event } from 'h3';
-import type { AdminAuthPayloadFieldsFragment } from '~/graphql';
+import type { Session } from '~/core/api/__generated__/admin/models';
 import type { AdminClientSession } from '../admin-session-types';
 
 /**
@@ -12,8 +12,8 @@ import type { AdminClientSession } from '../admin-session-types';
 const REFRESH_COOKIE = 'hf_admin_refresh';
 const COOKIE_PATH = '/api/admin-session';
 
-/** `AdminAuthPayload` (admin.md API), as far as the session routes read it. */
-export type ApiAdminAuthPayload = AdminAuthPayloadFieldsFragment;
+/** The API's admin `Session` (admin.md API), as far as the session routes read it. */
+export type ApiAdminAuthPayload = Session;
 
 /** Stores the refresh token until the session's absolute end (12 h, ACC-84) and returns what the browser may hold. */
 export function issueAdminSession(event: H3Event, payload: ApiAdminAuthPayload): AdminClientSession {
@@ -31,7 +31,7 @@ export function issueAdminSession(event: H3Event, payload: ApiAdminAuthPayload):
   return {
     accessToken: payload.accessToken,
     expiresAt: new Date(payload.accessTokenExpiresAt).getTime(),
-    admin: payload.admin,
+    admin: { ...payload.admin, permissions: payload.admin.permissions ?? [] },
     recoveryCodes: payload.recoveryCodes ?? null,
   };
 }

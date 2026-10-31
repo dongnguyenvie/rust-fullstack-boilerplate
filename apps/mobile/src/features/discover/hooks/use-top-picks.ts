@@ -1,20 +1,19 @@
 import { useCallback, useRef, useState } from 'react';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, type Result } from '@/core/graphql';
+import { attempt, fail, ok, type LikePreview, type Result, type TopPicksPage } from '@/core/api';
+import { topPicks } from '@/core/api/__generated__/discovery/discovery';
+import { swipe as sendSwipe, swipeLimits } from '@/core/api/__generated__/swipes/swipes';
 import { celebrate } from '@/features/matches';
-import { SwipeDocument, SwipeLimitsDocument, TopPicksDocument } from '@/graphql';
-import type { TopPicksQuery } from '@/graphql';
-import { ACTION, type DeckError, type Direction } from './use-deck';
+import { ACTION, toDeckCard, type DeckError, type Direction } from './use-deck';
 import type { DeckCard, SwipeLimits } from '../types';
 
-export type TopPicks = TopPicksQuery['topPicks'];
+/** Today's set with the card and locked lists never null. */
+export type TopPicks = Omit<TopPicksPage, 'cards' | 'locked'> & { cards: DeckCard[]; locked: LikePreview[] };
 
 /**
  * Top Picks (DIS-123..126): today's set, refetched on focus. A swipe is the ordinary
  * `swipe`; the pick leaves the grid at once and comes back when the swipe fails.
  */
 export function useTopPicks() {
-  const client = useClient();
   const [data, setData] = useState<TopPicks | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<DeckError | null>(null);
@@ -23,20 +22,21 @@ export function useTopPicks() {
 
   const refresh = useCallback(async () => {
     const gen = ++generation.current;
-    const [picks, swipeLimits] = await Promise.all([
-      client.query(TopPicksDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
-      client.query(SwipeLimitsDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
-    ]);
+    const [picks, limitsResult] = await Promise.all([attempt(topPicks), attempt(swipeLimits)]);
     if (gen !== generation.current) return;
-    if (swipeLimits.data) setLimits(swipeLimits.data.swipeLimits.limits);
-    if (!picks.data) {
-      setError(readApiError<DeckError>(picks.error));
+    if (limitsResult.ok) setLimits(limitsResult.value.limits);
+    if (!picks.ok) {
+      setError(picks.error);
       return setStatus((s) => (s === 'ready' ? s : 'error'));
     }
     setError(null);
-    setData(picks.data.topPicks);
+    setData({
+      ...picks.value,
+      cards: (picks.value.cards ?? []).map(toDeckCard),
+      locked: picks.value.locked ?? [],
+    });
     setStatus('ready');
-  }, [client]);
+  }, []);
 
   /** Succeeds once the swipe is stored; fails with the refusal. */
   const swipe = useCallback(
@@ -48,20 +48,18 @@ export function useTopPicks() {
           cards: held.cards.filter((c) => c.userId !== card.userId),
         };
       setData(drop);
-      const { data: result, error: failure } = await client
-        .mutation(SwipeDocument, { input: { targetId: card.userId, action: ACTION[direction] } })
-        .toPromise();
-      if (result) {
-        setLimits(result.swipe.limits);
-        if (result.swipe.match) celebrate(result.swipe.match);
+      const result = await attempt(() => sendSwipe({ targetId: card.userId, action: ACTION[direction] }));
+      if (result.ok) {
+        setLimits(result.value.limits);
+        if (result.value.match) celebrate(result.value.match);
         return ok();
       }
-      const err = readApiError<DeckError>(failure);
+      const err: DeckError = result.error;
       // Already swiped elsewhere or no longer a candidate: the pick stays gone.
       if (err.code !== 'ALREADY_SWIPED' && err.code !== 'NOT_FOUND') void refresh();
       return fail(err);
     },
-    [client, refresh],
+    [refresh],
   );
 
   /** A blocked or reported member (SAF-3) leaves the grid. */

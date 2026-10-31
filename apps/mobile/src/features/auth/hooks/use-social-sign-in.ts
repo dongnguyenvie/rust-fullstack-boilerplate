@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { useClient } from 'urql';
-import { SignInWithAppleDocument, SignInWithFacebookDocument, SignInWithGoogleDocument } from '@/graphql';
-import { fail, ok, readApiError } from '@/core/graphql';
+import { attempt as call, fail, ok } from '@/core/api';
+import {
+  signInWithApple as signInWithAppleRequest,
+  signInWithFacebook as signInWithFacebookRequest,
+  signInWithGoogle as signInWithGoogleRequest,
+} from '@/core/api/__generated__/auth/auth';
 import { AnalyticsEvent, reportError, track } from '@/core/observability';
 import { getAppleCredential } from '../apple';
-import { fetchCurrentConsent } from '../consent';
 import { deviceInput } from '../device-input';
-import type { AuthError, AuthResult } from '../errors';
+import type { AuthResult } from '../errors';
 import { getFacebookCredential } from '../facebook';
 import { getGoogleIdToken } from '../google';
 import { useCompleteSignIn } from './use-complete-sign-in';
+import { useCurrentConsent } from './use-current-consent';
 import { useOpenRestore } from './use-open-restore';
 
 type Provider = 'google' | 'apple' | 'facebook';
@@ -20,7 +23,7 @@ type Provider = 'google' | 'apple' | 'facebook';
  */
 export function useSocialSignIn() {
   const [pending, setPending] = useState<Provider | null>(null);
-  const client = useClient();
+  const fetchConsent = useCurrentConsent();
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
 
@@ -45,12 +48,10 @@ export function useSocialSignIn() {
     attempt('google', async () => {
       const idToken = await getGoogleIdToken();
       if (!idToken) return null;
-      const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client
-        .mutation(SignInWithGoogleDocument, { input: { idToken, consent, device: deviceInput() } })
-        .toPromise();
-      if (!data) return fail(readApiError<AuthError>(error));
-      await complete(data.signInWithGoogle.session);
+      const consent = await fetchConsent();
+      const result = await call(() => signInWithGoogleRequest({ idToken, consent, device: deviceInput() }));
+      if (!result.ok) return fail(result.error);
+      await complete(result.value.session);
       return ok();
     });
 
@@ -58,25 +59,23 @@ export function useSocialSignIn() {
     attempt('apple', async () => {
       const credential = await getAppleCredential();
       if (!credential) return null;
-      const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client
-        .mutation(SignInWithAppleDocument, {
-          input: {
-            identityToken: credential.idToken,
-            rawNonce: credential.rawNonce,
-            // ACC-17: exchanged for a refresh token so deletion can revoke the Apple grant.
-            authorizationCode: credential.authorizationCode,
-            fullName:
-              credential.firstName || credential.lastName
-                ? { givenName: credential.firstName, familyName: credential.lastName }
-                : null,
-            consent,
-            device: deviceInput(),
-          },
-        })
-        .toPromise();
-      if (!data) return fail(readApiError<AuthError>(error));
-      await complete(data.signInWithApple.session);
+      const consent = await fetchConsent();
+      const result = await call(() =>
+        signInWithAppleRequest({
+          identityToken: credential.idToken,
+          rawNonce: credential.rawNonce,
+          // ACC-17: exchanged for a refresh token so deletion can revoke the Apple grant.
+          authorizationCode: credential.authorizationCode ?? undefined,
+          fullName:
+            credential.firstName || credential.lastName
+              ? { givenName: credential.firstName ?? undefined, familyName: credential.lastName ?? undefined }
+              : undefined,
+          consent,
+          device: deviceInput(),
+        }),
+      );
+      if (!result.ok) return fail(result.error);
+      await complete(result.value.session);
       return ok();
     });
 
@@ -84,20 +83,18 @@ export function useSocialSignIn() {
     attempt('facebook', async () => {
       const credential = await getFacebookCredential();
       if (!credential) return null;
-      const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client
-        .mutation(SignInWithFacebookDocument, {
-          input: {
-            token: credential.token,
-            kind: credential.kind,
-            nonce: credential.nonce,
-            consent,
-            device: deviceInput(),
-          },
-        })
-        .toPromise();
-      if (!data) return fail(readApiError<AuthError>(error));
-      await complete(data.signInWithFacebook.session);
+      const consent = await fetchConsent();
+      const result = await call(() =>
+        signInWithFacebookRequest({
+          token: credential.token,
+          kind: credential.kind,
+          nonce: credential.nonce ?? undefined,
+          consent,
+          device: deviceInput(),
+        }),
+      );
+      if (!result.ok) return fail(result.error);
+      await complete(result.value.session);
       return ok();
     });
 

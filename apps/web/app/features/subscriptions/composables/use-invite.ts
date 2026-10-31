@@ -1,36 +1,33 @@
-import { useMutation, useQuery } from 'villus';
-import { ApplyInviteCodeDocument, MyInviteDocument, type MyInviteQuery } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { applyInviteCode, myInvite } from '~/core/api/__generated__/member/subscriptions/subscriptions';
+import type { MyInvite } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { onMounted, ref } from 'vue';
 
 /** Invite a friend (SUB-31..36): the member's link and progress, and entering someone else's code. */
 export function useInvite() {
-  const invite = ref<MyInviteQuery['myInvite']['invite'] | null>(null);
+  const invite = ref<MyInvite | null>(null);
   /** Set only while nothing is on screen; a failed refetch keeps the invite already shown. */
   const loadFailure = ref<ApiFailure | null>(null);
   const failure = ref<ApiFailure | null>(null);
-  const query = useQuery({ query: MyInviteDocument, fetchOnMount: false });
-  const apply = useMutation(ApplyInviteCodeDocument);
 
   async function refresh() {
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = invite.value ? null : operationFailure(error);
-      return;
+    try {
+      invite.value = (await myInvite()).invite;
+      loadFailure.value = null;
+    } catch (error) {
+      loadFailure.value = invite.value ? null : errorFailure(error);
     }
-    loadFailure.value = null;
-    invite.value = data.myInvite.invite;
   }
 
   async function applyCode(code: string): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await apply.execute({ input: { code } });
-    if (error || !data) {
-      failure.value = operationFailure(error);
+    try {
+      invite.value = (await applyInviteCode({ code })).invite;
+      return null;
+    } catch (error) {
+      failure.value = errorFailure(error);
       return failure.value;
     }
-    invite.value = data.applyInviteCode.invite;
-    return null;
   }
 
   onMounted(refresh);

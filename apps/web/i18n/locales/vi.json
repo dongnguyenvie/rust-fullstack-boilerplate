@@ -340,10 +340,12 @@
     "detail": {
       "back": "Quay lại danh sách",
       "noName": "Chưa có tên",
-      "onBanList": "Trong danh sách cấm",
       "flag": "Cờ: {type} ({priority})",
       "suspendedUntil": "Tạm khóa đến {date}",
       "none": "Không có gì.",
+      "onBanList": "Trong danh sách cấm",
+      "yes": "Có",
+      "no": "Không",
       "hidden": "Bị ẩn (cần quyền xem dữ liệu riêng tư)",
       "tabs": {
         "profile": "Hồ sơ",

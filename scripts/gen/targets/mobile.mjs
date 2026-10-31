@@ -1,15 +1,9 @@
 /**
- * Mobile targets (engineering.md *Mobile structure*, ENG-490..498; ENG-108, ENG-111, ENG-496).
- * Routes in `apps/mobile/app/` stay thin; screens and messages live in the feature, documents in
- * `src/graphql/<api-module>/` as on web.
+ * Mobile targets (engineering.md *Mobile structure*, ENG-490..498; ENG-108, ENG-111).
+ * Routes in `apps/mobile/app/` stay thin; screens, hooks and messages live in the feature; the API
+ * is the service layer Orval generates into `src/core/api/__generated__/<tag>/`.
  */
-import { addGraphqlDocument } from '../lib/graphql-doc.mjs';
-import {
-  hasGeneratedDocument,
-  operationParams,
-  payloadValue,
-  readClientOperation,
-} from '../lib/client-op.mjs';
+import { readOperation } from '../lib/openapi-op.mjs';
 import { appendLine, insertInBlock, viPlaceholder } from '../lib/edit.mjs';
 import { GenError, KEBAB, assertName, camel, pascal, sentence, singular } from '../lib/names.mjs';
 
@@ -17,8 +11,6 @@ const MOBILE = 'apps/mobile';
 const FEATURES = `${MOBILE}/src/features`;
 const ROUTES_FILE = `${MOBILE}/src/core/navigation/routes.ts`;
 const I18N_MERGE = { en: `${MOBILE}/src/i18n/en.ts`, vi: `${MOBILE}/src/i18n/vi.ts` };
-
-const GRAPHQL_DIR = `${MOBILE}/src/graphql`;
 
 const featureDir = (name) => `${FEATURES}/${name}`;
 
@@ -198,23 +190,7 @@ export function mobileScreen(plan, [rawRoute], flags) {
   plan.next('pnpm --filter mobile typecheck   (regenerates the typed routes)');
 }
 
-// ---------------------------------------------------------------- graphql
-
-/**
- * A document for an existing API operation, appended to `src/graphql/<api-module>/<kind>.graphql`
- * (ENG-496): the module is the one whose resolver declares the root field, `--module` overrides it.
- */
-export function mobileGraphql(plan, [operation], flags) {
-  const { name } = addGraphqlDocument(plan, { dir: GRAPHQL_DIR, operation, module: flags.module });
-  plan.next(
-    'pnpm --filter mobile codegen   (writes src/graphql/__generated__; import the document from @/graphql)',
-  );
-  plan.next(`pnpm gen mobile:hook <feature> <use-name> --operation ${name}   (a hook runs it, ENG-370)`);
-}
-
 // ------------------------------------------------------------------- hook
-
-const GENERATED = `${GRAPHQL_DIR}/__generated__/graphql.ts`;
 
 /** `use-match-detail` or `match-detail` → `match-detail` (the file is `use-<name>.ts`). */
 function hookStem(raw, example) {
@@ -223,171 +199,102 @@ function hookStem(raw, example) {
   return stem;
 }
 
-/** A query that drives a screen (ENG-371, ENG-372): `useQuery` with a `requestPolicy`, `reload`. */
+/** The generated tag module of an operation (Orval, `orval.config.ts`). */
+const serviceModule = (op) => `@/core/api/__generated__/${op.tag}/${op.tag}`;
+const apiName = (op) => `api${pascal(op.id)}`;
+
+/** A read that drives a screen: the generated React Query hook; `data`, `loading`, `error`, `reload`. */
 function mobileQueryHook(op, Hook) {
-  const { param, value, types } = operationParams(op);
-  const { key, path } = payloadValue(op);
+  const generated = `use${pascal(op.id)}`;
+  const pathArgs = op.pathParams.map((p) => camel(p));
+  const withParams = op.queryParams.length > 0;
+  const params = [...pathArgs.map((p) => `${p}: string`)];
+  if (withParams) params.push(`params?: Parameters<typeof ${op.id}>[${pathArgs.length}]`);
+  const imports = [`${generated} as ${generated}Query`, ...(withParams ? [`type ${op.id}`] : [])];
   return [
-    "import { useQuery } from 'urql';",
-    "import { readApiError } from '@/core/graphql';",
-    `import { ${[`${op.name}Document`, ...types.map((t) => `type ${t}`)].join(', ')} } from '@/graphql';`,
+    `import { ${imports.join(', ')} } from '${serviceModule(op)}';`,
+    "import { readApiError } from '@/core/api';",
     '',
     `/** TODO: what ${Hook} reads (spec reference). */`,
-    `export function ${Hook}(${param}) {`,
-    '  const [{ data, fetching, error }, refetch] = useQuery({',
-    `    query: ${op.name}Document,`,
-    ...(value ? [`    variables: ${value},`] : []),
-    "    requestPolicy: 'cache-and-network',",
-    '  });',
+    `export function ${Hook}(${params.join(', ')}) {`,
+    `  const query = ${generated}Query(${[...pathArgs, ...(withParams ? ['params'] : [])].join(', ')});`,
     '  return {',
-    `    ${key}: data?.${path} ?? null,`,
-    '    loading: fetching && !data,',
-    '    error: !data && error ? readApiError(error) : null,',
-    "    reload: () => refetch({ requestPolicy: 'network-only' }),",
+    '    data: query.data,',
+    '    loading: query.isPending,',
+    '    error: query.error ? readApiError(query.error) : null,',
+    '    reload: query.refetch,',
     '  };',
     '}',
     '',
   ].join('\n');
 }
 
-/**
- * A paged list (ENG-365, ENG-371, ENG-372): `client.query(...).toPromise()` with its own state,
- * `refresh` / `loadMore`, `refreshError` / `loadMoreError` and `status`; rows stay on a failed refetch.
- */
+/** A page `{ data, pageInfo }` with `first` / `after` (ENG-61): `rows`, `refresh`, `loadMore`. */
 function mobilePagedHook(op, Hook) {
-  const Query = `${op.name}Query`;
-  const input = op.variables.length === 1 && op.variables[0] === 'input';
-  const vars = (after) => (input ? `{ input: { first: PAGE_SIZE, after: ${after} } }` : '{}');
-  return `import { useCallback, useEffect, useRef, useState } from 'react';
-import { useClient } from 'urql';
-import { readApiError, type ApiError } from '@/core/graphql';
-import { ${op.name}Document, type ${Query} } from '@/graphql';
+  const api = apiName(op);
+  const pathArgs = op.pathParams.map((p) => camel(p));
+  const call = [...pathArgs, '{ first: PAGE_SIZE, ...(after ? { after } : {}) }'].join(', ');
+  return `import { useCallback, useEffect, useState } from 'react';
+import { ${op.id} as ${api} } from '${serviceModule(op)}';
+import { readApiError, type ApiError } from '@/core/api';
 
-type Row = ${Query}['${op.field}']['data'][number];
+type Page = Awaited<ReturnType<typeof ${api}>>;
+type Row = NonNullable<Page['data']>[number];
 
 /** TODO: page size (spec reference). */
 const PAGE_SIZE = 20;
 
 /** TODO: what ${Hook} lists (spec reference). */
-export function ${Hook}() {
-  const client = useClient();
+export function ${Hook}(${pathArgs.map((p) => `${p}: string`).join(', ')}) {
   const [rows, setRows] = useState<Row[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [refreshing, setRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<ApiError | null>(null);
-  const [refreshError, setRefreshError] = useState<ApiError | null>(null);
-  const [loadMoreError, setLoadMoreError] = useState<ApiError | null>(null);
-  const cursor = useRef<string | null>(null);
-  const generation = useRef(0);
-  const inFlight = useRef(false);
-  /** Whether rows are on screen, so a failed refetch keeps them (ENG-100). */
-  const hasData = useRef(false);
 
-  /** \`silent\`: a background refetch without the pull-to-refresh spinner. */
-  const refresh = useCallback(
-    async (silent = false) => {
-      const gen = ++generation.current;
-      if (!silent) setRefreshing(true);
-      setRefreshError(null);
-      const { data, error: failure } = await client
-        .query(${op.name}Document, ${vars('null')}, { requestPolicy: 'network-only' })
-        .toPromise();
-      if (gen !== generation.current) return;
-      setRefreshing(false);
-      if (!data) {
-        const reason = readApiError(failure);
-        if (hasData.current) return setRefreshError(reason);
-        setError(reason);
-        return setStatus('error');
-      }
-      const page = data.${op.field};
-      cursor.current = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-      hasData.current = true;
-      setError(null);
-      setRows(page.data);
-      setStatus('ready');
-    },
-    [client],
-  );
-
-  const loadMore = useCallback(async () => {
-    if (inFlight.current || !cursor.current) return;
-    const gen = generation.current;
-    inFlight.current = true;
-    setLoadingMore(true);
-    setLoadMoreError(null);
+  const load = useCallback(async (after: string | null) => {
+    setLoading(true);
     try {
-      const { data, error: failure } = await client
-        .query(${op.name}Document, ${vars('cursor.current')}, { requestPolicy: 'network-only' })
-        .toPromise();
-      if (gen !== generation.current) return;
-      if (!data) return setLoadMoreError(readApiError(failure));
-      const page = data.${op.field};
-      cursor.current = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-      setRows((held) => [...held, ...page.data]);
+      const page = await ${api}(${call});
+      setRows((held) => (after ? [...held, ...(page.data ?? [])] : (page.data ?? [])));
+      setCursor(page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null);
+      setError(null);
+    } catch (caught) {
+      setError(readApiError(caught));
     } finally {
-      inFlight.current = false;
-      setLoadingMore(false);
+      setLoading(false);
     }
-  }, [client]);
+  }, [${pathArgs.join(', ')}]);
 
   useEffect(() => {
-    void refresh(true);
-  }, [refresh]);
+    void load(null);
+  }, [load]);
 
-  return { rows, status, error, refreshing, refreshError, loadingMore, loadMoreError, refresh, loadMore };
+  const refresh = useCallback(() => load(null), [load]);
+  const loadMore = useCallback(
+    () => (cursor && !loading ? load(cursor) : Promise.resolve()),
+    [cursor, loading, load],
+  );
+  return { rows, loading, error, refresh, loadMore, hasMore: cursor !== null };
 }
 `;
 }
 
-/** A mutation (ENG-361, ENG-371): `client.mutation(...).toPromise()` tracked by `usePending`, a `Result`. */
+/** A write (ENG-371, ENG-372): the action returns a `Result`, `pending` while it runs. */
 function mobileMutationHook(op, Hook) {
-  const { param, value, types } = operationParams(op);
-  const Mutation = `${op.name}Mutation`;
-  const okOnly = op.payload.length === 1 && op.payload[0] === 'ok';
-  const { path, key, whole } = payloadValue(op);
-  const result = okOnly ? 'Result' : `Result<${Mutation}['${op.field}']${whole ? '' : `['${key}']`}>`;
-  const typeImports = [...types, ...(okOnly ? [] : [Mutation])].map((t) => `type ${t}`);
-  return [
-    "import { useClient } from 'urql';",
-    "import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';",
-    `import { ${[`${op.name}Document`, ...typeImports].join(', ')} } from '@/graphql';`,
-    '',
-    `/** TODO: what ${op.field} does (spec reference). */`,
-    `export function ${Hook}() {`,
-    '  const client = useClient();',
-    '  const { pending, track } = usePending();',
-    `  const ${op.field} = (${param}): Promise<${result}> =>`,
-    '    track(async () => {',
-    `      const { data, error } = await client.mutation(${op.name}Document, ${value ?? '{}'}).toPromise();`,
-    '      if (!data) return fail(readApiError(error));',
-    '      // TODO: the follow-up (a store patch, a reload) goes here, inside track() (ENG-371).',
-    `      return ${okOnly ? 'ok()' : `ok(data.${path})`};`,
-    '    });',
-    `  return { ${op.field}, pending };`,
-    '}',
-    '',
-  ].join('\n');
-}
+  const api = apiName(op);
+  return `import { ${op.id} as ${api} } from '${serviceModule(op)}';
+import { attempt, usePending, type Result } from '@/core/api';
 
-/** A subscription (ENG-371): `useSubscriptionEvent` hands each event to the caller outside render. */
-function mobileSubscriptionHook(op, Hook) {
-  const { param, value, types } = operationParams(op);
-  const Sub = `${op.name}Subscription`;
-  const params = [...(param ? [param] : []), `onEvent: (event: ${Sub}['${op.field}']) => void`];
-  return [
-    "import { useSubscriptionEvent } from '@/core/graphql';",
-    `import { ${[`${op.name}Document`, ...[...types, Sub].map((t) => `type ${t}`)].join(', ')} } from '@/graphql';`,
-    '',
-    `/** TODO: what ${Hook} listens to (spec reference). */`,
-    `export function ${Hook}(${params.join(', ')}) {`,
-    `  useSubscriptionEvent({ query: ${op.name}Document${value ? `, variables: ${value}` : ''} }, (data) =>`,
-    `    onEvent(data.${op.field}),`,
-    '  );',
-    '}',
-    '',
-  ].join('\n');
+type Data = Awaited<ReturnType<typeof ${api}>>;
+
+/** TODO: what ${Hook} changes (spec reference). */
+export function ${Hook}() {
+  const { pending, track } = usePending();
+  const ${op.id} = (...args: Parameters<typeof ${api}>): Promise<Result<Data>> =>
+    track(() => attempt(() => ${api}(...args)));
+  return { ${op.id}, pending };
+}
+`;
 }
 
 function mobilePlainHook(Hook) {
@@ -403,10 +310,22 @@ function mobilePlainHook(Hook) {
   ].join('\n');
 }
 
+/** Adds the operation's tag to MEMBER_TAGS of `orval.config.ts` when it is not there. */
+function addOrvalTag(plan, op) {
+  const rel = `${MOBILE}/orval.config.ts`;
+  if (!plan.exists(rel)) return plan.warn(`${rel} not found: generate the ${op.tag} tag yourself`);
+  const changed = plan.edit(rel, (text) =>
+    insertInBlock(text, /const MEMBER_TAGS = \[/, `'${op.tag}',`, (block) => block.includes(`'${op.tag}'`)),
+  );
+  if (changed) plan.next(`pnpm --filter mobile api:generate   (the ${op.tag} tag is new in MEMBER_TAGS)`);
+}
+
 /**
- * `mobile:hook <feature> <use-name> [--operation <Name>] [--export]`: `hooks/use-<name>.ts` of a
- * feature (ENG-376, ENG-392). With `--operation` it runs `<Name>Document` from `@/graphql` in the one
- * urql style (ENG-370..372); `--export` lists it in the barrel for other features (ENG-378, ENG-393).
+ * `mobile:hook <feature> <use-name> [--operation <operationId>] [--export]`: `hooks/use-<name>.ts` of a
+ * feature (ENG-376, ENG-392). With `--operation` it calls the generated service of that operation
+ * (`apps/api/openapi.yaml`, Orval tag module): a GET through its React Query hook, a GET with
+ * `first` / `after` as a page, any other method as an action in `usePending` returning a `Result`
+ * (ENG-370..372); `--export` lists it in the barrel for other features (ENG-378, ENG-393).
  */
 export function mobileHook(plan, [feature, rawName], flags) {
   assertName('feature', feature, KEBAB, 'matches');
@@ -417,17 +336,19 @@ export function mobileHook(plan, [feature, rawName], flags) {
   const rel = `${featureDir(feature)}/hooks/use-${stem}.ts`;
   let source = mobilePlainHook(Hook);
   if (flags.operation) {
-    const op = readClientOperation(plan, GRAPHQL_DIR, flags.operation, { generator: 'mobile:graphql' });
+    const op = readOperation(plan, flags.operation);
+    if (op.admin) throw new GenError(`${op.id} is a staff operation: only the web admin console runs it`);
+    if (op.tag === 'realtime')
+      throw new GenError(
+        'realtime events come through useRealtimeEvent (@/core/api), not a generated service',
+      );
     source =
       op.kind === 'mutation'
         ? mobileMutationHook(op, Hook)
-        : op.kind === 'subscription'
-          ? mobileSubscriptionHook(op, Hook)
-          : op.paged
-            ? mobilePagedHook(op, Hook)
-            : mobileQueryHook(op, Hook);
-    if (!hasGeneratedDocument(plan, GENERATED, op.name))
-      plan.next(`pnpm --filter mobile codegen   (${op.name}Document is not generated yet)`);
+        : op.paged
+          ? mobilePagedHook(op, Hook)
+          : mobileQueryHook(op, Hook);
+    addOrvalTag(plan, op);
   }
   plan.createNew(rel, source);
   if (flags.export)

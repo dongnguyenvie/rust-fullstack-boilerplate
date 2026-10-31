@@ -11,7 +11,7 @@ import { OnboardingLayout } from '../components/onboarding-layout';
 import { useOnboardingSave } from '../hooks/use-onboarding-save';
 import { useOnboardingNav } from '../hooks/use-onboarding-nav';
 import { useOnboardingState } from '../hooks/use-onboarding-state';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { formatDate } from '@/shared/utils/format-date';
 

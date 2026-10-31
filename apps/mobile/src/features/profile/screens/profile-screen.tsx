@@ -17,7 +17,7 @@ import { profileCompletion } from '../completion';
 import { useMyProfile } from '../hooks/use-my-profile';
 import { usePauseProfile } from '../hooks/use-pause-profile';
 import { nameAge } from '@/features/profile-card';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { SettingsRow } from '@/features/settings';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';

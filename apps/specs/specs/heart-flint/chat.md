@@ -1,6 +1,6 @@
 ---
 title: Chat
-description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
+description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over WebSocket, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
 order: 20
 prefixes: [CHA]
 covers: 'Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, icebreakers, "Are you sure?", GIFs, voice notes, unsend, video call, rate limits'
@@ -36,11 +36,13 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-12 | Transport: GraphQL subscriptions over WebSocket (`graphql-ws`), authenticated with the same JWT as HTTP. Mutations and queries stay on HTTP. |
-| CHA-13 | Subscriptions: `messageAdded(input: { conversationId? })` (the member's own sends included, for their other devices), `typingChanged(input: { conversationId })`, `conversationRead(input: { conversationId })` (read receipts of both members). A client with no `input.conversationId` receives messages for all its conversations. A closed conversation is announced by the matches module's `matchRemoved`. Every event checks membership again on delivery; subscribing to a conversation the member cannot reach is `NOT_FOUND`. |
+| CHA-12 | Transport: realtime events over the one WebSocket `/v1/realtime` (ENG-36..38), authenticated with the same JWT as HTTP. Reads and writes stay on HTTP. |
+| CHA-13 | Events on the socket (envelope `{ type, data }`, ENG-38): `messageAdded` (the member's own sends included, for their other devices), `typingChanged` and `conversationRead` (read receipts of both members). There is no per-conversation subscription: the hub delivers every event to the sockets of its recipient only, and a client that watches one conversation filters by `conversationId`. A closed conversation is announced by the matches module's `matchRemoved`. Delivery checks membership again; a conversation the member cannot reach is `NOT_FOUND` on HTTP (CHA-29). |
 | CHA-14 | Events fan out through Redis pub/sub so any API instance can serve any socket. |
 | CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |
-| CHA-16 | When the recipient has no active subscription, a push is sent ([Notifications](/specs/heart-flint/notifications)). While a member is subscribed to `typingChanged(X)` they count as viewing X (Redis key, 60 s TTL refreshed every 30 s, cleared on unsubscribe); notifications read it through `ChatsService.isViewing` to skip the push (NTF-2). |
+| CHA-16 | When the recipient has no live viewing of the conversation, a push is sent ([Notifications](/specs/heart-flint/notifications)). A client viewing X calls `setConversationViewing` (CHA-121); notifications read the presence through `ChatsService.isViewing` to skip the push (NTF-2). |
+| CHA-121 | `setConversationViewing(input: { conversationId, viewing })` (`PUT /v1/conversations/{conversationId}/viewing`): a client with the conversation open sends `viewing: true` at once and every 30 s, and `viewing: false` on leaving. The server keeps a Redis key per member and conversation with a 60 s TTL, deleted on `false`; a cache outage is logged and never fails the call. Answers `{ ok }`; `NOT_FOUND` as CHA-29. It replaces the viewing the `typingChanged` subscription implied. |
+| CHA-122 | `matchConversation(input: { matchId })` (`GET /v1/matches/{id}/conversation`): the conversation of a match with its last message and my unread count, the fields of MAT-21 (`conversationId`, `lastMessage`, `lastMessageAt`, `unreadCount`); opens the conversation on demand (CHA-1). `NOT_FOUND` for a match that is not mine or has ended (CHA-29). |
 
 ## Read receipts, typing, unread
 
@@ -69,7 +71,7 @@ document. Phase: 🟢 MVP.
 | CHA-26 | **Report** also blocks, so CHA-25 applies. |
 | CHA-27 | Closed conversations and their messages are kept for 180 days for moderation evidence (P4.3, MAT-34), then hard-deleted. They are unreadable to both members throughout. Evidence snapshots attached to reports outlive this ([Safety](/specs/heart-flint/safety#report)). |
 | CHA-28 | A suspended or banned member cannot sign in ([Accounts](/specs/heart-flint/accounts#member-status)), so they cannot send. A `hidden` (auto-hidden) or `paused` member keeps their matches and chats and can still read and send. |
-| CHA-29 | Sending, reading or subscribing on a closed or non-existent conversation, or one the caller is not part of, fails with `NOT_FOUND` whatever the cause (P3.4, P4.2), so the reason is never revealed. |
+| CHA-29 | Sending, reading or setting presence on a closed or non-existent conversation, or one the caller is not part of, fails with `NOT_FOUND` whatever the cause (P3.4, P4.2), so the reason is never revealed. |
 
 ## Icebreakers
 
@@ -132,7 +134,7 @@ Phase: 🔵 Post-MVP (NOL-78).
 |---|---|
 | CHA-90 | The sender can unsend their own message within **15 minutes** of `createdAt` with `unsendMessage(messageId)`. Later → `UNSEND_EXPIRED`. Someone else's message or an unreachable conversation → `NOT_FOUND` (CHA-29). Unsending twice returns the same result. |
 | CHA-91 | For both members the message becomes a placeholder: kind kept, content gone (`text`, `photoUrl`, `gif`, `voice*` all null), `unsentAt` set. The clients show "Message unsent" in italics in place of the bubble, on both sides. It no longer counts as unread (CHA-20); as the last message it previews as `Message unsent`. A photo still waiting for screening is dropped from the screening (its result is ignored). |
-| CHA-92 | Event: subscription `messageUnsent(input: { conversationId? })` delivers the placeholder message to both members (same filtering as `messageAdded`). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
+| CHA-92 | Event: `messageUnsent` delivers the placeholder message to both members (same delivery as `messageAdded`, CHA-13). Clients replace the bubble by id; a client that missed it sees the placeholder on the next refetch (CHA-15). A push already delivered is not recalled. |
 | CHA-93 | **Evidence retention**: unsending hides the content from members only. The row, its text and its file stay in the database for **180 days** after `unsentAt`, readable only by the report evidence snapshot (SAF-12, SAF-34), which copies them like any message (and marks them `unsentAt`). After 180 days a nightly job scrubs the content (text, GIF data, waveform cleared; photo / voice file released); the CHA-27 purge removes everything when the conversation closes for good. The member's data export (ACC) does not include unsent messages. |
 | CHA-94 | Unsend is offered from the message's long-press menu (mobile) or hover menu (web), only on own messages younger than 15 minutes (`unsendableUntil`), with a confirmation "Unsend this message? It will be removed for both of you." |
 
@@ -184,7 +186,7 @@ audio, one to one, never recorded.
 
 | Rule | Value |
 |---|---|
-| CHA-118 | One `callChanged` subscription runs while signed in (with `messageAdded`, CHA-41). `RINGING` for me as callee opens the **incoming call** screen (mobile: full screen; web: a dialog over any `/app` page): the caller's first photo and first name, "Incoming video call", **Decline** and **Accept**, vibration on mobile. Opening the app from the push, or returning to the foreground, reads `activeCall` and shows the same screen while it still rings. |
+| CHA-118 | The socket stays open while signed in and carries `callChanged` with `messageAdded` (CHA-41). `RINGING` for me as callee opens the **incoming call** screen (mobile: full screen; web: a dialog over any `/app` page): the caller's first photo and first name, "Incoming video call", **Decline** and **Accept**, vibration on mobile. Opening the app from the push, or returning to the foreground, reads `activeCall` and shows the same screen while it still rings. |
 | CHA-119 | **Call screen**: the other member full screen, my preview in a corner; controls microphone on / off, camera on / off, flip camera (mobile), background blur (web, where supported), **End** and **Report** (CHA-115), always visible. While the caller waits: the callee's photo and "Ringing…"; on `DECLINED` "Not available right now", on `MISSED` "No answer"; then the screen closes after 2 s. A running timer shows `mm:ss` from `answeredAt`. |
 | CHA-120 | Camera and microphone permissions are asked on the first start or accept. Refused → a message with a link to the OS / browser settings, and the call is ended (`endCall`). Leaving the call screen (back, closing the tab) ends the call. |
 
@@ -199,7 +201,7 @@ audio, one to one, never recorded.
 | `joinCall(callId)` | A fresh join for a member of a `RINGING` (caller) or `ONGOING` call, e.g. after the app restarted. Otherwise `NOT_FOUND`. |
 | `keepCallAlive(callId)` | CHA-113. `true`; `false` once the call is final. |
 | `activeCall` | My `RINGING` or `ONGOING` call, or null. |
-| `callChanged` | Subscription, my events only: `CallChangedOutput { type: RINGING \| ACCEPTED \| DECLINED \| CANCELLED \| MISSED \| ENDED \| SETTINGS_CHANGED, conversationId, call, videoCalls }`. |
+| `callChanged` | Realtime event, my events only: `CallChangedOutput { type: RINGING \| ACCEPTED \| DECLINED \| CANCELLED \| MISSED \| ENDED \| SETTINGS_CHANGED, conversationId, call, videoCalls }`. |
 
 `Call { id, conversationId, callerId, calleeId, status, endReason, createdAt, answeredAt, endedAt, durationS, other (public profile), join }`;
 `join` is only set on the responses of `startCall`, `answerCall` and `joinCall`. `ChatMessage.call` is set on `CALL` messages.
@@ -248,11 +250,11 @@ Photo processing (HEIC → JPEG, resize, EXIF strip, CHA-7) runs in the moderati
 | Rule | Value |
 |---|---|
 | CHA-40 | **Chat tab**: the conversation list (CHA-21, CHA-22), 30 per page, pull to refresh, refetched on tab focus. The Matches tab shows the same rows under "Messages"; a match leaves its new-matches strip once its conversation is listed (CHA-3). The tab badge is `unreadSummary.messages` (CHA-20), `99+` above 99. |
-| CHA-41 | One `messageAdded` subscription (no `conversationId`) runs while signed in: it moves the conversation to the top with the new preview and bumps its unread count unless that chat is on screen; a message for an unlisted conversation refetches the list and the badge. A socket reconnect or the app returning to the foreground refetches the list, the badge and the open chat (CHA-15). |
+| CHA-41 | The one socket (`messageAdded` for all conversations) stays open while signed in: it moves the conversation to the top with the new preview and bumps its unread count unless that chat is on screen; a message for an unlisted conversation refetches the list and the badge. A socket reconnect or the app returning to the foreground refetches the list, the badge and the open chat (CHA-15). |
 | CHA-42 | **Chat screen**: inverted list, newest at the bottom, 50 older messages per scroll-up page, day separators (Today, Yesterday, then the date). Header: the other member's first photo and first name; tapping opens their full profile. |
 | CHA-43 | Sending: the bubble shows at once (dimmed) with a fresh `clientMessageId` (UUID). On failure it stays with "Not sent. Tap to retry" and a toast; a retry reuses the same `clientMessageId` (CHA-9), and a photo already uploaded is not uploaded again. Text is trimmed and capped at 1000 characters in the field (CHA-6). |
 | CHA-44 | Photo: one image from the library, resized to 1600 px on the long edge and re-encoded as JPEG 0.8 on the device (EXIF dropped), then `createChatPhotoUpload` → PUT → `sendMessage`. While the PUT runs the bubble shows a progress bar over the photo; a photo awaiting screening then shows "Sending…" (CHA-8, CHA-11). Tapping a photo opens it full screen: pinch to zoom (up to 4x, around the fingers), drag while zoomed, double tap to zoom in and out; a tap while not zoomed closes it. |
-| CHA-45 | Typing: `setTyping(true)` at most every 3 s while the field has text, `setTyping(false)` when it is cleared, on send and on leaving. The other side's dots hide on `isTyping: false`, on their next message, or 6 s after the last event (the server sends nothing on expiry). `typingChanged` is subscribed only while the app is in the foreground, so a backgrounded chat does not count as viewing (CHA-16). |
+| CHA-45 | Typing: `setTyping(true)` at most every 3 s while the field has text, `setTyping(false)` when it is cleared, on send and on leaving. The other side's dots hide on `isTyping: false`, on their next message, or 6 s after the last event (the server sends nothing on expiry). The client calls `setConversationViewing` only while the app is in the foreground, so a backgrounded chat does not count as viewing (CHA-16). |
 | CHA-46 | Read: while the screen is focused and the app is in the foreground, the client marks read up to the newest incoming message, again on every new one (CHA-17, CHA-18). "Seen" shows under my newest sent message once the other member's `lastReadMessageId` (from the conversation, `conversationRead` or the message `status`) reaches it, and not while a send of mine is pending. |
 | CHA-47 | Closed: a `NOT_FOUND` on any chat call, `matchRemoved` for its match, or my own unmatch drops the conversation from the list and leaves the chat screen with no message (CHA-24..29). |
 | CHA-48 | "Send a message" on "It's a match" and on a match profile opens the match's conversation (`conversationId`, fetched with `match(id)` when the payload lacks it); the Chat tab is the fallback when the match is gone. |

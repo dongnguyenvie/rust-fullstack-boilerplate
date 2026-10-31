@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Music, X } from 'lucide-vue-next';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useSpotify } from '../composables/use-spotify';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from '#imports';

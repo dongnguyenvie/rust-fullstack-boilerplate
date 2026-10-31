@@ -1,4 +1,4 @@
-import type { AdminMetric } from '~/graphql';
+import type { AdminMetric } from '@repo/core';
 import type { MetricSeries } from './use-admin-metrics';
 import { computed } from 'vue';
 import { useI18n } from '#imports';

@@ -1,22 +1,28 @@
 import { ErrorCode } from '@repo/core';
-import { useMutation } from 'villus';
-import { UnmatchDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { unmatch as endMatch } from '~/core/api/__generated__/member/matches/matches';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { useItsAMatch } from './use-its-a-match';
+import { ref } from 'vue';
 
 /** Unmatch (MAT-30..32): silent for the other member, cannot be undone; the match leaves every open list. */
 export function useUnmatch() {
-  const mutation = useMutation(UnmatchDocument);
+  const pending = ref(false);
   const itsAMatch = useItsAMatch();
 
   async function unmatch(matchId: string): Promise<ApiFailure | null> {
-    const { error } = await mutation.execute({ input: { matchId } });
-    // NOT_FOUND: already ended (by the other member, or in another tab) — the outcome is the same.
-    const failure = error && operationFailure(error);
-    if (failure && failure.code !== ErrorCode.NOT_FOUND) return failure;
+    pending.value = true;
+    try {
+      await endMatch(matchId);
+    } catch (error) {
+      const failure = errorFailure(error);
+      // NOT_FOUND: already ended (by the other member, or in another tab) — the outcome is the same.
+      if (failure.code !== ErrorCode.NOT_FOUND) return failure;
+    } finally {
+      pending.value = false;
+    }
     itsAMatch.removed(matchId);
     return null;
   }
 
-  return { unmatch, pending: mutation.isFetching };
+  return { unmatch, pending };
 }

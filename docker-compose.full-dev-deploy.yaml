@@ -7,20 +7,32 @@
 #   4. Deploy: paste this file into Portainer Stack UI, set env vars there
 
 services:
-  # ── NestJS API ─────────────────────────────────────────────────────────────
-  api:
+  # ── Go API (apps/api/Dockerfile: distroless, cmd/api + cmd/worker + goose) ────
+  # One-shot: applies the goose migrations, then the API starts.
+  migrate:
     image: ${DOCKER_HUB_USERNAME}/heart-flint-api:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/api/Dockerfile
-    restart: unless-stopped
+    restart: 'no'
     depends_on:
       postgres:
         condition: service_healthy
+    command: ['/app/goose', '-dir', '/app/migrations', 'postgres', '${DATABASE_URL}', 'up']
+    networks:
+      - heart-flint-net
+
+  api:
+    image: ${DOCKER_HUB_USERNAME}/heart-flint-api:${TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
+    command: ['/app/api']
     environment:
-      NODE_ENV: production
+      APP_ENV: ${APP_ENV:-production}
       PORT: 7001
       DATABASE_URL: ${DATABASE_URL}
       REDIS_HOST: redis
@@ -28,6 +40,8 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       REDIS_DB: ${REDIS_DB:-0}
       REDIS_QUEUE_DB: ${REDIS_QUEUE_DB:-2}
+      # memory: queue workers run inside the API; a shared driver adds the worker service below.
+      QUEUE_DRIVER: ${QUEUE_DRIVER:-memory}
       JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS}
@@ -41,6 +55,28 @@ services:
       S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
     ports:
       - '${API_PORT:-7001}:7001'
+    networks:
+      - heart-flint-net
+
+  # Queue workers alone (cmd/worker), only with a shared QUEUE_DRIVER: `--profile worker`.
+  worker:
+    image: ${DOCKER_HUB_USERNAME}/heart-flint-api:${TAG:-latest}
+    profiles: ['worker']
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    command: ['/app/worker']
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+      REDIS_QUEUE_DB: ${REDIS_QUEUE_DB:-2}
+      QUEUE_DRIVER: ${QUEUE_DRIVER:-memory}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
     networks:
       - heart-flint-net
 

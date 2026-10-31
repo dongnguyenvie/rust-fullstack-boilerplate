@@ -3,7 +3,7 @@ import { config as baseConfig } from './base';
 
 /**
  * For plain React library packages such as @repo/email: the same ts-jest
- * transform the Nest preset uses, widened to tsx.
+ * transform the base preset uses, widened to tsx.
  */
 export const reactConfig = {
   ...baseConfig,

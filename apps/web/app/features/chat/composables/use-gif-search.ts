@@ -1,5 +1,4 @@
-import { SearchGifsDocument, TrendingGifsDocument } from '~/graphql';
-import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
+import { searchGifs, trendingGifs } from '~/core/api/__generated__/member/chats/chats';
 import { GIF_PAGE, type ChatGif } from '../chat-types';
 import { ref } from 'vue';
 import { useI18n } from '#imports';
@@ -10,7 +9,6 @@ import { useI18n } from '#imports';
  * since changed are dropped.
  */
 export function useGifSearch() {
-  const client = useGraphQLClient();
   const { locale } = useI18n();
 
   const query = ref('');
@@ -22,20 +20,18 @@ export function useGifSearch() {
 
   async function fetchPage(after: string | null) {
     const search = query.value.trim().slice(0, 50);
-    if (!search) {
-      const { data, error } = await client.executeQuery({
-        query: TrendingGifsDocument,
-        variables: { input: { first: GIF_PAGE, after } },
+    try {
+      if (!search) return await trendingGifs({ first: GIF_PAGE, ...(after ? { after } : {}) });
+      return await searchGifs({
+        query: search,
+        first: GIF_PAGE,
+        ...(after ? { after } : {}),
+        locale: locale.value === 'vi' ? 'vi' : 'en',
       });
-      return error || !data ? null : data.trendingGifs;
+    } catch {
+      // No GIFs: the picker shows its empty state.
+      return null;
     }
-    const { data, error } = await client.executeQuery({
-      query: SearchGifsDocument,
-      variables: {
-        input: { query: search, first: GIF_PAGE, after, locale: locale.value === 'vi' ? 'vi' : 'en' },
-      },
-    });
-    return error || !data ? null : data.searchGifs;
   }
 
   /** The first page for the current `query`; a failure shows as `status` 'error' with a retry. */
@@ -48,7 +44,7 @@ export function useGifSearch() {
       status.value = 'error';
       return;
     }
-    items.value = page.data;
+    items.value = page.data ?? [];
     nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
     status.value = 'ready';
   }
@@ -62,7 +58,7 @@ export function useGifSearch() {
     loadingMore.value = false;
     if (id !== requestId || !page) return;
     const held = new Set(items.value.map((gif) => gif.id));
-    items.value = [...items.value, ...page.data.filter((gif) => !held.has(gif.id))];
+    items.value = [...items.value, ...(page.data ?? []).filter((gif) => !held.has(gif.id))];
     nextCursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
   }
 

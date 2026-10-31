@@ -11,7 +11,7 @@ import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
 import { useSubmitBanAppeal } from '../hooks/use-submit-ban-appeal';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { formatDate } from '@/shared/utils/format-date';

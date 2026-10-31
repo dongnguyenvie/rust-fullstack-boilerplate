@@ -26,8 +26,8 @@ export const EXCLUDE = [
   'docs/new-project.md',
   'pnpm-lock.yaml',
   '**/__generated__/**',
-  'apps/api/src/@generated-dto/**',
-  'apps/api/src/modules/@core/prisma/generated/**',
+  'apps/api/openapi.yaml',
+  'apps/api/component/mailer/templates/gen/**',
   // The strip plan itself is named after the old product.
   'apps/specs/specs/tasks/**',
 ];

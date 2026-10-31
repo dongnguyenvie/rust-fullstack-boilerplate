@@ -1,12 +1,19 @@
-import { useMutation, useQuery } from 'villus';
 import {
-  MyDiscoverySettingsDocument,
-  UpdateDiscoverySettingsDocument,
-  type DiscoverySettingsFieldsFragment,
-  type UpdateDiscoverySettingsInput,
-} from '~/graphql';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
+  myDiscoverySettings,
+  updateDiscoverySettings,
+} from '~/core/api/__generated__/member/profiles/profiles';
+import type { DiscoverySettings, UpdateDiscoverySettingsInput } from '~/core/api/__generated__/member/models';
+import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
+
+/** The settings as the form holds them: `showGenders` is always a list. */
+export type DiscoverySettingsData = Omit<DiscoverySettings, 'showGenders'> & {
+  showGenders: NonNullable<DiscoverySettings['showGenders']>;
+};
+
+function normalize(settings: DiscoverySettings): DiscoverySettingsData {
+  return { ...settings, showGenders: settings.showGenders ?? [] };
+}
 
 /**
  * Discovery settings (PRO-50..56). Each control saves on its own when the
@@ -14,22 +21,24 @@ import { ref } from 'vue';
  * for the page to show. Changes apply to the next deck request (PRO-54).
  */
 export function useDiscoverySettings() {
-  const settings = ref<DiscoverySettingsFieldsFragment | null>(null);
+  const settings = ref<DiscoverySettingsData | null>(null);
   const failure = ref<ApiFailure | null>(null);
   const loadFailure = ref<ApiFailure | null>(null);
-
-  const query = useQuery({ query: MyDiscoverySettingsDocument, fetchOnMount: false });
-  const update = useMutation(UpdateDiscoverySettingsDocument);
+  const loading = ref(false);
+  const saving = ref(false);
 
   async function refresh(): Promise<ApiFailure | null> {
     loadFailure.value = null;
-    const { data, error } = await query.execute();
-    if (error || !data) {
-      loadFailure.value = operationFailure(error);
+    loading.value = true;
+    try {
+      settings.value = normalize((await myDiscoverySettings()).settings);
+      return null;
+    } catch (error) {
+      loadFailure.value = errorFailure(error);
       return loadFailure.value;
+    } finally {
+      loading.value = false;
     }
-    settings.value = data.myDiscoverySettings.settings;
-    return null;
   }
 
   async function save(input: UpdateDiscoverySettingsInput): Promise<ApiFailure | null> {
@@ -37,24 +46,19 @@ export function useDiscoverySettings() {
     // Nothing to save onto before the first load.
     if (!previous) return apiFailure(WebErrorCode.UNKNOWN);
     failure.value = null;
-    settings.value = { ...previous, ...(input as Partial<DiscoverySettingsFieldsFragment>) };
-    const { data, error } = await update.execute({ input });
-    if (error || !data) {
+    settings.value = { ...previous, ...(input as Partial<DiscoverySettingsData>) };
+    saving.value = true;
+    try {
+      settings.value = normalize((await updateDiscoverySettings(input)).settings);
+      return null;
+    } catch (error) {
       settings.value = previous;
-      failure.value = operationFailure(error);
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      saving.value = false;
     }
-    settings.value = data.updateDiscoverySettings.settings;
-    return null;
   }
 
-  return {
-    settings,
-    failure,
-    loadFailure,
-    loading: query.isFetching,
-    saving: update.isFetching,
-    refresh,
-    save,
-  };
+  return { settings, failure, loadFailure, loading, saving, refresh, save };
 }

@@ -10,7 +10,7 @@ import { Text } from '@/shared/ui/text';
 import { celebrate } from '@/features/matches';
 
 import { onMemberBlocked, useSafetyFlow } from '@/features/safety';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { ActionBar } from '../components/action-bar';
 import { BoostButton } from '../components/boost-button';
 import { BoostSheet, type BoostSheetMode } from '../components/boost-sheet';

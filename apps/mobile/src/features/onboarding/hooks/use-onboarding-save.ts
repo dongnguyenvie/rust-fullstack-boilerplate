@@ -1,35 +1,40 @@
 import type { Gender } from '@repo/core';
-import { useClient, type AnyVariables, type TypedDocumentNode } from 'urql';
-import { CompleteOnboardingDocument, ConfirmBirthdayDocument, UpdateOnboardingDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { useQueryClient } from '@tanstack/react-query';
+import { attempt, ok, usePending, type MeOutputBody, type Result } from '@/core/api';
+import {
+  completeOnboarding,
+  confirmBirthday as confirmBirthdayRequest,
+  getMeQueryKey,
+  updateOnboarding,
+} from '@/core/api/__generated__/users/users';
 import { syncMemberStatus } from '../member-status';
 
 /** The onboarding steps' saves (PRO-3..9); each screen calls its own, `pending` while one is in flight. The location step uses `useUpdateLocation`. */
 export function useOnboardingSave() {
-  const client = useClient();
+  const queryClient = useQueryClient();
   const { pending, track } = usePending();
 
-  const run = <D, V extends AnyVariables>(
-    document: TypedDocumentNode<D, V>,
-    variables: V,
-    onData?: (data: D) => Promise<void>,
-  ) =>
+  const run = (work: () => Promise<MeOutputBody>, onSaved?: (body: MeOutputBody) => Promise<void>) =>
     track(async (): Promise<Result> => {
-      const { data, error } = await client.mutation(document, variables).toPromise();
-      if (!data) return fail(readApiError(error));
-      await onData?.(data);
+      const result = await attempt(work);
+      if (!result.ok) return result;
+      queryClient.setQueryData(getMeQueryKey(), result.value);
+      await onSaved?.(result.value);
       return ok();
     });
 
   return {
-    saveFirstName: (firstName: string) => run(UpdateOnboardingDocument, { input: { firstName } }),
-    saveGender: (gender: Gender) => run(UpdateOnboardingDocument, { input: { gender } }),
-    saveInterestedIn: (interestedIn: Gender[]) => run(UpdateOnboardingDocument, { input: { interestedIn } }),
+    saveFirstName: (firstName: string) => run(() => updateOnboarding({ firstName })),
+    saveGender: (gender: Gender) => run(() => updateOnboarding({ gender })),
+    saveInterestedIn: (interestedIn: Gender[]) => run(() => updateOnboarding({ interestedIn })),
     /** `birthday` is the picked calendar date, `YYYY-MM-DD`. */
-    confirmBirthday: (birthday: string) => run(ConfirmBirthdayDocument, { input: { birthday } }),
+    confirmBirthday: (birthday: string) => run(() => confirmBirthdayRequest({ birthday })),
     /** PRO-9: status becomes ACTIVE; the session snapshot follows so routing moves to the tabs. */
     complete: () =>
-      run(CompleteOnboardingDocument, {}, (data) => syncMemberStatus(data.completeOnboarding.me)),
+      run(
+        () => completeOnboarding(),
+        (body) => syncMemberStatus(body.me),
+      ),
     pending,
   };
 }

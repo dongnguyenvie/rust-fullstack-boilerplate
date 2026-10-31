@@ -10,8 +10,9 @@ import {
 } from '@vueuse/core';
 import { ArrowLeft, Video, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { MessageKind, MessageStatus, ReportContext } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { ChatMessageKind, ChatMessageStatus } from '~/core/api/__generated__/member/models';
+import { ReportContext } from '@repo/core';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { mainPhoto, type ChatBubble } from '../chat-types';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useHead, useI18n, useRouter } from '#imports';
@@ -194,13 +195,13 @@ const rows = computed<Row[]>(() => {
 
 /** CHA-11: the state of my last message — Sending, Sent or Seen; a failure shows on the bubble. A call log row has none. */
 const lastMine = computed(
-  () => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== MessageKind.CALL) ?? null,
+  () => chat.bubbles.value.findLast((bubble) => bubble.mine && bubble.kind !== ChatMessageKind.CALL) ?? null,
 );
 const receipt = computed(() => {
   const bubble = lastMine.value;
   if (!bubble || bubble.local === 'failed') return null;
-  if (bubble.local || bubble.status === MessageStatus.SENDING) return t('chat.status.sending');
-  return bubble.status === MessageStatus.READ ? t('chat.status.seen') : t('chat.status.sent');
+  if (bubble.local || bubble.status === ChatMessageStatus.SENDING) return t('chat.status.sending');
+  return bubble.status === ChatMessageStatus.READ ? t('chat.status.seen') : t('chat.status.sent');
 });
 
 // ── Sending ────────────────────────────────────────────────────────────
@@ -247,7 +248,7 @@ const unsendBusy = ref(false);
 function canUnsend(bubble: ChatBubble): boolean {
   return (
     bubble.mine &&
-    bubble.kind !== MessageKind.CALL &&
+    bubble.kind !== ChatMessageKind.CALL &&
     !!bubble.id &&
     !bubble.unsentAt &&
     !!bubble.unsendableUntil &&

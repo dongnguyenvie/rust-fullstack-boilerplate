@@ -9,7 +9,7 @@ import { Text } from '@/shared/ui/text';
 import { nationalDigits, PhoneField, usePhoneCountries } from '@/features/auth';
 import { usePhoneChange } from '../hooks/use-phone-change';
 import { useSettingsMe } from '../hooks/use-settings-me';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { COLORS } from '@/shared/theme/colors';
 
 const CODE_LENGTH = OTP.codeLength;

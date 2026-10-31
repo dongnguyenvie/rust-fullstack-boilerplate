@@ -17,6 +17,7 @@ import { memberBlocked, ReportSheet, type SafetyTarget } from '@/features/safety
 import { FINAL_STATUSES, markCallLeft, setScreenCall, useCall } from '../calls-store';
 import { askCallPermissions } from '../permissions';
 import { useCallMedia } from '../hooks/use-call-media';
+import { useCallPeer } from '../hooks/use-call-peer';
 import { useCallSession } from '../hooks/use-call-session';
 import { routes } from '@/core/navigation/routes';
 import { COLORS, GRADIENTS, withAlpha } from '@/shared/theme/colors';
@@ -87,6 +88,7 @@ export function CallScreen({ callId }: { callId: string }) {
   const insets = useSafeAreaInsets();
   const session = useCallSession(callId);
   const { call, join } = useCall(callId);
+  const { name, photo } = useCallPeer(call?.otherUserId);
   const [loaded, setLoaded] = useState(!!call);
   const [allowed, setAllowed] = useState(false);
   const [answering, setAnswering] = useState(false);
@@ -253,13 +255,11 @@ export function CallScreen({ callId }: { callId: string }) {
       userId: call.outgoing ? call.calleeId : call.callerId,
       matchId: null,
       conversationId: call.conversationId,
-      name: call.other?.firstName ?? '',
+      name,
       context: ReportContext.CHAT,
     });
   }
 
-  const name = call?.other?.firstName ?? '';
-  const photo = call?.other?.photos[0]?.url;
   const status = call?.status;
   const outcome = failed
     ? t('calls.failed')

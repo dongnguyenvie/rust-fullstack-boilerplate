@@ -12,7 +12,7 @@ import {
   AdminSignInEnrolStep,
   AdminSignInRecoveryCodes,
 } from '~/features/admin';
-import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { fetchFailure, type ApiFailure } from '~/core/api/api-errors';
 import { computed, ref } from 'vue';
 import { useHead, useI18n, useRouter } from '#imports';
 import SharedBrandMark from '~/shared/components/brand-mark.vue';

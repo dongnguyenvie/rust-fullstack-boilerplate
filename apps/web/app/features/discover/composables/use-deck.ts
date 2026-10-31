@@ -1,19 +1,16 @@
-import { ErrorCode } from '@repo/core';
-import { useMutation, useQuery, type CombinedError } from 'villus';
+import { ErrorCode, SwipeAction } from '@repo/core';
+import { discoveryDeck, exploreDeck } from '~/core/api/__generated__/member/discovery/discovery';
 import {
-  DiscoveryDeckDocument,
-  ExploreDeckDocument,
-  RewindDocument,
-  SwipeAction,
-  SwipeDocument,
-  SwipeLimitsDocument,
-  type DiscoveryDeckFieldsFragment,
-  type ExploreDeckFieldsFragment,
-  type SwipeLimitsFieldsFragment,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+  rewind as rewindSwipe,
+  swipe as sendSwipe,
+  swipeLimits,
+} from '~/core/api/__generated__/member/swipes/swipes';
+import { matchConversation } from '~/core/api/__generated__/member/chats/chats';
+import type { DeckPage, DeckWidened, SwipeLimits } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import type { ProfileCardData } from '~/features/profile-card';
 import { useSafety } from '~/features/safety';
+import { toDeckCard } from '../discover-types';
 import { computed, ref, watch } from 'vue';
 
 /** DIS-12: page size, and how few unswiped cards trigger the next page. */
@@ -22,8 +19,6 @@ const PREFETCH_AT = 3;
 /** Swiped cards kept so a rewind can put the card back without a refetch (DIS-50). */
 const SWIPED_KEPT = 10;
 
-/** Which filters the API loosened to fill the deck. */
-type DeckWidened = NonNullable<DiscoveryDeckFieldsFragment['widened']>;
 export type DeckStatus = 'loading' | 'ready' | 'error' | 'locationRequired';
 export type LimitKind = 'like' | 'superLike';
 
@@ -48,7 +43,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const exhausted = ref(false);
   const paused = ref(false);
   const widened = ref<DeckWidened | null>(null);
-  const limits = ref<SwipeLimitsFieldsFragment | null>(null);
+  const limits = ref<SwipeLimits | null>(null);
   /** Which allowance ran out, for the limit dialog (DIS-31, DIS-41). */
   const limitReached = ref<{ kind: LimitKind; resetsAt: string | null } | null>(null);
   /** An action that failed for a reason the member should read (`discover.errors.<CODE>`, ENG-96). */
@@ -58,25 +53,23 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   const pageLoading = ref(false);
   let generation = 0;
 
-  const deckQuery = useQuery({
-    query: DiscoveryDeckDocument,
-    variables: { input: { first: PAGE_SIZE, after: null as string | null } },
-    fetchOnMount: false,
-  });
-  const exploreQuery = useQuery({
-    query: ExploreDeckDocument,
-    variables: { input: { theme: options.theme ?? '', first: PAGE_SIZE, after: null as string | null } },
-    fetchOnMount: false,
-  });
-  const limitsQuery = useQuery({ query: SwipeLimitsDocument, fetchOnMount: false });
-  const swipeMutation = useMutation(SwipeDocument);
-  const rewindMutation = useMutation(RewindDocument);
+  const rewinding = ref(false);
 
   // SAF-3: someone blocked or reported from the profile leaves the deck at once.
   const { blocked } = useSafety();
   watch(blocked, (ids) => {
     cards.value = cards.value.filter((card) => !ids.includes(card.userId));
   });
+
+  /** The conversation of a new match (the swipe result does not carry it); null when it cannot be read. */
+  async function conversationIdOf(matchId: string): Promise<string | null> {
+    try {
+      return (await matchConversation(matchId)).conversationId ?? null;
+    } catch {
+      // No conversation: the dialog links to the match page.
+      return null;
+    }
+  }
 
   /** Paid members have no like cap (DIS-32), and only they can rewind (DIS-51). */
   const entitled = computed(() => limits.value !== null && limits.value.likesRemaining === null);
@@ -85,17 +78,22 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
   async function fetchPage(after: string | null): Promise<ApiFailure | null> {
     const run = generation;
     pageLoading.value = true;
-    const { page, error } = await requestPage(after);
-    pageLoading.value = false;
-    if (run !== generation) return null;
-    if (error || !page) {
-      const pageFailure = operationFailure(error);
+    let page: DeckPage;
+    try {
+      page = await requestPage(after);
+    } catch (error) {
+      pageLoading.value = false;
+      if (run !== generation) return null;
+      const pageFailure = errorFailure(error);
       if (pageFailure.code === ErrorCode.LOCATION_REQUIRED) status.value = 'locationRequired';
       else if (!cards.value.length) status.value = 'error';
       return pageFailure;
     }
+    pageLoading.value = false;
+    if (run !== generation) return null;
     const held = new Set([...cards.value, ...swiped].map((card) => card.userId));
-    cards.value = [...cards.value, ...page.cards.filter((card) => !held.has(card.userId))];
+    const fresh = (page.cards ?? []).filter((card) => !held.has(card.userId)).map(toDeckCard);
+    cards.value = [...cards.value, ...fresh];
     cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
     exhausted.value = page.exhausted;
     paused.value = page.paused;
@@ -104,23 +102,18 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     return null;
   }
 
-  async function requestPage(after: string | null): Promise<{
-    page: DiscoveryDeckFieldsFragment | ExploreDeckFieldsFragment | null;
-    error: CombinedError | null;
-  }> {
-    if (options.theme) {
-      const { data, error } = await exploreQuery.execute({
-        variables: { input: { theme: options.theme, first: PAGE_SIZE, after } },
-      });
-      return { page: data?.exploreDeck ?? null, error };
-    }
-    const { data, error } = await deckQuery.execute({ variables: { input: { first: PAGE_SIZE, after } } });
-    return { page: data?.discoveryDeck ?? null, error };
+  /** The Explore deck (DIS-131) has a single page; the main deck pages with `after`. */
+  function requestPage(after: string | null): Promise<DeckPage> {
+    if (options.theme) return exploreDeck(options.theme);
+    return discoveryDeck({ first: PAGE_SIZE, ...(after ? { after } : {}) });
   }
 
   async function refreshLimits() {
-    const { data } = await limitsQuery.execute();
-    if (data) limits.value = data.swipeLimits.limits;
+    try {
+      limits.value = (await swipeLimits()).limits;
+    } catch {
+      // The buttons keep the limits they had; the next swipe result brings them current.
+    }
   }
 
   /** First page and limits; also the retry after an error or a new location. */
@@ -173,23 +166,24 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     cards.value = cards.value.slice(1);
     prefetch();
 
-    const { data, error } = await swipeMutation.execute({ input: { targetId: card.userId, action } });
-    if (data) {
-      limits.value = data.swipe.limits;
+    let refused: ApiFailure;
+    try {
+      const result = await sendSwipe({ targetId: card.userId, action });
+      limits.value = result.limits;
       remember(card);
-      const match = data.swipe.match;
+      const match = result.match;
       if (match) {
         options.onMatch?.({
           matchId: match.matchId,
-          conversationId: match.conversationId ?? null,
+          conversationId: await conversationIdOf(match.matchId),
           isSuperLike: match.isSuperLike,
           card,
         });
       }
       return;
+    } catch (error) {
+      refused = errorFailure(error);
     }
-
-    const refused = operationFailure(error);
     const resetsAt = typeof refused.extras.resetsAt === 'string' ? refused.extras.resetsAt : null;
     switch (refused.code) {
       // DIS-27: swiped already (another tab); DIS-26: no longer a candidate. Either way the card stays gone.
@@ -213,7 +207,6 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
       case ErrorCode.PROFILE_PAUSED:
         paused.value = true;
         break;
-      // DIS-38: on TEMPORARILY_UNAVAILABLE the allowance counters are down; nothing was stored, so the card comes back for a later try.
       default:
         failure.value = refused;
     }
@@ -226,16 +219,21 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
    */
   async function rewind(): Promise<ApiFailure | null> {
     failure.value = null;
-    const { data, error } = await rewindMutation.execute({});
-    if (!data) {
-      const refused = operationFailure(error);
+    rewinding.value = true;
+    let result: Awaited<ReturnType<typeof rewindSwipe>>;
+    try {
+      result = await rewindSwipe();
+    } catch (error) {
+      const refused = errorFailure(error);
       if (refused.code === ErrorCode.ENTITLEMENT_REQUIRED) return refused;
       failure.value = refused;
       void refreshLimits();
       return refused;
+    } finally {
+      rewinding.value = false;
     }
-    limits.value = data.rewind.limits;
-    const targetId = data.rewind.swipe.targetId;
+    limits.value = result.limits;
+    const targetId = result.swipe.targetId;
     const index = swiped.findIndex((card) => card.userId === targetId);
     if (index >= 0) {
       const [card] = swiped.splice(index, 1);
@@ -258,7 +256,7 @@ export function useDeck(options: { onMatch?: (match: DeckMatch) => void; theme?:
     limitReached,
     failure,
     loadingMore: pageLoading,
-    rewinding: rewindMutation.isFetching,
+    rewinding,
     refresh,
     refreshLimits,
     canSwipe,

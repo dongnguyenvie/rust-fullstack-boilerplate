@@ -5,7 +5,7 @@ import { computed } from 'vue';
 
 /**
  * Member session for pages and route middleware. `status` is `loading` only
- * until the graphql plugin has tried to restore the session on page load,
+ * until the api plugin has tried to restore the session on page load,
  * which it awaits — so middleware already sees `signedIn` or `signedOut`.
  */
 export function useSession() {

@@ -1,7 +1,0 @@
-query SwipeLimits {
-  swipeLimits {
-    limits {
-      ...SwipeLimitsFields
-    }
-  }
-}

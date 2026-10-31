@@ -2,7 +2,7 @@
 import { useSession } from '~/core/session/composables/use-session';
 import { ROUTES } from '~/core/navigation/routes';
 import { nextMemberRoute, useAuthFailureMessage, usePendingRestore, AuthCard } from '~/features/auth';
-import { fetchFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { fetchFailure, type ApiFailure } from '~/core/api/api-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import { computed, onMounted, ref } from 'vue';
 import { navigateTo, useHead, useI18n } from '#imports';

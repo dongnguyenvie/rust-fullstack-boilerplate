@@ -10,16 +10,15 @@ import {
 } from 'expo-iap';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { useClient } from 'urql';
-import { readApiError } from '@/core/graphql';
+import { attempt } from '@/core/api';
 import { reportError, track } from '@/core/observability';
 import { purchaseStore } from './purchase-store';
 import {
-  VerifyAppStoreConsumableDocument,
-  VerifyAppStorePurchaseDocument,
-  VerifyPlayConsumableDocument,
-  VerifyPlayPurchaseDocument,
-} from '@/graphql';
+  verifyAppStoreConsumable,
+  verifyAppStorePurchase,
+  verifyPlayConsumable,
+  verifyPlayPurchase,
+} from '@/core/api/__generated__/subscriptions/subscriptions';
 
 const inFlight = new Set<string>();
 
@@ -38,11 +37,9 @@ function noticeFor(code: string): { kind: 'info' | 'error'; key: string } | null
 /**
  * Listens for purchases for the whole signed-in session (SUB-6, SUB-7): every purchase the
  * store reports, new or replayed after an interruption or restart, goes to the server and is
- * finished / acknowledged only once the server confirms. Mount once, under the GraphQL provider.
+ * finished / acknowledged only once the server confirms. Mount once, under the API provider.
  */
 export function PurchaseSync() {
-  const client = useClient();
-
   useEffect(() => {
     let alive = true;
 
@@ -59,28 +56,15 @@ export function PurchaseSync() {
       const consumable = consumableProductById(purchase.productId) !== undefined;
       try {
         const ios = Platform.OS === 'ios';
-        const { data, error } = consumable
-          ? ios
-            ? await client
-                .mutation(VerifyAppStoreConsumableDocument, { input: { signedTransaction: token } })
-                .toPromise()
-            : await client
-                .mutation(VerifyPlayConsumableDocument, {
-                  input: { productId: purchase.productId, purchaseToken: token },
-                })
-                .toPromise()
-          : ios
-            ? await client
-                .mutation(VerifyAppStorePurchaseDocument, { input: { signedTransaction: token } })
-                .toPromise()
-            : await client
-                .mutation(VerifyPlayPurchaseDocument, {
-                  input: { productId: purchase.productId, purchaseToken: token },
-                })
-                .toPromise();
+        const play = { productId: purchase.productId, purchaseToken: token };
+        const apple = { signedTransaction: token };
+        const result = await attempt(async () => {
+          if (consumable) await (ios ? verifyAppStoreConsumable(apple) : verifyPlayConsumable(play));
+          else await (ios ? verifyAppStorePurchase(apple) : verifyPlayPurchase(play));
+        });
         if (!alive) return;
-        if (!data) {
-          const code = readApiError(error).code;
+        if (!result.ok) {
+          const code = result.error.code;
           if (!silent) {
             track(AnalyticsEvent.PURCHASE_FAILED, { product_id: purchase.productId, reason: code });
             purchaseStore.set({ status: 'idle', notice: noticeFor(code) });
@@ -134,7 +118,7 @@ export function PurchaseSync() {
       updated.remove();
       failed.remove();
     };
-  }, [client]);
+  }, []);
 
   return null;
 }

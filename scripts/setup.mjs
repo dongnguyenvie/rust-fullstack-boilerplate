@@ -1,7 +1,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, copyFileSync, readFileSync } from 'node:fs';
 
-const run = (cmd) => execSync(cmd, { stdio: 'inherit' });
+const run = (cmd, opts = {}) => execSync(cmd, { stdio: 'inherit', ...opts });
 const log = (msg) => console.log(msg);
 
 log('=== Heart Flint Local Setup ===\n');
@@ -42,6 +42,16 @@ for (const [template, target] of envFiles) {
 
 log('');
 
+/** apps/api/.env under the process env: the Go API, goose and the seed read only their env. */
+function apiEnv() {
+  const env = {};
+  for (const line of readFileSync('apps/api/.env', 'utf8').split('\n')) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
+    if (m) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+  return { ...env, ...process.env };
+}
+
 // ── Start Docker services ───────────────────────────────────────
 log('[*] Starting Docker services (PostgreSQL + Redis + Mailpit)...');
 run('docker compose -f docker-compose.dev.yml up -d');
@@ -53,14 +63,17 @@ run('pnpm install');
 log('[+] Dependencies installed\n');
 
 // ── Generated code (ENG-545) ────────────────────────────────────
-log('[*] Generating code (core + email dist, Prisma client, schema.gql, web + mobile codegen)...');
+// Needs Go (apps/api/go.mod) for `pnpm --filter api openapi`; no database.
+log(
+  '[*] Generating code (core + email dist, Go mail templates, openapi.yaml, web + mobile Orval clients)...',
+);
 run('pnpm generate');
 log('[+] Generated code in place\n');
 
 // ── Sync the database schema ────────────────────────────────────
-log('[*] Applying migrations...');
-run('pnpm --filter api db:deploy');
-run('pnpm --filter api seed');
+log('[*] Applying migrations (goose) and seeding (Go)...');
+run('pnpm --filter api db:migrate', { env: apiEnv() });
+run('pnpm --filter api seed', { env: apiEnv() });
 log('[+] Database schema in sync\n');
 
 // ── Agent skills ────────────────────────────────────────────────
@@ -73,7 +86,7 @@ log('=== Setup Complete ===');
 log('');
 log('  Start dev:      pnpm dev');
 log('  API:            http://localhost:7001');
-log('  GraphiQL:       http://localhost:7001/graphql-ui');
+log('  API docs:       http://localhost:7001/docs (OpenAPI at /openapi.yaml)');
 log('  Web:            http://localhost:3001');
 log('  Spec hub:       http://localhost:3002 (task board: /tasks)');
 log(

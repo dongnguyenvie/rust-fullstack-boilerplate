@@ -57,7 +57,7 @@ export function ConversationRow({
       aria-label={name}
     >
       <Avatar
-        url={conversation.other?.photos[0]?.url}
+        url={conversation.other?.photos?.[0]?.url}
         size={52}
         online={conversation.other?.recentlyActive}
       />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ClearableField, ModerationActionType } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { ClearableField, ModerationActionType } from '@repo/core';
+import type { SanctionInput } from '~/core/api/__generated__/admin/models';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { useResolveReport } from '~/features/admin-queues';
 import { useModerateUser } from '../composables/use-moderate-user';
 import { useAdminErrorMessage, SANCTION_REASONS, SANCTION_RULES } from '~/features/admin';
@@ -84,11 +85,11 @@ watch(open, (isOpen) => {
 async function submit() {
   if (!props.action || !valid.value) return;
   saving.value = true;
-  const sanction = {
-    type: props.action,
+  const sanction: SanctionInput = {
+    type: props.action as SanctionInput['type'],
     reason: reason.value,
-    days: isSuspend.value ? days.value : null,
-    field: isClear.value && field.value ? field.value : null,
+    days: isSuspend.value ? days.value : undefined,
+    field: isClear.value && field.value ? (field.value as SanctionInput['field']) : undefined,
   };
   failure.value = props.reportId
     ? await takeAction(props.reportId, sanction, note.value.trim())

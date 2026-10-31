@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { useProfilePause } from '../composables/use-profile-pause';
 import { computed } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

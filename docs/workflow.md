@@ -15,18 +15,19 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
   pnpm rewrites `pnpm-lock.yaml` (ENG-557). `pnpm run setup` stops and says so when it differs.
 - Files are LF on every OS (`.gitattributes`, ENG-556); on Windows keep `core.autocrlf` as it is,
   the attribute wins.
-- A fresh machine: `pnpm run setup` (env files, dev containers, install, Prisma client, migrations,
-  seed; see the root `README.md`).
+- A fresh machine: `pnpm run setup` (env files, dev containers, install, `pnpm generate`, goose
+  migrations, Go seed; see the root `README.md`).
 - After every pull, rebase or branch switch:
 
   ```sh
   pnpm install        # when pnpm-lock.yaml changed
-  pnpm generate       # core + email dist, Prisma client, schema.gql, web + mobile codegen
+  pnpm generate       # core + email dist, mail templates for Go, openapi.yaml, web + mobile Orval
   ```
 
-  The typechecks and `schema:generate` read `@repo/core` and `@repo/email` from their `dist`, the
-  API needs the generated Prisma client and the clients their codegen output; none of it is
-  committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors.
+  The typechecks read `@repo/core` and `@repo/email` from their `dist`, the clients need
+  `apps/api/openapi.yaml` and their Orval output, and the Go mailer needs the exported templates;
+  none of it is committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors
+  or a mail send that answers 500. Go 1.27 (`apps/api/go.mod`) builds the API.
 
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
@@ -79,13 +80,13 @@ pnpm gen <target> --help        # one target
 pnpm gen <target> <args> --dry  # the plan, nothing written
 ```
 
-Targets: `api:module`, `api:service`, `api:operation`, `api:job`, `api:event`, `api:port`,
-`web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`, `web:graphql`,
-`web:composable`, `mobile:feature`, `mobile:screen`, `mobile:graphql`, `mobile:hook`, `core:enum`.
-A client call goes document first, then the code that runs it: `pnpm gen web:graphql <op>`, codegen,
-`pnpm gen web:composable <feature> <use-name> --operation <Op>` (mobile: `mobile:graphql`, then
-`mobile:hook`). Run the follow-ups each one
-prints under `next:` (migration, codegen, spec lines), then replace the `TODO: spec reference`
+Targets: `api:module`, `api:operation`, `api:job`, `api:event`, `api:component`, `api:migration`,
+`web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`,
+`web:composable`, `mobile:feature`, `mobile:screen`, `mobile:hook`, `core:enum`.
+A client call starts from the API operation: write it (`pnpm gen api:operation`), `pnpm --filter api
+openapi`, `pnpm generate` (Orval), then `pnpm gen web:composable <feature> <use-name> --operation
+<operationId>` or `pnpm gen mobile:hook <feature> <use-name> --operation <operationId>`. Run the
+follow-ups each one prints under `next:` (migration, openapi, `api:generate`, spec lines), then replace the `TODO: spec reference`
 comments. A change to a generator, a structure gate or a rule a template follows also passes
 `pnpm gen:check` (ENG-516, ENG-517).
 
@@ -105,11 +106,11 @@ Then the typecheck of each app you touched, and `pnpm typecheck:all` before you 
 
 | Touched | Command |
 |---|---|
-| `apps/api` | `pnpm --filter api typecheck`, `pnpm --filter api check:structure`, `pnpm --filter api check:boot`, `pnpm check:dto` |
-| `apps/web` | `pnpm --filter web check-types` (runs the web GraphQL check and `check:web-structure` first, ENG-386, ENG-463) |
-| `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
+| `apps/api` | `pnpm check:go` (format, lint, typecheck, structure, openapi, enums, user-data, migrations) |
+| `apps/web` | `pnpm --filter web check-types` (runs `check:api:web` and `check:web-structure` first, ENG-386, ENG-463), `pnpm check:api:web` |
+| `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm check:api:mobile`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
 | `packages/email` | `pnpm --filter @repo/email check-types` |
-| everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:migrations`, `check:i18n`, ENG-550..552) |
+| everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:go`, `check:i18n`, both `check:api:*`, ENG-550..552) |
 
 And when the change:
 
@@ -119,8 +120,9 @@ And when the change:
 | touches UI text | `pnpm check:i18n` (a literal `@` in a web message is `{'@'}`, ENG-87) |
 | edits spec rules | `pnpm lint:spec` |
 | edits docs | `pnpm check:docs` |
-| adds a Prisma model | `pnpm --filter api check:user-data` |
-| edits the Prisma schema | `pnpm --filter api db:migrate -- --name <what>`, commit the migration (ENG-400), `pnpm check:migrations` (ENG-550) |
+| adds a table with a member id | `pnpm --filter api check:user-data` (list it in `module/users/registry.go`) |
+| changes the schema | `pnpm gen api:migration <module> <what>`, fill it in, `pnpm --filter api db:migrate`, commit the file (ENG-400), `pnpm check:migrations` (ENG-550) |
+| adds or changes an operation or a core enum | `pnpm --filter api check:openapi`, `pnpm --filter api check:enums`, then `pnpm generate` |
 | edits a `package.json` | `pnpm install`, commit `pnpm-lock.yaml`, `pnpm check:lockfile` (ENG-551) |
 | edits a generator or gate | `pnpm gen:check` |
 | edits task files | `pnpm task check` |
@@ -214,6 +216,6 @@ A plan run with `task-coordinate` (ENG-539) lives on `plan/hf-12`; each phase ha
 | Vite 8 `manualChunks` | a chunk group pulled the Vue runtime in, so every page loaded AG Grid; the web config has none | [web](web-architecture.md#lessons) |
 | `nuxt build` and `nuxt typecheck` in parallel | both write `.nuxt/` and break each other | [web](web-architecture.md#lessons) |
 | `$fetch` imported from `.nuxt/fetch` | it is a Nuxt global; import nothing | [web](web-architecture.md#imports) |
-| Stale `@repo/core` / `@repo/email` `dist`, Prisma client or codegen output after a pull | unrelated type errors everywhere; `pnpm generate` | ENG-530, ENG-545 |
+| Stale `@repo/core` / `@repo/email` `dist`, `openapi.yaml`, Orval output or exported mail templates after a pull | unrelated type errors everywhere, or a mail send that answers 500; `pnpm generate` | ENG-530, ENG-545 |
 | `nuxt dev` reachable only on `::1` | an IPv4-only browser cannot open it; `pnpm --filter web dev --host 127.0.0.1` | [web](web-architecture.md#lessons) |
 | A route file moved on mobile | deep links and push `url`s break | ENG-108 |

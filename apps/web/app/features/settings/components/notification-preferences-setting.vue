@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import {
   useNotificationPreferences,
   type NotificationPreferenceKey as Key,

@@ -12,7 +12,7 @@ import { Text } from '@/shared/ui/text';
 import type { LocalImage } from '@/shared/utils/image';
 
 import { LoadError } from '@/shared/components/load-error';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { COLORS } from '@/shared/theme/colors';
 import { useMyVerification } from '../hooks/use-my-verification';

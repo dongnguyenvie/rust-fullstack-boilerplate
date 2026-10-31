@@ -25,7 +25,8 @@
     "export": "email export --dir ./src/templates --outDir ./out",
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
-    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest"
+    "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
+    "export:go": "node scripts/export-go-templates.mjs"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

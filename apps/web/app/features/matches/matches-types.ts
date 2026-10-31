@@ -1,17 +1,30 @@
 import { HOUR_MS, MATCH_WINDOW } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
-import type { MatchFieldsFragment, MatchProfileFieldsFragment } from '~/graphql';
+import type { ChatMessage, MatchModel, PublicProfile } from '~/core/api/__generated__/member/models';
 import type { ProfileCardData } from '~/features/profile-card';
 
-export type MatchItem = MatchFieldsFragment;
+/**
+ * A match with its conversation: the match API gives the match, the chat API the conversation
+ * and the last message (`null` while no message was sent, MAT-20).
+ */
+export type MatchItem = MatchModel & {
+  conversationId: string | null;
+  lastMessage: ChatMessage | null;
+};
 
 /** A public profile from the matches API in the shape the shared card renders (PRO-38b). */
-export function toCard(profile: MatchProfileFieldsFragment, superLikedYou = false): ProfileCardData {
-  return { ...profile, superLikedYou };
+export function toCard(profile: PublicProfile, superLikedYou = false): ProfileCardData {
+  return {
+    ...profile,
+    photos: profile.photos ?? [],
+    prompts: profile.prompts ?? [],
+    interests: profile.interests ?? [],
+    superLikedYou,
+  } as ProfileCardData;
 }
 
-export function mainPhoto(profile: { photos: { url: string }[] } | null | undefined): string | null {
-  return profile?.photos[0]?.url ?? null;
+export function mainPhoto(profile: { photos?: { url: string }[] | null } | null | undefined): string | null {
+  return profile?.photos?.[0]?.url ?? null;
 }
 
 /** A new-match tile opens the conversation when the match has one, else the match page (WEB-50). */

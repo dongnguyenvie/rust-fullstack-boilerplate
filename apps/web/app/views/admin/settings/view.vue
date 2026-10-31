@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AdminUpdateAppConfigInput } from '~/graphql';
+import type { AdminUpdateAppConfigBody } from '~/core/api/__generated__/admin/models';
 import MaintenanceCard from './maintenance-card.vue';
 import PlatformCard from './platform-card.vue';
 import { useAdminErrorMessage, useAdminFormat, AdminConfirmDialog } from '~/features/admin';
@@ -90,7 +90,7 @@ const invalid = computed(() =>
   ),
 );
 
-function input(): AdminUpdateAppConfigInput {
+function input(): AdminUpdateAppConfigBody {
   return {
     minVersionIos: blank(form.minVersionIos),
     minVersionAndroid: blank(form.minVersionAndroid),
@@ -106,7 +106,7 @@ function input(): AdminUpdateAppConfigInput {
 }
 
 /** What the confirm step spells out (ADM-30); empty when the save needs no confirmation. */
-function effects(next: AdminUpdateAppConfigInput): string[] {
+function effects(next: AdminUpdateAppConfigBody): string[] {
   const before = config.value;
   const lines: string[] = [];
   if (next.maintenanceEnabled && !before?.maintenance.enabled)

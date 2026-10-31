@@ -1,24 +1,27 @@
-import { useQuery } from 'urql';
-import { readApiError } from '@/core/graphql';
-import { MyProfileDocument } from '@/graphql';
+import { useMemo } from 'react';
+import { readApiError } from '@/core/api';
+import { useMyProfile as useMyProfileQuery } from '@/core/api/__generated__/profiles/profiles';
 import { useMe } from '@/features/onboarding';
 import type { ProfileError } from '../profile-error';
+import type { ProfileFields } from '../types';
 
 /** `me` basics and the profile fields (PRO-30..36), plus pause state. */
 export function useMyProfile() {
   const me = useMe();
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: MyProfileDocument,
-    requestPolicy: 'cache-and-network',
-  });
+  const q = useMyProfileQuery();
+  const raw = q.data?.profile;
+  const profile = useMemo<ProfileFields | null>(
+    () => (raw ? { ...raw, interests: raw.interests ?? [], prompts: raw.prompts ?? [] } : null),
+    [raw],
+  );
   return {
     me: me.me,
-    profile: data?.myProfile.profile ?? null,
-    loading: (fetching && !data) || me.loading,
-    error: data && me.me ? null : error ? readApiError<ProfileError>(error) : me.error,
+    profile,
+    loading: q.isPending || me.loading,
+    error: profile && me.me ? null : q.error ? readApiError<ProfileError>(q.error) : me.error,
     reload: () => {
       me.reload();
-      refetch({ requestPolicy: 'network-only' });
+      void q.refetch();
     },
   };
 }
