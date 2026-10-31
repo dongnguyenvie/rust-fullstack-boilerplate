@@ -3,7 +3,7 @@ title: "HF-4.6 Tests: full gates, e2e web smoke, API and worker boot"
 id: HF-4.6
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-10-31"
 order: 6
 started: "2026-10-31"
 rerun: yes
+finished: "2026-10-31"
 ---
 
 # HF-4.6 Tests: full gates, e2e web smoke, API and worker boot
@@ -92,3 +93,4 @@ The whole spec.
 - 2026-10-31 in-progress → blocked (task/hf-4-6): waiting for HF-4.11
 - 2026-10-31 waiting for HF-4.12 too
 - 2026-10-31 blocked → in-progress (task/hf-4-6)
+- 2026-10-31 in-progress → done (task/hf-4-6): Rerun after HF-4.11/4.12, go-ts-test stack, API 7101, web 3101. seed:demo pass (200 demo members). pnpm e2e:web pass without E2E_NO_CORS (knob removed from smoke.mjs and README): 52 pages 0 failed, plus REST flow (OTP, match, realtime chat, support, admin TOTP); first cold run had 1 page fail, 2 reruns clean (dev-server warm-up). pnpm typecheck:all pass; pnpm test:api pass; pnpm format:check pass. Stack and servers stopped.

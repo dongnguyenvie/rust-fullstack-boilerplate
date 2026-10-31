@@ -490,10 +490,7 @@ async function main() {
   const all = routes();
   const adminEmail = requireEnv('ADMIN_EMAIL').trim().toLowerCase();
   const adminPassword = requireEnv('ADMIN_PASSWORD');
-  const browser = await chromium.launch({
-    headless: !HEADED,
-    args: process.env.E2E_NO_CORS ? ['--disable-web-security'] : [],
-  });
+  const browser = await chromium.launch({ headless: !HEADED });
   const results = [];
   const steps = [];
   try {
