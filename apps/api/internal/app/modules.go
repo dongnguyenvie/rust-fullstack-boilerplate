@@ -101,7 +101,8 @@ func modules(d platform.Deps) []Module {
 		return err
 	}
 	w.resolve = ch.Port().ResolvePhoto
-	return []Module{
+	ntLate := &notificationsLate{}
+	ms := []Module{
 		admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
 			admin.WithUserDetailSections(us.DetailSections()...),
 			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
@@ -112,9 +113,10 @@ func modules(d platform.Deps) []Module {
 		fl,
 		ac,
 		support.New(d, fl.Port()),
-		notifications.New(d, pushGate{
-			members: us.Members(), blocks: sf.Port(), matches: mt.Port(), chats: ch.Port(), swipes: sw.Reads(), verifications: mod.Port(),
-		}),
+		notifications.New(d, provide("notifications", notifications.Providers{
+			Accounts: us.Members(), Blocks: sf.Port(), Matches: mt.Port(), Chats: ch.Port(), Swipes: sw.Reads(), Verifications: mod.Port(),
+			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: notificationsAdmins{ntLate},
+		})),
 		// Before the modules that document realtime events on its operation (matches).
 		realtime.New(d, ch),
 		ph,
@@ -133,6 +135,8 @@ func modules(d platform.Deps) []Module {
 		mod,
 		sb,
 	}
+	ntLate.bind(ms)
+	return ms
 }
 
 // noJobs ignores registrations (the OpenAPI dump runs no job).
