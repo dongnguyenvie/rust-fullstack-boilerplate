@@ -43,6 +43,7 @@ type Config struct {
 	TZ string `env:"TZ" envDefault:"UTC"`
 	// JobsWorkers=on runs the queue handlers and schedules in this process (cmd/api --worker overrides it).
 	JobsWorkers string `env:"JOBS_WORKERS" envDefault:"on"`
+	Deploy
 
 	Auth       Auth
 	SMS        SMS
@@ -293,14 +294,13 @@ func (c *Config) validate() error {
 	for name, driver := range map[string]string{
 		"CACHE_DRIVER":  c.CacheDriver,
 		"PUBSUB_DRIVER": c.PubSubDriver,
+		"QUEUE_DRIVER":  c.QueueDriver,
 	} {
 		if driver != DriverMemory && driver != DriverRedis {
 			errs = append(errs, fmt.Errorf("config: %s=%q is not implemented (memory, redis)", name, driver))
 		}
 	}
-	if c.QueueDriver != DriverMemory {
-		errs = append(errs, fmt.Errorf("config: QUEUE_DRIVER=%q is not implemented (memory)", c.QueueDriver))
-	}
+	errs = append(errs, c.validateDeploy()...)
 	errs = append(errs, c.validateRedis()...)
 	return errors.Join(errs...)
 }

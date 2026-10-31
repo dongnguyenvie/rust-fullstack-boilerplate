@@ -161,6 +161,7 @@ must land before 14 module phases; inside each wave the phases own disjoint file
   one pull request to `master` at the end. The coordinator logs repo-skills issues in
   `packages/repo-skills/IMPROVEMENTS.md`.
 - 2026-10-31 ENG-575 request deadline skips /v1/realtime, /v1/webhooks/* and the email provider webhooks /v1/email/events* (mounted outside /webhooks/); /readyz is a plain Gin route outside the OpenAPI contract. HF-5.28 widens ENG-575's webhook wording and documents /readyz.
+- 2026-10-31 HF-5.5 (D4, ENG-484): asynq refuses an enqueue whose TaskID still names a completed or archived (dead) task, so the redis queue driver on ErrTaskIDConflict reads the task with the inspector: pending / scheduled / retry / active is left alone, completed / archived is deleted and the enqueue retried once. asynq keeps delays and retries in whole seconds, so the queue contract suite takes a resolution (contract.QueueWithResolution, 1s for redis). A job cut off by Close at the shutdown deadline is retried without spending an attempt (asynq IsFailure), except on its last attempt, where asynq archives it.
 
 ## Phases
 
