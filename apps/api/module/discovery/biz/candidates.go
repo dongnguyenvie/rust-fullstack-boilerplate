@@ -49,6 +49,8 @@ type Candidate struct {
 type CandidateQuery struct {
 	Viewer  *ViewerContext
 	Filters DeckFilters
+	// Exclude are ids already served or otherwise left out, bounded; the DIS-3 exclusions are
+	// applied per scanned page in keep.
 	Exclude []string
 	Theme   *model.ExploreTheme
 	// LikedYou are the viewer's unswiped likers: an incognito member still shows to them (DIS-93).
@@ -118,7 +120,7 @@ func (r candidateReader) among(ctx context.Context, q CandidateQuery, ids []stri
 	return r.keep(ctx, q, rows)
 }
 
-// keep applies the rules the account scan cannot: their own filters (DIS-4), enough approved
+// keep applies the rules the account scan cannot: the deck exclusions of the page (DIS-3), their own filters (DIS-4), enough approved
 // photos (DIS-2), the Explore theme (DIS-131), the passport city (DIS-114) and incognito (DIS-91).
 func (r candidateReader) keep(ctx context.Context, q CandidateQuery, rows []usersport.DiscoveryCandidate) ([]Candidate, error) {
 	if len(rows) == 0 {
@@ -127,6 +129,10 @@ func (r candidateReader) keep(ctx context.Context, q CandidateQuery, rows []user
 	ids := make([]string, len(rows))
 	for i, row := range rows {
 		ids[i] = row.ID
+	}
+	excluded, err := exclusionReader(r).excludedAmong(ctx, q.Viewer.Viewer.ID, ids)
+	if err != nil {
+		return nil, err
 	}
 	settings, err := r.d.CandidateProfiles.DiscoveryCandidates(ctx, ids)
 	if err != nil {
@@ -141,7 +147,7 @@ func (r candidateReader) keep(ctx context.Context, q CandidateQuery, rows []user
 	for _, row := range rows {
 		s, ok := settings[row.ID]
 		ph := photos[row.ID]
-		if !ok || !ageFits(q.Viewer.Viewer.Age, s) || ph.Count < port.MinApprovedPhotos ||
+		if excluded[row.ID] || !ok || !ageFits(q.Viewer.Viewer.Age, s) || ph.Count < port.MinApprovedPhotos ||
 			!themeMatches(q.Theme, s.Profile, ph.MainID, q.Viewer.Interests) {
 			continue
 		}

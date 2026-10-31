@@ -10,9 +10,11 @@ import "context"
 const MinApprovedPhotos = 2
 
 // ExclusionProvider names members a viewer must never see again in the deck (DIS-3): swiped,
-// matched (ever), blocked in either direction. Swipes, matches and safety each provide one.
+// matched (ever), blocked in either direction. Swipes and matches each provide one. It answers
+// for one bounded page of candidates, never for the viewer's whole history (ENG-567).
 type ExclusionProvider interface {
-	ExcludedUserIDs(ctx context.Context, viewerID string) ([]string, error)
+	// ExcludedAmong is the members among candidateIDs the viewer must not see.
+	ExcludedAmong(ctx context.Context, viewerID string, candidateIDs []string) (map[string]bool, error)
 }
 
 // LikerProvider feeds the deck boosts (only swipes implements it): members who liked or super

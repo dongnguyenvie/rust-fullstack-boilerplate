@@ -6,4 +6,4 @@ import (
 )
 
 // UsersReads are the plan reads of the users module's admin member search (ADM-8).
-func (m *Module) UsersReads() port.UsersReads { return biz.NewUsersReads(m.store, m.d) }
+func (m *Module) UsersReads() port.UsersReads { return biz.NewUsersReads(m.store, m.deps) }

@@ -8,8 +8,15 @@ import (
 	"api/module/photos/model"
 )
 
+// AdminPhotosStore is what the console's photo list needs from storage.
+type AdminPhotosStore interface {
+	// AllPhotos are every photo of the member, live ones first in position order.
+	AllPhotos(ctx context.Context, userID string) ([]model.Photo, error)
+}
+
 // AdminPhoto is one photo of a member's detail page in the admin console (ADM-19). Rejected and
-// removed photos stay listed: the reviewer needs the whole picture.
+// removed photos stay listed: the reviewer needs the whole picture. The admin module serves it
+// as a detail section, so it keeps its wire tags.
 type AdminPhoto struct {
 	ID               string                     `json:"id"`
 	Position         int                        `json:"position"`
@@ -22,8 +29,20 @@ type AdminPhoto struct {
 }
 
 // AdminPhotos lists every photo of a member, live ones first in position order.
-func (s *Service) AdminPhotos(ctx context.Context, userID string) ([]AdminPhoto, error) {
-	rows, err := s.Store.AllPhotos(ctx, userID)
+type AdminPhotos struct {
+	store AdminPhotosStore
+	d     Deps
+	urls  urls
+}
+
+// NewAdminPhotos returns the use case.
+func NewAdminPhotos(store AdminPhotosStore, d Deps) *AdminPhotos {
+	return &AdminPhotos{store: store, d: d, urls: newURLs(d)}
+}
+
+// Run lists the member's photos for the console.
+func (u *AdminPhotos) Run(ctx context.Context, userID string) ([]AdminPhoto, error) {
+	rows, err := u.store.AllPhotos(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -35,10 +54,10 @@ func (s *Service) AdminPhotos(ctx context.Context, userID string) ([]AdminPhoto,
 			CreatedAt: p.CreatedAt,
 		}
 		if p.DeletedAt == nil {
-			if u, err := s.url(ctx, p.StorageKey, model.AdminPhotoURLTTL); err == nil {
-				item.URL = &u
+			if link, err := u.urls.of(ctx, p.StorageKey, model.AdminPhotoURLTTL); err == nil {
+				item.URL = &link
 			} else {
-				s.Log.WarnContext(ctx, "photos: signing a photo for the console failed", "photoId", p.ID, "err", err)
+				u.d.Log.WarnContext(ctx, "photos: signing a photo for the console failed", "photoId", p.ID, "err", err)
 			}
 		}
 		out = append(out, item)

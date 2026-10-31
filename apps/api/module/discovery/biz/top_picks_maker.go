@@ -45,15 +45,11 @@ func (t topPicksMaker) compute(ctx context.Context, viewerID string) (int, error
 	if vc == nil {
 		return 0, t.store.ReplaceTopPicks(ctx, viewerID, nil)
 	}
-	excluded, err := t.exclusions.excluded(ctx, viewerID)
-	if err != nil {
-		return 0, err
-	}
 	l, err := t.exclusions.likers(ctx, viewerID)
 	if err != nil {
 		return 0, err
 	}
-	q := CandidateQuery{Viewer: vc, Filters: vc.Filters, Exclude: unique(excluded, l.liked), LikedYou: l.isLiked}
+	q := CandidateQuery{Viewer: vc, Filters: vc.Filters, Exclude: l.liked, LikedYou: l.isLiked}
 	best, err := t.best(ctx, q, Day(now, Zone(model.TopPicksTimeZone)), now)
 	if err != nil {
 		return 0, err

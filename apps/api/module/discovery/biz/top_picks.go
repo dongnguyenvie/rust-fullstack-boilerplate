@@ -129,7 +129,7 @@ func (u *TopPicks) stillCandidates(ctx context.Context, viewerID string, picks [
 	for i, p := range picks {
 		ids[i] = p.CandidateID
 	}
-	excluded, err := u.maker.exclusions.excluded(ctx, viewerID)
+	excluded, err := u.maker.exclusions.excludedAmong(ctx, viewerID, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -154,7 +154,7 @@ func (u *TopPicks) stillCandidates(ctx context.Context, viewerID string, picks [
 			delete(listed, id)
 		}
 	}
-	for _, id := range excluded {
+	for id := range excluded {
 		delete(listed, id)
 	}
 	return listed, nil
