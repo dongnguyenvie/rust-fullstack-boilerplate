@@ -6,7 +6,8 @@
 //     `admin-<module>`, and a member or public one does not;
 //   - request and response bodies are named components, never inline object schemas;
 //   - every operation documents a problem+json error response;
-//   - path segments are kebab-case.
+//   - path segments are kebab-case;
+//   - every `{name}` of a path template is declared as a path parameter of its operation.
 //
 // Paths outside /v1 (the /healthz probe) are not part of the contract.
 package main
@@ -41,6 +42,8 @@ var (
 	camelCase = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
 	kebabCase = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 	adminID   = regexp.MustCompile(`^admin[A-Z]`)
+	// templateParam matches a `{name}` segment of a path template.
+	templateParam = regexp.MustCompile(`\{([^{}]+)\}`)
 )
 
 func main() {
@@ -128,6 +131,8 @@ func checkOperation(r *report.Report, ids map[string]string, where, path string,
 		r.Failf("%s: %q sits under %s but its id does not start with admin", where, id, adminPath)
 	}
 
+	checkPathParams(r, where, path, op)
+
 	if len(op.Tags) != 1 {
 		r.Failf("%s: needs exactly one tag, has %d", where, len(op.Tags))
 	} else if strings.HasPrefix(op.Tags[0], adminTagStart) != admin {
@@ -149,6 +154,22 @@ func checkOperation(r *report.Report, ids map[string]string, where, path string,
 	}
 	if !problem {
 		r.Failf("%s: documents no %s error response", where, problemJSON)
+	}
+}
+
+// checkPathParams fails when a `{name}` of the path template is not declared as a path parameter
+// on the operation (OpenAPI requires it; clients generated from such a document break).
+func checkPathParams(r *report.Report, where, path string, op *huma.Operation) {
+	declared := map[string]bool{}
+	for _, p := range op.Parameters {
+		if p != nil && p.In == "path" {
+			declared[p.Name] = true
+		}
+	}
+	for _, m := range templateParam.FindAllStringSubmatch(path, -1) {
+		if !declared[m[1]] {
+			r.Failf("%s: path template parameter {%s} is not declared as a path parameter", where, m[1])
+		}
 	}
 }
 
