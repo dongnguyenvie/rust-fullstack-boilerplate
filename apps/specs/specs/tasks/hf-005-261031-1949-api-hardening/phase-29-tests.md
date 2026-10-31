@@ -3,18 +3,20 @@ title: "HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-rep
 id: HF-5.29
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: test
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-29
+branch: plan/hf-5
 blocked_by: [HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32, HF-5.33, HF-5.34]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 29
+started: "2026-10-31"
+started_at: "2026-10-31T15:37:43.917Z"
 ---
 
 # HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-replica
@@ -75,3 +77,4 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 ## Log
 
 - 2026-10-31 waiting for HF-5.34 too
+- 2026-10-31 todo → in-progress (task/hf-5-29)
