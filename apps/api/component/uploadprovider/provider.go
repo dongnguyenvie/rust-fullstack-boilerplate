@@ -32,6 +32,12 @@ type Provider interface {
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)
 	Head(ctx context.Context, key string) (ObjectInfo, error)
 	Delete(ctx context.Context, key string) error
+	// Get reads a whole object.
+	Get(ctx context.Context, key string) ([]byte, error)
+	// Put writes a whole object.
+	Put(ctx context.Context, key string, data []byte, contentType string) error
+	// Copy copies an object inside the bucket.
+	Copy(ctx context.Context, srcKey, dstKey string) error
 	// Bucket is the bucket the keys live in.
 	Bucket() string
 }

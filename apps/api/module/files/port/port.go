@@ -13,6 +13,11 @@ type File struct {
 	ID          string
 	FeatureType enum.FileFeatureType
 	Status      enum.FileStatus
+	// StorageKey, Bucket, ContentType and Size describe the stored object.
+	StorageKey  string
+	Bucket      string
+	ContentType string
+	Size        int
 }
 
 // PresignInput asks for an upload slot.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"api/component/push"
 	"api/component/queue"
@@ -11,6 +12,9 @@ import (
 	"api/module/notifications/model"
 	"api/module/notifications/port"
 )
+
+// callRingTTL is how long an incoming-call push lives (CHA-110, CHA-116): the ringing lasts 30 s.
+const callRingTTL = 30 * time.Second
 
 type receiptsJob struct {
 	Tickets []ticketRef `json:"tickets"`
@@ -72,6 +76,14 @@ func (s *Service) Deliver(ctx context.Context, j port.PushJob) (bool, error) {
 	msgs := make([]push.Message, len(valid))
 	for i, t := range valid {
 		msgs[i] = push.Message{To: t.Token, Title: text.Title, Body: text.Body, Data: data, Sound: "default", Badge: badge}
+		switch j.Type {
+		case enum.NotificationTypeIncomingCall:
+			ttl := int(callRingTTL / time.Second)
+			msgs[i].ChannelID, msgs[i].Priority, msgs[i].TTL = "calls", "high", &ttl
+		case enum.NotificationTypeNewMessage:
+			// NTF-3: a burst in one conversation replaces the earlier notification.
+			msgs[i].CollapseID = j.ConversationID
+		}
 	}
 	tickets, err := s.push.Send(ctx, msgs)
 	if err != nil {
@@ -120,16 +132,37 @@ func nilIfEmpty(s string) any {
 	return s
 }
 
-// HandleReceipts is the JobReceipts handler (NTF-10): a receipt error DeviceNotRegistered would
-// disable the token. The push.Sender interface has no receipts call yet, so the tickets are only
-// dropped; tokens of dead devices are disabled from the send tickets and purged after 90 days.
+// HandleReceipts is the JobReceipts handler (NTF-10): a receipt error DeviceNotRegistered disables
+// the token.
 func (s *Service) HandleReceipts(ctx context.Context, job queue.Job) error {
 	var r receiptsJob
 	if err := json.Unmarshal(job.Payload, &r); err != nil {
 		return queue.Permanent(err)
 	}
-	s.log.DebugContext(ctx, "push receipts not fetched: push.Sender has no receipts call", "tickets", len(r.Tickets))
-	return nil
+	ids := make([]string, len(r.Tickets))
+	tokenOf := make(map[string]string, len(r.Tickets))
+	for i, t := range r.Tickets {
+		ids[i] = t.ID
+		tokenOf[t.ID] = t.Token
+	}
+	receipts, err := s.push.Receipts(ctx, ids)
+	if err != nil {
+		return err
+	}
+	var dead []string
+	for id, rc := range receipts {
+		switch {
+		case rc.OK:
+		case rc.Error == push.ErrorDeviceNotRegistered:
+			dead = append(dead, tokenOf[id])
+		default:
+			s.log.WarnContext(ctx, "expo push receipt error", "error", rc.Error, "message", rc.Message)
+		}
+	}
+	if len(dead) == 0 {
+		return nil
+	}
+	return s.store.DisableTokens(ctx, dead, s.clock.Now())
 }
 
 // HandlePurgeTokens is the daily JobPurgeTokens handler.
