@@ -109,3 +109,26 @@ func (s section) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	}
 	return s.svc.ReportsSection(ctx, userID)
 }
+
+// VerificationOutcome is the decision of a verification request (the push of NTF-27).
+type VerificationOutcome = biz.VerificationOutcome
+
+// VerificationOutcome reads one verification request; ok false when there is none.
+func (a *Adapter) VerificationOutcome(ctx context.Context, id string) (VerificationOutcome, bool, error) {
+	return a.svc.VerificationOutcome(ctx, id)
+}
+
+// ReportedUserOf is the reported member of a report id (the admin member search by report id).
+func (a *Adapter) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {
+	return a.svc.ReportedUserOf(ctx, reportID)
+}
+
+// FlaggedUserIDs are members with an unresolved flag (the admin member search filter).
+func (a *Adapter) FlaggedUserIDs(ctx context.Context) ([]string, error) {
+	return a.svc.FlaggedUserIDs(ctx)
+}
+
+// OpenReportedUserIDs are members with an open report against them (the admin member search filter).
+func (a *Adapter) OpenReportedUserIDs(ctx context.Context) ([]string, error) {
+	return a.svc.OpenReportedUserIDs(ctx)
+}

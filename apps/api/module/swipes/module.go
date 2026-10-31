@@ -69,6 +69,9 @@ func (m *Module) Jobs(r queue.Registry) {
 // Deck is the deck exclusion and boosts provider for discovery.
 func (m *Module) Deck() discoveryport.ExclusionProvider { return biz.NewDeck(m.store) }
 
+// Reads are the swipe reads of safety and the notifications push gate.
+func (m *Module) Reads() *port.Reads { return port.NewReads(m.store) }
+
 // MetricSource is the SWIPES metric of the admin dashboard.
 func (m *Module) MetricSource() adminport.MetricSource { return biz.NewMetrics(m.store) }
 

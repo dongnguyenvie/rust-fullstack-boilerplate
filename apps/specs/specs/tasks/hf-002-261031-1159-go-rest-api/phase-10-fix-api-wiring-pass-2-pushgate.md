@@ -25,13 +25,16 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Bug
 
-- Failing test: <!-- the failing test: file and name, or the command -->
+- Failing test: none (wiring gap found by reading `internal/app/noop.go`; no test covers it yet)
 - Expected: every no-op in internal/app/noop.go whose provider module exists is replaced by an adapter onto a (new, additive) port of that module; pushes are sent under the quiet rules of notifications.md
 - Actual: noopPushGate skips every push; safety cannot see members, matches, conversations, swipes; admin user search ignores report / flag filters; data export lacks other modules' sections (HF-2.8 Notes)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/api/internal/app/{modules,noop,wiring}.go`; new `internal/app/{push_gate,safety,admin_index,export}.go`
+- Additive ports and their storage: `module/matches/port` (new), `module/chats/port`, `module/swipes/port/reads.go`,
+  `module/moderation/port`, `module/photos/port`, `module/profiles/port`; `export.go` (module, `biz`, `storage`) in
+  profiles, photos, matches, chats, swipes, safety, subscriptions
 
 ## Steps
 
@@ -40,7 +43,7 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Gates
 
-- [ ] <!-- fast checks only (pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes); HF-2.7 reruns the tests -->
+- [x] `pnpm --filter api format`, `format:check`, `lint`, `typecheck`, `check:structure`; `pnpm lint:names`
 
 ## Notes
 

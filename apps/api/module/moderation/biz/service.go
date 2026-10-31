@@ -26,6 +26,7 @@ import (
 
 // Store is the moderation storage. Tx runs fn in one transaction on a Store bound to it.
 type Store interface {
+	indexStore
 	Tx(ctx context.Context, fn func(tx Store) error) error
 
 	// Claims (MOD-12).

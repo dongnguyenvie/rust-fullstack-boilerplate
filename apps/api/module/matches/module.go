@@ -15,6 +15,7 @@ import (
 	discoveryport "api/module/discovery/port"
 	"api/module/matches/biz"
 	"api/module/matches/model"
+	matchesport "api/module/matches/port"
 	"api/module/matches/storage"
 	matcheshttp "api/module/matches/transport/http"
 	swipesport "api/module/swipes/port"
@@ -89,6 +90,9 @@ func (m *Module) Deck() discoveryport.ExclusionProvider { return biz.NewDeck(m.s
 
 // Ender ends matches for the modules that do (safety blocks and reports, moderation bans).
 func (m *Module) Ender() *biz.Matches { return m.matches }
+
+// Port is the matches port (safety, the notifications push gate).
+func (m *Module) Port() *matchesport.Adapter { return matchesport.New(m.matches, m.store) }
 
 // MetricSource is the MATCHES metric of the admin dashboard.
 func (m *Module) MetricSource() adminport.MetricSource { return biz.NewMetrics(m.store) }

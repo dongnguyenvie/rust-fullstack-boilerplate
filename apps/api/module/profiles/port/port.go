@@ -39,3 +39,20 @@ func (DetailSection) Name() string { return "profile" }
 func (s DetailSection) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	return s.svc.AdminProfile(ctx, userID)
 }
+
+// ProfileText is the free text of a profile (safety's report evidence, SAF-34).
+type ProfileText struct {
+	Bio      *string
+	JobTitle *string
+	Company  *string
+	School   *string
+}
+
+// ProfileText reads the member's profile text; nil when the member has no profile.
+func (a *Adapter) ProfileText(ctx context.Context, userID string) (*ProfileText, error) {
+	p, err := a.svc.Store.Profile(ctx, userID)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return &ProfileText{Bio: p.Bio, JobTitle: p.JobTitle, Company: p.Company, School: p.School}, nil
+}
