@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"time"
 
 	"api/common/paging"
 	"api/component/imageproc"
 	"api/component/storeverify"
 	"api/internal/enum"
 	adminport "api/module/admin/port"
+	discoveryport "api/module/discovery/port"
 
 	notificationsport "api/module/notifications/port"
 )
@@ -77,3 +79,63 @@ func (noopPushGate) Allow(context.Context, notificationsport.PushJob) (notificat
 }
 
 func (noopPushGate) Badge(context.Context, string) (*int, error) { return nil, nil }
+
+// noopProfiles stands in for the public profile cards of the dating modules: no card is found, so
+// decks, matches and likes-you list nobody.
+// TODO(HF-3.1): the profiles module renders discoveryport.PublicProfile and replaces this.
+type noopProfiles struct{}
+
+func (noopProfiles) PublicProfiles(context.Context, string, []string) (map[string]discoveryport.PublicProfile, error) {
+	return map[string]discoveryport.PublicProfile{}, nil
+}
+
+// noopLikePreviews stands in for the blurred main-photo URLs (MAT-27): every tile has no image.
+// TODO(HF-3.1): the photos module provides the blurred previews.
+type noopLikePreviews struct{}
+
+func (noopLikePreviews) BlurredPreviews(context.Context, []string) (map[string]string, error) {
+	return map[string]string{}, nil
+}
+
+// noopBlocks stands in for the blocked pairs: nobody is blocked.
+// TODO(HF-3.4): the safety module provides BlockedAmong.
+type noopBlocks struct{}
+
+func (noopBlocks) BlockedAmong(context.Context, string, []string) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}
+
+// noopSwipeGuard stands in for the hard swipe rate limits (SAF-24, SAF-27): never over a limit.
+// TODO(HF-3.4): the safety module provides the guard.
+type noopSwipeGuard struct{}
+
+func (noopSwipeGuard) Consume(context.Context, string, time.Time) (*time.Time, error) {
+	return nil, nil
+}
+
+// noopEntitlements stands in for the plan values: every member is on the free tier (SUB-1: 50
+// likes per 12 h, 1 super like a day, no Boost, no paid feature).
+// TODO(HF-3.5): the subscriptions module provides the entitlements.
+type noopEntitlements struct{}
+
+func (noopEntitlements) Has(context.Context, string, enum.PaidFeature) (bool, error) {
+	return false, nil
+}
+
+func (noopEntitlements) Quota(_ context.Context, _ string, kind enum.QuotaKind) (*int, error) {
+	free := map[enum.QuotaKind]int{enum.QuotaKindLikes: 50, enum.QuotaKindSuperLikes: 1, enum.QuotaKindBoosts: 0}
+	n := free[kind]
+	return &n, nil
+}
+
+// noopBalances stands in for the purchased consumables: none to spend.
+// TODO(HF-3.5): the subscriptions module provides the balances.
+type noopBalances struct{}
+
+func (noopBalances) Balance(context.Context, string, enum.ConsumableKind) (int, error) { return 0, nil }
+
+func (noopBalances) Spend(context.Context, string, enum.ConsumableKind, string) (bool, error) {
+	return false, nil
+}
+
+func (noopBalances) Restore(context.Context, string, enum.ConsumableKind, string) error { return nil }

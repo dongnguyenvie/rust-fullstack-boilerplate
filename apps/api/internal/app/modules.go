@@ -8,9 +8,12 @@ import (
 	"api/internal/platform"
 	"api/module/admin"
 	"api/module/appconfig"
+	"api/module/discovery"
 	"api/module/files"
+	"api/module/matches"
 	"api/module/notifications"
 	"api/module/support"
+	"api/module/swipes"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -33,12 +36,21 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	_ = d
 	fl := files.New(d)
+	mt := matches.New(d, matches.WithProviders(noopProfiles{}, noopBlocks{}, noopEntitlements{}, noopLikePreviews{}))
+	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
+		swipes.WithProviders(noopProfiles{}, noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
+	dating := admin.WithMetricSources(sw.MetricSource(), mt.MetricSource())
+	datingSections := admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())
 	return []Module{
-		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
+		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{}), dating, datingSections),
 		fl,
 		appconfig.New(d),
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
+			discovery.WithProviders(noopProfiles{}, noopEntitlements{}, noopBalances{}, noopLikePreviews{})),
+		sw,
+		mt,
 	}
 }
 
