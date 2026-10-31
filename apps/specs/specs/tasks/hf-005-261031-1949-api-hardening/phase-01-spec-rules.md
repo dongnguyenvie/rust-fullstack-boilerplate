@@ -3,7 +3,7 @@ title: "HF-5.1 Spec: transactions, runtime, Redis and deploy modes, outbox, real
 id: HF-5.1
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: spec
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 1
 started: "2026-10-31"
-started_at: "2026-10-31T12:56:21.373Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.1 Spec: transactions, runtime, Redis and deploy modes, outbox, realtime close, security, module convention
@@ -119,3 +120,4 @@ Read the plan's *Design* and *Decisions* D2..D8 first; write them as rules, citi
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-1)
+- 2026-10-31 in-progress → done (task/hf-5-1) in 9m: ENG-489 transactions, ENG-575 HTTP runtime, ENG-576 production refusals; Redis drivers, deploy modes, outbox, realtime close codes, constructor and module shape in existing ENG rules; security in ACC-13/36/82/152/174, ADM-15, SUB-7
