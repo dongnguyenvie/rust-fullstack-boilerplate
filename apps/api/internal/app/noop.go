@@ -5,8 +5,11 @@ import (
 	"errors"
 	"io"
 
+	"api/common/paging"
 	"api/component/imageproc"
 	"api/component/storeverify"
+	"api/internal/enum"
+	adminport "api/module/admin/port"
 )
 
 // No-op adapters for providers that are not merged yet. Each has a TODO naming the phase that
@@ -38,3 +41,25 @@ func (noopStore) Verify(context.Context, storeverify.Purchase) (storeverify.Tran
 func (noopStore) DecodeNotification(context.Context, []byte) (storeverify.Notification, error) {
 	return storeverify.Notification{}, errNotImplemented
 }
+
+// noopMetricSource stands in for the modules that count the dashboard metrics: it measures
+// nothing, so the nightly job writes no row for it.
+// TODO(HF-2.3, HF-3.x): users, swipes, matches, chats, moderation and subscriptions provide
+// their MetricSource and replace this.
+type noopMetricSource struct{}
+
+func (noopMetricSource) Metrics() []enum.AdminMetric { return nil }
+
+func (noopMetricSource) Compute(context.Context, adminport.MetricDay, bool) ([]adminport.MetricValue, error) {
+	return nil, nil
+}
+
+// noopUserDirectory stands in for the member search of the admin console: no member is found.
+// TODO(HF-2.3): the users module provides the directory and the detail sections.
+type noopUserDirectory struct{}
+
+func (noopUserDirectory) Search(context.Context, adminport.UserSearch) (paging.Page[adminport.UserListItem], error) {
+	return paging.Page[adminport.UserListItem]{Data: []adminport.UserListItem{}}, nil
+}
+
+func (noopUserDirectory) Exists(context.Context, string) (bool, error) { return false, nil }

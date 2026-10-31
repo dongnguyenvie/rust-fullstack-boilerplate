@@ -12,6 +12,8 @@
     "openapi": "go run ./cmd/openapi > openapi.yaml",
     "db:migrate": "go tool goose -dir migrations postgres \"$DATABASE_URL\" up",
     "db:new": "go tool goose -dir migrations create",
-    "test": "go test ./..."
+    "test": "go test ./...",
+    "seed": "go run ./cmd/seed",
+    "seed:demo": "go run ./cmd/seed -demo-only"
   }
 }
