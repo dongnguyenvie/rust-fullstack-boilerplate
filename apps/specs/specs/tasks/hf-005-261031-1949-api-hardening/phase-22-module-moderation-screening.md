@@ -3,7 +3,7 @@ title: "HF-5.22 API module moderation part 1: screening and verification sub-fol
 id: HF-5.22
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 22
 started: "2026-10-31"
-started_at: "2026-10-31T14:24:31.677Z"
+finished: "2026-10-31"
+minutes: 24
 ---
 
 # HF-5.22 API module moderation part 1: screening and verification sub-folders
@@ -114,3 +115,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-22)
+- 2026-10-31 in-progress → done (task/hf-5-22) in 24m: screening/ and verification/ sub-folders (biz use-case structs, storage), model split per table, New(d, Providers), routes.go + httpx + one file per screening/verification operation, photos/profiles moderation_reads ports (photos, profile_videos, profiles, profile_prompts off the debt; the rest is HF-5.23's), Save -> column maps; contract identical
