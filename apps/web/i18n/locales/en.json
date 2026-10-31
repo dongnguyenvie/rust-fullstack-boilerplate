@@ -59,7 +59,9 @@
     "app": {
       "label": "App",
       "home": "Home",
+      "members": "Members",
       "chats": "Chat",
+      "gallery": "Gallery",
       "settings": "Settings"
     },
     "admin": {
