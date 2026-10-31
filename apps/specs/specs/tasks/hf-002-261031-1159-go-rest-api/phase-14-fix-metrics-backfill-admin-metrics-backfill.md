@@ -3,7 +3,7 @@ title: "HF-2.14 Fix: Metrics backfill (admin.metrics.backfill, ADM-42) is never 
 id: HF-2.14
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 14
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.14 Fix: Metrics backfill (admin.metrics.backfill, ADM-42) is never enqueued when daily_metrics is empty at start-up
@@ -47,3 +48,4 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-14)
+- 2026-10-31 in-progress → done (task/hf-2-14): admin Module.Jobs enqueues admin.metrics.backfill (90 days, job id admin-metrics-backfill-initial) when daily_metrics is empty; TestMetricsBackfillIsQueuedOnEmptyTable passes. Files: module/admin/module.go, storage/audit_metrics.go.
