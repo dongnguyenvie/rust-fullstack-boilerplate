@@ -215,7 +215,7 @@ must land before 14 module phases; inside each wave the phases own disjoint file
 | [HF-5.35](./phase-35-fix-production-refusal-of-an-empty) | Fix: Production refusal of an empty SMTP_HOST | api | haiku | no | — |
 | [HF-5.36](./phase-36-fix-sign-out-closes-only-that) | Fix: Sign-out closes only that session's sockets | api | sonnet | no | — |
 | [HF-5.37](./phase-37-fix-deck-reads-every-candidate-tied) | Fix: Deck reads every candidate tied in the jitter band | api | opus | no | — |
-| [HF-5.38](./phase-38-fix-bound-the-top-picks-compute) | Fix: Bound the Top Picks compute | api | sonnet | no | — |
+| [HF-5.38](./phase-38-fix-bound-the-top-picks-compute) | Fix: Bound the Top Picks compute | api | sonnet | no | HF-5.37 |
 <!-- phases:end -->
 
 ## Success criteria
