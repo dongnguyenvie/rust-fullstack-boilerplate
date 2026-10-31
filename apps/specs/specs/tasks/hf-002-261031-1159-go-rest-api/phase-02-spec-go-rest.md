@@ -3,7 +3,7 @@ title: "HF-2.2 Spec: Go and REST engineering rules"
 id: HF-2.2
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: spec
 model: opus
 brainstorm: no
@@ -15,6 +15,7 @@ specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 2
+started: "2026-10-31"
 ---
 
 # HF-2.2 Spec: Go and REST engineering rules
@@ -64,3 +65,5 @@ them alone. Business rules do not change.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-2)
