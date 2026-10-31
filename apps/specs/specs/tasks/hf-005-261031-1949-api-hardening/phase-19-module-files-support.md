@@ -3,7 +3,7 @@ title: HF-5.19 API modules files and support to the convention
 id: HF-5.19
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 19
 started: "2026-10-31"
-started_at: "2026-10-31T14:56:59.675Z"
+finished: "2026-10-31"
+minutes: 7
 ---
 
 # HF-5.19 API modules files and support to the convention
@@ -62,6 +63,10 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Notes
 
+- After `git merge plan/hf-5` (head 3ee3fa63) `pnpm gates:api` fails only in `module/photos/biz/swipes_reads.go:7` (`undefined: Service`, HF-5.18 vs HF-5.34), not in files / support; all gates passed on this branch before the merge and the OpenAPI diff is empty.
+- support reads the requester's account through new `users/{port,biz}/support_reads.go` + `users/support_reads.go` (reuses the existing `FindUsers`); `internal/app/modules.go` builds `sp` after `us`. `files` needed no Providers (`New(d)`), no debt file of its own. The nested upload struct is named `UploadStruct` to keep the published schema name.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-19)
+- 2026-10-31 in-progress → done (task/hf-5-19) in 7m: files and support to the convention (use-case structs, routes/schemas/one file per operation, httpx helpers, support Providers{Files, Members}, users support_reads, support tabledebt deleted, OpenAPI unchanged)
