@@ -9,7 +9,9 @@
 //   - no directory name contains '-' or '_';
 //   - in module/*/storage no query or transaction starts from a struct's *gorm.DB field
 //     (.WithContext( or .Transaction( on it): dbtx.Conn / dbtx.Run carry the transaction
-//     (ENG-480, ENG-489).
+//     (ENG-480, ENG-489);
+//   - a module maps or reads only its own tables (tables.go, ENG-480, ENG-567), apart from the
+//     temporary tabledebt/<module>.txt.
 package main
 
 import (
@@ -53,6 +55,7 @@ func main() {
 	c.walk()
 	c.moduleLayout()
 	c.txCarrier()
+	c.tables()
 	if len(c.failures) > 0 {
 		for _, f := range c.failures {
 			fmt.Fprintln(os.Stderr, "check:structure:", f)

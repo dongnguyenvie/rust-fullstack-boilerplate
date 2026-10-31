@@ -16,7 +16,6 @@ import (
 	"api/common/clock"
 	"api/component/observability"
 	"api/component/queue"
-	"api/component/realtime"
 	"api/internal/enum"
 	"api/module/matches/biz"
 	"api/module/matches/model"
@@ -47,7 +46,8 @@ func (f *fakeStore) like(a, b string, super bool) { f.likes[a+">"+b] = true; f.s
 func (f *fakeStore) InTx(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
 func (f *fakeStore) LockPair(context.Context, string, string) error                 { return nil }
 
-func (f *fakeStore) ReverseLike(_ context.Context, s, t string) (bool, bool, error) {
+// Liked is the swipes provider (biz.Likes).
+func (f *fakeStore) Liked(_ context.Context, s, t string) (bool, bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.likes[s+">"+t], f.super[s+">"+t], nil
@@ -197,10 +197,16 @@ func (f *fakeStore) Extend(_ context.Context, id, by string, exp, now time.Time)
 	}
 	return false, nil
 }
-func (f *fakeStore) HasMessage(_ context.Context, id string) (bool, error) {
+
+// WithMessage is the chats provider (biz.Conversations).
+func (f *fakeStore) WithMessage(_ context.Context, ids []string) (map[string]bool, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.msgs[id], nil
+	out := map[string]bool{}
+	for _, id := range ids {
+		out[id] = f.msgs[id]
+	}
+	return out, nil
 }
 func (f *fakeStore) Due(_ context.Context, now time.Time, limit int) ([]model.Match, error) {
 	f.mu.Lock()
@@ -214,9 +220,6 @@ func (f *fakeStore) Due(_ context.Context, now time.Time, limit int) ([]model.Ma
 	return out, nil
 }
 func (f *fakeStore) Partners(context.Context, string) ([]string, error) { return nil, nil }
-func (f *fakeStore) Likers(context.Context, string, int) ([]biz.LikerRow, error) {
-	return nil, nil
-}
 
 type bus struct {
 	mu     sync.Mutex
@@ -246,15 +249,16 @@ type rt struct {
 	sent map[string][]string // user -> types
 }
 
-func (r *rt) SendToUser(_ context.Context, u string, e realtime.Envelope) error {
+func (r *rt) MatchCreated(_ context.Context, u string, _ biz.MatchView) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.sent[u] = append(r.sent[u], e.Type)
-	return nil
+	r.sent[u] = append(r.sent[u], model.RealtimeCreated)
 }
-func (r *rt) SendToRoom(context.Context, string, realtime.Envelope) error { return nil }
-func (r *rt) Join(context.Context, string, string) error                  { return nil }
-func (r *rt) Leave(context.Context, string, string) error                 { return nil }
+func (r *rt) MatchRemoved(_ context.Context, u, _ string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sent[u] = append(r.sent[u], model.RealtimeRemoved)
+}
 
 type jobs struct {
 	mu   sync.Mutex
@@ -308,37 +312,47 @@ func (ent) Has(context.Context, string, enum.PaidFeature) (bool, error) { return
 
 type previews struct{}
 
-func (previews) BlurPreview(context.Context, string) photosport.LikePreview {
-	return photosport.LikePreview{}
+func (previews) BlurPreviews(_ context.Context, ids []string) []photosport.LikePreview {
+	return make([]photosport.LikePreview, len(ids))
 }
 
 type rig struct {
-	st  *fakeStore
-	clk *clock.Fixed
-	bus *bus
-	rt  *rt
-	job *jobs
-	m   *biz.Matches
-	rd  *biz.Reader
-	blk blocks
-	pro profiles
+	st      *fakeStore
+	clk     *clock.Fixed
+	bus     *bus
+	rt      *rt
+	job     *jobs
+	create  *biz.CreateMatch
+	end     *biz.EndMatch
+	unmatch *biz.Unmatch
+	extend  *biz.ExtendMatch
+	expire  *biz.ExpireMatch
+	keep    *biz.OnMessageSent
+	unseen  *biz.UnseenMatches
+	seen    *biz.MarkMatchSeen
+	list    *biz.Matches
+	match   *biz.Match
+	blk     blocks
+	pro     profiles
 }
 
 func newRig() *rig {
 	r := &rig{st: newStore(), clk: clock.NewFixed(time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)),
 		bus: &bus{}, rt: &rt{sent: map[string][]string{}}, job: &jobs{},
 		blk: blocks{blocked: map[string]bool{}}, pro: profiles{hidden: map[string]bool{}}}
-	d := biz.Deps{Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Events: r.bus, Realtime: r.rt, Jobs: r.job,
-		Analytics: observability.NoopAnalytics{}, Profiles: r.pro, Blocks: r.blk, Entitlements: ent{}, Previews: previews{}}
-	r.rd = biz.NewReader(r.st, d)
-	r.m = biz.NewMatches(r.st, r.rd, d)
+	d := biz.Deps{Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Events: r.bus, Announce: r.rt, Jobs: r.job,
+		Analytics: observability.NoopAnalytics{}, Profiles: r.pro, Blocks: r.blk, Entitlements: ent{}, Previews: previews{},
+		Likes: r.st, Conversations: r.st}
+	r.create, r.end, r.unmatch = biz.NewCreateMatch(r.st, d), biz.NewEndMatch(r.st, d), biz.NewUnmatch(r.st, d)
+	r.extend, r.expire, r.keep = biz.NewExtendMatch(r.st, d), biz.NewExpireMatch(r.st, d), biz.NewOnMessageSent(r.st, d)
+	r.unseen, r.seen, r.list, r.match = biz.NewUnseenMatches(r.st, d), biz.NewMarkMatchSeen(r.st, d), biz.NewMatches(r.st, d), biz.NewMatch(r.st, d)
 	return r
 }
 
 func (r *rig) mutual(t *testing.T, first, second string) *swipesport.MatchRef {
 	t.Helper()
 	r.st.like(first, second, false)
-	ref, err := r.m.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: second, TargetID: first, Action: enum.SwipeActionLike, CreatedAt: r.clk.Now()})
+	ref, err := r.create.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: second, TargetID: first, Action: enum.SwipeActionLike, CreatedAt: r.clk.Now()})
 	if err != nil || ref == nil {
 		t.Fatalf("mutual: %v %v", err, ref)
 	}
@@ -357,7 +371,7 @@ func code(err error) string {
 
 func TestNoMatchWithoutReverseLike(t *testing.T) {
 	r := newRig()
-	ref, err := r.m.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: "a", TargetID: "b", Action: enum.SwipeActionLike})
+	ref, err := r.create.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: "a", TargetID: "b", Action: enum.SwipeActionLike})
 	if err != nil || ref != nil {
 		t.Fatalf("%v %v", err, ref)
 	}
@@ -372,14 +386,14 @@ func TestMatchCreatedOnceAndAnnouncedToFirstSwiper(t *testing.T) {
 	}
 	// the same pair again returns the same match, not a second one
 	r.st.like("bob", "alice", false)
-	again, err := r.m.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "alice", TargetID: "bob", Action: enum.SwipeActionLike})
+	again, err := r.create.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "alice", TargetID: "bob", Action: enum.SwipeActionLike})
 	if err != nil || again == nil || again.MatchID != ref.MatchID || again.Created {
 		t.Fatalf("again %v %+v", err, again)
 	}
 	if len(r.st.matches) != 1 {
 		t.Fatalf("matches %d", len(r.st.matches))
 	}
-	if err := r.m.AfterCommit(ctx, "bob", *ref); err != nil {
+	if err := r.create.AfterCommit(ctx, "bob", *ref); err != nil {
 		t.Fatal(err)
 	}
 	if r.bus.count(model.TopicCreated) != 1 {
@@ -407,7 +421,7 @@ func TestMatchConcurrentMutualLikesCreateOneRow(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				ref, err := r.m.OnPositiveSwipe(context.Background(), swipesport.Swipe{SwiperID: p[0], TargetID: p[1], Action: enum.SwipeActionLike})
+				ref, err := r.create.OnPositiveSwipe(context.Background(), swipesport.Swipe{SwiperID: p[0], TargetID: p[1], Action: enum.SwipeActionLike})
 				if err == nil && ref != nil {
 					ids <- ref.MatchID
 				}
@@ -428,7 +442,7 @@ func TestMatchConcurrentMutualLikesCreateOneRow(t *testing.T) {
 func TestSuperLikeFlagFromEitherSide(t *testing.T) {
 	r := newRig()
 	r.st.like("a", "b", true)
-	ref, _ := r.m.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike})
+	ref, _ := r.create.OnPositiveSwipe(t.Context(), swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike})
 	if ref == nil || !ref.IsSuperLike {
 		t.Fatalf("%+v", ref)
 	}
@@ -439,16 +453,16 @@ func TestBlockedPairDoesNotMatchAndEndedPairNeverRematches(t *testing.T) {
 	ctx := t.Context()
 	r.blk.blocked["a"] = true
 	r.st.like("a", "b", false)
-	if ref, err := r.m.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike}); err != nil || ref != nil {
+	if ref, err := r.create.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike}); err != nil || ref != nil {
 		t.Fatalf("blocked pair matched: %v %v", err, ref)
 	}
 	r.blk.blocked["a"] = false
 	ref := r.mutual(t, "a", "b")
-	if err := r.m.Unmatch(ctx, "b", ref.MatchID); err != nil {
+	if err := r.unmatch.Run(ctx, "b", ref.MatchID); err != nil {
 		t.Fatal(err)
 	}
 	// MAT-6: an ended match is not recreated and the swipe reports no match
-	if again, err := r.m.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike}); err != nil || again != nil {
+	if again, err := r.create.OnPositiveSwipe(ctx, swipesport.Swipe{SwiperID: "b", TargetID: "a", Action: enum.SwipeActionLike}); err != nil || again != nil {
 		t.Fatalf("rematch: %v %v", err, again)
 	}
 	if len(r.st.matches) != 1 {
@@ -461,10 +475,10 @@ func TestUnmatchEffects(t *testing.T) {
 	ctx := t.Context()
 	ref := r.mutual(t, "a", "b")
 	// an outsider cannot see it
-	if err := r.m.Unmatch(ctx, "c", ref.MatchID); code(err) != apperror.CodeNotFound {
+	if err := r.unmatch.Run(ctx, "c", ref.MatchID); code(err) != apperror.CodeNotFound {
 		t.Fatalf("outsider: %v", err)
 	}
-	if err := r.m.Unmatch(ctx, "a", ref.MatchID); err != nil {
+	if err := r.unmatch.Run(ctx, "a", ref.MatchID); err != nil {
 		t.Fatal(err)
 	}
 	m, _ := r.st.Find(ctx, ref.MatchID)
@@ -481,7 +495,7 @@ func TestUnmatchEffects(t *testing.T) {
 		t.Fatal("unmatched event")
 	}
 	// the second unmatch (either member) is NOT_FOUND and publishes nothing more
-	if err := r.m.Unmatch(ctx, "b", ref.MatchID); code(err) != apperror.CodeNotFound {
+	if err := r.unmatch.Run(ctx, "b", ref.MatchID); code(err) != apperror.CodeNotFound {
 		t.Fatalf("second: %v", err)
 	}
 	if r.bus.count(model.TopicUnmatched) != 1 {
@@ -496,14 +510,14 @@ func TestEndAllForAndEndBetween(t *testing.T) {
 	r.mutual(t, "a", "c")
 	r.mutual(t, "d", "e")
 	by := "a"
-	n, err := r.m.EndAllFor(ctx, "a", model.EndedBlock, &by)
+	n, err := r.end.EndAllFor(ctx, "a", model.EndedBlock, &by)
 	if err != nil || n != 2 {
 		t.Fatalf("%d %v", n, err)
 	}
-	if ok, _ := r.m.EndBetween(ctx, "d", "e", model.EndedBlock, &by); !ok {
+	if ok, _ := r.end.EndBetween(ctx, "d", "e", model.EndedBlock, &by); !ok {
 		t.Fatal("d/e not ended")
 	}
-	if ok, _ := r.m.EndBetween(ctx, "d", "e", model.EndedBlock, &by); ok {
+	if ok, _ := r.end.EndBetween(ctx, "d", "e", model.EndedBlock, &by); ok {
 		t.Fatal("ended twice")
 	}
 }
@@ -513,11 +527,11 @@ func TestExtendOnceBeforeDue(t *testing.T) {
 	ctx := t.Context()
 	ref := r.mutual(t, "a", "b")
 	first := *ref.ExpiresAt
-	got, err := r.m.Extend(ctx, "b", ref.MatchID)
+	got, err := r.extend.Run(ctx, "b", ref.MatchID)
 	if err != nil || !got.ExpiresAt.Equal(first.Add(model.ExtendBy)) || got.CanExtend {
 		t.Fatalf("%v %+v", err, got)
 	}
-	if _, err := r.m.Extend(ctx, "a", ref.MatchID); code(err) != apperror.CodeExtendNotAllowed {
+	if _, err := r.extend.Run(ctx, "a", ref.MatchID); code(err) != apperror.CodeExtendNotAllowed {
 		t.Fatalf("second extend: %v", err)
 	}
 	if r.bus.count(model.TopicExtended) != 1 || len(r.job.ids) != 1 {
@@ -526,7 +540,7 @@ func TestExtendOnceBeforeDue(t *testing.T) {
 	// extend after the expiry time is refused
 	ref2 := r.mutual(t, "c", "d")
 	r.clk.Advance(model.MatchWindow + time.Minute)
-	if _, err := r.m.Extend(ctx, "c", ref2.MatchID); code(err) != apperror.CodeExtendNotAllowed {
+	if _, err := r.extend.Run(ctx, "c", ref2.MatchID); code(err) != apperror.CodeExtendNotAllowed {
 		t.Fatalf("late extend: %v", err)
 	}
 }
@@ -537,15 +551,15 @@ func TestExpiryJobRules(t *testing.T) {
 	ref := r.mutual(t, "a", "b")
 	job := model.ExpireJob{MatchID: ref.MatchID, ExpiresAt: ref.ExpiresAt.UnixMilli()}
 	// not yet due
-	if ok, _ := r.m.Expire(ctx, job); ok {
+	if ok, _ := r.expire.Run(ctx, job); ok {
 		t.Fatal("expired early")
 	}
 	r.clk.Advance(model.MatchWindow + time.Second)
 	// a stale job (the expiry was moved by an extend) does nothing
-	if ok, _ := r.m.Expire(ctx, model.ExpireJob{MatchID: ref.MatchID, ExpiresAt: job.ExpiresAt - 1}); ok {
+	if ok, _ := r.expire.Run(ctx, model.ExpireJob{MatchID: ref.MatchID, ExpiresAt: job.ExpiresAt - 1}); ok {
 		t.Fatal("stale job ended the match")
 	}
-	ok, err := r.m.Expire(ctx, job)
+	ok, err := r.expire.Run(ctx, job)
 	if err != nil || !ok {
 		t.Fatalf("expire: %v %v", ok, err)
 	}
@@ -553,7 +567,7 @@ func TestExpiryJobRules(t *testing.T) {
 	if *m.EndedReason != "expired" || m.UnmatchedByID != nil {
 		t.Fatalf("%+v", m)
 	}
-	if ok, _ := r.m.Expire(ctx, job); ok {
+	if ok, _ := r.expire.Run(ctx, job); ok {
 		t.Fatal("expired twice")
 	}
 }
@@ -564,7 +578,7 @@ func TestExpiryKeptWhenAMessageWasWritten(t *testing.T) {
 	ref := r.mutual(t, "a", "b")
 	r.st.msgs[ref.MatchID] = true
 	r.clk.Advance(model.MatchWindow + time.Second)
-	ok, err := r.m.Expire(ctx, model.ExpireJob{MatchID: ref.MatchID, ExpiresAt: ref.ExpiresAt.UnixMilli()})
+	ok, err := r.expire.Run(ctx, model.ExpireJob{MatchID: ref.MatchID, ExpiresAt: ref.ExpiresAt.UnixMilli()})
 	if err != nil || ok {
 		t.Fatalf("%v %v", ok, err)
 	}
@@ -583,7 +597,7 @@ func TestSweepEndsOnlyDueMatchesWithoutMessages(t *testing.T) {
 	r.clk.Advance(model.MatchWindow - time.Hour)
 	fresh := r.mutual(t, "e", "f")
 	r.clk.Advance(time.Hour + time.Second)
-	n, err := r.m.Sweep(ctx)
+	n, err := r.expire.Sweep(ctx)
 	if err != nil || n != 1 {
 		t.Fatalf("swept %d %v", n, err)
 	}
@@ -599,7 +613,7 @@ func TestSchedulingFailureDoesNotFailMatch(t *testing.T) {
 	r := newRig()
 	r.job.fail = true
 	ref := r.mutual(t, "a", "b")
-	if err := r.m.AfterCommit(t.Context(), "b", *ref); err != nil {
+	if err := r.create.AfterCommit(t.Context(), "b", *ref); err != nil {
 		t.Fatalf("AfterCommit failed on a lost job: %v", err)
 	}
 }
@@ -607,7 +621,7 @@ func TestSchedulingFailureDoesNotFailMatch(t *testing.T) {
 func TestMessageSentClearsExpiry(t *testing.T) {
 	r := newRig()
 	ref := r.mutual(t, "a", "b")
-	if err := r.m.MessageSent(t.Context(), ref.MatchID); err != nil {
+	if err := r.keep.Run(t.Context(), model.MessageSentEvent{MatchID: ref.MatchID}); err != nil {
 		t.Fatal(err)
 	}
 	m, _ := r.st.Find(t.Context(), ref.MatchID)
@@ -621,29 +635,29 @@ func TestReaderSeenListAndHidden(t *testing.T) {
 	ctx := t.Context()
 	ref := r.mutual(t, "a", "b") // a liked first, b swiped second
 	// the second swiper has seen it; the first has not
-	if u, _ := r.rd.Unseen(ctx, "b"); len(u) != 0 {
+	if u, _ := r.unseen.Run(ctx, "b"); len(u) != 0 {
 		t.Fatalf("b unseen %d", len(u))
 	}
-	u, _ := r.rd.Unseen(ctx, "a")
+	u, _ := r.unseen.Run(ctx, "a")
 	if len(u) != 1 || !u[0].IsNew {
 		t.Fatalf("a unseen %+v", u)
 	}
-	if err := r.rd.MarkSeen(ctx, "a", ref.MatchID); err != nil {
+	if err := r.seen.Run(ctx, "a", ref.MatchID); err != nil {
 		t.Fatal(err)
 	}
-	if u, _ := r.rd.Unseen(ctx, "a"); len(u) != 0 {
+	if u, _ := r.unseen.Run(ctx, "a"); len(u) != 0 {
 		t.Fatal("still unseen")
 	}
-	if err := r.rd.MarkSeen(ctx, "a", ref.MatchID); err != nil {
+	if err := r.seen.Run(ctx, "a", ref.MatchID); err != nil {
 		t.Fatalf("not idempotent: %v", err)
 	}
 	// a hidden member drops out of the list and the single read
 	r.pro.hidden["b"] = true
-	page, err := r.rd.List(ctx, "a", 10, "")
+	page, err := r.list.Run(ctx, "a", 10, "")
 	if err != nil || len(page.Data) != 0 {
 		t.Fatalf("hidden listed: %v %+v", err, page)
 	}
-	if _, err := r.rd.Match(ctx, "a", ref.MatchID); code(err) != apperror.CodeNotFound {
+	if _, err := r.match.Run(ctx, "a", ref.MatchID); code(err) != apperror.CodeNotFound {
 		t.Fatalf("hidden read: %v", err)
 	}
 }
@@ -660,7 +674,7 @@ func TestListPagesNewestFirstWithCursor(t *testing.T) {
 	var got []string
 	after := ""
 	for range 5 {
-		p, err := r.rd.List(ctx, "a", 2, after)
+		p, err := r.list.Run(ctx, "a", 2, after)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -678,7 +692,7 @@ func TestListPagesNewestFirstWithCursor(t *testing.T) {
 		t.Fatalf("got %s want %s", b, w)
 	}
 	// a garbage cursor restarts the list instead of failing
-	if p, err := r.rd.List(ctx, "a", 2, "%%%"); err != nil || len(p.Data) != 2 {
+	if p, err := r.list.Run(ctx, "a", 2, "%%%"); err != nil || len(p.Data) != 2 {
 		t.Fatalf("bad cursor: %v %+v", err, p)
 	}
 }

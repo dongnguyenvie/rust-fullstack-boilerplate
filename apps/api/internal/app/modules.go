@@ -70,10 +70,16 @@ func modules(d platform.Deps) []Module {
 	passports.p = us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
 		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
-	mt := matches.New(d, matches.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), ph.Port()))
+	mtLate := &matchesLate{}
+	mt := matches.New(d, provide("matches", matches.Providers{
+		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Previews: ph.Port(),
+		Likes: matchesSwipes{mtLate}, Likers: matchesSwipes{mtLate}, Conversations: matchesChats{mtLate},
+		ActiveMembers: us.MatchesReads(), DemoMembers: us.MatchesReads(),
+	}))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
 	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	mtLate.swipes, mtLate.chats = sw.MatchesReads(), ch.MatchesReads()
 	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
 	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
 	w.endMatches = func(ctx context.Context, userID string) error {
