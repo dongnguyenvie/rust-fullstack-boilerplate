@@ -3,7 +3,7 @@ title: "HF-2.10 Fix: API wiring pass 2: PushGate, safety members / matches / con
 id: HF-2.10
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 10
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.10 Fix: API wiring pass 2: PushGate, safety members / matches / conversations / swipes / snapshot, admin user index report / flag filters and users ExportSources are still no-ops
@@ -58,3 +59,4 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-10)
+- 2026-10-31 in-progress → done (task/hf-2-10): Shipped: notifications PushGate in internal/app (quiet rules of notifications.md over users, safety blocks, new matches port, chats conversation/call/presence/unread, swipes reads, moderation verification outcome); safety Matches / Conversations / Swipes / Snapshot adapters (matches port EndBetween/EndedSince, chats OfPair/LastMessages, swipes LikeStats/SwipersSince, profiles ProfileText, photos LivePhotos); admin user search report-id / flagged / open-report filters from moderation; users ExportSources (profile, photos + originals, matches, messages, swipes, blocks/reports, subscriptions). noop.go keeps only latePassports. No operation id, path or schema changed.
