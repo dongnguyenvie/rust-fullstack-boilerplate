@@ -3,7 +3,7 @@ title: "HF-4.11 Fix: API CORS rejects the web and mobile clients' x-platform / x
 id: HF-4.11
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 11
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.11 Fix: API CORS rejects the web and mobile clients' x-platform / x-device-id headers: every browser call to the API is blocked
@@ -61,3 +62,4 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-11)
+- 2026-10-31 in-progress → done (task/hf-4-11): Preflight now allows X-Device-Id, X-Platform, X-App-Version (CORS middleware, origins unchanged); go test proof added
