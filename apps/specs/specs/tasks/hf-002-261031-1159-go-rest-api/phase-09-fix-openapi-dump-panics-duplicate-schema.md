@@ -3,19 +3,20 @@ title: "HF-2.9 Fix: OpenAPI dump panics: duplicate schema name Place (users biz.
 id: HF-2.9
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-9
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 9
+started: "2026-10-31"
 ---
 
 # HF-2.9 Fix: OpenAPI dump panics: duplicate schema name Place (users biz.Place and profiles biz.Place)
@@ -51,3 +52,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
   `apps/api/cmd/openapi/**`.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-9)
