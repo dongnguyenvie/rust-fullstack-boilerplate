@@ -1,7 +1,7 @@
 # API architecture
 
 How `apps/api` (Go: Gin, huma v2 on OpenAPI 3.1, GORM on Postgres, goose migrations) is laid out and
-what may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
+what may import what. The rules with IDs live in `apps/specs/specs/boilerplate/engineering.md`
 *API structure* (ENG-470..489, ENG-567..571), *API module conventions* (ENG-350..356), *REST contract and
 pagination* (ENG-58..66, ENG-572, ENG-573), *API errors* (ENG-51..57), *API runtime conventions*
 (ENG-89..104, ENG-575, ENG-576), *Database schema* (ENG-120..130), *Migrations and seed* (ENG-400..405), *API tests*
@@ -166,7 +166,7 @@ had; both shut down in the steps of ENG-575.
 What the drivers do (`internal/config/redis.go`, `internal/app/drivers.go`):
 
 - **Config**: `REDIS_URL` (user, password and database in one URL, `rediss://` for TLS) and
-  `REDIS_KEY_PREFIX` (default `hf:`, on every key, channel and the queue name); nothing else.
+  `REDIS_KEY_PREFIX` (default `app:`, on every key, channel and the queue name); nothing else.
 - **cache** (go-redis): `Incr` keeps the expiry of an existing key (the rate limiter's fixed window).
 - **pubsub** (go-redis): realtime fan-out and the close requests of ENG-37 reach every replica.
 - **queue** (asynq): options `Concurrency` 4, `PollInterval` 1 s, shutdown wait =
@@ -421,7 +421,7 @@ every piece in use. Open the files next to this list.
 
 ### Add an operation to an existing module
 
-1. The spec rule first (`apps/specs/specs/heart-flint/matching.md`, ENG-531).
+1. The spec rule first (`apps/specs/specs/boilerplate/matching.md`, ENG-531).
 2. `pnpm gen api:operation matches matchStats` (`--mutation`, `--paged`, `--no-input`, `--admin
    --permission <KEY>`; `pnpm gen --help`). It writes `biz/match_stats.go` (the use case with its
    store interface, embedded in `biz.Store` at `// gen:store`), the storage method file,

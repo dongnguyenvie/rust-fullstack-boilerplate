@@ -3,7 +3,7 @@ title: "BP-1.1 Rename to Boilerplate, product line, strip term list"
 id: BP-1.1
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: infra
 model: sonnet
 brainstorm: no
@@ -13,8 +13,9 @@ branch:
 blocked_by: []
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 1
+finished: "2026-11-01"
 ---
 
 # BP-1.1 Rename to Boilerplate, product line, strip term list
@@ -55,4 +56,13 @@ Always: commit on `task/bp-1-1` as you go (`<area>: <what>`, last line `BP-1.1`)
 
 ## Notes
 
+- Baseline `pnpm check:strip` (BP-1.1): names 0 (3 ALLOW: product line in `CLAUDE.md`, `SUMMARY.md`, the applied baseline migration), prefixes 921 hits / 434 files, terms 4572 / 614, review 5042 / 630 (advisory).
+- Prefixes removed from the failing list: CHA, SAF, MOD, SUB. PRO stays (photo rules live in profile.md; BP-1.3 re-cites them), as do DIS, MAT. Terms added: livekit, faceverify, voice messages, spam classifier.
+- Outside "Files owned", touched by the rename sweep (names only): `docs/*`, `packages/email` templates, mobile/web i18n, `scripts/e2e-web/smoke.mjs`, tests with `@hf.test` emails, `mockups/heart-flint-redesign.html` renamed to `boilerplate-redesign.html`. Redis key prefix `hf:` became `app:`.
+- `20261031120000_baseline.sql` keeps its `HF-2.1` comment (ENG-400, `check:migrations`); BP-1.13 replaces it.
+- `pnpm check:generated` fails on this machine only: `CLAUDE.md` files match a global ignore rule outside the repo. Every other `typecheck:all` step and `pnpm gen:check` pass. `scripts/gen/check.mjs` still names its temp dir `hf-gen-check-`.
+- Tests needed: none (rename only).
+
 ## Log
+
+- 2026-11-01 todo → done: Renamed to Boilerplate, product line, palette, strip-terms baseline

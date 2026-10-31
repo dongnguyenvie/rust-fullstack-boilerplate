@@ -24,7 +24,7 @@ type BuildDataExportStore interface {
 	FindUsers(ctx context.Context, ids []string) ([]model.User, error)
 }
 
-const exportReadme = `Heart Flint: a copy of your personal data
+const exportReadme = `Boilerplate: a copy of your personal data
 
 account.json                 your account and linked sign-in methods
 profile.json                 your profile and discovery settings

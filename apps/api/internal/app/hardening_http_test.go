@@ -1,6 +1,6 @@
 package app
 
-// Tests of the HF-5 hardening over HTTP on the test stack: member status refusal (ACC-36), the
+// Tests of the BP-5 hardening over HTTP on the test stack: member status refusal (ACC-36), the
 // sanction and promo transactions (D2), admin lockout under parallel attempts (ACC-83), OTP kinds
 // (ACC-152), realtime close codes (D6, ENG-37), /readyz and the request deadline (ENG-575).
 
@@ -112,7 +112,7 @@ func sessionID(t *testing.T, h *harness, m member) string {
 	return id
 }
 
-// D2, HF-5.2: the action row, the ban list, the status and the moderation.actionTaken event of a
+// D2, BP-5.2: the action row, the ban list, the status and the moderation.actionTaken event of a
 // sanction commit together; a failure at any step leaves nothing behind.
 func TestSanctionIsOneTransaction(t *testing.T) {
 	h := start(t)

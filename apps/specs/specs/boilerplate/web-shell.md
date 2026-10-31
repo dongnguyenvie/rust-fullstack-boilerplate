@@ -10,7 +10,7 @@ covers: '`apps/web` route map, access rules, layouts, EN/VI, design tokens and b
 
 `apps/web` (Nuxt 3, SPA) serves three areas: the **public pages**, the **web
 version of the member app** and the **admin console**. Product rules for the web
-are in [Web](/specs/heart-flint/web) and [Admin](/specs/heart-flint/admin); this
+are in [Web](/specs/boilerplate/web) and [Admin](/specs/boilerplate/admin); this
 file records how the shell implements them. Phase: 🟢 MVP.
 
 ## Routes
@@ -26,7 +26,7 @@ file records how the shell implements them. Phase: 🟢 MVP.
 | App | `/app` → redirects to `/app/discover` | — | session |
 | App | `/app/discover`, `/app/matches`, `/app/matches/[id]`, `/app/chats`, `/app/chats/[id]` (conversation id), `/app/likes`, `/app/profile`, `/app/settings` | `app` | session |
 | Admin | `/admin/sign-in` | none (own card) | signed-out admin (a session is sent on to `/admin`) |
-| Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins`, `/admin/account` | `admin` | admin session with the screen's permission ([Admin](/specs/heart-flint/admin#screens)) |
+| Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins`, `/admin/account` | `admin` | admin session with the screen's permission ([Admin](/specs/boilerplate/admin#screens)) |
 
 | ID | Rule |
 |---|---|
@@ -80,7 +80,7 @@ A reload restores it through that cookie.
 
 ## Design tokens
 
-"Ember & Plum" (reference: `mockups/heart-flint-redesign.html`, sections 01 and
+"Ember & Plum" (reference: `mockups/boilerplate-redesign.html`, sections 01 and
 07), defined once in `apps/web/app/assets/css/main.css`:
 
 | Token | Light | Dark | Use |

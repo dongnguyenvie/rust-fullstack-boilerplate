@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Throwaway stack for the API tests: Postgres, MinIO, Mailpit and Redis named go-ts-test-* on free
-# ports. It never touches other projects' containers (laradock holds 5432 / 6379; heart-flint-platform
-# owns the heart-flint-* names).
+# ports. It never touches other projects' containers (laradock holds 5432 / 6379; go-ts-boilerplate-platform
+# owns the go-ts-* names).
 #
 #   scripts/test-stack.sh up           start (idempotent), create the bucket, migrate, seed
 #   scripts/test-stack.sh env          print the variables the API and the tests read (eval or > .env.test):

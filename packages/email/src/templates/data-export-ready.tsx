@@ -31,28 +31,28 @@ interface ReadyCopy {
 
 export const dataExportReadyCopy: Record<EmailLocale, ReadyCopy> = {
   en: {
-    subject: 'Your Heart Flint data is ready to download',
-    preview: 'Your copy of your Heart Flint data is ready',
+    subject: 'Your Boilerplate data is ready to download',
+    preview: 'Your copy of your Boilerplate data is ready',
     heading: 'Your data is ready',
-    body: 'The copy of your Heart Flint data that you asked for is ready. It is a ZIP file with your account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions.',
+    body: 'The copy of your Boilerplate data that you asked for is ready. It is a ZIP file with your account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions.',
     expires: (when) => `The download is available until ${when}.`,
     cta: 'Download my data',
-    signIn: 'You need to be signed in to Heart Flint to download it.',
+    signIn: 'You need to be signed in to Boilerplate to download it.',
     ignore: "If you didn't ask for this, you can ignore this email and change how you sign in from Settings.",
     footerReason:
-      'You are receiving this because a data download was requested for your Heart Flint account.',
+      'You are receiving this because a data download was requested for your Boilerplate account.',
   },
   vi: {
-    subject: 'Dữ liệu Heart Flint của bạn đã sẵn sàng để tải về',
-    preview: 'Bản sao dữ liệu Heart Flint của bạn đã sẵn sàng',
+    subject: 'Dữ liệu Boilerplate của bạn đã sẵn sàng để tải về',
+    preview: 'Bản sao dữ liệu Boilerplate của bạn đã sẵn sàng',
     heading: 'Dữ liệu của bạn đã sẵn sàng',
-    body: 'Bản sao dữ liệu Heart Flint mà bạn yêu cầu đã sẵn sàng. Đó là một tệp ZIP gồm tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký của bạn.',
+    body: 'Bản sao dữ liệu Boilerplate mà bạn yêu cầu đã sẵn sàng. Đó là một tệp ZIP gồm tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký của bạn.',
     expires: (when) => `Bạn có thể tải về đến hết ngày ${when}.`,
     cta: 'Tải dữ liệu của tôi',
-    signIn: 'Bạn cần đăng nhập vào Heart Flint để tải về.',
+    signIn: 'Bạn cần đăng nhập vào Boilerplate để tải về.',
     ignore:
       'Nếu bạn không yêu cầu việc này, hãy bỏ qua email và kiểm tra cách đăng nhập của bạn trong Cài đặt.',
-    footerReason: 'Bạn nhận được email này vì có yêu cầu tải dữ liệu cho tài khoản Heart Flint của bạn.',
+    footerReason: 'Bạn nhận được email này vì có yêu cầu tải dữ liệu cho tài khoản Boilerplate của bạn.',
   },
 };
 

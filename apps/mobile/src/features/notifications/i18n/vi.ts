@@ -18,14 +18,14 @@ export const vi: typeof en = {
     },
     hint: 'Các lựa chọn này áp dụng trên mọi thiết bị của bạn. Huy hiệu và danh sách trong ứng dụng vẫn luôn được cập nhật.',
     offTitle: 'Thông báo đang tắt trên thiết bị này',
-    deniedBody: 'Cho phép thông báo của Heart Flint trong cài đặt điện thoại để nhận thông báo.',
+    deniedBody: 'Cho phép thông báo của Boilerplate trong cài đặt điện thoại để nhận thông báo.',
     askBody: 'Cho phép thông báo để biết về ghép đôi và tin nhắn mới.',
     turnOn: 'Bật',
     loadError: 'Không tải được cài đặt thông báo.',
     email: {
       section: 'Email',
       title: 'Mẹo, tin tức và ưu đãi',
-      body: 'Thỉnh thoảng nhận email từ Heart Flint, tối đa một email mỗi tuần. Hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi.',
+      body: 'Thỉnh thoảng nhận email từ Boilerplate, tối đa một email mỗi tuần. Hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi.',
     },
   },
 };

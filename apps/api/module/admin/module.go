@@ -1,5 +1,5 @@
 // Package admin is the admin console backend: staff sign-in (password + TOTP), sessions, RBAC,
-// admin accounts, the audit log, the metrics dashboard and the member console (plan HF-2.5).
+// admin accounts, the audit log, the metrics dashboard and the member console (plan BP-2.5).
 package admin
 
 import (

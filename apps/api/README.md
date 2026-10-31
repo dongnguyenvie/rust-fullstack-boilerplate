@@ -1,6 +1,6 @@
 # apps/api
 
-Heart Flint's Go REST API (OpenAPI 3.1; it replaced a NestJS + GraphQL API in plan HF-2). Gin + huma
+Boilerplate's Go REST API (OpenAPI 3.1; it replaced a NestJS + GraphQL API in plan BP-2). Gin + huma
 v2, GORM on Postgres, goose migrations. Port `7001` (`PORT`), operations under `/v1`, realtime events on the
 WebSocket `/v1/realtime`, `/healthz` (liveness), `/readyz` (readiness), the document at `/openapi.json` /
 `/openapi.yaml`, docs at `/docs` (in production only with `PUBLIC_API_DOCS=true`). Env: `.env.example` (every variable is read by `internal/config`).

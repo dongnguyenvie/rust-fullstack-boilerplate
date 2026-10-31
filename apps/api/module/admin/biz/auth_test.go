@@ -238,8 +238,8 @@ func newRig(t *testing.T) *rig {
 	r := &rig{
 		st: &store{
 			accounts: map[string]*model.Account{
-				"a1": {ID: "a1", Email: "boss@hf.test", PasswordHash: hash, Role: "admin", Status: string(enum.AdminStatusActive)},
-				"m1": {ID: "m1", Email: "mod@hf.test", PasswordHash: hash, Role: "moderator", Status: string(enum.AdminStatusActive)},
+				"a1": {ID: "a1", Email: "boss@app.test", PasswordHash: hash, Role: "admin", Status: string(enum.AdminStatusActive)},
+				"m1": {ID: "m1", Email: "mod@app.test", PasswordHash: hash, Role: "moderator", Status: string(enum.AdminStatusActive)},
 			},
 			sessions: map[string]*model.Session{}, codes: map[string]map[string]bool{},
 		},
@@ -291,7 +291,7 @@ func (r *rig) enrol(t *testing.T, email string) (string, biz.Session) {
 
 func TestFirstSignInEnrolsTotp(t *testing.T) {
 	r := newRig(t)
-	secret, sess := r.enrol(t, "boss@hf.test")
+	secret, sess := r.enrol(t, "boss@app.test")
 	if secret == "" || sess.AccessToken == "" || sess.RefreshToken == "" || len(sess.RecoveryCodes) != model.RecoveryCodeCount {
 		t.Fatalf("%+v", sess)
 	}
@@ -301,7 +301,7 @@ func TestFirstSignInEnrolsTotp(t *testing.T) {
 	if want := r.clk.Now().Add(model.SessionTTL); !sess.RefreshTokenExpiresAt.Equal(want) {
 		t.Fatalf("session end %s want %s", sess.RefreshTokenExpiresAt, want)
 	}
-	if _, err := r.auth.TotpSetup(t.Context(), mustChallenge(t, r, "boss@hf.test")); err == nil {
+	if _, err := r.auth.TotpSetup(t.Context(), mustChallenge(t, r, "boss@app.test")); err == nil {
 		t.Fatal("an enrolled admin gets a verify challenge, which setup must refuse")
 	}
 	if !hasAction(r.audit.Events(), model.ActionTotpEnrolled) || !hasAction(r.audit.Events(), model.ActionSignIn) {
@@ -330,8 +330,8 @@ func hasAction(evs []audit.Event, action string) bool {
 func TestSignInPasswordAndTotp(t *testing.T) {
 	t.Run("password then authenticator code", func(t *testing.T) {
 		r := newRig(t)
-		secret, _ := r.enrol(t, "boss@hf.test")
-		in, err := r.auth.SignIn(t.Context(), " BOSS@hf.test ", goodPassword)
+		secret, _ := r.enrol(t, "boss@app.test")
+		in, err := r.auth.SignIn(t.Context(), " BOSS@app.test ", goodPassword)
 		if err != nil || in.TotpSetupRequired || !in.TotpRequired {
 			t.Fatalf("%+v %v", in, err)
 		}
@@ -357,7 +357,7 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 	t.Run("wrong password, unknown and disabled accounts answer the same", func(t *testing.T) {
 		r := newRig(t)
 		r.st.accounts["m1"].Status = string(enum.AdminStatusDisabled)
-		for _, c := range [][2]string{{"boss@hf.test", "wrong password!!"}, {"nobody@hf.test", goodPassword}, {"mod@hf.test", goodPassword}} {
+		for _, c := range [][2]string{{"boss@app.test", "wrong password!!"}, {"nobody@app.test", goodPassword}, {"mod@app.test", goodPassword}} {
 			_, err := r.auth.SignIn(t.Context(), c[0], c[1])
 			var e *apperror.Error
 			if !errors.As(err, &e) || e.Code != apperror.CodeInvalidCredentials || e.Status != 401 {
@@ -367,9 +367,9 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 	})
 	t.Run("a recovery code works once", func(t *testing.T) {
 		r := newRig(t)
-		_, first := r.enrol(t, "boss@hf.test")
+		_, first := r.enrol(t, "boss@app.test")
 		rc := first.RecoveryCodes[0]
-		in, _ := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword)
+		in, _ := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword)
 		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, strings.ToUpper(rc)); err != nil {
 			t.Fatalf("recovery code (case/dash tolerant): %v", err)
 		}
@@ -379,18 +379,18 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 	})
 	t.Run("5 failures lock the account, even for the right code", func(t *testing.T) {
 		r := newRig(t)
-		secret, _ := r.enrol(t, "boss@hf.test")
+		secret, _ := r.enrol(t, "boss@app.test")
 		for i := 1; i <= 4; i++ {
-			if _, err := r.auth.SignIn(t.Context(), "boss@hf.test", "wrong password!!"); codeOf(t, err) != apperror.CodeInvalidCredentials {
+			if _, err := r.auth.SignIn(t.Context(), "boss@app.test", "wrong password!!"); codeOf(t, err) != apperror.CodeInvalidCredentials {
 				t.Fatalf("failure %d: %v", i, err)
 			}
 		}
-		_, err := r.auth.SignIn(t.Context(), "boss@hf.test", "wrong password!!")
+		_, err := r.auth.SignIn(t.Context(), "boss@app.test", "wrong password!!")
 		var e *apperror.Error
 		if !errors.As(err, &e) || e.Code != apperror.CodeAdminLocked {
 			t.Fatalf("5th failure must lock: %v", err)
 		}
-		if _, err := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword); codeOf(t, err) != apperror.CodeAdminLocked {
+		if _, err := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword); codeOf(t, err) != apperror.CodeAdminLocked {
 			t.Fatalf("locked even with the right password: %v", err)
 		}
 		_ = secret
@@ -398,24 +398,24 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 			t.Fatal("lock is audited")
 		}
 		r.clk.Advance(model.LockDuration + time.Second)
-		if _, err := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword); err != nil {
+		if _, err := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword); err != nil {
 			t.Fatalf("the lock ends: %v", err)
 		}
 	})
 	t.Run("failures older than the window do not add up", func(t *testing.T) {
 		r := newRig(t)
-		r.enrol(t, "boss@hf.test")
+		r.enrol(t, "boss@app.test")
 		for range 4 {
-			_, _ = r.auth.SignIn(t.Context(), "boss@hf.test", "wrong password!!")
+			_, _ = r.auth.SignIn(t.Context(), "boss@app.test", "wrong password!!")
 		}
 		r.clk.Advance(model.FailureWindow + time.Minute)
-		if _, err := r.auth.SignIn(t.Context(), "boss@hf.test", "wrong password!!"); codeOf(t, err) != apperror.CodeInvalidCredentials {
+		if _, err := r.auth.SignIn(t.Context(), "boss@app.test", "wrong password!!"); codeOf(t, err) != apperror.CodeInvalidCredentials {
 			t.Fatalf("a stale window restarts the count: %v", err)
 		}
 	})
 	t.Run("challenge purpose and expiry", func(t *testing.T) {
 		r := newRig(t)
-		in, _ := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword) // enrol purpose
+		in, _ := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword) // enrol purpose
 		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, "123456"); codeOf(t, err) != apperror.CodeChallengeExpired {
 			t.Fatalf("an enrol challenge cannot verify: %v", err)
 		}
@@ -431,7 +431,7 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 func TestAdminSessions(t *testing.T) {
 	t.Run("refresh rotates and keeps the session end; reuse revokes", func(t *testing.T) {
 		r := newRig(t)
-		_, s := r.enrol(t, "boss@hf.test")
+		_, s := r.enrol(t, "boss@app.test")
 		r.clk.Advance(time.Hour)
 		n, err := r.auth.Refresh(t.Context(), s.RefreshToken)
 		if err != nil || n.RefreshToken == s.RefreshToken || !n.RefreshTokenExpiresAt.Equal(s.RefreshTokenExpiresAt) {
@@ -446,7 +446,7 @@ func TestAdminSessions(t *testing.T) {
 	})
 	t.Run("refresh after the 12 h end is refused", func(t *testing.T) {
 		r := newRig(t)
-		_, s := r.enrol(t, "boss@hf.test")
+		_, s := r.enrol(t, "boss@app.test")
 		r.clk.Advance(model.SessionTTL + time.Minute)
 		if _, err := r.auth.Refresh(t.Context(), s.RefreshToken); codeOf(t, err) != apperror.CodeSessionRevoked {
 			t.Fatal(err)
@@ -454,7 +454,7 @@ func TestAdminSessions(t *testing.T) {
 	})
 	t.Run("validate: live session ok, sign out ends it, disabled admin refused", func(t *testing.T) {
 		r := newRig(t)
-		_, s := r.enrol(t, "boss@hf.test")
+		_, s := r.enrol(t, "boss@app.test")
 		a, err := r.auth.ValidateAdminToken(t.Context(), s.AccessToken)
 		if err != nil || a.AdminID != "a1" || a.Role != "admin" {
 			t.Fatalf("%+v %v", a, err)
@@ -480,7 +480,7 @@ func TestAdminSessions(t *testing.T) {
 	t.Run("a temporary password limits the token to change-password", func(t *testing.T) {
 		r := newRig(t)
 		r.st.accounts["a1"].MustChangePassword = true
-		_, s := r.enrol(t, "boss@hf.test")
+		_, s := r.enrol(t, "boss@app.test")
 		if _, err := r.auth.ValidateAdminToken(t.Context(), s.AccessToken); codeOf(t, err) != apperror.CodePasswordChangeRequired {
 			t.Fatalf("%v", err)
 		}
@@ -490,8 +490,8 @@ func TestAdminSessions(t *testing.T) {
 	})
 	t.Run("change password: wrong current counts a failure, weak refused, others revoked", func(t *testing.T) {
 		r := newRig(t)
-		secret, s1 := r.enrol(t, "boss@hf.test")
-		in, _ := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword)
+		secret, s1 := r.enrol(t, "boss@app.test")
+		in, _ := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword)
 		s2, _ := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now()))
 		cur, _ := r.auth.ValidateAdminToken(t.Context(), s1.AccessToken)
 		if err := r.auth.ChangePassword(t.Context(), cur, "not the password", "another long password"); codeOf(t, err) != apperror.CodeInvalidCredentials {
@@ -509,7 +509,7 @@ func TestAdminSessions(t *testing.T) {
 		if _, err := r.auth.ValidateAdminToken(t.Context(), s2.AccessToken); err == nil {
 			t.Fatal("the other session must end")
 		}
-		if _, err := r.auth.SignIn(t.Context(), "boss@hf.test", goodPassword); codeOf(t, err) != apperror.CodeInvalidCredentials {
+		if _, err := r.auth.SignIn(t.Context(), "boss@app.test", goodPassword); codeOf(t, err) != apperror.CodeInvalidCredentials {
 			t.Fatal("the old password must stop working")
 		}
 	})

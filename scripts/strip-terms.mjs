@@ -33,7 +33,15 @@ export const EXCLUDE = [
 ];
 
 /** Reviewed hits that stay: { path: '<glob>', line: '<regex source, optional>', why: '<reason>' }. */
-export const ALLOW = [];
+export const ALLOW = [
+  {
+    path: 'apps/api/migrations/20261031120000_baseline.sql',
+    why: 'an applied migration is never edited (ENG-400); BP-1.13 writes the new baseline',
+  },
+  // The product line says what the repo is being stripped from (BP-1.1); BP-1.22 rewrites SUMMARY.md.
+  { path: 'CLAUDE.md', line: 'Heart Flint', why: 'product line: being stripped from Heart Flint (BP-1)' },
+  { path: 'SUMMARY.md', line: 'Heart Flint', why: 'product paragraph until the SUMMARY rewrite (BP-1.22)' },
+];
 
 export const GROUPS = [
   {
@@ -45,11 +53,12 @@ export const GROUPS = [
   {
     name: 'prefixes',
     // docs/new-project.md §6 grep 2: rule prefixes of removed spec files still cited in code.
-    // Keep only the prefixes of the modules the fork removes.
+    // Keep only the prefixes of the modules the fork removes: profile (PRO, which also holds the
+    // photo rules, re-cited by BP-1.3), discovery (DIS), matching (MAT). CHA, SAF, MOD, SUB stay.
     paths: ['apps', 'packages', 'scripts'],
     exclude: ['apps/specs/specs/**'],
     words: false,
-    patterns: ['(?<![A-Za-z])(?:PRO|DIS|MAT|CHA|SAF|MOD|SUB)-[0-9]+'],
+    patterns: ['(?<![A-Za-z])(?:PRO|DIS|MAT)-[0-9]+'],
   },
   {
     name: 'terms',
@@ -78,6 +87,11 @@ export const GROUPS = [
       'is[ _-]?demo',
       'seed[ _:-]?demo',
       'demo[ _-]?members?',
+      // chats extras, moderation screening: out of the kept slim modules (calls, voice, screening)
+      'live[ _-]?kit',
+      'face[ _-]?verify',
+      'voice[ _-]?messages?',
+      'spam[ _-]?classifier',
       // subscriptions extras: drop the line when the fork keeps them
       'promo[ _-]?codes?',
       'invite[ _-]?codes?',

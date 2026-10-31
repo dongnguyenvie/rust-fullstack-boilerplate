@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Heart Flint"
+    "name": "Boilerplate"
   },
   "common": {
     "empty": "Nothing here yet.",
@@ -19,7 +19,7 @@
     "PERMISSION_REQUIRED": "You don't have permission to do that.",
     "OPERATION_IN_PROGRESS": "This is already in progress. Wait a moment and try again.",
     "ONBOARDING_REQUIRED": "Finish setting up your profile first.",
-    "ENTITLEMENT_REQUIRED": "This is part of Heart Flint Plus and Gold.",
+    "ENTITLEMENT_REQUIRED": "This is part of Boilerplate Plus and Gold.",
     "INVALID_EMAIL": "Enter a valid email address.",
     "INVALID_PHONE": "Enter a valid phone number.",
     "PHONE_COUNTRY_NOT_ALLOWED": "We can't send codes to this country yet.",
@@ -95,7 +95,7 @@
     "openApp": "Open app",
     "signOut": "Sign out",
     "signInTitle": "Sign in",
-    "subtitle": "Welcome to Heart Flint",
+    "subtitle": "Welcome to Boilerplate",
     "or": "or",
     "apple": "Continue with Apple",
     "facebook": "Continue with Facebook",
@@ -129,7 +129,7 @@
       "accept": "Accept and continue"
     },
     "errors": {
-      "NETWORK": "We couldn't reach Heart Flint. Check your connection and try again.",
+      "NETWORK": "We couldn't reach Boilerplate. Check your connection and try again.",
       "IDENTITY_IN_USE": "This email already belongs to an account. Sign in with the method you used before, then link Facebook in Settings.",
       "OTP_EXPIRED": "This code has expired. Request a new one.",
       "OTP_INVALID": "That code isn't right. {attemptsLeft} attempts left.",
@@ -203,10 +203,10 @@
   },
   "footer": {
     "label": "Legal and support",
-    "copyright": "© {year} Heart Flint"
+    "copyright": "© {year} Boilerplate"
   },
   "admin": {
-    "consoleName": "Heart Flint Admin",
+    "consoleName": "Boilerplate Admin",
     "expandNav": "Expand navigation",
     "collapseNav": "Collapse navigation",
     "signedOut": "Not signed in",
@@ -1234,7 +1234,7 @@
         "cancel": "Cancel"
       },
       "errors": {
-        "ENTITLEMENT_REQUIRED": "Passport is part of Heart Flint Plus and Gold.",
+        "ENTITLEMENT_REQUIRED": "Passport is part of Boilerplate Plus and Gold.",
         "PLACE_NOT_FOUND": "We couldn't find that city.",
         "ONBOARDING_REQUIRED": "Finish your profile to use Passport.",
         "RATE_LIMITED": "You've changed city a lot today. Try again later."
@@ -1249,7 +1249,7 @@
       "refreshesIn": "New picks in",
       "locked": "Locked pick. Gold shows every Top Pick.",
       "goldTitle": "See all your Top Picks with Gold",
-      "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Heart Flint app.",
+      "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Boilerplate app.",
       "seeAll": "See all with Gold",
       "toDiscover": "Go to Discover",
       "empty": {
@@ -1328,9 +1328,9 @@
     "missingTitle": "This document is not published yet",
     "missingBody": "Please check back soon.",
     "descriptions": {
-      "terms": "The terms that apply when you use Heart Flint.",
-      "privacy": "What data Heart Flint collects, why, and the choices you have.",
-      "communityGuidelines": "The rules that keep Heart Flint kind and safe for everyone."
+      "terms": "The terms that apply when you use Boilerplate.",
+      "privacy": "What data Boilerplate collects, why, and the choices you have.",
+      "communityGuidelines": "The rules that keep Boilerplate kind and safe for everyone."
     },
     "terms": {
       "title": "Terms of Service"
@@ -1343,7 +1343,7 @@
     }
   },
   "support": {
-    "description": "Contact Heart Flint support: account, safety, billing, bugs and feedback.",
+    "description": "Contact Boilerplate support: account, safety, billing, bugs and feedback.",
     "intro": "Tell us what happened and we will reply by email. To report a person, use Report in their profile or chat, so we can act on it faster.",
     "categories": {
       "SAFETY": "Safety",
@@ -1413,7 +1413,7 @@
   },
   "maintenance": {
     "title": "Back soon",
-    "body": "Heart Flint is undergoing maintenance. We will be back shortly.",
+    "body": "Boilerplate is undergoing maintenance. We will be back shortly.",
     "until": "Expected back by {date}"
   },
   "errorPage": {
@@ -1454,14 +1454,14 @@
     "progress": "Step {step} of {total}",
     "name": {
       "title": "What's your first name?",
-      "subtitle": "This is how you'll appear on Heart Flint.",
+      "subtitle": "This is how you'll appear on Boilerplate.",
       "label": "First name",
       "placeholder": "Your first name",
       "hint": "Letters, spaces, hyphens and apostrophes. You can change it later."
     },
     "birthday": {
       "title": "When's your birthday?",
-      "subtitle": "You must be 18 or older to use Heart Flint. Only your age is shown.",
+      "subtitle": "You must be 18 or older to use Boilerplate. Only your age is shown.",
       "label": "Birthday",
       "hint": "Your birthday can't be changed later.",
       "confirmTitle": "You're {age}",
@@ -1496,7 +1496,7 @@
     },
     "location": {
       "title": "Enable location",
-      "subtitle": "Heart Flint shows people near you.",
+      "subtitle": "Boilerplate shows people near you.",
       "why": "We use your location to find people nearby. Other members only see how far away you are, never where you are.",
       "allow": "Share my location",
       "locating": "Finding your location…",
@@ -1511,13 +1511,13 @@
       },
       "unsupported": {
         "title": "Location isn't available",
-        "body": "This browser can't share a location. Try another browser or use the Heart Flint app."
+        "body": "This browser can't share a location. Try another browser or use the Boilerplate app."
       },
-      "marketingEmail": "Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time)."
+      "marketingEmail": "Email me tips, news and offers from Boilerplate (at most one a week, unsubscribe any time)."
     },
     "underage": {
-      "title": "Heart Flint is for adults",
-      "body": "You must be 18 or older to use Heart Flint, so your account has been deleted.",
+      "title": "Boilerplate is for adults",
+      "body": "You must be 18 or older to use Boilerplate, so your account has been deleted.",
       "home": "Back to home"
     },
     "errors": {
@@ -1526,7 +1526,7 @@
       "BIRTHDAY_LOCKED": "Your birthday is already confirmed and can't be changed.",
       "INVALID_LOCATION": "We couldn't use that location. Please try again.",
       "ONBOARDING_INCOMPLETE": "A step is still missing. Please check your answers.",
-      "UNDERAGE": "You must be 18 or older to use Heart Flint."
+      "UNDERAGE": "You must be 18 or older to use Boilerplate."
     }
   },
   "profileCard": {
@@ -1594,7 +1594,7 @@
       "INVALID_HEIGHT": "Enter a height between 120 and 220 cm.",
       "INVALID_INTEREST": "Pick up to 5 interests from the list.",
       "TEXT_CONTACT_INFO": "Contact details aren't allowed here.",
-      "ENTITLEMENT_REQUIRED": "This setting is part of Heart Flint Plus and Gold.",
+      "ENTITLEMENT_REQUIRED": "This setting is part of Boilerplate Plus and Gold.",
       "PROMPT_EMPTY": "Write an answer, or remove this prompt.",
       "INVALID_PROMPT": "Pick up to 3 different prompts from the list."
     },
@@ -1615,7 +1615,7 @@
       },
       "unverified": {
         "title": "Get verified",
-        "body": "Verify in the Heart Flint app to get the blue badge."
+        "body": "Verify in the Boilerplate app to get the blue badge."
       }
     },
     "cancel": "Cancel",
@@ -1673,7 +1673,7 @@
       "connect": "Connect Spotify",
       "disconnect": "Disconnect",
       "disconnectTitle": "Disconnect Spotify?",
-      "disconnectBody": "Your top artists and anthem are removed from your profile. You can also remove Heart Flint under Apps in your Spotify account.",
+      "disconnectBody": "Your top artists and anthem are removed from your profile. You can also remove Boilerplate under Apps in your Spotify account.",
       "disconnected": "Spotify disconnected.",
       "topArtists": "Top artists",
       "noArtists": "No top artists yet. Listen a bit more and they show up here.",
@@ -2004,7 +2004,7 @@
     "marketingEmail": {
       "title": "Email",
       "label": "Tips, news and offers by email",
-      "consent": "Get occasional emails from Heart Flint with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent."
+      "consent": "Get occasional emails from Boilerplate with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent."
     }
   },
   "matches": {
@@ -2062,7 +2062,7 @@
       "emptyBody": "When someone likes you, you'll see it here.",
       "locked": "Hidden like",
       "goldTitle": "See who likes you with Gold",
-      "goldBody": "Get Heart Flint Gold in the mobile app to see everyone who likes you and match with them at once.",
+      "goldBody": "Get Boilerplate Gold in the mobile app to see everyone who likes you and match with them at once.",
       "ok": "Got it",
       "superLike": "Super Like",
       "errors": {
@@ -2104,7 +2104,7 @@
       "PLAY_STORE": "Google Play"
     },
     "graceNote": "Payment issue: update your payment method in the store you bought from to keep your plan.",
-    "freeNote": "You're on the Free plan. Plus and Gold are available in the Heart Flint app.",
+    "freeNote": "You're on the Free plan. Plus and Gold are available in the Boilerplate app.",
     "manage": {
       "APP_STORE": "Manage your subscription in the App Store on your iPhone or iPad.",
       "PLAY_STORE": "Manage your subscription in Google Play on your Android device."
@@ -2133,43 +2133,43 @@
     },
     "upsell": {
       "scan": "Scan a code with your phone, or open a store link on your phone.",
-      "appOnly": "Subscriptions are bought in the Heart Flint app only.",
+      "appOnly": "Subscriptions are bought in the Boilerplate app only.",
       "close": "Not now",
       "like_limit": {
         "title": "Want unlimited likes?",
-        "body": "Plus and Gold remove the like limit. Get them in the Heart Flint app."
+        "body": "Plus and Gold remove the like limit. Get them in the Boilerplate app."
       },
       "super_like_limit": {
         "title": "Want more super likes?",
-        "body": "Plus and Gold give you 5 super likes a day. Get them in the Heart Flint app."
+        "body": "Plus and Gold give you 5 super likes a day. Get them in the Boilerplate app."
       },
       "rewind": {
         "title": "Rewind your last swipe",
-        "body": "Rewind comes with Plus and Gold. Get it in the Heart Flint app."
+        "body": "Rewind comes with Plus and Gold. Get it in the Boilerplate app."
       },
       "likes_you": {
         "title": "See who likes you with Gold",
-        "body": "Get Heart Flint Gold in the mobile app to see everyone who likes you and match with them at once."
+        "body": "Get Boilerplate Gold in the mobile app to see everyone who likes you and match with them at once."
       },
       "hide_age_distance": {
         "title": "Hide your age and distance",
-        "body": "Plus and Gold let you keep your age and distance off your profile. Get them in the Heart Flint app."
+        "body": "Plus and Gold let you keep your age and distance off your profile. Get them in the Boilerplate app."
       },
       "incognito": {
         "title": "Go incognito",
-        "body": "With Plus and Gold, only people you like can see you in Discover. Get them in the Heart Flint app."
+        "body": "With Plus and Gold, only people you like can see you in Discover. Get them in the Boilerplate app."
       },
       "boost": {
         "title": "Boost your profile",
-        "body": "Be one of the top profiles in your area for 30 minutes. Plus and Gold include 1 Boost every month; start it in the Heart Flint app."
+        "body": "Be one of the top profiles in your area for 30 minutes. Plus and Gold include 1 Boost every month; start it in the Boilerplate app."
       },
       "passport": {
         "title": "Swipe in any city",
-        "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Heart Flint app."
+        "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Boilerplate app."
       },
       "top_picks": {
         "title": "See every Top Pick",
-        "body": "Top Picks in full are part of Gold; subscribe in the Heart Flint app."
+        "body": "Top Picks in full are part of Gold; subscribe in the Boilerplate app."
       }
     },
     "trialEndsOn": "Free trial, ends on",
@@ -2189,7 +2189,7 @@
       "title": "Packs you bought",
       "superLikes": "Super Likes",
       "boosts": "Boosts",
-      "inApp": "Buy more packs in the Heart Flint app."
+      "inApp": "Buy more packs in the Boilerplate app."
     },
     "invite": {
       "title": "Invite friends",
@@ -2207,7 +2207,7 @@
       "invitedNote": "You were invited by a friend.",
       "open": "Invite friends",
       "landing": {
-        "title": "You're invited to Heart Flint",
+        "title": "You're invited to Boilerplate",
         "body": "Sign in and enter this code to join through your friend's invite.",
         "continue": "Continue"
       },
@@ -2382,7 +2382,7 @@
     "block": {
       "action": "Block {name}",
       "title": "Block {name}?",
-      "body": "You won't see each other anywhere in Heart Flint again, and your match and conversation end. {name} won't be told. This can't be undone.",
+      "body": "You won't see each other anywhere in Boilerplate again, and your match and conversation end. {name} won't be told. This can't be undone.",
       "confirm": "Block",
       "done": "{name} is blocked."
     },
@@ -2415,7 +2415,7 @@
     "errors": {
       "DETAILS_REQUIRED": "Please describe what happened.",
       "RATE_LIMITED": "You've sent a lot of reports today. Please try again tomorrow, or contact support.",
-      "NOT_FOUND": "This person is no longer on Heart Flint."
+      "NOT_FOUND": "This person is no longer on Boilerplate."
     },
     "center": {
       "title": "Safety",
@@ -2427,13 +2427,13 @@
       "dates": "Matched {matched} · ended {ended}",
       "report": "Report",
       "helpTitle": "Staying safe",
-      "helpBody": "Read what's allowed on Heart Flint, or contact us if something is wrong.",
+      "helpBody": "Read what's allowed on Boilerplate, or contact us if something is wrong.",
       "guidelines": "Community Guidelines",
       "support": "Contact support"
     },
     "moderationNotice": {
       "title": "A warning from our moderators",
-      "body": "On {date} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.",
+      "body": "On {date} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Boilerplate kind and safe. Further breaks can lead to a suspension or a ban.",
       "guidelines": "Read the Community Guidelines",
       "acknowledge": "I understand"
     }
@@ -2442,8 +2442,8 @@
     "tagline": "Swipe, match, chat",
     "title": "Meet people worth swiping right on",
     "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
-    "description": "Heart Flint is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
-    "orWeb": "Or use Heart Flint right in your browser",
+    "description": "Boilerplate is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
+    "orWeb": "Or use Boilerplate right in your browser",
     "useOnWeb": "Use on the web",
     "how": {
       "title": "How it works",
@@ -2462,7 +2462,7 @@
     },
     "safety": {
       "title": "Our safety promise",
-      "body": "Heart Flint is built to be kind. You decide who you talk to, and you can leave any conversation at any time.",
+      "body": "Boilerplate is built to be kind. You decide who you talk to, and you can leave any conversation at any time.",
       "link": "Read the Community Guidelines",
       "promises": {
         "block": "Block anyone, any time. They are never told.",
@@ -2472,7 +2472,7 @@
       }
     },
     "final": {
-      "title": "Get Heart Flint"
+      "title": "Get Boilerplate"
     },
     "stores": {
       "comingSoon": "Coming soon",
@@ -2496,7 +2496,7 @@
       "title": "Meet people {highlight} swiping right on.",
       "highlight": "worth",
       "proof": "Photos are reviewed before they show · Your exact location is never shown",
-      "visualLabel": "Preview of a profile card in Heart Flint",
+      "visualLabel": "Preview of a profile card in Boilerplate",
       "card": {
         "name": "Minh",
         "age": "27",
@@ -2506,12 +2506,12 @@
       "superLike": "Lan Super Liked you"
     },
     "unsubscribe": {
-      "intro": "Stop getting tips, news and offers from Heart Flint by email. Account and safety emails are not affected.",
+      "intro": "Stop getting tips, news and offers from Boilerplate by email. Account and safety emails are not affected.",
       "confirm": "Unsubscribe",
       "done": "You are unsubscribed. You will not get marketing emails from us any more.",
       "doneHint": "Changed your mind? Turn emails back on in the app under Settings.",
       "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
-      "home": "Go to Heart Flint",
+      "home": "Go to Boilerplate",
       "title": "Unsubscribe"
     }
   }

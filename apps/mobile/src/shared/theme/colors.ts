@@ -1,19 +1,19 @@
 /**
- * Ember & Plum (mockups/heart-flint-redesign.html, section 07): the only file that writes a colour value (ENG-374).
+ * Ember & Plum (mockups/boilerplate-redesign.html, section 07): the only file that writes a colour value (ENG-374).
  * `tailwind.config.js` builds its colour tokens from it and `global.css` mirrors the scheme values as HSL, so keep
  * this file free of imports: Tailwind loads it in Node.
  */
 
 export const PLUM = {
-  50: '#F5F0FF',
-  100: '#EBE1FF',
-  300: '#B69CFF',
-  500: '#7C4DFF',
-  600: '#6A35F0',
-  700: '#5524C9',
-  900: '#26124F',
+  50: '#EEF2FF',
+  100: '#E0E7FF',
+  300: '#A5B4FC',
+  500: '#6366F1',
+  600: '#4F46E5',
+  700: '#4338CA',
+  900: '#312E81',
 } as const;
-export const EMBER = { 400: '#FF7A59', 500: '#FF5A5F', rose: '#F43F73', orange: '#FF8A3D' } as const;
+export const EMBER = { 400: '#94A3B8', 500: '#64748B', rose: '#475569', orange: '#334155' } as const;
 
 /** Colours that mean the same in light and dark. */
 export const COLORS = {
@@ -28,9 +28,9 @@ export const COLORS = {
   orange: EMBER.orange,
   plum: PLUM[600],
   /** Drop shadow under floating buttons (ink, in both schemes). */
-  shadow: '#1B1530',
+  shadow: '#0F172A',
   /** Dark base of photo scrims. */
-  scrim: '#0A0614',
+  scrim: '#020617',
   /** Facebook's own button blue (brand guideline). */
   facebook: '#1877F2',
 } as const;
@@ -41,24 +41,24 @@ export const SCHEMES = {
     primary: PLUM[600],
     /** Plum for icons and active states: plum 600 on light, plum 300 on dark. */
     accent: PLUM[600],
-    ink: '#1B1530',
-    ink2: '#4B4360',
-    muted: '#7A718B',
-    line: '#ECE4DF',
+    ink: '#0F172A',
+    ink2: '#334155',
+    muted: '#64748B',
+    line: '#E2E8F0',
     surface: '#FFFFFF',
-    surface2: '#F6F1EE',
-    canvas: '#FBF8F6',
+    surface2: '#F1F5F9',
+    canvas: '#F8FAFC',
   },
   dark: {
     primary: PLUM[500],
     accent: PLUM[300],
-    ink: '#F4F0FA',
-    ink2: '#CFC6DE',
-    muted: '#9A90AD',
-    line: '#2E2540',
-    surface: '#1A1424',
-    surface2: '#221A2F',
-    canvas: '#110D19',
+    ink: '#F1F5F9',
+    ink2: '#CBD5E1',
+    muted: '#94A3B8',
+    line: '#334155',
+    surface: '#0F172A',
+    surface2: '#1E293B',
+    canvas: '#0B1120',
   },
 } as const;
 
@@ -67,12 +67,12 @@ export const GRADIENTS = {
   brand: [EMBER.rose, EMBER[500], EMBER.orange],
   /** Likes-you tile and the Gold plan. */
   gold: [COLORS.gold, EMBER.orange],
-  plus: [PLUM[600], '#9B5CFF'],
+  plus: [PLUM[600], '#818CF8'],
   platinum: [SCHEMES.dark.muted, SCHEMES.light.ink2],
   /** The call screen background. */
   call: [PLUM[900], SCHEMES.dark.canvas],
   /** The "It's a match" background. */
-  match: ['#2A1060', PLUM[600], EMBER.rose],
+  match: ['#1E1B4B', PLUM[600], EMBER.rose],
   /** Bottom of a photo card, under the name. */
   scrim: ['rgba(10,6,20,0)', 'rgba(10,6,20,0.85)'],
 } as const;

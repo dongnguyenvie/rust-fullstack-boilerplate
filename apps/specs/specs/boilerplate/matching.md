@@ -2,7 +2,7 @@
 title: Matching
 description: Match creation on mutual like (exactly once), the "It's a match" payload, match list order, likes-you for free and Gold members, silent unmatch and expiring matches.
 order: 14
-depends_on: ['heart-flint/_index', 'heart-flint/discovery']
+depends_on: ['boilerplate/_index', 'boilerplate/discovery']
 prefixes: [MAT]
 covers: 'Match creation, "It''s a match", match list, likes-you, unmatch, expiring matches'
 ---
@@ -10,7 +10,7 @@ covers: 'Match creation, "It''s a match", match list, likes-you, unmatch, expiri
 # Matching
 
 Module: `matches` (creation is triggered from `swipes`; the conversation row is
-owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index). Phase: 🟢 MVP.
+owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/boilerplate/_index). Phase: 🟢 MVP.
 
 ## Match creation
 
@@ -84,7 +84,7 @@ it ends quietly, like an unmatch nobody chose.
 | MAT-62 | At `expires_at` a delayed job (`matches.expire`, lane `matches`) ends the match through the unmatch path (MAT-30, MAT-31) with `ended_reason = expired` and `unmatched_by_id` null: the conversation closes, both apps get the generic `matchRemoved`, and nobody gets a push, email or notice. The job re-reads the row: it does nothing if the match already ended, if `expires_at` moved later (an extend schedules its own job) or became null, or if the conversation already has a message (then it clears `expires_at`). An hourly sweep ends any due match a lost job missed. |
 | MAT-63 | An expired pair is like any ended pair (MAT-6): they never match again and never meet in discovery again (DIS-3). |
 | MAT-64 | Extend: `extendMatch(input: { matchId })` adds 24 hours to `expires_at`. Free, either member, **once per match** (`extended_at`, `extended_by` are stored). Fails with `NOT_FOUND` for an ended or foreign match, `EXTEND_NOT_ALLOWED` when the match has no `expires_at` (it has messages, or predates MAT-60), was already extended, or `expires_at` has passed. Returns the updated match (`{ match }`). The other member sees the new time on the next list fetch. |
-| MAT-65 | Reminder: 3 hours before `expires_at` both members get a `match_expiring` push (see [Notifications](/specs/heart-flint/notifications)), once per expiry time; an extend schedules a new reminder for the new time. It is skipped at send time when the match ended, has a message, or its `expires_at` changed, and it follows the member's `newMatch` toggle (NTF-13) and the quiet rules. |
+| MAT-65 | Reminder: 3 hours before `expires_at` both members get a `match_expiring` push (see [Notifications](/specs/boilerplate/notifications)), once per expiry time; an extend schedules a new reminder for the new time. It is skipped at send time when the match ended, has a message, or its `expires_at` changed, and it follows the member's `newMatch` toggle (NTF-13) and the quiet rules. |
 | MAT-66 | API: `Match.expiresAt: DateTime` (null = never expires) and `Match.canExtend: Boolean` (MAT-64 would succeed now); the swipe response's `SwipeMatch` carries the same `expiresAt` and `canExtend`, so the ring shows at once without refetching the match list. Events: `matches.created` carries `expiresAt`; `extendMatch` emits `matches.extended` (`matchId`, pair, `extendedBy`, `expiresAt`). |
 | MAT-67 | Clients, mobile and web, in "New matches": each photo with `expiresAt` has a countdown ring (the arc is the time left out of 48 hours, or 72 after an extend) and, under 6 hours left, an "Expires soon" label instead of the name. The match profile shows "Expires in {time}" and, when `canExtend`, an "Extend 24 h" button; after a success the list refetches. A match that expires while on screen leaves through `matchRemoved` like an unmatch. The "Messages" section never shows a countdown. Clients treat a match as extended when `expiresAt - createdAt` exceeds 48 hours. The ring replaces the photo border (super-like colour kept) and turns to the warning colour with "Expires soon"; times read "1d 3h", "5h 20m" or "12m", rounded up. The countdown runs on the device clock and ticks once a minute; the server's `expires_at` is what counts. A match from the member's own swipe takes `expiresAt` and `canExtend` from `SwipeMatch` (MAT-66), so mobile shows the ring in "New matches" as soon as "It's a match" closes; the web refetches its lists on every new match (WEB-52), which carries the same fields. |
 

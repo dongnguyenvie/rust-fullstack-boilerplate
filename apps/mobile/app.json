@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "Heart Flint",
-    "slug": "heart-flint",
+    "name": "Boilerplate",
+    "slug": "go-ts-boilerplate",
     "owner": "dongnguyenvie",
-    "scheme": "heartflint",
+    "scheme": "boilerplate",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -16,7 +16,7 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160,
           "resizeMode": "contain",
-          "backgroundColor": "#6A35F0"
+          "backgroundColor": "#4F46E5"
         }
       ],
       "expo-localization",
@@ -32,18 +32,22 @@
       ["expo-audio", { "enableBackgroundPlayback": false }],
       ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": false }],
       "@react-native-community/datetimepicker",
-      ["expo-notifications", { "color": "#6A35F0", "defaultChannel": "messages" }],
+      ["expo-notifications", { "color": "#4F46E5", "defaultChannel": "messages" }],
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc"
     ],
     "experiments": { "typedRoutes": true },
-    "ios": { "bundleIdentifier": "app.heartflint.mobile", "supportsTablet": false, "usesAppleSignIn": true },
+    "ios": {
+      "bundleIdentifier": "com.example.boilerplate",
+      "supportsTablet": false,
+      "usesAppleSignIn": true
+    },
     "android": {
-      "package": "app.heartflint.mobile",
+      "package": "com.example.boilerplate",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
-        "backgroundColor": "#6A35F0"
+        "backgroundColor": "#4F46E5"
       }
     },
     "extra": { "eas": { "projectId": "2ba3f5c0-36f5-4f63-abfb-958996d08eaf" } }

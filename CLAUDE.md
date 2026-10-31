@@ -1,15 +1,14 @@
-# Heart Flint monorepo
+# Boilerplate monorepo
 
-Tinder-style dating app. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
-`apps/specs/specs/heart-flint/` (start at `_index.md`); engineering rules (`ENG-<n>`):
-`apps/specs/specs/heart-flint/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
+Go + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); being stripped from Heart Flint: BP-1. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
+`apps/specs/specs/boilerplate/` (start at `_index.md`); engineering rules (`ENG-<n>`):
+`apps/specs/specs/boilerplate/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
 ticket with `task-run`, run a whole plan with workers (a worktree per phase) with `task-coordinate`.
 
-Everything in this repo is Heart Flint. Its infrastructure (auth, components, queues, tooling) began
+Everything in this repo is Boilerplate. Its infrastructure (auth, components, queues, tooling) began
 as a fork of an unrelated codebase whose domain was removed, and its API moved from NestJS +
-GraphQL to Go + REST (plans HF-2..HF-4); do not bring code from outside the Heart
-Flint spec back in. Real money goes through the app stores (SUMMARY.md principle 7), so there is no
+GraphQL to Go + REST; do not bring code from outside the Boilerplate spec back in. Real money goes through the app stores (SUMMARY.md principle 7), so there is no
 payment-processor code.
 
 ## Apps
@@ -64,7 +63,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
     check-types` and `pnpm check:api:web`; mobile `pnpm --filter mobile typecheck` and
     `pnpm check:api:mobile`); `pnpm typecheck:all` before syncing. No `build`; tests only in test
     tickets (ENG-441).
-12. **Commits** (ENG-533): `<area>: <what>`, the task id (`HF-12.1`) on its own line; never a
+12. **Commits** (ENG-533): `<area>: <what>`, the task id (`BP-12.1`) on its own line; never a
     `Co-Authored-By` or AI attribution line.
 13. **Docs** (ENG-536): rules live in the spec; docs cite rule IDs and name only commands that
     exist; `pnpm check:docs` passes.
@@ -76,12 +75,12 @@ Two modes (ENG-560); a brief from `pnpm task prompt` says which.
 
 - **Solo** (`master` is the integration branch): before a ticket,
   `git fetch origin && git rebase origin/master`, the setup of rule 9, then
-  `pnpm task start HF-12.1`. When the ticket's gates pass: `pnpm task done HF-12.1`, commit,
+  `pnpm task start BP-12.1`. When the ticket's gates pass: `pnpm task done BP-12.1`, commit,
   `scripts/worker-sync.sh` (rebases on `origin/master`, stops on a duplicate task number, pushes to
   `master`, retries).
-- **Coordinated plan** (`task-coordinate`, the plan branch `plan/hf-12` is the integration branch):
-  work in the phase's worktree on `task/hf-12-1`, commit there and stop. Never push, never run
-  `scripts/worker-sync.sh`, never rebase; to take newer plan work, `git merge plan/hf-12`. The
+- **Coordinated plan** (`task-coordinate`, the plan branch `plan/bp-12` is the integration branch):
+  work in the phase's worktree on `task/bp-12-1`, commit there and stop. Never push, never run
+  `scripts/worker-sync.sh`, never rebase; to take newer plan work, `git merge plan/bp-12`. The
   coordinator merges, and the plan reaches `master` in one pull request.
 
 Conflicts, lockfile and ownership rules: ENG-537 and `docs/workflow.md` *Sync with other workers*.

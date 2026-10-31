@@ -39,7 +39,7 @@ type Config struct {
 	RequestTimeoutMS  int    `env:"REQUEST_TIMEOUT_MS" envDefault:"15000"`
 	SupportInboxEmail string `env:"SUPPORT_INBOX_EMAIL"`
 
-	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgresql://user:password@localhost:5432/heart_flint?sslmode=disable"`
+	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable"`
 	DB          DB
 
 	CacheDriver  string `env:"CACHE_DRIVER" envDefault:"memory"`
@@ -139,8 +139,8 @@ type Mail struct {
 	SMTPUser          string `env:"SMTP_USER"`
 	SMTPPassword      string `env:"SMTP_PASSWORD"`
 	SMTPSecure        bool   `env:"SMTP_SECURE" envDefault:"false"`
-	From              string `env:"MAIL_FROM" envDefault:"Heart Flint <no-reply@heartflint.app>"`
-	MarketingMailFrom string `env:"MARKETING_MAIL_FROM" envDefault:"Heart Flint <hello@heartflint.app>"`
+	From              string `env:"MAIL_FROM" envDefault:"Boilerplate <no-reply@boilerplate.example.com>"`
+	MarketingMailFrom string `env:"MARKETING_MAIL_FROM" envDefault:"Boilerplate <hello@boilerplate.example.com>"`
 }
 
 // Crypto is the field encryption key (AES-256-GCM, base64 of 32 bytes).

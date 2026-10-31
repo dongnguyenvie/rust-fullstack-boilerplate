@@ -2,7 +2,7 @@ import type { en } from './en';
 
 export const vi: typeof en = {
   common: {
-    appName: 'Heart Flint',
+    appName: 'Boilerplate',
     language: 'Ngôn ngữ',
     english: 'English',
     vietnamese: 'Tiếng Việt',
@@ -34,7 +34,7 @@ export const vi: typeof en = {
     PERMISSION_REQUIRED: 'Bạn không có quyền thực hiện việc này.',
     NOT_FOUND: 'Nội dung này không còn nữa.',
     ONBOARDING_REQUIRED: 'Hãy hoàn tất hồ sơ trước.',
-    ENTITLEMENT_REQUIRED: 'Tính năng này có trong Heart Flint Plus và Gold.',
+    ENTITLEMENT_REQUIRED: 'Tính năng này có trong Boilerplate Plus và Gold.',
     LOCATION_REQUIRED: 'Chia sẻ vị trí để tiếp tục.',
     PROFILE_PAUSED: 'Hãy tiếp tục hiển thị hồ sơ để làm việc này.',
     TEXT_CONTACT_INFO: 'Không được ghi thông tin liên hệ hoặc liên kết ở đây.',

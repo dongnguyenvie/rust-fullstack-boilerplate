@@ -2,7 +2,7 @@
 title: Profile
 description: Onboarding, photos, profile fields, prompts, video, Spotify, looking-for, preview, discovery settings, pause, and the contact-info text rules.
 order: 12
-depends_on: ['heart-flint/_index', 'heart-flint/accounts']
+depends_on: ['boilerplate/_index', 'boilerplate/accounts']
 prefixes: [PRO]
 covers: 'Onboarding, location, photos, profile fields, lifestyle, verified badge, prompts, video, Spotify / Instagram, preview, discovery settings, pause, text rules'
 ---
@@ -11,13 +11,13 @@ covers: 'Onboarding, location, photos, profile fields, lifestyle, verified badge
 
 Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photos`
 (photo rows, order, moderation status; uploads go through `files`). Principles:
-[P1, P6](/specs/heart-flint/_index). Phase: 🟢 MVP.
+[P1, P6](/specs/boilerplate/_index). Phase: 🟢 MVP.
 
 ## Onboarding
 
 | ID | Rule |
 |---|---|
-| PRO-1 | A new member (status `onboarding`, see [Accounts](/specs/heart-flint/accounts)) completes these steps in order:<br>1. first name, 2. birthday, 3. gender, 4. who to meet, 5. photos (≥ 2), 6. location. "Looking for" and the optional fields (PRO-30) are offered after onboarding, not required. |
+| PRO-1 | A new member (status `onboarding`, see [Accounts](/specs/boilerplate/accounts)) completes these steps in order:<br>1. first name, 2. birthday, 3. gender, 4. who to meet, 5. photos (≥ 2), 6. location. "Looking for" and the optional fields (PRO-30) are offered after onboarding, not required. |
 | PRO-2 | Each step is saved on the server when submitted. Reopening the app resumes at the first step that is not complete. |
 | PRO-3 | First name: 1–30 characters after trimming; Unicode letters (Vietnamese diacritics included), spaces, `-` and `'` only → else `INVALID_FIRST_NAME`. Text rules (PRO-70) apply. Editable later. |
 | PRO-4 | Birthday: a calendar date. Age (P1.1) < 18 → `UNDERAGE`, the account is deleted and the identity blocked for 365 days (P1.2). Age > 100 → `INVALID_BIRTHDAY`. Before saving, the client shows "You're {age}. Your birthday can't be changed later." and the member confirms; the API stores `birthday` and `birthday_confirmed_at`. After that no member mutation accepts `birthday` (P1.3) → `BIRTHDAY_LOCKED`. |
@@ -36,7 +36,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 | PRO-100 | One screen per PRO-1 step under `(onboarding)`, with a progress bar (step n of 6) and a back arrow from step 2 on. The first step offers Sign out instead. Back pops to the previous step; after a resume the previous step is opened instead, prefilled from the saved values. |
 | PRO-101 | The group entry reads `me.onboarding.nextStep` and opens that step (PRO-2), so a restart resumes where the member left off. |
 | PRO-102 | First name is checked locally against PRO-3 before it is sent and prefilled from the Google / Apple name when there is one. |
-| PRO-103 | Birthday: native date picker (iOS spinner, Android dialog) limited to the last 100 years, the age shown live, then the PRO-4 confirm dialog. The date is sent as the calendar date the member picked (`YYYY-MM-DD`). Under 18 is not checked locally: the API decides, and `UNDERAGE` opens a blocking screen ("Heart Flint is for adults only … your account has been deleted") whose only action clears the local session. A confirmed birthday is shown read-only. |
+| PRO-103 | Birthday: native date picker (iOS spinner, Android dialog) limited to the last 100 years, the age shown live, then the PRO-4 confirm dialog. The date is sent as the calendar date the member picked (`YYYY-MM-DD`). Under 18 is not checked locally: the API decides, and `UNDERAGE` opens a blocking screen ("Boilerplate is for adults only … your account has been deleted") whose only action clears the local session. A confirmed birthday is shown read-only. |
 | PRO-104 | "Who to meet" offers the three genders plus "Everyone", which toggles all three (PRO-6). |
 | PRO-105 | Photos: a 3×3 grid of server photos in position order, uploads in flight, then empty slots. An empty slot offers the library (multi-select up to the free slots) or the camera. Each image is resized to 1080 px on the long edge and re-encoded as JPEG 0.8 (EXIF dropped, PRO-21), then uploaded per PRO-28 with per-tile progress. Uploads run in parallel but confirms run one at a time in pick order, so the first picked photo takes the lower position (a retry confirms after the uploads already queued). A failed tile shows the reason, Retry and Remove; a retry after a stored PUT only repeats the confirm. Pending photos carry "Under review", rejected ones the removal notice. Continue needs 2 non-rejected photos and no upload in flight. The profile tab reuses the grid. |
 | PRO-106 | Location: an explain screen, then the foreground permission. When it is denied for good the button opens the OS settings and the screen re-checks when the app returns. On grant the client sends the current position (last known as a fallback) and the device time zone, then `completeOnboarding`, and opens Discover. |
@@ -45,7 +45,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 
 | ID | Rule |
 |---|---|
-| PRO-110 | The Profile tab shows the main photo (first non-rejected), first name and age, a "Paused" badge while paused, and a completion card with a progress bar and one hint for the most valuable missing item. Completion is a client-only score: 4+ non-rejected photos 30 % (fewer add nothing), bio 20 %, interests 15 %, looking for 10 %, job title or company 10 %, school 8 %, height 7 %; the card is hidden at 100 %. A gear icon opens Settings ([Accounts](/specs/heart-flint/accounts), ACC-128). |
+| PRO-110 | The Profile tab shows the main photo (first non-rejected), first name and age, a "Paused" badge while paused, and a completion card with a progress bar and one hint for the most valuable missing item. Completion is a client-only score: 4+ non-rejected photos 30 % (fewer add nothing), bio 20 %, interests 15 %, looking for 10 %, job title or company 10 %, school 8 %, height 7 %; the card is hidden at 100 %. A gear icon opens Settings ([Accounts](/specs/boilerplate/accounts), ACC-128). |
 | PRO-111 | Edit profile, photos: the PRO-105 grid, plus drag to reorder: hold a photo ~250 ms, drag it to another photo slot, release → `reorderPhotos` with the full order (PRO-22); a refused or failed save puts the tiles back. Uploads in flight and empty slots come after the photos and do not move. Deleting the last photos that would leave fewer than 2 non-rejected ones is stopped locally with the `PHOTOS_MIN` text (PRO-23). |
 | PRO-112 | Edit profile, fields: bio (multiline), interests, looking for, job title, company, school, height (digits only, 120–220 checked locally) and the `showGender` switch, each with a character counter at its limit. One Save button sends only the changed fields (an emptied field as `null`). While typing, `findContactInfo` from `@repo/core` warns under the field; `TEXT_CONTACT_INFO` and `INVALID_PROFILE_FIELD` are shown under the field named in the error's `field`, with a message per `rule`. |
 | PRO-113 | Interests: chips for the 30 catalog keys (translated `interests.<key>`, `profile.interests.<key>` on web), "n of 5 selected"; once 5 are chosen the others are disabled. Looking for: four chips, tapping the selected one clears it. |
@@ -61,7 +61,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 | PRO-10 | The client sends its location on every app open and when it moved more than 1 km since the last update, at most once per 15 min. The API stores the coordinates and `location_updated_at`. |
 | PRO-10a | API: `updateLocation(lat, lng, timeZone?)` stores the coordinates as given; lat outside −90…90 or lng outside −180…180 → `INVALID_LOCATION`. An update within `USERS_LOCATION_MIN_INTERVAL_S` (default 900 s) of the previous one is ignored unless it moved more than 1 km; it is not an error. |
 | PRO-11 | Exact coordinates are never returned to another member. Distance is shown in whole km, rounded up, minimum 1 ("1 km away"). |
-| PRO-12 | The member's IANA time zone (from the device) is stored with the location; it sets the super-like day boundary ([DIS-41](/specs/heart-flint/discovery)). Default `UTC`. |
+| PRO-12 | The member's IANA time zone (from the device) is stored with the location; it sets the super-like day boundary ([DIS-41](/specs/boilerplate/discovery)). Default `UTC`. |
 
 ## Photos
 
@@ -74,7 +74,7 @@ Modules: `profiles` (fields, onboarding, settings, pause, text rules) and `photo
 | PRO-24 | Moderation status: `pending` → `approved` \| `rejected`. Every upload is screened automatically (NSFW classifier) within 60 s; below the threshold → `approved`, otherwise it waits for a moderator. Details belong to the moderation spec. |
 | PRO-25 | Other members see only `approved` photos, in position order. The owner sees all their photos with a "under review" badge on `pending` ones. |
 | PRO-26 | A `rejected` photo is removed from the profile and the owner gets an in-app notice "A photo was removed because it breaks the Community Guidelines." If fewer than 2 non-rejected photos remain, the profile is left out of decks until the member uploads more; the app prompts them. |
-| PRO-27 | A profile with 0 approved photos is not shown in any deck ([DIS-2](/specs/heart-flint/discovery)). |
+| PRO-27 | A profile with 0 approved photos is not shown in any deck ([DIS-2](/specs/boilerplate/discovery)). |
 | PRO-28 | Upload flow: `createPhotoUpload(contentType, sizeBytes)` checks PRO-20 / PRO-21 and returns an `uploadId` and a presigned PUT URL (private object, MOD-1). The client PUTs the bytes with the same `Content-Type` and length, then calls `confirmPhotoUpload(uploadId, width, height)`: the server checks the object exists with the declared size and type, creates the photo at the next position with status `pending`, and emits `photos.photoUploaded`, which starts screening (MOD-3). Confirm is idempotent. Unconfirmed uploads are discarded after 24 h. |
 | PRO-29 | A `rejected` photo keeps its position and counts toward `PHOTOS_MAX` (the owner still sees it, MOD-7); the member deletes rejected photos themselves to free the slot. In development `PHOTO_SCREENING_PROVIDER=stub` approves every photo within seconds (MOD-29). |
 | PRO-39 | A photo's `url` is a short-lived signed GET URL (the storage presign TTL, 15 min by default), or a CDN URL when `PHOTO_CDN_URL` is set. Clients refetch rather than cache URLs. |
@@ -97,8 +97,8 @@ All optional, all editable at any time, all shown on the card when set.
 |---|---|
 | PRO-37 | Interest keys live in `packages/core` and are translated (EN / VI); the API rejects unknown keys → `INVALID_INTEREST`. MVP list (30): `travel`, `hiking`, `camping`, `beach`, `gym`, `running`, `yoga`, `football`, `badminton`, `swimming`, `cycling`, `cooking`, `coffee`, `food`, `wine`, `music`, `concerts`, `karaoke`, `movies`, `anime`, `reading`, `writing`, `photography`, `art`, `fashion`, `gaming`, `tech`, `pets`, `volunteering`, `startups`. |
 | PRO-38 | Height is shown in cm for every locale in MVP. |
-| PRO-38a | API: `myProfile` and `updateProfile(input)`. The update is partial: an omitted field is kept, `null` or an empty string clears it. Text is trimmed and whitespace runs collapsed (at most one blank line kept in the bio). A text field over its length or a height outside 120–220 → `INVALID_PROFILE_FIELD` with `field`; more than 5 interests or an unknown key → `INVALID_INTEREST`. `showGender` (PRO-5), `showRecentlyActive` ([DIS-82](/specs/heart-flint/discovery)) and the paid `hideAge` / `hideDistance` ([DIS-85](/specs/heart-flint/discovery)) and `incognito` ([DIS-90](/specs/heart-flint/discovery)) are saved here too. Nothing is stored when any field fails. |
-| PRO-38b | API: `profile(input: { userId })` returns `{ profile }`, another member's public view: `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either side has no location; either is `null` when hidden, DIS-86), approved photos in order, `bio`, `interests`, `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, the lifestyle fields (PRO-80), `recentlyActive` ([DIS-81](/specs/heart-flint/discovery)), and `gender` only when `showGender`. Never birthday, coordinates, email or status. Visible only when the target's status is `active`, `paused` or `hidden` (matches and chats keep working, PRO-61) and the two are not a blocked pair in either direction (P2.1); otherwise `NOT_FOUND` (P3.4). Block checks go through a `BlockChecker` that safety binds (ENG-473). `PublicProfiles(viewerID, userIDs)` of `module/profiles/port` is the batch form other modules use (fixed number of queries). |
+| PRO-38a | API: `myProfile` and `updateProfile(input)`. The update is partial: an omitted field is kept, `null` or an empty string clears it. Text is trimmed and whitespace runs collapsed (at most one blank line kept in the bio). A text field over its length or a height outside 120–220 → `INVALID_PROFILE_FIELD` with `field`; more than 5 interests or an unknown key → `INVALID_INTEREST`. `showGender` (PRO-5), `showRecentlyActive` ([DIS-82](/specs/boilerplate/discovery)) and the paid `hideAge` / `hideDistance` ([DIS-85](/specs/boilerplate/discovery)) and `incognito` ([DIS-90](/specs/boilerplate/discovery)) are saved here too. Nothing is stored when any field fails. |
+| PRO-38b | API: `profile(input: { userId })` returns `{ profile }`, another member's public view: `firstName`, `age`, `distanceKm` (from the viewer, PRO-11; `null` when either side has no location; either is `null` when hidden, DIS-86), approved photos in order, `bio`, `interests`, `jobTitle`, `company`, `school`, `heightCm`, `lookingFor`, the lifestyle fields (PRO-80), `recentlyActive` ([DIS-81](/specs/boilerplate/discovery)), and `gender` only when `showGender`. Never birthday, coordinates, email or status. Visible only when the target's status is `active`, `paused` or `hidden` (matches and chats keep working, PRO-61) and the two are not a blocked pair in either direction (P2.1); otherwise `NOT_FOUND` (P3.4). Block checks go through a `BlockChecker` that safety binds (ENG-473). `PublicProfiles(viewerID, userIDs)` of `module/profiles/port` is the batch form other modules use (fixed number of queries). |
 
 ## Lifestyle
 
@@ -135,10 +135,10 @@ Phase: 🔵 Post-MVP (NOL-68).
 
 | ID | Rule |
 |---|---|
-| PRO-130 | A member whose selfie verification was approved ([Moderation](/specs/heart-flint/moderation#selfie-verification), MOD-60..70) has a blue "Verified" badge. `profiles.verified_at` records when and `profiles.verified_photo_ids` the approved photos that were checked. |
+| PRO-130 | A member whose selfie verification was approved ([Moderation](/specs/boilerplate/moderation#selfie-verification), MOD-60..70) has a blue "Verified" badge. `profiles.verified_at` records when and `profiles.verified_photo_ids` the approved photos that were checked. |
 | PRO-131 | The badge is **valid** only while the member's current main photo (position 0, approved) is one of `verified_photo_ids`. Making a photo that was uploaded after the check the main photo drops the badge until the member verifies again (MOD-66); other photo changes (adding, deleting, reordering among checked photos) keep it. Evaluated when a card is built, so no job is needed; `verified_at` stays for history. |
 | PRO-132 | Every card shape carries `verified: boolean` (the deck card, a match's profile, the chat header, the full profile, `myCardPreview`): a blue check next to the first name on the card and on the full profile, with the accessible label "Verified". The badge never changes ranking in this version. |
-| PRO-133 | Profile tab (mobile): a "Get verified" row opens the verification flow; it shows "Verified", "Under review" or the last rejection reason with "Try again". Web shows the same state read-only with "Verify in the Heart Flint app". |
+| PRO-133 | Profile tab (mobile): a "Get verified" row opens the verification flow; it shows "Verified", "Under review" or the last rejection reason with "Try again". Web shows the same state read-only with "Verify in the Boilerplate app". |
 
 ## Prompts, video and connected accounts
 
@@ -164,7 +164,7 @@ filter or changes deck order (P6).
 |---|---|
 | PRO-150 | One profile video per member: MP4 or QuickTime (H.264 / HEVC) or WebM, ≤ **30 MB**, ≤ **15 s**. It does not count toward the 2–9 photos and is never the main photo. Other input → `VIDEO_INVALID`. |
 | PRO-151 | Upload flow, like photos (PRO-28): `createVideoUpload(contentType, sizeBytes, durationMs)` checks PRO-150 and returns an `uploadId` and a presigned PUT URL (private object, feature `PROFILE_VIDEO`); the client PUTs, then `confirmVideoUpload(uploadId, durationMs, width, height)` checks the stored object and creates the video `pending`. The duration is the client's measurement (picker / `<video>` metadata), refused above 15 000 ms; the server does not decode the clip. Confirming a new video replaces the previous one at once (soft delete, its file goes to the file cleanup). `deleteVideo` removes it. Confirm is idempotent; unconfirmed uploads are discarded after 24 h. |
-| PRO-152 | Screening is asynchronous and uses the photo pipeline ([Moderation](/specs/heart-flint/moderation), MOD-71..75): `pending` → `approved` \| `rejected`, `needs_review` waits in the photo queue for a moderator. The owner sees the status ("Under review", "Video not allowed"); others see only an `approved` video. A rejected video stays visible to the owner until they delete or replace it, or the 30-day purge removes it (MOD-7). |
+| PRO-152 | Screening is asynchronous and uses the photo pipeline ([Moderation](/specs/boilerplate/moderation), MOD-71..75): `pending` → `approved` \| `rejected`, `needs_review` waits in the photo queue for a moderator. The owner sees the status ("Under review", "Video not allowed"); others see only an `approved` video. A rejected video stays visible to the owner until they delete or replace it, or the 30-day purge removes it (MOD-7). |
 | PRO-153 | API: `myVideo` (the owner's video in any status, or `null`) and `PublicProfile.video { url durationMs width height }` (approved only, else `null`). `url` is a short-lived signed GET URL (or the CDN URL, PRO-39). |
 | PRO-154 | Clients: mobile records nothing; it picks a clip from the library with the system picker limited to 15 s (`videoMaxDuration`), web takes a file and reads its duration and size from a `<video>` element before uploading. Playback uses `expo-video` on mobile and an HTML5 `<video>` on web: **muted, looped, inline, autoplay**, no sound toggle in this version. In the full profile the video sits right after the first photo; the compact card does not play it. The Edit profile "Video" section shows the clip with its status, Replace and Delete. |
 
@@ -172,7 +172,7 @@ filter or changes deck order (P6).
 
 | ID | Rule |
 |---|---|
-| PRO-160 | A member may connect Spotify to show their **top artists** and one **anthem** track. Connect uses the Authorization Code flow with **PKCE** (S256), run by the API so tokens never reach a client: `connectSpotify(client: MOBILE \| WEB)` returns an authorize URL (scope `user-top-read`, `state` and the code verifier kept 10 min in the cache). The client opens it (mobile: `WebBrowser.openAuthSessionAsync` back to `heartflint://spotify`; web: a full-page redirect). Spotify redirects to `GET /v1/oauth/spotify/callback`, which exchanges the code, stores the tokens encrypted (AES-GCM, `APP_ENCRYPTION_KEY`) in `connected_accounts`, reads the top artists and redirects to `heartflint://spotify?result=<r>` or `<PUBLIC_WEB_URL>/app/profile?spotify=<r>` with `r` one of `connected`, `denied`, `failed`. A Spotify account already connected to another member is moved to the new one. |
+| PRO-160 | A member may connect Spotify to show their **top artists** and one **anthem** track. Connect uses the Authorization Code flow with **PKCE** (S256), run by the API so tokens never reach a client: `connectSpotify(client: MOBILE \| WEB)` returns an authorize URL (scope `user-top-read`, `state` and the code verifier kept 10 min in the cache). The client opens it (mobile: `WebBrowser.openAuthSessionAsync` back to `boilerplate://spotify`; web: a full-page redirect). Spotify redirects to `GET /v1/oauth/spotify/callback`, which exchanges the code, stores the tokens encrypted (AES-GCM, `APP_ENCRYPTION_KEY`) in `connected_accounts`, reads the top artists and redirects to `boilerplate://spotify?result=<r>` or `<PUBLIC_WEB_URL>/app/profile?spotify=<r>` with `r` one of `connected`, `denied`, `failed`. A Spotify account already connected to another member is moved to the new one. |
 | PRO-161 | Stored: up to 10 top artists (`medium_term`: id, name, image URL) and the anthem (track id, title, artists, album image URL, 30 s preview URL when Spotify gives one). The profile shows the first 6 artists and the anthem. |
 | PRO-162 | Anthem: `spotifyTopTracks` lists the member's top 20 tracks and `searchSpotifyTracks(query)` searches the catalog (both with the member's token); `setSpotifyAnthem(trackId)` stores one, `null` clears it. Without an anthem only the artists are shown. These calls without a connected account → `SPOTIFY_NOT_CONNECTED`. |
 | PRO-163 | Refresh is server-side: an expired access token is refreshed with the refresh token before any call; a daily job re-reads top artists for accounts not refreshed for 7 days. A refresh refused by Spotify (`invalid_grant`: the member removed the app) disconnects the account. |
@@ -192,7 +192,7 @@ filter or changes deck order (P6).
 
 | ID | Rule |
 |---|---|
-| PRO-40 | "Preview" shows my own card exactly as another member would see it: the API's `myCardPreview` returns the same card shape as the deck ([DIS-13](/specs/heart-flint/discovery)), with approved photos only and distance fixed to "1 km away", or no distance line when others would see none (Hide my distance applies, DIS-86; passporting, DIS-114). |
+| PRO-40 | "Preview" shows my own card exactly as another member would see it: the API's `myCardPreview` returns the same card shape as the deck ([DIS-13](/specs/boilerplate/discovery)), with approved photos only and distance fixed to "1 km away", or no distance line when others would see none (Hide my distance applies, DIS-86; passporting, DIS-114). |
 | PRO-41 | (withdrawn → PRO-115) |
 
 ## Discovery settings
@@ -202,7 +202,7 @@ filter or changes deck order (P6).
 | PRO-50 | Max distance: integer km, 2–160, default 80. |
 | PRO-51 | Age range: `ageMin`, `ageMax` integers, 18 ≤ `ageMin` ≤ `ageMax` ≤ 80; `80` means "80 and over". Default: own age − 5 to own age + 5, clamped to 18–80. Out of range → `INVALID_AGE_RANGE`. |
 | PRO-52 | Genders shown: `interestedIn` (PRO-6), non-empty. |
-| PRO-53 | `widenWhenEmpty` (UI: "Show people slightly out of my range when I run out"): boolean, default `true` ([DIS-20](/specs/heart-flint/discovery)). |
+| PRO-53 | `widenWhenEmpty` (UI: "Show people slightly out of my range when I run out"): boolean, default `true` ([DIS-20](/specs/boilerplate/discovery)). |
 | PRO-54 | Changes apply to the next deck request; cards already loaded on the client are not re-filtered. |
 | PRO-55 | These settings are also what other members are checked against (two-way filters, P6.1). |
 | PRO-56 | API: `myDiscoverySettings` and `updateDiscoverySettings(input)` (partial; `showGenders` writes `interestedIn`). Distance out of range → `INVALID_DISTANCE`. A `discovery_preferences` row with the defaults is stored when onboarding completes; before that the defaults are computed on read. |
@@ -213,7 +213,7 @@ filter or changes deck order (P6).
 |---|---|
 | PRO-60 | A member can pause their profile from the Profile tab (PRO-117); status `paused`. |
 | PRO-61 | While paused: they appear in no deck and no likes-you list, their own deck call returns an empty deck with `paused: true` (no swiping), and matches and chats keep working both ways. |
-| PRO-62 | Likes they sent before pausing stay stored but are left out of the targets' likes-you lists and decks until they unpause ([MAT-25](/specs/heart-flint/matching)); no match can form with a paused member. |
+| PRO-62 | Likes they sent before pausing stay stored but are left out of the targets' likes-you lists and decks until they unpause ([MAT-25](/specs/boilerplate/matching)); no match can form with a paused member. |
 | PRO-63 | Unpause sets status back to `active` immediately. There is no limit on how often a member pauses. |
 | PRO-64 | API: `pauseProfile` (`active` → `paused`, stores `paused_at`) and `resumeProfile` (`paused` → `active`); both idempotent. An `onboarding` member → `ONBOARDING_REQUIRED`; any other status (`hidden`, `suspended`, `banned`) → `PAUSE_NOT_ALLOWED`, so pausing can never lift a moderation state. |
 

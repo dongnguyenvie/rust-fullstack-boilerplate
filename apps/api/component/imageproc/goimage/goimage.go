@@ -1,4 +1,4 @@
-// Package goimage is the pure-Go image processor (HF-3.1): the stdlib JPEG / PNG decoders,
+// Package goimage is the pure-Go image processor (BP-3.1): the stdlib JPEG / PNG decoders,
 // WebP and HEIC through WASM builds of libwebp and a HEIC decoder (gen2brain, run by wazero, no
 // cgo), orientation, resize and blur by disintegration/imaging. Encoders write no metadata, so
 // every output is free of EXIF (GPS included), XMP and IPTC.

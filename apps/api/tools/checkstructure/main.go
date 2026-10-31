@@ -1,4 +1,4 @@
-// Command checkstructure enforces the layout and layer rules of apps/api-go (plan HF-2
+// Command checkstructure enforces the layout and layer rules of apps/api-go (plan BP-2
 // *Conventions*). It parses imports with go/parser and exits 1 on any violation:
 //
 //   - biz never imports gin, huma, gorm or a transport package (the layer rules apply inside a

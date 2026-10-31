@@ -30,12 +30,12 @@ interface CampaignCopy {
 export const marketingCampaignCopy: Record<EmailLocale, CampaignCopy> = {
   en: {
     fallbackName: 'there',
-    footerReason: 'You are receiving this because you chose to get tips, news and offers from Heart Flint.',
+    footerReason: 'You are receiving this because you chose to get tips, news and offers from Boilerplate.',
     unsubscribe: 'Unsubscribe',
   },
   vi: {
     fallbackName: 'bạn',
-    footerReason: 'Bạn nhận được email này vì đã đồng ý nhận mẹo, tin tức và ưu đãi từ Heart Flint.',
+    footerReason: 'Bạn nhận được email này vì đã đồng ý nhận mẹo, tin tức và ưu đãi từ Boilerplate.',
     unsubscribe: 'Hủy đăng ký',
   },
 };
@@ -53,9 +53,9 @@ export function fillCampaignText(
 export const marketingCampaignPreviewProps = {
   subject: 'People near you are waiting, {firstName}',
   preview: 'New members joined near you this week',
-  body: 'Hi {firstName},\n\nNew people joined Heart Flint near you this week. Open the app and see who is around.\n\nSee you soon!',
+  body: 'Hi {firstName},\n\nNew people joined Boilerplate near you this week. Open the app and see who is around.\n\nSee you soon!',
   firstName: 'Alex',
-  ctaLabel: 'Open Heart Flint',
+  ctaLabel: 'Open Boilerplate',
   ctaUrl: 'http://localhost:3001/app/discover',
   unsubscribeUrl: 'http://localhost:3001/unsubscribe?token=preview',
   locale: 'en',

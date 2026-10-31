@@ -16,16 +16,16 @@ interface NoticeCopy {
 
 export const emailChangedNoticeCopy: Record<EmailLocale, NoticeCopy> = {
   en: {
-    subject: 'Your Heart Flint email was changed',
+    subject: 'Your Boilerplate email was changed',
     heading: 'Your email was changed',
-    body: "Your Heart Flint email was changed. If this wasn't you, contact support.",
-    footerReason: 'You are receiving this because this address was the email on a Heart Flint account.',
+    body: "Your Boilerplate email was changed. If this wasn't you, contact support.",
+    footerReason: 'You are receiving this because this address was the email on a Boilerplate account.',
   },
   vi: {
-    subject: 'Email Heart Flint của bạn đã được thay đổi',
+    subject: 'Email Boilerplate của bạn đã được thay đổi',
     heading: 'Email của bạn đã được thay đổi',
-    body: 'Email Heart Flint của bạn đã được thay đổi. Nếu không phải bạn, hãy liên hệ bộ phận hỗ trợ.',
-    footerReason: 'Bạn nhận được email này vì địa chỉ này từng là email của một tài khoản Heart Flint.',
+    body: 'Email Boilerplate của bạn đã được thay đổi. Nếu không phải bạn, hãy liên hệ bộ phận hỗ trợ.',
+    footerReason: 'Bạn nhận được email này vì địa chỉ này từng là email của một tài khoản Boilerplate.',
   },
 };
 

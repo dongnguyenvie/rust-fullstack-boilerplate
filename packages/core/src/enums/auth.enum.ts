@@ -32,7 +32,7 @@ export enum ConsentDocument {
   PRIVACY = LegalDocumentType.PRIVACY,
 }
 
-/** Member lifecycle, see specs/heart-flint/accounts.md "Member status". */
+/** Member lifecycle, see specs/boilerplate/accounts.md "Member status". */
 export enum MemberStatus {
   ONBOARDING = 'ONBOARDING',
   ACTIVE = 'ACTIVE',

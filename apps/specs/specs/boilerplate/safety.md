@@ -10,7 +10,7 @@ covers: 'Block, block contacts, report reasons and evidence, auto-hide, anti-spa
 
 Applies principle 2 (*block beats everything*) and principle 3 (*negative actions
 are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
-[Moderation](/specs/heart-flint/moderation).
+[Moderation](/specs/boilerplate/moderation).
 
 ## Block
 
@@ -18,12 +18,12 @@ are never revealed*). Phase: 🟢 MVP. Moderator handling of reports is in
 |---|---|
 | SAF-1 | A member can block any other member from the card's full profile, the match list, and the chat header. |
 | SAF-2 | A block is symmetric in effect (P2.1): neither side ever sees the other again. |
-| SAF-3 | A block removes the pair from: discovery decks, likes-you and its count, match list, conversation list, chat ([Chat](/specs/heart-flint/chat) CHA-25), push ([Notifications](/specs/heart-flint/notifications#quiet-rules)), and profile lookups by id (`NOT_FOUND`, P2.2). The filter is applied in the database query (P2.5). |
+| SAF-3 | A block removes the pair from: discovery decks, likes-you and its count, match list, conversation list, chat ([Chat](/specs/boilerplate/chat) CHA-25), push ([Notifications](/specs/boilerplate/notifications#quiet-rules)), and profile lookups by id (`NOT_FOUND`, P2.2). The filter is applied in the database query (P2.5). |
 | SAF-4 | Blocking ends any match between the pair (MAT-33) and ignores pending likes (P2.4), in the same transaction. |
 | SAF-5 | The blocked member is told nothing (P3.1). Their client sees the generic `matches:removed` event and nothing else, identical to an unmatch (P3.2, MAT-33). |
 | SAF-6 | **There is no unblock in the MVP** (P2.6). A blocked pair stays blocked and both swipe rows are kept. Blocks are deleted only by the account purge (P2.7, ACC-61). |
 | SAF-7 | Blocking an already-blocked member is a no-op that returns success. Blocking yourself returns `INVALID_TARGET`. |
-| SAF-8 | A ban hashes the banned member's identities into the ban list ([Moderation](/specs/heart-flint/moderation#ban-list)); that is separate from member-to-member blocks. |
+| SAF-8 | A ban hashes the banned member's identities into the ban list ([Moderation](/specs/boilerplate/moderation#ban-list)); that is separate from member-to-member blocks. |
 
 ## Block contacts
 
@@ -73,7 +73,7 @@ required for `other`.
 | SAF-13 | **After unmatch**: Settings → Past matches lists people the member was matched with in the last 180 days (MAT-34), whatever the cause and whoever ended it, excluding pairs with a block. Each row has only Report. The same evidence snapshot rule applies; if the messages were already purged, the report is filed without evidence and says so. |
 | SAF-14 | The reporter sees only "Thanks, we'll review this". They get no outcome message in the MVP. The target is never told (principle 3). |
 | SAF-15 | Reports are rate limited: max 10 per reporter per day. Beyond that `RATE_LIMITED`. |
-| SAF-16 | A report with `underage` hides the target from discovery immediately (P1.5) and raises the queue item to `urgent` ([Moderation](/specs/heart-flint/moderation#queues)). |
+| SAF-16 | A report with `underage` hides the target from discovery immediately (P1.5) and raises the queue item to `urgent` ([Moderation](/specs/boilerplate/moderation#queues)). |
 | SAF-17 | Reports from a member who is themselves banned, or who filed 5+ reports in the last 30 days that moderators dismissed as `not_a_violation`, are still stored but sorted lower and do not count toward auto-hide (SAF-19). |
 
 ## Auto-hide
@@ -82,17 +82,17 @@ required for `other`.
 |---|---|
 | SAF-18 | A profile is **auto-hidden** when it has open reports from **3 distinct members** within a rolling 30 days. |
 | SAF-19 | Counted: reports from distinct reporters who are not excluded by SAF-17. Multiple reports by one reporter count once. |
-| SAF-20 | Auto-hide sets the member's status to `hidden` ([Accounts](/specs/heart-flint/accounts#member-status)): removed from every deck and from likes-you; existing matches and chats are unchanged and still work (CHA-28). |
+| SAF-20 | Auto-hide sets the member's status to `hidden` ([Accounts](/specs/boilerplate/accounts#member-status)): removed from every deck and from likes-you; existing matches and chats are unchanged and still work (CHA-28). |
 | SAF-21 | The hidden member sees no banner and no explanation; their app behaves normally except that they stop getting new people to like them (principle 3). |
-| SAF-22 | The auto-hide ends only when a moderator resolves the case: `dismiss` or `restore` lifts it; `warn`, `suspend`, `ban` apply their own state ([Moderation](/specs/heart-flint/moderation#actions)). Reports resolved as `not_a_violation` no longer count toward SAF-18. |
+| SAF-22 | The auto-hide ends only when a moderator resolves the case: `dismiss` or `restore` lifts it; `warn`, `suspend`, `ban` apply their own state ([Moderation](/specs/boilerplate/moderation#actions)). Reports resolved as `not_a_violation` no longer count toward SAF-18. |
 | SAF-23 | Auto-hide creates an `urgent` queue item "auto-hidden profile". Target time to first review: 24 h. |
 
 ## Anti-spam
 
 | Rule | Value |
 |---|---|
-| SAF-24 | **Like rate limit**: max 60 swipes (like + super like + pass) per minute and 1,000 per day per member. Beyond it the swipe call returns `RATE_LIMITED` with `resetsAt` and the deck pauses. Checked before the DIS-33 anti-bot cap (1,000 likes + super likes per rolling 24 h, passes not counted) and before the free like limit ([DIS-30](/specs/heart-flint/discovery#free-like-limit)); both caps apply, the first that refuses wins. |
-| SAF-25 | **Message rate limits**: as [Chat](/specs/heart-flint/chat#rate-limits) CHA-30 to CHA-32. |
+| SAF-24 | **Like rate limit**: max 60 swipes (like + super like + pass) per minute and 1,000 per day per member. Beyond it the swipe call returns `RATE_LIMITED` with `resetsAt` and the deck pauses. Checked before the DIS-33 anti-bot cap (1,000 likes + super likes per rolling 24 h, passes not counted) and before the free like limit ([DIS-30](/specs/boilerplate/discovery#free-like-limit)); both caps apply, the first that refuses wins. |
+| SAF-25 | **Message rate limits**: as [Chat](/specs/boilerplate/chat#rate-limits) CHA-30 to CHA-32. |
 | SAF-26 | **Indiscriminate liker flag**: a member with **≥ 200 swipes** whose like ratio, `(likes + super likes) / total swipes`, is **> 95 %** is flagged `suspected_bot`. Computed over the member's last 200+ swipes (rolling window of the most recent 500 swipes if there are more) by a nightly job and re-checked on every 50th swipe. |
 | SAF-27 | A flag creates a moderator queue item (`normal` priority) and **throttles** the member: swipes limited to 20 per hour until review. No message or notice is shown beyond a generic "slow down" on the rate limit error. |
 | SAF-28 | Review outcomes: `clear` (flag removed, ratio ignored for 30 days), `warn`, `suspend`, `ban`. |
@@ -101,14 +101,14 @@ required for `other`.
 ## Profile text rules
 
 The checks themselves (phone numbers, links, emails, social handles, error
-`TEXT_CONTACT_INFO`) are defined once, in [Profile](/specs/heart-flint/profile#text-rules)
+`TEXT_CONTACT_INFO`) are defined once, in [Profile](/specs/boilerplate/profile#text-rules)
 (PRO-70 to PRO-74), and apply to first name, bio, job title, company and school.
 This spec adds only the moderation side:
 
 | Rule | Value |
 |---|---|
 | SAF-30 | Text rules apply to **profile fields**. Chat messages are not blocked for phone numbers or links in the MVP; they are covered by spam detection (CHA-32) and reports. |
-| SAF-31 | Profanity and hate speech are not auto-rejected in the MVP; they are handled by reports. A moderator can blank a field with `clear_content` ([Moderation](/specs/heart-flint/moderation#actions)). |
+| SAF-31 | Profanity and hate speech are not auto-rejected in the MVP; they are handled by reports. A moderator can blank a field with `clear_content` ([Moderation](/specs/boilerplate/moderation#actions)). |
 | SAF-32 | A profile edit that fails a text rule is not saved and does not count against the member in any flag. |
 
 ## API

@@ -130,5 +130,5 @@ func mailDomain(from string) string {
 	if i := strings.LastIndex(from, "@"); i >= 0 {
 		return strings.Trim(from[i+1:], "> ")
 	}
-	return "heartflint.app"
+	return "boilerplate.example.com"
 }

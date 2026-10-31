@@ -4,7 +4,7 @@ Go REST API: Gin + huma v2 (OpenAPI 3.1), GORM + Postgres, goose migrations, por
 the layout in short: `README.md`. Layers, transactions, components, Redis drivers and deploy modes,
 operations, errors, pages, realtime, jobs and events, runtime, migrations, with a worked example on
 the `matches` module:
-`docs/api-architecture.md`. The rules: `apps/specs/specs/heart-flint/engineering.md` (*API
+`docs/api-architecture.md`. The rules: `apps/specs/specs/boilerplate/engineering.md` (*API
 structure*, *API module conventions*, *REST contract and pagination*, *API errors*, *Database
 schema*, *Migrations and seed*, *API tests*).
 

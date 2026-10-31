@@ -315,7 +315,7 @@ func seedDemo(ctx context.Context, db *gorm.DB, up uploadprovider.Provider, log 
 			if err := tx.Exec(`INSERT INTO users (id, email, is_demo, status, first_name, birthday, birthday_confirmed_at,
 				gender, interested_in, lat, lng, location_updated_at, last_active_at, time_zone, locale, onboarding_completed_at, updated_at)
 				VALUES (?, ?, true, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Asia/Ho_Chi_Minh', ?, ?, ?)`,
-				id, fmt.Sprintf("demo-%d@demo.heartflint.test", n+1), name, birthdayForAge(age), now,
+				id, fmt.Sprintf("demo-%d@demo.boilerplate.test", n+1), name, birthdayForAge(age), now,
 				string(gender), pq.StringArray(pickInterestedIn(gender)), lat, lng, active, active, locale, now, now).Error; err != nil {
 				return err
 			}

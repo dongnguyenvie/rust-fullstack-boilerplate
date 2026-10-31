@@ -16,14 +16,14 @@ export const en = {
     },
     hint: 'These choices apply on all your devices. Badges and your lists in the app stay up to date either way.',
     offTitle: 'Notifications are off on this device',
-    deniedBody: 'Allow notifications for Heart Flint in your phone settings to get them.',
+    deniedBody: 'Allow notifications for Boilerplate in your phone settings to get them.',
     askBody: 'Allow notifications to hear about new matches and messages.',
     turnOn: 'Turn on',
     loadError: 'Could not load your notification settings.',
     email: {
       section: 'Email',
       title: 'Tips, news and offers',
-      body: 'Occasional emails from Heart Flint, at most one a week. Unsubscribe any time. Account and safety emails are always sent.',
+      body: 'Occasional emails from Boilerplate, at most one a week. Unsubscribe any time. Account and safety emails are always sent.',
     },
   },
 };

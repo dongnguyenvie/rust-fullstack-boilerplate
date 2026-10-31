@@ -64,7 +64,7 @@ export const vi: typeof en = {
       go: 'Đi',
     },
     errors: {
-      ENTITLEMENT_REQUIRED: 'Hộ chiếu có trong gói Heart Flint Plus và Gold.',
+      ENTITLEMENT_REQUIRED: 'Hộ chiếu có trong gói Boilerplate Plus và Gold.',
       PLACE_NOT_FOUND: 'Không tìm thấy thành phố này.',
       ONBOARDING_REQUIRED: 'Hoàn tất hồ sơ để dùng Hộ chiếu.',
       RATE_LIMITED: 'Hôm nay bạn đã đổi thành phố nhiều lần. Hãy thử lại sau.',
@@ -72,7 +72,7 @@ export const vi: typeof en = {
   },
   limits: {
     resetsIn: 'Có thêm sau',
-    upgrade: 'Nâng cấp Heart Flint Plus',
+    upgrade: 'Nâng cấp Boilerplate Plus',
     likes: {
       title: 'Bạn đã hết lượt thích',
       body: 'Thành viên miễn phí có 50 lượt thích mỗi 12 giờ. Nâng cấp để thích không giới hạn.',
@@ -83,7 +83,7 @@ export const vi: typeof en = {
     },
     rewind: {
       title: 'Hoàn tác lượt vuốt vừa rồi',
-      body: 'Hoàn tác có trong gói Heart Flint Plus và Gold.',
+      body: 'Hoàn tác có trong gói Boilerplate Plus và Gold.',
     },
   },
   exhausted: {
@@ -101,7 +101,7 @@ export const vi: typeof en = {
     title: 'Chia sẻ vị trí của bạn',
     body: 'Khám phá hiển thị những người gần bạn. Người khác chỉ thấy bạn cách bao xa, không bao giờ thấy bạn ở đâu.',
     allow: 'Chia sẻ vị trí',
-    denied: 'Vị trí đang bị tắt cho Heart Flint. Hãy bật trong Cài đặt.',
+    denied: 'Vị trí đang bị tắt cho Boilerplate. Hãy bật trong Cài đặt.',
     unavailable: 'Không lấy được vị trí của bạn. Hãy thử lại.',
   },
   loadError: 'Không tải được hồ sơ.',
@@ -109,7 +109,7 @@ export const vi: typeof en = {
     NETWORK: 'Không có kết nối. Lượt vuốt chưa được gửi.',
     RATE_LIMITED: 'Bạn đang vuốt quá nhanh. Hãy nghỉ một chút.',
     REWIND_NOT_ALLOWED: 'Lượt vuốt đó đã tạo ghép đôi nên không thể hoàn tác.',
-    ENTITLEMENT_REQUIRED: 'Hoàn tác có trong gói Heart Flint Plus và Gold.',
+    ENTITLEMENT_REQUIRED: 'Hoàn tác có trong gói Boilerplate Plus và Gold.',
     ONBOARDING_REQUIRED: 'Hoàn tất hồ sơ để bắt đầu vuốt.',
     TEMPORARILY_UNAVAILABLE: 'Hệ thống đang gặp sự cố. Thẻ đã được trả lại, hãy thử lại sau ít phút.',
   },

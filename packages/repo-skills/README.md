@@ -24,17 +24,17 @@ packages/repo-skills/
 The `task-coordinate` skill (no Orca required), on a plan branch:
 
 ```sh
-git switch -c plan/hf-12
-pnpm task next --plan HF-12 --json             # this wave
-pnpm task worktree HF-12.1 --setup --start     # .worktrees/task-hf-12-1 on branch task/hf-12-1
-pnpm task prompt HF-12.1                       # the worker's whole brief (toolchain, plan branch, gate command)
+git switch -c plan/bp-12
+pnpm task next --plan BP-12 --json             # this wave
+pnpm task worktree BP-12.1 --setup --start     # .worktrees/task-bp-12-1 on branch task/bp-12-1
+pnpm task prompt BP-12.1                       # the worker's whole brief (toolchain, plan branch, gate command)
 # worker: a subagent (model from the phase), an Orca worker, a terminal agent, or you
-git merge --no-ff task/hf-12-1 && pnpm task worktree HF-12.1 --remove && pnpm task check
+git merge --no-ff task/bp-12-1 && pnpm task worktree BP-12.1 --remove && pnpm task check
 ```
 
-Mid-run: `pnpm task decide HF-12 "<decision>"` (written in the plan, lists the open phases to tell),
-`pnpm task note HF-12.3 "<follow-up>" --from HF-12.1`, `pnpm task set HF-12.2 title=…` (the plan's
-phase table follows), `pnpm task table HF-12`. After a run, `pnpm task stats --plan HF-12` shows
+Mid-run: `pnpm task decide BP-12 "<decision>"` (written in the plan, lists the open phases to tell),
+`pnpm task note BP-12.3 "<follow-up>" --from BP-12.1`, `pnpm task set BP-12.2 title=…` (the plan's
+phase table follows), `pnpm task table BP-12`. After a run, `pnpm task stats --plan BP-12` shows
 phases, fix phases, time and tokens by model, area and plan, to size the next one.
 
 It ends with one pull request from the plan branch. Rules and fields: ENG-538, ENG-539; commands:

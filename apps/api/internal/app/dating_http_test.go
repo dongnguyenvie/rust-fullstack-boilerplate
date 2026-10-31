@@ -24,7 +24,7 @@ type member struct {
 }
 
 // activeMember signs a member in and finishes their onboarding straight in the database (the
-// onboarding endpoints are HF-2's tests): ACTIVE, location, two approved photos, a profile row.
+// onboarding endpoints are BP-2's tests): ACTIVE, location, two approved photos, a profile row.
 func (h *harness) activeMember(t *testing.T, name, gender string, interestedIn ...string) member {
 	t.Helper()
 	s := h.signIn(t, unique("dt")+"@example.test", "")

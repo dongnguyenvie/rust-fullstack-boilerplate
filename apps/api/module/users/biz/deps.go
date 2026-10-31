@@ -85,12 +85,12 @@ type Identities interface {
 	authport.UsersReads
 }
 
-// BanList answers whether an identity value is on the ban list (moderation, HF-3.4).
+// BanList answers whether an identity value is on the ban list (moderation, BP-3.4).
 type BanList interface {
 	IsBanned(ctx context.Context, q authport.BanListQuery) (bool, error)
 }
 
-// Photos counts the member's photos (photos module, HF-3.1).
+// Photos counts the member's photos (photos module, BP-3.1).
 type Photos interface {
 	// CountUsable is the photos not removed and not rejected (onboarding, PRO-2).
 	CountUsable(ctx context.Context, userID string) (int, error)
@@ -98,7 +98,7 @@ type Photos interface {
 	CountActive(ctx context.Context, userID string) (int, error)
 }
 
-// Entitlements answers whether the member's plan has a paid feature (subscriptions, HF-3.5).
+// Entitlements answers whether the member's plan has a paid feature (subscriptions, BP-3.5).
 type Entitlements interface {
 	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
 }

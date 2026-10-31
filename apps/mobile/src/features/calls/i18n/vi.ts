@@ -20,7 +20,7 @@ export const vi: typeof en = {
   start: 'Gọi video cho {{name}}',
   permission: {
     title: 'Cần quyền camera và micro',
-    body: 'Hãy cho phép Heart Flint dùng camera và micro trong Cài đặt để gọi video.',
+    body: 'Hãy cho phép Boilerplate dùng camera và micro trong Cài đặt để gọi video.',
   },
   settings: {
     title: 'Gọi video',

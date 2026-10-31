@@ -57,7 +57,7 @@ const dates = computed(() => (data.value ? calendarDateRange(data.value.from, da
 
 function exportCsv() {
   if (!data.value) return;
-  downloadCsv(`heart-flint-metrics-${data.value.from}-${data.value.to}.csv`, metricsCsv(data.value));
+  downloadCsv(`go-ts-boilerplate-metrics-${data.value.from}-${data.value.to}.csv`, metricsCsv(data.value));
 }
 </script>
 

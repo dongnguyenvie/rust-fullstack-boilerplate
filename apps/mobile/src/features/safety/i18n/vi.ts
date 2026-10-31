@@ -10,7 +10,7 @@ export const vi: typeof en = {
   contacts: {
     title: 'Chặn danh bạ',
     intro:
-      'Chọn những người trong danh bạ không bao giờ thấy bạn trên Heart Flint và bạn cũng không thấy họ. Họ sẽ không được báo, và các cặp đôi hiện có không thay đổi.',
+      'Chọn những người trong danh bạ không bao giờ thấy bạn trên Boilerplate và bạn cũng không thấy họ. Họ sẽ không được báo, và các cặp đôi hiện có không thay đổi.',
     privacy:
       'Danh bạ vẫn nằm trên điện thoại của bạn. Chúng tôi chỉ nhận mã đã được mã hóa từ số điện thoại và email, không bao giờ nhận tên hay số gốc.',
     count_one: '{{count}} mã liên hệ bị chặn',
@@ -31,11 +31,11 @@ export const vi: typeof en = {
     saved: 'Đã cập nhật danh bạ',
     savedTruncated: 'Đã cập nhật danh bạ. Chỉ dùng 5000 số và email đầu tiên.',
     deniedTitle: 'Chưa cho phép truy cập danh bạ',
-    deniedBody: 'Cho phép Heart Flint đọc danh bạ để chọn người. Danh bạ không bao giờ được tải lên.',
+    deniedBody: 'Cho phép Boilerplate đọc danh bạ để chọn người. Danh bạ không bao giờ được tải lên.',
   },
   block: {
     title: 'Chặn {{name}}?',
-    body: 'Hai bạn sẽ không còn thấy nhau ở bất cứ đâu trên Heart Flint, ghép đôi và cuộc trò chuyện sẽ kết thúc. Họ sẽ không được thông báo. Không thể hoàn tác.',
+    body: 'Hai bạn sẽ không còn thấy nhau ở bất cứ đâu trên Boilerplate, ghép đôi và cuộc trò chuyện sẽ kết thúc. Họ sẽ không được thông báo. Không thể hoàn tác.',
     confirm: 'Chặn',
   },
   report: {
@@ -75,7 +75,7 @@ export const vi: typeof en = {
   },
   moderationNotice: {
     title: 'Cảnh báo từ đội ngũ kiểm duyệt',
-    body: 'Ngày {{date}}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Heart Flint thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.',
+    body: 'Ngày {{date}}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Boilerplate thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.',
     guidelines: 'Đọc Nguyên tắc cộng đồng',
     acknowledge: 'Tôi đã hiểu',
   },

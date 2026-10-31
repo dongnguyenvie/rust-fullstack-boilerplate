@@ -19,7 +19,7 @@ const (
 
 	RecoveryCodeCount = 10
 	PasswordMinLength = 12
-	TotpIssuer        = "Heart Flint"
+	TotpIssuer        = "Boilerplate"
 )
 
 // Page sizes of the console lists.

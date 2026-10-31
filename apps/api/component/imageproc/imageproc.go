@@ -1,5 +1,5 @@
 // Package imageproc processes uploaded photos (photos module): HEIC to JPEG, metadata strip,
-// resize, blur copies. Interface only; the implementation (driver) is chosen in HF-3.1.
+// resize, blur copies. Interface only; the implementation (driver) is chosen in BP-3.1.
 package imageproc
 
 import (

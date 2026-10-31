@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Spec lint: checks rule IDs in apps/specs/specs/heart-flint/*.md against each other
+ * Spec lint: checks rule IDs in apps/specs/specs/boilerplate/*.md against each other
  * and against the code. See engineering.md 'Spec lint'.
  *
  * The rule prefixes come only from the `prefixes: [ACC]` front-matter of each spec file
@@ -22,7 +22,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 
 const ROOT = join(import.meta.dirname, '..');
-const SPEC_DIR = join(ROOT, 'apps/specs/specs/heart-flint');
+const SPEC_DIR = join(ROOT, 'apps/specs/specs/boilerplate');
 const VERBOSE = process.argv.includes('--verbose');
 // Not rule IDs even if a prefix ever collides with them.
 const ALLOW = new Set([
@@ -49,7 +49,7 @@ const errors = []; // failures besides duplicate definitions
 
 // Prefixes from the `prefixes: [NTF, MKT]` front-matter of each spec file, which is the spec map
 // (ENG-92, ENG-541). The task prefix (tasks.config.json) is never a rule prefix, so a task id
-// (`HF-12.1`) is never read as a rule citation.
+// (`BP-12.1`) is never read as a rule citation.
 let TASK_PREFIX = '';
 try {
   TASK_PREFIX =

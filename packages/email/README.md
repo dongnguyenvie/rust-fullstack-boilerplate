@@ -1,6 +1,6 @@
 # @repo/email
 
-Transactional email templates for Heart Flint, built with
+Transactional email templates for Boilerplate, built with
 [React Email](https://react.email/docs/introduction).
 
 ## What this package does and does not do

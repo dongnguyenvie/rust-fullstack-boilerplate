@@ -15,16 +15,16 @@ and match/chat lists are the source of truth; push is a nudge.
 
 | Type key | Trigger | Recipient | Title / body (EN) | Deep link |
 |---|---|---|---|---|
-| `new_match` | A match is created | **Both** members | "It's a match!" / "You and {firstName} liked each other." | `heartflint://matches/{matchId}` |
-| `new_message` | A message is stored in an open conversation | The other member | "{firstName}" / text preview (first 80 chars) or "📷 Photo" | `heartflint://chats/{conversationId}` |
-| `match_expiring` | 3 h before a match without messages expires (MAT-65) | **Both** members | "Your match is expiring" / "Say hi to {firstName} before your match ends." | `heartflint://matches/{matchId}` |
-| `super_like` | Someone Super Likes me | Receiver | "Someone super liked you!" / "Open Heart Flint to see." | `heartflint://discover` (the sender is first in the deck, DIS-42) |
-| `incoming_call` | A video call starts ringing ([Chat](/specs/heart-flint/chat#video-call) CHA-116) | The callee | "{firstName}" / "Incoming video call" (high priority, expires after 30 s, channel `calls`) | `heartflint://calls/{callId}` |
-| `missed_call` | A video call ends unanswered (CHA-117) | The callee | "{firstName}" / "Missed video call" | `heartflint://chats/{conversationId}` |
-| `verification_decided` | A moderator or the automatic check decided the member's selfie verification (MOD-65, MOD-68; NTF-27) | The member | Approved: "You're verified!" / "Your profile now shows the verified badge." Rejected: "We couldn't verify you" / "Open Heart Flint to see why and try again." | `heartflint://verification` |
+| `new_match` | A match is created | **Both** members | "It's a match!" / "You and {firstName} liked each other." | `boilerplate://matches/{matchId}` |
+| `new_message` | A message is stored in an open conversation | The other member | "{firstName}" / text preview (first 80 chars) or "📷 Photo" | `boilerplate://chats/{conversationId}` |
+| `match_expiring` | 3 h before a match without messages expires (MAT-65) | **Both** members | "Your match is expiring" / "Say hi to {firstName} before your match ends." | `boilerplate://matches/{matchId}` |
+| `super_like` | Someone Super Likes me | Receiver | "Someone super liked you!" / "Open Boilerplate to see." | `boilerplate://discover` (the sender is first in the deck, DIS-42) |
+| `incoming_call` | A video call starts ringing ([Chat](/specs/boilerplate/chat#video-call) CHA-116) | The callee | "{firstName}" / "Incoming video call" (high priority, expires after 30 s, channel `calls`) | `boilerplate://calls/{callId}` |
+| `missed_call` | A video call ends unanswered (CHA-117) | The callee | "{firstName}" / "Missed video call" | `boilerplate://chats/{conversationId}` |
+| `verification_decided` | A moderator or the automatic check decided the member's selfie verification (MOD-65, MOD-68; NTF-27) | The member | Approved: "You're verified!" / "Your profile now shows the verified badge." Rejected: "We couldn't verify you" / "Open Boilerplate to see why and try again." | `boilerplate://verification` |
 
 Texts exist in EN and VI, chosen by the receiver's app language
-([App settings](/specs/heart-flint/app-settings)). The `super_like` push never carries a name or photo, for any plan (DIS-42).
+([App settings](/specs/boilerplate/app-settings)). The `super_like` push never carries a name or photo, for any plan (DIS-42).
 
 ## Delivery rules
 
@@ -34,7 +34,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 | NTF-2 | `new_message` is sent only if the recipient is not viewing that conversation (`setConversationViewing`, CHA-121). |
 | NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{firstName} sent 3 messages") using a collapse id. |
 | NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day (the receiver's local day, ENG-89); extra Super Likes still arrive in-app. |
-| NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/heart-flint/chat) CHA-20), set in every push and cleared by the app when it reads them. |
+| NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/boilerplate/chat) CHA-20), set in every push and cleared by the app when it reads them. |
 | NTF-6 | Push content never contains a phone number, email or exact location. |
 
 ## Devices and tokens
@@ -76,7 +76,7 @@ suppressed (principle 3).
 | NTF-16 | Tapping a push opens the target from a cold start, background or foreground. If the target is no longer valid (unmatched, blocked), the app opens the matching list screen and shows nothing about why (P3.1). |
 | NTF-17 | A link requires a signed-in session; otherwise the app signs in first and then continues to the target. |
 | NTF-18 | Web uses the same targets as paths: `/app/matches/{id}`, `/app/chats/{id}`, `/app/discover`. |
-| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `notifications:push:verification-{requestId}`, ENG-102), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `heartflint://verification` as the verification status screen. |
+| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `notifications:push:verification-{requestId}`, ENG-102), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `boilerplate://verification` as the verification status screen. |
 
 ## API
 
@@ -109,7 +109,7 @@ Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/no
 | NTF-21 | Sign-out on this device calls `unregisterPushToken` before the session is revoked, clears the badge and dismisses delivered notifications. |
 | NTF-22 | Android channels `matches` and `messages` (high importance, names in the app language) are created at start, before any prompt. |
 | NTF-23 | In the foreground a push is shown as a banner, except a message push for the conversation on screen, which shows nothing (NTF-2 is the server side of this). |
-| NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to Discover); a `heartflint://` link opened from another app goes to the same targets. `matches/<id>` opens the match profile, `chats/<id>` the conversation, `discover` the Discover tab. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
+| NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to Discover); a `boilerplate://` link opened from another app goes to the same targets. `matches/<id>` opens the match profile, `chats/<id>` the conversation, `discover` the Discover tab. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
 | NTF-25 | The badge is cleared when the Chat tab is shown. |
 | NTF-26 | Settings shows the four toggles (NTF-13, "Account updates" last), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
 
@@ -124,7 +124,7 @@ marketing and ignores everything below.
 | Rule | Value |
 |---|---|
 | MKT-1 | One consent, `marketingEmailOptIn`, **off by default**. A member with no consent row is opted out. |
-| MKT-2 | Wording (EN): "Email me tips, news and offers from Heart Flint. You can unsubscribe at any time." (VI): "Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email. Bạn có thể hủy đăng ký bất cứ lúc nào." The same sentence is used on every surface. |
+| MKT-2 | Wording (EN): "Email me tips, news and offers from Boilerplate. You can unsubscribe at any time." (VI): "Gửi cho tôi mẹo, tin tức và ưu đãi từ Boilerplate qua email. Bạn có thể hủy đăng ký bất cứ lúc nào." The same sentence is used on every surface. |
 | MKT-3 | Every change is recorded with time and source: `SETTINGS`, `ONBOARDING`, `UNSUBSCRIBE_LINK`, `ONE_CLICK` (List-Unsubscribe-Post), `BOUNCE`, `COMPLAINT`. The current state is one row per member; each change also appends a history row (with IP and user agent when a request caused it). |
 | MKT-4 | Surfaces: a switch in Settings (mobile: Settings → Notifications → Email; web: Settings → Email), saved at once and switched back if the save fails; and an optional, unticked checkbox on the last onboarding step (source `ONBOARDING`, sent only when ticked). |
 | MKT-5 | Opting in again after a bounce or complaint is allowed in Settings, but the address stays suppressed (MKT-14) until the member changes their email. |
@@ -150,7 +150,7 @@ them at `/admin/campaigns`.
 | Rule | Value |
 |---|---|
 | MKT-14 | Every marketing email carries `List-Unsubscribe: <{api}/v1/email/unsubscribe?token=…>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058). A `POST` there opts the member out (source `ONE_CLICK`) without sign-in and answers 200 with an empty body. |
-| MKT-15 | The footer link opens the public web page `/unsubscribe?token=…` (`/vi/unsubscribe` in VI). It works signed out; it shows "Unsubscribe from Heart Flint marketing emails?" with a button, so link scanners that prefetch the page change nothing. Confirming opts out (source `UNSUBSCRIBE_LINK`) and shows that transactional email (sign-in codes) still arrives, with a way back to the app. A bad token shows "This link is not valid" and nothing else. |
+| MKT-15 | The footer link opens the public web page `/unsubscribe?token=…` (`/vi/unsubscribe` in VI). It works signed out; it shows "Unsubscribe from Boilerplate marketing emails?" with a button, so link scanners that prefetch the page change nothing. Confirming opts out (source `UNSUBSCRIBE_LINK`) and shows that transactional email (sign-in codes) still arrives, with a way back to the app. A bad token shows "This link is not valid" and nothing else. |
 | MKT-16 | The token is `base64url(userId).base64url(HMAC-SHA256(userId, MARKETING_UNSUBSCRIBE_SECRET))`. It never expires (old emails must keep working) and says nothing about the member except the id. Unsubscribing twice is fine. |
 | MKT-17 | Provider: the same SMTP transport as transactional mail (`component/mailer`, Mailpit in dev), from `MARKETING_MAIL_FROM` (falls back to `MAIL_FROM`). Provider events arrive at `POST /v1/email/events` with header `x-email-webhook-secret: EMAIL_WEBHOOK_SECRET`, body `{ type: 'bounce' | 'complaint' | 'open', email?, messageId? }` (one event or an array); a provider-specific adapter maps its payload to this shape. |
 | MKT-18 | A hard bounce or a complaint suppresses the address (stored as a SHA-256 hash, kept after the purge so a re-sign-up with the same address stays suppressed until it opts in from a new address) and opts the member out (source `BOUNCE` / `COMPLAINT`). `open` sets `openedAt` on the delivery once; the campaign shows sent, skipped, failed and opened counts. Opened is shown as "not reported" when the provider sends no open events. |

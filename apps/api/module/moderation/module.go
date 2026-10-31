@@ -1,6 +1,6 @@
 // Package moderation is photo and video screening, the moderator queues, warn / suspend / ban /
 // restore, member notices, the ban list, appeals and selfie verification (moderation.md, MOD-*)
-// (plan HF-3.4). The queues, sanctions, ban list and appeals are biz/; screening (screening/) and
+// (plan BP-3.4). The queues, sanctions, ban list and appeals are biz/; screening (screening/) and
 // selfie verification (verification/) are sub-folders with their own layers (ENG-350) that share
 // biz's claims and audit entry. It reads safety's reports and flags, admin's staff accounts and
 // users' demo members through their ports, and binds auth's ban-list and appeal ports through

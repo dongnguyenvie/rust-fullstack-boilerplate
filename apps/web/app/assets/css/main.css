@@ -1,7 +1,7 @@
 /* ==========================================================================
-   Heart Flint — design tokens: "Ember & Plum" (single source of truth)
+   Boilerplate — design tokens: "Ember & Plum" (single source of truth)
 
-   Reference: mockups/heart-flint-redesign.html (sections 01 and 07). Bright
+   Reference: mockups/boilerplate-redesign.html (sections 01 and 07). Bright
    plum for navigation, links and selected state; a warm rose → coral → amber
    gradient for the ONE primary action of a screen; warm canvas instead of cold
    grey; deep plum ink instead of pure black. Semantic hues only for like /
@@ -25,7 +25,7 @@
                             Fraunces for display headings (font-display);
                             `.dark` on <html> flips both.
 
-   Contrast: text pairings pass WCAG AA (4.5:1); muted-foreground #7A718B is
+   Contrast: text pairings pass WCAG AA (4.5:1); muted-foreground #64748B is
    AA on the canvas. The swipe-action colours are icon / fill colours, never
    text colours — use success/destructive/info for text that carries meaning.
    Do not hardcode hex or Tailwind palette classes (bg-gray-*) in .vue files.
@@ -157,39 +157,39 @@
   /* ------------------------------------------------------------------------
      TIER 1 — primitives
      ------------------------------------------------------------------------ */
-  --plum-50: #f5f0ff;
-  --plum-100: #ebe1ff;
-  --plum-300: #b69cff;
-  --plum-500: #7c4dff;
-  --plum-600: #6a35f0; /* brand primary */
-  --plum-700: #5524c9;
-  --plum-900: #26124f;
-  --plum-950: #170a33;
+  --plum-50: #eef2ff;
+  --plum-100: #e0e7ff;
+  --plum-300: #a5b4fc;
+  --plum-500: #6366f1;
+  --plum-600: #4f46e5; /* brand primary */
+  --plum-700: #4338ca;
+  --plum-900: #312e81;
+  --plum-950: #1e1b4b;
 
-  --ember-400: #ff7a59;
-  --ember-500: #ff5a5f;
-  --rose-500: #f43f73;
-  --orange-400: #ff8a3d;
+  --ember-400: #94a3b8;
+  --ember-500: #64748b;
+  --rose-500: #475569;
+  --orange-400: #334155;
 
   --warm-0: #ffffff;
-  --warm-50: #fbf8f6; /* canvas */
-  --warm-100: #f6f1ee; /* surface 2 */
-  --warm-200: #ece4df; /* line */
-  --warm-300: #ddd2cb;
+  --warm-50: #f8fafc; /* canvas */
+  --warm-100: #f1f5f9; /* surface 2 */
+  --warm-200: #e2e8f0; /* line */
+  --warm-300: #cbd5e1;
 
-  --ink-900: #1b1530; /* text */
-  --ink-700: #4b4360; /* secondary copy */
-  --ink-500: #7a718b; /* muted, AA on canvas */
+  --ink-900: #0f172a; /* text */
+  --ink-700: #334155; /* secondary copy */
+  --ink-500: #64748b; /* muted, AA on canvas */
 
-  --night-950: #0d0a13;
-  --night-900: #110d19; /* dark canvas */
-  --night-800: #1a1424; /* dark surface */
-  --night-700: #221a2f; /* dark surface 2 */
-  --night-600: #2e2540; /* dark line */
-  --night-500: #3d3352;
-  --night-300: #9a90ad;
-  --night-200: #cfc6de;
-  --night-50: #f4f0fa;
+  --night-950: #020617;
+  --night-900: #0b1120; /* dark canvas */
+  --night-800: #0f172a; /* dark surface */
+  --night-700: #1e293b; /* dark surface 2 */
+  --night-600: #334155; /* dark line */
+  --night-500: #475569;
+  --night-300: #94a3b8;
+  --night-200: #cbd5e1;
+  --night-50: #f1f5f9;
 
   /* Swipe actions — icon / fill colours, same in every scope and mode */
   --action-like: #10b981;
@@ -213,12 +213,12 @@
   --amber-300: #fcd57a;
   --amber-700: #a16207;
 
-  /* Gradients (135°): brand #F43F73 → #FF5A5F → #FF8A3D, plum #6A35F0 → #9B5CFF */
+  /* Gradients (135°): brand #475569 → #64748B → #334155, plum #4F46E5 → #818CF8 */
   --brand-from: var(--rose-500);
   --brand-via: var(--ember-500);
   --brand-to: var(--orange-400);
   --brand-gradient: linear-gradient(135deg, var(--brand-from) 0%, var(--brand-via) 45%, var(--brand-to) 100%);
-  --plum-gradient: linear-gradient(135deg, #6a35f0 0%, #9b5cff 100%);
+  --plum-gradient: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
   /* Photo scrim: transparent → plum-black at 85%, same in both modes */
   --overlay-photo: linear-gradient(transparent, rgb(10 6 20 / 85%));
 
@@ -296,7 +296,7 @@
   --chart-5: var(--action-gold);
   /* Admin sidebar rail: deep plum in both modes — the console's brand anchor */
   --sidebar: var(--plum-950);
-  --sidebar-foreground: #f5f0ff; /* literal: .dark re-points --plum-50 */
+  --sidebar-foreground: #eef2ff; /* literal: .dark re-points --plum-50 */
   --sidebar-primary: var(--plum-300);
   --sidebar-primary-foreground: var(--plum-950);
   --sidebar-accent: var(--plum-900);
@@ -309,8 +309,8 @@
    TIER 2 — dark (both scopes)
    -------------------------------------------------------------------------- */
 .dark {
-  --plum-50: #241a3a;
-  --plum-100: #2c2147;
+  --plum-50: #1e1b4b;
+  --plum-100: #312e81;
 
   --background: var(--night-900);
   --foreground: var(--night-50);
@@ -336,7 +336,7 @@
   --info: var(--blue-300);
   --info-foreground: var(--night-900);
   --ink: var(--warm-0);
-  --ink-foreground: #120e1a;
+  --ink-foreground: #0f172a;
   --border: var(--night-600);
   --input: var(--night-600);
   --ring: var(--plum-300);

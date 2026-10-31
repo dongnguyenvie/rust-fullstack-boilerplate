@@ -41,8 +41,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const facebookAppId = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID;
   return {
     ...config,
-    name: config.name ?? 'Heart Flint',
-    slug: config.slug ?? 'heart-flint',
+    name: config.name ?? 'Boilerplate',
+    slug: config.slug ?? 'go-ts-boilerplate',
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
     extra: {
       ...config.extra,
@@ -62,7 +62,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               {
                 appID: facebookAppId,
                 clientToken: process.env.EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN ?? '',
-                displayName: 'Heart Flint',
+                displayName: 'Boilerplate',
                 scheme: `fb${facebookAppId}`,
                 isAutoInitEnabled: false,
                 autoLogAppEventsEnabled: false,

@@ -4,7 +4,7 @@ import { existsSync, copyFileSync, readFileSync } from 'node:fs';
 const run = (cmd, opts = {}) => execSync(cmd, { stdio: 'inherit', ...opts });
 const log = (msg) => console.log(msg);
 
-log('=== Heart Flint Local Setup ===\n');
+log('=== Boilerplate Local Setup ===\n');
 
 // ── pnpm version (ENG-557) ──────────────────────────────────────
 // A different pnpm rewrites pnpm-lock.yaml on install. `packageManager` names the version; with

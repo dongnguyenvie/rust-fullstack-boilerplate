@@ -1,6 +1,6 @@
 ---
 title: Web
-description: The Heart Flint web app — swipe by drag and keyboard, matches, chat, profile — plus public legal pages and the admin console, and what the web does not do.
+description: The Boilerplate web app — swipe by drag and keyboard, matches, chat, profile — plus public legal pages and the admin console, and what the web does not do.
 order: 27
 prefixes: [WEB]
 covers: 'Web app parity, swipe by drag and keyboard, public pages, sessions and tokens, every member screen on the web, what web does not do'
@@ -17,7 +17,7 @@ as mobile; this file lists only what is different or web-specific.
 |---|---|---|
 | Public | `/`, `/terms`, `/privacy`, `/community-guidelines`, `/support`, `/vi/...` | Anyone, indexable |
 | Member app | `/app/discover`, `/app/matches`, `/app/chats`, `/app/chats/:id`, `/app/likes`, `/app/profile`, `/app/profile/preview`, `/app/settings` | Signed-in members |
-| Admin | `/admin/**` ([Admin](/specs/heart-flint/admin)) | Admins |
+| Admin | `/admin/**` ([Admin](/specs/boilerplate/admin)) | Admins |
 
 ## Parity with mobile
 
@@ -26,7 +26,7 @@ as mobile; this file lists only what is different or web-specific.
 | Sign-in (email OTP, Google, Apple) | ✅ same flows as mobile |
 | Onboarding | ✅ including photo upload from files; location by browser permission (falls back to a typed city if denied) |
 | Discover deck | ✅ |
-| Matches, chat | ✅ same rules ([Chat](/specs/heart-flint/chat)) |
+| Matches, chat | ✅ same rules ([Chat](/specs/boilerplate/chat)) |
 | Profile edit, discovery settings, pause | ✅ |
 | Block, report, unmatch | ✅ |
 | Settings: language, notification toggles, past matches (report), sessions, delete account | ✅ |
@@ -44,7 +44,7 @@ as mobile; this file lists only what is different or web-specific.
 | WEB-4 | Shortcuts work when no input or dialog has focus. A visible hint row shows the keys on viewports ≥ 1024 px. |
 | WEB-5 | Shortcuts are ignored while a swipe animation is running (150–300 ms) so a double press can't swipe two cards. |
 | WEB-6 | The deck is accessible: the top card is a labelled region; the buttons have text alternatives; `prefers-reduced-motion` replaces the fly-off with a fade. |
-| WEB-7 | Rate limits, daily like limit and its countdown are identical to mobile ([Subscriptions](/specs/heart-flint/subscriptions#entitlements)); at the limit the buttons show the countdown. |
+| WEB-7 | Rate limits, daily like limit and its countdown are identical to mobile ([Subscriptions](/specs/boilerplate/subscriptions#entitlements)); at the limit the buttons show the countdown. |
 | WEB-7a | Swipes are optimistic: the card leaves at once and comes back on top if the API refuses (`LIKE_LIMIT_REACHED`, `SUPER_LIKE_LIMIT_REACHED` → limit dialog with a live `h:mm:ss` countdown; network or other errors → a toast). `ALREADY_SWIPED` and `NOT_FOUND` drop the card silently. When the countdown reaches zero the dialog closes and the limits are refetched. |
 | WEB-7b | The next page is requested when ≤ 3 cards remain (DIS-12). The first photo of the next two cards is preloaded with `<link rel="preload" as="image">`; the top card's other photos and the next cards' first two photos through `Image`. |
 | WEB-7c | Deck states: loading skeleton; load error with retry; `LOCATION_REQUIRED` → "Share my location" (browser geolocation, then `updateLocation` and reload); `paused` → link to settings; exhausted → "You've seen everyone nearby" with a link to discovery settings; widened → a note above the deck (DIS-22). A card with `superLikedYou` carries a "Super liked you" badge. A match from a swipe is handed to the page, which opens It's a match (WEB-49). |
@@ -55,7 +55,7 @@ as mobile; this file lists only what is different or web-specific.
 | Rule | Value |
 |---|---|
 | WEB-9 | Landing explains the product and links to the store badges and to "Continue on web". |
-| WEB-10 | Legal pages render the current version from the API with version and date ([App settings](/specs/heart-flint/app-settings#legal-pages)); they are server-rendered for SEO and work with JS off. |
+| WEB-10 | Legal pages render the current version from the API with version and date ([App settings](/specs/boilerplate/app-settings#legal-pages)); they are server-rendered for SEO and work with JS off. |
 | WEB-11 | `/support` hosts the support form for signed-out users. |
 | WEB-12 | Language: `en` default; `/vi/...` for Vietnamese; the member app takes the member's `locale`. |
 | WEB-12a | Public pages use `/` for English and `/vi/...` for Vietnamese (`/vi`, `/vi/terms`, …); `/app/**`, `/admin/**`, `/sign-in/**`, `/onboarding`, `/appeal` and `/maintenance` are never prefixed and follow the saved language (`hf_locale` cookie, then the member's `locale`). The header switcher moves between `/x` and `/vi/x`. |
@@ -82,7 +82,7 @@ as mobile; this file lists only what is different or web-specific.
 
 ## Tokens and the API client
 
-How the web holds the member session ([Accounts](/specs/heart-flint/accounts#sessions)).
+How the web holds the member session ([Accounts](/specs/boilerplate/accounts#sessions)).
 Code: `apps/web/app/core/session`, `apps/web/app/core/api`, `apps/web/server/api/session`.
 
 | Rule | Value |
@@ -95,7 +95,7 @@ Code: `apps/web/app/core/session`, `apps/web/app/core/api`, `apps/web/server/api
 | WEB-22 | Sign-out calls `/api/session/sign-out` with the access token; the cookie is cleared even if the API call fails, and the in-memory session is cleared last. |
 | WEB-23 | `useSession()` exposes `status` (`loading` \| `signedOut` \| `signedIn`), `userId`, `signIn(method, input)` and `signOut()` for pages and route middleware. Sign-in errors carry the API domain code and extras from `extensions.originalError` (ACC-91), e.g. `OTP_INVALID` with `attemptsLeft`. |
 
-**API operations the session routes call** ([ACC-90](/specs/heart-flint/accounts#api-contract-auth-module)):
+**API operations the session routes call** ([ACC-90](/specs/boilerplate/accounts#api-contract-auth-module)):
 
 | Route | API operation |
 |---|---|
@@ -137,7 +137,7 @@ onboarding and the profile editor.
 ## Onboarding
 
 Code: `apps/web/app/pages/onboarding/index.vue`, `apps/web/app/features/onboarding`. Same
-steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
+steps and rules as mobile ([PRO-1 to PRO-9](/specs/boilerplate/profile)).
 
 | Rule | Value |
 |---|---|
@@ -152,7 +152,7 @@ steps and rules as mobile ([PRO-1 to PRO-9](/specs/heart-flint/profile)).
 
 Code: `apps/web/app/pages/app/profile/**`, `apps/web/app/pages/app/settings/**`,
 `apps/web/app/features/{profile,profile-card,settings}`. Same fields and rules as mobile
-([Profile](/specs/heart-flint/profile), [Accounts](/specs/heart-flint/accounts)).
+([Profile](/specs/boilerplate/profile), [Accounts](/specs/boilerplate/accounts)).
 
 | Rule | Value |
 |---|---|
@@ -173,7 +173,7 @@ Admin console tokens (ACC-84) are separate and not handled here.
 ## Matches, likes you and unmatch
 
 Code: `apps/web/app/pages/app/matches/**`, `apps/web/app/pages/app/likes.vue`,
-`apps/web/app/features/matches`. Same rules as mobile ([Matching](/specs/heart-flint/matching)).
+`apps/web/app/features/matches`. Same rules as mobile ([Matching](/specs/boilerplate/matching)).
 
 | Rule | Value |
 |---|---|
@@ -188,7 +188,7 @@ Code: `apps/web/app/pages/app/matches/**`, `apps/web/app/pages/app/likes.vue`,
 ## Chat
 
 Code: `apps/web/app/pages/app/chats/**`, `apps/web/app/features/chat`. Same rules as mobile
-([Chat](/specs/heart-flint/chat)).
+([Chat](/specs/boilerplate/chat)).
 
 | Rule | Value |
 |---|---|
@@ -206,16 +206,16 @@ Code: `apps/web/app/pages/app/chats/**`, `apps/web/app/features/chat`. Same rule
 
 ## Safety
 
-[Safety](/specs/heart-flint/safety) SAF-1..17 on the web.
+[Safety](/specs/boilerplate/safety) SAF-1..17 on the web.
 
 | Rule | Value |
 |---|---|
 | WEB-67 | **Entry points** (SAF-1, SAF-9): a "…" menu with Report and Block on the full profile sheet (deck and Gold likes-you, context `PROFILE`), the match page `/app/matches/<id>` (`MATCH`, with the match's conversation id) and the chat header (`CHAT`, with the conversation id, SAF-12). Choosing an item closes the sheet first. The dialogs are mounted once in the app layout, so they and the report confirmation survive the navigation that follows. |
 | WEB-68 | **Block**: a confirm dialog (silent, permanent, ends the match and conversation) → `blockUser`. `NOT_FOUND` counts as done. Success shows "{name} is blocked." |
-| WEB-69 | **Report**: the eight reasons in the spec's order → an optional note (≤ 500 characters, with counter; required for "Something else") with "Reporting also blocks {name}" and, from a chat, a note that recent messages are attached → `reportUser` → "Thanks, we'll review this" until closed. `RATE_LIMITED` and `DETAILS_REQUIRED` are shown in the dialog; `NOT_FOUND` closes it with "This person is no longer on Heart Flint" and evicts them like a block. |
+| WEB-69 | **Report**: the eight reasons in the spec's order → an optional note (≤ 500 characters, with counter; required for "Something else") with "Reporting also blocks {name}" and, from a chat, a note that recent messages are attached → `reportUser` → "Thanks, we'll review this" until closed. `RATE_LIMITED` and `DETAILS_REQUIRED` are shown in the dialog; `NOT_FOUND` closes it with "This person is no longer on Boilerplate" and evicts them like a block. |
 | WEB-70 | **Eviction** (SAF-3): as soon as a block or report succeeds, the person leaves this tab's deck, likes-you, match lists and conversation list without waiting for a refetch, the lists then refetch, and the page goes to `/app/matches` (match page) or `/app/chats` (chat); from a profile sheet the deck stays. |
 | WEB-71 | **Safety center** `/app/safety`, linked from Settings: "Report someone you unmatched" lists `reportableContacts` (photo, first name, matched and ended dates) with Report only (`PAST_CONTACT`, SAF-13); it stands in for mobile's Settings → Past matches. Links to the Community Guidelines and Support open in a new tab. |
-| WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in and on tab focus; see [Moderation](/specs/heart-flint/moderation#member-notices-apps) MOD-36..38. |
+| WEB-72 | **Moderation notice**: a warning from moderation (`myModerationNotices`) is shown as a blocking dialog after sign-in and on tab focus; see [Moderation](/specs/boilerplate/moderation#member-notices-apps) MOD-36..38. |
 
 ## Dates and time zones
 
