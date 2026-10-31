@@ -33,7 +33,7 @@ var noDeadline = []string{BasePath + "/realtime", BasePath + "/webhooks", BasePa
 
 // humaConfig is the OpenAPI 3.1 document: /openapi.json, /openapi.yaml, docs at /docs, the two
 // bearer schemes, no `$schema` links in bodies (a plain contract for the client generator).
-func humaConfig() huma.Config {
+func humaConfig(docs bool) huma.Config {
 	cfg := huma.DefaultConfig("API", Version)
 	cfg.CreateHooks = nil
 	cfg.OpenAPIPath = "/openapi"
@@ -41,6 +41,11 @@ func humaConfig() huma.Config {
 	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
 		middleware.SchemeMember: {Type: "http", Scheme: "bearer", BearerFormat: "JWT", Description: "Member access token"},
 		middleware.SchemeAdmin:  {Type: "http", Scheme: "bearer", BearerFormat: "JWT", Description: "Admin access token"},
+	}
+	if !docs {
+		// Production serves the contract only with PUBLIC_API_DOCS=true.
+		cfg.DocsPath = ""
+		cfg.OpenAPIPath = ""
 	}
 	cfg.OnAddOperation = append(cfg.OnAddOperation, checkOperation)
 	return cfg
@@ -68,7 +73,7 @@ func NewHTTP(d platform.Deps, mods []Module) (*gin.Engine, huma.API) {
 		problem.Write(c, d.Log, apperror.New(http.StatusMethodNotAllowed, apperror.CodeMethodNotAllowed, ""))
 	})
 
-	api := humagin.New(r, humaConfig())
+	api := humagin.New(r, humaConfig(!d.Config.IsProduction() || d.Config.PublicAPIDocs))
 	registerHealth(api)
 
 	v1 := huma.NewGroup(api, BasePath)
