@@ -3,7 +3,7 @@ title: "HF-2.4 API Go: files, app-config, support, notifications, email"
 id: HF-2.4
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 4
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.4 API Go: files, app-config, support, notifications, email
@@ -115,3 +116,4 @@ to the `pubsub` topics those HF-3 modules publish: declare the topics and payloa
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-4)
+- 2026-10-31 in-progress → done (task/hf-2-4): files, appconfig, support, notifications (push, consent, campaigns, webhooks) over REST; Go mail template renderer + packages/email export:go
