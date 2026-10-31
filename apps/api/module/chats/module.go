@@ -12,7 +12,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	"api/middleware"
@@ -25,7 +24,6 @@ import (
 	"api/module/chats/storage"
 	chatshttp "api/module/chats/transport/http"
 	"api/module/chats/video"
-	matchesport "api/module/matches/port"
 	realtimeport "api/module/realtime/port"
 )
 
@@ -121,8 +119,8 @@ func (m *Module) Jobs(r queue.Registry) {
 	if err := r.Schedule(model.RetentionScheduleID, model.RetentionSchedule, model.JobRetention, nil); err != nil {
 		m.deps.Log.Error("schedule chats retention", "err", err)
 	}
-	events.Listen(r, model.Lane, matchesport.TopicCreated, biz.NewOnMatchCreated(m.store, m.deps).Run)
-	events.Listen(r, model.Lane, matchesport.TopicUnmatched, biz.NewOnMatchUnmatched(m.store, m.deps).Run)
+	// TODO(BP-1.5): the matches.created / matches.unmatched listeners went with the matches module;
+	// conversations open through the ConversationGate.
 	// gen:jobs
 }
 

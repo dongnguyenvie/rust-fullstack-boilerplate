@@ -2,10 +2,10 @@ package biz
 
 import (
 	"context"
+	"time"
 
 	"api/internal/enum"
 	chatsport "api/module/chats/port"
-	matchesport "api/module/matches/port"
 	moderationport "api/module/moderation/port"
 	"api/module/notifications/model"
 	usersport "api/module/users/port"
@@ -21,9 +21,23 @@ type Blocks interface {
 	BlockedAmong(ctx context.Context, viewerID string, userIDs []string) (map[string]bool, error)
 }
 
-// Matches reads the state of a match (matches).
+// MatchState is the push-relevant state of one match.
+// TODO(BP-1.11): the match quiet rules go with the matches module.
+type MatchState struct {
+	// Found is false when there is no such match.
+	Found bool
+	// Active is false once the match ended.
+	Active     bool
+	UserLowID  string
+	UserHighID string
+	ExpiresAt  *time.Time
+	// HasMessage reports a conversation of the match with a message (MAT-61).
+	HasMessage bool
+}
+
+// Matches reads the state of a match.
 type Matches interface {
-	State(ctx context.Context, matchID string) (matchesport.State, error)
+	State(ctx context.Context, matchID string) (MatchState, error)
 }
 
 // Chats reads conversations, calls, presence and the unread total (chats).

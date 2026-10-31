@@ -8,22 +8,15 @@ import (
 	"api/component/uploadprovider"
 	"api/internal/enum"
 	chatsport "api/module/chats/port"
-	matchesport "api/module/matches/port"
 	photosport "api/module/photos/port"
-	profilesport "api/module/profiles/port"
 	safetybiz "api/module/safety/biz"
-	swipesport "api/module/swipes/port"
 	usersport "api/module/users/port"
 )
 
-// safetyLate holds the ports safety is built before: profiles, matches, chats and swipes take
-// safety's blocks (safety ↔ each). modules.go sets each once it is built, and every call happens
-// after startup.
+// safetyLate holds the port safety is built before: chats takes safety's blocks (safety ↔ chats).
+// modules.go sets it once chats is built, and every call happens after startup.
 type safetyLate struct {
-	profiles *profilesport.Adapter
-	matches  *matchesport.Adapter
-	chats    *chatsport.SafetyReads
-	swipes   *swipesport.Reads
+	chats *chatsport.SafetyReads
 }
 
 // safetyMembers gives safety the member reads of users, profiles and photos.
@@ -77,19 +70,15 @@ func (s safetyMembers) Cards(ctx context.Context, _ string, userIDs []string) (m
 	return out, nil
 }
 
-// Snapshot is the profile text (profiles, the first name from users) and every live photo
-// (photos); nil text when the member has no profile (SAF-34).
+// Snapshot is the first name (users) and every live photo (photos); nil text when the member
+// has no account (SAF-34). The profiles module is gone, so the profile text is empty.
+// TODO(BP-1.10): the snapshot keeps the name and the gallery only.
 func (s safetyMembers) Snapshot(ctx context.Context, userID string) (*safetybiz.ProfileText, []safetybiz.SourcePhoto, error) {
-	p, err := s.late.profiles.ProfileText(ctx, userID)
-	if err != nil || p == nil {
+	a, ok, err := s.members.Account(ctx, userID)
+	if err != nil || !ok {
 		return nil, nil, err
 	}
-	text := &safetybiz.ProfileText{Bio: p.Bio, JobTitle: p.JobTitle, Company: p.Company, School: p.School}
-	if a, ok, err := s.members.Account(ctx, userID); err != nil {
-		return nil, nil, err
-	} else if ok {
-		text.FirstName = a.FirstName
-	}
+	text := &safetybiz.ProfileText{FirstName: a.FirstName}
 	rows, err := s.photos.LivePhotos(ctx, userID)
 	if err != nil {
 		return nil, nil, err
@@ -115,21 +104,15 @@ func (s safetyMembers) IdentityChanges(ctx context.Context, since time.Time, lim
 	return out, err
 }
 
-// safetyMatches gives safety the matches port: a block or report ends the pair's match (SAF-4),
-// past contacts list the ended ones (SAF-13).
-type safetyMatches struct{ late *safetyLate }
+// safetyNoMatches answers safety's match ports with none: the matches module is gone, so a block
+// or report ends no match (SAF-4) and past contacts are empty (SAF-13).
+// TODO(BP-1.10): the MatchEnder and EndedMatches providers go out.
+type safetyNoMatches struct{}
 
-func (s safetyMatches) EndBetween(ctx context.Context, a, b, reason, actorID string) error {
-	return s.late.matches.EndBetween(ctx, a, b, reason, actorID)
-}
+func (safetyNoMatches) EndBetween(context.Context, string, string, string, string) error { return nil }
 
-func (s safetyMatches) EndedSince(ctx context.Context, userID string, since time.Time, limit int) ([]safetybiz.EndedMatch, error) {
-	rows, err := s.late.matches.EndedSince(ctx, userID, since, limit)
-	out := make([]safetybiz.EndedMatch, len(rows))
-	for i, m := range rows {
-		out[i] = safetybiz.EndedMatch{MatchID: m.MatchID, OtherID: m.OtherID, MatchedAt: m.MatchedAt, EndedAt: m.EndedAt}
-	}
-	return out, err
+func (safetyNoMatches) EndedSince(context.Context, string, time.Time, int) ([]safetybiz.EndedMatch, error) {
+	return nil, nil
 }
 
 // safetyConversations gives safety the conversations of chats for a report's evidence (SAF-34).
@@ -156,17 +139,15 @@ func (s safetyConversations) Last(ctx context.Context, conversationID string, li
 	return out, exists, err
 }
 
-// safetySwipes gives safety the swipe statistics of swipes (SAF-26).
-type safetySwipes struct{ late *safetyLate }
+// safetyNoSwipes answers safety's swipe statistics with none: the swipes module is gone (SAF-26).
+// TODO(BP-1.10): the like-ratio check and the Swipes provider go out.
+type safetyNoSwipes struct{}
 
-func (s safetySwipes) LikeStats(ctx context.Context, userID string, window int) (safetybiz.LikeStats, error) {
-	total, likes, err := s.late.swipes.LikeStats(ctx, userID, window)
-	return safetybiz.LikeStats{Total: total, Likes: likes}, err
+func (safetyNoSwipes) LikeStats(context.Context, string, int) (safetybiz.LikeStats, error) {
+	return safetybiz.LikeStats{}, nil
 }
 
-func (s safetySwipes) SwipersSince(ctx context.Context, since time.Time) ([]string, error) {
-	return s.late.swipes.SwipersSince(ctx, since)
-}
+func (safetyNoSwipes) SwipersSince(context.Context, time.Time) ([]string, error) { return nil, nil }
 
 // safetyObjects gives safety the object copy of the upload provider, which the offline runtime
 // (cmd/openapi, the checks) does not have: the copy then fails and the evidence keeps the original.

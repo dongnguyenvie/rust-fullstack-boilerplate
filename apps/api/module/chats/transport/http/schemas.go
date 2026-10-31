@@ -6,7 +6,6 @@ import (
 	"api/common/paging"
 	"api/internal/enum"
 	"api/module/chats/biz"
-	profilesport "api/module/profiles/port"
 )
 
 // ConversationPath is the conversation of an operation.
@@ -112,16 +111,16 @@ func chatVideoCallSettingsOf(v biz.VideoCallSettings) ChatVideoCallSettings {
 
 // ChatConversation is one conversation in the list or the chat header.
 type ChatConversation struct {
-	ID                     string                      `json:"id"`
-	MatchID                string                      `json:"matchId"`
-	OtherUserID            string                      `json:"otherUserId"`
-	Other                  *profilesport.PublicProfile `json:"other" doc:"Null when the other member is not visible right now (MAT-23)"`
-	LastMessage            *ChatMessage                `json:"lastMessage"`
-	LastMessageAt          *time.Time                  `json:"lastMessageAt"`
-	UnreadCount            int                         `json:"unreadCount" doc:"CHA-20"`
-	OtherLastReadMessageID *string                     `json:"otherLastReadMessageId" doc:"The other member's read position, for read ticks (CHA-17)"`
-	VideoCalls             ChatVideoCallSettings       `json:"videoCalls"`
-	CreatedAt              time.Time                   `json:"createdAt"`
+	ID                     string                `json:"id"`
+	MatchID                string                `json:"matchId"`
+	OtherUserID            string                `json:"otherUserId"`
+	Other                  *biz.PublicProfile    `json:"other" doc:"Null when the other member is not visible right now (MAT-23)"`
+	LastMessage            *ChatMessage          `json:"lastMessage"`
+	LastMessageAt          *time.Time            `json:"lastMessageAt"`
+	UnreadCount            int                   `json:"unreadCount" doc:"CHA-20"`
+	OtherLastReadMessageID *string               `json:"otherLastReadMessageId" doc:"The other member's read position, for read ticks (CHA-17)"`
+	VideoCalls             ChatVideoCallSettings `json:"videoCalls"`
+	CreatedAt              time.Time             `json:"createdAt"`
 }
 
 func chatConversationOf(c biz.ConversationView) ChatConversation {

@@ -8,8 +8,6 @@ import (
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
 	filesport "api/module/files/port"
-	matchesbiz "api/module/matches/biz"
-	matchesmodel "api/module/matches/model"
 	moderationbiz "api/module/moderation/biz"
 	usersport "api/module/users/port"
 )
@@ -26,12 +24,11 @@ func (s moderationStaff) StaffEmails(ctx context.Context, ids []string) (map[str
 	return s.late.staff.StaffEmails(ctx, ids)
 }
 
-// moderationAccounts gives moderation the account state (users), the sessions (auth) and the
-// matches (matches) of members.
+// moderationAccounts gives moderation the account state (users) and the sessions (auth) of
+// members.
 type moderationAccounts struct {
 	members  usersport.Members
 	sessions authport.Accounts
-	matches  *matchesbiz.EndMatch
 }
 
 func (m moderationAccounts) States(ctx context.Context, ids []string) (map[string]moderationbiz.AccountState, error) {
@@ -67,11 +64,9 @@ func (m moderationAccounts) RevokeSessions(ctx context.Context, userID string) e
 	return m.sessions.RevokeAllSessions(ctx, userID)
 }
 
-// EndMatches ends every live match of a sanctioned member with the matches reason of a ban.
-func (m moderationAccounts) EndMatches(ctx context.Context, userID string) error {
-	_, err := m.matches.EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
-	return err
-}
+// EndMatches is a no-op: the matches module is gone.
+// TODO(BP-1.6): Accounts.EndMatches goes out.
+func (m moderationAccounts) EndMatches(context.Context, string) error { return nil }
 
 func (m moderationAccounts) IdentityValues(ctx context.Context, userID string) ([]moderationbiz.IdentityValue, error) {
 	rows, err := m.members.IdentityValues(ctx, userID)
@@ -107,4 +102,21 @@ func (v moderationFiles) Attach(ctx context.Context, fileID, userID string) (boo
 
 func (v moderationFiles) Release(ctx context.Context, fileID string) error {
 	return v.f.Release(ctx, fileID)
+}
+
+// moderationNoProfiles answers moderation's profile fields and verified badge with none: the
+// profiles module is gone.
+// TODO(BP-1.6): CLEAR_CONTENT of profile fields and selfie verification go out.
+type moderationNoProfiles struct{}
+
+func (moderationNoProfiles) ClearField(context.Context, string, enum.ClearableField) (*string, error) {
+	return nil, nil
+}
+
+func (moderationNoProfiles) VerificationBadge(context.Context, string) (*time.Time, []string, error) {
+	return nil, nil, nil
+}
+
+func (moderationNoProfiles) SetVerified(context.Context, string, time.Time, []string) error {
+	return nil
 }

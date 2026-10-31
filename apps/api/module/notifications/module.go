@@ -18,13 +18,11 @@ import (
 	"api/middleware"
 	authport "api/module/auth/port"
 	chatsport "api/module/chats/port"
-	matchesport "api/module/matches/port"
 	moderationport "api/module/moderation/port"
 	"api/module/notifications/biz"
 	"api/module/notifications/model"
 	"api/module/notifications/storage"
 	notificationshttp "api/module/notifications/transport/http"
-	swipesport "api/module/swipes/port"
 	usersport "api/module/users/port"
 )
 
@@ -107,12 +105,11 @@ func (m *Module) Jobs(r queue.Registry) {
 	events.Listen(r, model.Lane, authport.TopicSignedOutEverywhere, gone.Run)
 	events.Listen(r, model.Lane, usersport.TopicDeleted, gone.Run)
 	events.Listen(r, model.Lane, usersport.TopicPurged, biz.NewOnUserPurged(m.store, m.deps).Run)
-	events.Listen(r, model.Lane, matchesport.TopicCreated, biz.NewOnMatchCreated(m.deps).Run)
-	events.Listen(r, model.Lane, matchesport.TopicExtended, biz.NewOnMatchExtended(m.deps).Run)
+	// TODO(BP-1.11): the matches.created / matches.extended and swipes.super_liked listeners went
+	// with those modules; their pushes and the Matches / Swipes providers go out.
 	events.Listen(r, model.Lane, chatsport.TopicMessageSent, biz.NewOnMessageSent(m.deps).Run)
 	events.Listen(r, model.Lane, chatsport.TopicCallRinging, biz.NewOnCall(m.deps, enum.NotificationTypeIncomingCall, "call").Run)
 	events.Listen(r, model.Lane, chatsport.TopicCallMissed, biz.NewOnCall(m.deps, enum.NotificationTypeMissedCall, "missed-call").Run)
-	events.Listen(r, model.Lane, swipesport.TopicSuperLiked, biz.NewOnSuperLiked(m.deps).Run)
 	events.Listen(r, model.Lane, moderationport.TopicVerificationDecided, biz.NewOnVerificationDecided(m.deps).Run)
 	// gen:jobs
 }

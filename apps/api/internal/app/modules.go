@@ -13,20 +13,15 @@ import (
 	"api/module/appconfig"
 	"api/module/auth"
 	"api/module/chats"
-	"api/module/discovery"
-	discoveryport "api/module/discovery/port"
 	"api/module/files"
-	"api/module/matches"
 	"api/module/moderation"
 	"api/module/notifications"
 	"api/module/photos"
-	"api/module/profiles"
 	"api/module/realtime"
 	realtimeport "api/module/realtime/port"
 	"api/module/safety"
 	"api/module/subscriptions"
 	"api/module/support"
-	"api/module/swipes"
 	"api/module/users"
 )
 
@@ -83,45 +78,23 @@ func modules(d platform.Deps) []Module {
 
 	sfLate := &safetyLate{}
 	sfMembers := safetyMembers{members: us.Members(), reads: us.SafetyReads(), photos: ph.Port(), late: sfLate}
-	sfMatches := safetyMatches{sfLate}
 	sf := safety.New(d, provide("safety", safety.Providers{
-		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
-		IdentitySource: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{sfLate},
+		Members: sfMembers, MatchEnder: safetyNoMatches{}, EndedMatches: safetyNoMatches{}, Snapshots: sfMembers, Cards: sfMembers,
+		IdentitySource: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads}, Swipes: safetyNoSwipes{},
 	}))
 	exports.safety = sf
 
-	pr := profiles.New(d, provide("profiles", profiles.Providers{
-		Members: profilesMembers{members: us.Members(), reads: us.ProfilesReads()}, Passports: profilesPassports{us.Passports()},
-		Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
-	}))
-	sfLate.profiles, exports.profiles = pr.Port(), pr
-
-	mtLate := &matchesLate{}
-	mt := matches.New(d, provide("matches", matches.Providers{
-		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Previews: ph.Port(),
-		Likes: matchesSwipes{mtLate}, Likers: matchesSwipes{mtLate}, Conversations: matchesChats{mtLate},
-		ActiveMembers: us.MatchesReads(), DemoMembers: us.MatchesReads(),
-	}))
-	sfLate.matches, exports.matches = mt.Port(), mt
-
-	sw := swipes.New(d, provide("swipes", swipes.Providers{
-		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Balances: sb.Balances(),
-		Guard: swipesGuard{check: sf.Port().SwipeCheck}, Matcher: mt.Matcher(), Members: us.SwipesReads(),
-		DemoMembers: us.SwipesReads(), Photos: ph.Port(), Matches: mt.SwipesReads(),
-	}))
-	sfLate.swipes, mtLate.swipes, exports.swipes = sw.Reads(), sw.MatchesReads(), sw
-
 	ch := chats.New(d, provide("chats", chats.Providers{
-		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
-		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
+		Files: fl.Port(), Blocks: sf.Port(), Profiles: chatsNoProfiles{}, ProfileDetails: chatsNoProfiles{},
+		Members: us.ChatsReads(), Matches: chatsNoMatches{},
 	}))
-	sfLate.chats, mtLate.chats, exports.chats = ch.SafetyReads(), ch.MatchesReads(), ch
+	sfLate.chats, exports.chats = ch.SafetyReads(), ch
 
 	mdLate := &moderationLate{}
 	mdPhotos, mdSafety := ph.ModerationReads(), sf.ModerationReads()
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
-		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts(), matches: mt.Ender()},
-		ProfileFields: pr.ModerationReads(), Badges: pr.ModerationReads(), Flags: sf.Port(), ChatPhotos: ch.Port(),
+		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts()},
+		ProfileFields: moderationNoProfiles{}, Badges: moderationNoProfiles{}, Flags: sf.Port(), ChatPhotos: ch.Port(),
 		Reports: mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
 		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
 		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: moderationFiles{fl.Port()},
@@ -131,12 +104,11 @@ func modules(d platform.Deps) []Module {
 
 	ad := admin.New(d, provide("admin", admin.Providers{
 		Sources: []adminport.MetricSource{
-			us.Metrics(), mod.Port().Metrics(), sw.MetricSource(), mt.MetricSource(), ch.MetricSource(), sb.MetricSource(),
+			us.Metrics(), mod.Port().Metrics(), ch.MetricSource(), sb.MetricSource(),
 		},
 		Users: us.Directory(),
-		Sections: slices.Concat(us.DetailSections(), []adminport.UserDetailSection{ph.Port().Section(), pr.Port().Section()},
-			mod.Port().Sections(), []adminport.UserDetailSection{sw.UserDetailSection(), mt.UserDetailSection(),
-				ch.UserDetailSection(), sb.UserDetailSection()}),
+		Sections: slices.Concat(us.DetailSections(), []adminport.UserDetailSection{ph.Port().Section()},
+			mod.Port().Sections(), []adminport.UserDetailSection{ch.UserDetailSection(), sb.UserDetailSection()}),
 	}))
 	mdLate.staff = ad.ModerationReads()
 
@@ -149,22 +121,14 @@ func modules(d platform.Deps) []Module {
 		us,
 		sp,
 		sf,
-		pr,
-		mt,
-		sw,
 		ch,
 		mod,
 		ad,
 		notifications.New(d, provide("notifications", notifications.Providers{
-			Accounts: us.Members(), Blocks: sf.Port(), Matches: mt.Port(), Chats: ch.Port(), Swipes: sw.Reads(), Verifications: mod.Port(),
+			Accounts: us.Members(), Blocks: sf.Port(), Matches: notificationsNoMatches{}, Chats: ch.Port(), Swipes: notificationsNoSwipes{}, Verifications: mod.Port(),
 			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: ad.NotificationsReads(),
 		})),
-		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch, mt}})),
-		discovery.New(d, provide("discovery", discovery.Providers{
-			Members: us.DiscoveryReads(), Profiles: pr.Port(), CandidateProfiles: pr.DiscoveryReads(), Photos: ph.DiscoveryReads(),
-			Entitlements: sb.Entitlements(), Holders: sb.DiscoveryReads(), Balances: sb.Balances(), Previews: ph.Port(),
-			Likes: sw.DiscoveryReads(), Exclusions: []discoveryport.ExclusionProvider{sw.Deck(), mt.Deck()}, Likers: sw.DeckLikers(),
-		})),
+		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch}})),
 	}
 }
 

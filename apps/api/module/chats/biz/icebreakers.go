@@ -7,12 +7,19 @@ import (
 	"unicode/utf16"
 
 	"api/module/chats/model"
-	profilesport "api/module/profiles/port"
 )
 
-// ProfileDetails reads the profile details the openers use (profiles module).
+// ChatsProfile is what the openers read of a member's profile (CHA-51..53).
+// TODO(BP-1.5): icebreakers go out with the profiles module.
+type ChatsProfile struct {
+	Interests []string
+	JobTitle  *string
+	School    *string
+}
+
+// ProfileDetails reads the profile details the openers use.
 type ProfileDetails interface {
-	ChatsProfiles(ctx context.Context, userIDs []string) (map[string]profilesport.ChatsProfile, error)
+	ChatsProfiles(ctx context.Context, userIDs []string) (map[string]ChatsProfile, error)
 }
 
 // Icebreaker is a suggested opener for an empty conversation (CHA-50).
