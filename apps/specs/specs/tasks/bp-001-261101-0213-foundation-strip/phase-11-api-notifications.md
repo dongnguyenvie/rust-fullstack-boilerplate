@@ -1,0 +1,57 @@
+---
+title: "BP-1.11 API: notifications adapted"
+id: BP-1.11
+kind: phase
+plan: BP-1
+status: todo
+area: api
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [BP-1.4]
+specs: []
+created: 2026-11-01
+updated: 2026-11-01
+order: 11
+---
+
+# BP-1.11 API: notifications adapted
+
+Plan: [BP-1](./plan)
+
+## Goal
+
+`notifications` keeps push tokens, push delivery, marketing; dating notification types are gone.
+
+## Spec
+
+Rules from BP-1.3 Notes (merge `plan/bp-1` first if BP-1.3 is merged); `docs/new-project.md` §2 row for `notifications`.
+
+## Files owned
+
+- Modify/delete: `apps/api/module/notifications/**`, its `internal/app/adapters_notifications.go` and its own adapter entries, its `internal/enum/<notifications>.go` and matching `packages/core/src/enums|constants/<notifications>.ts` (ENG-574).
+- Not owned: other modules, `migrations/`, `common/apperror/codes.go`, `module/users/registry.go`, `modules.go` beyond this module's `New(...)` call (BP-1.13 owns shared files; list needed changes in Notes).
+
+## Steps
+
+1. Merge `origin/plan/bp-1`. Read the module and §2.
+2. Cut: dating notification types (match, like, super like, message-from-match wording, verification), push gate `Providers` fields `Blocks`, `Matches`, `Chats`, `Swipes`, `Verifications` except what kept modules need (chats message push stays, gated by safety block). Re-type `notification_preferences` to kept types (list the column change in Notes).
+3. Remove the cut operations from `transport/http`, biz files, storage files, jobs/listeners (`model/jobs.go`), and their `port` methods if no kept consumer uses them.
+4. Tables you no longer use, error code groups to drop, registry rows: list in Notes for BP-1.13 (do not edit the baseline).
+5. Resolve every `TODO(BP-1.11)` left by BP-1.4.
+
+Always: commit on `task/bp-1-11` as you go (`<area>: <what>`, last line `BP-1.11`), merge `origin/plan/bp-1` (never rebase) before the final gate, push the branch `task/bp-1-11` to origin (never `plan/bp-1` / `master`). Placeholders only, no real tests (owner rule): a test you would write becomes a named skipped stub next to the code (Go `t.Skip("test ticket: <scenario>")`, TS `it.todo("<scenario>")`) and a line under *Tests needed* in Notes.
+
+## Acceptance
+
+- [ ] `module/notifications` holds only the kept behaviour; `go build ./... && go vet ./...` pass.
+
+## Gates
+
+- [ ] `pnpm --filter api lint`, `pnpm --filter api typecheck`, `pnpm format:check`. Shared checks (`check:enums`, `check:user-data`, `check:migrations`, `check:openapi`) may stay red until BP-1.13: list them.
+
+## Notes
+
+## Log

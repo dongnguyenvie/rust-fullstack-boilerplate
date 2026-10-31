@@ -1,0 +1,53 @@
+---
+title: BP-1.22 Docs and agent guides
+id: BP-1.22
+kind: phase
+plan: BP-1
+status: todo
+area: docs
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21]
+specs: []
+created: 2026-11-01
+updated: 2026-11-01
+order: 22
+---
+
+# BP-1.22 Docs and agent guides
+
+Plan: [BP-1](./plan)
+
+## Goal
+
+Docs and agent guides describe the boilerplate (§3.11 docs part); `docs/new-project.md` rewritten for the next fork of this boilerplate (its keep/remove table = the modules now present, demo modules marked borderline).
+
+## Spec
+
+ENG-536.
+
+## Files owned
+
+- Modify: `docs/*.md`, `apps/api/README.md`, package READMEs, `SUMMARY.md` (foundation feature list + demo modules), root `CLAUDE.md` app rows, `apps/*/CLAUDE.md`, `mockups/` (remove Heart Flint redesign or mark as reference), `scripts/strip-terms.mjs` rewritten for the next fork.
+
+## Steps
+
+1. Merge `origin/plan/bp-1`.
+2. Worked examples use kept modules (`chats` instead of `matches` in `docs/api-architecture.md`).
+
+Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22`), merge `origin/plan/bp-1` (never rebase) before the final gate, push the branch `task/bp-1-22` to origin (never `plan/bp-1` / `master`). Placeholders only, no real tests (owner rule): a test you would write becomes a named skipped stub next to the code (Go `t.Skip("test ticket: <scenario>")`, TS `it.todo("<scenario>")`) and a line under *Tests needed* in Notes.
+
+## Acceptance
+
+- [ ] No Heart Flint wording; module lists match `ls apps/api/module`.
+
+## Gates
+
+- [ ] `pnpm gates:docs`, `pnpm check:strip docs`, `pnpm format:check`.
+
+## Notes
+
+## Log

@@ -1,0 +1,59 @@
+---
+title: "BP-1.13 API: new baseline, error codes, enums, registry, contract"
+id: BP-1.13
+kind: phase
+plan: BP-1
+status: todo
+area: api
+model: opus
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [BP-1.5, BP-1.6, BP-1.7, BP-1.8, BP-1.9, BP-1.10, BP-1.11, BP-1.12]
+specs: []
+created: 2026-11-01
+updated: 2026-11-01
+order: 13
+---
+
+# BP-1.13 API: new baseline, error codes, enums, registry, contract
+
+Plan: [BP-1](./plan)
+
+## Goal
+
+The shared API files match the stripped modules: one new baseline, error codes, enums mirrored in `@repo/core`, users registry, `openapi.yaml`; every API gate green (§3.6 steps 6–9, §3.7, §3.8 step 1).
+
+## Spec
+
+ENG-400, ENG-401, ENG-563, ENG-565, ENG-566, ENG-574; pitfalls 6, 11.
+
+## Files owned
+
+- Modify: `apps/api/migrations/20261031120000_baseline.sql` (edit in place, once), `common/apperror/codes.go`, `packages/core/src/{enums,constants}` (error-code, analytics-event, rbac, member, file-media trims), `module/users/registry.go`, `apps/api/openapi.yaml`, `internal/testutil`, code comments citing removed prefixes.
+- Not owned: web/mobile code.
+
+## Steps
+
+1. Merge `origin/plan/bp-1`; collect every Notes list of BP-1.4..1.12.
+2. Baseline per §3.7 (drop removed tables, dating `users` columns, CHECKs; rewrite header; ENG-401 list).
+3. Codes + `@repo/core` together (`check:enums`).
+4. Registry rows; `pnpm --filter api openapi`.
+5. `pnpm check:strip --group prefixes apps/api packages` → fix citations.
+6. `pnpm --filter api test` ONCE only to fix tests broken by stripped wiring/values (ENG-563); kept-behaviour failures go to Notes for BP-1.23.
+7. `pnpm generate`.
+
+Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13`), merge `origin/plan/bp-1` (never rebase) before the final gate, push the branch `task/bp-1-13` to origin (never `plan/bp-1` / `master`). Placeholders only, no real tests (owner rule): a test you would write becomes a named skipped stub next to the code (Go `t.Skip("test ticket: <scenario>")`, TS `it.todo("<scenario>")`) and a line under *Tests needed* in Notes.
+
+## Acceptance
+
+- [ ] `pnpm check:go` green; `pnpm check:strip apps/api packages` clean; `db:migrate` + `seed` on an empty DB (test stack) OK.
+
+## Gates
+
+- [ ] `pnpm gates:api`, `pnpm gates:core`, `pnpm format:check`. Client gates stay red (ENG-564).
+
+## Notes
+
+## Log

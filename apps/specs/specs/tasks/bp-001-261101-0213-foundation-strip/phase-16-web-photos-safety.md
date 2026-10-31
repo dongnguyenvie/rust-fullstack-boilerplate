@@ -1,0 +1,53 @@
+---
+title: "BP-1.16 Web: photo gallery and block or report demo, subscriptions out"
+id: BP-1.16
+kind: phase
+plan: BP-1
+status: todo
+area: web
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [BP-1.14]
+specs: []
+created: 2026-11-01
+updated: 2026-11-01
+order: 16
+---
+
+# BP-1.16 Web: photo gallery and block or report demo, subscriptions out
+
+Plan: [BP-1](./plan)
+
+## Goal
+
+Web photo gallery and block/report demo; no subscriptions UI.
+
+## Spec
+
+BP-1.3 rules; `docs/new-project.md` §3.8, §3.9.
+
+## Files owned
+
+- Modify: `features/photos` → gallery page `pages/app/gallery`, `features/safety` → block/report actions reused on the members list and member gallery; remove what referenced profiles.
+
+## Steps
+
+1. Merge `origin/plan/bp-1`; `pnpm install && pnpm generate`.
+2. Gallery: upload, list, delete, reorder own; view a member's gallery from members list.
+
+Always: commit on `task/bp-1-16` as you go (`<area>: <what>`, last line `BP-1.16`), merge `origin/plan/bp-1` (never rebase) before the final gate, push the branch `task/bp-1-16` to origin (never `plan/bp-1` / `master`). Placeholders only, no real tests (owner rule): a test you would write becomes a named skipped stub next to the code (Go `t.Skip("test ticket: <scenario>")`, TS `it.todo("<scenario>")`) and a line under *Tests needed* in Notes.
+
+## Acceptance
+
+- [ ] Removed features gone; the demo screens render with the generated API hooks; no dead imports.
+
+## Gates
+
+- [ ] `pnpm gates:web`, `pnpm check:strip apps/web` (for owned paths).
+
+## Notes
+
+## Log
