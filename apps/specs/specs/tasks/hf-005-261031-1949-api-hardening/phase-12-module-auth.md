@@ -3,18 +3,20 @@ title: HF-5.12 API module auth to the convention
 id: HF-5.12
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-12
+branch: plan/hf-5
 blocked_by: [HF-5.9, HF-5.7]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 12
+started: "2026-10-31"
+started_at: "2026-10-31T14:13:25.097Z"
 ---
 
 # HF-5.12 API module auth to the convention
@@ -70,3 +72,5 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 - From HF-5.6: auth store has no InTx, so auth.signedOut / signedOutEverywhere / signedUp publish right after the change. Add InTx (dbtx.Run) and publish them inside the transaction (ENG-489, D5); signedUp may stay logged-not-returned so sign-in never fails on it. (from HF-5.6)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-12)
