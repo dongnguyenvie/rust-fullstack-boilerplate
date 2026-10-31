@@ -1,6 +1,6 @@
 /**
  * Go API targets (apps/api/README.md *Add a module* / *Add a driver*, apps/api/CLAUDE.md): a module
- * in the shape of `module/matches` (ENG-350, ENG-517) listed in `internal/app/modules.go`, a biz use
+ * in the shape of `module/chats` (ENG-350, ENG-517) listed in `internal/app/modules.go`, a biz use
  * case + huma operation pair, a queue job, a domain event (outbox), a component with a driver and the
  * suite its drivers share, a goose migration. Every file passes `check:structure`, `check:openapi`
  * and `lint` as written.
@@ -95,7 +95,7 @@ export function apiMigration(plan, [m, what]) {
 
 // ------------------------------------------------------------------ module
 //
-// The shape of ENG-350 / D8, the one `module/matches` shows: module.go (`New(d, Providers{})`,
+// The shape of ENG-350 / D8, the one `module/chats` shows: module.go (`New(d, Providers{})`,
 // Register, Jobs), model/ (one file per entity, errors.go, events.go, jobs.go, constants.go),
 // biz/deps.go (`Deps`, `Store` = every use case's store) and one file per use case, storage/store.go
 // (`Store`, `New`, `InTx`) and one file per table, transport/http/routes.go, schemas.go and one file
@@ -315,7 +315,7 @@ package port
 `;
 
 /**
- * `api:module <name> [--no-model]`: `module/<name>/` in the shape of `module/matches` (ENG-350),
+ * `api:module <name> [--no-model]`: `module/<name>/` in the shape of `module/chats` (ENG-350),
  * listed in internal/app/modules.go with its Providers checked at boot. With a model (default) the
  * entity of the singular name, its storage file, its goose migration and a `None` entry of the
  * member-data registry (ENG-129).
@@ -380,7 +380,7 @@ function d8Module(plan, m) {
   const deps = `${moduleDir(m)}/biz/deps.go`;
   if (!plan.exists(deps) || !plan.read(deps).includes('// gen:store'))
     throw new GenError(
-      `module "${m}" is not on the module convention yet (no "// gen:store" in biz/deps.go, ENG-350): convert it as module/matches shows, then rerun`,
+      `module "${m}" is not on the module convention yet (no "// gen:store" in biz/deps.go, ENG-350): convert it as module/chats shows, then rerun`,
     );
   return deps;
 }
