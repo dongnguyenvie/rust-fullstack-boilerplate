@@ -26,8 +26,9 @@ type cachedSession struct {
 }
 
 // ValidateMemberToken implements middleware.MemberValidator: a member access token whose session
-// is live (ACC-30, ACC-36) and whose member is not deleted. The lookup is cached ActiveCacheTTL;
-// revocation and deletion drop the entry.
+// is live (ACC-30, ACC-36) and whose member is not deleted, suspended or banned. The lookup is
+// cached ActiveCacheTTL with the status, so a cached refused status is refused too; revocation and
+// deletion drop the entry.
 func (s *Service) ValidateMemberToken(ctx context.Context, token string) (reqctx.Member, error) {
 	claims, err := s.Tokens.Parse(token, tokenprovider.AudienceMember)
 	if err != nil || claims.Subject == "" || claims.SessionID == "" {
@@ -37,6 +38,9 @@ func (s *Service) ValidateMemberToken(ctx context.Context, token string) (reqctx
 	if raw, ok, err := s.Cache.Get(ctx, key); err == nil && ok {
 		var c cachedSession
 		if json.Unmarshal(raw, &c) == nil && c.UserID == claims.Subject {
+			if memberRefused(c.Status) {
+				return reqctx.Member{}, apperror.Unauthenticated("session ended")
+			}
 			s.touchLastActive(ctx, c.UserID)
 			return reqctx.Member{UserID: c.UserID, SessionID: claims.SessionID, Status: c.Status}, nil
 		}
@@ -53,7 +57,7 @@ func (s *Service) ValidateMemberToken(ctx context.Context, token string) (reqctx
 	if err != nil {
 		return reqctx.Member{}, err
 	}
-	if member == nil || member.Status == string(enum.MemberStatusDeleted) {
+	if member == nil || memberRefused(member.Status) {
 		return reqctx.Member{}, apperror.Unauthenticated("session ended")
 	}
 	if raw, err := json.Marshal(cachedSession{UserID: member.ID, Status: member.Status}); err == nil {
@@ -65,17 +69,31 @@ func (s *Service) ValidateMemberToken(ctx context.Context, token string) (reqctx
 	return reqctx.Member{UserID: member.ID, SessionID: claims.SessionID, Status: member.Status}, nil
 }
 
-// touchLastActive stamps users.last_active_at at most once per LastActiveThrottle (DIS-80). It
-// runs in the background and never delays or fails the request.
+// memberRefused reports a status the member token check refuses like a revoked session (ACC-36):
+// deleted, suspended or banned.
+func memberRefused(status string) bool {
+	switch enum.MemberStatus(status) {
+	case enum.MemberStatusDeleted, enum.MemberStatusSuspended, enum.MemberStatusBanned:
+		return true
+	}
+	return false
+}
+
+// touchLastActive stamps users.last_active_at at most once per LastActiveThrottle per member
+// (DIS-80), in the request path: the first request of a throttle window claims it in the cache and
+// runs one UPDATE (bounded by the request deadline and statement_timeout, ENG-575). It never fails
+// the request: a cache error skips the stamp, a failed UPDATE releases the claim so the next
+// request retries.
 func (s *Service) touchLastActive(ctx context.Context, userID string) {
-	bg := context.WithoutCancel(ctx)
-	go func() {
-		n, err := s.Cache.Incr(bg, "last-active:"+userID, model.LastActiveThrottle)
-		if err != nil || n != 1 {
-			return
+	key := "last-active:" + userID
+	n, err := s.Cache.Incr(ctx, key, model.LastActiveThrottle)
+	if err != nil || n != 1 {
+		return // claimed already in this window, or the cache is down: skip the stamp
+	}
+	if err := s.Store.TouchLastActive(ctx, userID, s.Clock.Now()); err != nil {
+		s.Log.WarnContext(ctx, "auth: last active not stored", "userId", userID, "err", err)
+		if err := s.Cache.Delete(ctx, key); err != nil {
+			s.Log.WarnContext(ctx, "auth: last active claim not released", "userId", userID, "err", err)
 		}
-		if err := s.Store.TouchLastActive(bg, userID, s.Clock.Now()); err != nil {
-			s.Log.WarnContext(bg, "auth: last active not stored", "userId", userID, "err", err)
-		}
-	}()
+	}
 }

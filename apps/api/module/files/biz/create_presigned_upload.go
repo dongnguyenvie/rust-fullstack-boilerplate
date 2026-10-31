@@ -43,12 +43,6 @@ var photoFeatures = []enum.FileFeatureType{
 	enum.FileFeatureTypeVerificationSelfie, enum.FileFeatureTypeSupportScreenshot,
 }
 
-// privateFeatures are never public, whatever the request says.
-var privateFeatures = []enum.FileFeatureType{
-	enum.FileFeatureTypeChatPhoto, enum.FileFeatureTypeProfileVideo, enum.FileFeatureTypeChatVoice,
-	enum.FileFeatureTypeVerificationSelfie, enum.FileFeatureTypeSupportScreenshot,
-}
-
 func has(list []enum.FileFeatureType, f enum.FileFeatureType) bool {
 	for _, x := range list {
 		if x == f {
@@ -88,7 +82,7 @@ func (s *Service) CreatePresignedUpload(ctx context.Context, userID string, in P
 	if has(photoFeatures, in.FeatureType) && !contains(model.PhotoTypes, in.ContentType) {
 		return Presigned{}, model.ErrFileInvalid
 	}
-	isPublic := in.IsPublic && !has(privateFeatures, in.FeatureType)
+	isPublic := in.IsPublic && model.CanBePublic(in.FeatureType)
 
 	ttl := s.ttl
 	if in.ExpiresIn > 0 {

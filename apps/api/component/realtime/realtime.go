@@ -4,11 +4,17 @@
 //
 // Every frame is a JSON envelope { type, data }. A member's connections receive what is sent to
 // the member and to the rooms the member joined (e.g. a match, for typing indicators).
+//
+// A socket ends with the session behind it: 4001 on sign-out, revocation, ban, suspension or an
+// expired token (the token is re-checked on every ping), 4008 when the client is too slow, 4029
+// above REALTIME_MAX_SOCKETS_PER_MEMBER sockets, 1001 on shutdown (D6, ENG-37).
 package realtime
 
 import (
 	"context"
 	"encoding/json"
+
+	"github.com/coder/websocket"
 )
 
 // Subprotocol is the WebSocket subprotocol the hub selects when a client offers it (browsers offer
@@ -41,3 +47,11 @@ type Sender interface {
 	Join(ctx context.Context, userID, room string) error
 	Leave(ctx context.Context, userID, room string) error
 }
+
+// Closer ends the sockets of a member (ENG-37): code is a close code of the hub (CodeSessionEnded
+// on sign-out, revocation, ban or suspension).
+type Closer interface {
+	CloseUser(ctx context.Context, userID string, code websocket.StatusCode, reason string) error
+}
+
+var _ Closer = (*Hub)(nil)

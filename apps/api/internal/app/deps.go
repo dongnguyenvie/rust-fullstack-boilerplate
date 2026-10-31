@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
+	"strconv"
 	"time"
 
 	"gorm.io/driver/postgres"
@@ -93,7 +94,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 	}
 	rt.onClose(func(context.Context) error { return analytics.Close() })
 
-	db, err := openDB(cfg.DatabaseURL, log)
+	db, err := openDB(cfg.DatabaseURL, cfg.DB, log)
 	if err != nil {
 		return fail(err)
 	}
@@ -114,7 +115,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 	rt.onClose(func(context.Context) error { return ps.Close() })
 	rt.onClose(q.Close)
 	rt.Hub = realtime.NewHub(ps, log, cfg.CORSAllowedOrigin)
-	rt.onClose(func(context.Context) error { return rt.Hub.Close() })
+	rt.onClose(rt.Hub.Close)
 
 	tokens, err := jwt.New(cfg.Auth.JWTPrivateKey, cfg.Auth.JWTPublicKey)
 	if err != nil {
@@ -187,7 +188,7 @@ func newStores(cfg *config.Config, log *slog.Logger) storeverify.Stores {
 		AppStore: appstore.New(appstore.Config{
 			BundleID: st.AppStoreBundleID, IssuerID: st.AppStoreIssuerID, KeyID: st.AppStoreKeyID,
 			PrivateKey: st.AppStorePrivateKey, Environment: st.AppStoreEnvironment, AppAppleID: st.AppStoreAppAppleID,
-			RootCerts: st.AppStoreRootCerts,
+			RootCerts: st.AppStoreRootCerts, AcceptSandbox: st.AppStoreAcceptSandbox,
 		}, log),
 		GooglePlay: googleplay.New(googleplay.Config{
 			PackageName: st.GooglePlayPackageName, ServiceAccount: st.GooglePlayServiceAccount,
@@ -202,8 +203,11 @@ func memoryDrivers(log *slog.Logger) (cache.Cache, pubsub.PubSub, queue.Queue) {
 	return cachememory.New(time.Minute), pubsubmemory.New(64), queuememory.New(log, 4, 1024)
 }
 
-func openDB(databaseURL string, log *slog.Logger) (*gorm.DB, error) {
-	dsn, err := postgresDSN(databaseURL)
+// openDB opens the pool of DB_MAX_OPEN_CONNS / DB_MAX_IDLE_CONNS / DB_CONN_MAX_LIFETIME_S whose
+// connections run with statement_timeout DB_STATEMENT_TIMEOUT_MS (ENG-575). Waiting for a free
+// connection is bounded by the caller's ctx (the request deadline, a job's timeout).
+func openDB(databaseURL string, opts config.DB, log *slog.Logger) (*gorm.DB, error) {
+	dsn, err := postgresDSN(databaseURL, opts.StatementTimeout())
 	if err != nil {
 		return nil, err
 	}
@@ -220,14 +224,17 @@ func openDB(databaseURL string, log *slog.Logger) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	sqlDB.SetMaxOpenConns(20)
-	sqlDB.SetMaxIdleConns(5)
+	sqlDB.SetMaxOpenConns(opts.MaxOpenConns)
+	sqlDB.SetMaxIdleConns(opts.MaxIdleConns)
+	sqlDB.SetConnMaxLifetime(opts.ConnMaxLifetime())
 	sqlDB.SetConnMaxIdleTime(5 * time.Minute)
 	return db, nil
 }
 
-// postgresDSN accepts the Prisma-style DATABASE_URL: `?schema=x` becomes `search_path=x`.
-func postgresDSN(raw string) (string, error) {
+// postgresDSN accepts the Prisma-style DATABASE_URL: `?schema=x` becomes `search_path=x`. It sets
+// the startup parameter statement_timeout (milliseconds) on every connection, replacing one the URL
+// carries, so requests and jobs alike are bounded (ENG-575).
+func postgresDSN(raw string, statementTimeout time.Duration) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return "", fmt.Errorf("DATABASE_URL: %w", err)
@@ -236,6 +243,9 @@ func postgresDSN(raw string) (string, error) {
 	if schema := q.Get("schema"); schema != "" {
 		q.Del("schema")
 		q.Set("search_path", schema)
+	}
+	if statementTimeout > 0 {
+		q.Set("statement_timeout", strconv.FormatInt(statementTimeout.Milliseconds(), 10))
 	}
 	u.RawQuery = q.Encode()
 	return u.String(), nil

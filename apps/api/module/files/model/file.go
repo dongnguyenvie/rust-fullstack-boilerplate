@@ -88,3 +88,9 @@ var (
 	ErrFileAttached    = apperror.New(http.StatusConflict, apperror.CodeFileAttached, "")
 	ErrFileNotFound    = apperror.NotFound("file not found")
 )
+
+// CanBePublic reports whether files of feature may be public (a CDN-readable URL): profile photos
+// only; every other feature stays private whatever the request says (ENG-81).
+func CanBePublic(feature enum.FileFeatureType) bool {
+	return feature == enum.FileFeatureTypeProfilePhoto
+}

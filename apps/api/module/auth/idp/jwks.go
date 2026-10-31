@@ -17,18 +17,25 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// jwksCacheTTL is how long provider keys are kept before a refetch.
-const jwksCacheTTL = 24 * time.Hour
+const (
+	// jwksCacheTTL is how long provider keys are kept before a refetch.
+	jwksCacheTTL = 24 * time.Hour
+	// jwksRefetchInterval bounds the refetches an unknown kid (or a stale set) triggers once keys
+	// are held: at most one per minute per provider, so forged kids cannot hammer it (ACC-13).
+	jwksRefetchInterval = time.Minute
+)
 
 var httpClient = &http.Client{Timeout: 8 * time.Second}
 
-// jwks is a provider's RSA key set, fetched lazily and refreshed once a day or on an unknown kid.
+// jwks is a provider's RSA key set, fetched lazily and refreshed once a day or on an unknown kid,
+// never more than once per jwksRefetchInterval while it holds keys.
 type jwks struct {
 	url string
 
-	mu        sync.Mutex
-	keys      map[string]*rsa.PublicKey
-	fetchedAt time.Time
+	mu          sync.Mutex
+	keys        map[string]*rsa.PublicKey
+	fetchedAt   time.Time
+	attemptedAt time.Time
 }
 
 func newJWKS(url string) *jwks { return &jwks{url: url} }
@@ -36,10 +43,22 @@ func newJWKS(url string) *jwks { return &jwks{url: url} }
 func (j *jwks) key(ctx context.Context, kid string) (*rsa.PublicKey, error) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	if k, ok := j.keys[kid]; ok && time.Since(j.fetchedAt) < jwksCacheTTL {
+	k, known := j.keys[kid]
+	if known && time.Since(j.fetchedAt) < jwksCacheTTL {
 		return k, nil
 	}
+	if j.keys != nil && time.Since(j.attemptedAt) < jwksRefetchInterval {
+		// Refetched within the minute: answer from the held set, stale or not.
+		if known {
+			return k, nil
+		}
+		return nil, fmt.Errorf("jwks: unknown kid %q", kid)
+	}
+	j.attemptedAt = time.Now()
 	if err := j.fetch(ctx); err != nil {
+		if known {
+			return k, nil // the provider is down: keep serving the stale key
+		}
 		return nil, err
 	}
 	if k, ok := j.keys[kid]; ok {

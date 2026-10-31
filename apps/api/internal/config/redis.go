@@ -2,13 +2,13 @@ package config
 
 import "fmt"
 
-// Redis is the shared Redis of the redis drivers (CACHE_DRIVER / PUBSUB_DRIVER, later QUEUE_DRIVER).
+// Redis is the shared Redis of the redis drivers (CACHE_DRIVER / PUBSUB_DRIVER / QUEUE_DRIVER); the
+// queue keeps its asynq keys in the same database (ENG-569).
 type Redis struct {
 	// URL is redis:// or rediss:// with the database in the path; required when any driver is redis.
 	URL string `env:"REDIS_URL"`
-	// QueueDB is the database the queue driver uses.
-	QueueDB int `env:"REDIS_QUEUE_DB" envDefault:"2"`
-	// KeyPrefix starts every key and pub/sub channel, so apps can share one Redis. Blank = none.
+	// KeyPrefix starts every key and pub/sub channel, the queue's schedule keys and its asynq queue
+	// name, so apps can share one Redis. Blank = none.
 	KeyPrefix string `env:"REDIS_KEY_PREFIX" envDefault:"hf:"`
 }
 

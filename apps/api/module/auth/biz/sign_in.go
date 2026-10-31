@@ -56,7 +56,7 @@ type verifiedSignIn struct {
 
 // VerifyEmailOtp signs in with an email code.
 func (s *Service) VerifyEmailOtp(ctx context.Context, challengeID, code string, sc SignInContext) (port.AuthPayload, error) {
-	email, err := s.VerifyOtp(ctx, challengeID, code)
+	email, err := s.verifyOtp(ctx, otpKindEmail, challengeID, code)
 	if err != nil {
 		return port.AuthPayload{}, err
 	}
@@ -65,7 +65,7 @@ func (s *Service) VerifyEmailOtp(ctx context.Context, challengeID, code string, 
 
 // VerifyPhoneOtp signs in with an SMS code (ACC-152).
 func (s *Service) VerifyPhoneOtp(ctx context.Context, challengeID, code string, sc SignInContext) (port.AuthPayload, error) {
-	phone, err := s.VerifyOtp(ctx, challengeID, code)
+	phone, err := s.verifyOtp(ctx, otpKindPhone, challengeID, code)
 	if err != nil {
 		return port.AuthPayload{}, err
 	}
@@ -192,13 +192,24 @@ func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext
 }
 
 // resolveMember finds the member of the identity, links by verified email (ACC-15), or creates
-// one (ACC-10).
+// one (ACC-10). A Facebook email never links (ACC-174): an unknown Facebook identity whose email
+// belongs to a member is refused with IDENTITY_IN_USE, by the check below for an email identity
+// and by the unique users.email (ErrConflict twice in signIn) for user.email.
 func (s *Service) resolveMember(ctx context.Context, v verifiedSignIn, sc SignInContext) (*model.Member, bool, error) {
 	identity, member, err := s.Store.FindIdentity(ctx, string(v.provider), v.subject)
 	if err != nil {
 		return nil, false, err
 	}
-	if member == nil && v.email != nil && v.emailVerified {
+	if member == nil && v.email != nil && v.provider == enum.AuthProviderFacebook {
+		owner, err := s.Store.FindMemberByVerifiedEmail(ctx, *v.email)
+		if err != nil {
+			return nil, false, err
+		}
+		if owner != nil {
+			return nil, false, model.ErrIdentityInUse
+		}
+	}
+	if member == nil && v.email != nil && v.emailVerified && v.provider != enum.AuthProviderFacebook {
 		if member, err = s.Store.FindMemberByVerifiedEmail(ctx, *v.email); err != nil {
 			return nil, false, err
 		}

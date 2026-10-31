@@ -1,7 +1,7 @@
 // Package appstore is the App Store driver of storeverify: signed transactions, renewal info and
 // Server Notifications v2 verified against the Apple roots (APP_STORE_ROOT_CERTS), and the App
 // Store Server API (Get All Subscription Statuses) signed with the In-App Purchase key.
-// Production also accepts Sandbox data, because App Review and TestFlight purchases are sandbox.
+// Production accepts Sandbox data only with APP_STORE_ACCEPT_SANDBOX=true (App Review and TestFlight purchases are sandbox).
 package appstore
 
 import (
@@ -35,6 +35,9 @@ type Config struct {
 	Environment string
 	AppAppleID  string
 	RootCerts   []string
+	// AcceptSandbox lets Production also take Sandbox data (App Review, TestFlight): off by default,
+	// so a sandbox transaction grants nothing in production (APP_STORE_ACCEPT_SANDBOX).
+	AcceptSandbox bool
 }
 
 const (
@@ -98,10 +101,13 @@ func parseKey(v string) (*ecdsa.PrivateKey, error) {
 	return ec, nil
 }
 
-// environments accepted for signed data: Production also takes Sandbox.
+// environments accepted for signed data: Production takes Sandbox only with AcceptSandbox.
 func (s *Store) environments() []string {
 	if s.cfg.Environment == envProduction {
-		return []string{envProduction, envSandbox}
+		if s.cfg.AcceptSandbox {
+			return []string{envProduction, envSandbox}
+		}
+		return []string{envProduction}
 	}
 	return []string{envSandbox, "Xcode", "LocalTesting"}
 }

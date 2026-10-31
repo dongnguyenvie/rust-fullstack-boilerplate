@@ -10,9 +10,19 @@ import (
 	"api/component/queue"
 )
 
-// Queue runs the queue.Queue suite against a fresh queue from newQueue (not started).
+// Queue runs the queue.Queue suite against a fresh queue from newQueue (not started), for a driver
+// whose delays are exact to the millisecond.
 func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
+	QueueWithResolution(t, newQueue, 0)
+}
+
+// QueueWithResolution runs the suite for a driver that keeps delays to res (asynq: a second): a
+// delayed job or a retry may run up to res early or late. Delays and waits grow by res so the
+// checks keep their meaning (a delay holds the job back, backoff doubles).
+func QueueWithResolution(t *testing.T, newQueue func(t *testing.T) queue.Queue, res time.Duration) {
 	ctx := context.Background()
+	// patience bounds every wait for a job: retries of the backoff check take about 6 res.
+	patience := 3*time.Second + 8*res
 	start := func(t *testing.T) queue.Queue {
 		q := newQueue(t)
 		t.Cleanup(func() {
@@ -27,7 +37,7 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 		select {
 		case j := <-ch:
 			return j
-		case <-time.After(3 * time.Second):
+		case <-time.After(patience):
 			t.Fatal("timed out waiting for the job")
 			return queue.Job{}
 		}
@@ -61,13 +71,13 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 		q.Register("a", func(context.Context, queue.Job) error { got <- time.Now(); return nil })
 		_ = q.Start(ctx)
 		at := time.Now()
-		_, _ = q.EnqueueIn(ctx, 120*time.Millisecond, "a", nil)
+		_, _ = q.EnqueueIn(ctx, 120*time.Millisecond+res, "a", nil)
 		select {
 		case ran := <-got:
 			if ran.Sub(at) < 100*time.Millisecond {
 				t.Fatalf("ran too early: %s", ran.Sub(at))
 			}
-		case <-time.After(3 * time.Second):
+		case <-time.After(patience):
 			t.Fatal("delayed job never ran")
 		}
 	})
@@ -76,10 +86,10 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 		var n atomic.Int32
 		q.Register("a", func(context.Context, queue.Job) error { n.Add(1); return nil })
 		_ = q.Start(ctx)
-		id, _ := q.EnqueueIn(ctx, 80*time.Millisecond, "a", nil)
+		id, _ := q.EnqueueIn(ctx, 80*time.Millisecond+res, "a", nil)
 		_ = q.Cancel(ctx, id)
 		_ = q.Cancel(ctx, "unknown")
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(200*time.Millisecond + 2*res)
 		if n.Load() != 0 {
 			t.Fatal("cancelled job ran")
 		}
@@ -89,15 +99,42 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 		var n atomic.Int32
 		q.Register("a", func(context.Context, queue.Job) error { n.Add(1); return nil })
 		_ = q.Start(ctx)
-		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond, "a", nil, queue.WithID("same"))
-		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond, "a", nil, queue.WithID("same"))
-		time.Sleep(250 * time.Millisecond)
+		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond+res, "a", nil, queue.WithID("same"))
+		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond+res, "a", nil, queue.WithID("same"))
+		time.Sleep(250*time.Millisecond + 3*res)
 		if n.Load() != 1 {
 			t.Fatalf("ran %d times", n.Load())
 		}
 	})
+	t.Run("a finished id can be enqueued again", func(t *testing.T) {
+		q := start(t)
+		var n atomic.Int32
+		got := make(chan queue.Job, 2)
+		q.Register("a", func(_ context.Context, j queue.Job) error {
+			if n.Add(1) == 1 {
+				got <- j
+				return queue.Permanent(errors.New("dead"))
+			}
+			got <- j
+			return nil
+		})
+		_ = q.Start(ctx)
+		_, _ = q.Enqueue(ctx, "a", nil, queue.WithID("reuse"))
+		wait(t, got)
+		time.Sleep(100*time.Millisecond + res) // the dead job settles
+		if _, err := q.Enqueue(ctx, "a", nil, queue.WithID("reuse")); err != nil {
+			t.Fatalf("enqueue over a dead job: %v", err)
+		}
+		wait(t, got)
+		time.Sleep(100*time.Millisecond + res) // the finished job settles
+		if _, err := q.Enqueue(ctx, "a", nil, queue.WithID("reuse")); err != nil {
+			t.Fatalf("enqueue over a finished job: %v", err)
+		}
+		wait(t, got)
+	})
 	t.Run("retry with backoff until it succeeds", func(t *testing.T) {
 		q := start(t)
+		backoff := 60*time.Millisecond + 2*res
 		var times []time.Time
 		done := make(chan struct{})
 		q.Register("a", func(_ context.Context, j queue.Job) error {
@@ -110,19 +147,19 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 			}
 			close(done)
 			return nil
-		}, queue.WithAttempts(3), queue.WithBackoff(60*time.Millisecond))
+		}, queue.WithAttempts(3), queue.WithBackoff(backoff))
 		_ = q.Start(ctx)
 		_, _ = q.Enqueue(ctx, "a", nil)
 		select {
 		case <-done:
-		case <-time.After(3 * time.Second):
+		case <-time.After(patience):
 			t.Fatal("never succeeded")
 		}
-		if d := times[1].Sub(times[0]); d < 50*time.Millisecond {
-			t.Fatalf("first retry after %s, want >= 60ms", d)
+		if d := times[1].Sub(times[0]); d < backoff-res-10*time.Millisecond {
+			t.Fatalf("first retry after %s, want >= %s", d, backoff)
 		}
-		if d := times[2].Sub(times[1]); d < 110*time.Millisecond {
-			t.Fatalf("second retry after %s, backoff must double (>= 120ms)", d)
+		if d := times[2].Sub(times[1]); d < 2*backoff-res-10*time.Millisecond {
+			t.Fatalf("second retry after %s, backoff must double (>= %s)", d, 2*backoff)
 		}
 	})
 	t.Run("stops after max attempts", func(t *testing.T) {
@@ -132,7 +169,7 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 			queue.WithAttempts(2), queue.WithBackoff(10*time.Millisecond))
 		_ = q.Start(ctx)
 		_, _ = q.Enqueue(ctx, "a", nil)
-		time.Sleep(300 * time.Millisecond)
+		time.Sleep(300*time.Millisecond + 3*res)
 		if n.Load() != 2 {
 			t.Fatalf("ran %d times, want 2", n.Load())
 		}
@@ -144,7 +181,7 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 			queue.WithAttempts(5), queue.WithBackoff(10*time.Millisecond))
 		_ = q.Start(ctx)
 		_, _ = q.Enqueue(ctx, "a", nil)
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(200*time.Millisecond + 3*res)
 		if n.Load() != 1 {
 			t.Fatalf("ran %d times", n.Load())
 		}
@@ -164,7 +201,7 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 		_, _ = q.Enqueue(ctx, "a", nil)
 		select {
 		case <-got:
-		case <-time.After(3 * time.Second):
+		case <-time.After(patience):
 			t.Fatal("no retry after panic")
 		}
 	})
@@ -183,7 +220,7 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 			if !errors.Is(err, context.DeadlineExceeded) {
 				t.Fatalf("err %v", err)
 			}
-		case <-time.After(3 * time.Second):
+		case <-time.After(patience):
 			t.Fatal("timeout not applied")
 		}
 	})
@@ -224,18 +261,19 @@ func Queue(t *testing.T, newQueue func(t *testing.T) queue.Queue) {
 			t.Fatal("Close returned before the running job finished")
 		}
 	})
-	t.Run("close drops delayed jobs and refuses new ones", func(t *testing.T) {
+	// A persistent driver keeps the delayed job for the next worker; it never runs in this one.
+	t.Run("close stops delayed jobs here and refuses new ones", func(t *testing.T) {
 		q := newQueue(t)
 		var n atomic.Int32
 		q.Register("a", func(context.Context, queue.Job) error { n.Add(1); return nil })
 		_ = q.Start(ctx)
-		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond, "a", nil)
+		_, _ = q.EnqueueIn(ctx, 80*time.Millisecond+res, "a", nil)
 		_ = q.Close(ctx)
 		_ = q.Close(ctx) // idempotent
 		if _, err := q.Enqueue(ctx, "a", nil); !errors.Is(err, queue.ErrClosed) {
 			t.Fatalf("enqueue after close: %v", err)
 		}
-		time.Sleep(200 * time.Millisecond)
+		time.Sleep(200*time.Millisecond + 2*res)
 		if n.Load() != 0 {
 			t.Fatal("delayed job ran after Close")
 		}
