@@ -3,7 +3,7 @@ title: "HF-3.1 API Go: profiles and photos"
 id: HF-3.1
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: yes
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 1
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.1 API Go: profiles and photos
@@ -135,3 +136,4 @@ interface, so a `vips` driver can be added later as a sibling package and picked
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-1)
+- 2026-10-31 in-progress → done (task/hf-3-1): profiles + photos modules (22 REST ops, same operationIds), pure-Go imageproc driver goimage, photo/video events for moderation, no-ops for files/users/safety/subscriptions
