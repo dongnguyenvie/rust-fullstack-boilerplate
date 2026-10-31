@@ -6,6 +6,7 @@ import (
 
 	"api/component/queue"
 	"api/internal/platform"
+	"api/module/admin"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -27,7 +28,9 @@ type GinModule interface {
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
 	_ = d
-	return []Module{}
+	return []Module{
+		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
+	}
 }
 
 // noJobs ignores registrations (the OpenAPI dump runs no job).

@@ -3,7 +3,7 @@ title: "HF-2.5 API Go: admin console backend"
 id: HF-2.5
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.5 API Go: admin console backend
@@ -59,15 +60,45 @@ HF-3.x); this phase owns the admin core.
 
 ## Acceptance
 
-- [ ] Each admin GraphQL operation of the admin module has a REST operation under `/v1/admin`.
-- [ ] Every staff operation declares its permission.
+- [x] Each admin GraphQL operation of the admin module has a REST operation under `/v1/admin`.
+- [x] Every staff operation declares its permission.
 
 ## Gates
 
-- [ ] The five commands in [HF-2](./plan) *Gates of every API phase*. No tests, DB or server.
+- [x] The five commands in [HF-2](./plan) *Gates of every API phase*. No tests, DB or server.
 
 ## Notes
+
+- Operations (`/v1/admin`): `adminSignIn`, `adminVerifyTotp`, `adminSetupTotp`, `adminConfirmTotp`,
+  `adminRefresh`, `adminSignOut`, `adminChangePassword`, `adminMe`, `adminAccounts`,
+  `adminCreateAccount`, `adminSetAccountRole`, `adminDisableAccount`, `adminEnableAccount`,
+  `adminResetTotp`, `adminAuditLog`, `adminMetrics`, `adminUsers`, `adminUser`.
+- Providers wired to no-ops in `internal/app/noop.go`: `noopMetricSource` (TODO HF-2.3 / HF-3.x:
+  each module returns its `port.MetricSource`, added with `admin.WithMetricSources`) and
+  `noopUserDirectory` (TODO HF-2.3: `port.UserDirectory` + `port.UserDetailSection`s via
+  `admin.WithUserDirectory` / `admin.WithUserDetailSections`; until then `adminUsers` is empty and
+  `adminUser` is NOT_FOUND). `adminUser` returns `{ id, sections: { <name>: ... } }`, one entry per
+  providing module, instead of the fixed GraphQL object.
+- ADM-20 (temporary password): `Guards.AdminAuth` refuses such an admin with
+  PASSWORD_CHANGE_REQUIRED; only me, sign-out and change-password use the module's own
+  middleware that lets them through.
+- Audit rows are written after the change commits (`audit.Writer` has no transaction), not in the
+  same transaction as in NestJS. `permission_denied` is not audited: `middleware.RequirePermission`
+  (HF-2.1) does not write it; a follow-up on that middleware can.
+- `optimistic-concurrency.ts` is not used by the admin module in the reference, so it is not
+  ported; `RESOURCE_VERSION_CONFLICT` stays in the shared error codes for the modules that use it.
+- The sign-in challenge is a token with audience `admin-challenge` whose `SessionID` claim carries
+  its purpose (`verify` / `enrol`).
+- Invite mail is a plain message composed in `module/admin/module.go` with the mailer component.
+  TODO(HF-2.4): render the `admin-invite` template once the email module is merged.
+- The metrics jobs `admin.metrics.daily` (cron 00:10 UTC+7) and `admin.metrics.backfill`
+  (`{"days":n}`) are registered; the backfill on an empty table is not enqueued at boot (enqueue it
+  once, e.g. from the worker start, in a later ticket).
+- Seed: `pnpm --filter api seed` (legal v1 EN/VI, `default` app config, first admin; `SEED_DEMO=true`
+  adds the demo members) and `pnpm --filter api seed:demo` (demo members only, `SEED_DEMO_*`).
+  Added `github.com/pquerna/otp` and `github.com/jackc/pgx/v5` (direct) to `go.mod`.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-5)
+- 2026-10-31 in-progress → done (task/hf-2-5): admin module: staff sign-in + TOTP, sessions, accounts, audit log, metrics, member console providers, seed
