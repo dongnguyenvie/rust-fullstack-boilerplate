@@ -47,6 +47,7 @@ export function useMembers() {
   return {
     items,
     status,
+    loadError,
     loadingMore,
     loadMoreError,
     hasMore: computed(() => !!cursor.value),
