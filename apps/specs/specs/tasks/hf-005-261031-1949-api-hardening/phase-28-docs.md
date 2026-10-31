@@ -3,18 +3,20 @@ title: "HF-5.28 Docs: Go boilerplate docs after the hardening"
 id: HF-5.28
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-28
+branch: plan/hf-5
 blocked_by: [HF-5.27, HF-5.10, HF-5.11, HF-5.5]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 28
+started: "2026-10-31"
+started_at: "2026-10-31T15:32:18.008Z"
 ---
 
 # HF-5.28 Docs: Go boilerplate docs after the hardening
@@ -68,3 +70,5 @@ ENG-536 and every rule HF-5.1 changed.
 - From HF-5.23: MOD-34 in moderation.md does not list content:clear as the permission of CLEAR_CONTENT (the code now gates it so); fix the rule text. (from HF-5.23)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-28)
