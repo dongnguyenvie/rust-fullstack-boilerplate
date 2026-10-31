@@ -275,7 +275,7 @@ function createPhase(plans, plan, title, flags, template = 'phase.md', extra = {
   // The plan's phase list is written once per phase, by whoever plans; statuses stay in the phases.
   const row = `| [${id}](./${file.replace(/\.md$/, '')}) | ${title} | ${flags.area} | ${model} | ${brainstorm} | ${blockedBy.join(', ') || '—'} |`;
   if (plan.raw.includes(PHASES_END)) {
-    plan.raw = plan.raw.replace(PHASES_END, `${row}\n${PHASES_END}`);
+    plan.raw = plan.raw.replace(PHASES_END, () => `${row}\n${PHASES_END}`);
     writeFileSync(plan.path, plan.raw);
   } else {
     console.warn(`warn: ${plan.rel} has no ${PHASES_END}; add the row by hand:\n  ${row}`);
@@ -650,7 +650,8 @@ function cmdSet({ positional }) {
     if (task.kind === 'phase' && PLAN_ONLY.has(key))
       throw new TaskError(`${key} is set on the plan (${task.plan.id}), not on a phase`);
     if (key === 'title') {
-      retitled = SETTABLE.title(value);
+      // `title=HF-12.1 New` and `title=New` mean the same: the id is added once.
+      retitled = SETTABLE.title(value).replace(new RegExp(`^${task.id.replace('.', '\\.')} `), '');
       if (!retitled) throw new TaskError('title cannot be empty');
       fields.title = `${task.id} ${retitled}`;
     } else {
@@ -662,7 +663,8 @@ function cmdSet({ positional }) {
     // The body heading repeats the title.
     const heading = new RegExp(`^# ${task.id.replace('.', '\\.')} .*$`, 'm');
     if (heading.test(task.raw)) {
-      task.raw = task.raw.replace(heading, `# ${task.id} ${retitled}`);
+      // A function, so a `$&` in the title is not a replacement pattern.
+      task.raw = task.raw.replace(heading, () => `# ${task.id} ${retitled}`);
       writeFileSync(task.path, task.raw);
     }
   }
