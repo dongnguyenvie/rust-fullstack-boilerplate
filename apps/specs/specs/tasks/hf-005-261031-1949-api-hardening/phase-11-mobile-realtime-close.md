@@ -3,7 +3,7 @@ title: "HF-5.11 Mobile: realtime close codes and reconnect"
 id: HF-5.11
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: mobile
 model: haiku
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 11
 started: "2026-10-31"
-started_at: "2026-10-31T13:28:18.395Z"
+finished: "2026-10-31"
+minutes: 4
 ---
 
 # HF-5.11 Mobile: realtime close codes and reconnect
@@ -52,7 +53,9 @@ ENG-37 (close codes from HF-5.1).
 ## Notes
 
 - Sign-in screens: add EN/VI copy for IDENTITY_IN_USE (a Facebook email matching an existing account, ACC-174) where the sign-in error is shown; today only settings/errors have it. (from HF-5.1)
+- HF-5.11 did not do the item above: the sign-in screens are outside this phase's Files owned. Still open for a sign-in phase or a follow-up.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-11)
+- 2026-10-31 in-progress → done (task/hf-5-11) in 4m: Mobile realtime client (apps/mobile/src/core/api/realtime.ts) maps the ENG-37 close codes: 4001 refreshes once and reconnects, a second 4001 signs out; 4008 reconnects at once and refetches; 4029 stops reconnecting until the app comes to the foreground; 1001 and other closes reconnect with backoff. Foreground AppState retries a pending or blocked connect. gates:mobile passes after merging plan/hf-5.
