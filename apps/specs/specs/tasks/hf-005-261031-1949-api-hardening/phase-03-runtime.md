@@ -1,0 +1,76 @@
+---
+title: "HF-5.3 API: runtime hardening (timeouts, pool, readiness, shutdown drain)"
+id: HF-5.3
+kind: phase
+plan: HF-5
+status: todo
+area: api
+model: opus
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [HF-5.1]
+specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
+created: 2026-10-31
+updated: 2026-10-31
+order: 3
+---
+
+# HF-5.3 API: runtime hardening (timeouts, pool, readiness, shutdown drain)
+
+Plan: [HF-5](./plan)
+
+## Goal
+
+The API process has bounded time everywhere (server, request, SQL, pool wait), a readiness probe,
+and a shutdown that drains in steps and reports what it drops.
+
+## Spec
+
+*HTTP runtime* rule from HF-5.1; ENG-488; ENG-79.
+
+## Files owned
+
+- Modify: `internal/app/app.go`, `internal/app/http.go`, `internal/app/deps.go` (pool, DSN
+  `statement_timeout`), `internal/config/config.go` (owner of this file in the plan, D10),
+  `middleware/` (a new `request_timeout.go`; order of `Recover` after `RequestContext`),
+  `component/queue/memory/memory.go` (drain and logs), `component/realtime/hub.go` (shutdown wait
+  and 1001 only; HF-5.8 adds the rest), `module/auth/biz/validate_token.go` (only the
+  `touchLastActive` goroutine), `apps/api/.env.example`.
+
+## Steps
+
+1. Findings (review): `app.go:51-55` only `ReadHeaderTimeout`; no request deadline, no
+   `statement_timeout` (a frozen pool hangs as long as the client waits); `deps.go:220-222` pool 20
+   hard-coded, no `ConnMaxLifetime`; `/healthz` only (`http.go:96-109`), no readiness, nothing
+   flips on SIGTERM; `app.go:73-78` one deadline for HTTP and `rt.Close`; `memory.go:269-283` drops
+   buffered and delayed jobs on `Close` silently (1022 of 1500 lost on SIGTERM), `:296` waits forever
+   on a handler that ignores ctx, `:215` `forget` before `run` lets the same id run twice; when the
+   1024 buffer is full, `push` blocks the request; `hub.go:131-143` exits without waiting, closes
+   with 1000 not 1001; `http.go:47-48` `Recover` before `RequestContext` (panic logs lack the
+   request id); `validate_token.go:72` starts a goroutine per request.
+2. Config fields and validation for the rule's env vars; server timeouts (realtime route keeps no
+   write timeout); `middleware.RequestTimeout` skipping `/v1/realtime` and webhooks; DSN option
+   `statement_timeout`; pool from config.
+3. `/readyz`: DB ping and cache ping; returns 503 from the moment the shutdown starts; then wait
+   `SHUTDOWN_DRAIN_MS` before `srv.Shutdown`; separate budgets for HTTP, hub, queue, rest.
+4. Memory queue: on `Close`, finish running jobs until the deadline, log the count of dropped
+   waiting and delayed jobs at `WARN` with their names; `forget` after the run; enqueue on a full
+   buffer returns an error after a short wait instead of blocking the request.
+5. Hub: close every socket with 1001 and wait for the writers up to the deadline.
+6. `touchLastActive`: no goroutine; a throttled `UPDATE … WHERE last_active_at < now() - interval`
+   in the request path, cached per user in the cache for the throttle window.
+
+## Acceptance
+
+- [ ] `curl /readyz` is 200 running and 503 after SIGTERM until exit (manual run, no test files).
+- [ ] No `go func` in `module/auth/biz/validate_token.go`.
+
+## Gates
+
+- [ ] `pnpm gates:api`. Before done: `git merge plan/hf-5`, run it again.
+
+## Notes
+
+## Log

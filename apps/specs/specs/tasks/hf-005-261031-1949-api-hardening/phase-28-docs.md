@@ -1,0 +1,62 @@
+---
+title: "HF-5.28 Docs: Go boilerplate docs after the hardening"
+id: HF-5.28
+kind: phase
+plan: HF-5
+status: todo
+area: docs
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [HF-5.27, HF-5.10, HF-5.11, HF-5.5]
+specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
+created: 2026-10-31
+updated: 2026-10-31
+order: 28
+---
+
+# HF-5.28 Docs: Go boilerplate docs after the hardening
+
+Plan: [HF-5](./plan)
+
+## Goal
+
+Every doc that names the API's structure, drivers, deploy, events or generators matches the code
+after this plan, and cites rule IDs instead of restating them (ENG-536).
+
+## Spec
+
+ENG-536 and every rule HF-5.1 changed.
+
+## Files owned
+
+- Modify: `docs/api-architecture.md` (layers, the D8 shape, transactions, events and outbox,
+  drivers and *Add a Redis driver* becomes *Redis drivers and deploy modes*, realtime close codes),
+  `docs/codebase-summary.md`, `docs/workflow.md` (gates), `docs/new-project.md`, `apps/api/CLAUDE.md`,
+  `apps/api/README.md` (commands, `DEPLOY_MODE`, running api + worker on Redis), `apps/api/.env.example`
+  comments (one pass for order and wording), `docker-compose.dev.yml` / `docker-compose.full-dev-deploy.yaml`
+  comments, `CLAUDE.md` / `AGENTS.md` root only if an index line is stale, `docs/web-architecture.md`
+  and `docs/mobile-architecture.md` realtime sections.
+
+## Steps
+
+1. `grep -rn "memory driver\|Redis drivers to come\|is not read yet\|PubSub.Publish\|Option func\|WithTx\|gen:operations"
+   docs apps/*/CLAUDE.md apps/api/README.md docker-compose*` and fix every stale line.
+2. Stale items already known: `apps/api/CLAUDE.md` says matches has no `// gen:operations` marker
+   (it has one); `noop.go` header claims TODOs; `docker-compose.dev.yml:1-2` says Redis is not read.
+3. `pnpm check:docs` (doc anchors and commands) green.
+
+## Acceptance
+
+- [ ] A newcomer can add a module, an operation, a job, an event and a Redis deploy from the docs
+      alone, each step naming an existing command.
+
+## Gates
+
+- [ ] `pnpm gates:docs`. Before done: `git merge plan/hf-5`, run it again.
+
+## Notes
+
+## Log
