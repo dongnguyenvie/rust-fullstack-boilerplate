@@ -3,19 +3,20 @@ title: "HF-2.12 Fix: A denied admin permission is not written to the audit log a
 id: HF-2.12
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-12
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 12
+started: "2026-10-31"
 ---
 
 # HF-2.12 Fix: A denied admin permission is not written to the audit log as permission_denied (ADM-6, ADM-15): middleware.RequirePermission only returns PERMISSION_REQUIRED
@@ -44,3 +45,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-12)
