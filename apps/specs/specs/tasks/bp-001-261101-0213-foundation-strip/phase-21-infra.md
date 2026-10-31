@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 21
 ---
 
@@ -50,5 +50,7 @@ Always: commit on `task/bp-1-21` as you go (`<area>: <what>`, last line `BP-1.21
 - [ ] `pnpm gates:email`, `pnpm gates:infra`, `pnpm check:strip packages/email scripts apps/api/cmd`.
 
 ## Notes
+
+- Demo seed removal (cmd/seed/demo.go, seed:demo script, SEED_DEMO* env and config) moved to BP-1.24 with the is_demo column; do not touch them. (from BP-1.13)
 
 ## Log

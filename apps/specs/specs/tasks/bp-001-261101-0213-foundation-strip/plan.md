@@ -111,15 +111,17 @@ Waves: [1.1] → [1.2, 1.3, 1.4] → [1.5–1.12, up to 5 at once] → [1.13] �
 | [BP-1.12](./phase-12-api-admin) | API: admin adapted | api | sonnet | no | BP-1.4 |
 | [BP-1.13](./phase-13-api-finalize) | API: new baseline, error codes, enums, registry, contract | api | opus | no | BP-1.5, BP-1.6, BP-1.7, BP-1.8, BP-1.9, BP-1.10, BP-1.11, BP-1.12 |
 | [BP-1.14](./phase-14-web-core) | Web: dating out, home page, shell, generated tags | web | sonnet | no | BP-1.13 |
-| [BP-1.15](./phase-15-web-chats) | Web: members and chats demo | web | sonnet | no | BP-1.14 |
+| [BP-1.15](./phase-15-web-chats) | Web: members and chats demo | web | sonnet | no | BP-1.14, BP-1.25 |
 | [BP-1.16](./phase-16-web-photos-safety) | Web: photo gallery and block or report demo, subscriptions out | web | sonnet | no | BP-1.14 |
 | [BP-1.17](./phase-17-web-admin) | Web: admin console trimmed | web | sonnet | no | BP-1.14 |
 | [BP-1.18](./phase-18-mobile-core) | Mobile: dating out, home tab, onboarding and native plugins trimmed | mobile | sonnet | no | BP-1.13 |
-| [BP-1.19](./phase-19-mobile-chats) | Mobile: members and chats demo, calls out | mobile | sonnet | no | BP-1.18 |
+| [BP-1.19](./phase-19-mobile-chats) | Mobile: members and chats demo, calls out | mobile | sonnet | no | BP-1.18, BP-1.25 |
 | [BP-1.20](./phase-20-mobile-photos-safety-store) | Mobile: photo gallery, block or report, store paywall | mobile | sonnet | no | BP-1.18 |
 | [BP-1.21](./phase-21-infra) | Email, seeds, e2e smoke, generator samples | infra | sonnet | no | BP-1.13 |
-| [BP-1.22](./phase-22-docs) | Docs and agent guides | docs | sonnet | no | BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21 |
+| [BP-1.22](./phase-22-docs) | Docs and agent guides | docs | sonnet | no | BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21, BP-1.24, BP-1.25 |
 | [BP-1.23](./phase-23-tests) | Tests: foundation boots and passes | test | sonnet | no | BP-1.22 |
+| [BP-1.24](./phase-24-api-demo-out) | API: demo members out with the demo seed | api | sonnet | no | BP-1.13 |
+| [BP-1.25](./phase-25-api-chats-photo) | API: chats member summary photo through photos | api | sonnet | no | BP-1.13 |
 <!-- phases:end -->
 
 ## Success criteria

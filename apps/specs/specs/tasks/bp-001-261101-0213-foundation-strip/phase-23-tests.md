@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.22]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 23
 ---
 
@@ -48,5 +48,7 @@ Always: commit on `task/bp-1-23` as you go (`<area>: <what>`, last line `BP-1.23
 - [ ] `pnpm typecheck:all`, `pnpm verify`, `pnpm --filter api test:http`, `pnpm e2e:web`.
 
 ## Notes
+
+- Stale tests from BP-1.13: internal/app/hardening_http_test.go promo codes (SUB-28), http_test.go swipe text, newMatch preference, gender/interestedIn PATCH, members_http_test.go birthday/gender columns. Plus BP-1.13 Tests needed list. (from BP-1.13)
 
 ## Log

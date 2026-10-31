@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21]
+blocked_by: [BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21, BP-1.24, BP-1.25]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
@@ -52,5 +52,6 @@ Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22
 
 - Leftovers from BP-1.2: engineering.md dating terms (~108, incl. mobile-tree rules ENG-344/375/376/492) and app-settings.md (1) to rewrite; run check:strip apps/specs to 0. (from BP-1.2)
 - From BP-1.3: _index.md Spec conventions cites SUB-2/TIER_QUOTAS (now SUB-48); engineering.md cites withdrawn SUB-29 and MOD-67: rewrite. (from BP-1.3)
+- Spec drift from BP-1.13: engineering.md analytics rows (match_created, first_like, swipe_made, deck_viewed, profile_opened; ENG-15/17/34, acceptance 3); users first_name social-handle check vs withdrawn SAF-30..32 and core text-rules.ts. (from BP-1.13)
 
 ## Log

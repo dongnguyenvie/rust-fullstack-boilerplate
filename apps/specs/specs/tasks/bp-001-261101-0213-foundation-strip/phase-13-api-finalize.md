@@ -3,7 +3,7 @@ title: "BP-1.13 API: new baseline, error codes, enums, registry, contract"
 id: BP-1.13
 kind: phase
 plan: BP-1
-status: blocked
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-01"
 order: 13
 started: "2026-11-01"
 minutes: 19
+finished: "2026-11-01"
 ---
 
 # BP-1.13 API: new baseline, error codes, enums, registry, contract
@@ -76,3 +77,4 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 
 - 2026-11-01 todo → in-progress (Nolan)
 - 2026-11-01 in-progress → blocked (Nolan): demo-member removal (ENG-404, ~20 files + is_demo column, with BP-1.21) and stale tests left; see Notes
+- 2026-11-01 blocked → done (Nolan): coordinator: shipped all but demo-member removal (split to BP-1.24) and chats photoUrl (split to BP-1.25); stale tests go to BP-1.23
