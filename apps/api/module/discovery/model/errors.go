@@ -6,7 +6,7 @@ import (
 	"api/common/apperror"
 )
 
-// Errors of the discovery module (packages/core DiscoveryErrorCode, with the NestJS statuses).
+// Errors of the discovery module (packages/core DiscoveryErrorCode).
 var (
 	ErrLocationRequired   = apperror.New(http.StatusBadRequest, apperror.CodeLocationRequired, "")
 	ErrOnboardingRequired = apperror.New(http.StatusForbidden, apperror.CodeOnboardingRequired, "")

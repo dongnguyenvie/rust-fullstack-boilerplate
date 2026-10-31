@@ -6,8 +6,8 @@ import (
 	"api/internal/enum"
 )
 
-// Domain events this module publishes on the pubsub component, after commit: the names and
-// payloads of the NestJS chats.events.ts, as JSON with camelCase fields.
+// Domain events this module publishes on the pubsub component, after commit: JSON payloads with
+// camelCase fields.
 const (
 	// TopicMessageSent is: a message became visible to the recipient (text at once, a photo once
 	// approved). Notifications (NTF-2), analytics and matches (MAT-61) listen.
@@ -86,8 +86,7 @@ type MatchUnmatchedEvent struct {
 	MatchID string `json:"matchId"`
 }
 
-// Realtime event types (the envelope `type` on GET /v1/realtime, ENG-38), one per former GraphQL
-// subscription of this module.
+// Realtime event types (the envelope `type` on GET /v1/realtime, ENG-38), one per event of this module.
 const (
 	EventMessageAdded     = "messageAdded"
 	EventMessageUnsent    = "messageUnsent"

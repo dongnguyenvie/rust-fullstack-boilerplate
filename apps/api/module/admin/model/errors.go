@@ -7,7 +7,7 @@ import (
 	"api/common/apperror"
 )
 
-// Errors of the admin module (packages/core AdminErrorCode, with the NestJS statuses).
+// Errors of the admin module (packages/core AdminErrorCode).
 var (
 	ErrInvalidCredentials     = apperror.New(http.StatusUnauthorized, apperror.CodeInvalidCredentials, "")
 	ErrInvalidTotp            = apperror.New(http.StatusUnauthorized, apperror.CodeInvalidTotp, "")

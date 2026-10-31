@@ -1,7 +1,7 @@
 // Package biz is the use cases of the chats module: conversations per match, messages (text,
 // photo, GIF, voice), unsend, read receipts, typing and viewing presence, unread counts,
 // icebreakers, the "Are you sure?" classifier, rate limits, video calls, retention, and the
-// realtime events that replace the GraphQL subscriptions. Every member call checks reachability
+// realtime events. Every member call checks reachability
 // first (CHA-29, access.go).
 package biz
 
@@ -101,7 +101,7 @@ func New(d Deps) *Service {
 }
 
 // publish sends a domain event after commit; a failure is logged, never returned (listeners are
-// best effort, as with the NestJS event emitter).
+// best effort).
 func (s *Service) publish(ctx context.Context, topic string, payload any) {
 	raw, err := json.Marshal(payload)
 	if err == nil {

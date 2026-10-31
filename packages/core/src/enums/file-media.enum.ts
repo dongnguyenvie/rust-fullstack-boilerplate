@@ -1,5 +1,5 @@
 /**
- * File vocabularies stored in the database and exposed over GraphQL. Centralised
+ * File vocabularies stored in the database and exposed in the OpenAPI document. Centralised
  * because the API writes the rows and the clients build uploads from the same
  * closed sets.
  */

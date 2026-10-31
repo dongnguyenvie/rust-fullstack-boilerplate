@@ -92,7 +92,7 @@ export const LIFESTYLE_FIELD_KEYS = LIFESTYLE_FIELDS.map((f) => f.key) as Lifest
 /**
  * The value of each lifestyle field; `null` when the member prefers not to say.
  * Values are the enum keys as string literals, so both the core enums and
- * GraphQL-generated unions fit.
+ * the string unions of the generated API models fit.
  */
 export type Lifestyle = {
   smoking: `${Smoking}` | null;

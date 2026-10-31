@@ -8,7 +8,7 @@ import (
 	"api/internal/enum"
 )
 
-// Errors of the subscriptions module (packages/core SubscriptionErrorCode, with the NestJS statuses).
+// Errors of the subscriptions module (packages/core SubscriptionErrorCode).
 var (
 	ErrInvalidPurchase                 = apperror.New(http.StatusBadRequest, apperror.CodeInvalidPurchase, "")
 	ErrUnknownProduct                  = apperror.New(http.StatusBadRequest, apperror.CodeUnknownProduct, "")
@@ -26,7 +26,7 @@ var (
 	ErrNotFound                        = apperror.New(http.StatusNotFound, apperror.CodeNotFound, "")
 )
 
-// Domain events on pubsub, published after commit (same names as the NestJS module).
+// Domain events on pubsub, published after commit.
 const (
 	// TopicStarted is a member going from the free plan to a paid one.
 	TopicStarted = "subscriptions.started"
@@ -46,7 +46,7 @@ type SubscriptionEvent struct {
 	Store     *string               `json:"store"`
 }
 
-// Jobs of the @jobs housekeeping lane (NestJS names) and their schedules.
+// Jobs of the housekeeping lane and their schedules.
 const (
 	JobExpirySweep     = "subscriptions.expiry-sweep"
 	JobReconcile       = "subscriptions.reconcile"

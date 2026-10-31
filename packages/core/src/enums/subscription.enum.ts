@@ -1,6 +1,6 @@
 /**
  * Tiers, paid features, store products and entitlement states (subscriptions.md SUB-1..17).
- * Stored as strings in the database; the API exposes them as GraphQL enums.
+ * Stored as strings in the database; the API exposes them as OpenAPI string enums.
  */
 
 /** Where a purchase was made. Real money only goes through the stores (P7). */
@@ -93,8 +93,8 @@ export enum SubscriptionTier {
 }
 
 /**
- * Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the Prisma `Entitlement`
- * model, which is a plan granted to a member.
+ * Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the `entitlements`
+ * table, which is a plan granted to a member.
  */
 export enum PaidFeature {
   UNLIMITED_LIKES = 'UNLIMITED_LIKES',

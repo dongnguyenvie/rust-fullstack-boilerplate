@@ -1,6 +1,6 @@
 /**
  * Chat and video call vocabularies (chat.md).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** CHA-108. `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */

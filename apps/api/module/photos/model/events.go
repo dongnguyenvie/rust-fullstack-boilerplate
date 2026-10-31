@@ -2,7 +2,7 @@ package model
 
 import "api/internal/enum"
 
-// Domain events of the photos module (ENG-91), the names of the NestJS photos.events.ts.
+// Domain events of the photos module (ENG-91), published after commit.
 const (
 	// TopicPhotoUploaded: a photo row was created from a confirmed upload; moderation screens it (MOD-3).
 	TopicPhotoUploaded = "photos.photoUploaded"

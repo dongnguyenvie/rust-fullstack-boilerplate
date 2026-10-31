@@ -11,7 +11,7 @@ root of the monorepo; paths below are relative to it.
 |---|---|
 | Linear | [heart-flint](https://linear.app/nolan-wp/project/heart-flint-d035574c218a/overview) (team `NOL`) |
 | Spec | `apps/specs/specs/heart-flint/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
-| API | `apps/api/` — NestJS + GraphQL + Prisma + Postgres |
+| API | `apps/api/` — Go REST (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose |
 | Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web version of the app (swipe included), public legal pages, admin console |
 | Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables, UI modelled on [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) |
 | References | [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference, read-only), `mockups/heart-flint-redesign.html` (visual design) |
@@ -202,12 +202,15 @@ The spec will expand each principle into concrete rules.
 
 ## Engineering
 
-### API — NestJS + GraphQL
+### API — Go + REST
 
-A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`@core`,
-`@shared`, `@queue`: auth, config, Prisma, Redis, BullMQ, S3, logging) and one
-module per dating domain. The spec lists every module and what it owns
-([Spec index](apps/specs/specs/heart-flint/_index.md)).
+A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`component/`: cache,
+queue, pub/sub, realtime hub, mail, push, uploads, tracing; `common/`; `middleware/`) and one
+module per dating domain (`module/<name>/`). It serves REST under `/v1` with an OpenAPI 3.1
+contract and one WebSocket for realtime events; both clients generate their service layer from the
+contract. The spec lists every module and what it owns
+([Spec index](apps/specs/specs/heart-flint/_index.md)); the code map is
+[`docs/api-architecture.md`](docs/api-architecture.md).
 
 ### Web — Nuxt + shadcn-vue
 
@@ -222,7 +225,8 @@ module per dating domain. The spec lists every module and what it owns
 - NativeWind for Tailwind plus React Native Reusables (shadcn-style components);
   colours and layout taken from tinder-expo (purple `#7444C0`, rounded cards,
   round action buttons).
-- GraphQL to the API (queries/mutations over HTTP, subscriptions over WebSocket).
+- REST to the API through a service layer generated from its OpenAPI contract, and one
+  WebSocket for realtime events.
 - tinder-expo is a **visual reference only**: it uses Expo 45, React Navigation 5
   and `StyleSheet`, with hard-coded demo data. We rebuild it on the new stack
   instead of copying code.

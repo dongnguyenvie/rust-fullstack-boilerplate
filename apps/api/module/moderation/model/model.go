@@ -260,7 +260,7 @@ const (
 	JobPurgeSelfies    = "moderation-purge-selfies"
 )
 
-// Topics: those the module publishes (the NestJS event names) and those it consumes.
+// Topics: those the module publishes (ENG-91) and those it consumes.
 const (
 	TopicPhotoDecided          = "moderation.photoDecided"
 	TopicActionTaken           = "moderation.actionTaken"

@@ -1,33 +1,75 @@
 # apps/api
 
-Go REST API: Gin + huma v2 (OpenAPI 3.1), GORM + Postgres, goose migrations, port 7001. Layout,
-how to add a module or a driver, commands: `README.md`. Binding design until the engineering rules
-are rewritten for Go (HF-2.2): plan HF-2 *Design* (`apps/specs/specs/tasks/hf-002-*/plan.md`).
+Go REST API: Gin + huma v2 (OpenAPI 3.1), GORM + Postgres, goose migrations, port 7001. Commands and
+the layout in short: `README.md`. Layers, components and drivers, operations, errors, pages,
+realtime, jobs, migrations, with a worked example on the `matches` module:
+`docs/api-architecture.md`. The rules: `apps/specs/specs/heart-flint/engineering.md` (*API
+structure*, *API module conventions*, *REST contract and pagination*, *API errors*, *Database
+schema*, *Migrations and seed*, *API tests*).
 
 ## Rules that matter most
 
-1. Layers (`pnpm --filter api check:structure`): `biz` never imports gin, huma, gorm or
-   `transport`; `storage` and `transport` never import each other; another module only through
-   `module/<other>/port`; `component/*` never imports `module/*`.
-2. A consumer declares the interface it needs in its own `biz`; `internal/app` wires the provider
-   (a no-op in `internal/app/noop.go` with `TODO(HF-x.y)` until it is merged).
-3. `internal/app/modules.go` is the one module list; a module phase appends one line.
-4. Operations: camelCase `operationId`, one tag, kebab-case paths under `/v1`; staff operations
-   start with `admin`, live under `/v1/admin/` with an `admin-<module>` tag (checked at registration).
-5. Errors: `apperror.New(status, code, message)` with a code of `common/apperror/codes.go`, the
-   strings of `packages/core` `ErrorCode`; responses are `application/problem+json` with `code`.
-6. Enums a client needs live in `packages/core`; `internal/enum` mirrors them with the same strings.
-7. Schema changes are new goose files in `migrations/` (`pnpm --filter api db:new <module>_<what> sql`);
-   never edit an applied one. Table and column names stay snake_case.
-8. Env vars go through `internal/config` and `.env.example`.
-9. Libraries at their latest stable version, exact in `go.mod`.
+1. Layers (`pnpm --filter api check:structure`, ENG-470, ENG-471, ENG-480): `biz` never imports
+   gin, huma, gorm or `transport`; `storage` and `transport` never import each other; another module
+   only through `module/<other>/port` (ENG-475); `component/*`, `common/*`, `middleware/` and
+   `internal/{config,platform,enum}` never import `module/*`.
+2. A consumer declares the interface it needs in its own `biz` file (ENG-473); `internal/app`
+   (`modules.go`, `wiring.go`) hands it the provider's port adapter. A provider that is not built
+   yet is a no-op in `internal/app/noop.go` with a `// TODO(<task id>)` (ENG-570). A module reads
+   another module's data only through its port, never its tables (ENG-567).
+3. `internal/app/modules.go` is the one module list; `pnpm gen api:module <name>` appends the line.
+4. Operations (`pnpm --filter api check:openapi`, ENG-58..66, ENG-573): camelCase `operationId`,
+   one tag (the module), kebab-case paths under `/v1`; staff operations start with `admin`, live
+   under `/v1/admin/` with an `admin-<module>` tag (checked at registration). Wire structs are named
+   in `transport/http`, never the GORM entity (ENG-59, ENG-352); a response wraps its result in a
+   named field (ENG-60); a page takes `first` / `after` and returns `{ data, pageInfo }` (ENG-61).
+5. Errors (ENG-51, ENG-52): `apperror.New(status, code, message)` with a code of
+   `common/apperror/codes.go`, the strings of `packages/core` `ErrorCode`; values the client copy
+   needs go in `.WithExtra(key, value)`. Responses are `application/problem+json` with `code`;
+   `message` is for the log only.
+6. Enums a client needs live in `packages/core`; `internal/enum` mirrors them with the same strings
+   (`pnpm gen core:enum`, `check:enums`, ENG-104, ENG-574).
+7. Schema changes are new goose files in `migrations/` (`pnpm gen api:migration <module> <what>` or
+   `pnpm --filter api db:new <module>_<what> sql`); never edit an applied one (ENG-400, ENG-550).
+   Tables and columns snake_case, no Postgres enums, no cross-module foreign keys (ENG-120..129);
+   a table with a member id goes in `module/users/registry.go` (`check:user-data`).
+8. Jobs and events (ENG-91, ENG-102, ENG-483..486): job names `<module>.<job-kebab>` and payloads
+   in the owner's `model/jobs.go`, handlers and schedules registered in `Module.Jobs`, topics
+   `<module>.<pastTenseCamel>` declared by the owner. Never a goroutine started by a request.
+9. Env vars go through `internal/config` and `.env.example` (ENG-73, ENG-405).
+10. Libraries at their latest stable version, exact in `go.mod` (ENG-534).
+11. Mail templates are exported from `packages/email` to `component/mailer/templates/gen`
+    (`pnpm generate`); a fresh worktree sends no mail until it ran.
+
+## How to work here
+
+- **A module**: `pnpm gen api:module <name>`; fill `model/`, `biz/`, `storage/`,
+  `transport/http/`; wire consumers in `internal/app/modules.go`. Read `module/matches` first.
+- **An operation**: `pnpm gen api:operation <module> <fooBar> [--mutation] [--paged] [--no-input]
+  [--admin --permission <KEY>]`. A module written by hand needs the `// gen:operations` marker in
+  its `transport/http/http.go` first (`matches` has none).
+- **A job / event**: `pnpm gen api:job <module> <job-name> [--cron "..."]`,
+  `pnpm gen api:event <module> <pastTenseCamel> [--listen <module>]`.
+- **A driver** (Redis for cache, pub/sub or queue): `pnpm gen api:component <name> <driver>`, then
+  config and `internal/app/deps.go`; modules do not change. Walkthrough in
+  `docs/api-architecture.md` *Add a Redis driver*.
+- **After the API changed**: `pnpm --filter api openapi`, then `pnpm generate` regenerates both
+  Orval outputs; the apps' `pnpm check:api:web` / `check:api:mobile` fail on a tag nothing uses.
 
 ## Gates
 
 ```sh
+pnpm check:go          # the eight below, in order
 pnpm --filter api format:check
 pnpm --filter api lint
 pnpm --filter api typecheck
 pnpm --filter api check:structure
+pnpm --filter api check:openapi
+pnpm --filter api check:enums
+pnpm --filter api check:user-data
+pnpm --filter api check:migrations
 pnpm lint:names
 ```
+
+`pnpm --filter api format` rewrites the Go files. Tests (`pnpm --filter api test`, `test:http`) run
+in test tickets only (ENG-441).

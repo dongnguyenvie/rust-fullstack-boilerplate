@@ -7,8 +7,8 @@ import (
 	"api/module/chats/model"
 )
 
-// Realtime payloads (the `data` of the envelopes on GET /v1/realtime). Each replaces one GraphQL
-// subscription; every event goes to the member's own connections only, the member's other devices
+// Realtime payloads (the `data` of the envelopes on GET /v1/realtime). Each is one
+// event type; every event goes to the member's own connections only, the member's other devices
 // included, and the client filters by conversationId where it watches one conversation.
 
 // ChatMessageData is messageAdded (CHA-13) and messageUnsent (CHA-92, the placeholder

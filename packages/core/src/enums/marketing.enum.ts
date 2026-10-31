@@ -1,6 +1,6 @@
 /**
  * Marketing email consent and campaign vocabularies (notifications.md "Marketing email").
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** MKT-3: where a consent change came from. Persisted; add values, never rename. */

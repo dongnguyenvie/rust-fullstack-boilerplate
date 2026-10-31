@@ -6,7 +6,7 @@ import (
 	"api/common/apperror"
 )
 
-// Errors of the photos module (packages/core PhotoErrorCode, with the NestJS statuses).
+// Errors of the photos module (packages/core PhotoErrorCode).
 var (
 	ErrPhotosMax       = apperror.New(http.StatusBadRequest, apperror.CodePhotosMax, "a profile holds at most 9 photos")
 	ErrPhotosMin       = apperror.New(http.StatusBadRequest, apperror.CodePhotosMin, "a profile keeps at least 2 photos")

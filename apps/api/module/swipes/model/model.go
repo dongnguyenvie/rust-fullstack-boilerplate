@@ -38,7 +38,7 @@ type SwipeRewind struct {
 // TableName is the table of SwipeRewind.
 func (SwipeRewind) TableName() string { return "swipe_rewinds" }
 
-// Errors of the swipes module (packages/core SwipeErrorCode, with the NestJS statuses).
+// Errors of the swipes module (packages/core SwipeErrorCode).
 var (
 	ErrOnboardingRequired    = apperror.New(http.StatusForbidden, apperror.CodeOnboardingRequired, "")
 	ErrLocationRequired      = apperror.New(http.StatusBadRequest, apperror.CodeLocationRequired, "")

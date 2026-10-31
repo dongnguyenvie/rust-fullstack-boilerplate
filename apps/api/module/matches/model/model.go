@@ -58,7 +58,7 @@ func OrderedPair(a, b string) (low, high string) {
 	return b, a
 }
 
-// Errors of the matches module (packages/core MatchErrorCode, with the NestJS statuses).
+// Errors of the matches module (packages/core MatchErrorCode).
 var (
 	ErrNotFound            = apperror.New(http.StatusNotFound, apperror.CodeNotFound, "")
 	ErrEntitlementRequired = apperror.New(http.StatusForbidden, apperror.CodeEntitlementRequired, "")
@@ -125,7 +125,7 @@ const (
 	TopicMessageSent = "chats.messageSent"
 )
 
-// Realtime event types (the GraphQL subscriptions matchCreated and matchRemoved).
+// Realtime event types (match.created and match.removed).
 const (
 	RealtimeCreated = "match.created"
 	RealtimeRemoved = "match.removed"
