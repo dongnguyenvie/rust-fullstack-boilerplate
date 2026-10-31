@@ -55,4 +55,8 @@ The dating modules have tests for their rules and main flows; every bug found is
 
 ## Notes
 
+- From HF-3.1 (coordinator): cross-module writes are no longer one transaction (pause / resume
+  through `Members.TransitionStatus` then `profiles.paused_at`; `files.Attach` / `Release` outside the
+  photo lock). Test the failure paths; a lost update or orphan is a fix phase.
+
 ## Log
