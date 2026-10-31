@@ -250,7 +250,7 @@ one spec can cover several modules.
 | `realtime` | The member WebSocket `/v1/realtime`: auth, per-member delivery of realtime events over `pubsub` | [Engineering](/specs/heart-flint/engineering#realtime-websocket), [Chat](/specs/heart-flint/chat) | — |
 | `safety` | Block, block contacts, report, auto-hide, swipe and message rate limits, like-everyone flag | [Safety](/specs/heart-flint/safety) | — |
 | `moderation` | Photo and video screening, report / photo / flag queues and claims, sanctions, member notices, appeals, selfie verification | [Moderation](/specs/heart-flint/moderation) | `moderation` |
-| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`notifications/marketing`) | [Notifications](/specs/heart-flint/notifications) | `notifications`, `marketing` |
+| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`biz/campaigns.go`, `biz/campaign_send.go`) | [Notifications](/specs/heart-flint/notifications) | `notifications`, `marketing` |
 | `subscriptions` | Store receipt verification, store notifications, entitlements, free trial, promo codes, invite rewards, consumable packs | [Subscriptions](/specs/heart-flint/subscriptions) | — |
 | `appconfig` | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) | — |
 | `support` | Contact support / feedback, screenshot upload | [App settings](/specs/heart-flint/app-settings#support) | `support` |
