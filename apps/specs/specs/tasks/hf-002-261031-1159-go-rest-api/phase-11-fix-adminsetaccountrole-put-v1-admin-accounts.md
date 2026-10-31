@@ -3,19 +3,20 @@ title: "HF-2.11 Fix: adminSetAccountRole PUT /v1/admin/accounts/{id}/role does n
 id: HF-2.11
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
-model: sonnet
+model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-11
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 11
+started: "2026-10-31"
 ---
 
 # HF-2.11 Fix: adminSetAccountRole PUT /v1/admin/accounts/{id}/role does not declare its id path parameter, so openapi.yaml is invalid
@@ -51,3 +52,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
   `orval.config.ts` lines.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-11)
