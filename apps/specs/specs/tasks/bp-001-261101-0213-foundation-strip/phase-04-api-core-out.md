@@ -3,7 +3,7 @@ title: "BP-1.4 API: dating core out (profiles, discovery, swipes, matches) and w
 id: BP-1.4
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 4
 started: "2026-11-01"
-started_at: "2026-10-31T19:30:05.259Z"
+finished: "2026-11-01"
+minutes: 5
 ---
 
 # BP-1.4 API: dating core out (profiles, discovery, swipes, matches) and wiring
@@ -99,3 +100,4 @@ Always: commit on `task/bp-1-4` as you go (`<area>: <what>`, last line `BP-1.4`)
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 5m: 4 dating modules deleted, wiring and no-op ports with TODO(BP-1.x), pnpm gates:api green
