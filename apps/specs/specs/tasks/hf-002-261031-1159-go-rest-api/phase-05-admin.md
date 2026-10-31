@@ -3,7 +3,7 @@ title: "HF-2.5 API Go: admin console backend"
 id: HF-2.5
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.5 API Go: admin console backend
@@ -100,3 +101,4 @@ HF-3.x); this phase owns the admin core.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-5)
+- 2026-10-31 in-progress → done (task/hf-2-5): admin module: staff sign-in + TOTP, sessions, accounts, audit log, metrics, member console providers, seed
