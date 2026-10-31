@@ -59,7 +59,9 @@
     "app": {
       "label": "Ứng dụng",
       "home": "Trang chủ",
+      "members": "Thành viên",
       "chats": "Trò chuyện",
+      "gallery": "Thư viện ảnh",
       "settings": "Cài đặt"
     },
     "admin": {

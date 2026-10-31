@@ -120,7 +120,9 @@ export const PUBLIC_FOOTER_LINKS = [
  */
 export const APP_NAV = [
   { labelKey: 'nav.app.home', to: ROUTES.app.home, icon: 'House' },
+  { labelKey: 'nav.app.members', to: ROUTES.app.members, icon: 'Users' },
   { labelKey: 'nav.app.chats', to: ROUTES.app.chats, icon: 'MessageCircle' },
+  { labelKey: 'nav.app.gallery', to: ROUTES.app.gallery, icon: 'Images' },
   { labelKey: 'nav.app.settings', to: ROUTES.app.settings, icon: 'Settings' },
 ] as const;
 

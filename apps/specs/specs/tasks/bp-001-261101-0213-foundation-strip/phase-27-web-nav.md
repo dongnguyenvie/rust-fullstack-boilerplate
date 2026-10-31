@@ -3,18 +3,21 @@ title: "BP-1.27 Web: Members and Gallery in the app nav"
 id: BP-1.27
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: web
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-27
 blocked_by: [BP-1.15, BP-1.16]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 27
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.27 Web: Members and Gallery in the app nav
@@ -50,4 +53,11 @@ Always: commit on `task/bp-1-27` (`web: <what>`, last line `BP-1.27`), merge `or
 
 ## Notes
 
+- Shipped: `APP_NAV` is Home, Members, Chats, Gallery, Settings (`nav.app.members` "Members" / "Thành viên", `nav.app.gallery` "Gallery" / "Thư viện ảnh"); `APP_NAV_ICONS` registers `Users` and `Images`. `app-rail.vue` and `app-tab-bar.vue` iterate `APP_NAV` with no hard-coded entries, so they are unchanged.
+- Gates (web, after merging `plan/bp-1` at 6af0873f): `check-types` 0 errors; `check:deps`, `check:errors`, `lint:names`, `format:check` pass; `check:i18n` web half passes (1124 keys, en/vi parity), but the mobile half fails in `apps/mobile/src/features/chat/screens/conversation-screen.tsx` (lines 81, 147, 158: `calls` error namespace, `calls.start`, `profileCard.recentlyActive` unknown). That file is not owned by BP-1.27, so it is not fixed here; it needs the mobile chats phase (BP-1.19) or a mobile fix.
+- Tests needed: none for this ticket (nav entries only). BP-1.23 smoke can cover the nav links.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 1m: Web app nav now lists Home, Members, Chats, Gallery, Settings (APP_NAV, icons Users and Images, EN/VI labels). Web gates pass except check:i18n's mobile half (apps/mobile conversation-screen calls keys, not owned here).
