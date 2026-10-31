@@ -3,7 +3,7 @@ title: "HF-5.5 API: Redis queue driver, schedules once per tick, deploy modes"
 id: HF-5.5
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
-started_at: "2026-10-31T13:20:59.198Z"
+finished: "2026-10-31"
+minutes: 18
 ---
 
 # HF-5.5 API: Redis queue driver, schedules once per tick, deploy modes
@@ -106,3 +107,4 @@ ENG-484..488, ENG-103, D3, D4.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-5)
+- 2026-10-31 in-progress → done (task/hf-5-5) in 18m: QUEUE_DRIVER=redis on asynq (component/queue/redis), schedules once per tick via SET NX claims, DEPLOY_MODE single|cluster (internal/config/deploy.go) with the --worker=false+memory refusal and the single-in-production warning; contract suite passes on Redis, two-process every-minute check ran once per tick
