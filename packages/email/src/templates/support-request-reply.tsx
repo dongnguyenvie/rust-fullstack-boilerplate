@@ -41,7 +41,7 @@ export const supportRequestReplyCopy: Record<EmailLocale, ReplyCopy> = {
 
 export const supportRequestReplyPreviewProps = {
   note: 'Thanks for reporting this. It is fixed in version 1.2.',
-  originalMessage: 'The app closes when I open my matches.',
+  originalMessage: 'The app closes when I open my chats.',
   locale: 'en',
 } satisfies SupportRequestReplyProps;
 

@@ -132,7 +132,7 @@ export const TARGETS = {
   'web:composable': {
     run: webComposable,
     usage: 'web:composable <feature> <use-name> [--operation <operationId>] [--get] [--export]',
-    example: 'pnpm gen web:composable matches use-match --operation match',
+    example: 'pnpm gen web:composable users use-member --operation member',
     what: [
       'app/features/<feature>/composables/use-<name>.ts (ENG-381, ENG-383). With --operation it calls the',
       'generated service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to',
@@ -164,7 +164,7 @@ export const TARGETS = {
   'mobile:hook': {
     run: mobileHook,
     usage: 'mobile:hook <feature> <use-name> [--operation <operationId>] [--export]',
-    example: 'pnpm gen mobile:hook matches use-match-detail --operation match',
+    example: 'pnpm gen mobile:hook users use-member-detail --operation member',
     what: [
       'src/features/<feature>/hooks/use-<name>.ts (ENG-376, ENG-392). With --operation it calls the generated',
       'service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to orval.config.ts',

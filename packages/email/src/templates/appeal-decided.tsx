@@ -40,7 +40,7 @@ export const appealDecidedCopy: Record<EmailLocale, LocaleCopy> = {
         subject: 'Your Boilerplate appeal was accepted',
         preview: 'Your account is restored.',
         heading: 'Your appeal was accepted',
-        body: `We reviewed your appeal and lifted the ${sanction === 'ban' ? 'ban' : 'suspension'} on your account. You can sign in to Boilerplate again. Matches that ended because of the ban stay ended.`,
+        body: `We reviewed your appeal and lifted the ${sanction === 'ban' ? 'ban' : 'suspension'} on your account. You can sign in to Boilerplate again.`,
         cta: 'Sign in',
       }),
       upheld: (sanction) => ({
