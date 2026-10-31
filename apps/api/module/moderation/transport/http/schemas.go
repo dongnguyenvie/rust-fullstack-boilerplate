@@ -79,7 +79,7 @@ type ReportItem struct {
 	ReportedID       string                  `json:"reportedId"`
 	Reasons          []string                `json:"reasons"`
 	Details          *string                 `json:"details"`
-	Context          enum.ReportContext      `json:"context" enum:"PROFILE,CHAT,MATCH,PAST_CONTACT"`
+	Context          enum.ReportContext      `json:"context" enum:"PROFILE,CHAT"`
 	ConversationID   *string                 `json:"conversationId"`
 	Status           enum.ReportStatus       `json:"status" enum:"OPEN,IN_REVIEW,ACTIONED,DISMISSED"`
 	Priority         enum.ModerationPriority `json:"priority" enum:"NORMAL,URGENT"`
@@ -108,7 +108,7 @@ type FlagItem struct {
 	UserID     string                  `json:"userId"`
 	UserName   *string                 `json:"userName"`
 	UserStatus *string                 `json:"userStatus"`
-	Type       enum.UserFlagType       `json:"type" enum:"LIKE_EVERYONE,RATE_LIMITED,AUTO_HIDDEN,PHOTO_REJECTIONS,OFFENSIVE_MESSAGES"`
+	Type       enum.UserFlagType       `json:"type" enum:"RATE_LIMITED,AUTO_HIDDEN"`
 	Priority   enum.ModerationPriority `json:"priority" enum:"NORMAL,URGENT"`
 	Details    json.RawMessage         `json:"details" type:"object" nullable:"true"`
 	Resolution *string                 `json:"resolution"`

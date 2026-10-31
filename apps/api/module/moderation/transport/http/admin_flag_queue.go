@@ -14,7 +14,7 @@ import (
 // FlagQueueInput filters the flag queue (MOD-39).
 type FlagQueueInput struct {
 	paging.Input
-	Type enum.UserFlagType `query:"type" enum:"LIKE_EVERYONE,RATE_LIMITED,AUTO_HIDDEN,PHOTO_REJECTIONS,OFFENSIVE_MESSAGES"`
+	Type enum.UserFlagType `query:"type" enum:"RATE_LIMITED,AUTO_HIDDEN"`
 }
 
 // FlagQueueOutput is the body of adminFlagQueue.

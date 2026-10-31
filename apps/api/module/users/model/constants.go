@@ -4,7 +4,7 @@ import "time"
 
 // Account rules.
 const (
-	// FirstNameMax is in characters, after trimming (PRO-3).
+	// FirstNameMax is in characters, after trimming (ACC-181).
 	FirstNameMax = 30
 	// DeleteAccountReasonMax is the optional deletion reason (ACC-60).
 	DeleteAccountReasonMax = 500

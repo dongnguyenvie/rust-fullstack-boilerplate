@@ -9,7 +9,7 @@ const (
 	TopicRestored = "users.restored"
 	// TopicPurged is the purge job removed the member's data (ACC-61).
 	TopicPurged = "users.purged"
-	// TopicOnboarded is onboarding finished; status is now ACTIVE (PRO-9).
+	// TopicOnboarded is onboarding finished; status is now ACTIVE (ACC-182).
 	TopicOnboarded = "users.onboarded"
 )
 

@@ -1,5 +1,5 @@
 /**
- * Contact-info checker for member-written text (profile.md PRO-70..74). Clients
+ * Contact-info checker for member-written text (phones, links, emails and social handles). Clients
  * use it to warn while typing; the API runs the same function and is
  * authoritative.
  */
@@ -12,10 +12,10 @@ export enum TextRule {
   SOCIAL_HANDLE = 'SOCIAL_HANDLE',
 }
 
-/** PRO-71: bare-domain TLDs that count as a link. */
+/** Bare-domain TLDs that count as a link. */
 const LINK_TLDS = ['com', 'net', 'org', 'io', 'me', 'co', 'vn', 'app', 'link', 'ly', 'gg', 'xyz'];
 
-/** PRO-73: platform words that, followed by a handle, count as a social handle. */
+/** Platform words that, followed by a handle, count as a social handle. */
 const SOCIAL_WORDS = [
   'instagram',
   'insta',
@@ -59,13 +59,13 @@ const STRICT_SOCIAL_WORDS = [
 const EMAIL = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/;
 const LINK = /https?:\/\/|www\./;
 const BARE_DOMAIN = new RegExp(String.raw`[a-z0-9-]+\.(${LINK_TLDS.join('|')})(?![a-z0-9])`);
-/** PRO-70: a run of ≥ 8 digits once spaces, `.`, `-`, `(`, `)`, `+` and `/` are removed. */
+/** Phone: a run of ≥ 8 digits once spaces, `.`, `-`, `(`, `)`, `+` and `/` are removed. */
 const PHONE_SEPARATORS = /[\s.\-()+/]/g;
 const PHONE = /\d{8,}/;
-/** PRO-73: `@john_99`, `follow @john_99`. Emails are matched first, so `a@b.co` stays EMAIL. */
+/** Handle: `@john_99`, `follow @john_99`. Emails are matched first, so `a@b.co` stays EMAIL. */
 const AT_HANDLE = /@[a-z0-9._]{3,}/;
 /**
- * PRO-73: a spaced `@` (`me @ john_99`) only counts when the word looks like a
+ * A spaced `@` (`me @ john_99`) only counts when the word looks like a
  * handle (contains `.` or `_`, or a letter later followed by a digit), so prose
  * such as `dinner @ 7pm` or `coffee @ noon` stays clean.
  */
@@ -104,7 +104,7 @@ export function findContactInfo(text: string | null | undefined): TextRule | nul
   const s = normalizeForTextRules(text);
   if (!s) return null;
 
-  // PRO-72 before links: an email also contains a domain. `john @ gmail.com` is an email.
+  // Emails before links: an email also contains a domain. `john @ gmail.com` is an email.
   if (EMAIL.test(s.replace(/\s*@\s*/g, '@'))) return TextRule.EMAIL;
   if (LINK.test(s) || BARE_DOMAIN.test(s)) return TextRule.LINK;
   if (PHONE.test(s.replace(PHONE_SEPARATORS, ''))) return TextRule.PHONE;

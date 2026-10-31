@@ -35,7 +35,7 @@ const (
 	ActiveCacheTTL = 60 * time.Second
 	// ConsentCacheTTL caches a positive consent check.
 	ConsentCacheTTL = 5 * time.Minute
-	// LastActiveThrottle: users.last_active_at is written at most once per this per member (DIS-80).
+	// LastActiveThrottle: users.last_active_at is written at most once per this per member (the admin.md activity metrics).
 	LastActiveThrottle = 5 * time.Minute
 )
 

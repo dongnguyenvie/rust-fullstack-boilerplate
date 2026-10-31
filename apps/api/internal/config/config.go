@@ -62,7 +62,6 @@ type Config struct {
 	Realtime   Realtime
 	Stores     Stores
 	Moderation Moderation
-	Profiles   Profiles
 	Chat       Chat
 	Users      Users
 	Seed       Seed
@@ -188,13 +187,6 @@ type Moderation struct {
 	BanListSecret string `env:"BAN_LIST_SECRET"`
 	// ContactBlockPepper peppers contact-block hashes (SAF-49), rotated with CONTACT_BLOCK_RULES.pepperVersion.
 	ContactBlockPepper string `env:"CONTACT_BLOCK_PEPPER"`
-}
-
-// Profiles holds Spotify on profiles (PRO-160..167); an empty client id uses the dev stub.
-type Profiles struct {
-	SpotifyClientID     string `env:"SPOTIFY_CLIENT_ID"`
-	SpotifyClientSecret string `env:"SPOTIFY_CLIENT_SECRET"`
-	SpotifyRedirectURI  string `env:"SPOTIFY_REDIRECT_URI"`
 }
 
 // Chat holds the offensive-text classifier (CHA-62, CHA-63), GIFs (CHA-70) and calls (CHA-104..106).
