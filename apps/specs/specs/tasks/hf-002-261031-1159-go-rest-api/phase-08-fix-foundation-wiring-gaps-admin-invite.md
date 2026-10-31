@@ -43,6 +43,8 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Notes
 
+- Also (coordinator, after HF-3.3): PushGate chats / calls parts from `module/chats/port`.
+
 - Also (coordinator, after HF-3.2): one error-extra convention: swipes / discovery / matches put
   REF's extras (`resetsAt`, `retryAfterSeconds`, `action`, `entitlement`) in problem `details`
   entries; switch them to `apperror.WithExtra` like auth / users. PushGate: implement the swipes /
