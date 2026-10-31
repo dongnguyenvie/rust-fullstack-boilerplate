@@ -3,7 +3,7 @@ title: HF-5.12 API module auth to the convention
 id: HF-5.12
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 12
 started: "2026-10-31"
-started_at: "2026-10-31T14:13:25.097Z"
+finished: "2026-10-31"
+minutes: 11
 ---
 
 # HF-5.12 API module auth to the convention
@@ -74,3 +75,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-12)
+- 2026-10-31 in-progress → done (task/hf-5-12) in 11m: auth to the convention: use-case structs (27) with Providers{Members,BanList,Appeals,Legal}, one file per operation + routes.go/schemas.go, model per entity, storage per table with InTx; users row via users AuthReads (new users/*/auth_reads.go) late-bound in adapters_auth.go; signedOut/signedOutEverywhere/signedUp published inside the transaction (signedUp in a savepoint, never fails sign-in); last_active_at SQL guard; tabledebt/auth.txt deleted; OpenAPI diff empty. Port.Accounts adapter lives in module/auth/accounts.go (biz imports port DTOs), recorded with task decide.

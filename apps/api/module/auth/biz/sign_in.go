@@ -10,10 +10,8 @@ import (
 	"api/internal/enum"
 	"api/module/auth/model"
 	"api/module/auth/port"
+	usersport "api/module/users/port"
 )
-
-// ErrConflict is returned by storage for a unique violation (two first sign-ins raced).
-var ErrConflict = errors.New("auth: unique violation")
 
 // BanListChecker answers whether any identity value is on the ban list (ACC-70). Moderation
 // provides it (HF-3.4).
@@ -27,16 +25,20 @@ type SanctionAppeals interface {
 	ForBanList(ctx context.Context, q port.BanListQuery) (port.AppealOffer, error)
 }
 
-// SignInStore finds and creates members and identities.
+// SignInStore finds and creates identities and the consent rows of a new account.
 type SignInStore interface {
-	// FindIdentity returns the identity and its member, or nil.
-	FindIdentity(ctx context.Context, provider, subject string) (*model.Identity, *model.Member, error)
-	// FindMemberByVerifiedEmail returns the member owning a verified identity with this email, or nil.
-	FindMemberByVerifiedEmail(ctx context.Context, email string) (*model.Member, error)
+	sessionWriter
+	HasCurrentConsentStore
+	// InTx runs fn in a transaction (a savepoint inside one), so the member, its identity, its
+	// consents and the signedUp event commit together (ENG-489).
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
+	// FindIdentity returns the identity, or nil.
+	FindIdentity(ctx context.Context, provider, subject string) (*model.Identity, error)
+	// FindIdentityByVerifiedEmail returns the identity with this verified email, or nil.
+	FindIdentityByVerifiedEmail(ctx context.Context, email string) (*model.Identity, error)
 	CreateIdentity(ctx context.Context, i model.Identity) error
-	SetMemberName(ctx context.Context, userID, name string) error
-	// CreateMember inserts the member, its identity and the consent rows in one transaction.
-	CreateMember(ctx context.Context, m model.Member, i model.Identity, c ConsentRecord) error
+	// CreateConsents appends the Terms and Privacy rows of a new account.
+	CreateConsents(ctx context.Context, c ConsentRecord) error
 }
 
 // SignInContext is the consent, device and client of a sign-in.
@@ -54,73 +56,6 @@ type verifiedSignIn struct {
 	name          *string
 }
 
-// VerifyEmailOtp signs in with an email code.
-func (s *Service) VerifyEmailOtp(ctx context.Context, challengeID, code string, sc SignInContext) (port.AuthPayload, error) {
-	email, err := s.verifyOtp(ctx, otpKindEmail, challengeID, code)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	return s.signIn(ctx, verifiedSignIn{provider: enum.AuthProviderEmail, subject: email, email: &email, emailVerified: true}, sc, false)
-}
-
-// VerifyPhoneOtp signs in with an SMS code (ACC-152).
-func (s *Service) VerifyPhoneOtp(ctx context.Context, challengeID, code string, sc SignInContext) (port.AuthPayload, error) {
-	phone, err := s.verifyOtp(ctx, otpKindPhone, challengeID, code)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	return s.signIn(ctx, verifiedSignIn{provider: enum.AuthProviderPhone, subject: phone}, sc, false)
-}
-
-// SignInWithGoogle signs in with a Google id token.
-func (s *Service) SignInWithGoogle(ctx context.Context, idToken string, sc SignInContext) (port.AuthPayload, error) {
-	v, err := s.VerifyGoogle(ctx, idToken)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	return s.signIn(ctx, fromVerified(enum.AuthProviderGoogle, v), sc, false)
-}
-
-// SignInWithFacebook signs in with a Facebook token (ACC-170..174).
-func (s *Service) SignInWithFacebook(ctx context.Context, token string, kind enum.FacebookTokenKind, nonce string, sc SignInContext) (port.AuthPayload, error) {
-	v, err := s.VerifyFacebook(ctx, token, kind, nonce)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	return s.signIn(ctx, fromVerified(enum.AuthProviderFacebook, v), sc, false)
-}
-
-// SignInWithApple signs in with an Apple identity token; Apple sends the name on the first sign-in only.
-func (s *Service) SignInWithApple(ctx context.Context, identityToken, rawNonce, givenName, familyName, authorizationCode string, sc SignInContext) (port.AuthPayload, error) {
-	v, err := s.VerifyApple(ctx, identityToken, rawNonce)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	in := fromVerified(enum.AuthProviderApple, v)
-	in.name = nil
-	if name := strings.TrimSpace(strings.Join(nonEmpty(givenName, familyName), " ")); name != "" {
-		in.name = &name
-	}
-	payload, err := s.signIn(ctx, in, sc, false)
-	if err != nil {
-		return port.AuthPayload{}, err
-	}
-	if authorizationCode != "" && v.Audience != "" {
-		s.StoreAppleGrant(ctx, v.Subject, authorizationCode, v.Audience)
-	}
-	return payload, nil
-}
-
-func nonEmpty(values ...string) []string {
-	out := values[:0:0]
-	for _, v := range values {
-		if v != "" {
-			out = append(out, v)
-		}
-	}
-	return out
-}
-
 func fromVerified(p enum.AuthProvider, v port.VerifiedIdentity) verifiedSignIn {
 	return verifiedSignIn{provider: p, subject: v.Subject, email: v.Email, emailVerified: v.EmailVerified, name: v.Name}
 }
@@ -130,7 +65,20 @@ func providerSubject(p enum.AuthProvider, subject string) string {
 	return strings.ToLower(string(p)) + ":" + subject
 }
 
-func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext, retried bool) (port.AuthPayload, error) {
+// signer is the sign-in flow the verify and provider use cases share: the ban list, finding or
+// creating the member, the session and the consent standing.
+type signer struct {
+	store    SignInStore
+	d        Deps
+	sessions sessionIssuer
+	consents consents
+}
+
+func newSigner(store SignInStore, d Deps) signer {
+	return signer{store: store, d: d, sessions: sessionIssuer{d}, consents: consents{d: d, store: store}}
+}
+
+func (s signer) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext, retried bool) (port.AuthPayload, error) {
 	q := port.BanListQuery{}
 	if v.email != nil {
 		q.Email = model.CanonicalEmail(*v.email)
@@ -142,13 +90,13 @@ func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext
 	default:
 		q.Subject = providerSubject(v.provider, v.subject)
 	}
-	banned, err := s.BanList.IsBanned(ctx, q)
+	banned, err := s.d.BanList.IsBanned(ctx, q)
 	if err != nil {
 		return port.AuthPayload{}, err
 	}
 	if banned {
 		return port.AuthPayload{}, s.withAppeal(ctx, model.ErrAccountBanned, func() (port.AppealOffer, error) {
-			return s.Appeals.ForBanList(ctx, q)
+			return s.d.Appeals.ForBanList(ctx, q)
 		})
 	}
 
@@ -163,28 +111,22 @@ func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext
 	if err != nil {
 		return port.AuthPayload{}, err
 	}
-	sess, err := s.createSession(ctx, member.ID, sc.Device, sc.Meta)
+	sess, err := s.sessions.create(ctx, s.store, member.ID, sc.Device, sc.Meta)
 	if err != nil {
 		return port.AuthPayload{}, err
 	}
 	if isNew {
-		method := strings.ToLower(string(v.provider))
-		// The member and the session exist: a lost auth.signedUp (analytics only) must not fail
-		// the sign-in. TODO(HF-5.12): publish it in the transaction that creates the member.
-		if err := s.Events.Publish(ctx, model.TopicSignedUp, model.SignedUpEvent{UserID: member.ID, Method: method}); err != nil {
-			s.Log.ErrorContext(ctx, "auth: auth.signedUp not stored", "userId", member.ID, "err", err)
-		}
-		s.Analytics.Capture(member.ID, "signed_up", map[string]any{"method": method})
+		s.d.Analytics.Capture(member.ID, "signed_up", map[string]any{"method": strings.ToLower(string(v.provider))})
 	}
 	needsConsent := false
 	if !isNew {
-		has, err := s.HasCurrentConsent(ctx, member.ID)
+		has, err := s.consents.has(ctx, member.ID)
 		if err != nil {
 			return port.AuthPayload{}, err
 		}
 		needsConsent = !has
 	}
-	s.Log.InfoContext(ctx, "member_sign_in", "userId", member.ID, "provider", v.provider, "new", isNew)
+	s.d.Log.InfoContext(ctx, "member_sign_in", "userId", member.ID, "provider", v.provider, "new", isNew)
 	return port.AuthPayload{
 		AccessToken: sess.access.Value, RefreshToken: sess.refreshToken, AccessTokenExpiresAt: sess.access.ExpiresAt,
 		User: toAuthUser(member), IsNewUser: isNew, NeedsConsent: needsConsent,
@@ -195,13 +137,13 @@ func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext
 // one (ACC-10). A Facebook email never links (ACC-174): an unknown Facebook identity whose email
 // belongs to a member is refused with IDENTITY_IN_USE, by the check below for an email identity
 // and by the unique users.email (ErrConflict twice in signIn) for user.email.
-func (s *Service) resolveMember(ctx context.Context, v verifiedSignIn, sc SignInContext) (*model.Member, bool, error) {
-	identity, member, err := s.Store.FindIdentity(ctx, string(v.provider), v.subject)
+func (s signer) resolveMember(ctx context.Context, v verifiedSignIn, sc SignInContext) (*usersport.AuthMember, bool, error) {
+	identity, member, err := s.findIdentity(ctx, string(v.provider), v.subject)
 	if err != nil {
 		return nil, false, err
 	}
 	if member == nil && v.email != nil && v.provider == enum.AuthProviderFacebook {
-		owner, err := s.Store.FindMemberByVerifiedEmail(ctx, *v.email)
+		owner, err := s.memberByVerifiedEmail(ctx, *v.email)
 		if err != nil {
 			return nil, false, err
 		}
@@ -210,11 +152,11 @@ func (s *Service) resolveMember(ctx context.Context, v verifiedSignIn, sc SignIn
 		}
 	}
 	if member == nil && v.email != nil && v.emailVerified && v.provider != enum.AuthProviderFacebook {
-		if member, err = s.Store.FindMemberByVerifiedEmail(ctx, *v.email); err != nil {
+		if member, err = s.memberByVerifiedEmail(ctx, *v.email); err != nil {
 			return nil, false, err
 		}
 	}
-	now := s.Clock.Now()
+	now := s.d.Clock.Now()
 	if member != nil {
 		if member.Status == string(enum.MemberStatusDeleted) {
 			return nil, false, s.refuseDeleted(ctx, member, now)
@@ -223,21 +165,44 @@ func (s *Service) resolveMember(ctx context.Context, v verifiedSignIn, sc SignIn
 			return nil, false, err
 		}
 		if identity == nil {
-			if err := s.Store.CreateIdentity(ctx, newIdentity(member.ID, v, now)); err != nil {
+			if err := s.store.CreateIdentity(ctx, newIdentity(member.ID, v, now)); err != nil {
 				return nil, false, err
 			}
 		}
 		if member.Name == nil && v.name != nil {
-			if err := s.Store.SetMemberName(ctx, member.ID, *v.name); err != nil {
+			if err := s.d.Members.SetName(ctx, member.ID, *v.name); err != nil {
 				return nil, false, err
 			}
 			member.Name = v.name
 		}
 		return member, false, nil
 	}
+	return s.createMember(ctx, v, sc, now)
+}
 
+func (s signer) findIdentity(ctx context.Context, provider, subject string) (*model.Identity, *usersport.AuthMember, error) {
+	identity, err := s.store.FindIdentity(ctx, provider, subject)
+	if err != nil || identity == nil {
+		return nil, nil, err
+	}
+	member, err := s.d.Members.Find(ctx, identity.UserID)
+	return identity, member, err
+}
+
+func (s signer) memberByVerifiedEmail(ctx context.Context, email string) (*usersport.AuthMember, error) {
+	identity, err := s.store.FindIdentityByVerifiedEmail(ctx, email)
+	if err != nil || identity == nil {
+		return nil, err
+	}
+	return s.d.Members.Find(ctx, identity.UserID)
+}
+
+// createMember inserts the member, its identity and the consent rows in one transaction and
+// publishes auth.signedUp in it (ENG-489, D5): a lost event (analytics only) never fails the
+// sign-in, since its own savepoint rolls back alone.
+func (s signer) createMember(ctx context.Context, v verifiedSignIn, sc SignInContext, now time.Time) (*usersport.AuthMember, bool, error) {
 	// ACC-25: no member row without the current consent.
-	if err := s.assertCurrentConsent(ctx, sc.Consent); err != nil {
+	if err := s.consents.assertCurrent(ctx, sc.Consent); err != nil {
 		return nil, false, err
 	}
 	isPhone := v.provider == enum.AuthProviderPhone
@@ -250,17 +215,33 @@ func (s *Service) resolveMember(ctx context.Context, v verifiedSignIn, sc SignIn
 	if v.email != nil {
 		email = *v.email
 	}
-	m := model.Member{ID: id, Email: email, Name: v.name, Status: string(enum.MemberStatusOnboarding), CreatedAt: now, UpdatedAt: now}
+	m := usersport.AuthMember{ID: id, Email: email, Name: v.name, Status: string(enum.MemberStatusOnboarding), CreatedAt: now, UpdatedAt: now}
 	if isPhone {
 		m.Phone = &v.subject
 	}
-	consent := ConsentRecord{
-		UserID: id, Versions: *sc.Consent, Meta: sc.Meta, Platform: string(sc.Device.Platform),
-	}
+	consent := ConsentRecord{UserID: id, Versions: *sc.Consent, Meta: sc.Meta, Platform: string(sc.Device.Platform)}
 	if sc.Device.AppVersion != nil {
 		consent.AppVersion = *sc.Device.AppVersion
 	}
-	if err := s.Store.CreateMember(ctx, m, newIdentity(id, v, now), consent); err != nil {
+	err := s.store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.d.Members.Create(ctx, m); err != nil {
+			return err
+		}
+		if err := s.store.CreateIdentity(ctx, newIdentity(id, v, now)); err != nil {
+			return err
+		}
+		if err := s.store.CreateConsents(ctx, consent); err != nil {
+			return err
+		}
+		event := model.SignedUpEvent{UserID: id, Method: strings.ToLower(string(v.provider))}
+		if perr := s.store.InTx(ctx, func(ctx context.Context) error {
+			return s.d.Events.Publish(ctx, model.TopicSignedUp, event)
+		}); perr != nil {
+			s.d.Log.ErrorContext(ctx, "auth: auth.signedUp not stored", "userId", id, "err", perr)
+		}
+		return nil
+	})
+	if err != nil {
 		return nil, false, err
 	}
 	return &m, true, nil
@@ -274,21 +255,21 @@ func newIdentity(userID string, v verifiedSignIn, now time.Time) model.Identity 
 }
 
 // assertAllowed is the status refusal; a ban or suspension also carries the appeal fields (MOD-81).
-func (s *Service) assertAllowed(ctx context.Context, m *model.Member, now time.Time) error {
+func (s signer) assertAllowed(ctx context.Context, m *usersport.AuthMember, now time.Time) error {
 	err := assertSignInAllowed(m, now)
 	if errors.Is(err, model.ErrAccountBanned) || errors.Is(err, model.ErrAccountSuspended) {
-		return s.withAppeal(ctx, err, func() (port.AppealOffer, error) { return s.Appeals.ForUser(ctx, m.ID) })
+		return s.withAppeal(ctx, err, func() (port.AppealOffer, error) { return s.d.Appeals.ForUser(ctx, m.ID) })
 	}
 	return err
 }
 
 // withAppeal adds the appeal offer to a refusal. A failed lookup never changes the refusal; the
 // screen then offers no appeal this time.
-func (s *Service) withAppeal(ctx context.Context, err error, load func() (port.AppealOffer, error)) error {
-	var refusal = asAppError(err)
+func (s signer) withAppeal(ctx context.Context, err error, load func() (port.AppealOffer, error)) error {
+	refusal := asAppError(err)
 	offer, lerr := load()
 	if lerr != nil {
-		s.Log.WarnContext(ctx, "appeal_offer_failed", "err", lerr)
+		s.d.Log.WarnContext(ctx, "appeal_offer_failed", "err", lerr)
 		return refusal
 	}
 	return refusal.WithExtra("appealStatus", offer.AppealStatus).
@@ -297,7 +278,7 @@ func (s *Service) withAppeal(ctx context.Context, err error, load func() (port.A
 }
 
 // refuseDeleted answers ACCOUNT_PENDING_DELETION with a restore token for restoreAccount (ACC-62).
-func (s *Service) refuseDeleted(ctx context.Context, m *model.Member, now time.Time) error {
+func (s signer) refuseDeleted(ctx context.Context, m *usersport.AuthMember, now time.Time) error {
 	purgeAt := now
 	switch {
 	case m.PurgeAfter != nil:
@@ -309,11 +290,11 @@ func (s *Service) refuseDeleted(ctx context.Context, m *model.Member, now time.T
 	}
 	var token any
 	if m.PurgedAt == nil && purgeAt.After(now) {
-		if t, err := s.issueRestoreToken(ctx, m.ID); err == nil {
+		if t, err := issueRestoreToken(ctx, s.d, m.ID); err == nil {
 			token = t
 		} else {
 			// The client cannot offer restore this time; signing in again retries.
-			s.Log.WarnContext(ctx, "auth: restore token not issued", "err", err)
+			s.d.Log.WarnContext(ctx, "auth: restore token not issued", "err", err)
 		}
 	}
 	return model.ErrAccountPendingDeletion.WithExtra("purgeAt", purgeAt.UTC()).WithExtra("restoreToken", token)
