@@ -3,7 +3,7 @@ title: "HF-2.3 API Go: auth and users"
 id: HF-2.3
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 3
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.3 API Go: auth and users
@@ -129,3 +130,4 @@ onboarding step). Photos are HF-3.1: users declares the interface it needs in it
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-3)
+- 2026-10-31 in-progress → done (task/hf-2-3): auth (OTP email/phone, Google/Apple/Facebook, sessions, consent, member validator) and users (onboarding, passport, identities, contact changes, deletion/restore/purge, data export, admin directory/sections/metrics) in Go
