@@ -95,3 +95,8 @@ list when the run ends (owner request, 2026-10-31).
     (photos ↔ files, users ↔ admin), neither remains to wire them once both merge. The coordinator
     folded these into a fix phase (HF-2.8). Fix: the plan adds one "wire" phase per wave (cheap
     model), or the later of the two phases owns the wiring and the coordinator tells it at merge.
+24. **OpenAPI schema names are one global namespace across modules.** Two parallel phases both
+    declared `Place`; huma panicked at the dump after the merge (HF-2.9). Gates inside each phase
+    could not see it. Fix: the stack convention names schemas by module when generic (or a schema
+    namer with the module prefix), `check:openapi` reports collisions clearly, and the coordinator's
+    after-merge gate list always includes the contract dump.
