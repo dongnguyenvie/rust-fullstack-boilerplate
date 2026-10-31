@@ -111,7 +111,7 @@ Sections:
 
 ## API
 
-GraphQL operations of the `admin` module. Admin tokens carry `typ = admin` and a session id; every
+Operations of the `admin` module. Admin tokens carry `typ = admin` and a session id; every
 operation below except the sign-in steps needs one. `adminMe` returns the role and its permissions
 for the UI (ADM-7).
 
@@ -175,7 +175,7 @@ dashboard reads only those rows, never the live tables.
 | Rule | Value |
 |---|---|
 | ADM-40 | **Business day**: a calendar day in `Asia/Ho_Chi_Minh` (UTC+7, no daylight saving), for every metric and every member regardless of their own time zone. The console shows dates as plain days in that zone and says so ("Days in Vietnam time, UTC+7"). |
-| ADM-41 | The `metrics` BullMQ queue runs the `metrics.daily` job every day at 00:30 business time (a job scheduler, so several API instances run it once). It writes the day that just ended and rewrites the day before it (late writes, retries). Writes are upserts on (date, metric, dimension key): rerunning a day never duplicates. |
+| ADM-41 | The `metrics` lane runs the `metrics.daily` job every day at 00:30 business time (a queue schedule, ENG-486, so it fires once whatever the number of API instances). It writes the day that just ended and rewrites the day before it (late writes, retries). Writes are upserts on (date, metric, dimension key): rerunning a day never duplicates. |
 | ADM-42 | When the table is empty (fresh environment) the API queues one backfill of the last 90 days at start-up. A backfill and the rewrite of the day before only recompute **event** metrics; **snapshot** metrics (DAU, WAU, MAU) can only be measured for the day that just ended and are left as they are. |
 | ADM-43 | Demo members (`isDemo`) are excluded from every metric. Deleted and purged members still count in the days they were active; purge removes their rows, so older event counts can drop slightly after a purge — the stored aggregate is kept and only a rewrite changes it. |
 
