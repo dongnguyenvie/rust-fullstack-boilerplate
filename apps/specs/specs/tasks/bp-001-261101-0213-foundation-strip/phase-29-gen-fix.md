@@ -3,18 +3,21 @@ title: "BP-1.29 Generators: targets on kept modules, gen:check green"
 id: BP-1.29
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: infra
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-29
 blocked_by: [BP-1.21]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 29
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 2
 ---
 
 # BP-1.29 Generators: targets on kept modules, gen:check green
@@ -54,3 +57,6 @@ Always: commit on `task/bp-1-29` (`infra: <what>`, last line `BP-1.29`), merge `
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 2m: Generator examples/defaults/messages now name kept modules (chats, support-tickets); no strip hits in scripts/. gates:infra: gen:check 97/98 (only api migrations red, baseline.sql changed, plan decision), lint:names, format:check, task check ok. Go here is 1.25.5 (toolchain auto). Tests needed: none.
