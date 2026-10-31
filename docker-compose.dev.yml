@@ -1,5 +1,7 @@
-# Local dev services: Postgres, Redis and Mailpit. The API runs on memory drivers by default; Redis is
-# read when CACHE_DRIVER=redis or PUBSUB_DRIVER=redis (REDIS_URL=redis://localhost:6379/0).
+# Local dev services: Postgres, Redis and Mailpit. The API runs on memory drivers by default
+# (DEPLOY_MODE=single); Redis is read when CACHE_DRIVER, PUBSUB_DRIVER or QUEUE_DRIVER is redis
+# (REDIS_URL=redis://localhost:6379/0). DEPLOY_MODE=cluster needs all three on redis and runs
+# `cmd/api --worker=false` beside `cmd/worker` (apps/api/README.md, ENG-488).
 #
 #   docker compose -f docker-compose.dev.yml up -d
 #

@@ -130,6 +130,7 @@ access in hooks lets a screen be read top to bottom as layout.
 | A read | `hooks/use-<name>.ts` with the generated query hook and an explicit `staleTime` | ENG-370, ENG-371, ENG-372 |
 | A write | a hook method returning `Promise<Result<T>>`: the generated service function inside `usePending().track` (never the generated mutation hook) | ENG-98, ENG-361, ENG-371 |
 | A realtime event | `core/api/realtime.ts` and `use-realtime-event.ts` | ENG-38 |
+| A realtime close code | `core/api/realtime.ts`: `4001` refreshes once and reconnects, a second `4001` signs out; `4008` reconnects at once and refetches; `4029` stops until the app is foregrounded; `1001` and other closes back off | ENG-37 |
 | State several screens render | `<name>-store.ts` on `createStore` | ENG-345, ENG-375 |
 | A failure message | `errorMessage(t, '<feature>', error)`; a failed load is `<LoadError>` | ENG-363, ENG-364 |
 | UI text | `src/features/<x>/i18n/en.ts` + `vi.ts`, read with `t()` | ENG-111, ENG-493 |

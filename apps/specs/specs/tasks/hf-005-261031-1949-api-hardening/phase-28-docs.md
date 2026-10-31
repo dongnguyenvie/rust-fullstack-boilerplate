@@ -3,7 +3,7 @@ title: "HF-5.28 Docs: Go boilerplate docs after the hardening"
 id: HF-5.28
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: docs
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 28
 started: "2026-10-31"
-started_at: "2026-10-31T15:32:18.008Z"
+finished: "2026-10-31"
+minutes: 4
 ---
 
 # HF-5.28 Docs: Go boilerplate docs after the hardening
@@ -68,7 +69,11 @@ ENG-536 and every rule HF-5.1 changed.
 - From HF-5.6: docs/api-architecture.md Domain events (~line 215) still says pubsub; describe component/events, Listen[T], lanes, relay (poll 1s + wake-up, SKIP LOCKED, batch 100), retention sweep, no ordering, and the rolling-deploy caveat (an old worker's relay does not know a new listener). (from HF-5.6)
 - From HF-5.9: apps/api/CLAUDE.md How to work here still says // gen:operations in transport/http/http.go (now routes.go, plus // gen:store in biz/deps.go); docs/api-architecture.md walks the old matches (Matches, Reader, WithProviders): rewrite on the new matches. ENG-480 says table_debt; the folder is tabledebt/ (no _ in directory names). (from HF-5.9)
 - From HF-5.23: MOD-34 in moderation.md does not list content:clear as the permission of CLEAR_CONTENT (the code now gates it so); fix the rule text. (from HF-5.23)
+- Done: `docs/api-architecture.md` rewritten on the D8 shape (Providers/`provide`, transactions, Redis drivers and deploy modes, outbox events, close codes, runtime and production refusals, matches as reference, a Redis deploy walkthrough); `apps/api/CLAUDE.md`, `README.md`, `.env.example` (order, hardening block folded in), `docker-compose.dev.yml`, `new-project.md`, `workflow.md`, `codebase-summary.md`, web/mobile realtime close handling. Spec fixes: ENG-480 (no debt list), ENG-570 (adapters file), ENG-575 (`/v1/webhooks/*` and `/v1/email/events*`, `/readyz` outside the contract), ENG-576 (throwaway JWT pair), MOD-34 (`content:clear`).
+- Not done (outside Files owned): `apps/api/scripts/test-stack.sh` still sets the old sample JWT pair (allowed outside production); `apps/api/internal/app/deck_http_test.go:148` cites DIS-6, which `lint:spec` reports as an undefined ID (exit 0, test file of HF-5.29); the export file types are still the providers' `biz` aliases (HF-5.9 / HF-5.21 notes, moving them to each port is open); sign-in copy for IDENTITY_IN_USE is HF-5.30 / HF-5.31.
+- repo-skills: the brief says checks are "all of `pnpm gates:docs`"; `lint:spec` exits 0 while printing a citation of an undefined ID, so a reader cannot tell a pass from a warning without the exit code.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-28)
+- 2026-10-31 in-progress → done (task/hf-5-28) in 4m: Docs after the hardening: api-architecture rewritten (Providers, dbtx, Redis deploy modes, outbox, close codes, runtime), api CLAUDE/README/.env.example/compose, new-project, workflow, web/mobile realtime; spec fixes ENG-480/570/575/576, MOD-34
