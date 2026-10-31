@@ -37,14 +37,7 @@ func (b usersBlocks) BlockedIDs(ctx context.Context, userID string) ([]string, e
 type usersPhotos struct{ photos *photosport.Adapter }
 
 func (p usersPhotos) FirstPhotoURLs(ctx context.Context, ids []string) (map[string]string, error) {
-	photos, err := p.photos.VisiblePhotos(ctx, ids)
-	out := make(map[string]string, len(photos))
-	for id, ps := range photos {
-		if len(ps) > 0 {
-			out[id] = ps[0].URL
-		}
-	}
-	return out, err
+	return p.photos.FirstPhotos(ctx, ids)
 }
 
 // usersBans answers users' ban-list check (a new email or phone) from moderation.

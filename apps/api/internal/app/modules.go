@@ -61,7 +61,7 @@ func modules(d platform.Deps) []Module {
 
 	phLate := &photosLate{}
 	ph := photos.New(d, provide("photos", photos.Providers{
-		Files: photosFiles{fl.Port()}, Members: photosMembers{phLate}, Objects: photosObjects{d.Uploads},
+		Files: photosFiles{fl.Port()}, Members: photosMembers{phLate}, Blocks: photosBlocks{phLate}, Objects: photosObjects{d.Uploads},
 	}))
 
 	usLate := &usersLate{}
@@ -87,6 +87,7 @@ func modules(d platform.Deps) []Module {
 		Files: fl.Port(), Blocks: sf.Port(), Members: us.ChatsReads(), Gate: chatsGate{sf.Port()},
 	}))
 	sfLate.chats, exports.chats = ch.SafetyReads(), ch
+	phLate.blocks = sf.Port()
 
 	mdLate := &moderationLate{}
 	mdSafety := sf.ModerationReads()

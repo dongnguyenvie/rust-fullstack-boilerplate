@@ -14,7 +14,7 @@ type ReorderPhotosStore interface {
 	SetPosition(ctx context.Context, photoID string, position int, at time.Time) error
 }
 
-// ReorderPhotos takes the complete ordered list of the member's photo ids (PRO-22).
+// ReorderPhotos takes the complete ordered list of the member's photo ids (PHO-8).
 type ReorderPhotos struct {
 	store ReorderPhotosStore
 	d     Deps

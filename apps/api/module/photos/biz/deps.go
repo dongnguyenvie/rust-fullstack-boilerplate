@@ -1,5 +1,5 @@
-// Package biz holds the photos use cases, one file each: profile photos (PRO-20..27), the profile
-// video (PRO-150..154), the blurred likes-you copies (MAT-27) and the hand-off to moderation (MOD-3).
+// Package biz holds the photos use cases, one file each: the member gallery (PHO-1..11) and the
+// first-photo read other modules use (PHO-12).
 package biz
 
 import (
@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"api/common/clock"
-	"api/component/events"
 	"api/component/imageproc"
 	"api/component/uploadprovider"
 )
@@ -20,20 +19,11 @@ type Store interface {
 	ConfirmPhotoUploadStore
 	ReorderPhotosStore
 	DeletePhotoStore
-	RemoveRejectedStore
-	CompactPositionsStore
-	MyVideoStore
-	ConfirmVideoUploadStore
-	DeleteVideoStore
-	RemoveRejectedVideoStore
-	VisiblePhotosStore
-	VisibleVideosStore
+	MemberPhotosStore
+	FirstPhotosStore
 	AdminPhotosStore
 	LivePhotosStore
-	PhotoCountsStore
 	ExportStore
-	DiscoveryReadStore
-	ModerationReadsStore
 	// gen:store
 }
 
@@ -57,16 +47,15 @@ type Signer interface {
 type Deps struct {
 	Clock  clock.Clock
 	Log    *slog.Logger
-	Events events.Publisher
 	Signer Signer
 	Images imageproc.Processor
-	// CDNURL, when set, makes photo and video URLs <CDNURL>/<key> instead of signed (PHOTO_CDN_URL).
+	// CDNURL, when set, makes photo URLs <CDNURL>/<key> instead of signed (PHOTO_CDN_URL, PHO-10).
 	CDNURL string
 
 	Files   Files
 	Members Members
+	Blocks  BlockChecker
 	Objects Objects
 }
 
 func photoLock(userID string) string { return "photos:" + userID }
-func videoLock(userID string) string { return "videos:" + userID }

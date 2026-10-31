@@ -3,18 +3,21 @@ title: "BP-1.9 API: photos as a member gallery"
 id: BP-1.9
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-9
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 9
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 24
 ---
 
 # BP-1.9 API: photos as a member gallery
@@ -56,4 +59,12 @@ Always: commit on `task/bp-1-9` as you go (`<area>: <what>`, last line `BP-1.9`)
 
 - Rewrite PRO-20..28 citations to the PHO rules of photos.md (mapping in BP-1.3 Notes). (from BP-1.2)
 
+- Shipped: `module/photos` is the gallery only (PHO-1..12): `createPhotoUpload` (flat `{ uploadId, url, headers, expiresAt }`), `confirmPhotoUpload` (imageproc normalisation inline, dimensions from the decoded image), `myPhotos` / `reorderPhotos` (body `{ ids }`) / `memberPhotos` return `{ data }`, `deletePhoto` (no minimum), `module/photos/port.FirstPhotos`. Video, blur, screening hand-off, events and the moderation / discovery / swipes / matches / notifications reads are gone. `Providers` gained `Blocks` (safety `IsBlocked`, late-bound) and `Members.Visible`; `Members.OnboardingCompleted` is gone.
+- For BP-1.13: tables `profile_videos` and `photo_reviews`; photos columns `moderation_status`, `rejection_reason`, `moderated_at` (defaults keep inserts working); error codes `PHOTOS_MIN`, `VIDEO_INVALID`; file feature `PROFILE_VIDEO` (files enum, core, `module/files/model/constants.go`); `PROFILE_VIDEO_LIMITS` in `packages/core` `profile.constant.ts` (I only set `PHOTO_LIMITS.min` to 0 and cited PHO; web and mobile still read it); `PhotoModerationStatus` enum (chats and safety use it); `PHOTO_CDN_URL` stays; registry row of `photos` stays.
+- For others: files port `Upload` has no `Headers`, so `headers` is always omitted (TODO(BP-1.13) in `adapters_photos.go`); safety `SourcePhoto.ModerationStatus` is filled with `"APPROVED"` until BP-1.10; users export `PhotosExport.Video` is always nil (BP-1.8); `usersPhotos` now calls `FirstPhotos` (adapters_users.go, one line); web and mobile photo clients must move to `{ data }`, `ids` and the flat upload (phases 16, 20).
+- Tests needed: http `module/photos`: HEIC with GPS stored as clean JPEG; 10th upload `PHOTOS_MAX`; reorder with a missing id `INVALID_ORDER`; `memberPhotos` NOT_FOUND when blocked, suspended or deleted; delete last photo; unit `normalize` rejects an undecodable or too small image.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 24m: photos is a member gallery: video, blur, screening out; memberPhotos and FirstPhotos added
