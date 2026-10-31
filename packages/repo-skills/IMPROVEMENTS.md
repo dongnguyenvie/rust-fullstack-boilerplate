@@ -119,3 +119,11 @@ list when the run ends (owner request, 2026-10-31).
     "needs new ports" (now HF-2.10, Opus). Fix: never grow a queued phase through Notes past its
     title; make a new phase with its own model; and `worker_done` with work left should be
     `blocked` (or `--outcome failed`), not done.
+29. **Regenerating the lockfile on a merge conflict is not one recipe.** "Take ours, `pnpm install`"
+    gave web a different peer variant of `orval` (the mobile one), pulled a second `vue` copy and
+    broke the web typecheck with 300 bogus errors; taking the incoming branch's lockfile and
+    installing gave the same result as the worker's tree. Also the coordinator checkout needs
+    `nuxi prepare` (stale `.nuxt`) before the web typecheck means anything. Fix: the skill's merge
+    step compares the coordinator's gate output with the worker's reported gates and, on a large
+    gap, rebuilds generated state (`pnpm install`, `pnpm generate`, `nuxi prepare`) before
+    suspecting the code; ENG-537 gets the lockfile recipe that worked.
