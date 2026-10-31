@@ -21,7 +21,7 @@ type userPath struct {
 // Sections is built from the sections' shapes, see userDetailResponses.
 type UserDetail struct {
 	ID       string         `json:"id"`
-	Sections map[string]any `json:"sections" doc:"Account, member, profile, photos, subscription, activity, reports, sanctions, ban list and sessions: one entry per providing module"`
+	Sections map[string]any `json:"sections" doc:"Account, member, photos, subscription, activity, reports, sanctions, ban list and sessions: one entry per providing module"`
 }
 
 func (h *Handler) registerAdminUser(api huma.API) {
