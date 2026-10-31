@@ -31,7 +31,7 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/web/app/views/admin/users/[id]/reports-tab.vue` (explicit `NuxtLink` import from `#components`, as the shell components do)
 
 ## Steps
 
@@ -40,7 +40,11 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 
 ## Gates
 
-- [ ] <!-- fast checks only (pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes); HF-4.6 reruns the tests -->
+- [x] `pnpm check:web-structure` (597 files, R6 clean)
+- [x] `pnpm --filter web check-types` (exit 0)
+- [x] `pnpm format` and `pnpm format:check` (exit 0)
+
+HF-4.6 reruns the tests.
 
 ## Notes
 
