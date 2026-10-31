@@ -270,17 +270,6 @@
       "DELETED": "Đã xóa"
     },
     "enums": {
-      "photoStatus": {
-        "PENDING": "Đang chờ",
-        "APPROVED": "Đã duyệt",
-        "REJECTED": "Bị từ chối"
-      },
-      "screeningStatus": {
-        "SCREENING": "Đang kiểm tra",
-        "NEEDS_REVIEW": "Cần xem xét",
-        "APPROVED": "Đã duyệt",
-        "REJECTED": "Bị từ chối"
-      },
       "reportResolution": {
         "ACTIONED": "Đã xử lý",
         "NO_ACTION": "Không cần xử lý",
@@ -288,14 +277,12 @@
         "WARN": "Đã cảnh cáo",
         "SUSPEND": "Đã tạm khóa",
         "BAN": "Đã cấm",
-        "CLEAR_CONTENT": "Đã xóa nội dung",
         "RESTORE": "Đã khôi phục"
       },
       "sanctionType": {
         "WARN": "Cảnh cáo",
         "SUSPEND": "Tạm khóa",
         "BAN": "Cấm",
-        "CLEAR_CONTENT": "Xóa nội dung",
         "RESTORE": "Khôi phục"
       }
     },
@@ -362,16 +349,8 @@
       "purgeAfter": "xóa hẳn sau {date}",
       "subscription": "Gói đăng ký",
       "expires": "hết hạn {date}",
-      "birthday": "Ngày sinh",
-      "gender": "Giới tính",
       "locale": "Ngôn ngữ",
-      "jobTitle": "Công việc",
-      "interests": "Sở thích",
-      "bio": "Giới thiệu",
       "counts": {
-        "swipes": "Lượt vuốt",
-        "likes": "Lượt thích",
-        "matches": "Lượt ghép đôi",
         "messagesSent": "Tin nhắn đã gửi",
         "reportsReceived": "Bị báo cáo",
         "reportsMade": "Đã báo cáo",
@@ -379,9 +358,6 @@
         "blocksReceived": "Bị chặn"
       },
       "photos": {
-        "status": "Trạng thái",
-        "screening": "Sàng lọc",
-        "labels": "Nhãn",
         "uploaded": "Tải lên",
         "deleted": "Đã xóa",
         "image": "Ảnh"
@@ -458,15 +434,7 @@
         "intro": "Gỡ tạm khóa, lệnh cấm hoặc ẩn tự động của thành viên này."
       },
       "field": "Trường cần xóa",
-      "fieldPlaceholder": "Chọn trường",
-      "clear_content": {
-        "button": "Xóa nội dung",
-        "title": "Xóa một trường hồ sơ",
-        "effect": "Thao tác này xóa trắng {field} của thành viên. Họ nhận thông báo chung, không phải ghi chú của bạn.",
-        "confirm": "Xóa trường",
-        "done": "Đã xóa trường.",
-        "intro": "Xóa trắng một trường văn bản trong hồ sơ của thành viên."
-      }
+      "fieldPlaceholder": "Chọn trường"
     },
     "audit": {
       "columns": {
@@ -507,7 +475,6 @@
         "user_suspend": "Đã tạm khóa thành viên",
         "user_ban": "Đã cấm thành viên",
         "user_restore": "Đã khôi phục thành viên",
-        "user_clear_content": "Đã xóa nội dung hồ sơ",
         "user_privileges_set": "Đã đổi đặc quyền thành viên",
         "user_roles_set": "Đã đổi vai trò thành viên",
         "role_create": "Đã tạo vai trò",
@@ -515,10 +482,6 @@
         "role_delete": "Đã xóa vai trò",
         "report_resolve": "Đã xử lý báo cáo",
         "flag_dismiss": "Đã bỏ qua cờ",
-        "photo_approve": "Đã duyệt ảnh",
-        "photo_reject": "Đã từ chối ảnh",
-        "verification_approve": "Đã duyệt xác minh",
-        "verification_reject": "Đã từ chối xác minh",
         "evidence_view": "Đã xem bằng chứng",
         "ban_list_add": "Đã thêm vào danh sách cấm",
         "ban_list_remove": "Đã gỡ khỏi danh sách cấm",
@@ -530,9 +493,7 @@
         "campaign_create": "Đã tạo chiến dịch",
         "campaign_update": "Đã cập nhật chiến dịch",
         "campaign_schedule": "Đã lên lịch chiến dịch",
-        "campaign_test_send": "Đã gửi thử chiến dịch",
-        "promo_code_create": "Đã tạo mã khuyến mãi",
-        "promo_code_set_active": "Đã bật / tắt mã khuyến mãi"
+        "campaign_test_send": "Đã gửi thử chiến dịch"
       },
       "title": "Nhật ký thao tác"
     },
@@ -603,22 +564,13 @@
       "submit": "Đổi mật khẩu",
       "changed": "Đã đổi mật khẩu."
     },
-    "clearableField": {
-      "BIO": "Giới thiệu",
-      "JOB_TITLE": "Công việc",
-      "COMPANY": "Công ty",
-      "SCHOOL": "Trường học",
-      "PROMPTS": "Câu hỏi gợi ý"
-    },
     "queues": {
       "dashboard": {
         "openReports": "Báo cáo đang mở",
         "autoHidden": "Thành viên bị tự động ẩn",
-        "pendingPhotos": "Ảnh chờ duyệt",
         "openFlags": "Cờ đang mở",
         "myClaims": "Mục tôi đang xem xét",
         "oldest": "Cũ nhất {age}",
-        "pendingVerifications": "Selfie cần xác minh",
         "pendingAppeals": "Khiếu nại cần xem xét",
         "title": "Tổng quan"
       },
@@ -634,8 +586,7 @@
           "BAN": "Cấm",
           "SUSPEND": "Tạm khóa",
           "WARN": "Cảnh cáo",
-          "RESTORE": "Khôi phục",
-          "CLEAR_CONTENT": "Xoá nội dung"
+          "RESTORE": "Khôi phục"
         },
         "message": "Khiếu nại của thành viên",
         "action": "Quyết định ban đầu",
@@ -752,50 +703,10 @@
         "confirm": "Bỏ qua báo cáo",
         "done": "Đã bỏ qua báo cáo."
       },
-      "photo": {
-        "shortcuts": "A duyệt, R từ chối, phím mũi tên để di chuyển, Space để chọn.",
-        "selectAll": "Chọn tất cả",
-        "select": "Chọn ảnh",
-        "approveSelected": "Duyệt mục đã chọn ({count})",
-        "bulkDone": "Đã duyệt {approved} trên {total}.",
-        "approve": "Duyệt",
-        "reject": "Từ chối",
-        "rejectTitle": "Từ chối ảnh",
-        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy \"Ảnh không được phép\".",
-        "kind": {
-          "PROFILE": "Hồ sơ",
-          "CHAT": "Trò chuyện",
-          "VIDEO": "Video"
-        },
-        "screeningReason": {
-          "screening_failed": "Sàng lọc thất bại",
-          "no_face": "Không thấy khuôn mặt",
-          "reupload_of_rejected": "Tải lại ảnh đã bị từ chối"
-        },
-        "faces": "Số khuôn mặt: {count}",
-        "owner": "Chủ sở hữu",
-        "rejections": "Đã bị từ chối trước đó: {count}",
-        "title": "Ảnh",
-        "emptyTitle": "Không có ảnh cần duyệt",
-        "emptyBody": "Ảnh bị hệ thống tự động gắn cờ sẽ xếp hàng tại đây."
-      },
-      "photoReasons": {
-        "nudity": "Khỏa thân",
-        "sexual_content": "Nội dung tình dục",
-        "violence": "Bạo lực hoặc máu me",
-        "hate_symbols": "Biểu tượng thù ghét",
-        "drugs": "Ma túy",
-        "no_person": "Không có người trong ảnh",
-        "not_own_photo": "Không phải ảnh của chính họ",
-        "minor_alone": "Trẻ vị thành niên một mình trong ảnh",
-        "contact_info": "Thông tin liên hệ hoặc quảng cáo",
-        "other": "Khác"
-      },
       "flagTypes": {
         "LIKE_EVERYONE": "Thích tất cả",
         "RATE_LIMITED": "Bị giới hạn tần suất",
         "AUTO_HIDDEN": "Tự động ẩn",
-        "PHOTO_REJECTIONS": "Ảnh bị từ chối nhiều lần",
         "OFFENSIVE_MESSAGES": "Tin nhắn xúc phạm"
       },
       "flags": {
@@ -813,40 +724,6 @@
         "dismissAutoHidden": "Đóng cờ này và hiển thị lại thành viên. Các báo cáo đang mở về họ vẫn ở trong hàng đợi báo cáo.",
         "dismissed": "Đã bỏ qua cờ.",
         "title": "Gắn cờ"
-      },
-      "verification": {
-        "shortcuts": "A duyệt, R từ chối.",
-        "approve": "Duyệt",
-        "reject": "Từ chối",
-        "rejectTitle": "Từ chối selfie",
-        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy lý do và có thể thử lại.",
-        "selfie": "Ảnh selfie",
-        "photos": "Ảnh hồ sơ",
-        "rejections": "Đã bị từ chối: {count}",
-        "similarity": "Khớp {value}%",
-        "method": {
-          "MANUAL": "Thủ công",
-          "AUTO": "Kiểm tra tự động"
-        },
-        "poses": {
-          "PEACE_SIGN": "Chữ V",
-          "THUMBS_UP": "Ngón cái",
-          "HAND_ON_CHIN": "Tay chống cằm",
-          "WAVE": "Vẫy tay",
-          "TOUCH_NOSE": "Chạm mũi",
-          "COVER_ONE_EYE": "Che một mắt"
-        },
-        "reasons": {
-          "pose_mismatch": "Tư thế không khớp",
-          "face_mismatch": "Khuôn mặt không khớp ảnh hồ sơ",
-          "not_live": "Không phải ảnh chụp trực tiếp",
-          "low_quality": "Quá tối hoặc mờ",
-          "multiple_people": "Nhiều hơn một người",
-          "other": "Khác"
-        },
-        "title": "Xác minh",
-        "emptyTitle": "Không có selfie cần duyệt",
-        "emptyBody": "Các yêu cầu xác minh bằng selfie sẽ xếp hàng ở đây."
       }
     },
     "config": {
@@ -969,8 +846,6 @@
         "MAU": "Người dùng hoạt động hằng tháng",
         "SIGN_UPS": "Đăng ký mới",
         "ONBOARDING_COMPLETIONS": "Hoàn tất giới thiệu",
-        "SWIPES": "Lượt quẹt",
-        "MATCHES": "Lượt ghép đôi",
         "FIRST_MESSAGES": "Tin nhắn đầu tiên",
         "MESSAGES": "Tin nhắn",
         "REPORTS": "Báo cáo",
@@ -987,11 +862,6 @@
         "IOS": "iOS",
         "ANDROID": "Android",
         "WEB": "Web"
-      },
-      "swipeActions": {
-        "LIKE": "Thích",
-        "PASS": "Bỏ qua",
-        "SUPER_LIKE": "Siêu thích"
       },
       "stores": {
         "APP_STORE": "App Store",
@@ -1076,31 +946,6 @@
       "cancelIntro": "Chiến dịch trở lại bản nháp và không có email nào được gửi. Bạn có thể sửa và lên lịch lại.",
       "cancelled": "Chiến dịch đã trở lại bản nháp.",
       "title": "Chiến dịch email"
-    },
-    "promoCodes": {
-      "new": "Mã mới",
-      "create": "Tạo",
-      "cancel": "Hủy",
-      "empty": "Chưa có mã khuyến mãi.",
-      "hint": "Mỗi thành viên dùng một mã một lần và nhận gói trong số ngày đã chọn (A–Z và 0–9, 4–32 ký tự).",
-      "maxRedemptions": "Số lần dùng tối đa",
-      "unlimited": "Không giới hạn",
-      "columns": {
-        "code": "Mã",
-        "plan": "Gói",
-        "duration": "Thời hạn",
-        "redeemed": "Đã dùng",
-        "expires": "Ngày cuối",
-        "note": "Ghi chú",
-        "active": "Đang bật"
-      },
-      "plans": {
-        "PLUS": "Plus",
-        "GOLD": "Gold",
-        "PLATINUM": "Platinum"
-      },
-      "title": "Mã khuyến mãi",
-      "days": "{count} ngày"
     },
     "banList": {
       "title": "Danh sách cấm",

@@ -3,18 +3,21 @@ title: "BP-1.26 Mobile: shared theme and UI dating leftovers"
 id: BP-1.26
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: mobile
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-26
 blocked_by: [BP-1.18]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 26
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.26 Mobile: shared theme and UI dating leftovers
@@ -52,4 +55,17 @@ Always: commit on `task/bp-1-26` as you go (`mobile: <what>`, last line `BP-1.26
 
 ## Notes
 
+- Done in owned files: `colors.ts` (no `superlike`, `boost`, `gold`; `GRADIENTS.gold` and `GRADIENTS.match` removed), `tailwind.config.js` (same tokens out), `shared/ui/button.tsx` (`superLike` variant and text variant out; `like` / `pass` kept, comment no longer says "Tinder-style"), `core/observability/scrub.ts` (`birthday` out of the scrubber), `scripts/strip-terms.mjs` (ALLOW `underage` in `apps/mobile/src/features/auth/**`, the API ban reason).
+- `pnpm check:strip apps/mobile --all` has no hits in the owned files.
+- Left for BP-1.19 / 1.20 (features, not edited); they stop compiling once the tokens are gone:
+  - `features/subscriptions/screens/paywall-screen.tsx`: `GRADIENTS.gold`, `COLORS.gold`, `bg-gold`, plan names and perks (`boost`, `superLikes`).
+  - `features/subscriptions/screens/store-screen.tsx`: `COLORS.superlike`, `COLORS.boost`, `bg-gold/20`, super likes and boosts store tabs.
+  - `features/subscriptions/i18n/en.ts`, `vi.ts`: super likes, boosts, likes-you, gold plan copy (strip terms).
+  - `features/chat`, `features/safety`, `features/photos`: strip terms in code and i18n (calls, voice, GIF, icebreakers, contact blocks, `matchId`); the typecheck error count (138) sits there.
+- Gates run on `task/bp-1-26`: `check:structure`, `check:api:mobile`, `lint:names`, `format:check` pass. `typecheck` fails only in `features/*` (above). `lint:unused` fails on `features/*` imports and exports (`@/features/calls`, `expo-audio`, `expo-contacts`, photo and safety exports). `check:i18n` fails on `apps/web` calls keys (BP-1.15 / 1.16 area, not mobile).
+- Tests needed: none (owner rule). Client scrub and theme tokens have no test yet; unit for `scrub()` would cover `birthday` removal (BP-1.23).
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 1m: Shared theme, button variants and scrubber cleared of dating tokens; underage ALLOWed for features/auth; features left for BP-1.19/1.20 listed in Notes

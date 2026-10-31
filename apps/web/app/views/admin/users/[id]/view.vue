@@ -69,10 +69,7 @@ const openFlags = computed(() => user.value?.flags.filter((flag) => !flag.resolv
       <header class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-2">
           <h1 class="text-2xl font-extrabold">
-            {{ user.profile.firstName ?? $t('admin.detail.noName')
-            }}<span v-if="user.profile.age" class="font-normal text-muted-foreground"
-              >, {{ user.profile.age }}</span
-            >
+            {{ user.profile.firstName ?? $t('admin.detail.noName') }}
           </h1>
           <div class="flex flex-wrap items-center gap-2">
             <AdminUsersMemberStatusBadge :status="user.account.status" />

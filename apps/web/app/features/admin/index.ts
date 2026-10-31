@@ -7,11 +7,9 @@
 export { adminCall } from './admin-client';
 export {
   ACTION_PERMISSION,
-  PHOTO_REJECT_REASONS,
   REPORT_REASON_SANCTION,
   SANCTION_REASONS,
   SANCTION_RULES,
-  VERIFICATION_REJECT_REASONS,
   availableActions,
 } from './admin-moderation';
 export { screenPermission } from './admin-permissions';

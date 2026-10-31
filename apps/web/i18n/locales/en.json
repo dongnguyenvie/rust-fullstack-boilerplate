@@ -270,17 +270,6 @@
       "DELETED": "Deleted"
     },
     "enums": {
-      "photoStatus": {
-        "PENDING": "Pending",
-        "APPROVED": "Approved",
-        "REJECTED": "Rejected"
-      },
-      "screeningStatus": {
-        "SCREENING": "Screening",
-        "NEEDS_REVIEW": "Needs review",
-        "APPROVED": "Approved",
-        "REJECTED": "Rejected"
-      },
       "reportResolution": {
         "ACTIONED": "Actioned",
         "NO_ACTION": "No action needed",
@@ -288,14 +277,12 @@
         "WARN": "Warned",
         "SUSPEND": "Suspended",
         "BAN": "Banned",
-        "CLEAR_CONTENT": "Content cleared",
         "RESTORE": "Restored"
       },
       "sanctionType": {
         "WARN": "Warning",
         "SUSPEND": "Suspension",
         "BAN": "Ban",
-        "CLEAR_CONTENT": "Content cleared",
         "RESTORE": "Restore"
       }
     },
@@ -362,16 +349,8 @@
       "purgeAfter": "purged after {date}",
       "subscription": "Subscription",
       "expires": "expires {date}",
-      "birthday": "Birthday",
-      "gender": "Gender",
       "locale": "Language",
-      "jobTitle": "Job title",
-      "interests": "Interests",
-      "bio": "Bio",
       "counts": {
-        "swipes": "Swipes",
-        "likes": "Likes",
-        "matches": "Matches",
         "messagesSent": "Messages sent",
         "reportsReceived": "Reports received",
         "reportsMade": "Reports made",
@@ -379,9 +358,6 @@
         "blocksReceived": "Blocked by others"
       },
       "photos": {
-        "status": "Status",
-        "screening": "Screening",
-        "labels": "Labels",
         "uploaded": "Uploaded",
         "deleted": "Deleted",
         "image": "Photo"
@@ -458,15 +434,7 @@
         "intro": "Lift this member's suspension, ban or auto-hide."
       },
       "field": "Field to clear",
-      "fieldPlaceholder": "Choose a field",
-      "clear_content": {
-        "button": "Clear content",
-        "title": "Clear a profile field",
-        "effect": "This blanks the member's {field}. They get a generic notice, not your note.",
-        "confirm": "Clear field",
-        "done": "Field cleared.",
-        "intro": "Blank one text field of this member's profile."
-      }
+      "fieldPlaceholder": "Choose a field"
     },
     "audit": {
       "columns": {
@@ -507,7 +475,6 @@
         "user_suspend": "Member suspended",
         "user_ban": "Member banned",
         "user_restore": "Member restored",
-        "user_clear_content": "Profile content cleared",
         "user_privileges_set": "Member privileges changed",
         "user_roles_set": "Member roles changed",
         "role_create": "Role created",
@@ -515,10 +482,6 @@
         "role_delete": "Role deleted",
         "report_resolve": "Report resolved",
         "flag_dismiss": "Flag dismissed",
-        "photo_approve": "Photo approved",
-        "photo_reject": "Photo rejected",
-        "verification_approve": "Verification approved",
-        "verification_reject": "Verification rejected",
         "evidence_view": "Evidence viewed",
         "ban_list_add": "Added to ban list",
         "ban_list_remove": "Removed from ban list",
@@ -530,9 +493,7 @@
         "campaign_create": "Campaign created",
         "campaign_update": "Campaign updated",
         "campaign_schedule": "Campaign scheduled",
-        "campaign_test_send": "Campaign test sent",
-        "promo_code_create": "Promo code created",
-        "promo_code_set_active": "Promo code turned on / off"
+        "campaign_test_send": "Campaign test sent"
       },
       "title": "Audit log"
     },
@@ -603,22 +564,13 @@
       "submit": "Change password",
       "changed": "Password changed."
     },
-    "clearableField": {
-      "BIO": "Bio",
-      "JOB_TITLE": "Job title",
-      "COMPANY": "Company",
-      "SCHOOL": "School",
-      "PROMPTS": "Prompts"
-    },
     "queues": {
       "dashboard": {
         "openReports": "Open reports",
         "autoHidden": "Auto-hidden members",
-        "pendingPhotos": "Photos to review",
         "openFlags": "Open flags",
         "myClaims": "Items I'm reviewing",
         "oldest": "Oldest {age}",
-        "pendingVerifications": "Selfies to verify",
         "pendingAppeals": "Appeals to review",
         "title": "Dashboard"
       },
@@ -634,8 +586,7 @@
           "BAN": "Ban",
           "SUSPEND": "Suspension",
           "WARN": "Warning",
-          "RESTORE": "Restore",
-          "CLEAR_CONTENT": "Cleared content"
+          "RESTORE": "Restore"
         },
         "message": "Member's appeal",
         "action": "Original action",
@@ -752,50 +703,10 @@
         "confirm": "Dismiss report",
         "done": "Report dismissed."
       },
-      "photo": {
-        "shortcuts": "A approve, R reject, arrows move, Space selects.",
-        "selectAll": "Select all",
-        "select": "Select photo",
-        "approveSelected": "Approve selected ({count})",
-        "bulkDone": "Approved {approved} of {total}.",
-        "approve": "Approve",
-        "reject": "Reject",
-        "rejectTitle": "Reject photo",
-        "rejectIntro": "Pick the reason. The member sees \"Photo not allowed\".",
-        "kind": {
-          "PROFILE": "Profile",
-          "CHAT": "Chat",
-          "VIDEO": "Video"
-        },
-        "screeningReason": {
-          "screening_failed": "Screening failed",
-          "no_face": "No face",
-          "reupload_of_rejected": "Re-upload of a rejected photo"
-        },
-        "faces": "Faces found: {count}",
-        "owner": "Owner",
-        "rejections": "Rejected before: {count}",
-        "title": "Photos",
-        "emptyTitle": "No photos to review",
-        "emptyBody": "Photos flagged by automatic screening will queue here."
-      },
-      "photoReasons": {
-        "nudity": "Nudity",
-        "sexual_content": "Sexual content",
-        "violence": "Violence or gore",
-        "hate_symbols": "Hate symbols",
-        "drugs": "Drugs",
-        "no_person": "No person visible",
-        "not_own_photo": "Not their own photo",
-        "minor_alone": "Minor alone in photo",
-        "contact_info": "Contact details or ads",
-        "other": "Other"
-      },
       "flagTypes": {
         "LIKE_EVERYONE": "Likes everyone",
         "RATE_LIMITED": "Rate limited",
         "AUTO_HIDDEN": "Auto-hidden",
-        "PHOTO_REJECTIONS": "Repeated photo rejections",
         "OFFENSIVE_MESSAGES": "Offensive messages"
       },
       "flags": {
@@ -813,40 +724,6 @@
         "dismissAutoHidden": "Closes this flag and makes the member visible again. Their open reports stay in the report queue.",
         "dismissed": "Flag dismissed.",
         "title": "Flags"
-      },
-      "verification": {
-        "shortcuts": "A approve, R reject.",
-        "approve": "Approve",
-        "reject": "Reject",
-        "rejectTitle": "Reject selfie",
-        "rejectIntro": "Pick the reason. The member sees it and can try again.",
-        "selfie": "Selfie",
-        "photos": "Profile photos",
-        "rejections": "Rejected before: {count}",
-        "similarity": "Match {value}%",
-        "method": {
-          "MANUAL": "Manual",
-          "AUTO": "Auto check"
-        },
-        "poses": {
-          "PEACE_SIGN": "Peace sign",
-          "THUMBS_UP": "Thumbs up",
-          "HAND_ON_CHIN": "Hand on chin",
-          "WAVE": "Wave",
-          "TOUCH_NOSE": "Touch nose",
-          "COVER_ONE_EYE": "Cover one eye"
-        },
-        "reasons": {
-          "pose_mismatch": "Pose does not match",
-          "face_mismatch": "Face does not match photos",
-          "not_live": "Not a live selfie",
-          "low_quality": "Too dark or blurry",
-          "multiple_people": "More than one person",
-          "other": "Other"
-        },
-        "title": "Verifications",
-        "emptyTitle": "No selfies to review",
-        "emptyBody": "Selfie verification requests will queue here."
       }
     },
     "config": {
@@ -969,8 +846,6 @@
         "MAU": "Monthly active users",
         "SIGN_UPS": "Sign-ups",
         "ONBOARDING_COMPLETIONS": "Onboarding completed",
-        "SWIPES": "Swipes",
-        "MATCHES": "Matches",
         "FIRST_MESSAGES": "First messages",
         "MESSAGES": "Messages",
         "REPORTS": "Reports",
@@ -987,11 +862,6 @@
         "IOS": "iOS",
         "ANDROID": "Android",
         "WEB": "Web"
-      },
-      "swipeActions": {
-        "LIKE": "Like",
-        "PASS": "Pass",
-        "SUPER_LIKE": "Super like"
       },
       "stores": {
         "APP_STORE": "App Store",
@@ -1076,31 +946,6 @@
       "cancelIntro": "The campaign goes back to draft and nothing is sent. You can edit and schedule it again.",
       "cancelled": "Campaign moved back to draft.",
       "title": "Campaigns"
-    },
-    "promoCodes": {
-      "new": "New code",
-      "create": "Create",
-      "cancel": "Cancel",
-      "empty": "No promo codes yet.",
-      "hint": "A member redeems a code once and gets the plan for the chosen days (A–Z and 0–9, 4–32 characters).",
-      "maxRedemptions": "Max redemptions",
-      "unlimited": "Unlimited",
-      "columns": {
-        "code": "Code",
-        "plan": "Plan",
-        "duration": "Duration",
-        "redeemed": "Redeemed",
-        "expires": "Last day",
-        "note": "Note",
-        "active": "Active"
-      },
-      "plans": {
-        "PLUS": "Plus",
-        "GOLD": "Gold",
-        "PLATINUM": "Platinum"
-      },
-      "title": "Promo codes",
-      "days": "{count} day | {count} days"
     },
     "banList": {
       "title": "Ban list",

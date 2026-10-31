@@ -31,33 +31,6 @@ export const REPORT_REASON_SANCTION: Record<ReportReason, SanctionReason> = {
   [ReportReason.OTHER]: 'other',
 };
 
-/** MOD-65 selfie rejection reasons; the API (`VerificationRejectReason`) enforces the same keys. */
-export const VERIFICATION_REJECT_REASONS = [
-  'pose_mismatch',
-  'face_mismatch',
-  'not_live',
-  'low_quality',
-  'multiple_people',
-  'other',
-] as const;
-
-/**
- * Reason keys for rejecting a photo (`adminReviewPhoto` REJECT, ADM-29). The key is
- * stored on the screening and shown to the member as "Photo not allowed".
- */
-export const PHOTO_REJECT_REASONS = [
-  'nudity',
-  'sexual_content',
-  'violence',
-  'hate_symbols',
-  'drugs',
-  'no_person',
-  'not_own_photo',
-  'minor_alone',
-  'contact_info',
-  'other',
-] as const;
-
 /** MOD-16 and moderation.md Actions; the API (`MODERATION_RULES`) enforces the same. */
 export const SANCTION_RULES = { noteMin: 10, noteMax: 2000, suspendDaysMin: 1, suspendDaysMax: 90 } as const;
 
@@ -66,19 +39,13 @@ export const ACTION_PERMISSION: Record<ModerationActionType, PermissionKey> = {
   [ModerationActionType.SUSPEND]: PermissionKey.USER_SUSPEND,
   [ModerationActionType.BAN]: PermissionKey.USER_BAN,
   [ModerationActionType.RESTORE]: PermissionKey.USER_RESTORE,
-  [ModerationActionType.CLEAR_CONTENT]: PermissionKey.CONTENT_CLEAR,
 };
 
 /** Which actions make sense for a status: restore only lifts something, a ban only lands on a live account. */
 export function availableActions(status: MemberStatus): ModerationActionType[] {
   if (status === MemberStatus.DELETED) return [];
   if (status === MemberStatus.BANNED) return [ModerationActionType.RESTORE];
-  const sanctions = [
-    ModerationActionType.WARN,
-    ModerationActionType.CLEAR_CONTENT,
-    ModerationActionType.SUSPEND,
-    ModerationActionType.BAN,
-  ];
+  const sanctions = [ModerationActionType.WARN, ModerationActionType.SUSPEND, ModerationActionType.BAN];
   return status === MemberStatus.SUSPENDED || status === MemberStatus.HIDDEN
     ? [...sanctions, ModerationActionType.RESTORE]
     : sanctions;
