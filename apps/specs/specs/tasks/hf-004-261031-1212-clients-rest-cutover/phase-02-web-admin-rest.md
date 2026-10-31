@@ -3,7 +3,7 @@ title: "HF-4.2 Web admin console: GraphQL to REST (Orval)"
 id: HF-4.2
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 2
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.2 Web admin console: GraphQL to REST (Orval)
@@ -61,3 +62,4 @@ generated layer; villus, graphql, graphql-ws and every `.graphql` document are g
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-2)
+- 2026-10-31 in-progress → done (task/hf-4-2): Admin console on generated admin REST services (adminCall + admin-token mutator); admin session routes on REST; villus/graphql/codegen/.graphql removed
