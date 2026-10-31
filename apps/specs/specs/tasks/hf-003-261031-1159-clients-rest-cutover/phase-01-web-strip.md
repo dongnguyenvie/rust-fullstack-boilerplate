@@ -3,18 +3,19 @@ title: "HF-3.1 Web: business features out"
 id: HF-3.1
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: web
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-1
+branch: plan/hf-2
 blocked_by: []
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 1
+started: "2026-10-31"
 ---
 
 # HF-3.1 Web: business features out
@@ -62,3 +63,5 @@ a new `app/home` page; still on GraphQL.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-1)
