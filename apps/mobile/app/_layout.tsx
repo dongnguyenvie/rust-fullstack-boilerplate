@@ -63,7 +63,6 @@ function RootStack() {
         </Stack.Protected>
         <Stack.Protected guard={route === 'tabs'}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="safety" />
           <Stack.Screen name="chat/[conversationId]" />
           <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
           <Stack.Screen name="store" options={{ presentation: 'modal' }} />
