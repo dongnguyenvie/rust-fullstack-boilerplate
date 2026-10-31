@@ -329,7 +329,7 @@ func (s *Service) publish(ctx context.Context, topic string, payload any) {
 	}
 }
 
-// Audit entity types and actions of this module (the NestJS admin-audit vocabulary).
+// Audit entity types and actions of this module (the admin audit vocabulary).
 const (
 	entityUser         = "User"
 	entityReport       = "Report"

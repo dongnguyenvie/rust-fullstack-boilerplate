@@ -6,8 +6,9 @@ Tinder-style dating app. Product scope and business-logic principles: `SUMMARY.m
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
 ticket with `task-run`, run a whole plan with workers (a worktree per phase) with `task-coordinate`.
 
-Everything in this repo is Heart Flint. Its infrastructure (auth, `@core`, queues, tooling) began as
-a fork of an unrelated codebase whose domain was removed; do not bring code from outside the Heart
+Everything in this repo is Heart Flint. Its infrastructure (auth, components, queues, tooling) began
+as a fork of an unrelated codebase whose domain was removed, and its API moved from NestJS +
+GraphQL to Go + REST (plans HF-2..HF-4); do not bring code from outside the Heart
 Flint spec back in. Real money goes through the app stores (SUMMARY.md principle 7), so there is no
 payment-processor code.
 
@@ -15,9 +16,9 @@ payment-processor code.
 
 | Path | What | Read |
 |---|---|---|
-| `apps/api` | NestJS + GraphQL (Apollo) + Prisma 7 + Postgres + Redis + BullMQ, port 7001 | `apps/api/CLAUDE.md`, `docs/api-architecture.md` |
-| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
-| `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
+| `apps/api` | Go REST API (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose, in-process queue and realtime hub, port 7001 | `apps/api/CLAUDE.md`, `apps/api/README.md`, `docs/api-architecture.md` |
+| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (swipe, matches, chat, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
+| `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables + Orval service layer | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile (ENG-104, ENG-130) | `packages/core/README.md` |
 | `packages/email` | Transactional email templates (React Email) | `packages/email/README.md` |
@@ -30,28 +31,38 @@ Starting a new project from this repo: `docs/new-project.md`.
 
 1. **Spec first** (ENG-531): behaviour the spec does not describe is written into the spec in the
    same commit; `pnpm lint:spec` reports 0 duplicates.
-2. **Generators first** (ENG-510): a module, operation, job, event, port, page, feature, screen,
-   document or core enum starts from `pnpm gen <target>` (`pnpm gen --help`).
-3. **Names**: files and folders kebab-case (`pnpm lint:names`); API infra modules `@core`,
-   `@shared`, `@jobs`; domain modules kebab-case plural (ENG-350, ENG-351).
-4. **GraphQL**: `fooBar(input: FooBarInput!): FooBarOutput`, payloads with named fields, pages
-   `{ data, pageInfo }`, staff operations start with `admin`, no `@deprecated` aliases
-   (ENG-58..66); `pnpm check:dto` stays at 0. Clients send only codegen documents (ENG-66).
+2. **Generators first** (ENG-510): an API module, operation, job, event, component driver or
+   migration, and a web page, feature, composable, mobile feature, screen, hook or core enum starts
+   from `pnpm gen <target>` (`pnpm gen --help`).
+3. **Names**: web and mobile files and folders kebab-case; Go packages lowercase without
+   separators, Go files snake_case (`pnpm lint:names`); API infrastructure in `component/`,
+   `common/`, `middleware/`, `internal/`, domain code in `module/<name>/` (ENG-350, ENG-351).
+4. **REST contract**: `fooBar` operations with one tag (the module; `admin-<module>` for staff
+   operations, which start with `admin` and live under `/v1/admin`), payloads with named fields,
+   pages `{ data, pageInfo }` on `first` / `after`, errors `application/problem+json` with `code`
+   (ENG-51, ENG-58..66); `pnpm --filter api check:openapi` passes. Clients call only the
+   Orval-generated service layer of `apps/api/openapi.yaml` (ENG-66, ENG-131, ENG-230).
 5. **Enums and limits** a client needs live in `packages/core` (ENG-104, ENG-240, ENG-320).
 6. **UI text** is never hard-coded: EN and VI keys, default locale EN (ENG-84..88, ENG-111..113).
-7. **Schema changes are migrations** (ENG-400): `pnpm --filter api db:migrate -- --name <what>`,
-   commit the folder; never `prisma db push`.
-8. **No cross-module foreign keys**; a new model is listed in `users/user-data.registry.ts`
-   (ENG-129, `pnpm --filter api check:user-data`).
-9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10 (ENG-530). After a pull:
-   `pnpm install && pnpm generate` (core and email `dist`, Prisma client, `schema.gql`, both codegens;
-   generated code is gitignored and never committed, ENG-545, `pnpm check:generated`).
+7. **Schema changes are goose migrations** (ENG-400): `pnpm gen api:migration <module> <what>`
+   (or `pnpm --filter api db:new <module>_<what> sql`), then `pnpm --filter api db:migrate`;
+   commit the file, never edit an applied one.
+8. **No cross-module foreign keys**; a table with a member id is listed in
+   `apps/api/module/users/registry.go` (ENG-129, `pnpm --filter api check:user-data`). Another
+   module is used only through `module/<other>/port`, and a consumer declares the interface it
+   needs in its own `biz` (ENG-473, ENG-475).
+9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`) (ENG-530). After a
+   pull: `pnpm install && pnpm generate` (core and email `dist`, the exported mail templates,
+   `apps/api/openapi.yaml`, both Orval outputs; generated code is gitignored and never committed,
+   ENG-545, `pnpm check:generated`).
 10. **Dependencies** (ENG-534, ENG-535): exact versions only; never `pnpm dedupe`, `pnpm up -r` or
     a bare `pnpm update`; `react` / `react-dom` / their types are pinned once in
     `pnpm-workspace.yaml` `overrides`.
 11. **Gates before a commit** (ENG-532): `pnpm format` and `pnpm format:check` (markdown is
-    formatted by hand); the typecheck of each app touched; `pnpm typecheck:all` before syncing. No
-    `build`; tests only in test tickets (ENG-441).
+    formatted by hand); the gates of each app touched (api `pnpm check:go`; web `pnpm --filter web
+    check-types` and `pnpm check:api:web`; mobile `pnpm --filter mobile typecheck` and
+    `pnpm check:api:mobile`); `pnpm typecheck:all` before syncing. No `build`; tests only in test
+    tickets (ENG-441).
 12. **Commits** (ENG-533): `<area>: <what>`, the task id (`HF-12.1`) on its own line; never a
     `Co-Authored-By` or AI attribution line.
 13. **Docs** (ENG-536): rules live in the spec; docs cite rule IDs and name only commands that

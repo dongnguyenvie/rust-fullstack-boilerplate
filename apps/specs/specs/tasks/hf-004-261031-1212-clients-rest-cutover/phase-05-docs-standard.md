@@ -3,7 +3,7 @@ title: "HF-4.5 Docs: the Go boilerplate standard"
 id: HF-4.5
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: docs
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.5 Docs: the Go boilerplate standard
@@ -54,16 +55,22 @@ ENG-536; HF-2.2 rules.
 
 ## Acceptance
 
-- [ ] Every command named in a doc exists; every rule cited exists (`pnpm check:docs`, `pnpm lint:spec`).
+- [x] Every command named in a doc exists; every rule cited exists (`pnpm check:docs`, `pnpm lint:spec`).
 
 ## Gates
 
-- [ ] `pnpm check:docs`, `pnpm lint:spec`, `pnpm format:check`.
+- [x] `pnpm check:docs`, `pnpm lint:spec`, `pnpm format:check`.
 
 ## Notes
 
 - From HF-2.2 (coordinator): root `CLAUDE.md` rules 2, 4, 7, 8 and `docs/` still name NestJS commands (`check:dto`, `db:migrate -- --name`, `users/user-data.registry.ts`).
 
+- Leftover NestJS / Prisma / GraphQL / BullMQ names outside the spec and task files, all migration history or compatibility (the coordinator's grep): `CLAUDE.md` and `apps/api/README.md` (one line each: the API moved from NestJS + GraphQL); `docs/new-project.md` (the baseline header's NestJS-era origin); Go comments that explain a compatibility: `common/ids/ids.go` (Prisma-style uuid v7), `common/paging/paging.go` (the former GraphQL pageInfo), `component/crypto/crypto.go` and `component/hasher/argon2id/argon2id.go` (ciphertext and hash formats of the previous API), `component/queue/queue.go` (replaces BullMQ), `component/realtime/realtime.go`; `internal/app/deps.go` and `apps/api/.env.example` (a Prisma-style `?schema=x` DATABASE_URL still accepted); `module/realtime/transport/http/http.go` (a runtime string of the OpenAPI description, left so the contract is unchanged); `apps/api/migrations/20261031120000_baseline.sql` header and CHECK comment (an applied migration, never edited: ENG-400, `check:migrations`).
+- Not touched, needs an owner: `packages/eslint-config/nest.js` (`nestJsConfig`, export `./nest-js`) and `packages/jest-config/src/nest.ts` (`nestConfig`, export `./nest`) are dead configs; only their comments were corrected, deleting them is a code change. `packages/repo-skills/IMPROVEMENTS.md` is history (not edited).
+- Found while writing: `matches` (and every hand-written module) has no `// gen:operations` / `// gen:jobs` marker, so `pnpm gen api:operation matches ...` stops; the docs say to add the marker first. `pnpm check:docs` only checks `](path:line)` anchors (0 here), so commands and rule IDs in the docs were checked with a script against `package.json` scripts and `engineering.md`. The mobile `check:api` does not check core-enum imports although ENG-230 says so.
+- `docs/new-project.md` was rewritten for the Go stack (keep / adapt / remove by Go module, components, tables, steps with `pnpm gen` and `pnpm check:go`, 13 pitfalls); `docs/api-architecture.md` too (with the Redis driver walkthrough and the `matches` example).
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-5)
+- 2026-10-31 in-progress → done (task/hf-4-5): Docs rewritten for the Go stack: CLAUDE.md rules, apps/api/CLAUDE.md, README, SUMMARY, docs/* (api-architecture with Redis driver walkthrough, new-project keep/adapt/remove by Go module, web/mobile data layer = Orval), package READMEs and comment-only cleanups; check:docs, lint:spec, format:check, check:go green

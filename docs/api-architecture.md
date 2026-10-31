@@ -1,269 +1,363 @@
 # API architecture
 
-How `apps/api` (NestJS 12, GraphQL code-first on Apollo 5, Prisma 7, BullMQ 6) is laid out and what
-may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
-*API structure* (ENG-470..488), *API module conventions* (ENG-350..356), *GraphQL naming and
-pagination* (ENG-58..66), *API runtime conventions* (ENG-89..104), *Prisma schema* (ENG-120..130),
-*Migrations and seed* (ENG-400..405) and *Generators* (ENG-510..517); this page is the map and the
-reasons.
+How `apps/api` (Go: Gin, huma v2 on OpenAPI 3.1, GORM on Postgres, goose migrations) is laid out and
+what may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
+*API structure* (ENG-470..488), *API module conventions* (ENG-350..356), *REST contract and
+pagination* (ENG-58..66, ENG-572, ENG-573), *API errors* (ENG-51..57), *API runtime conventions*
+(ENG-89..104), *Database schema* (ENG-120..130), *Migrations and seed* (ENG-400..405), *API tests*
+(ENG-440..457) and *Generators* (ENG-510..517); this page is the map and the reasons. Day-to-day
+commands are in `apps/api/README.md`.
 
 ## Layout
 
 ```
 apps/api/
-  src/
-    main.ts                 bootstrap (helmet, cors, pipes, swagger, global prefix `api`)
-    worker.ts               worker-only entry: no HTTP server, boots WorkerModule (ENG-488)
-    app.module.ts           API composition root: BASE_MODULES, GraphqlModule, FEATURE_MODULES and
-                            ProcessorsModule (conditional: `ConditionalModule.registerWhen`, off when JOBS_WORKERS=off)
-    worker.module.ts        worker composition root: BASE_MODULES, PubSubModule, FEATURE_MODULES, ProcessorsModule
-    feature-modules.ts      BASE_MODULES (CoreModule, events, observability, auth, JobsModule) and FEATURE_MODULES (every domain module)
-    @generated-dto/         Prisma output (prisma-nestjs-graphql), gitignored (ENG-545), not imported today
-    modules/
-      @core/                infrastructure, global: config, prisma, redis, cache, s3, email,
-                            crypto, logger, observability, errors, filters, guards, decorators,
-                            rate-limit, graphql (+ pub/sub), auth (member sessions), audit, entitlements,
-                            interceptors, utils; ports are `<area>/<name>.port.ts` files
-      @shared/              GraphQL helpers: dtos (PageInfo), enums (register-graphql-enums),
-                            pagination (paginate, cursors), scalars, validators, plain utils
-      @jobs/                every queue, producer, schedule and worker (ENG-482):
-        jobs.module.ts      global JobsModule: BullMQ connection, default job options, all queues, producers
-        contracts/          queues.ts (QUEUES), payloads.ts, schedules.ts (SCHEDULES), job-id.ts
-        producers/          <lane>.producer.ts per lane, enqueue.ts (addUnique)
-        processors/         ProcessorsModule, dispatch(), LaneProcessor, JobSchedulesService,
-                            <lane>/<lane>.processor.ts + <lane>.handlers.ts
-      <module>/             one domain module (ENG-350):
-        index.ts            barrel: the only path another module imports
-        <m>.module.ts  <m>.resolver.ts  <m>-admin.resolver.ts  <m>.service.ts
-        <m>.constants.ts  <m>.errors.ts  <m>.events.ts  <m>-analytics.listener.ts
-        *.checker.ts *.guard.ts *.matcher.ts    contracts a lower module implements (ENG-473)
-        dtos/               <op>.input.ts / <op>.output.ts per root operation, <entity>.dto.ts
-        services/           use-case services (ENG-481), implementations of other modules' ports
-        providers/          pluggable vendor adapters (SMS, GIF, moderation, …)
-        utils/              pure helpers shared by the module's services (<name>.util.ts)
-        <topic>/            a topic with a module-sized surface (profiles/spotify), laid out the same
-  prisma/
-    schema/                 base.prisma + one <module>.prisma per module (ENG-121)
-    migrations/             baseline + one folder per change (ENG-400)
-    seed.ts  seed/          idempotent seed (ENG-403), demo members (ENG-404)
-  scripts/                  check-structure.ts, check-dto-names.ts, check-user-data.ts, generate-schema.ts
-  test/                     unit test toolkit (`@test/index`, ENG-442..446) and e2e/ (ENG-450..457, ENG-565, ENG-566)
-  schema.gql                written by `pnpm --filter api schema:generate`, gitignored; input of both codegens
+  cmd/
+    api/                    HTTP server and, by default, the queue workers in the same process (ENG-488)
+    worker/                 queue workers only, for a shared queue driver
+    openapi/                prints the OpenAPI YAML: no database, no network
+    seed/                   idempotent seed, demo members behind -demo-only (ENG-403, ENG-404)
+  internal/
+    config/                 the one place that reads env vars: typed structs, the names of .env.example (ENG-73)
+    platform/               Deps: the components a module receives, passed explicitly (ENG-571)
+    app/                    the wiring: builds Deps from config (deps.go), the module list and the
+                            cross-module adapters (modules.go, wiring.go, noop.go), the router (http.go)
+    enum/                   Go mirrors of the enums of packages/core, same strings (ENG-104, ENG-574)
+    testutil/               booting the app for HTTP tests, clients, builders, fakes (ENG-440, ENG-565)
+  common/                   apperror (+ codes.go), paging, clock, ids (UUID v7), validate, reqctx, dbtx
+  middleware/               recover, request context, access log, CORS, auth guards, permissions, rate limit
+  component/<x>/            infrastructure behind an interface, one sub-package per driver (ENG-569)
+  module/<m>/               one domain module (ENG-350):
+    module.go               New(platform.Deps, options…), Register(huma.API), Jobs(queue.Registry)
+    model/                  GORM entities, errors, events, job names and payloads, constants
+    biz/                    one use case per file, with the interfaces it needs declared in that file
+    storage/                GORM implementations of those interfaces
+    transport/http/         huma operations: input and output structs, one file per operation
+    port/                   only if other modules use it: adapters, DTOs, topics re-exported
+  migrations/               goose SQL: <YYYYMMDDHHMMSS>_<module>_<what>.sql (ENG-400)
+  tools/<check>/            the Go programs behind the `check:*` scripts
+  scripts/test-stack.sh     the throwaway Postgres / MinIO / Mailpit stack of the HTTP tests
+  openapi.yaml              written by `pnpm --filter api openapi`, gitignored; the input of both Orval configs
 ```
 
-Read `support` (small: member and admin resolvers) and `matches` (events, a port implementation,
-use-case services, a single-job lane) before writing a module; `users` has the lane with several jobs.
+Packages are lowercase without separators, files snake_case (`pnpm lint:names`, ENG-351). The Go
+module is `api`: imports are full paths (`api/common/apperror`), another module only as
+`api/module/<other>/port` (ENG-354, ENG-475).
+
+Read `module/matches` (a consumer of four modules, a job lane, listeners, realtime events, a port)
+and `module/appconfig` or `module/support` (small) before writing a module.
 
 ## Layers
 
 ```
-@jobs/processors      top layer: imports domain barrels; only `app.module.ts` and `worker.module.ts` import it (ENG-487)
+cmd/*, tools/*, internal/app       may import everything
         ↑
-@core, @shared, @jobs infrastructure: never import @modules/* (ENG-470)
+module/<m>/transport → biz ← storage    (transport and storage never import each other)
         ↑
-files, app-config → auth, photos, support → users → subscriptions → profiles → discovery
-  → swipes → matches → safety → chats → moderation → notifications → admin        (ENG-471)
+module/<m>/model, port
+        ↑
+component/*, common/*, middleware, internal/{config,platform,enum}   never import module/* (ENG-470)
 ```
 
-- A module imports only modules of a **lower** layer, never its own layer or above (ENG-471). The
-  number is `MODULE_LAYER` in the module's own `<m>.module.ts`, which `apps/api/scripts/check-structure.ts`
-  reads, so a new module edits no shared list (`pnpm gen api:module` writes it). Default slots (10 / 20
-  foundations, 30 `users`, 40..120 domain modules in steps of 10, 900 `admin`) and how a content module
-  picks one are in ENG-471.
-- The module graph has no cycle and no `forwardRef` between modules (ENG-472).
-- When a lower module needs something from a higher one, it declares a **port**: an interface plus
-  a `Symbol` token in its own contract file or in `@core/<area>/<name>.port.ts`. The higher module
-  binds it (`{ provide: TOKEN, useExisting }`), exports it and is `@Global()` (ENG-473):
+`pnpm --filter api check:structure` (ENG-480) fails on:
 
-  ```ts
-  // @core/auth/consent.port.ts
-  export interface ConsentChecker {
-    hasCurrent(userId: string): Promise<boolean>;
-  }
-  export const CONSENT_CHECKER = Symbol('CONSENT_CHECKER');
-  // auth binds it; ConsentGuard (@core) injects @Inject(CONSENT_CHECKER) without importing auth.
-  ```
+- `biz` importing gin, huma, gorm or `transport`; `storage` importing `transport` or `transport`
+  importing `storage` (ENG-471);
+- a module importing another module's package other than `port` (ENG-475);
+- `component/*`, `common/*`, `middleware` or `internal/{config,platform,enum}` importing `module/*`
+  (ENG-470);
+- a wrong module layout or directory name.
 
-- A lower module that must **read** a higher module's data asks through a reader port, never a
-  Prisma query on the higher module's tables (ENG-567). `profiles/block.checker.ts` declares
-  `BlockChecker.blockedAmong(viewerId, userIds)` and `BLOCK_CHECKER`; safety implements it in
-  `safety-block.checker.ts` and binds it in `safety.module.ts`; profiles, swipes, matches, chats and
-  notifications inject it. One call answers a whole batch. A port several layers share goes in
-  `@core`: `pnpm gen api:port post-reader --area posts --bind posts`.
-- When a higher module's event must change a lower module's data, the **higher** module listens and
-  calls a method the lower module exports (ENG-474): `chats.messageSent` →
-  `MatchExpiryService.onMessageSent` in `chats-reactions.listener.ts`. A module listens only to its
-  own events and those of lower modules.
-- Infrastructure is the one place a shared service lives. Member sessions are `@core/auth`
-  (ENG-477), the staff audit log is `@core/audit`, each module maps its own analytics events in
-  `<module>-analytics.listener.ts` (ENG-478).
+There is no module-layer table to maintain: the Go compiler refuses an import cycle (ENG-472), so
+the graph is acyclic by construction, and the question for a new edge is only who declares the
+interface.
 
-Why: the layer order is the order in which the product is built (a match needs swipes, a chat needs
-a match), so an import that runs upward is a design smell before it is a cycle. Ports and upward
-reactions keep the dependency one-way while letting data flow both ways.
+### Consumer-declared interfaces and the wiring
 
-## Imports
+A use case declares, in its own file, the interfaces it needs: its storage, a component it uses
+narrowly, and what it asks of another module (ENG-473). `matches/biz/deps.go` declares `Profiles`,
+`Blocks`, `Entitlements` and `LikePreviews`; the provider modules never see these names. The
+wiring does the matching:
 
-| What | How |
-|---|---|
-| Infrastructure | `@core/<area>/<file>`, `@shared/<area>/<file>`, `@jobs/contracts`, `@jobs/producers`; never `../@core` (ENG-354) |
-| `@jobs/processors` | never from a domain module: only `app.module.ts` and `worker.module.ts` import it (ENG-487) |
-| Another domain module | its barrel only: `import { MatchesService } from '@modules/matches'` (ENG-475) |
-| A file of the same module | a relative path, never `@modules/<own module>` (ENG-475) |
-| Shared vocabularies | `@repo/core` (enums a client needs, `ErrorCode`, limits; ENG-104, ENG-128) |
-| Prisma-generated GraphQL classes | `@generated-dto/...`: allowed but unused; entity types are `dtos/<entity>.dto.ts` (ENG-59, ENG-352) |
-| Test toolkit | `@test/index` (specs only, ENG-442) |
+```go
+// module/matches/module.go: the options the wiring fills
+func WithProviders(p biz.Profiles, b biz.Blocks, e biz.Entitlements, previews biz.LikePreviews) Option
+// internal/app/modules.go
+mt := matches.New(d, matches.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), ph.Port()))
+```
 
-A barrel exports what other modules use: the Nest module, services, port tokens with their
-interfaces, DTO classes other modules extend or return, constants and events (ENG-475).
-`app.module.ts` is the composition root and imports each `*.module` by path.
+`pr.Port()` is an adapter from `module/profiles/port` that satisfies `biz.Profiles` structurally.
+Go interfaces are satisfied without an `implements`, so a wrong adapter is a compile error in
+`internal/app`, not a boot failure (ENG-571). Three more cases:
 
-## Where code goes
+- **A provider that is not built yet** (the dependency order of `internal/app/modules.go` puts it
+  after its consumer): a late binding in `internal/app/wiring.go` / `noop.go`, like
+  `latePassports`, which hands the users module's passports to subscriptions. A consumer whose
+  provider module does not exist yet gets a no-op adapter that answers the neutral value (no ban,
+  no block, the free tier) with a `// TODO(<task id>)` naming the task that replaces it (ENG-570).
+- **Reading another module's data** goes through a reader interface the owner provides, never a
+  query on its tables: the import check cannot see a table read (ENG-567). `safety` reading
+  `matches` uses `matches/port.Adapter`.
+- **Reacting to another module's event**: subscribe to the topic the other module's `port`
+  re-exports, in a listener of your own biz, which calls one of your use cases (ENG-474, ENG-91).
+  `matches` listens to `users.deleted`, `users.purged` and `chats.messageSent` (`Module.Jobs`).
 
-| Kind of code | Place | Rule |
+## Components and drivers
+
+A component is infrastructure behind an interface: `component/<x>/<x>.go` holds the interface and
+the shared pieces, each implementation is a sub-package (`cache/memory`), picked in
+`internal/app/deps.go` from an env var (`CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER`; ENG-569).
+Modules receive the interface through `platform.Deps` and never learn the driver. `memory` is the
+only driver of cache, pub/sub and queue today (rate limiting runs on the cache; the realtime hub
+runs on pub/sub), which is why a local API needs no Redis and the HTTP tests need none either.
+
+The components: `audit`, `cache`, `crypto`, `faceverify`, `hasher`, `imageproc`, `mailer`,
+`observability`, `pubsub`, `push`, `queue`, `ratelimit`, `realtime`, `screening`, `sms`,
+`storeverify`, `tokenprovider`, `uploadprovider`. A few have several implementations already (`mailer/smtp`
+and `mailer/log`, `sms/{twilio,stub,email}`); the three with a `memory` driver are the ones a
+Redis driver would extend.
+
+### Add a Redis driver (cache, as the example)
+
+`pubsub` and `queue` go the same way with their own interface. Nothing outside `component/cache`
+and `internal/{config,app}` changes; the modules are not touched.
+
+1. **Generate the skeleton.** `pnpm gen api:component cache redis` adds `component/cache/redis/`
+   (the implementation and its test) and `component/cache/cachetest/` (the suite every driver
+   passes) next to the existing interface; an existing component gets only the new driver
+   (`--dry` prints the plan). Move the `memory` driver's own assertions (`memory_test.go`) into
+   `cachetest` when you add the second driver, so both run the same suite.
+2. **Implement the interface** of `component/cache/cache.go` with the same behaviour as `memory`:
+   values are copied in and out; ttl `0` means no expiry; `Incr` on a missing key starts at 0 and
+   sets the ttl, on an existing key it keeps the expiry (a fixed window, the rate limiter depends
+   on it) and returns `ErrNotInteger` on a non-integer; every call honours `ctx`; `Close` makes
+   later calls fail. Use the key prefix `REDIS_KEY_PREFIX` already in config.
+3. **Config.** `internal/config/config.go` already has the `Redis` struct (`REDIS_HOST`, `REDIS_PORT`,
+   `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_QUEUE_DB`, `REDIS_KEY_PREFIX`; ENG-73) and `Load` refuses any
+   driver other than `memory`: add `redis` to the accepted values for that variable, and keep
+   `.env.example` in step (ENG-405).
+4. **Pick it.** In `internal/app/deps.go`, `memoryDrivers` returns the three memory
+   implementations; replace it with a function that switches on `cfg.CacheDriver` (and the other two
+   when you add them), builds the Redis client once, registers its `Close` with `rt.onClose`, and
+   keep `Offline` (the OpenAPI dump) on the memory drivers: it must not dial anything.
+5. **Test.** `go test ./component/cache/...` runs the shared suite against the new driver. A real
+   Redis in tests is a container of `scripts/test-stack.sh`; without one the Redis test skips, and
+   the HTTP tests keep using `memory` (ENG-442, ENG-452).
+6. **The queue** is the one that changes deployment: with a shared queue driver run
+   `cmd/api --worker=false` (or `JOBS_WORKERS=off`) beside one or more `cmd/worker` (ENG-488). A
+   job name, its payload and its schedule id outlive a deploy (they are stored), so a rename ships
+   as a new job beside the old one (ENG-102, ENG-483).
+7. **Gates.** `pnpm --filter api typecheck`, `lint`, `check:structure`; a component never imports
+   `module/*`, so a driver that needs module data is a design error (ENG-470).
+
+## Operations
+
+A module registers its operations in `transport/http`, one file per operation named after its
+`operationId` in snake_case (ENG-355). Rules the contract gate checks (`pnpm --filter api
+check:openapi`, `tools/checkopenapi`; ENG-58, ENG-62, ENG-573):
+
+- `operationId` is camelCase verb-noun, unique; exactly one tag, the module folder name; staff
+  operations start with `admin`, live under `/v1/admin/...` and carry `admin-<module>`;
+- paths are kebab-case under `/v1`; no inline object body schemas (wire structs are named, in
+  `transport/http`, never the GORM entity: ENG-59, ENG-352); a problem+json error on every
+  operation;
+- a response wraps its result in named fields (`{ match }`, `{ ok }`, ENG-60); a paged operation
+  takes `first` and `after` and returns `{ data, pageInfo }` (ENG-61).
+
+Registering with a wrong id, tag or path panics at startup, so `pnpm --filter api openapi` fails
+before the gate does. Guards are middlewares of the operation: `d.Guards.MemberAuth(api)` with
+`middleware.MemberSecurity`, or `d.Guards.AdminAuth(api)`, `middleware.RequirePermission(api,
+enum.PermissionKey…)` and `middleware.AdminSecurity` for staff (ENG-477). The auth module binds
+the member token check (`d.Guards.BindMember`), the admin module the staff one (`BindAdmin`).
+
+### Errors
+
+Every client-visible refusal is an `apperror.New(status, code, message)` with a code of
+`common/apperror/codes.go`, the same strings as `ErrorCode` in `packages/core` (`pnpm --filter api
+check:enums`, ENG-52, ENG-574). The response is `application/problem+json`:
+`{ status, code, title: code, ... }`; `message` goes to the log, never to the client, which turns
+`code` into EN / VI copy (ENG-51). Values the copy needs travel as extra members:
+`apperror.New(...).WithExtra("max", 5)`; field failures as `.WithDetails(apperror.FieldError{...})`
+(a request the schema refuses is 422 `INVALID_REQUEST` with the failing fields). An unexpected
+error is logged with the request id and answered 500 `INTERNAL`; wrap a cause with `.Wrap(err)` to
+keep it in the log. A module declares its errors in `model/errors.go`; a new code is
+`<MODULE>_<REASON>` added to `ErrorCode` in `packages/core` and to `codes.go` in the same commit.
+
+### Pages
+
+`common/paging`: `paging.Input` (`first`, `after`), `paging.Page[T]` (`{ data, pageInfo }`) and
+`paging.Build(rows, in, cursorOf)`, which takes one row more than the page size to know `hasNextPage`
+and encodes the cursor of the last row. `Encode` / `Decode` make opaque cursors; a cursor is
+whatever the sort key needs (a time and an id), never an offset.
+
+### Realtime
+
+One WebSocket, `GET /v1/realtime` (`module/realtime`), over the `component/realtime` hub, which fans
+out through `pubsub` so it works across API instances once the pub/sub driver is shared. Auth is the
+`Sec-WebSocket-Protocol` header or the first message. Every message is an envelope
+`{ type, data }` delivered to one member's sockets (ENG-38); a module sends with
+`d.Realtime.SendToUser(...)` or `SendToRoom(...)`. Events are documented as a `oneOf` on the realtime
+operation so Orval generates their types: each module declares its event structs
+(`matches/transport/http`: `MatchCreatedEvent`, `MatchRemovedEvent`) and `module/realtime` collects
+them through `realtimeport.Source`, built before the modules that document events on its
+operation. Clients: `core/api/realtime.ts` (web and mobile).
+
+## Jobs and events
+
+Background work runs on the `queue` component, never in a goroutine a request starts (ENG-102). A
+module owns its lane: job names `<module>.<job-kebab>` and payloads (ids, JSON-serialisable) in
+`model/jobs.go` (ENG-483), one helper per job that enqueues with its options (ENG-484), a handler
+registered in `Module.Jobs(r queue.Registry)` that unmarshals the payload and calls a biz use case
+(ENG-485, ENG-476), recurring work as `r.Schedule(id, cron, job, payload)` in UTC (ENG-103,
+ENG-486). A payload that cannot be decoded is `queue.Permanent(err)`: no retry. A job name without
+a handler fails and is retried, never completes silently.
+
+A domain event is a `pubsub` topic `<module>.<pastTenseCamel>` declared in the owner's `model`
+(`matches.created`, `matches.unmatched`, `chats.messageSent`; ENG-91), published after commit.
+Listeners start in `Jobs` for the worker role only (`if _, ok := r.(queue.Queue)`): the OpenAPI
+dump registers handlers but starts no listener.
+
+`cmd/api` runs HTTP and the workers in one process (the only mode of the memory queue);
+`cmd/api --worker=false` or `JOBS_WORKERS=off` serves only HTTP and enqueues, `cmd/worker` runs only
+the workers (ENG-488).
+
+## Database and migrations
+
+GORM entities live in the module's `model/`; the table is the snake_case plural of the entity,
+columns snake_case, instants `timestamptz(6)`, enum-valued columns `text` holding an `internal/enum`
+type (ENG-120..127, ENG-402). No foreign keys across modules, only a bare `uuid` column (ENG-129).
+Ids are `ids.New()` (UUID v7) and `updated_at` is set by the API: the database has no defaults for
+them.
+
+Schema changes are goose files in `migrations/` only (ENG-400): `pnpm --filter api db:new
+<module>_<what> sql` or `pnpm gen api:migration <module> <what_snake>`, filled in under the `Up` and
+`Down` markers, applied by `pnpm --filter api db:migrate` (`$DATABASE_URL`). An applied migration
+is never edited (`check:migrations` compares with `origin/master`). Constraints the columns cannot
+state are written in the migration with a comment naming their rule (ENG-401). A table that holds a
+member id is listed in `module/users/registry.go` with what happens to its rows when the account is
+purged (ENG-129); `check:user-data` fails otherwise.
+
+## Mail templates
+
+Transactional mail is rendered by `packages/email` (React Email) and sent by `component/mailer`.
+`pnpm --filter @repo/email export:go` writes the templates to `component/mailer/templates/gen`
+(gitignored, ENG-545); `pnpm generate` runs it and the API image build runs it in its `email` stage.
+In a fresh worktree without it the templates are empty and a mail send answers 500, so run
+`pnpm generate` after a clone or a pull.
+
+## Checks
+
+| Command | Enforces | Rule |
 |---|---|---|
-| Root query or mutation | resolver method + `dtos/<op>.input.ts` / `<op>.output.ts` | ENG-58..62, ENG-352 |
-| Staff-only operation | `<m>-admin.resolver.ts`, name starts with `admin`, `@PoliciesGuard` | ENG-62, ENG-69, ENG-355 |
-| Business logic | `<m>.service.ts`; past ~300 lines, `services/<use-case>.service.ts` | ENG-481 |
-| Entity / payload GraphQL type | `dtos/<entity>.dto.ts` (`<Noun>Model` with `@ObjectType('<Noun>')` on a Prisma clash) | ENG-59, ENG-352 |
-| Enum a client reads | `packages/core/src/enums/`; registers itself, optional description in `@shared/enums/register-graphql-enums.ts` | ENG-104, ENG-320, ENG-546 |
-| API-only enum | `<m>.constants.ts`, `registerEnumType` right after it | ENG-104, ENG-352 |
-| Error code | `ErrorCode` in `@repo/core` + `<m>.errors.ts` (`<Module>Error extends DomainError`) | ENG-51..53 |
-| Domain event / pub-sub topic | `<X>_EVENTS` / `<X>_TOPICS` in `<m>.events.ts` | ENG-91 |
-| Event handler | `<m>-<source>.listener.ts` (`@OnEvent`) | ENG-474, ENG-479 |
-| Queue, job name, payload | `QUEUES` and `payloads.ts` in `@jobs/contracts` | ENG-102, ENG-483 |
-| Sending a job | `<Lane>Producer` method in `@jobs/producers`, injected by the service | ENG-484 |
-| Running a job | handler in `@jobs/processors/<lane>/<lane>.handlers.ts` calling one domain service method | ENG-485, ENG-476 |
-| Recurring work | entry in `SCHEDULES` (`@jobs/contracts/schedules.ts`); a bounded sweep is a `housekeeping` job | ENG-103, ENG-486 |
-| Vendor adapter | `providers/` behind a `<FEATURE>_PROVIDER` switch | ENG-350, ENG-76 |
-| Env var | `@core/config/configuration.ts` + `env-validation.ts` + `.env.example` | ENG-73..78, ENG-405 |
-| Table | `prisma/schema/<m>.prisma`, migration, `users/user-data.registry.ts` entry | ENG-120..129, ENG-400 |
-| Rate limit | `@PublicRateLimit` (public ops) or `RateLimiterService` (quotas) | ENG-81..83 |
-| Reading a higher module's data | a reader port the higher module binds, never its tables | ENG-473, ENG-567 |
-| GET of a URL a user or third party chose | `safeGet()` from `@shared/utils/safe-get.util.ts`, never a plain `fetch` (SSRF) | ENG-568 |
+| `pnpm --filter api format:check` | gofmt | ENG-532 |
+| `pnpm --filter api lint` | golangci-lint | ENG-532 |
+| `pnpm --filter api typecheck` | `go build ./...` and `go vet ./...` | ENG-532 |
+| `pnpm --filter api check:structure` | layers, module layout, directory names | ENG-471, ENG-480 |
+| `pnpm --filter api check:openapi` | the contract rules above | ENG-58, ENG-62, ENG-573 |
+| `pnpm --filter api check:enums` | `internal/enum` and `codes.go` mirror `packages/core` | ENG-104, ENG-52, ENG-574 |
+| `pnpm --filter api check:user-data` | tables with a member column are in the users registry | ENG-129 |
+| `pnpm --filter api check:migrations` | file names, `Up` / `Down`, unique timestamps, baseline first, no edit of an applied one | ENG-400, ENG-550 |
+| `pnpm lint:names` | file and folder names | ENG-351 |
+| `pnpm check:go` | the first eight in one command | |
 
-File names carry a role suffix (`.service`, `.resolver`, `.producer`, `.processor`, `.handlers`,
-`.listener`, `.port`, …; ENG-351, ENG-479); no bare names and no `.helper`.
+`pnpm typecheck:all` includes `check:go`. Tests are Go `_test.go` files next to the code: `pnpm
+--filter api test` (`go test -race ./...`, no network, no real database, ENG-440..446) and `pnpm
+--filter api test:http` (the real app on memory drivers against a throwaway Postgres, MinIO and
+Mailpit that `scripts/test-stack.sh` starts; ENG-450..457). They run in test tickets only (ENG-441).
 
 ## Generators
 
 ```sh
-pnpm gen api:module badges                                   # module, barrel, FEATURE_MODULES, MODULE_LAYER, model stub
-pnpm gen api:operation badges badges --paged                 # member query with a cursor page
-pnpm gen api:operation badges badgeSettings --no-input       # query with no argument, no input type (ENG-555)
-pnpm gen api:operation badges adminBadges --admin --permission SUPPORT_READ
-pnpm gen api:service badges badge-awards                     # use-case service (ENG-481)
-pnpm gen api:job badges recount --service badge-awards       # lane, job name, payload, producer, handler
-pnpm gen api:job badges nightly-recount --service badge-awards --cron "0 3 * * *"   # + SCHEDULES entry
-pnpm gen api:event badges awarded --listen notifications     # event constant + @OnEvent handler
-pnpm gen api:port badge-checker --area badges --bind badges  # port in @core + binding
-pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge
+pnpm gen api:module badges                                    # module, model + migration + registry entry
+pnpm gen api:operation badges badgeSettings --no-input        # GET with no input
+pnpm gen api:operation badges badges --paged                  # GET page { data, pageInfo }
+pnpm gen api:operation badges awardBadge --mutation           # POST with a JSON body
+pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ
+pnpm gen api:job badges recount                               # job name, payload, enqueue helper, handler
+pnpm gen api:job badges send-digest --cron "0 3 * * *"        # recurring, UTC
+pnpm gen api:event badges awarded --listen notifications      # topic, event struct, listener
+pnpm gen api:component search memory                          # component with its first driver
+pnpm gen api:migration badges add_badge_level
 ```
 
-Every target takes `--dry` (print the plan) and `--help`, never overwrites a file and prints the
-follow-ups (migration, `prisma:generate`, codegen, spec lines) under `next:` (ENG-510..515).
+Every target takes `--dry` and `--help`, never overwrites a file and prints what it could not do
+under `next:` (ENG-510..515). `api:module` writes the marker comments `// gen:operations`
+(`transport/http/http.go`) and `// gen:jobs` (`module.go`) where later targets insert code: a module
+written by hand has none, and the generator then stops with "has no marker" until you add the line.
 
-## Gates
+## Worked example: the `matches` module
 
-| Command | Checks |
-|---|---|
-| `pnpm --filter api typecheck` | `tsc --noEmit` |
-| `pnpm --filter api check:structure` | infra → domain, deep and self-alias imports, layer order, cycles, unlisted modules; warns on a service or resolver over 450 lines (ENG-480, ENG-481) |
-| `pnpm --filter api check:boot` | compiles the DI graph of `AppModule` and `WorkerModule` with a stub env, no database or Redis (ENG-552) |
-| `pnpm check:migrations` | migration folders: `<timestamp>_<snake_case>`, unique timestamps, baseline first (ENG-550) |
-| `pnpm check:dto` | regenerates `schema.gql`, then lists operations that break ENG-58..66 (must stay at 0) |
-| `pnpm --filter api check:user-data` | every Prisma model listed in `USER_DATA_REGISTRY` (ENG-129); run it when you add a model |
-| `pnpm lint:names` | kebab-case files and folders, `@`-prefixed infra folders (`.ls-lint.yml`) |
-| `pnpm --filter api test` | unit specs, test tickets only (ENG-440..446) |
+What a module looks like when all the pieces exist; open the files next to this list.
 
-`pnpm typecheck:all` runs the first five. Before committing a schema change,
-`prisma migrate diff --exit-code --from-migrations prisma/migrations --to-schema prisma/schema`
-reports no difference (ENG-400).
+| Piece | Where | Rule |
+|---|---|---|
+| Entity, errors, constants, job names and payloads, topics | `module/matches/model/model.go` (`Match`, `JobExpire`, `CronExpirySweep`, `TopicCreated`) | ENG-121, ENG-483, ENG-91 |
+| Use cases and the interfaces they consume | `biz/matches.go`, `biz/likes_you.go`, `biz/reader.go`; `biz/deps.go` (`Profiles`, `Blocks`, `Entitlements`, `LikePreviews`, `Store`) | ENG-473, ENG-481 |
+| GORM store | `storage/store.go` (`LockPair`, `InsertMatch` with `ON CONFLICT DO NOTHING`) | ENG-471 |
+| Operations (`matches`, `unseenMatches`, `match`, `markMatchSeen`, `unmatch`, `extendMatch`, likes-you) | `transport/http/http.go`, tag `matches`, paths `/v1/matches`, `/v1/matches/{id}/unmatch` | ENG-58, ENG-60, ENG-61 |
+| Realtime events documented on `GET /v1/realtime` | `MatchCreatedEvent`, `MatchRemovedEvent` in `transport/http/http.go` | ENG-38 |
+| Jobs: `matches.expire` (one per match, at `expires_at`) and the hourly `matches.expiry-sweep` | `module.go` `Jobs`, handlers call `Matches.Expire` / `Sweep` | ENG-102, ENG-485, ENG-486 |
+| Listeners: `users.deleted`, `users.purged`, `chats.messageSent` (mirrored in its own `model`) | `module.go` `listen` | ENG-474 |
+| What it offers others | `module/matches/port` (`Adapter`: state of a match, ended matches), `Matcher()` for swipes, `Deck()` for discovery, `MetricSource()` and `UserDetailSection()` for the admin console | ENG-475 |
+| Its place in the wiring | one `matches.New(d, matches.WithProviders(...))` in `internal/app/modules.go`, after the modules it consumes | ENG-571 |
+| Member-data fate of its table | `module/users/registry.go` (`Table: "matches"`, kept ended so a pair never matches again) | ENG-129 |
 
-## Worked examples
+### Add an operation to an existing module
 
-### Add a query
-
-1. Write or find the spec rule (`apps/specs/specs/heart-flint/<area>.md`).
-2. `pnpm gen api:operation matches matchStats` writes `dtos/match-stats.input.ts` / `.output.ts`, a
-   `@MemberGuard()` resolver method in `matches.resolver.ts` and a service method. Add
-   `--service <use-case>` to put the method in a use-case service, `--paged` for a list.
-3. Fill in the TODOs: input fields with `class-validator`, the payload's named field (ENG-60), the
-   service query. Errors are `MatchesError` codes from `ErrorCode` (ENG-51..53).
-4. `pnpm check:dto` (regenerates `schema.gql`), `pnpm --filter api typecheck`,
-   `pnpm --filter api check:structure`.
-5. Clients: `pnpm gen web:graphql matchStats` / `pnpm gen mobile:graphql matchStats`,
-   then `pnpm --filter web codegen` / `pnpm --filter mobile codegen`.
+1. The spec rule first (`apps/specs/specs/heart-flint/matching.md`, ENG-531).
+2. `module/matches/biz/<use_case>.go`: the use case, with any new interface it needs declared in
+   that file; the storage method in `storage/`.
+3. `transport/http/`: the input and output structs (a named response, ENG-60) and one more
+   `huma.Register(api, op("matchStats", http.MethodGet, "/matches/stats", "..."), handler)` in
+   `Register`, which already applies the module's tag and `MemberAuth`. In a generated module,
+   `pnpm gen api:operation <module> <fooBar>` writes both files and the call; `matches` is
+   hand-written, so add the `// gen:operations` marker in `Register` first if you want the generator.
+4. A refusal is an `apperror` of the module's `model/errors.go` (and `codes.go` plus core
+   `ErrorCode`).
+5. `pnpm --filter api openapi && pnpm --filter api check:openapi`, then `pnpm check:go`.
+6. Clients: `pnpm generate` rewrites both Orval outputs; then
+   `pnpm gen web:composable <feature> <use-name> --operation matchStats` and
+   `pnpm gen mobile:hook <feature> <use-name> --operation matchStats` (ENG-131, ENG-230).
 
 ### Add a background job
 
-The flow is: contract, producer, handler, schedule. `@jobs` owns all four; the domain module owns
-only the service the handler calls (ENG-476, ENG-482).
-
-1. `pnpm gen api:job matches remind --service match-expiry` creates the lane when it is missing and
-   adds the job to `QUEUES.matches.jobs` (`remind: 'matches.remind'`) with a `RemindJob` payload in
-   `payloads.ts` (ENG-483), an `enqueueRemind` method on `MatchesProducer`, a `RemindHandler` in
-   `matches.handlers.ts` and its entry in `MatchesProcessor` (ENG-484, ENG-485). Use
-   `--module <domain-module>` when the service sits in another module and
-   `--cron "<pattern>"` for recurring work.
-2. Fill in the TODOs. The handler stays thin: it calls `MatchExpiryService.remind()` (exported by
-   the `matches` barrel) and throws to retry. The caller injects the producer, never a `Queue`:
-
-   ```ts
-   constructor(private readonly matchesJobs: MatchesProducer) {}
-   await this.matchesJobs.enqueueRemind(matchId);   // jobId(QUEUES.matches.jobs.remind, matchId), via addUnique
-   ```
-
-3. Recurring work is an entry of `SCHEDULES` in `contracts/schedules.ts` with a literal UTC cron
-   `pattern` and a `schedulerId`; `JobSchedulesService` registers it at boot (ENG-103, ENG-486). A
-   bounded clean-up sweep is a job on the `housekeeping` lane (`housekeeping-<module>-<sweep>`),
-   not an `@Cron`.
-4. Queue names, job names and scheduler ids live in Redis: never rename one that has shipped
-   (ENG-476, ENG-486). A job name without a handler fails to compile, and an unknown name fails the
-   job (ENG-485). `pnpm --filter api check:structure` guards the layout (ENG-480).
-
-### Scaling workers
-
-By default one API process runs the GraphQL server and every worker (`JOBS_WORKERS=on`). To scale
-them apart, set `JOBS_WORKERS=off` on the API instances (they still enqueue, but run no worker and
-register no schedule) and run worker processes with `pnpm --filter api start:worker`
-(`pnpm --filter api dev:worker` while developing): `src/worker.ts` boots the same handlers without
-an HTTP server (ENG-488). `dev:worker` builds into `dist-worker/` (`tsconfig.worker.json`), so it
-runs beside a `dev` API started with `JOBS_WORKERS=off`. `ProcessorsModule` is imported once per
-process (ENG-487).
+`pnpm gen api:job matches remind` writes `JobRemind = "matches.remind"` and its payload struct in
+`model/jobs.go`, `biz/remind_job.go` (an `EnqueueRemind` helper with a dedupe id and
+`Service.RunRemind`) and binds the handler at the `// gen:jobs` marker of `module.go`; add the
+marker first in `matches`, as above. The handler stays thin: unmarshal, call the use case, return
+the error to retry or `queue.Permanent(err)` not to. Compare `JobExpire` in `matches/module.go`. A
+job and its schedule id are stored in the queue: never rename one that has shipped (ENG-102).
 
 ### React to another module's event
 
-An edge always points down the layers (ENG-474):
-
-- Downward listen: `chats` sits above `safety`, so `chats-reactions.listener.ts` listens to
-  `SAFETY_EVENTS.blocked` and closes the conversation.
-- Upward effect: a sent message must push back a match's expiry, but `matches` sits below `chats`
-  and may not listen to it. So `chats` listens to its own `chats.messageSent` and calls
-  `MatchExpiryService.onMessageSent`, which the `matches` barrel exports.
-
-For a new event, `pnpm gen api:event safety muted --listen notifications` adds the constant and
-payload to `safety.events.ts` and a handler in `notifications/notifications-safety.listener.ts`
-(`notifications` is above `safety`, so the edge is allowed).
+`matches` must keep a match alive when a message is sent, but never imports `chats`: it mirrors the
+topic in its own `model` (`TopicMessageSent = "chats.messageSent"`, ENG-91) and its listener
+(`Module.onMessageSent`) calls its own use case `Matches.MessageSent` (MAT-61). Where the owner's
+`port` already re-exports its topics, import them from there instead (ENG-474). For a new event,
+`pnpm gen api:event safety muted --listen notifications` adds the topic and payload to `safety` and
+a listener in `notifications`.
 
 ### Add a module
 
-1. Add the spec section and the module's slot in ENG-471.
-2. `pnpm gen api:module badges` (or `--layer <m>` / `--before <m>` to place it; `--no-model` for no
-   table).
-3. Fill the model in `prisma/schema/badges.prisma` (ENG-120..129), then
-   `pnpm --filter api db:migrate -- --name badges` and `pnpm --filter api prisma:generate`.
-4. Set the model's purge fate in `users/user-data.registry.ts` once it holds member ids (ENG-129),
-   then `pnpm --filter api check:user-data`.
+1. The spec section (a rule prefix in the spec, `pnpm lint:spec`).
+2. `pnpm gen api:module badges` (`--no-model` for no table). It writes the module, its first
+   migration, a `None` entry in `module/users/registry.go` and the line in `internal/app/modules.go`.
+3. Fill the entity in `model/model.go` and the migration; set the registry entry to `Purge` or
+   `Keep` once the table holds member ids; `pnpm --filter api db:migrate`.
+4. Operations, jobs and events with the targets above; wire consumers' interfaces in
+   `internal/app/modules.go` when it needs another module.
+5. `pnpm check:go`, `pnpm generate`.
 
 ## Lessons
 
-- Prisma's `@FieldType({ from })` must point at a leaf constants file or `@repo/core`, never a
-  service: the generated DTOs import it, and a service import pulls Nest providers into every
-  model (ENG-127, ENG-470).
-- A port token must be exported by a `@Global()` module, or the lower module fails to resolve it
-  at boot, not at typecheck (ENG-473).
-- `pnpm --filter api typecheck` and `schema:generate` read `@repo/core` and `@repo/email` from
-  their `dist`: run `pnpm generate` after a pull (ENG-530, ENG-545). `schema:generate` regenerates
-  the Prisma client first and does not typecheck, so a broken contract is a schema error, not a
-  type error.
+- Typecheck sees the wiring: a consumer interface a provider does not satisfy fails to compile in
+  `internal/app`. What it cannot see is order: a module built before its provider needs a late
+  binding (`latePassports`) and a nil check, or the API starts and panics on the first call.
+- A no-op adapter that stays after its provider ships hides a missing feature: the `TODO(<task id>)`
+  is the reminder, and `git grep "TODO(HF"` lists what is left (ENG-570).
+- The OpenAPI dump (`cmd/openapi`, `internal/app.Offline`) builds every module with a nil database
+  and memory components: a module's `New` and `Register` must not use the database or dial
+  anything, and a listener must not start in `Jobs` unless the registry is the live queue.
+- The mail templates are generated: a send in a fresh worktree is a 500 until `pnpm generate`.
+- `pnpm --filter api typecheck` reads `packages/core` only through the Go mirrors: a new core enum or
+  error code that the API throws needs its mirror in the same commit (`check:enums`).

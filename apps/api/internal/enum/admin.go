@@ -5,7 +5,7 @@ package enum
 // AdminStatus mirrors AdminStatus (packages/core enums/admin.enum.ts).
 //
 // Admin console vocabularies: staff accounts and the metrics dashboard (admin.md).
-// Stored as strings in the database and exposed as GraphQL enums by the API.
+// Stored as strings in the database and exposed as OpenAPI string enums by the API.
 type AdminStatus string
 
 // AdminStatus values.

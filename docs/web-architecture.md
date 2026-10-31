@@ -1,8 +1,8 @@
 # Web architecture
 
-How `apps/web` (Nuxt 4.6, Vue 3.5, Vite 8, Tailwind 4, shadcn-vue, Pinia, villus) is laid out and
+How `apps/web` (Nuxt 4.6, Vue 3.5, Vite 8, Tailwind 4, shadcn-vue, Pinia, Vue Query, Orval) is laid out and
 what may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
-*Web structure* (ENG-380..386, ENG-410..412, ENG-458..463), *Web data access* (ENG-430..433),
+*Web structure* (ENG-380..386, ENG-410..412, ENG-458..463), *Web data access* (ENG-131, ENG-431..433),
 *Web errors* (ENG-300..307), *Web i18n* (ENG-84..88), *Web app shell* (ENG-260..263) and *Web
 design tokens* (ENG-140..142); this page is the map and the reasons.
 
@@ -23,23 +23,24 @@ apps/web/
     shared/                 no domain
       ui/                   shadcn-vue parts (CLI output, PascalCase files)
       components/ composables/ utils/
-    core/                   infrastructure: graphql, session, analytics, events,
+    core/                   infrastructure: api, session, analytics, events,
+      api/                  client.ts (the one fetch wrapper), realtime.ts (WebSocket), api-errors,
+                            composables/use-api-config.ts, __generated__/{member,admin}/<tag>/
+                            (Orval output, gitignored)
                             navigation (ROUTES), shell stores, runtime config
     layouts/                Nuxt layouts
     shell/                  parts only layouts use (rail, tab bar, headers, admin sidebar)
-    graphql/<api-module>/   documents per API module: queries, mutations, subscriptions,
-                            fragments .graphql; __generated__/ (codegen) + index.ts
     middleware/ plugins/ assets/
     app.vue error.vue
   server/                   Nitro routes and plugins
-  i18n/ public/ nuxt.config.ts codegen.ts
+  i18n/ public/ nuxt.config.ts orval.config.ts
 ```
 
 `app/shared/` is the app's folder for code without a domain. It is not Nuxt 4's root `shared/`
 (`#shared`, code for both app and server), which this app does not use.
 
-Read `features/settings` (composables over villus, one per screen area) and `features/support` (a
-`*-api.ts` topic file for a page without villus) before adding a feature.
+Read `features/settings` (composables over the generated Vue Query hooks, one per screen area) and
+`features/support` (a `*-api.ts` topic file for a page without Vue Query) before adding a feature.
 
 ## Layers
 
@@ -49,7 +50,8 @@ layouts → shell ↗
 ```
 
 - A page imports only `#imports`, `vue`, `ROUTES` (for `definePageMeta`) and its own view (R1).
-- A view never imports another view folder and never runs a GraphQL operation (R2).
+- A view never imports another view folder and never calls the API: no generated hook or service in
+  a `.vue` file (R2, ENG-386).
 - Outside a feature, only its barrel `~/features/<x>` is imported (R4). Exceptions are listed in
   `ALLOW_DEEP` in `scripts/check-web-structure.mjs`: `features/admin/ag-grid` and
   `features/admin/components/data-grid.vue` carry AG Grid (~670 kB) and an import side effect, so
@@ -88,7 +90,8 @@ Nothing is auto-imported or auto-registered (`imports.autoImport: false`,
 | shadcn parts | `'~/shared/ui/<part>'` (`import { Button } from '~/shared/ui/button'`) |
 | other components | default import of the `.vue` file, PascalCase (`import SharedSpinner from '~/shared/components/spinner.vue'`) |
 | a feature's API | `'~/features/<x>'` |
-| documents, generated types, schema enums | `'~/graphql'` (ENG-131, ENG-241) |
+| generated services, hooks and models | `'~/core/api/__generated__/<member or admin>/<tag>/<tag>'` and `…/models`, from composables and `*-api.ts` files only; never another file under `__generated__` (ENG-131, ENG-386) |
+| the fetch wrapper, `readApiError`, `ActionResult` | `'~/core/api/client'`, `'~/core/api/api-errors'` (ENG-431) |
 
 `$t` / `$te` and `<i18n-t>` in templates are vue-i18n globals, and `$fetch` is a Nuxt global (never
 import it from `.nuxt/fetch`). Nitro keeps its own auto-imports (`defineEventHandler`, `readBody`);
@@ -103,8 +106,9 @@ import it from `.nuxt/fetch`). Nitro keeps its own auto-imports (`defineEventHan
 | A component used by one page | next to that page's `view.vue` | ENG-462 |
 | A component used by two pages, with a domain | `features/<x>/components/`, exported from the barrel | ENG-462 |
 | A component with no domain | `shared/components/`; a primitive: `shared/ui/`; only layouts: `shell/` | ENG-462, ENG-263 |
-| A GraphQL operation | `graphql/<api-module>/{queries,mutations,subscriptions,fragments}.graphql` (`pnpm gen web:graphql <operation>`) | ENG-131, ENG-430 |
-| Running it | a feature composable (villus), an admin `adminRequest`, or `apiRequest` where villus is absent | ENG-386, ENG-431 |
+| An API operation | the API (`apps/api`, `pnpm --filter api openapi`); the web gets it from the tag module Orval generates, nothing to write | ENG-131, ENG-66 |
+| Running it | a feature composable over the generated hook, an admin composable over the `admin` output, or a generated function from a `*-api.ts` file where Vue Query is absent | ENG-386, ENG-431 |
+| A realtime event | handled in `core/api/realtime.ts` and the composable that owns the subscription | ENG-38 |
 | State shared beyond one component | `features/<x>/<x>-store.ts` (Pinia, options syntax) | ENG-410..412 |
 | A failure | `ApiFailure`, shown through `useErrorMessage(ns)` | ENG-301..303 |
 | A route path | `ROUTES` in `core/navigation/routes.ts` | ENG-385 |
@@ -120,18 +124,25 @@ generates from `app/pages`. A typo or a removed page fails `check-types`. `local
 `{ path: ROUTES.public.<x> }`. Only public pages get a `/vi/` prefix: every `/app/**` and `/admin/**`
 page has an entry set to `false` under `i18n.pages` in `nuxt.config.ts` (`gen:page` adds it).
 
-## GraphQL
+## API layer
 
-Documents are grouped by **API module**, not by feature: `app/graphql/<api-module>/` mirrors
-`apps/api/src/modules/<api-module>/`, with `queries.graphql`, `mutations.graphql`,
-`subscriptions.graphql` and `fragments.graphql` inside. To see everything the web calls on `chats`,
-open `app/graphql/chats/`. Several features may run documents of one module (`admin` and
-`admin-queues` both use `moderation`), which is why the documents do not live in a feature.
-A document nobody runs fails `check:graphql`, so the folder is exactly the API surface the web uses.
-Codegen writes one output, `app/graphql/__generated__/` (gitignored, rebuilt by `pnpm generate`,
-ENG-545), and everything imports `~/graphql` (ENG-131). No inline `graphql(` / `gql` documents and no hand-written
-payload types (`pnpm check:graphql`); the member client has no cache, so composables expose
-`refresh()` / `loadMore()` (ENG-433). After a document changes: `pnpm --filter web codegen`.
+The API contract is `apps/api/openapi.yaml`, written by `pnpm --filter api openapi`.
+`apps/web/orval.config.ts` turns it into two outputs under `app/core/api/__generated__/`: `member`
+(the member tags, for the member app) and `admin` (the `admin-*` tags, used only by `features/admin*`,
+ENG-384). Each is one folder per OpenAPI tag, which is one API module (ENG-58): typed functions, Vue
+Query hooks and models, all calling `core/api/client.ts`, the one fetch wrapper (base URL from
+`useApiConfig()`, bearer, refresh on 401, `Accept-Language`, problem+json read into `ApiFailure` by
+`code`). To see everything the web calls on `chats`, open `__generated__/member/chats/`. The output
+is gitignored and rebuilt by `pnpm --filter web api:generate` (part of `pnpm generate`, ENG-545).
+
+Only code outside `.vue` files calls the API (composables, `*-api.ts` files, stores, plugins, server
+routes; ENG-386), always through a generated tag module: no hand-written URL or `fetch`, no
+hand-written payload type (`pnpm check:api:web`, ENG-66, ENG-131). The member Vue Query client
+keeps no data across mounts, so composables expose `refresh()` / `loadMore()` (ENG-433). Realtime is
+one WebSocket to `/v1/realtime` in `core/api/realtime.ts`, with typed events from the generated
+models. After the API changed: `pnpm --filter api openapi`, `pnpm --filter web api:generate`. A new
+tag in use is added to `MEMBER_TAGS` or `ADMIN_TAGS` in `orval.config.ts`; a generated tag no feature
+uses is removed from it.
 
 ## Generators
 
@@ -139,8 +150,7 @@ payload types (`pnpm check:graphql`); the member client has no cache, so composa
 pnpm gen:page admin/users/[id] --layout admin --feature admin-users --title "User"
 pnpm gen:feature promo-banner
 pnpm gen web:admin-page badges --permission SUPPORT_READ --icon Award
-pnpm gen web:graphql submitSupportRequest
-pnpm gen web:composable support use-submit-support-request --operation SubmitSupportRequest
+pnpm gen web:composable support use-submit-support-request --operation submitSupportRequest
 ```
 
 `gen:page` (alias of `gen web:page`) writes the page and its view, adds `i18n.pages` (`false`) for
@@ -148,28 +158,29 @@ app, admin, sign-in and onboarding routes, the title key in `en.json` / `vi.json
 marked `(cần dịch)` for translation) and a `ROUTES` entry. `gen:feature` (alias of
 `gen web:feature`) writes the barrel, `<name>-types.ts` and the `components/`, `composables/`
 folders. `web:admin-page` adds a console area on top: `features/admin-<area>`, the page,
-`nav.admin.<key>` and an `ADMIN_NAV` entry under a `PermissionKey` (ENG-384). `web:graphql` builds
-the document of an existing API operation from `apps/api/schema.gql` into
-`graphql/<api-module>/<kind>.graphql`, the module being the one whose resolver declares the field.
-`web:composable` writes `composables/use-<name>.ts`; with `--operation` it runs that document in the
-villus style of ENG-433 (a page with `fetchOnMount: false`, `refresh()` and `loadMore()`, `--get` for a
-one-shot `get()`), or with `adminRequest` in a console area, and `--export` adds it to the barrel. Every target refuses to
-overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-510..515).
+`nav.admin.<key>` and an `ADMIN_NAV` entry under a `PermissionKey` (ENG-384).
+`web:composable` writes `composables/use-<name>.ts`; with `--operation <operationId>` it reads
+`apps/api/openapi.yaml`, adds the operation's tag to `orval.config.ts` when missing and calls the
+generated service in the style of ENG-433 (a GET fills state on mount with `refresh()`, a GET with
+`first` / `after` is a page with `loadMore()`, `--get` makes a one-shot `get()`, any other method
+an action returning its failure), or through `adminCall` in a console area (`features/admin-*`);
+`--export` adds it to the barrel. Every target refuses to overwrite, takes `--dry` and `--help`,
+and prints follow-ups under `next:` (ENG-510..515).
 
 ## Gates
 
 | Command | Checks |
 |---|---|
-| `pnpm --filter web check-types` | the web part of `check:graphql` and `check:web-structure`, then `nuxt typecheck` (typed routes included) |
+| `pnpm --filter web check-types` | `check:api:web` and `check:web-structure`, then `nuxt typecheck` (typed routes included) |
 | `pnpm check:web-structure` | R1 page, R2 view, R4 barrel, R5 layers and feature cycles, R6 tag ↔ import (ENG-463) |
-| `pnpm check:graphql` | documents only in `graphql/<api-module>/<kind>.graphql`, the right kind per file, no unused document, no inline documents, no `cachePolicy`, refetch vocabulary (ENG-131, ENG-433) |
+| `pnpm check:api:web` | no direct `fetch` / WebSocket to the API outside `core/api` and `core/session`, no import of `__generated__` internals other than a tag module or its models, no member tag in the admin output or the other way round, no generated tag nothing uses; a generated import in a `.vue` file (ENG-66, ENG-131, ENG-386) |
 | `pnpm check:deps` | every web dependency is used (ENG-262) |
 | `pnpm check:errors` | no quoted error code outside the constants (ENG-307) |
 | `pnpm check:i18n` | EN / VI parity, unknown or unreferenced keys, bare template text, messages that do not compile (a bare `@` is written `{'@'}`) (ENG-84..88) |
 | `pnpm lint:names` | kebab-case under `apps/web/app` and `apps/web/server` |
 | `pnpm --filter web lint` | ESLint on `.ts` and `.vue` (`vue/no-undef-components`, …) |
 
-`pnpm typecheck:all` runs the first six; `lint:names` and `lint` are run on their own.
+`pnpm typecheck:all` runs the first six, with `check:api:web` as its own step; `lint:names` and `lint` are run on their own.
 
 ## Worked examples
 
@@ -184,29 +195,33 @@ overwrite, takes `--dry` and `--help`, and prints follow-ups under `next:` (ENG-
 
 ### Add a query to a feature
 
-1. The API operation exists (`docs/api-architecture.md`).
-2. `pnpm gen web:graphql myBadges` (writes `graphql/<api-module>/queries.graphql`), then
-   `pnpm --filter web codegen`.
-3. A composable in `features/settings/composables/use-badges.ts`
-   (`pnpm gen web:composable settings use-badges --operation MyBadges` starts it) runs it with villus
-   and returns state, `refresh()` and an `ApiFailure | null` (ENG-302, ENG-433):
+1. The API operation exists (`docs/api-architecture.md`) and `pnpm generate` ran, so
+   `__generated__/member/<tag>/` has it.
+2. A composable in `features/settings/composables/use-badges.ts`
+   (`pnpm gen web:composable settings use-badges --operation myBadges` starts it) calls the generated
+   service of the tag module and returns state, `refresh()` and an `ApiFailure | null` (ENG-302,
+   ENG-433); see `use-data-export.ts` for the real thing:
 
    ```ts
-   const query = useQuery({ query: MyBadgesDocument, fetchOnMount: false });
+   import { myBadges } from '~/core/api/__generated__/member/users/users';
+   import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+
    async function refresh(): Promise<ApiFailure | null> {
-     const { data, error } = await query.execute();
-     if (error || !data) return (failure.value = operationFailure(error));
-     badges.value = data.myBadges.data;
-     return null;
+     try {
+       badges.value = (await myBadges()).badges;
+       return null;
+     } catch (e) {
+       return (failure.value = errorFailure(e));
+     }
    }
    ```
 
-4. Export it from `features/settings/index.ts`; the view imports it from `~/features/settings`.
+3. Export it from `features/settings/index.ts`; the view imports it from `~/features/settings`.
 
 ### Add an admin console area
 
 `pnpm gen web:admin-page badges --permission SUPPORT_READ --icon Award`, then fill
-`features/admin-badges` with composables that call `adminRequest` (ENG-431) and the view with the
+`features/admin-badges` with composables that call the `admin` output through `adminCall` (ENG-431) and the view with the
 shared grid (`features/admin/components/data-grid.vue`).
 
 ## Lessons

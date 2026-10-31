@@ -1,4 +1,4 @@
-// Code generated from the NestJS bundled city catalog (DIS-110); ids are stable slugs that
+// Code generated from the bundled city catalog (DIS-110); ids are stable slugs that
 // stored passports and recents refer to, so never rename one.
 
 package geocoding

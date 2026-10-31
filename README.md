@@ -14,9 +14,9 @@ people nearby one card at a time, and when two people both swipe right they
 
 | Layer    | Technology                                                                 |
 | -------- | -------------------------------------------------------------------------- |
-| API      | NestJS · GraphQL (Apollo) · Prisma 7 · PostgreSQL · Redis · BullMQ          |
-| Web      | Nuxt 4 (Vue 3) · shadcn-vue · Tailwind 4: web app, legal pages, admin console |
-| Mobile   | Expo SDK 58 · Expo Router · NativeWind · React Native Reusables             |
+| API      | Go 1.27 · Gin · huma (OpenAPI 3.1) · GORM · PostgreSQL · goose              |
+| Web      | Nuxt 4 (Vue 3) · shadcn-vue · Tailwind 4 · Orval: web app, legal pages, admin console |
+| Mobile   | Expo SDK 58 · Expo Router · NativeWind · React Native Reusables · Orval     |
 | Specs    | Markdown spec hub (React + Vite)                                            |
 | Storage  | S3-compatible object storage for photos (MinIO in dev)                      |
 | Monorepo | Turborepo · pnpm workspaces                                                 |
@@ -26,7 +26,7 @@ people nearby one card at a time, and when two people both swipe right they
 ```
 .
 ├── apps
-│   ├── api          # NestJS GraphQL API (port 7001)
+│   ├── api          # Go REST API (port 7001)
 │   ├── web          # Nuxt: swipe, matches, chat, profile, legal pages, /admin (port 3001)
 │   ├── mobile       # Expo app (iOS / Android)
 │   └── specs        # Spec hub, markdown-only (port 3002)
@@ -45,6 +45,7 @@ people nearby one card at a time, and when two people both swipe right they
 
 - Node.js >= 24 (see `.nvmrc`: v24.22.1)
 - pnpm 10 (`packageManager` in `package.json`, 10.34.8); run `corepack enable` once so `pnpm` is that version
+- Go 1.27 (`apps/api/go.mod`)
 - Docker (for Postgres, Redis and Mailpit in dev; MinIO only for the offline fallback)
 - For mobile: Expo Go on a device, or Xcode / Android Studio simulators
 
@@ -55,14 +56,15 @@ pnpm run setup                   # `pnpm setup` is a built-in pnpm command
 ```
 
 `scripts/setup.mjs` copies the `.env.example` files, starts the dev services from
-`docker-compose.dev.yml`, installs dependencies, generates the Prisma client and
-applies the migrations and seeds the local database. Or step by step:
+`docker-compose.dev.yml`, installs dependencies, runs `pnpm generate` (core and email
+builds, the mail templates for Go, `apps/api/openapi.yaml`, the web and mobile service layers),
+applies the goose migrations and seeds the local database. Or step by step:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
 docker compose -f docker-compose.dev.yml up -d
 pnpm install
-pnpm --filter api prisma:generate
+pnpm generate
 pnpm --filter api db:migrate
 pnpm --filter api seed
 ```
@@ -75,7 +77,9 @@ Dev services:
 | Redis    | `localhost:6379`        | none                            |
 | Mailpit  | SMTP `localhost:1025`, inbox `localhost:8025` | none                  |
 
-Point `apps/api/.env` at them: `DATABASE_URL=postgresql://user:password@localhost:5432/heart_flint?schema=public`.
+Redis is started for the Redis drivers to come: the cache, pub/sub and queue of the API run in
+memory today (`CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER`, see `docs/api-architecture.md`). Point
+`apps/api/.env` at the rest: `DATABASE_URL=postgresql://user:password@localhost:5432/heart_flint?sslmode=disable`.
 Every API variable is documented in [`apps/api/.env.example`](apps/api/.env.example).
 
 ### Object storage (shared dev MinIO)
@@ -114,7 +118,7 @@ phone cannot reach `localhost:9000`, so use the shared MinIO when testing on a d
 ```bash
 pnpm dev                         # all apps
 
-pnpm --filter api dev            # :7001, GraphiQL at /graphql-ui
+pnpm --filter api dev            # :7001, API docs at /docs, contract at /openapi.yaml
 pnpm --filter web dev            # :3001
 pnpm --filter mobile dev         # Expo dev server
 pnpm --filter @repo/specs dev    # :3002 spec hub
@@ -126,10 +130,10 @@ No `build` and no tests in feature work (tests only in test tickets). Before a c
 
 ```bash
 pnpm format && pnpm format:check
-pnpm --filter api typecheck      # the typecheck of each app you touched
+pnpm check:go                    # the gates of the Go API (format, lint, typecheck, structure, contract, enums, user-data, migrations)
 pnpm --filter web check-types
 pnpm --filter mobile typecheck
-pnpm typecheck:all               # all typechecks plus the lockfile, migrations, i18n, structure, GraphQL, boot, DTO, deps and errors gates
+pnpm typecheck:all               # all typechecks plus the lockfile, generated code, i18n, API-client, deps, errors and Go gates
 pnpm lint:names                  # kebab-case file and folder names
 ```
 
@@ -137,6 +141,6 @@ Which other gate a change needs (i18n, spec, docs, generators): [`docs/workflow.
 
 ## Deploy
 
-`docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` builds the API
-image, pushes it to Docker Hub and runs it with Postgres and Redis (e.g. as a
-Portainer stack). The production hosting decision belongs to the launch milestone.
+`docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` runs the API image built from
+`apps/api/Dockerfile` (a `migrate` service applies the goose migrations first) with Postgres and
+Redis (e.g. as a Portainer stack). The production hosting decision belongs to the launch milestone.

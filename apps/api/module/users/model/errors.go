@@ -6,7 +6,7 @@ import (
 	"api/common/apperror"
 )
 
-// Refusals of the users module, with the statuses of the NestJS UserError.
+// Refusals of the users module, (packages/core UserErrorCode).
 var (
 	ErrInvalidFirstName     = apperror.New(http.StatusBadRequest, apperror.CodeInvalidFirstName, "invalid first name")
 	ErrUnderage             = apperror.New(http.StatusForbidden, apperror.CodeUnderage, "members must be 18 or older")

@@ -1,6 +1,5 @@
-// Package http is the REST operations of the chats module: one per former GraphQL query and
-// mutation (same names), plus setConversationViewing, which replaces the viewing presence the
-// typingChanged subscription kept, and matchConversation (the MAT-21 fields of a match).
+// Package http is the REST operations of the chats module: one per use case (the
+// chats tag), including setConversationViewing (the viewing presence) and matchConversation (the MAT-21 fields of a match).
 package http
 
 import (

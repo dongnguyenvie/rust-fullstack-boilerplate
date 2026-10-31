@@ -2,7 +2,8 @@ import globals from 'globals';
 import { config as baseConfig } from './base.js';
 
 /**
- * A custom ESLint configuration for Nest.js.
+ * An ESLint configuration for a Node (CommonJS) service with Jest. No app uses it since the API
+ * moved to Go (HF-2); it stays for a fork that adds a Node service.
  *
  * @type {import("eslint").Linter.Config[]}
  * */

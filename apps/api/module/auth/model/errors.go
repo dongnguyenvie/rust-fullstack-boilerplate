@@ -6,7 +6,7 @@ import (
 	"api/common/apperror"
 )
 
-// Refusals of member sign-in and sessions, with the statuses of the NestJS AuthError. Extra
+// Refusals of member sign-in and sessions (packages/core AuthErrorCode). Extra
 // members (apperror.WithExtra) are added where they are raised.
 var (
 	ErrInvalidEmail           = apperror.New(http.StatusBadRequest, apperror.CodeInvalidEmail, "invalid email")

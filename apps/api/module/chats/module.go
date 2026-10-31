@@ -96,7 +96,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	}
 }
 
-// RealtimeEvents implements realtimeport.Source: the five former GraphQL subscriptions of chats.
+// RealtimeEvents implements realtimeport.Source: the five realtime events of chats.
 func (m *Module) RealtimeEvents() []realtimeport.Event {
 	return []realtimeport.Event{
 		{Type: model.EventMessageAdded, Name: "ChatMessageAddedEvent", Payload: biz.ChatMessageData{},

@@ -1,6 +1,6 @@
 /**
  * Swipe and Boost vocabularies (discovery.md DIS-25, DIS-102).
- * Stored as strings in the database and exposed as GraphQL enums by the API.
+ * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
 
 /** DIS-25: what a member does with a card. */

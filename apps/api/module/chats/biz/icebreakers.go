@@ -154,7 +154,7 @@ func deref(s *string) string {
 }
 
 // seededRandom is FNV-1a then mulberry32: a stable pseudo-random sequence per seed (CHA-53), the
-// same as the NestJS service. The seed is hashed by UTF-16 code unit like JavaScript.
+// same sequence the former TypeScript service drew. The seed is hashed by UTF-16 code unit like JavaScript.
 func seededRandom(seed string) func() float64 {
 	h := uint32(0x811c9dc5)
 	for _, u := range utf16.Encode([]rune(seed)) {

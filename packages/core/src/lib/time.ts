@@ -1,7 +1,7 @@
 import { dayjs } from './dayjs';
 
 /** Calendar values have no timezone. Date objects below are storage adapters,
- * anchored in UTC for Prisma DATE/TIME — they do not represent local instants. */
+ * anchored in UTC for the database date/time columns — they do not represent local instants. */
 export const DATE_ONLY_FORMAT = 'YYYY-MM-DD';
 
 export const MINUTE_MS = 60 * 1000;

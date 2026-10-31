@@ -1,6 +1,6 @@
 package model
 
-// Topics of the users module the profiles module listens to (the NestJS users.events.ts names).
+// Topics of the users module the profiles module listens to (mirrored names, ENG-91).
 // TODO(HF-2.3): read them from module/users/port once it re-exports its events.
 const (
 	TopicUserOnboarded = "users.onboarded"

@@ -13,8 +13,7 @@ import (
 	"api/internal/enum"
 )
 
-// Limits (chat.md). The CHA-30..32 message limits are safety's RATE_LIMITS.messages in NestJS;
-// MESSAGE_LIMITS mirrors packages/core.
+// Limits (chat.md). MESSAGE_LIMITS (CHA-30..32) mirrors packages/core.
 const (
 	// TextMax is CHA-6, characters after trimming.
 	TextMax       = 1000

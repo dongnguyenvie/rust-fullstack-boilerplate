@@ -7,7 +7,7 @@ import (
 	"api/common/apperror"
 )
 
-// Errors of the profiles module (packages/core ProfileErrorCode, with the NestJS statuses).
+// Errors of the profiles module (packages/core ProfileErrorCode).
 var (
 	ErrInvalidAgeRange     = apperror.New(http.StatusBadRequest, apperror.CodeInvalidAgeRange, "age range is 18–80 and min ≤ max")
 	ErrInvalidDistance     = apperror.New(http.StatusBadRequest, apperror.CodeInvalidDistance, "distance is 2–160 km")

@@ -187,8 +187,8 @@ var SubscriptionTierValues = []SubscriptionTier{SubscriptionTierFree, Subscripti
 
 // PaidFeature mirrors PaidFeature (packages/core enums/subscription.enum.ts).
 //
-// Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the Prisma `Entitlement`
-// model, which is a plan granted to a member.
+// Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the `entitlements`
+// table, which is a plan granted to a member.
 type PaidFeature string
 
 // PaidFeature values.

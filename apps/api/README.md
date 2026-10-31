@@ -1,8 +1,7 @@
 # apps/api
 
-Heart Flint's Go REST API (OpenAPI 3.1), which replaced the NestJS + GraphQL API (plan HF-2; the
-NestJS source stays readable as the behaviour reference, see the plan). Gin + huma v2, GORM on
-Postgres, goose migrations. Port `7001` (`PORT`), operations under `/v1`, realtime events on the
+Heart Flint's Go REST API (OpenAPI 3.1; it replaced a NestJS + GraphQL API in plan HF-2). Gin + huma
+v2, GORM on Postgres, goose migrations. Port `7001` (`PORT`), operations under `/v1`, realtime events on the
 WebSocket `/v1/realtime`, `/healthz`, the document at `/openapi.json` / `/openapi.yaml`, docs at
 `/docs`. Env: `.env.example` (every variable is read by `internal/config`).
 
@@ -12,6 +11,7 @@ WebSocket `/v1/realtime`, `/healthz`, the document at `/openapi.json` / `/openap
 cmd/api/            HTTP server + in-process queue workers (--worker=false or JOBS_WORKERS=off to skip)
 cmd/worker/         queue workers only (for a shared queue driver)
 cmd/openapi/        prints the OpenAPI YAML, no database or network
+cmd/seed/           idempotent seed (legal documents, app config, first admin; -demo-only for demo members)
 migrations/         goose SQL, <YYYYMMDDHHMMSS>_<module>_<what>.sql
 tools/checkstructure/ the layer and layout check
 internal/config/    typed env, the names of apps/api/.env.example
@@ -38,6 +38,10 @@ strings of `packages/core` `ErrorCode`); every error response is `application/pr
 
 ## Add a module
 
+`pnpm gen api:module <name>` writes steps 1, 2 (a first version) and 5 and the migration of step 6;
+`pnpm gen --help` lists the other API targets (`api:operation`, `api:job`, `api:event`,
+`api:component`, `api:migration`). By hand:
+
 1. `module/<name>/module.go`, package `<name>`: `New(d platform.Deps) *Module`,
    `Register(api huma.API)` (the `/v1` group), `Jobs(r queue.Registry)`; optionally
    `RegisterGin(r gin.IRouter)` for raw Gin routes (webhooks).
@@ -58,15 +62,17 @@ strings of `packages/core` `ErrorCode`); every error response is `application/pr
 
 ## Add a driver
 
-Example, Redis for the cache: write `component/cache/redis` implementing `cache.Cache` with the
+`pnpm gen api:component <name> <driver>` writes the skeleton and the shared driver test; the full
+walkthrough is in `docs/api-architecture.md` *Add a Redis driver*. Example, Redis for the cache: write `component/cache/redis` implementing `cache.Cache` with the
 same behaviour as `component/cache/memory` (copies, expiry, `Incr` keeps the window, ctx honoured,
 `Close`), accept `redis` for `CACHE_DRIVER` in `internal/config`, and pick it in
 `memoryDrivers` / `Build` of `internal/app/deps.go`. Modules do not change. The same holds for
 `PUBSUB_DRIVER` and `QUEUE_DRIVER` (then run `cmd/worker` beside `cmd/api --worker=false`).
 
 Cross-module calls: the consumer declares the interface it needs in its own `biz`; `internal/app`
-wires the provider, or a no-op adapter in `internal/app/noop.go` (with a `TODO(HF-x.y)`) while the
-provider is not merged.
+wires the provider, or a no-op adapter in `internal/app/noop.go` (with a `// TODO(<task id>)`) while
+the provider does not exist; `noop.go` also holds the late bindings of a module built after its
+consumer.
 
 ## Commands
 

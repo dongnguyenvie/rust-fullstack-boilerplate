@@ -19,7 +19,7 @@ type window struct {
 }
 
 // consume refuses with RATE_LIMITED on the first window that is full. A limiter error fails open,
-// like the NestJS limiter with Redis down.
+// so a cache outage never blocks chat.
 func (s *Service) consume(ctx context.Context, windows ...window) error {
 	for _, w := range windows {
 		res, err := s.limiter.Allow(ctx, w.key, w.rule)

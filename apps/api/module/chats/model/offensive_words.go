@@ -1,7 +1,6 @@
 package model
 
-// Offensive word and phrase lists of the "Are you sure?" classifier (CHA-62), from the NestJS
-// classifier/offensive-words.ts. Matched as whole words after normalization (lower case,
+// Offensive word and phrase lists of the "Are you sure?" classifier (CHA-62). Matched as whole words after normalization (lower case,
 // leetspeak undone, repeated letters collapsed), so each term is listed once in its plain spelling.
 
 // OffensiveWordsEN is the English list.

@@ -2,9 +2,8 @@ package model
 
 import "time"
 
-// Topics this module consumes on the pubsub component. The names and payloads are the ones of the
-// NestJS *.events.ts files; the HF-3 modules (auth and users in HF-2.3) publish the same names as
-// JSON with camelCase fields and RFC 3339 times.
+// Topics this module consumes on the pubsub component. The publishing modules (auth, users, chats, matches, ...) send
+// JSON with camelCase fields and RFC 3339 times; the names are mirrored here, not imported (ENG-91).
 const (
 	TopicSignedOut           = "auth.signedOut"
 	TopicSignedOutEverywhere = "auth.signedOutEverywhere"
