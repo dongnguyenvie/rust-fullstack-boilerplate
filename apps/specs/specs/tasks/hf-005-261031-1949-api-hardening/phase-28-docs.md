@@ -65,5 +65,6 @@ ENG-536 and every rule HF-5.1 changed.
 - From HF-5.5: docs/api-architecture.md:136 still lists REDIS_HOST/REDIS_PASSWORD/REDIS_DB/REDIS_QUEUE_DB (only REDIS_URL and REDIS_KEY_PREFIX exist). Document DEPLOY_MODE, queueredis.Options (concurrency 4, poll 1s, shutdown wait = SHUTDOWN_TIMEOUT_MS), the asynq queue name <REDIS_KEY_PREFIX>jobs, no @every schedules on redis, CRON_TZ=UTC default, the compose api --worker=false + worker example. (from HF-5.5)
 - From HF-5.6: docs/api-architecture.md Domain events (~line 215) still says pubsub; describe component/events, Listen[T], lanes, relay (poll 1s + wake-up, SKIP LOCKED, batch 100), retention sweep, no ordering, and the rolling-deploy caveat (an old worker's relay does not know a new listener). (from HF-5.6)
 - From HF-5.9: apps/api/CLAUDE.md How to work here still says // gen:operations in transport/http/http.go (now routes.go, plus // gen:store in biz/deps.go); docs/api-architecture.md walks the old matches (Matches, Reader, WithProviders): rewrite on the new matches. ENG-480 says table_debt; the folder is tabledebt/ (no _ in directory names). (from HF-5.9)
+- From HF-5.23: MOD-34 in moderation.md does not list content:clear as the permission of CLEAR_CONTENT (the code now gates it so); fix the rule text. (from HF-5.23)
 
 ## Log
