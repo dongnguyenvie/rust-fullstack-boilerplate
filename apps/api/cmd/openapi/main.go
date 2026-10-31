@@ -9,8 +9,11 @@ import (
 	"log/slog"
 	"os"
 
+	"github.com/danielgtaylor/huma/v2"
+
 	"api/internal/app"
 	"api/internal/config"
+	"api/internal/platform"
 )
 
 func main() {
@@ -29,11 +32,27 @@ func run() error {
 	rt := app.Offline(cfg, log)
 	defer func() { _ = rt.Close(context.Background()) }()
 
-	api := app.OpenAPI(rt.Deps)
+	api, err := buildAPI(rt.Deps)
+	if err != nil {
+		return err
+	}
 	doc, err := api.OpenAPI().YAML()
 	if err != nil {
 		return err
 	}
 	_, err = os.Stdout.Write(doc)
 	return err
+}
+
+// buildAPI turns huma's schema registry panic (two Go types with one schema name, e.g.
+// `duplicate name: Place, new type: biz.Place, existing type: biz.Place`) into an error that says
+// to give one of the types a distinct name.
+func buildAPI(d platform.Deps) (api huma.API, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("openapi: building the document panicked: %v "+
+				"(two types share a schema name: rename one of them, e.g. PassportPlace)", r)
+		}
+	}()
+	return app.OpenAPI(d), nil
 }

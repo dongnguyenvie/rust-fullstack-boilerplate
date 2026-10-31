@@ -79,8 +79,8 @@ type Members interface {
 	Viewer(ctx context.Context, userID string) (Viewer, error)
 }
 
-// Place is a Passport city as other members see it (DIS-114).
-type Place struct {
+// PassportPlace is a Passport city as other members see it (DIS-114).
+type PassportPlace struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
 	CountryCode string `json:"countryCode"`
@@ -91,7 +91,7 @@ type Place struct {
 // city in the viewer's locale.
 type AppliedPassport struct {
 	Lat, Lng float64
-	Place    Place
+	Place    PassportPlace
 }
 
 // Passports is what profiles asks of the users module's Passport (DIS-113, DIS-114).

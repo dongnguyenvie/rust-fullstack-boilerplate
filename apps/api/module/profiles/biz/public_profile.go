@@ -17,7 +17,7 @@ type PublicProfile struct {
 	FirstName     *string          `json:"firstName"`
 	Age           *int             `json:"age" doc:"Null when the member hides it (DIS-86)"`
 	DistanceKm    *int             `json:"distanceKm" doc:"Whole km from the viewer, rounded up, minimum 1; null without both locations, when hidden (DIS-86) or passporting (DIS-114)"`
-	PassportPlace *Place           `json:"passportPlace" doc:"DIS-114: the city the member swipes from with Passport, shown instead of a distance"`
+	PassportPlace *PassportPlace   `json:"passportPlace" doc:"DIS-114: the city the member swipes from with Passport, shown instead of a distance"`
 	Photos        []port.Photo     `json:"photos" doc:"Approved photos only, in position order"`
 	Bio           *string          `json:"bio"`
 	Interests     []string         `json:"interests"`
