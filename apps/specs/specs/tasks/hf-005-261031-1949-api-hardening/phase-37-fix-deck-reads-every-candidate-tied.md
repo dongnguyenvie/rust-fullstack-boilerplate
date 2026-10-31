@@ -3,7 +3,7 @@ title: "HF-5.37 Fix: Deck reads every candidate tied in the jitter band"
 id: HF-5.37
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 37
 started: "2026-10-31"
-started_at: "2026-10-31T16:23:18.392Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.37 Fix: Deck reads every candidate tied in the jitter band
@@ -76,3 +77,4 @@ Plan: [HF-5](./plan) · found by [HF-5.29](./phase-29-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-37)
+- 2026-10-31 in-progress → done (task/hf-5-37) in 9m: deck buckets scan in blurred order (usersport.DiscoveryBlur, keyset (order_km, id)), so distance ties cost one page; DIS-10 order exact, Go and SQL keys identical; gates:api green after merging plan/hf-5
