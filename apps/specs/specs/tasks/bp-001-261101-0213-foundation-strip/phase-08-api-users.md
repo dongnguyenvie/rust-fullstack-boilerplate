@@ -3,7 +3,7 @@ title: "BP-1.8 API: users adapted, member directory"
 id: BP-1.8
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 8
 started: "2026-11-01"
-started_at: "2026-10-31T19:36:31.393Z"
+finished: "2026-11-01"
+minutes: 7
 ---
 
 # BP-1.8 API: users adapted, member directory
@@ -82,3 +83,4 @@ Tests needed (BP-1.23):
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 7m: users adapted: name-only onboarding, dating fields/passports/underage cut, GET /v1/members and /v1/members/{id}; gates:api green
