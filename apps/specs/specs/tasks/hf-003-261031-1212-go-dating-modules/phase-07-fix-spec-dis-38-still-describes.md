@@ -3,19 +3,20 @@ title: "HF-3.7 Fix: Spec DIS-38 still describes Redis allowance windows and TEMP
 id: HF-3.7
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: spec
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-7
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-3.6
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 7
+started: "2026-10-31"
 ---
 
 # HF-3.7 Fix: Spec DIS-38 still describes Redis allowance windows and TEMPORARILY_UNAVAILABLE; Go counts allowances from swipes rows under the swiper lock
@@ -44,3 +45,5 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-7)
