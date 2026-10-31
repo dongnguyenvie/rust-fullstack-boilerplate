@@ -3,18 +3,19 @@ title: "HF-2.1 API Go: skeleton, components, conventions"
 id: HF-2.1
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-1
+branch: plan/hf-2
 blocked_by: []
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 1
+started: "2026-10-31"
 ---
 
 # HF-2.1 API Go: skeleton, components, conventions
@@ -99,3 +100,5 @@ The *Design* of [HF-2](./plan) (binding). Env names: `apps/api/.env.example`. Er
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-1)
