@@ -322,7 +322,8 @@ function cmdFix({ positional, flags }) {
   if (testPhase.data.area !== 'test') console.warn(`warn: ${testPhase.id} is not an area: test phase`);
   const short = flags.title ? cleanTitle(flags.title) : what;
   const title = /^fix\b/i.test(short) ? short : `Fix: ${short}`;
-  const actual = flags.actual ?? (flags.title ? what : undefined);
+  // With --title the bug text is not in the title, so it leads *Actual* (before --actual).
+  const actual = flags.title ? [what, flags.actual].filter(Boolean).join(': ') : flags.actual;
   const fixFlags = { ...flags, model: flags.model ?? FIX_MODEL, 'blocked-by': undefined };
   const created = createPhase(plans, testPhase.plan, title, fixFlags, 'fix.md', {
     fixes: testPhase.id,
