@@ -3,18 +3,19 @@ title: "HF-2.4 API Go: files, app-config, support, notifications, email"
 id: HF-2.4
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-4
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 4
+started: "2026-10-31"
 ---
 
 # HF-2.4 API Go: files, app-config, support, notifications, email
@@ -77,3 +78,5 @@ to the `pubsub` topics those HF-3 modules publish: declare the topics and payloa
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-4)
