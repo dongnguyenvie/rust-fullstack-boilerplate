@@ -3,18 +3,19 @@ title: "HF-3.3 API Go: chats and calls, realtime over WebSocket"
 id: HF-3.3
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-3
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 3
+started: "2026-10-31"
 ---
 
 # HF-3.3 API Go: chats and calls, realtime over WebSocket
@@ -63,3 +64,5 @@ GraphQL subscription delivered as a realtime event on `GET /v1/realtime`.
 - From HF-2.1 / HF-2.2 (coordinator): `component/realtime` authenticates by header or a `token` query parameter; ENG-37 requires the first message or `Sec-WebSocket-Protocol`, never the query string. Fix the component (allowed for this) and note it.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-3)
