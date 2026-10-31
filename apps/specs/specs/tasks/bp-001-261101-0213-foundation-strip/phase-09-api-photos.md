@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 9
 ---
 
@@ -53,5 +53,7 @@ Always: commit on `task/bp-1-9` as you go (`<area>: <what>`, last line `BP-1.9`)
 - [ ] `pnpm --filter api lint`, `pnpm --filter api typecheck`, `pnpm format:check`. Shared checks (`check:enums`, `check:user-data`, `check:migrations`, `check:openapi`) may stay red until BP-1.13: list them.
 
 ## Notes
+
+- Rewrite PRO-20..28 citations to the PHO rules of photos.md (mapping in BP-1.3 Notes). (from BP-1.2)
 
 ## Log
