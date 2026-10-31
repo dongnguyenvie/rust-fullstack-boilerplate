@@ -105,3 +105,11 @@ list when the run ends (owner request, 2026-10-31).
     extras in problem `details`. Fix: a convention decided mid-run is written into the plan's
     *Design* (or the stack's `CLAUDE.md`) in the same minute and broadcast to every open worker;
     `pnpm task decide` (item 2) would do both.
+26. **Deleting the old stack early broke the gates of the clients for the whole run.** NestJS left
+    in HF-2.1, so GraphQL codegen could not run and the web app could not typecheck while half of it
+    was still on GraphQL (HF-4.1 had to be allowed errors in `admin*`). Fix: when a plan replaces a
+    contract, keep a frozen snapshot of the old one (`schema.gql`) until the last client phase, or
+    split client phases so each removes the old client entirely.
+27. **Workers that did not merge the plan branch before finishing produced the hardest merges**
+    (HF-3.4, HF-3.5: stale views of `modules.go`, resurrected no-ops). Fix: the brief's last step
+    before `done` is `git merge <plan branch>` and the gates again.
