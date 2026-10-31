@@ -132,7 +132,7 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 				next, nextUntil = &n, st.SuspendedUntil
 			}
 		case enum.ModerationActionTypeClearContent:
-			if cleared, err = s.Store.ClearField(ctx, in.UserID, *field); err != nil {
+			if cleared, err = s.Profiles.ClearField(ctx, in.UserID, *field); err != nil {
 				return err
 			}
 		}

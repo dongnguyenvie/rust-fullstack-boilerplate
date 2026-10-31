@@ -56,8 +56,12 @@ func modules(d platform.Deps) []Module {
 		IdentitySource: sfMembers, Conversations: safetyConversations{w}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{w},
 	}))
 	w.blocks = sf.Port()
-	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
-		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
+	mdProfiles, mdPhotos := &moderationProfiles{}, ph.ModerationReads()
+	mod := moderation.New(d, provide("moderation", moderation.Providers{
+		Accounts: moderationAccounts{w}, ProfileFields: mdProfiles, Badges: mdProfiles, Flags: sf.Port(), ChatPhotos: moderationChats{w},
+		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
+		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: verificationFiles{fl.Port()},
+	}))
 	w.moderation = mod.Port()
 	ac := appconfig.New(d)
 	auLate := &authLate{}
@@ -73,8 +77,10 @@ func modules(d platform.Deps) []Module {
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
-	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
-		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
+	pr := profiles.New(d, provide("profiles", profiles.Providers{
+		Members: profileMembers{w}, Passports: profilePassports{w}, Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
+	}))
+	mdProfiles.p = pr.ModerationReads()
 	mtLate := &matchesLate{}
 	mt := matches.New(d, provide("matches", matches.Providers{
 		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Previews: ph.Port(),

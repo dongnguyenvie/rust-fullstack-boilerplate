@@ -91,8 +91,10 @@ type Accounts interface {
 	RequestEmailOtp(ctx context.Context, email string, locale enum.Locale, ip string) (OtpChallenge, error)
 	ParsePhone(raw, country string) (ParsedPhone, error)
 	RequestPhoneOtp(ctx context.Context, phone ParsedPhone, locale enum.Locale, ip string) (OtpChallenge, error)
-	// VerifyOtp checks the code, burns the challenge and returns its subject (email or E.164).
-	VerifyOtp(ctx context.Context, challengeID, code string) (string, error)
+	// VerifyEmailOtp and VerifyPhoneOtp check the code of a challenge of their own kind (ACC-152),
+	// burn it and return its subject; a challenge of the other kind answers OTP_EXPIRED.
+	VerifyEmailOtp(ctx context.Context, challengeID, code string) (string, error)
+	VerifyPhoneOtp(ctx context.Context, challengeID, code string) (string, error)
 	// SendPhoneChangedNotice tells the old number its account moved (ACC-158); best effort.
 	SendPhoneChangedNotice(ctx context.Context, previousE164, newE164 string, locale enum.Locale)
 
