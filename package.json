@@ -39,7 +39,15 @@
     "test:api": "pnpm --filter api test",
     "e2e:web": "node scripts/e2e-web/smoke.mjs",
     "verify": "pnpm typecheck:all && pnpm test:api",
-    "typecheck:all": "pnpm check:lockfile && pnpm generate && pnpm check:generated && pnpm check:i18n && pnpm check:api:web && pnpm check:api:mobile && pnpm check:deps && pnpm check:errors && pnpm check:go && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
+    "typecheck:all": "pnpm check:lockfile && pnpm generate && pnpm check:generated && pnpm check:i18n && pnpm check:api:web && pnpm check:api:mobile && pnpm check:deps && pnpm check:errors && pnpm check:go && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types",
+    "gates:api": "pnpm check:go && pnpm lint:names",
+    "gates:web": "pnpm --filter web check-types && pnpm check:deps && pnpm check:errors && pnpm check:i18n && pnpm lint:names && pnpm format:check",
+    "gates:mobile": "pnpm --filter mobile typecheck && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm check:api:mobile && pnpm check:i18n && pnpm lint:names && pnpm format:check",
+    "gates:core": "pnpm --filter @repo/core build && pnpm --filter api check:enums && pnpm lint:names && pnpm format:check",
+    "gates:email": "pnpm --filter @repo/email check-types && pnpm --filter @repo/email export:go && pnpm format:check",
+    "gates:spec": "pnpm lint:spec && pnpm check:docs",
+    "gates:docs": "pnpm check:docs && pnpm lint:spec && pnpm format:check",
+    "gates:infra": "pnpm gen:check && pnpm lint:names && pnpm format:check && pnpm task check"
   },
   "devDependencies": {
     "@ls-lint/ls-lint": "^2.3.1",

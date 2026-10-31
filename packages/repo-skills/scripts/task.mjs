@@ -8,7 +8,7 @@
  * it commits only for `worktree --start` (one task file). Everything else the caller commits.
  */
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import {
   AREAS,
@@ -65,6 +65,10 @@ const VALUED = new Set([
   'sync',
   'dir',
   'base',
+  'title',
+  'append',
+  'tokens',
+  'from',
 ]);
 
 /** `--flag value`, `--flag=value`, boolean flags; `--` ends the flags (a title may start with `-`). */
@@ -121,6 +125,17 @@ const rel = (path) => relative(REPO_ROOT, path);
 const AGENT_GUIDE = CONFIG.agentGuide ?? 'CLAUDE.md or AGENTS.md';
 const COMMIT_FORMAT = CONFIG.commitFormat ?? '';
 const FAST_CHECKS = CONFIG.fastChecks ?? 'format, lint, typecheck';
+/** One gate command per area (`gates.api`, `gates['*']`), so a worker cannot run a subset of them. */
+const GATES = CONFIG.gates ?? {};
+const gatesFor = (area) => GATES[area] ?? GATES['*'] ?? null;
+const checksFor = (area) => (gatesFor(area) ? `\`${gatesFor(area)}\`` : FAST_CHECKS);
+/** Lines every brief carries (toolchain PATH, versions), so the coordinator does not hand-write them. */
+const TOOLCHAIN = CONFIG.toolchain ?? [];
+/** Fix phases are small and exact: the cheapest model unless the bug needs design (`--model`). */
+const FIX_MODEL = CONFIG.fixModel ?? (MODELS.includes('haiku') ? 'haiku' : DEFAULT_MODEL);
+/** A plan's integration branch: `planBranch` in its frontmatter (plans may share one), else plan/<id>. */
+const planBranchOf = (plan) => plan.data.planBranch || `plan/${plan.id.toLowerCase()}`;
+const MODES = ['coordinated', 'solo'];
 
 /** git with an argument list (paths may contain spaces); throws with git's message on failure. */
 function gitRun(args, cwd = REPO_ROOT) {
@@ -133,19 +148,55 @@ function gitRun(args, cwd = REPO_ROOT) {
   }
 }
 
-/** Add a dated line at the end of the `## Log` section (created last if missing). */
-function appendLog(task, line) {
+/**
+ * Add a line at the end of the `## <heading>` section. A missing section is created before
+ * `## <before>` when that exists, else last.
+ */
+function appendToSection(task, heading, line, before) {
   let raw = task.raw.replace(/\s*$/, '\n');
-  if (!/^## Log[ \t]*$/m.test(raw)) raw += '\n## Log\n';
-  const head = raw.search(/^## Log[ \t]*$/m);
+  const at = new RegExp(`^## ${heading}[ \\t]*$`, 'm');
+  if (!at.test(raw)) {
+    const anchor = before ? raw.search(new RegExp(`^## ${before}[ \\t]*$`, 'm')) : -1;
+    raw =
+      anchor === -1
+        ? `${raw}\n## ${heading}\n`
+        : `${raw.slice(0, anchor)}## ${heading}\n\n${raw.slice(anchor)}`;
+  }
+  const head = raw.search(at);
   const next = raw.slice(head + 1).search(/^## /m);
   const end = next === -1 ? raw.length : head + 1 + next;
   let section = raw.slice(head, end).replace(/\s*$/, '\n');
-  if (section.endsWith('## Log\n')) section += '\n';
-  section += `- ${today()} ${line}\n`;
+  if (section.endsWith(`## ${heading}\n`)) section += '\n';
+  section += `${line}\n`;
   raw = raw.slice(0, head) + section + (next === -1 ? '' : `\n${raw.slice(end)}`);
   writeFileSync(task.path, raw);
   task.raw = raw;
+}
+
+/** Add a dated line at the end of the `## Log` section (created last if missing). */
+function appendLog(task, line) {
+  appendToSection(task, 'Log', `- ${today()} ${line}`);
+}
+
+const PHASES_END = '<!-- phases:end -->';
+
+function phaseRow(ph) {
+  const blockedBy = (ph.data.blocked_by ?? []).join(', ') || '—';
+  return `| [${ph.id}](./${basename(ph.path, '.md')}) | ${withoutId(ph.data.title)} | ${ph.data.area} | ${ph.data.model} | ${ph.data.brainstorm} | ${blockedBy} |`;
+}
+
+/** Rewrite the plan's phase table from the phases' frontmatter (titles, models, blockers change). */
+function syncTable(plan) {
+  if (!plan.raw.includes(PHASES_END)) {
+    console.warn(`warn: ${plan.rel} has no ${PHASES_END}; the phase table is not updated`);
+    return;
+  }
+  const cut = plan.raw.indexOf(PHASES_END);
+  const rows = new RegExp(`^\\| \\[${PREFIX}-\\d+\\.\\d+\\]\\(.*\\r?\\n`, 'gm');
+  const head = plan.raw.slice(0, cut).replace(rows, '');
+  const body = plan.phases.map((ph) => `${phaseRow(ph)}\n`).join('');
+  plan.raw = head + body + plan.raw.slice(cut);
+  writeFileSync(plan.path, plan.raw);
 }
 
 /** Canonical ids for a `--blocked-by` / `blocked_by=` list; every one must exist. */
@@ -210,7 +261,7 @@ function createPhase(plans, plan, title, flags, template = 'phase.md', extra = {
     specs: formatValue(flags.specs ? list(flags.specs) : (plan.data.specs ?? [])),
     created: today(),
     order: index,
-    fastChecks: FAST_CHECKS,
+    fastChecks: checksFor(flags.area),
     ...extra,
   });
   const path = join(plan.dir, file);
@@ -222,12 +273,11 @@ function createPhase(plans, plan, title, flags, template = 'phase.md', extra = {
 
   // The plan's phase list is written once per phase, by whoever plans; statuses stay in the phases.
   const row = `| [${id}](./${file.replace(/\.md$/, '')}) | ${title} | ${flags.area} | ${model} | ${brainstorm} | ${blockedBy.join(', ') || '—'} |`;
-  const marker = '<!-- phases:end -->';
-  if (plan.raw.includes(marker)) {
-    plan.raw = plan.raw.replace(marker, `${row}\n${marker}`);
+  if (plan.raw.includes(PHASES_END)) {
+    plan.raw = plan.raw.replace(PHASES_END, `${row}\n${PHASES_END}`);
     writeFileSync(plan.path, plan.raw);
   } else {
-    console.warn(`warn: ${plan.rel} has no ${marker}; add the row by hand:\n  ${row}`);
+    console.warn(`warn: ${plan.rel} has no ${PHASES_END}; add the row by hand:\n  ${row}`);
   }
   console.log(`${id}  ${rel(path)}`);
   return { id, path };
@@ -253,13 +303,15 @@ function cmdPhase({ positional, flags }) {
  * `blocked_by`. A test phase that has run (in progress, review, closed) moves to `blocked`, gets
  * `rerun: yes`, and `next` hands it out again once every fix is closed, to rerun what failed; a
  * `todo` test phase (a gate failure the coordinator found before the tests ran) stays `todo`.
+ * The model defaults to `fixModel` (the cheapest): a fix with an exact file and test needs no more.
+ * `--title` keeps the title short; the long text then goes to *Actual*.
  */
 function cmdFix({ positional, flags }) {
   const [testIdText, ...words] = positional;
   const what = words.join(' ').trim();
   if (!testIdText || !what || !flags.area) {
     throw new TaskError(
-      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
+      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
     );
   }
   const { plans } = loadPlans();
@@ -267,13 +319,16 @@ function cmdFix({ positional, flags }) {
   if (testPhase.kind !== 'phase')
     throw new TaskError(`${testIdText} is a plan; pass the test phase that found the bug`);
   if (testPhase.data.area !== 'test') console.warn(`warn: ${testPhase.id} is not an area: test phase`);
-  const title = /^fix\b/i.test(what) ? what : `Fix: ${what}`;
-  const created = createPhase(plans, testPhase.plan, title, { ...flags, 'blocked-by': undefined }, 'fix.md', {
+  const short = flags.title ? cleanTitle(flags.title) : what;
+  const title = /^fix\b/i.test(short) ? short : `Fix: ${short}`;
+  const actual = flags.actual ?? (flags.title ? what : undefined);
+  const fixFlags = { ...flags, model: flags.model ?? FIX_MODEL, 'blocked-by': undefined };
+  const created = createPhase(plans, testPhase.plan, title, fixFlags, 'fix.md', {
     fixes: testPhase.id,
     fixesLink: `./${basename(testPhase.path, '.md')}`,
     test: flags.test ? cleanTitle(flags.test) : '<!-- the failing test: file and name, or the command -->',
     expected: flags.expected ? cleanTitle(flags.expected) : '<!-- what the spec / test expects -->',
-    actual: flags.actual ? cleanTitle(flags.actual) : '<!-- what happens instead (error, wrong value) -->',
+    actual: actual ? cleanTitle(actual) : '<!-- what happens instead (error, wrong value) -->',
   });
   if (!created) return;
 
@@ -390,7 +445,8 @@ function cmdNext({ flags }) {
   const { plans } = loadPlans();
   if (flags.area) oneOf(flags.area, AREAS, '--area');
   if (flags.model) oneOf(flags.model, MODELS, '--model');
-  const planNumber = flags.plan ? (findTask(plans, flags.plan), parseId(flags.plan).plan) : null;
+  // `--plan A,B`: the plans of one run (they may share a plan branch); without it, every plan.
+  const planNumbers = list(flags.plan).map((p) => (findTask(plans, p), parseId(p).plan));
   const closed = (id) => {
     try {
       return CLOSED.has(statusOf(findTask(plans, id)));
@@ -399,7 +455,7 @@ function cmdNext({ flags }) {
     }
   };
   const ready = plans
-    .filter((plan) => planNumber === null || plan.number === planNumber)
+    .filter((plan) => planNumbers.length === 0 || planNumbers.includes(plan.number))
     .flatMap((plan) => plan.phases)
     .filter((ph) => {
       const status = ph.data.status || 'todo';
@@ -450,17 +506,53 @@ function movable(task) {
   return task;
 }
 
-function setStatus(task, status, note) {
+/** `95` → `1h 35m`. */
+const duration = (minutes) =>
+  minutes >= 60 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${minutes}m`;
+
+/**
+ * `extra.tokens` (from `done --tokens`) is recorded with the minutes from `started_at` to now, so
+ * plans can size phases and pick models from data (`pnpm task stats`).
+ */
+function setStatus(task, status, note, extra = {}) {
   const from = task.data.status || 'todo';
   const fields = { status, updated: today() };
   if (status === 'in-progress' && !task.data.started) fields.started = today();
+  if (status === 'in-progress' && !task.data.started_at) fields.started_at = new Date().toISOString();
   // Dates describe the current state: reopening drops `finished`, back to todo drops `started`.
   fields.finished = status === 'done' ? today() : undefined;
-  if (status === 'todo') Object.assign(fields, { started: undefined, rerun: undefined });
+  let spent = '';
+  if (status === 'done') {
+    const since = Date.parse(task.data.started_at ?? '');
+    if (!Number.isNaN(since)) {
+      // A rerun (test phase after its fixes) adds to the earlier minutes.
+      fields.minutes =
+        (Number(task.data.minutes) || 0) + Math.max(0, Math.round((Date.now() - since) / 60000));
+      fields.started_at = undefined;
+      spent = ` in ${duration(fields.minutes)}`;
+    }
+    if (extra.tokens !== undefined) fields.tokens = (Number(task.data.tokens) || 0) + extra.tokens;
+  }
+  if (status === 'blocked' && task.data.started_at) {
+    const since = Date.parse(task.data.started_at);
+    if (!Number.isNaN(since)) {
+      fields.minutes =
+        (Number(task.data.minutes) || 0) + Math.max(0, Math.round((Date.now() - since) / 60000));
+      fields.started_at = undefined;
+    }
+  }
+  if (status === 'todo')
+    Object.assign(fields, {
+      started: undefined,
+      started_at: undefined,
+      rerun: undefined,
+      minutes: undefined,
+      tokens: undefined,
+    });
   updateFields(task, fields);
   const who = task.data.owner ? ` (${task.data.owner})` : '';
-  appendLog(task, `${from} → ${status}${who}${note ? `: ${note}` : ''}`);
-  console.log(`${task.id}  ${from} → ${status}  ${task.rel}`);
+  appendLog(task, `${from} → ${status}${who}${spent}${note ? `: ${note}` : ''}`);
+  console.log(`${task.id}  ${from} → ${status}${spent}  ${task.rel}`);
 }
 
 function cmdStart({ positional, flags }) {
@@ -505,10 +597,17 @@ function cmdStatus({ positional, flags }) {
 
 function cmdDone({ positional, flags }) {
   const task = movable(findTask(loadPlans().plans, positional[0] ?? ''));
-  setStatus(task, 'done', flags.note);
+  let tokens;
+  if (flags.tokens !== undefined) {
+    tokens = Number(String(flags.tokens).replace(/[_,]/g, ''));
+    if (!Number.isFinite(tokens) || tokens < 0)
+      throw new TaskError(`--tokens must be a number (got "${flags.tokens}")`);
+  }
+  setStatus(task, 'done', flags.note, { tokens });
 }
 
 const SETTABLE = {
+  title: (v) => cleanTitle(v),
   owner: (v) => v,
   priority: (v) => oneOf(v, PRIORITIES, 'priority'),
   area: (v) => oneOf(v, AREAS, 'area'),
@@ -517,9 +616,14 @@ const SETTABLE = {
   branch: (v) => v,
   blocked_by: (v, plans) => taskIds(plans, v),
   specs: (v) => list(v),
+  planBranch: (v) => v,
+  mode: (v) => (v === '' ? '' : oneOf(v, MODES, 'mode')),
 };
-/** Keys that only mean something on a phase. */
+/** Keys that only mean something on a phase, and on a plan. */
 const PHASE_ONLY = new Set(['area', 'model', 'brainstorm', 'branch', 'blocked_by']);
+const PLAN_ONLY = new Set(['planBranch', 'mode']);
+/** Keys the plan's phase table shows. */
+const IN_TABLE = new Set(['title', 'area', 'model', 'brainstorm', 'blocked_by']);
 
 function cmdSet({ positional }) {
   const [idText, ...pairs] = positional;
@@ -531,6 +635,7 @@ function cmdSet({ positional }) {
   const { plans } = loadPlans();
   const task = findTask(plans, idText);
   const fields = { updated: today() };
+  let retitled = null;
   for (const pair of pairs) {
     if (!pair.includes('=')) throw new TaskError(`"${pair}" is not key=value (use key= to clear a field)`);
     const [key, value] = pair.split(/=(.*)/s, 2);
@@ -538,10 +643,136 @@ function cmdSet({ positional }) {
       throw new TaskError(`cannot set "${key}" (keys: ${Object.keys(SETTABLE).join(', ')})`);
     if (task.kind === 'plan' && PHASE_ONLY.has(key))
       throw new TaskError(`${key} is set on phases, not on a plan`);
-    fields[key] = SETTABLE[key](value, plans);
+    if (task.kind === 'phase' && PLAN_ONLY.has(key))
+      throw new TaskError(`${key} is set on the plan (${task.plan.id}), not on a phase`);
+    if (key === 'title') {
+      retitled = SETTABLE.title(value);
+      if (!retitled) throw new TaskError('title cannot be empty');
+      fields.title = `${task.id} ${retitled}`;
+    } else {
+      fields[key] = SETTABLE[key](value, plans);
+    }
   }
   updateFields(task, fields);
+  if (retitled) {
+    // The body heading repeats the title.
+    const heading = new RegExp(`^# ${task.id.replace('.', '\\.')} .*$`, 'm');
+    if (heading.test(task.raw)) {
+      task.raw = task.raw.replace(heading, `# ${task.id} ${retitled}`);
+      writeFileSync(task.path, task.raw);
+    }
+  }
+  if (task.kind === 'phase' && pairs.some((p) => IN_TABLE.has(p.split('=')[0]))) syncTable(task.plan);
   console.log(`${task.id}  ${pairs.join(' ')}  ${task.rel}`);
+}
+
+function cmdTable({ positional }) {
+  const plan = findTask(loadPlans().plans, positional[0] ?? '');
+  if (plan.kind !== 'plan') throw new TaskError(`${plan.id} is a phase; pass the plan id`);
+  syncTable(plan);
+  console.log(`${plan.id}  phase table rewritten from ${plan.phases.length} phase file(s)  ${plan.rel}`);
+}
+
+/**
+ * A follow-up for a phase that has not run yet (`--from` the phase that found it), so the
+ * coordinator does not hand-edit tickets. A note must not grow a queued phase past its title: for
+ * new work, add a phase (or `fix`).
+ */
+function cmdNote({ positional, flags }) {
+  const [idText, ...words] = positional;
+  const text = cleanTitle(words.join(' '));
+  if (!idText || !text)
+    throw new TaskError(`usage: pnpm task note ${PREFIX}-12.3 "<follow-up>" [--from ${PREFIX}-12.1]`);
+  const { plans } = loadPlans();
+  const task = findTask(plans, idText);
+  const from = flags.from ? ` (from ${findTask(plans, flags.from).id})` : '';
+  appendToSection(task, 'Notes', `- ${text}${from}`, 'Log');
+  updateFields(task, { updated: today() });
+  if (task.kind === 'phase' && CLOSED.has(task.data.status))
+    console.warn(
+      `warn: ${task.id} is ${task.data.status}; a follow-up for closed work is a new phase or a fix`,
+    );
+  console.log(`${task.id}  note added  ${task.rel}`);
+}
+
+/**
+ * A decision made during a run: written in the plan's *Decisions* (workers re-read it after
+ * merging the plan branch) and listed with every open phase, so the coordinator tells all of them.
+ */
+function cmdDecide({ positional }) {
+  const [idText, ...words] = positional;
+  const text = cleanTitle(words.join(' '));
+  if (!idText || !text) throw new TaskError(`usage: pnpm task decide ${PREFIX}-12 "<decision>"`);
+  const { plans } = loadPlans();
+  const found = findTask(plans, idText);
+  const plan = found.kind === 'plan' ? found : found.plan;
+  appendToSection(plan, 'Decisions', `- ${today()} ${text}`, 'Phases');
+  const open = plan.phases.filter((ph) => !CLOSED.has(ph.data.status || 'todo'));
+  console.log(`${plan.id}  decision added  ${plan.rel}`);
+  if (open.length)
+    console.log(
+      `\ntell the workers of: ${open.map((ph) => `${ph.id} (${ph.data.status || 'todo'})`).join(', ')}\n` +
+        `commit plan.md on ${planBranchOf(plan)}; running workers: git merge ${planBranchOf(plan)} and re-read *Decisions*`,
+    );
+}
+
+/**
+ * Time and tokens per model, area and plan from the closed phases (`done` records minutes, and
+ * tokens when given), plus how many fix phases each model's work needed: data for sizing phases.
+ */
+function cmdStats({ flags }) {
+  const { plans } = loadPlans();
+  const planNumbers = list(flags.plan).map((p) => (findTask(plans, p), parseId(p).plan));
+  const phases = plans
+    .filter((p) => planNumbers.length === 0 || planNumbers.includes(p.number))
+    .flatMap((p) => p.phases);
+  const fixedBy = new Map();
+  for (const ph of phases)
+    if (ph.data.fixes) fixedBy.set(ph.data.fixes, (fixedBy.get(ph.data.fixes) ?? 0) + 1);
+  const group = (key) => {
+    const rows = new Map();
+    for (const ph of phases) {
+      const k = String(key(ph) ?? '—');
+      const r = rows.get(k) ?? { phases: 0, done: 0, fixes: 0, minutes: 0, timed: 0, tokens: 0 };
+      r.phases += 1;
+      if (ph.data.status === 'done') r.done += 1;
+      if (ph.data.fixes) r.fixes += 1;
+      if (Number(ph.data.minutes) > 0) {
+        r.minutes += Number(ph.data.minutes);
+        r.timed += 1;
+      }
+      r.tokens += Number(ph.data.tokens) || 0;
+      rows.set(k, r);
+    }
+    return rows;
+  };
+  const tables = {
+    model: group((ph) => ph.data.model),
+    area: group((ph) => ph.data.area),
+    plan: group((ph) => ph.plan.id),
+  };
+  if (flags.json) {
+    const json = Object.fromEntries(
+      Object.entries(tables).map(([name, rows]) => [name, Object.fromEntries(rows)]),
+    );
+    return console.log(JSON.stringify(json, null, 2));
+  }
+  if (phases.length === 0) return console.log('no phases');
+  for (const [name, rows] of Object.entries(tables)) {
+    console.log(`\nby ${name}`);
+    console.log(`  ${''.padEnd(10)} phases  done  fix-phases  time (avg)        tokens`);
+    for (const [k, r] of rows) {
+      const avg = r.timed ? `${duration(r.minutes)} (${duration(Math.round(r.minutes / r.timed))})` : '—';
+      console.log(
+        `  ${k.padEnd(10)} ${String(r.phases).padStart(6)}  ${String(r.done).padStart(4)}  ${String(r.fixes).padStart(10)}  ${avg.padEnd(17)} ${r.tokens ? r.tokens.toLocaleString('en') : '—'}`,
+      );
+    }
+  }
+  const worst = [...fixedBy].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (worst.length)
+    console.log(
+      `\nmost fix phases: ${worst.map(([id, n]) => `${id} ${n}`).join(', ')} (test phases that found them)`,
+    );
 }
 
 function cmdCheck({ flags }) {
@@ -630,6 +861,8 @@ function cmdCheck({ flags }) {
     }
   }
 
+  if (!flags.ids) warnings.push(...ownershipOverlaps(plans));
+
   for (const w of warnings) console.warn(`warn: ${w}`);
   for (const e of errors) console.error(`error: ${e}`);
   if (errors.length) {
@@ -638,6 +871,52 @@ function cmdCheck({ flags }) {
   }
   const phases = plans.reduce((n, p) => n + p.phases.length, 0);
   console.log(`task check: ${plans.length} plan(s), ${phases} phase(s), ok`);
+}
+
+/** Backticked paths under a phase's `## Files owned` (globs kept as written). */
+function ownedFiles(ph) {
+  const head = ph.raw.search(/^## Files owned[ \t]*$/m);
+  if (head === -1) return [];
+  const rest = ph.raw.slice(head + 1);
+  const next = rest.search(/^## /m);
+  const section = next === -1 ? rest : rest.slice(0, next);
+  return [...section.matchAll(/`([^`\s]+)`/g)]
+    .map((m) => m[1].replace(/\/\*\*$/, '/'))
+    .filter((f) => f.includes('/') || f.includes('.'));
+}
+
+/**
+ * Two open phases that can run at the same time (neither blocks the other, directly or through
+ * a chain) and own the same file: their workers race on it. A warning, not an error: the plan may
+ * mean one to append and the other to own it.
+ */
+function ownershipOverlaps(plans) {
+  const all = new Map(plans.flatMap((p) => p.phases.map((ph) => [ph.id, ph])));
+  const blockers = (ph, seen = new Set()) => {
+    for (const b of ph.data.blocked_by ?? []) {
+      if (seen.has(b)) continue;
+      seen.add(b);
+      const next = all.get(b);
+      if (next) blockers(next, seen);
+    }
+    return seen;
+  };
+  const open = [...all.values()].filter(
+    (ph) => !CLOSED.has(ph.data.status || 'todo') && ph.data.area !== 'test',
+  );
+  const out = [];
+  for (let i = 0; i < open.length; i++) {
+    for (let j = i + 1; j < open.length; j++) {
+      const [a, b] = [open[i], open[j]];
+      if (blockers(a).has(b.id) || blockers(b).has(a.id)) continue;
+      const shared = ownedFiles(a).filter((f) => ownedFiles(b).includes(f));
+      if (shared.length)
+        out.push(
+          `${a.id} and ${b.id} can run together and both own ${shared.slice(0, 3).join(', ')}${shared.length > 3 ? ', …' : ''}: give the file to one of them, or make it per-owner files`,
+        );
+    }
+  }
+  return out;
 }
 
 /** A phase that shares its index with another (two workers adding phases) moves to the next free one. */
@@ -782,7 +1061,7 @@ function cmdWorktree({ positional, flags }) {
   if (flags.start) {
     if (PROTECTED.has(base) && !flags.force) {
       throw new TaskError(
-        `--start commits on ${base}; run the plan on a plan branch (git switch -c plan/${(task.plan ?? task).id.toLowerCase()}) or pass --force`,
+        `--start commits on ${base}; run the plan on a plan branch (git switch -c ${planBranchOf(task.plan ?? task)}) or pass --force`,
       );
     }
     movable(task);
@@ -800,7 +1079,11 @@ function cmdWorktree({ positional, flags }) {
   if (existsSync(linker)) execFileSync(process.execPath, [linker], { cwd: dir, stdio: 'ignore' });
   console.log(`${task.id}  ${dir}  (branch ${branch} from ${hasBranch ? 'existing branch' : base})`);
 
-  const setup = CONFIG.worktreeSetup ?? [];
+  // A list for every worktree, or `{ "*": [...], "<area>": [...] }`: the area's list, else "*".
+  const configured = CONFIG.worktreeSetup ?? [];
+  const setup = Array.isArray(configured)
+    ? configured
+    : (configured[task.data.area] ?? configured['*'] ?? []);
   if (flags.setup) {
     for (const cmd of setup) execSync(cmd, { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] });
     if (setup.length) console.log(`setup done: ${setup.length} command(s)`);
@@ -812,7 +1095,9 @@ function cmdWorktree({ positional, flags }) {
 /**
  * The brief a worker starts from: self-contained, so it works for a subagent, an Orca worker or a
  * terminal agent with or without the task-run skill, and short, so it costs few tokens. It names
- * the files to read instead of pasting them.
+ * the files to read instead of pasting them. The toolchain lines (`toolchain`), the plan branch
+ * and mode (plan frontmatter `planBranch`, `mode`) and the area's gate command (`gates`) come from
+ * config and the plan, so the coordinator writes no addendum; `--append <file>` adds run notes.
  */
 function cmdPrompt({ positional, flags }) {
   const { plans } = loadPlans();
@@ -822,17 +1107,19 @@ function cmdPrompt({ positional, flags }) {
   const plan = task.plan;
   const branch = taskBranch(task.id);
   const dir = flags.dir ? resolve(flags.dir) : worktreeOf(branch);
-  const sync = flags.sync ?? 'none';
+  const planBranch = planBranchOf(plan);
+  const sync = flags.sync ?? (plan.data.mode === 'solo' ? 'default' : 'none');
   const syncCmd = CONFIG.syncCommand ?? "the project's sync command";
   const started = (d.status || 'todo') === 'in-progress';
   const isTest = d.area === 'test';
   const reopened = reopenedTest(task);
+  const gate = gatesFor(d.area);
   const id = task.id;
   const steps = [];
   const step = (text) => steps.push(`${steps.length + 1}. ${text}`);
 
   step(
-    `Read ${task.rel} (your ticket) and the Overview and Design of ${plan.rel}. Read other files only when a step needs them; project rules are in ${AGENT_GUIDE}.`,
+    `Read ${task.rel} (your ticket, Notes included) and the Overview, Design and Decisions of ${plan.rel}. Read other files only when a step needs them; project rules are in ${AGENT_GUIDE}.`,
   );
   if (!started) step(`pnpm task start ${id}`);
   if (d.brainstorm === 'yes')
@@ -841,7 +1128,7 @@ function cmdPrompt({ positional, flags }) {
     );
   if (isTest && reopened) {
     step(
-      'The fix phases this one waited for are done: rerun only the tests that failed and the files around them.',
+      'The fix phases this one waited for are done: rerun only the tests that failed and the files around them, then the whole suite once.',
     );
   } else if (isTest) {
     step('Write the tests the ticket lists for the whole plan, then run them.');
@@ -854,22 +1141,30 @@ function cmdPrompt({ positional, flags }) {
   }
   if (isTest) {
     step(
-      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --area <area> --model <haiku|sonnet|opus> --test "<file › name>" --expected "…" --actual "…".`,
+      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --title "<short>" --area <area> [--model sonnet|opus when the fix needs design] --test "<file › name>" --expected "…" --actual "…". A failure from a missing generated file or a service that is not running is environment, not a bug: rebuild it (setup, generate) and rerun before filing anything.`,
+    );
+  } else if (gate) {
+    step(
+      `Checks: fast only, all of \`${gate}\` (the ticket's Gates; a subset is not the gates). No tests, build, dev server or e2e.`,
     );
   } else {
     step(`Checks: fast only, the ticket's Gates (${FAST_CHECKS}). No tests, build, dev server or e2e.`);
   }
+  if (sync === 'none')
+    step(
+      `Before closing: read any coordinator message, git merge ${planBranch} (never rebase), re-read the plan's Decisions, and run the checks again.`,
+    );
   step(
     `Commit ${COMMIT_FORMAT ? `as \`${COMMIT_FORMAT}\`` : "in the project's format"} with ${id} on its own line, the ticket file included.`,
   );
   step(
     isTest
       ? `All green: pnpm task done ${id} --note "<what was covered>". Fix phases created: the command already set this ticket to blocked. Commit.`
-      : `pnpm task done ${id} --note "<what shipped>" and commit the ticket.`,
+      : `All of the ticket done: pnpm task done ${id} --note "<what shipped>" (add --tokens <n> if your tool shows them) and commit the ticket. Work left, however little: pnpm task status ${id} blocked --note "<what is left>" instead, never done.`,
   );
   step(
     sync === 'none'
-      ? `Do not push, sync or merge into another branch: the coordinator merges branch ${branch}. To take newer work from the plan branch: git merge plan/${plan.id.toLowerCase()} (origin/plan/${plan.id.toLowerCase()} when it is pushed), never git rebase (it flattens the plan's merges into your branch).`
+      ? `Do not push, sync or merge into another branch: the coordinator merges branch ${branch}. To take newer work from the plan branch: git merge ${planBranch} (origin/${planBranch} when it is pushed), never git rebase (it flattens the plan's merges into your branch).`
       : sync === 'default'
         ? `Sync: ${syncCmd}`
         : `Sync: SYNC_BRANCH=${sync} ${syncCmd}`,
@@ -878,14 +1173,22 @@ function cmdPrompt({ positional, flags }) {
     `Reply in at most 3 lines: done or blocked (why), commits, anything the coordinator must know. Stuck: pnpm task status ${id} blocked --note "<why>", commit, reply.`,
   );
 
+  let notes = '';
+  if (flags.append) {
+    const file = resolve(flags.append);
+    if (!existsSync(file)) throw new TaskError(`--append: no file ${flags.append}`);
+    notes = readFileSync(file, 'utf8').trim();
+  }
   const out = [
     `You are the worker for ${id} "${withoutId(d.title)}" (plan ${plan.id} "${withoutId(plan.data.title)}").`,
     `model ${d.model} · area ${d.area} · brainstorm ${d.brainstorm} · priority ${d.priority}`,
     dir
       ? `Work only in ${dir} (branch ${branch}): run every command there.`
-      : `Work on branch ${branch} (create it from the coordinator's branch if missing).`,
+      : `Work on branch ${branch} (create it from ${sync === 'none' ? planBranch : "the coordinator's branch"} if missing).`,
+    ...(TOOLCHAIN.length ? ['', 'Toolchain:', ...TOOLCHAIN.map((line) => `- ${line}`)] : []),
     '',
     ...steps,
+    ...(notes ? ['', 'Run notes from the coordinator:', notes] : []),
   ].join('\n');
   console.log(out);
 }
@@ -905,8 +1208,8 @@ const COMMANDS = {
   ],
   fix: [
     cmdFix,
-    `fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--model haiku|sonnet|opus] [--test "…"] [--expected "…"] [--actual "…"] [--dry]`,
-    'From a test phase: add a fix phase for a bug in implementation code to its blocked_by (a test phase that has run moves to blocked; a todo one stays todo).',
+    `fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model ${FIX_MODEL}|…] [--test "…"] [--expected "…"] [--actual "…"] [--dry]`,
+    `From a test phase: add a fix phase for a bug in implementation code to its blocked_by (a test phase that has run moves to blocked; a todo one stays todo). Model defaults to ${FIX_MODEL} (fixModel).`,
   ],
   list: [
     cmdList,
@@ -915,7 +1218,7 @@ const COMMANDS = {
   ],
   next: [
     cmdNext,
-    `next [--plan ${PREFIX}-12] [--area <area>] [--model <model>] [--json]`,
+    `next [--plan ${PREFIX}-12[,${PREFIX}-13]] [--area <area>] [--model <model>] [--json]`,
     'Phases ready to take (todo with blockers closed, or a test phase whose fixes are closed), highest priority first.',
   ],
   worktree: [
@@ -925,8 +1228,8 @@ const COMMANDS = {
   ],
   prompt: [
     cmdPrompt,
-    `prompt ${PREFIX}-12.1 [--sync none|default|<branch>] [--dir path]`,
-    'Print the short, self-contained brief for the worker of one phase (subagent, Orca worker or terminal agent).',
+    `prompt ${PREFIX}-12.1 [--sync none|default|<branch>] [--dir path] [--append notes.md]`,
+    'Print the short, self-contained brief for the worker of one phase (subagent, Orca worker or terminal agent): toolchain (config), plan branch and mode (plan frontmatter), the area gate command (config gates), run notes from --append.',
   ],
   show: [cmdShow, `show ${PREFIX}-12.1`, 'Print a task file with its status.'],
   path: [cmdPath, `path ${PREFIX}-12.1`, 'Print a task file path.'],
@@ -940,16 +1243,36 @@ const COMMANDS = {
     `status ${PREFIX}-12.1 <${STATUSES.join('|')}> [--note "why"]`,
     'Move a phase and log it.',
   ],
-  done: [cmdDone, `done ${PREFIX}-12.1 [--note "…"]`, 'Close a phase: done, finished date, log line.'],
+  done: [
+    cmdDone,
+    `done ${PREFIX}-12.1 [--note "…"] [--tokens n]`,
+    'Close a phase: done, finished date, minutes since start (and tokens when given), log line. Work left is `status blocked`, not done.',
+  ],
   set: [
     cmdSet,
     `set ${PREFIX}-12.1 key=value … (${Object.keys(SETTABLE).join(', ')})`,
-    'Change frontmatter fields.',
+    'Change frontmatter fields (title also rewrites the heading; phase fields shown in the plan table rewrite its row). Plan only: planBranch, mode (coordinated|solo).',
+  ],
+  table: [cmdTable, `table ${PREFIX}-12`, "Rewrite the plan's phase table from the phase files."],
+  note: [
+    cmdNote,
+    `note ${PREFIX}-12.3 "<follow-up>" [--from ${PREFIX}-12.1]`,
+    "Add a follow-up to a task's Notes (for work not started yet; new work is a new phase or a fix).",
+  ],
+  decide: [
+    cmdDecide,
+    `decide ${PREFIX}-12 "<decision>"`,
+    "Record a mid-run decision in the plan's Decisions and list the open phases whose workers must hear it.",
+  ],
+  stats: [
+    cmdStats,
+    `stats [--plan ${PREFIX}-12[,${PREFIX}-13]] [--json]`,
+    'Phases, fix phases, time and tokens by model, area and plan: data for sizing phases and choosing models.',
   ],
   check: [
     cmdCheck,
     'check [--ids] [--ref origin/master]',
-    'Validate every task; --ids only looks for duplicate plan and phase numbers (the sync script runs it). With --ref, what is on that ref keeps its number.',
+    'Validate every task and warn when two phases that can run together own the same file; --ids only looks for duplicate plan and phase numbers (the sync script runs it). With --ref, what is on that ref keeps its number.',
   ],
   renumber: [
     cmdRenumber,

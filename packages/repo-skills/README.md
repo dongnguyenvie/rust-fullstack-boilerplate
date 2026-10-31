@@ -27,10 +27,15 @@ The `task-coordinate` skill (no Orca required), on a plan branch:
 git switch -c plan/hf-12
 pnpm task next --plan HF-12 --json             # this wave
 pnpm task worktree HF-12.1 --setup --start     # .worktrees/task-hf-12-1 on branch task/hf-12-1
-pnpm task prompt HF-12.1                       # the worker's whole brief
+pnpm task prompt HF-12.1                       # the worker's whole brief (toolchain, plan branch, gate command)
 # worker: a subagent (model from the phase), an Orca worker, a terminal agent, or you
 git merge --no-ff task/hf-12-1 && pnpm task worktree HF-12.1 --remove && pnpm task check
 ```
+
+Mid-run: `pnpm task decide HF-12 "<decision>"` (written in the plan, lists the open phases to tell),
+`pnpm task note HF-12.3 "<follow-up>" --from HF-12.1`, `pnpm task set HF-12.2 title=…` (the plan's
+phase table follows), `pnpm task table HF-12`. After a run, `pnpm task stats --plan HF-12` shows
+phases, fix phases, time and tokens by model, area and plan, to size the next one.
 
 It ends with one pull request from the plan branch. Rules and fields: ENG-538, ENG-539; commands:
 `pnpm task --help`. The script never pushes, and commits only the task file `worktree --start`
@@ -42,9 +47,14 @@ The package only assumes a pnpm workspace and Node 22+. To carry it over:
 
 1. Copy `packages/repo-skills/` into the new repo (or start from this repo as the template).
 2. Edit `tasks.config.json`: `prefix` (ids `ABC-12`, folders `abc-012-…`), `tasksDir`, `areas` (keep
-   `test`), `models`, `defaultModel`, `defaultBranch`; what a worker brief names: `agentGuide`,
-   `commitFormat`, `fastChecks`; `syncCommand`, `worktreeDir` (default `.worktrees`), `worktreeSetup`
-   (commands `--setup` runs in a new worktree). Without a key the brief uses a neutral default.
+   `test`), `models`, `defaultModel`, `fixModel` (fix phases, default the cheapest), `defaultBranch`;
+   what a worker brief names: `agentGuide`, `commitFormat`, `gates` (one command per area, e.g.
+   `{ "api": "pnpm gates:api" }`; `"*"` for the rest), `fastChecks` (fallback wording), `toolchain`
+   (lines every brief starts with: versions, PATH hints, the generate step); `syncCommand`,
+   `worktreeDir` (default `.worktrees`), `worktreeSetup` (commands `--setup` runs in a new worktree: a
+   list, or `{ "*": [...], "<area>": [...] }`; include every generator runtime and tests need). Without
+   a key the brief uses a neutral default. A plan's frontmatter may set `planBranch` (plans sharing one
+   integration branch) and `mode` (`coordinated`, default, or `solo`).
 3. Root `package.json` scripts:
    `"task": "node packages/repo-skills/scripts/task.mjs"`,
    `"skills:link": "node packages/repo-skills/scripts/link-skills.mjs"`; run `pnpm skills:link`

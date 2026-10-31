@@ -47,9 +47,15 @@ first. *Files owned* is your boundary: anything else is minimal additive wiring 
 ## Do
 
 Follow the project workflow and the phase *Steps*; tick *Acceptance* and *Gates*, put decisions in
-*Notes*. Implementation and fix phases: fast checks only (*Gates*), no tests, build, dev server or
-e2e. Test and fix phases: the brief and the fix file carry the procedure (bugs in implementation
-code become `pnpm task fix` phases; the test phase reruns what failed once they are done).
+*Notes*. Implementation and fix phases: fast checks only, the area's whole gate command (the brief
+names it; a subset is not the gates), no tests, build, dev server or e2e. Test and fix phases: the
+brief and the fix file carry the procedure (bugs in implementation code become `pnpm task fix`
+phases; the test phase reruns what failed once they are done). A failure caused by the environment
+(a missing generated file, a service not running) is not a bug: rebuild it (`worktreeSetup`, the
+project's generate step) and rerun.
+
+A question only the coordinator can answer: ask it (Orca `ask`, or block with a note) instead of
+guessing; a convention you agree on is the coordinator's to record (`pnpm task decide`).
 
 Commit in the project's format with the task id on its own line, the phase file with the code.
 
@@ -64,8 +70,13 @@ Commit and sync, then tell the user what is needed.
 
 ## Finish
 
-1. *Gates* pass and `pnpm task check` passes.
-2. `pnpm task done ABC-12.1 --note "<what shipped>"`, commit the phase file, sync.
+1. Coordinated: read any coordinator message, `git merge <plan branch>`, re-read the plan's
+   *Decisions*, and run the gates again on the merged tree.
+2. *Gates* pass and `pnpm task check` passes.
+3. Everything in the ticket is done: `pnpm task done ABC-12.1 --note "<what shipped>"` (add
+   `--tokens <n>` when your tool shows them), commit the phase file, sync. Anything left, however
+   small: `pnpm task status ABC-12.1 blocked --note "<what is left>"` instead; never close a phase
+   with work left.
 
 New plans and phases: `task-plan`. A whole plan with workers: `task-coordinate`. Everything else:
 `pnpm task --help`.

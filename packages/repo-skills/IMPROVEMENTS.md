@@ -4,6 +4,20 @@ Issues seen while running plans with `task-plan` / `task-coordinate`, kept until
 the CLI, templates or skills. Each entry: what happened, the cost, a proposed fix. Review the whole
 list when the run ends (owner request, 2026-10-31).
 
+## Status (2026-10-31, after the Go backend run)
+
+| Items | Where it is handled now |
+|---|---|
+| 1, 3, 4, 6, 7, 19, 23, 26, 28, 32, 33, 34–41 | `task-plan`: scope line confirmed first, *Sizing* before phases (no fixed phase count), one unit per phase, guard rails (generators, checks) in the first phase, wiring owner, early integration phase, frozen old contract, no growing phases through Notes, small fixes without a plan on the cheapest model |
+| 2, 18, 21, 25 | `pnpm task decide` (plan *Decisions*, lists the open phases to tell), `pnpm task note --from`; `task-coordinate` rules |
+| 5, 41 | `pnpm task stats` (phases, fix phases, minutes, tokens by model / area / plan); `done` records minutes since start and `--tokens` |
+| 8, 10, 11 | plan frontmatter `planBranch` and `mode`; `next --plan A,B` |
+| 9, 20 | `set title=…` (heading and table follow), table rows follow `set`, `pnpm task table`; `fix --title`, fix model defaults to `fixModel` |
+| 12, 13, 30, 31 | config `toolchain`, `gates` (one command per area, root `pnpm gates:<area>`), `worktreeSetup` per area; brief names the whole gate command and the environment-vs-bug rule |
+| 14 | `pnpm task check` warns when two phases that can run together own the same file |
+| 15, 16, 17, 22, 24, 27, 29 | `task-coordinate` (wait loop, scope change, after-merge rebuild of generated state, lockfile recipe, merge plan branch before done); 22 and 24 are stack conventions for the boilerplate's own docs |
+| Open | a CLI `rm` for a phase; a generated wait-loop script for Orca; constants sync (22) in the stack |
+
 ## Run 2026-10-31: Go REST backend (HF-2, HF-3, HF-4), Orca workers
 
 ### Planning (`task-plan`)
@@ -145,3 +159,30 @@ list when the run ends (owner request, 2026-10-31).
     a Go HTTP test nor a client typecheck can see them; only the browser smoke and a real seed did.
     Fix: a cheap integration phase right after the client phases (boot API, seed, one browser
     smoke per app), before cutover and docs, instead of only at the end.
+
+## Tokens and phase size (review of the run, owner question 2026-10-31)
+
+34. **Size decides the phase count, not a fixed 2–6 rule.** The rule split one effort into three
+    plans (item 3) while some phases still held two or three modules. Fix (done in `task-plan`):
+    fill *Sizing* first (units of work with a rough size), one phase per unit a worker finishes in
+    one sitting, waves of 3–4; a new plan only for a separate goal or branch, never for a count.
+35. **One module per phase.** Opus phases that held two or three modules (auth + users; discovery +
+    swipes + matches; chats + calls) read the most reference code; split, the smaller one can drop
+    to Sonnet.
+36. **But not smaller than a sitting.** Each worker pays a fixed cost (guide, plan, code around it,
+    setup) and each merge costs the coordinator the after-merge gates; a few-line change is a fix or
+    a step of a neighbour.
+37. **Fix phases on the cheapest model.** All five Haiku phases of the run (spec rewording, a missing
+    path parameter, an import, CORS headers, a seed type) succeeded on the first try because the
+    ticket named the file, the test and the expected result. Fix: `fixModel` default; raise it only
+    when the fix needs design; a small fix needs no plan, only a subagent.
+38. **Generators first make cheaper models possible** (items 6, 32): a phase that runs `pnpm gen` and
+    fills logic is Sonnet or Haiku work; a hand-written module from reference code is Opus work.
+39. **The coordinator's tokens are the biggest avoidable cost**: merge conflicts on shared lists
+    (item 19), heartbeat wake-ups (item 15), hand-written brief addenda (item 12), rework from a
+    misread scope (item 1). Each now has a fix in the CLI or the skills.
+40. **Short briefs by area**: a brief points at the plan's Overview, Design and Decisions only; a
+    large plan should keep its *Design* split by area so a worker reads the part it needs.
+41. **Measure to decide**: `done` records minutes, `--tokens` adds the tokens when the tool shows them,
+    `pnpm task stats` sums them by model, area and plan with the fix phases each produced; size the
+    next plan from that, not from a guess.
