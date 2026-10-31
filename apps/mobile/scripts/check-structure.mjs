@@ -37,7 +37,7 @@ const exported = (text) =>
   [...text.matchAll(/^export (?:default )?(?:async )?(?:function|const|class) ([A-Za-z_$][\w$]*)/gm)].map(
     (m) => m[1],
   );
-/** Headless components that bridge the API to a store (ENG-370): they may call urql. */
+/** Headless components that bridge the API to a store (ENG-370): they may call the generated API. */
 const BRIDGES = /-events\.tsx$|\/purchase-sync\.tsx$|\/push-setup\.tsx$|\/app-status-gate\.tsx$/;
 /** A `.tsx` that renders no UI of its own sits at its feature's root, next to the bridges. */
 const HEADLESS = /\/voice-player-host\.tsx$/;
@@ -142,23 +142,19 @@ for (const { rel, text } of files) {
     for (const f of from) if (f.startsWith('@/features')) report(rel, 'ENG-390', `imports ${f}`);
   }
 
-  // ENG-370: urql only in hooks, stores and bridges; app/ imports no document.
-  if (/^import (?!type )[^;]*from 'urql'/m.test(text)) {
+  // ENG-370: the generated API services and hooks only in hooks, stores, bridges and core; screens
+  // and components read and write through a use-*.ts hook (the generated hooks are ENG-371's reads).
+  if (/from '@\/core\/api\/__generated__\//.test(text)) {
     const allowed =
       rel.startsWith('src/core/') ||
       /\/use-[^/]+\.tsx?$/.test(rel) ||
       /-store\.ts$/.test(rel) ||
       BRIDGES.test(rel);
-    if (!allowed) report(rel, 'ENG-370', 'imports urql; read and write through a use-*.ts hook');
+    if (!allowed) report(rel, 'ENG-370', 'imports a generated API module; use a use-*.ts hook');
   }
-  if (inApp && /import \{[^}]*\b\w+Document\b[^}]*\} from '@\/graphql'/.test(text))
-    report(rel, 'ENG-370', 'imports a GraphQL document');
-
-  // ENG-371: one urql style.
+  // ENG-371: mutations are generated service calls wrapped in `attempt` (a Result), never useMutation.
   if (/\buseMutation\b/.test(text))
-    report(rel, 'ENG-371', 'useMutation; use client.mutation with usePending');
-  for (const m of text.matchAll(/useQuery\(\{[^]*?\}\)/g))
-    if (!m[0].includes('requestPolicy')) report(rel, 'ENG-371', 'useQuery without a requestPolicy');
+    report(rel, 'ENG-371', 'useMutation; call the generated service through attempt() with usePending');
 
   // ENG-378: another feature only through its barrel; src/i18n merges each feature's messages (ENG-494).
   for (const f of from) {

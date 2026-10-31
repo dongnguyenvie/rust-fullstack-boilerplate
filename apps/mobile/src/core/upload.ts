@@ -1,4 +1,4 @@
-import { fail, internalError, ok, type Result } from '@/core/graphql';
+import { fail, internalError, ok, type Result } from '@/core/api';
 import { reportError } from '@/core/observability';
 
 /** Bytes of a local file, for the presigned PUT and the declared size. */
