@@ -3,7 +3,7 @@ title: "HF-2.12 Fix: A denied admin permission is not written to the audit log a
 id: HF-2.12
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 12
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.12 Fix: A denied admin permission is not written to the audit log as permission_denied (ADM-6, ADM-15): middleware.RequirePermission only returns PERMISSION_REQUIRED
@@ -47,3 +48,4 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-12)
+- 2026-10-31 in-progress → done (task/hf-2-12): middleware.BindDenialAudit (bound in app deps) makes RequirePermission/GinRequirePermission write a permission_denied audit row (actor, operation, required perms) on every 403; TestPermissionDeniedIsAudited passes. TestAdminSignInFlow fails with a 500 on OTP request, unrelated (not touched).
