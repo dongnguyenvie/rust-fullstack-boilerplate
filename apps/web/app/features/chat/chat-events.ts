@@ -1,9 +1,8 @@
-import type { ChatConversationItem, ChatMessageItem } from './chat-types';
+import type { ChatMessageItem } from './chat-types';
 
 export type ChatEvent =
   | { type: 'message'; message: ChatMessageItem }
   | { type: 'unsent'; message: ChatMessageItem }
-  | { type: 'videoCalls'; conversationId: string; videoCalls: ChatConversationItem['videoCalls'] }
   | { type: 'resync' };
 
 /** The open conversation screens, told about every live message and every reconnect. */

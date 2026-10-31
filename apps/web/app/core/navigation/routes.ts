@@ -60,6 +60,7 @@ export const ROUTES = {
     settingsData: page('/app/settings/data'),
     /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
     safety: page('/app/safety'),
+    members: page('/app/members'),
   },
   /** Admin console — needs a session with an admin role. */
   admin: {

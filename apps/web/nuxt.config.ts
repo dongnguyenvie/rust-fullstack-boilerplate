@@ -134,6 +134,7 @@ export default defineNuxtConfig({
       'admin/users/index': false,
       'admin/users/[id]': false,
       'app/home': false,
+      'app/members': false,
     },
     langDir: 'locales',
     locales: [
