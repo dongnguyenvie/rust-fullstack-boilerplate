@@ -3,18 +3,19 @@ title: "HF-4.4 Cutover: gates, generators, containers without NestJS"
 id: HF-4.4
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: infra
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-4
+branch: plan/hf-2
 blocked_by: [HF-4.1, HF-4.2, HF-4.3]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 4
+started: "2026-10-31"
 ---
 
 # HF-4.4 Cutover: gates, generators, containers without NestJS
@@ -70,3 +71,5 @@ HF-2.2 rules (ENG-510 generators, ENG-532 gates, ENG-545 generated code).
 - From HF-2.1 / HF-2.2 (coordinator): `scripts/worker-sync.sh` still runs the Prisma `check:migrations` (ENG-550); web builds need `openapi.yaml`, so a clean-checkout host (Cloudflare Pages) needs Go or a prebuilt contract (ENG-545); `scripts/codegen-core-enums.mjs` reads `schema.gql`; `scripts/setup.mjs`, `check-strip`, `e2e-web`, the API image workflow, Dockerfile and compose still point at NestJS (HF-2.1 Notes).
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-4)
