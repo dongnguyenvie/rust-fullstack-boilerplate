@@ -8,7 +8,7 @@ import { onMounted } from 'vue';
 import { pushAlert } from '~/core/shell/alerts-store';
 import { Switch } from '~/shared/ui/switch';
 
-const KEYS: Key[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
+const KEYS: Key[] = ['newMessage'];
 
 /** NTF-13, NTF-26: per-type push toggles for the member's phones, saved at once and switched back if the save fails. */
 const settingsError = useErrorMessage('settings');

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useSession } from '~/core/session/composables/use-session';
 import { ErrorCode } from '@repo/core';
-import { ChevronLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { OnboardingStep } from '@repo/core';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
@@ -11,7 +10,6 @@ import { useOnboarding, ONBOARDING_STEPS } from '~/features/onboarding';
 import StepForm from './step-form.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { navigateTo, useHead, useI18n, useRoute } from '#imports';
-import { NuxtLink } from '#components';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '~/shared/ui/card';
@@ -24,19 +22,10 @@ const state = useOnboarding();
 const errorMessage = useErrorMessage('onboarding');
 const message = computed(() => errorMessage(state.failure.value));
 
-const STEP_KEYS = {
-  [OnboardingStep.NAME]: 'name',
-  [OnboardingStep.BIRTHDAY]: 'birthday',
-  [OnboardingStep.GENDER]: 'gender',
-  [OnboardingStep.INTERESTED_IN]: 'interestedIn',
-  [OnboardingStep.PHOTOS]: 'photos',
-  [OnboardingStep.LOCATION]: 'location',
-} as const;
+const STEP_KEYS = { [OnboardingStep.NAME]: 'name' } as const;
 
 const stepKey = computed(() => STEP_KEYS[state.step.value]);
 const loaded = ref(false);
-/** PRO-4 / P1.2: an under-18 birthday deletes the account; the API has already revoked the session. */
-const underage = computed(() => state.failure.value?.code === ErrorCode.UNDERAGE);
 const progress = computed(() => Math.round(((state.index.value + 1) / ONBOARDING_STEPS.length) * 100));
 
 useHead({ title: () => t('onboarding.title') });
@@ -46,7 +35,7 @@ onMounted(async () => {
   loaded.value = true;
 });
 
-// One view per step shown, including the step the member resumes at (PRO-2).
+// One view per step shown.
 watch(
   () => (loaded.value ? stepKey.value : null),
   (step) => {
@@ -55,12 +44,8 @@ watch(
   { immediate: true },
 );
 
-watch(underage, (value) => {
-  if (value) void signOut();
-});
-
 watch(state.done, (value) => {
-  if (value) void navigateTo(safeRedirect(route.query.redirect) ?? ROUTES.app.discover, { replace: true });
+  if (value) void navigateTo(safeRedirect(route.query.redirect) ?? ROUTES.app.home, { replace: true });
 });
 
 watch(
@@ -81,21 +66,7 @@ async function leave() {
 
 <template>
   <Card class="w-full max-w-sm">
-    <template v-if="underage">
-      <CardHeader class="text-center">
-        <CardTitle class="font-display text-26 leading-tight font-bold">{{
-          $t('onboarding.underage.title')
-        }}</CardTitle>
-        <CardDescription>{{ $t('onboarding.underage.body') }}</CardDescription>
-      </CardHeader>
-      <CardFooter>
-        <Button as-child variant="primary" size="lg" class="w-full">
-          <NuxtLink :to="ROUTES.public.home">{{ $t('onboarding.underage.home') }}</NuxtLink>
-        </Button>
-      </CardFooter>
-    </template>
-
-    <template v-else-if="!loaded || state.done.value">
+    <template v-if="!loaded || state.done.value">
       <CardContent class="flex flex-col gap-4 py-4">
         <Skeleton class="h-6 w-2/3" />
         <Skeleton class="h-(--control-h-lg) w-full" />
@@ -118,16 +89,6 @@ async function leave() {
     <template v-else>
       <CardHeader class="gap-3">
         <div class="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            class="-ml-2 rounded-full"
-            :class="{ invisible: !state.canGoBack.value }"
-            :aria-label="$t('onboarding.back')"
-            @click="state.back()"
-          >
-            <ChevronLeft class="size-5" />
-          </Button>
           <div
             class="h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
             role="progressbar"

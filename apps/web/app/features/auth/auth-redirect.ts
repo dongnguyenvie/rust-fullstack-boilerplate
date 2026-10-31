@@ -21,11 +21,11 @@ type SessionState = Pick<ClientSession, 'memberStatus' | 'needsConsent'>;
 
 /**
  * Where a signed-in member goes next: consent first (ACC-27), then onboarding,
- * then the page they asked for, else Discover.
+ * then the page they asked for, else Home.
  */
 export function nextMemberRoute(session: SessionState, redirect: string | null) {
   const query = redirect ? { redirect } : undefined;
   if (session.needsConsent) return { path: ROUTES.auth.consent, query };
   if (session.memberStatus === ONBOARDING_STATUS) return { path: ROUTES.onboarding.home, query };
-  return { path: redirect ?? ROUTES.app.discover };
+  return { path: redirect ?? ROUTES.app.home };
 }

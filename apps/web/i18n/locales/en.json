@@ -58,18 +58,14 @@
     },
     "app": {
       "label": "App",
-      "discover": "Discover",
-      "matches": "Matches",
+      "home": "Home",
       "chats": "Chat",
-      "profile": "Profile",
-      "topPicks": "Top Picks",
-      "explore": "Explore"
+      "settings": "Settings"
     },
     "admin": {
       "label": "Admin",
       "dashboard": "Dashboard",
       "reports": "Reports",
-      "photos": "Photos",
       "users": "Users",
       "audit": "Audit log",
       "flags": "Flags",
@@ -79,10 +75,8 @@
       "admins": "Admins",
       "legal": "Legal documents",
       "metrics": "Metrics",
-      "verifications": "Verifications",
       "appeals": "Appeals",
       "campaigns": "Campaigns",
-      "promoCodes": "Promo codes",
       "groups": {
         "queues": "Queues",
         "manage": "Manage",
@@ -185,7 +179,7 @@
     },
     "restore": {
       "title": "Restore your account?",
-      "body": "Your account is scheduled for deletion on {date}. Restore it to pick up where you left off; ended matches stay ended.",
+      "body": "Your account is scheduled for deletion on {date}. Restore it to pick up where you left off.",
       "unavailable": "This account was deleted and can no longer be restored.",
       "restore": "Restore account",
       "restoring": "Restoring…",
@@ -1142,183 +1136,6 @@
       }
     }
   },
-  "discover": {
-    "actions": {
-      "pass": "Pass",
-      "superLike": "Super Like",
-      "like": "Like",
-      "rewind": "Rewind"
-    },
-    "stamps": {
-      "like": "Like",
-      "pass": "Nope",
-      "superLike": "Super like"
-    },
-    "superLikedYou": "Super liked you",
-    "superLikesLeft": "{count} super like left | {count} super likes left",
-    "deckLabel": "Profiles to swipe",
-    "nowShowing": "{name}, {age}",
-    "widened": "Showing people a bit outside your settings",
-    "keys": {
-      "pass": "Pass",
-      "like": "Like",
-      "superLike": "Super like",
-      "open": "Open profile",
-      "rewind": "Rewind",
-      "profileHint": "Use the left and right arrow keys to see more photos, Escape to close."
-    },
-    "empty": {
-      "title": "You've seen everyone nearby",
-      "body": "Check back later, or widen your distance or age range to meet more people.",
-      "settings": "Discovery settings",
-      "refresh": "Look again"
-    },
-    "paused": {
-      "title": "Your profile is paused",
-      "body": "Nobody sees you in Discover and you can't swipe until you resume.",
-      "action": "Go to settings"
-    },
-    "location": {
-      "title": "We need your location",
-      "body": "Discover shows people near you. Share your location to start swiping.",
-      "share": "Share my location",
-      "locating": "Finding you…",
-      "denied": "Location is blocked for this site. Allow it in your browser settings and try again.",
-      "unavailable": "We couldn't get your location. Try again in a moment."
-    },
-    "limit": {
-      "like": {
-        "title": "You're out of likes",
-        "body": "Free members get 50 likes every 12 hours. You can keep passing in the meantime."
-      },
-      "superLike": {
-        "title": "No super likes left today",
-        "body": "Your super likes refill at midnight."
-      },
-      "resetsIn": "More in",
-      "ok": "Got it",
-      "more": "Get more in the app"
-    },
-    "errors": {
-      "RATE_LIMITED": "You're swiping very fast. Take a short break and try again.",
-      "REWIND_NOT_ALLOWED": "That swipe can't be undone.",
-      "NETWORK": "No connection. Your swipe wasn't saved.",
-      "TEMPORARILY_UNAVAILABLE": "Something went wrong on our side. The card is back, try again in a moment."
-    },
-    "boost": {
-      "active": "Boosted",
-      "timeLeft": "{time} left",
-      "activeHint": "You're near the top of decks around you.",
-      "summaryTitle": "Your Boost is over",
-      "views": "Seen by {count} person | Seen by {count} people",
-      "likes": "{count} like while boosted | {count} likes while boosted",
-      "dismiss": "OK",
-      "inApp": "Boost in the app"
-    },
-    "passport": {
-      "chipLabel": "Choose where to swipe",
-      "myLocation": "My location",
-      "title": "Passport",
-      "body": "Swipe in any city before you get there. People there see the city, never your real location.",
-      "searchPlaceholder": "Search a city",
-      "backHome": "Back to my location",
-      "currently": "Currently swiping in {city}",
-      "recent": "Recent",
-      "current": "Current",
-      "hint": "Type at least 2 letters to find a city.",
-      "noResults": "No city found.",
-      "confirm": {
-        "title": "Swipe in {city}?",
-        "body": "Your deck will show people around {city}, and they will see you there.",
-        "go": "Go",
-        "cancel": "Cancel"
-      },
-      "errors": {
-        "ENTITLEMENT_REQUIRED": "Passport is part of Boilerplate Plus and Gold.",
-        "PLACE_NOT_FOUND": "We couldn't find that city.",
-        "ONBOARDING_REQUIRED": "Finish your profile to use Passport.",
-        "RATE_LIMITED": "You've changed city a lot today. Try again later."
-      }
-    },
-    "sections": {
-      "label": "Discover sections",
-      "forYou": "For you"
-    },
-    "title": "Discover",
-    "topPicks": {
-      "refreshesIn": "New picks in",
-      "locked": "Locked pick. Gold shows every Top Pick.",
-      "goldTitle": "See all your Top Picks with Gold",
-      "goldBody": "Gold unlocks the whole daily set and lets you like from the grid. Subscribe in the Boilerplate app.",
-      "seeAll": "See all with Gold",
-      "toDiscover": "Go to Discover",
-      "empty": {
-        "title": "No Top Picks today",
-        "body": "Check back after the next refresh, or widen your discovery settings."
-      },
-      "title": "Top Picks"
-    },
-    "explore": {
-      "back": "Back to Explore",
-      "empty": {
-        "title": "No one new in this theme",
-        "body": "Try another theme or come back later.",
-        "back": "Other themes"
-      },
-      "themes": {
-        "long_term": {
-          "title": "Looking for long-term",
-          "subtitle": "People who want something serious"
-        },
-        "new_friends": {
-          "title": "New friends",
-          "subtitle": "Here to meet new people"
-        },
-        "short_term": {
-          "title": "Something casual",
-          "subtitle": "Open to short-term fun"
-        },
-        "verified": {
-          "title": "Verified",
-          "subtitle": "Photo-verified profiles only"
-        },
-        "shared_interests": {
-          "title": "Shared interests",
-          "subtitle": "People who like what you like"
-        },
-        "travel": {
-          "title": "Travellers",
-          "subtitle": "Travel, hiking, camping and beaches"
-        },
-        "foodies": {
-          "title": "Foodies",
-          "subtitle": "Cooking, coffee, food and wine"
-        },
-        "music_lovers": {
-          "title": "Music lovers",
-          "subtitle": "Music, concerts and karaoke"
-        },
-        "fitness": {
-          "title": "Fitness",
-          "subtitle": "Gym, running, yoga and sports"
-        },
-        "creatives": {
-          "title": "Creatives",
-          "subtitle": "Photography, art, writing and fashion"
-        },
-        "gamers": {
-          "title": "Gamers",
-          "subtitle": "Gaming, anime and tech"
-        },
-        "pet_lovers": {
-          "title": "Pet lovers",
-          "subtitle": "Dog and cat people"
-        }
-      },
-      "title": "Explore",
-      "subtitle": "Swipe in a deck built around one theme."
-    }
-  },
   "legal": {
     "version": "Version {version}",
     "published": "Published {date}",
@@ -1459,403 +1276,9 @@
       "placeholder": "Your first name",
       "hint": "Letters, spaces, hyphens and apostrophes. You can change it later."
     },
-    "birthday": {
-      "title": "When's your birthday?",
-      "subtitle": "You must be 18 or older to use Boilerplate. Only your age is shown.",
-      "label": "Birthday",
-      "hint": "Your birthday can't be changed later.",
-      "confirmTitle": "You're {age}",
-      "confirmBody": "Your birthday can't be changed later. Is it correct?",
-      "edit": "Edit",
-      "confirm": "Confirm"
-    },
-    "gender": {
-      "title": "What's your gender?",
-      "subtitle": "Used to show you to the right people."
-    },
-    "genders": {
-      "WOMAN": "Woman",
-      "MAN": "Man",
-      "NONBINARY": "Nonbinary"
-    },
-    "interestedIn": {
-      "title": "Who do you want to meet?",
-      "subtitle": "Pick one or more. You can change this in Discovery settings.",
-      "hint": "Choose at least one.",
-      "everyone": "Everyone",
-      "options": {
-        "WOMAN": "Women",
-        "MAN": "Men",
-        "NONBINARY": "Nonbinary people"
-      }
-    },
-    "photos": {
-      "title": "Add your photos",
-      "subtitle": "Add at least 2. The first one is your main photo.",
-      "count": "{count} of {min} required photos added"
-    },
-    "location": {
-      "title": "Enable location",
-      "subtitle": "Boilerplate shows people near you.",
-      "why": "We use your location to find people nearby. Other members only see how far away you are, never where you are.",
-      "allow": "Share my location",
-      "locating": "Finding your location…",
-      "retry": "Try again",
-      "denied": {
-        "title": "Location is blocked",
-        "body": "Allow location for this site in your browser: click the icon next to the address bar, set Location to Allow, then try again. On a phone, also check that your browser may use location in the system settings."
-      },
-      "unavailable": {
-        "title": "We couldn't find your location",
-        "body": "Check that location services are turned on for your device, then try again."
-      },
-      "unsupported": {
-        "title": "Location isn't available",
-        "body": "This browser can't share a location. Try another browser or use the Boilerplate app."
-      },
-      "marketingEmail": "Email me tips, news and offers from Boilerplate (at most one a week, unsubscribe any time)."
-    },
-    "underage": {
-      "title": "Boilerplate is for adults",
-      "body": "You must be 18 or older to use Boilerplate, so your account has been deleted.",
-      "home": "Back to home"
-    },
     "errors": {
       "INVALID_FIRST_NAME": "Use 1–30 letters, spaces, hyphens or apostrophes.",
-      "INVALID_BIRTHDAY": "Enter a valid birthday.",
-      "BIRTHDAY_LOCKED": "Your birthday is already confirmed and can't be changed.",
-      "INVALID_LOCATION": "We couldn't use that location. Please try again.",
-      "ONBOARDING_INCOMPLETE": "A step is still missing. Please check your answers.",
-      "UNDERAGE": "You must be 18 or older to use Boilerplate."
-    }
-  },
-  "profileCard": {
-    "recentlyActive": "Recently active",
-    "label": "Profile of {name}",
-    "photoAlt": "{name}, photo {position} of {total}",
-    "noPhotos": "No photos yet",
-    "previousPhoto": "Previous photo",
-    "nextPhoto": "Next photo",
-    "openProfile": "Open profile",
-    "closeProfile": "Close profile",
-    "distance": "{km} km away | {km} km away",
-    "passportIn": "In {city}",
-    "height": "{cm} cm",
-    "about": "About",
-    "interests": "Interests",
-    "verified": "Verified",
-    "videoLabel": "{name}'s video",
-    "spotifyArtists": "My top artists on Spotify",
-    "anthem": "My anthem",
-    "openInSpotify": "{name}, open in Spotify"
-  },
-  "profile": {
-    "title": "Profile",
-    "photos": "Photos",
-    "details": "About you",
-    "preview": "Preview",
-    "previewTitle": "Preview",
-    "previewSubtitle": "This is how other members see your profile.",
-    "backToEdit": "Back to edit profile",
-    "previewHiddenPhotos": "{count} photo is under review or removed and isn't shown to others yet. | {count} photos are under review or removed and aren't shown to others yet.",
-    "photosBelowMinimum": "Add at least {min} photos so people can see you in Discover.",
-    "pausedNote": "Your profile is paused: nobody new sees you. Resume it in",
-    "save": "Save",
-    "saving": "Saving…",
-    "saved": "Profile saved",
-    "discard": "Discard changes",
-    "leaveConfirm": "You have unsaved changes. Leave without saving?",
-    "fields": {
-      "firstName": "First name",
-      "bio": "Bio",
-      "bioPlaceholder": "A few words about you",
-      "interests": "Interests",
-      "interestsCount": "{count} of {max} selected",
-      "lookingFor": "Looking for",
-      "jobTitle": "Job title",
-      "company": "Company",
-      "school": "School",
-      "height": "Height",
-      "gender": "Gender",
-      "showGender": "Show my gender on my profile",
-      "showRecentlyActive": "Show when I'm recently active",
-      "showRecentlyActiveHint": "Turning this off also hides other people's status from you.",
-      "hideAge": "Hide my age",
-      "hideDistance": "Hide my distance",
-      "hideHint": "Plus feature. Others won't see it; matching still uses the real value.",
-      "hidePaused": "Paused until you renew Plus or Gold.",
-      "incognito": "Incognito mode",
-      "incognitoHint": "Plus feature. Only people you like can see you in Discover."
-    },
-    "errors": {
-      "INVALID_FIRST_NAME": "Use 1–30 letters, spaces, hyphens or apostrophes.",
-      "TOO_LONG": "Keep it to {max} characters.",
-      "INVALID_PROFILE_FIELD": "This value isn't allowed.",
-      "INVALID_HEIGHT": "Enter a height between 120 and 220 cm.",
-      "INVALID_INTEREST": "Pick up to 5 interests from the list.",
-      "TEXT_CONTACT_INFO": "Contact details aren't allowed here.",
-      "ENTITLEMENT_REQUIRED": "This setting is part of Boilerplate Plus and Gold.",
-      "PROMPT_EMPTY": "Write an answer, or remove this prompt.",
-      "INVALID_PROMPT": "Pick up to 3 different prompts from the list."
-    },
-    "contactRules": {
-      "PHONE": "Phone numbers aren't allowed here. Share them in chat once you match.",
-      "LINK": "Links aren't allowed here.",
-      "EMAIL": "Email addresses aren't allowed here.",
-      "SOCIAL_HANDLE": "Social media handles aren't allowed here."
-    },
-    "verification": {
-      "verified": {
-        "title": "Verified",
-        "body": "The blue badge shows on your profile."
-      },
-      "pending": {
-        "title": "Verification under review",
-        "body": "We are checking your selfie."
-      },
-      "unverified": {
-        "title": "Get verified",
-        "body": "Verify in the Boilerplate app to get the blue badge."
-      }
-    },
-    "cancel": "Cancel",
-    "prompts": {
-      "title": "Prompts",
-      "hint": "Answer up to {max} prompts. They show between your photos.",
-      "add": "Add a prompt",
-      "remove": "Remove prompt",
-      "moveUp": "Move up",
-      "moveDown": "Move down",
-      "answerPlaceholder": "Your answer",
-      "pickerTitle": "Choose a prompt",
-      "pickerIntro": "Prompts you already answered are greyed out.",
-      "pickerSearch": "Search prompts",
-      "pickerEmpty": "No prompt matches.",
-      "used": "Already answered"
-    },
-    "video": {
-      "title": "Video",
-      "hint": "A short clip of up to {seconds} seconds (MP4, MOV or WebM, up to {mb} MB). It plays muted after your first photo.",
-      "add": "Add a video",
-      "replace": "Replace",
-      "delete": "Delete video",
-      "deleteTitle": "Delete your video?",
-      "deleteBody": "It is removed from your profile right away.",
-      "deleted": "Video deleted.",
-      "uploaded": "Video uploaded. It shows on your profile once it is approved.",
-      "uploading": "Uploading… {percent}%",
-      "underReview": "Under review",
-      "underReviewHint": "Others see your video once it is approved.",
-      "rejected": "Not allowed",
-      "reasons": {
-        "generic": "This video breaks the Community Guidelines. Only you can see it; replace or delete it.",
-        "nudity": "This video shows nudity. Only you can see it; replace or delete it.",
-        "sexual_content": "This video has sexual content. Only you can see it; replace or delete it.",
-        "violence": "This video shows violence. Only you can see it; replace or delete it.",
-        "hate_symbols": "This video shows hate symbols. Only you can see it; replace or delete it.",
-        "drugs": "This video shows drugs. Only you can see it; replace or delete it.",
-        "contact_info": "This video shows contact details or ads. Only you can see it; replace or delete it."
-      },
-      "errors": {
-        "UPLOAD_FAILED": "Upload failed. Try again.",
-        "VIDEO_TYPE": "Use an MP4, MOV or WebM video.",
-        "VIDEO_TOO_LARGE": "This video is larger than {mb} MB.",
-        "VIDEO_TOO_LONG": "This video is longer than {seconds} seconds.",
-        "VIDEO_UNREADABLE": "We can't read this video in the browser. Try an MP4 file.",
-        "VIDEO_INVALID": "This video can't be used. Check its length, size and format."
-      }
-    },
-    "spotify": {
-      "title": "Spotify",
-      "hint": "Show your top artists and an anthem on your profile.",
-      "connectedHint": "Connected.",
-      "connectedAs": "Connected as {name}.",
-      "connect": "Connect Spotify",
-      "disconnect": "Disconnect",
-      "disconnectTitle": "Disconnect Spotify?",
-      "disconnectBody": "Your top artists and anthem are removed from your profile. You can also remove Boilerplate under Apps in your Spotify account.",
-      "disconnected": "Spotify disconnected.",
-      "topArtists": "Top artists",
-      "noArtists": "No top artists yet. Listen a bit more and they show up here.",
-      "anthem": "My anthem",
-      "chooseAnthem": "Choose anthem",
-      "changeAnthem": "Change anthem",
-      "clearAnthem": "Remove anthem",
-      "anthemSaved": "Anthem saved.",
-      "pickerTitle": "Choose your anthem",
-      "yourTopTracks": "Your top tracks, or search for any song.",
-      "searchResults": "Search results",
-      "searchPlaceholder": "Search songs",
-      "currentAnthem": "Current anthem",
-      "noTracks": "No songs found.",
-      "result": {
-        "connected": "Spotify connected.",
-        "denied": "Spotify was not connected.",
-        "failed": "Spotify couldn't be connected. Try again."
-      },
-      "errors": {
-        "SPOTIFY_NOT_CONNECTED": "Spotify is not connected any more. Connect it again.",
-        "SPOTIFY_UNAVAILABLE": "Spotify isn't responding right now. Try again later."
-      }
-    },
-    "discoverySettings": {
-      "title": "Discovery",
-      "subtitle": "Who you see in Discover. Changes apply to the next cards you load.",
-      "distance": "Maximum distance",
-      "distanceValue": "{km} km",
-      "age": "Age range",
-      "ageRange": "{min}–{max}",
-      "ageRangeOpen": "{min}–80+",
-      "ageMin": "Minimum age",
-      "ageMax": "Maximum age",
-      "showMe": "Show me",
-      "showMeHint": "Pick at least one.",
-      "widen": "Show people slightly out of my range when I run out",
-      "widenHint": "You'll see a few profiles just outside your distance and age range.",
-      "errors": {
-        "INVALID_DISTANCE": "Distance must be between 2 and 160 km.",
-        "INVALID_AGE_RANGE": "Ages must be between 18 and 80."
-      }
-    },
-    "pause": {
-      "title": "Pause my profile",
-      "label": "Pause profile",
-      "explanation": "While paused, nobody new sees you and you can't swipe. Your matches and chats keep working. You can resume at any time.",
-      "pausedExplanation": "Your profile is paused. Nobody new sees you and your likes are on hold until you resume. Matches and chats keep working.",
-      "errors": {
-        "PAUSE_NOT_ALLOWED": "Your profile can't be paused right now."
-      }
-    },
-    "lifestyle": {
-      "title": "Lifestyle",
-      "hint": "Optional. Only what you pick is shown on your profile.",
-      "preferNotToSay": "Prefer not to say",
-      "smoking": {
-        "title": "Smoking",
-        "options": {
-          "NEVER": "Non-smoker",
-          "SOCIALLY": "Social smoker",
-          "REGULARLY": "Smoker",
-          "TRYING_TO_QUIT": "Trying to quit"
-        }
-      },
-      "drinking": {
-        "title": "Drinking",
-        "options": {
-          "NEVER": "Doesn't drink",
-          "SOBER": "Sober",
-          "SOCIALLY": "Drinks socially",
-          "REGULARLY": "Drinks often"
-        }
-      },
-      "workout": {
-        "title": "Workout",
-        "options": {
-          "NEVER": "Never works out",
-          "SOMETIMES": "Works out sometimes",
-          "OFTEN": "Works out often",
-          "EVERY_DAY": "Works out every day"
-        }
-      },
-      "pets": {
-        "title": "Pets",
-        "options": {
-          "DOG": "Has a dog",
-          "CAT": "Has a cat",
-          "DOG_AND_CAT": "Dog and cat",
-          "OTHER": "Other pets",
-          "NONE": "No pets",
-          "WANT_ONE": "Wants a pet",
-          "ALLERGIC": "Pet allergy"
-        }
-      },
-      "diet": {
-        "title": "Diet",
-        "options": {
-          "OMNIVORE": "Eats everything",
-          "VEGETARIAN": "Vegetarian",
-          "VEGAN": "Vegan",
-          "PESCATARIAN": "Pescatarian",
-          "HALAL": "Halal",
-          "KOSHER": "Kosher",
-          "OTHER": "Other diet"
-        }
-      },
-      "zodiac": {
-        "title": "Zodiac",
-        "options": {
-          "ARIES": "Aries",
-          "TAURUS": "Taurus",
-          "GEMINI": "Gemini",
-          "CANCER": "Cancer",
-          "LEO": "Leo",
-          "VIRGO": "Virgo",
-          "LIBRA": "Libra",
-          "SCORPIO": "Scorpio",
-          "SAGITTARIUS": "Sagittarius",
-          "CAPRICORN": "Capricorn",
-          "AQUARIUS": "Aquarius",
-          "PISCES": "Pisces"
-        }
-      },
-      "religion": {
-        "title": "Religion",
-        "options": {
-          "AGNOSTIC": "Agnostic",
-          "ATHEIST": "Atheist",
-          "BUDDHIST": "Buddhist",
-          "CATHOLIC": "Catholic",
-          "CHRISTIAN": "Christian",
-          "HINDU": "Hindu",
-          "MUSLIM": "Muslim",
-          "JEWISH": "Jewish",
-          "CAO_DAI": "Cao Đài",
-          "HOA_HAO": "Hòa Hảo",
-          "SPIRITUAL": "Spiritual",
-          "OTHER": "Other religion"
-        }
-      }
-    },
-    "interests": {
-      "travel": "Travel",
-      "hiking": "Hiking",
-      "camping": "Camping",
-      "beach": "Beach",
-      "gym": "Gym",
-      "running": "Running",
-      "yoga": "Yoga",
-      "football": "Football",
-      "badminton": "Badminton",
-      "swimming": "Swimming",
-      "cycling": "Cycling",
-      "cooking": "Cooking",
-      "coffee": "Coffee",
-      "food": "Food",
-      "wine": "Wine",
-      "music": "Music",
-      "concerts": "Concerts",
-      "karaoke": "Karaoke",
-      "movies": "Movies",
-      "anime": "Anime",
-      "reading": "Reading",
-      "writing": "Writing",
-      "photography": "Photography",
-      "art": "Art",
-      "fashion": "Fashion",
-      "gaming": "Gaming",
-      "tech": "Tech",
-      "pets": "Pets",
-      "volunteering": "Volunteering",
-      "startups": "Startups"
-    },
-    "lookingFor": {
-      "LONG_TERM": "Long-term partner",
-      "SHORT_TERM": "Short-term fun",
-      "NEW_FRIENDS": "New friends",
-      "NOT_SURE": "Still figuring it out"
-    },
-    "units": {
-      "cm": "cm"
+      "ONBOARDING_INCOMPLETE": "A step is still missing. Please check your answers."
     }
   },
   "settings": {
@@ -1924,9 +1347,8 @@
     "delete": {
       "button": "Delete account",
       "confirmTitle": "Delete your account?",
-      "confirmBody": "Your profile disappears from Discover and your matches end right away.",
+      "confirmBody": "Your account is hidden right away; you can restore it until it is deleted.",
       "restoreNote": "You have 30 days to change your mind: sign in again to restore your account. After that it's gone for good.",
-      "matchesNote": "Matches that end now stay ended, even if you restore your account.",
       "subscriptionNote": "If you subscribed through the App Store or Google Play, cancel it there: deleting your account doesn't stop billing.",
       "reason": "Why are you leaving? (optional)",
       "reasonPlaceholder": "Your answer helps us improve.",
@@ -1983,21 +1405,9 @@
       "title": "Notifications",
       "hint": "Push notifications on your phones. These choices apply on all your devices.",
       "types": {
-        "newMatch": {
-          "title": "New matches",
-          "body": "When you and someone like each other."
-        },
         "newMessage": {
           "title": "Messages",
           "body": "When a match sends you a message."
-        },
-        "superLike": {
-          "title": "Super Likes",
-          "body": "When someone Super Likes you."
-        },
-        "accountUpdates": {
-          "title": "Account updates",
-          "body": "When your photo verification is decided."
         }
       }
     },
@@ -2005,219 +1415,6 @@
       "title": "Email",
       "label": "Tips, news and offers by email",
       "consent": "Get occasional emails from Boilerplate with tips, news and offers. At most one a week; unsubscribe at any time. Account and safety emails are always sent."
-    }
-  },
-  "matches": {
-    "itsAMatch": {
-      "title": "It's a match!",
-      "body": "You and {name} like each other.",
-      "superLike": "Someone used a Super Like ⭐",
-      "you": "You",
-      "sendMessage": "Send a message",
-      "keepSwiping": "Keep swiping"
-    },
-    "newMatches": "New matches",
-    "messages": "Messages",
-    "loadMore": "Show more",
-    "back": "Matches",
-    "sidebar": {
-      "matches": "Matches",
-      "messages": "Messages"
-    },
-    "empty": {
-      "title": "No matches yet",
-      "body": "When you and someone else both like each other, they show up here.",
-      "action": "Start swiping",
-      "newBody": "New matches will show up here.",
-      "messagesTitle": "No conversations yet",
-      "messagesBody": "Send a message to a new match and your conversation shows up here."
-    },
-    "gone": {
-      "title": "This match is no longer available",
-      "body": "It may have ended. You can find your other matches on the Matches page."
-    },
-    "unmatch": {
-      "action": "Unmatch {name}",
-      "title": "Unmatch {name}?",
-      "body": "You'll disappear from each other's matches and the conversation will be removed. {name} won't be told. This can't be undone.",
-      "cancel": "Cancel",
-      "confirm": "Unmatch"
-    },
-    "expiry": {
-      "soon": "Expires soon",
-      "expiresIn": "Expires in {time}",
-      "time": {
-        "daysHours": "{days}d {hours}h",
-        "hoursMinutes": "{hours}h {minutes}m",
-        "minutes": "{minutes}m"
-      },
-      "extend": "Extend 24 h",
-      "extended": "Match extended by 24 hours."
-    },
-    "likesYou": {
-      "tile": "Likes",
-      "tileLabel": "{count} person likes you | {count} people like you",
-      "count": "{count} person likes you | {count} people like you",
-      "emptyTitle": "No likes yet",
-      "emptyBody": "When someone likes you, you'll see it here.",
-      "locked": "Hidden like",
-      "goldTitle": "See who likes you with Gold",
-      "goldBody": "Get Boilerplate Gold in the mobile app to see everyone who likes you and match with them at once.",
-      "ok": "Got it",
-      "superLike": "Super Like",
-      "errors": {
-        "LIKE_LIMIT_REACHED": "You're out of likes for now. Try again later."
-      },
-      "getGold": "Get Gold in the app",
-      "title": "Likes you"
-    },
-    "title": "Matches",
-    "detail": {
-      "title": "Match"
-    },
-    "errors": {
-      "EXTEND_NOT_ALLOWED": "This match can't be extended."
-    }
-  },
-  "subscriptions": {
-    "title": "Subscription",
-    "viewPlan": "View my plan",
-    "planLabel": "Plan",
-    "statusLabel": "Status",
-    "renewsOn": "Renews on",
-    "endsOn": "Ends on",
-    "boughtIn": "Bought in",
-    "plan": {
-      "FREE": "Free",
-      "PLUS": "Plus",
-      "GOLD": "Gold",
-      "PLATINUM": "Platinum"
-    },
-    "status": {
-      "active": "Active",
-      "ending": "Active, will not renew",
-      "grace": "Payment issue",
-      "ended": "Ended"
-    },
-    "store": {
-      "APP_STORE": "App Store",
-      "PLAY_STORE": "Google Play"
-    },
-    "graceNote": "Payment issue: update your payment method in the store you bought from to keep your plan.",
-    "freeNote": "You're on the Free plan. Plus and Gold are available in the Boilerplate app.",
-    "manage": {
-      "APP_STORE": "Manage your subscription in the App Store on your iPhone or iPad.",
-      "PLAY_STORE": "Manage your subscription in Google Play on your Android device."
-    },
-    "tiers": {
-      "plus": {
-        "name": "Plus",
-        "perk1": "Unlimited likes",
-        "perk2": "5 super likes a day",
-        "perk3": "Rewind your last swipe",
-        "perk4": "Passport: swipe in another city"
-      },
-      "gold": {
-        "name": "Gold",
-        "perk1": "Everything in Plus",
-        "perk2": "See who likes you",
-        "perk3": "Like them back and match at once",
-        "perk4": "Priority in discovery (coming later)"
-      },
-      "platinum": {
-        "name": "Platinum",
-        "perk1": "Everything in Gold",
-        "perk2": "Your likes show first to the people you like",
-        "perk3": "See the likes you sent, 10 super likes a day, 2 Boosts a month"
-      }
-    },
-    "upsell": {
-      "scan": "Scan a code with your phone, or open a store link on your phone.",
-      "appOnly": "Subscriptions are bought in the Boilerplate app only.",
-      "close": "Not now",
-      "like_limit": {
-        "title": "Want unlimited likes?",
-        "body": "Plus and Gold remove the like limit. Get them in the Boilerplate app."
-      },
-      "super_like_limit": {
-        "title": "Want more super likes?",
-        "body": "Plus and Gold give you 5 super likes a day. Get them in the Boilerplate app."
-      },
-      "rewind": {
-        "title": "Rewind your last swipe",
-        "body": "Rewind comes with Plus and Gold. Get it in the Boilerplate app."
-      },
-      "likes_you": {
-        "title": "See who likes you with Gold",
-        "body": "Get Boilerplate Gold in the mobile app to see everyone who likes you and match with them at once."
-      },
-      "hide_age_distance": {
-        "title": "Hide your age and distance",
-        "body": "Plus and Gold let you keep your age and distance off your profile. Get them in the Boilerplate app."
-      },
-      "incognito": {
-        "title": "Go incognito",
-        "body": "With Plus and Gold, only people you like can see you in Discover. Get them in the Boilerplate app."
-      },
-      "boost": {
-        "title": "Boost your profile",
-        "body": "Be one of the top profiles in your area for 30 minutes. Plus and Gold include 1 Boost every month; start it in the Boilerplate app."
-      },
-      "passport": {
-        "title": "Swipe in any city",
-        "body": "Passport lets you swipe in another city before you travel. It is part of Plus and Gold; subscribe in the Boilerplate app."
-      },
-      "top_picks": {
-        "title": "See every Top Pick",
-        "body": "Top Picks in full are part of Gold; subscribe in the Boilerplate app."
-      }
-    },
-    "trialEndsOn": "Free trial, ends on",
-    "promoEndsOn": "Promo code, ends on",
-    "referralEndsOn": "Invite reward, ends on",
-    "promo": {
-      "title": "Have a promo code?",
-      "placeholder": "Enter code",
-      "redeem": "Redeem",
-      "success": "Code redeemed. Your plan is active.",
-      "errors": {
-        "PROMO_CODE_INVALID": "This code is not valid.",
-        "PROMO_CODE_ALREADY_REDEEMED": "You already used this code."
-      }
-    },
-    "packs": {
-      "title": "Packs you bought",
-      "superLikes": "Super Likes",
-      "boosts": "Boosts",
-      "inApp": "Buy more packs in the Boilerplate app."
-    },
-    "invite": {
-      "title": "Invite friends",
-      "hint": "Share your link. When a friend finishes setting up and stays active for 7 days, you get {days} days of Plus free.",
-      "yourLink": "Your invite link",
-      "yourCode": "Your code",
-      "copy": "Copy link",
-      "copied": "Copied",
-      "progress": "{done} of {max} rewards earned",
-      "pending": "{count} friends still to qualify",
-      "haveCode": "Were you invited?",
-      "enterCode": "Enter a friend's code",
-      "apply": "Apply",
-      "applied": "Invite applied. Your friend is rewarded once you have been active for 7 days.",
-      "invitedNote": "You were invited by a friend.",
-      "open": "Invite friends",
-      "landing": {
-        "title": "You're invited to Boilerplate",
-        "body": "Sign in and enter this code to join through your friend's invite.",
-        "continue": "Continue"
-      },
-      "errors": {
-        "INVITE_CODE_INVALID": "This code is not valid.",
-        "INVITE_ALREADY_APPLIED": "You already used an invite code.",
-        "INVITE_WINDOW_CLOSED": "Invite codes only work in your first 7 days.",
-        "INVITE_SELF": "You can't use your own code.",
-        "INVITE_DEVICE_MATCH": "This code can't be used on this device."
-      }
     }
   },
   "chat": {
@@ -2312,67 +1509,6 @@
     "title": "Chat",
     "conversation": {
       "title": "Conversation"
-    }
-  },
-  "calls": {
-    "title": "Video call with {name}",
-    "start": "Video call {name}",
-    "switch": "Video calls",
-    "banner": {
-      "body": "{name} would like to video chat",
-      "turnOn": "Turn on",
-      "dismiss": "Dismiss"
-    },
-    "incoming": {
-      "title": "Incoming video call",
-      "accept": "Accept",
-      "decline": "Decline"
-    },
-    "ringing": "Ringing…",
-    "connecting": "Connecting…",
-    "reconnecting": "Reconnecting…",
-    "stub": "Test mode: only your camera is shown.",
-    "cameraOff": "{name} turned their camera off",
-    "notice": {
-      "declined": "Not available right now",
-      "missed": "No answer",
-      "ended": "Call ended",
-      "permission": "Camera and microphone are blocked"
-    },
-    "permission": {
-      "body": "Video calls need your camera and microphone. Click the camera icon in your browser's address bar (or open the site settings), allow both for this site, then start the call again.",
-      "close": "Close"
-    },
-    "controls": {
-      "micOn": "Turn microphone on",
-      "micOff": "Turn microphone off",
-      "cameraOn": "Turn camera on",
-      "cameraOff": "Turn camera off",
-      "blurOn": "Blur background",
-      "blurOff": "Stop blurring background",
-      "report": "Report {name}",
-      "end": "End call"
-    },
-    "log": {
-      "ended": "Video call · {duration}",
-      "call": "Video call",
-      "missed": "Missed video call",
-      "noAnswer": "No answer",
-      "declined": "Declined video call",
-      "cancelled": "Cancelled video call"
-    },
-    "preview": {
-      "call": "📹 Video call",
-      "missed": "📹 Missed video call",
-      "noAnswer": "📹 No answer"
-    },
-    "errors": {
-      "CALLS_LOCKED": "You both need to turn on video calls first.",
-      "CALL_BUSY": "One of you is already on a call.",
-      "RATE_LIMITED": "You've started too many calls. Try again later.",
-      "NOT_FOUND": "This conversation isn't available any more.",
-      "CALL_ENDED": "This call has already ended.",
-      "VIDEO_CALLS_UNCHANGED": "Couldn't change video calls. Try again."
     }
   },
   "safety": {
@@ -2513,6 +1649,26 @@
       "invalid": "This unsubscribe link is not valid. Open the latest email again, or turn emails off in the app under Settings.",
       "home": "Go to Boilerplate",
       "title": "Unsubscribe"
+    }
+  },
+  "app": {
+    "home": {
+      "title": "Home",
+      "welcome": "Welcome to Boilerplate. Pick up where you left off.",
+      "links": {
+        "chats": {
+          "title": "Chats",
+          "body": "Your conversations and unread messages."
+        },
+        "safety": {
+          "title": "Safety",
+          "body": "Block and report members, read the guidelines."
+        },
+        "settings": {
+          "title": "Settings",
+          "body": "Language, notifications and your account."
+        }
+      }
     }
   }
 }

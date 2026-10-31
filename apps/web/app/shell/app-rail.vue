@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useChatInbox } from '~/features/chat';
-import { APP_NAV, DISCOVER_NAV, ROUTES } from '~/core/navigation/routes';
-import { APP_NAV_ICONS, DISCOVER_NAV_ICONS } from '~/core/navigation/nav-icons';
+import { APP_NAV, ROUTES } from '~/core/navigation/routes';
+import { APP_NAV_ICONS } from '~/core/navigation/nav-icons';
 import { useRoute } from '#imports';
 import { NuxtLink } from '#components';
 import SharedAppLogo from '~/shared/components/app-logo.vue';
@@ -21,7 +21,7 @@ function isActive(path: string) {
 <template>
   <aside class="sticky top-0 h-[100dvh] w-64 shrink-0 flex-col border-r border-border bg-card px-3 py-5">
     <div class="px-2">
-      <SharedAppLogo :to="ROUTES.app.discover" />
+      <SharedAppLogo :to="ROUTES.app.home" />
     </div>
 
     <nav class="mt-6 flex-1" :aria-label="$t('nav.app.label')">
@@ -47,24 +47,6 @@ function isActive(path: string) {
               {{ chatUnread }}
             </span>
           </NuxtLink>
-          <!-- DIS-134: Top Picks and Explore sit under Discover. -->
-          <ul v-if="item.to === ROUTES.app.discover" class="mt-1 space-y-1">
-            <li v-for="sub in DISCOVER_NAV" :key="sub.to">
-              <NuxtLink
-                :to="sub.to"
-                class="flex items-center gap-3 rounded-full py-2 pl-7 pr-3 text-sm font-semibold transition-colors"
-                :class="
-                  isActive(sub.to)
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                "
-                :aria-current="isActive(sub.to) ? 'page' : undefined"
-              >
-                <component :is="DISCOVER_NAV_ICONS[sub.icon]" class="size-4" />
-                {{ $t(sub.labelKey) }}
-              </NuxtLink>
-            </li>
-          </ul>
         </li>
       </ul>
     </nav>

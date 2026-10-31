@@ -3,18 +3,20 @@ title: "BP-1.14 Web: dating out, home page, shell, generated tags"
 id: BP-1.14
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: web
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-14
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 14
+started: "2026-11-01"
+started_at: "2026-10-31T20:25:15.602Z"
 ---
 
 # BP-1.14 Web: dating out, home page, shell, generated tags
@@ -57,3 +59,5 @@ Always: commit on `task/bp-1-14` as you go (`<area>: <what>`, last line `BP-1.14
 - From BP-1.3: web.md WEB-67/70/71 still use match wording: rewrite or withdraw with the web strip. (from BP-1.3)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
