@@ -25,13 +25,10 @@ type FileFeatureType string
 
 // FileFeatureType values.
 const (
-	FileFeatureTypeProfilePhoto       FileFeatureType = "PROFILE_PHOTO"
-	FileFeatureTypeChatPhoto          FileFeatureType = "CHAT_PHOTO"
-	FileFeatureTypeChatVoice          FileFeatureType = "CHAT_VOICE"
-	FileFeatureTypeProfileVideo       FileFeatureType = "PROFILE_VIDEO"
-	FileFeatureTypeVerificationSelfie FileFeatureType = "VERIFICATION_SELFIE"
-	FileFeatureTypeSupportScreenshot  FileFeatureType = "SUPPORT_SCREENSHOT"
+	FileFeatureTypeProfilePhoto      FileFeatureType = "PROFILE_PHOTO"
+	FileFeatureTypeChatPhoto         FileFeatureType = "CHAT_PHOTO"
+	FileFeatureTypeSupportScreenshot FileFeatureType = "SUPPORT_SCREENSHOT"
 )
 
 // FileFeatureTypeValues lists every FileFeatureType.
-var FileFeatureTypeValues = []FileFeatureType{FileFeatureTypeProfilePhoto, FileFeatureTypeChatPhoto, FileFeatureTypeChatVoice, FileFeatureTypeProfileVideo, FileFeatureTypeVerificationSelfie, FileFeatureTypeSupportScreenshot}
+var FileFeatureTypeValues = []FileFeatureType{FileFeatureTypeProfilePhoto, FileFeatureTypeChatPhoto, FileFeatureTypeSupportScreenshot}

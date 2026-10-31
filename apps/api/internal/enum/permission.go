@@ -22,10 +22,8 @@ const (
 	PermissionKeyUserSuspend      PermissionKey = "user:suspend"
 	PermissionKeyUserBan          PermissionKey = "user:ban"
 	PermissionKeyUserRestore      PermissionKey = "user:restore"
-	PermissionKeyContentClear     PermissionKey = "content:clear"
 	PermissionKeyReportRead       PermissionKey = "report:read"
 	PermissionKeyReportResolve    PermissionKey = "report:resolve"
-	PermissionKeyPhotoReview      PermissionKey = "photo:review"
 	PermissionKeyFlagReview       PermissionKey = "flag:review"
 	PermissionKeyEvidenceRead     PermissionKey = "evidence:read"
 	PermissionKeyBanListRead      PermissionKey = "ban_list:read"
@@ -42,4 +40,4 @@ const (
 )
 
 // PermissionKeyValues lists every PermissionKey.
-var PermissionKeyValues = []PermissionKey{PermissionKeyUserRead, PermissionKeyUserReadPrivate, PermissionKeyUserWarn, PermissionKeyUserSuspend, PermissionKeyUserBan, PermissionKeyUserRestore, PermissionKeyContentClear, PermissionKeyReportRead, PermissionKeyReportResolve, PermissionKeyPhotoReview, PermissionKeyFlagReview, PermissionKeyEvidenceRead, PermissionKeyBanListRead, PermissionKeyBanListWrite, PermissionKeySupportRead, PermissionKeySupportReply, PermissionKeySubscriptionRead, PermissionKeyMetricsRead, PermissionKeyRevenueRead, PermissionKeyAuditRead, PermissionKeyAppConfigWrite, PermissionKeyAdminWrite, PermissionKeyCampaignWrite}
+var PermissionKeyValues = []PermissionKey{PermissionKeyUserRead, PermissionKeyUserReadPrivate, PermissionKeyUserWarn, PermissionKeyUserSuspend, PermissionKeyUserBan, PermissionKeyUserRestore, PermissionKeyReportRead, PermissionKeyReportResolve, PermissionKeyFlagReview, PermissionKeyEvidenceRead, PermissionKeyBanListRead, PermissionKeyBanListWrite, PermissionKeySupportRead, PermissionKeySupportReply, PermissionKeySubscriptionRead, PermissionKeyMetricsRead, PermissionKeyRevenueRead, PermissionKeyAuditRead, PermissionKeyAppConfigWrite, PermissionKeyAdminWrite, PermissionKeyCampaignWrite}

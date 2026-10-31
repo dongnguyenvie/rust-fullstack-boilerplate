@@ -19,12 +19,10 @@ export enum PermissionKey {
   USER_SUSPEND = 'user:suspend',
   USER_BAN = 'user:ban',
   USER_RESTORE = 'user:restore',
-  CONTENT_CLEAR = 'content:clear',
 
   // Moderation queues
   REPORT_READ = 'report:read',
   REPORT_RESOLVE = 'report:resolve',
-  PHOTO_REVIEW = 'photo:review',
   FLAG_REVIEW = 'flag:review',
   /** Chat snapshots attached to a report. */
   EVIDENCE_READ = 'evidence:read',

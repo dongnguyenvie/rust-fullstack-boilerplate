@@ -36,7 +36,6 @@ export enum ReportResolution {
   SUSPEND = 'SUSPEND',
   BAN = 'BAN',
   RESTORE = 'RESTORE',
-  CLEAR_CONTENT = 'CLEAR_CONTENT',
 }
 
 /** Moderation queue priority (MOD-13). */
@@ -52,6 +51,4 @@ export enum ModerationPriority {
 export enum UserFlagType {
   RATE_LIMITED = 'RATE_LIMITED',
   AUTO_HIDDEN = 'AUTO_HIDDEN',
-  /** MOD-9: three automatic photo rejections in 24 h; raised by moderation. */
-  PHOTO_REJECTIONS = 'PHOTO_REJECTIONS',
 }

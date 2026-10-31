@@ -63,11 +63,10 @@ const (
 	ReportResolutionSuspend       ReportResolution = "SUSPEND"
 	ReportResolutionBan           ReportResolution = "BAN"
 	ReportResolutionRestore       ReportResolution = "RESTORE"
-	ReportResolutionClearContent  ReportResolution = "CLEAR_CONTENT"
 )
 
 // ReportResolutionValues lists every ReportResolution.
-var ReportResolutionValues = []ReportResolution{ReportResolutionNotAViolation, ReportResolutionNoAction, ReportResolutionWarn, ReportResolutionSuspend, ReportResolutionBan, ReportResolutionRestore, ReportResolutionClearContent}
+var ReportResolutionValues = []ReportResolution{ReportResolutionNotAViolation, ReportResolutionNoAction, ReportResolutionWarn, ReportResolutionSuspend, ReportResolutionBan, ReportResolutionRestore}
 
 // ModerationPriority mirrors ModerationPriority (packages/core enums/safety.enum.ts).
 //
@@ -91,10 +90,9 @@ type UserFlagType string
 
 // UserFlagType values.
 const (
-	UserFlagTypeRateLimited     UserFlagType = "RATE_LIMITED"
-	UserFlagTypeAutoHidden      UserFlagType = "AUTO_HIDDEN"
-	UserFlagTypePhotoRejections UserFlagType = "PHOTO_REJECTIONS"
+	UserFlagTypeRateLimited UserFlagType = "RATE_LIMITED"
+	UserFlagTypeAutoHidden  UserFlagType = "AUTO_HIDDEN"
 )
 
 // UserFlagTypeValues lists every UserFlagType.
-var UserFlagTypeValues = []UserFlagType{UserFlagTypeRateLimited, UserFlagTypeAutoHidden, UserFlagTypePhotoRejections}
+var UserFlagTypeValues = []UserFlagType{UserFlagTypeRateLimited, UserFlagTypeAutoHidden}

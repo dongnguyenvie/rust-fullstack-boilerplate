@@ -4,8 +4,6 @@ export * from './file-media.enum';
 export * from './photo.enum';
 export * from './auth.enum';
 export * from './member.enum';
-export * from './profile.enum';
-export * from './swipe.enum';
 export * from './subscription.enum';
 export * from './chat.enum';
 export * from './safety.enum';

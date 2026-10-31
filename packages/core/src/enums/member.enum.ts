@@ -1,14 +1,7 @@
 /**
- * Member onboarding enums (MemberStatus lives in auth.enum) (accounts.md, profile.md).
+ * Member onboarding enums (MemberStatus lives in auth.enum) (accounts.md).
  * Stored as strings in the database and exposed as OpenAPI string enums by the API.
  */
-
-/** PRO-5 / PRO-6: a member's gender and the genders they want to meet. */
-export enum Gender {
-  WOMAN = 'WOMAN',
-  MAN = 'MAN',
-  NONBINARY = 'NONBINARY',
-}
 
 /** ACC-180: the onboarding step; `NAME` until the first name is saved, then `DONE`. */
 export enum OnboardingStep {
