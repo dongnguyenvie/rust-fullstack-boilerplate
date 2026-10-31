@@ -1,3 +1,5 @@
+// Package model holds the auth entities (the tables auth owns: identities, sessions, consents),
+// its errors, events and constants.
 package model
 
 import (
