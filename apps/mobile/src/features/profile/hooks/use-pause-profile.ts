@@ -1,18 +1,22 @@
-import { useClient } from 'urql';
-import { PauseProfileDocument, ResumeProfileDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/core/graphql';
-import type { ProfileError, ProfileResult } from '../profile-error';
+import { useQueryClient } from '@tanstack/react-query';
+import { attempt, ok, usePending } from '@/core/api';
+import {
+  getMyProfileQueryKey,
+  pauseProfile,
+  resumeProfile,
+} from '@/core/api/__generated__/profiles/profiles';
+import type { ProfileResult } from '../profile-error';
 
 /** PRO-60..64: pause hides the member from Discover; matches and chats keep working. */
 export function usePauseProfile() {
-  const client = useClient();
+  const queryClient = useQueryClient();
   const { pending, track } = usePending();
   const setPaused = (paused: boolean): Promise<ProfileResult> =>
     track(async () => {
-      const { data, error } = paused
-        ? await client.mutation(PauseProfileDocument, {}).toPromise()
-        : await client.mutation(ResumeProfileDocument, {}).toPromise();
-      return data ? ok() : fail(readApiError<ProfileError>(error));
+      const result = await attempt(paused ? pauseProfile : resumeProfile);
+      if (!result.ok) return result;
+      queryClient.setQueryData(getMyProfileQueryKey(), result.value);
+      return ok();
     });
   return { setPaused, pending };
 }

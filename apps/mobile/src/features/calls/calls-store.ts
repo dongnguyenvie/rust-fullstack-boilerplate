@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { CallStatus } from '@repo/core';
 import { routes } from '@/core/navigation/routes';
+import type { ChatCallStatus } from '@/core/api';
 import { createEmitter, createStore } from '@/core/store';
 import type { Call, CallJoin, VideoCalls } from './types';
 
 /** CHA-108: `ENDED`, `DECLINED`, `CANCELLED` and `MISSED` are final. */
-export const FINAL_STATUSES = new Set<CallStatus>([
+export const FINAL_STATUSES = new Set<ChatCallStatus>([
   CallStatus.ENDED,
   CallStatus.DECLINED,
   CallStatus.CANCELLED,
@@ -27,7 +28,7 @@ let screenCallId: string | null = null;
 const left = new Set<string>();
 
 /** RINGING, then ONGOING, then a final state: an older event never moves a call back. */
-function rank(status: CallStatus) {
+function rank(status: ChatCallStatus) {
   return FINAL_STATUSES.has(status) ? 2 : status === CallStatus.ONGOING ? 1 : 0;
 }
 

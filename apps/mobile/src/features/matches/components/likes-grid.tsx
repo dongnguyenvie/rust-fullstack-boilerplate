@@ -40,7 +40,7 @@ export function BlurredTile({ preview, onPress }: { preview: LikePreview; onPres
 export function LikerTile({ card, onPress }: { card: LikeCard; onPress: () => void }) {
   const colors = useThemeColors();
   const { t } = useTranslation();
-  const photo = card.profile.photos[0]?.url;
+  const photo = card.profile.photos?.[0]?.url;
   return (
     <Pressable className={TILE} onPress={onPress} aria-label={nameAge(card.profile)}>
       {photo ? (

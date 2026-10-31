@@ -13,7 +13,7 @@ import { isGoogleAvailable } from '../google';
 import { openLegal } from '@/features/legal';
 import { useSocialSignIn } from '../hooks/use-social-sign-in';
 import { type AuthError, type AuthResult } from '../errors';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { AnalyticsEvent, track } from '@/core/observability';
 import { routes } from '@/core/navigation/routes';

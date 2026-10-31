@@ -96,7 +96,7 @@ function CountdownRing({ expiry, superLike }: { expiry: Expiry; superLike: boole
 
 function MatchAvatar({ match, now, onPress }: { match: Match; now: number; onPress: () => void }) {
   const { t } = useTranslation();
-  const photo = match.other.photos[0]?.url;
+  const photo = match.other.photos?.[0]?.url;
   const markSeen = useMarkMatchSeen();
   const name = match.other.firstName ?? '';
   const expiry = expiryOf(match, now);

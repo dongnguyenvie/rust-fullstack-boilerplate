@@ -1,8 +1,0 @@
-fragment SwipeLimitsFields on SwipeLimits {
-  likesRemaining
-  likesResetAt
-  superLikesRemaining
-  superLikesResetAt
-  superLikesBalance
-  canRewind
-}

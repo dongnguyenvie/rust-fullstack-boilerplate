@@ -150,6 +150,7 @@ pnpm lint:names                       # ls-lint, with the apps/api block
 | [HF-2.8](./phase-08-fix-foundation-wiring-gaps-admin-invite) | Fix: Foundation wiring gaps: admin invite mail is plain text (module/admin/module.go TODO HF-2.4, use the admin-invite template), the appconfig maintenance / force-update gate is not installed on the /v1 group (APP-25, APP-26; appconfig.Module.Gate in internal/app/http.go), component/push Message lacks channelId / priority / ttl / collapseId and Sender has no receipts call (CHA-116, NTF-3) | api | sonnet | no | HF-2.3, HF-2.4, HF-2.5, HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5 |
 | [HF-2.9](./phase-09-fix-openapi-dump-panics-duplicate-schema) | Fix: OpenAPI dump panics: duplicate schema name Place (users biz.Place and profiles biz.Place) | api | sonnet | no | — |
 | [HF-2.10](./phase-10-fix-api-wiring-pass-2-pushgate) | Fix: API wiring pass 2: PushGate, safety members / matches / conversations / swipes / snapshot, admin user index report / flag filters and users ExportSources are still no-ops | api | opus | no | — |
+| [HF-2.11](./phase-11-fix-adminsetaccountrole-put-v1-admin-accounts) | Fix: adminSetAccountRole PUT /v1/admin/accounts/{id}/role does not declare its id path parameter, so openapi.yaml is invalid | api | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

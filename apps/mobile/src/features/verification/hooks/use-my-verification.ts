@@ -1,15 +1,14 @@
-import { useCallback } from 'react';
-import { useQuery } from 'urql';
-import { readApiError } from '@/core/graphql';
-import { MyVerificationDocument } from '@/graphql';
+import { readApiError } from '@/core/api';
+import { useMyVerification as useMyVerificationQuery } from '@/core/api/__generated__/moderation/moderation';
 
 /** MOD-63: the member's verification state; refetched on demand. */
 export function useMyVerification() {
-  const [result, refetch] = useQuery({ query: MyVerificationDocument, requestPolicy: 'cache-and-network' });
+  const query = useMyVerificationQuery({ query: { staleTime: 0 } });
+  const data = query.data;
   return {
-    verification: result.data?.myVerification.verification ?? null,
-    loading: result.fetching && !result.data,
-    error: result.error && !result.data ? readApiError(result.error) : null,
-    reload: useCallback(() => refetch({ requestPolicy: 'network-only' }), [refetch]),
+    verification: data?.verification ?? null,
+    loading: query.isPending,
+    error: query.error && !data ? readApiError(query.error) : null,
+    reload: () => query.refetch(),
   };
 }

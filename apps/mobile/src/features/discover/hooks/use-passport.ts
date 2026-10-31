@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
-import { ClearPassportDocument, MyPassportDocument, SetPassportLocationDocument } from '@/graphql';
+import { attempt, ok, usePending, type Result } from '@/core/api';
+import { clearPassport, myPassport, setPassportLocation } from '@/core/api/__generated__/users/users';
 import type { PassportStatus } from '../types';
 
 /**
@@ -9,17 +8,14 @@ import type { PassportStatus } from '../types';
  * `clearPassport`. `reload` runs on mount and when the Discover tab regains focus.
  */
 export function usePassport() {
-  const client = useClient();
   const [passport, setPassport] = useState<PassportStatus | null>(null);
   const { pending, track } = usePending();
 
   const reload = useCallback(async () => {
-    const { data } = await client
-      .query(MyPassportDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
-    if (data) setPassport(data.myPassport.passport);
-    return data?.myPassport.passport ?? null;
-  }, [client]);
+    const result = await attempt(myPassport);
+    if (result.ok) setPassport(result.value.passport);
+    return result.ok ? result.value.passport : null;
+  }, []);
 
   useEffect(() => {
     void reload();
@@ -29,18 +25,12 @@ export function usePassport() {
   const save = useCallback(
     (placeId: string | null): Promise<Result> =>
       track(async () => {
-        const result = placeId
-          ? await client.mutation(SetPassportLocationDocument, { input: { placeId } }).toPromise()
-          : await client.mutation(ClearPassportDocument, {}).toPromise();
-        const next =
-          result.data &&
-          ('setPassportLocation' in result.data
-            ? result.data.setPassportLocation.passport
-            : result.data.clearPassport.passport);
-        if (next) setPassport(next);
-        return result.error ? fail(readApiError(result.error)) : ok();
+        const result = await attempt(() => (placeId ? setPassportLocation({ placeId }) : clearPassport()));
+        if (!result.ok) return result;
+        setPassport(result.value.passport);
+        return ok();
       }),
-    [client, track],
+    [track],
   );
 
   return { passport, pending, save, reload };

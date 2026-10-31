@@ -5,7 +5,7 @@ import { MapPin, PauseCircle, SearchX } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ActivityIndicator, AppState, Linking, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { Button } from '@/shared/ui/button';
 import { Skeleton } from '@/shared/ui/skeleton';
 import { Text } from '@/shared/ui/text';

@@ -13,7 +13,7 @@ import { OnboardingLayout } from '../components/onboarding-layout';
 import { useOnboardingSave } from '../hooks/use-onboarding-save';
 import { useOnboardingNav } from '../hooks/use-onboarding-nav';
 import { useUpdateLocation } from '../hooks/use-update-location';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 

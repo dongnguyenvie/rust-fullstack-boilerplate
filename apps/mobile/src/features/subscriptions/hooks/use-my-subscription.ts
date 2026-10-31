@@ -1,22 +1,22 @@
 import { getAvailablePurchases, restorePurchases as syncStorePurchases } from 'expo-iap';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform } from 'react-native';
-import { useClient } from 'urql';
-import { SubscriptionStore } from '@repo/core';
+import { SubscriptionStore, type SubscriptionTier } from '@repo/core';
+import { mySubscription, restorePurchases } from '@/core/api/__generated__/subscriptions/subscriptions';
 import {
+  attempt,
   fail,
   internalError,
   ok,
-  readApiError,
   usePending,
   type ApiError,
+  type MySubscription as MySubscriptionBody,
   type Result,
-} from '@/core/graphql';
-import { MySubscriptionDocument, RestorePurchasesDocument } from '@/graphql';
-import type { MySubscriptionQuery } from '@/graphql';
+} from '@/core/api';
 import { reportError } from '@/core/observability';
 
-export type MySubscription = MySubscriptionQuery['mySubscription']['subscription'];
+/** The plan as the app's tier enum. */
+export type MySubscription = Omit<MySubscriptionBody, 'plan'> & { plan: SubscriptionTier };
 
 const STORE_PAGE = Platform.select({
   ios: 'https://apps.apple.com/account/subscriptions',
@@ -25,25 +25,22 @@ const STORE_PAGE = Platform.select({
 
 /** The member's plan (SUB-4) for the settings screen, plus restore (SUB-10) and the store's manage page. */
 export function useMySubscription() {
-  const client = useClient();
   const [subscription, setSubscription] = useState<MySubscription | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<ApiError | null>(null);
   const { pending, track } = usePending();
 
   const refresh = useCallback(async () => {
-    const { data, error: failure } = await client
-      .query(MySubscriptionDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
-    if (data) {
-      setSubscription(data.mySubscription.subscription);
+    const result = await attempt(mySubscription);
+    if (result.ok) {
+      setSubscription(result.value.subscription as MySubscription);
       setError(null);
       setStatus('ready');
     } else {
-      setError(readApiError(failure));
+      setError(result.error);
       setStatus((s) => (s === 'ready' ? s : 'error'));
     }
-  }, [client]);
+  }, []);
 
   useEffect(() => {
     void refresh();
@@ -59,17 +56,14 @@ export function useMySubscription() {
           const tokens = owned.map((p) => p.purchaseToken).filter((t): t is string => Boolean(t));
           if (tokens.length === 0) return ok('none');
           const ios = Platform.OS === 'ios';
-          const { data, error } = await client
-            .mutation(RestorePurchasesDocument, {
-              input: ios
+          const result = await attempt(() =>
+            restorePurchases(
+              ios
                 ? { store: SubscriptionStore.APP_STORE, signedTransactions: tokens }
                 : { store: SubscriptionStore.PLAY_STORE, purchaseTokens: tokens },
-            })
-            .toPromise();
-          if (!data) {
-            const failure = readApiError(error);
-            return failure.code === 'INVALID_PURCHASE' ? ok('none') : fail(failure);
-          }
+            ),
+          );
+          if (!result.ok) return result.error.code === 'INVALID_PURCHASE' ? ok('none') : fail(result.error);
           await refresh();
           return ok('restored');
         } catch (e) {
@@ -77,7 +71,7 @@ export function useMySubscription() {
           return fail(internalError());
         }
       }),
-    [client, refresh, track],
+    [refresh, track],
   );
 
   const manage = useCallback(

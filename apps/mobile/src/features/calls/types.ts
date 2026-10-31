@@ -1,5 +1,5 @@
-import type { CallFieldsFragment, CallJoinFieldsFragment, VideoCallSettingsFieldsFragment } from '@/graphql';
+import type { ChatCall, ChatCallJoin, ChatVideoCallSettings } from '@/core/api';
 
-export type Call = CallFieldsFragment;
-export type CallJoin = CallJoinFieldsFragment;
-export type VideoCalls = VideoCallSettingsFieldsFragment;
+export type Call = ChatCall;
+export type CallJoin = ChatCallJoin;
+export type VideoCalls = ChatVideoCallSettings;

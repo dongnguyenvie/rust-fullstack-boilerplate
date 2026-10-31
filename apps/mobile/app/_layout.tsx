@@ -29,7 +29,7 @@ import { PushSetup } from '@/features/notifications';
 import { ModerationNotice } from '@/features/safety';
 import { PurchaseSync } from '@/features/subscriptions';
 import { sessionStore } from '@/core/session';
-import { GraphqlProvider, refreshSession } from '@/core/graphql';
+import { ApiProvider, refreshSession } from '@/core/api';
 import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/core/observability';
 import { SCHEMES } from '@/shared/theme/colors';
 
@@ -136,7 +136,7 @@ function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <KeyboardProvider>
-          <GraphqlProvider>
+          <ApiProvider>
             <StatusBar style="auto" />
             <ThemeProvider value={NAV_THEMES[scheme]}>
               <ToastProvider>
@@ -148,7 +148,7 @@ function RootLayout() {
             <PushSetup />
             <PortalHost />
             <AppStatusGate />
-          </GraphqlProvider>
+          </ApiProvider>
         </KeyboardProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>

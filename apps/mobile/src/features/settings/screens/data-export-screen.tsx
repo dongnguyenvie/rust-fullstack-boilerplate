@@ -5,7 +5,7 @@ import { DataExportStatus } from '@repo/core';
 import { Button } from '@/shared/ui/button';
 import { Text } from '@/shared/ui/text';
 import { useDataExport } from '../hooks/use-data-export';
-import { errorMessage, type ApiError, type Result } from '@/core/graphql';
+import { errorMessage, type ApiError, type Result } from '@/core/api';
 import { LoadError } from '@/shared/components/load-error';
 import { formatDateTime } from '@/shared/utils/format-date';
 import { COLORS } from '@/shared/theme/colors';

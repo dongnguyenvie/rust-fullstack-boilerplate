@@ -50,7 +50,7 @@ playwright-report/
 # Generated code, rebuilt by `pnpm generate` and never committed (ENG-545; `pnpm check:generated`)
 apps/api/openapi.yaml
 apps/web/app/graphql/__generated__/
-apps/mobile/src/graphql/__generated__/
+apps/mobile/src/core/api/__generated__/
 # Go mail templates rendered from packages/email (`pnpm --filter @repo/email export:go`); .keep keeps the embed valid
 apps/api/component/mailer/templates/gen/*
 !apps/api/component/mailer/templates/gen/.keep

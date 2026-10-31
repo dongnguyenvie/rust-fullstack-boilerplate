@@ -1,48 +1,44 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { useClient, type Client } from 'urql';
 import { CallStatus, CallEventType } from '@repo/core';
-import { onWsReconnect, useSubscriptionEvent } from '@/core/graphql';
-import { ActiveCallDocument, CallChangedDocument } from '@/graphql';
+import { attempt, onRealtimeReconnect, useRealtimeEvent } from '@/core/api';
+import { activeCall } from '@/core/api/__generated__/chats/chats';
 import { openCallScreen, putCall, putVideoCalls } from './calls-store';
 import { reportError } from '@/core/observability';
 
 /** CHA-118: a call still ringing for me opens the incoming call screen. */
-async function syncActiveCall(client: Client) {
-  const { data } = await client.query(ActiveCallDocument, {}, { requestPolicy: 'network-only' }).toPromise();
-  const call = data?.activeCall.call;
+async function syncActiveCall() {
+  const result = await attempt(() => activeCall());
+  const call = result.ok ? result.value.call : null;
   if (!call) return;
   putCall(call);
   if (call.status === CallStatus.RINGING && !call.outgoing) openCallScreen(call.id);
 }
 
 /**
- * Realtime for video calls while signed in (CHA-118): one `callChanged` feeds the call
+ * Realtime for video calls while signed in (CHA-118): the `callChanged` event feeds the call
  * screen and the switches (CHA-102); `RINGING` for me as callee opens the incoming call
  * screen. App start, a socket reconnect and the foreground read `activeCall`, so a ring
  * missed meanwhile still shows. Mounted once under the tabs, next to `ChatEvents`; renders nothing.
  */
 export function CallEvents() {
-  const client = useClient();
-
-  useSubscriptionEvent({ query: CallChangedDocument }, (data) => {
-    const event = data.callChanged;
-    if (event.videoCalls) putVideoCalls(event.conversationId, event.videoCalls);
-    if (event.call) {
-      putCall(event.call);
+  useRealtimeEvent('callChanged', ({ data }) => {
+    if (data.videoCalls) putVideoCalls(data.conversationId, data.videoCalls);
+    if (data.call) {
+      putCall(data.call);
       if (
-        event.type === CallEventType.RINGING &&
-        !event.call.outgoing &&
-        event.call.status === CallStatus.RINGING
+        data.type === CallEventType.RINGING &&
+        !data.call.outgoing &&
+        data.call.status === CallStatus.RINGING
       )
-        openCallScreen(event.call.id);
+        openCallScreen(data.call.id);
     }
   });
 
   useEffect(() => {
-    const sync = () => void syncActiveCall(client).catch((e) => reportError(e, 'calls.sync'));
+    const sync = () => void syncActiveCall().catch((e) => reportError(e, 'calls.sync'));
     sync();
-    const off = onWsReconnect(sync);
+    const off = onRealtimeReconnect(sync);
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') sync();
     });
@@ -50,7 +46,7 @@ export function CallEvents() {
       off();
       sub.remove();
     };
-  }, [client]);
+  }, []);
 
   return null;
 }

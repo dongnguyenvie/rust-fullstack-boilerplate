@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { NoticeDialog } from '@/shared/components/confirm-dialog';
 import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
-import { errorMessage, type ApiError } from '@/core/graphql';
+import { errorMessage, type ApiError } from '@/core/api';
 import { formatDate } from '@/shared/utils/format-date';
 import { useModerationNotices } from '../hooks/use-moderation-notices';
 

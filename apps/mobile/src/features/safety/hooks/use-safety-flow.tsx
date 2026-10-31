@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDialog } from '@/shared/components/confirm-dialog';
 import { useToast } from '@/shared/components/toast';
-import { errorMessage, type Result } from '@/core/graphql';
+import { errorMessage, type Result } from '@/core/api';
 import { memberBlocked } from '../blocked';
 import { ReportSheet } from '../components/report-sheet';
 import type { SafetyTarget } from '../types';

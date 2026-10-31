@@ -1,5 +1,5 @@
 import type { AppealStatus } from '@repo/core';
-import type { ApiError, Result } from '@/core/graphql';
+import type { ApiError, Result } from '@/core/api';
 
 /** An auth refusal: an `ApiError` with the extras only sign-in, restore and appeal use (ENG-95). */
 export interface AuthError extends ApiError {

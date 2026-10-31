@@ -1,7 +1,0 @@
-fragment MyVerificationFields on MyVerification {
-  status
-  badge
-  verifiedAt
-  reason
-  attemptsLeft
-}

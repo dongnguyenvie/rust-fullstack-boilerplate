@@ -5,7 +5,7 @@ import { LoadError } from '@/shared/components/load-error';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useInvite } from '../hooks/use-invite';
 
 /** Settings → Invite friends: share the link, see reward progress, enter a friend's code (SUB-36). */

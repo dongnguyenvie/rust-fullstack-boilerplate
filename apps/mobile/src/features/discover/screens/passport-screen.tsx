@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { BottomSheet } from '@/shared/components/bottom-sheet';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';

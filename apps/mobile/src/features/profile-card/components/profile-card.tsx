@@ -11,8 +11,15 @@ import type { CardProfile } from '../types';
 import { COLORS, GRADIENTS } from '@/shared/theme/colors';
 
 /** Tap the left or right third of the photo to step through photos, as on the deck. */
-export function PhotoPager({ photos, className }: { photos: CardProfile['photos']; className?: string }) {
+export function PhotoPager({
+  photos: held,
+  className,
+}: {
+  photos: CardProfile['photos'];
+  className?: string;
+}) {
   const { t } = useTranslation();
+  const photos = held ?? [];
   const [index, setIndex] = useState(0);
   const current = photos[Math.min(index, photos.length - 1)];
   const step = (delta: number) => setIndex((i) => Math.max(0, Math.min(photos.length - 1, i + delta)));
@@ -108,7 +115,7 @@ export function ProfileCard({
   const { t } = useTranslation();
   const work = workLine(t, profile);
   const location = locationLabel(t, profile);
-  const interests = profile.interests.slice(0, CARD_INTERESTS);
+  const interests = (profile.interests ?? []).slice(0, CARD_INTERESTS);
 
   return (
     <View

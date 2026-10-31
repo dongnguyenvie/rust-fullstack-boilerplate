@@ -9,7 +9,7 @@ import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
 import { useToast } from '@/shared/components/toast';
 import { SettingsSection } from '@/features/settings';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { loadContacts, requestContactsAccess } from '../contacts';
 import { useContactBlocks } from '../hooks/use-contact-blocks';
 import { useSyncContactBlocks } from '../hooks/use-sync-contact-blocks';

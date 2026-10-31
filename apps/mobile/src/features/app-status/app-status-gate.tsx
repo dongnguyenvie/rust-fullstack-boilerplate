@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import { useClient } from 'urql';
 import { sessionStore } from '@/core/session';
-import { onGlobalError } from '@/core/graphql';
-import { AppStatusDocument } from '@/graphql';
+import { attempt, onGlobalError } from '@/core/api';
+import { appStatus } from '@/core/api/__generated__/appconfig/appconfig';
 import { appStatusStore, useAppStatus, type Maintenance } from './app-status-store';
 import { MaintenanceScreen } from './screens/maintenance-screen';
 import { SoftUpdateBanner } from './components/soft-update-banner';
@@ -18,25 +17,20 @@ const MAINTENANCE_POLL_MS = 30 * 1000;
 
 /**
  * Force update, maintenance and soft-update banner (APP-21..27). Mount once in the root layout,
- * inside the GraphQL provider and above everything else: the blockers cover the whole app.
+ * inside the API provider and above everything else: the blockers cover the whole app.
  * Also routes `CONSENT_REQUIRED` from any request to the consent screen (APP-11).
  */
 export function AppStatusGate() {
-  const client = useClient();
-  const clientRef = useRef(client);
-  clientRef.current = client;
   const inFlight = useRef<Promise<void> | null>(null);
   const [retrying, setRetrying] = useState(false);
   const { forceUpdate, softUpdate, softUpdateDismissed, storeUrl, maintenance } = useAppStatus();
 
   // Fail-open (APP-27): a network error keeps the last values.
   const check = useCallback(() => {
-    inFlight.current ??= clientRef.current
-      .query(AppStatusDocument, { platform, version }, { requestPolicy: 'network-only' })
-      .toPromise()
-      .then(({ data }) => {
-        if (!data) return;
-        const { maintenance: m, ...status } = data.appStatus;
+    inFlight.current ??= attempt(() => appStatus({ platform, version }))
+      .then((result) => {
+        if (!result.ok) return;
+        const { maintenance: m, ...status } = result.value;
         appStatusStore.apply({
           ...status,
           storeUrl: status.storeUrl ?? null,

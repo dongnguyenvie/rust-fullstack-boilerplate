@@ -67,7 +67,7 @@ ignore:
   - .git
   - .worktrees
   - apps/mobile/.expo
-  - apps/mobile/src/graphql/__generated__
+  - apps/mobile/src/core/api/__generated__
   - apps/web/app/graphql/__generated__
   # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)
   - apps/web/app/shared/ui

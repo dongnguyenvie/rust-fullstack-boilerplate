@@ -1,23 +1,19 @@
-import { useQuery } from 'urql';
-import { MatchDocument } from '@/graphql';
-import { readApiError } from '@/core/graphql';
+import { readApiError } from '@/core/api';
+import { useMatch } from '@/core/api/__generated__/matches/matches';
 import { findMatch, useMatches } from '../matches-store';
+import type { Match } from '../types';
 
 /** A match's profile: from the list when it is there, else `match(id)` (a push, another tab). */
 export function useMatchDetail(matchId: string) {
   // Subscribed to the list so an unmatch or an extend elsewhere shows here at once.
   useMatches();
   const listed = findMatch(matchId);
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: MatchDocument,
-    variables: { input: { id: matchId } },
-    pause: !!listed,
-    requestPolicy: 'cache-first',
-  });
+  const q = useMatch(matchId, { query: { enabled: !listed } });
+  const match: Match | undefined = listed ?? q.data?.match;
   return {
-    match: listed ?? data?.match.match,
-    loading: !listed && fetching && !data,
-    error: !listed && !data && error ? readApiError(error) : null,
-    reload: () => refetch({ requestPolicy: 'network-only' }),
+    match,
+    loading: !listed && q.isPending,
+    error: !listed && !q.data && q.error ? readApiError(q.error) : null,
+    reload: () => q.refetch(),
   };
 }

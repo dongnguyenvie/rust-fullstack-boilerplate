@@ -1,29 +1,25 @@
 import { useCallback } from 'react';
-import { useClient } from 'urql';
-import { SetVideoCallsDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { attempt, fail, ok, usePending, type Result } from '@/core/api';
+import { setVideoCalls as sendVideoCalls } from '@/core/api/__generated__/chats/chats';
 import { putVideoCalls } from '../calls-store';
 import type { VideoCalls } from '../types';
 
 /** CHA-100: my switch, shown at once and put back when the API refuses. */
 export function useSetVideoCalls() {
-  const client = useClient();
   const { pending, track } = usePending();
   const setVideoCalls = useCallback(
     (conversationId: string, current: VideoCalls, enabled: boolean): Promise<Result> =>
       track(async () => {
         putVideoCalls(conversationId, { ...current, mine: enabled, unlocked: enabled && current.theirs });
-        const { data, error } = await client
-          .mutation(SetVideoCallsDocument, { input: { conversationId, enabled } })
-          .toPromise();
-        if (data) {
-          putVideoCalls(conversationId, data.setVideoCalls.videoCalls);
+        const result = await attempt(() => sendVideoCalls(conversationId, { enabled }));
+        if (result.ok) {
+          putVideoCalls(conversationId, result.value.videoCalls);
           return ok();
         }
         putVideoCalls(conversationId, current);
-        return fail(readApiError(error));
+        return fail(result.error);
       }),
-    [client, track],
+    [track],
   );
   return { setVideoCalls, pending };
 }

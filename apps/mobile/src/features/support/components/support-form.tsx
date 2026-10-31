@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
 import { useSessionState } from '@/core/session';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { cn } from '@/shared/utils/cn';
 import { SUPPORT_CATEGORIES } from '../categories';
 import { pickScreenshot } from '../screenshot';
