@@ -3,7 +3,7 @@ title: "BP-1.14 Web: dating out, home page, shell, generated tags"
 id: BP-1.14
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 14
 started: "2026-11-01"
-started_at: "2026-10-31T20:25:15.602Z"
+finished: "2026-11-01"
+minutes: 5
 ---
 
 # BP-1.14 Web: dating out, home page, shell, generated tags
@@ -58,6 +59,12 @@ Always: commit on `task/bp-1-14` as you go (`<area>: <what>`, last line `BP-1.14
 - web.md swipe/matches/likes sections (~64 hits) are yours to withdraw/rewrite with the web strip (spec file apps/specs/specs/boilerplate/web.md, web-shell.md 6). (from BP-1.2)
 - From BP-1.3: web.md WEB-67/70/71 still use match wording: rewrite or withdraw with the web strip. (from BP-1.3)
 
+- BP-1.14 done: dating features, pages, `/app/home` (links Chats, Safety, Settings), shell nav (Home, Chat, Settings), `ROUTES`, Orval tags, realtime events, name-only onboarding, i18n namespaces, `web.md` rules withdrawn or rewritten (WEB-1..8, 16..16b, 37..39, 41..43a, 45, 49..55 stubs). Removed `livekit-client` and `@livekit/track-processors` from `apps/web/package.json` (check:deps).
+- Gates left red for other tickets (remaining `check-types` / `check:i18n` / `check:strip` errors are all in their paths): chat (calls, voice, GIF, matchId, `firstName`, `calls.*` and `newMatchPreview` keys, `useItsAMatch` import, `ROUTES.app.matches` link in inbox) = BP-1.15; photos `moderationStatus`/`photos` fields, safety `reportableContacts` / `PAST_CONTACT` and `ROUTES.app.safety` page content = BP-1.16; admin metrics SWIPES/MATCHES, photo and verification queues (pages, `PHOTO_REVIEW`, `ModerationDecision`), promo-code i18n/audit labels, user detail profile tab (`onboarding.genders` removed), `ClearableField`, appeals `underage` = BP-1.17.
+- Not owned, left: the dating landing (`views/index`, `marketing.*` i18n), `assets/css/main.css` swipe tokens, `views/design-system` samples, `web-shell.md` swipe tokens; home page links Members and Gallery once BP-1.15 / 1.16 add those routes.
+- Tests needed: unit: `nextMemberRoute` lands on `/app/home` (features/auth/auth-redirect.ts); unit: `useOnboarding` saves the name then completes; http/e2e: sign-in -> onboarding name -> `/app/home` shows three links.
+
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 5m: Web dating out; Home page, shell, ROUTES, Orval tags, name-only onboarding, web.md rewritten; remaining red gates are chat/photos/safety/admin paths of BP-1.15-17
