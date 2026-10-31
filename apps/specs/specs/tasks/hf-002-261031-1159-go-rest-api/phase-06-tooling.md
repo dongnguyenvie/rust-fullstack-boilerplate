@@ -3,7 +3,7 @@ title: "HF-2.6 Tooling: Go check scripts"
 id: HF-2.6
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: infra
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 6
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.6 Tooling: Go check scripts
@@ -74,3 +75,4 @@ The REST and Go rules are enforced by scripts, the way `check:dto`, `check:user-
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-6)
+- 2026-10-31 in-progress → done (task/hf-2-6): check:openapi, check:enums, check:user-data (warns while module/users/registry.go is absent), check:migrations in apps/api/tools; transport codes added to core ErrorCode; lint-spec scans .go/.sql
