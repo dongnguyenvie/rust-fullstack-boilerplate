@@ -1,8 +1,7 @@
-// Package http is the REST surface of the moderation module: the member's notices and selfie
-// verification, the public appeal, and the moderator queues and actions of the admin console, one
+// Package http is the REST surface of the moderation module: the member's notices, the public
+// appeal, and the moderator queues and actions of the admin console, one
 // file per operation (ENG-355), and the sections of the admin member page (sections.go). Each
-// operation builds its use case from the module's store and deps, or from the screening and
-// verification sub-folders' ones.
+// operation builds its use case from the module's store and deps.
 package http
 
 import (
@@ -16,8 +15,6 @@ import (
 	"api/internal/enum"
 	"api/middleware"
 	"api/module/moderation/biz"
-	screeningbiz "api/module/moderation/screening/biz"
-	verificationbiz "api/module/moderation/verification/biz"
 )
 
 const (
@@ -26,15 +23,11 @@ const (
 )
 
 // Handler holds what the operations build their use cases from: the module's store and deps
-// (queues, sanctions, ban list, appeals) and the screening and verification ones.
+// (queues, sanctions, ban list, appeals).
 type Handler struct {
-	Store             biz.Store
-	Deps              biz.Deps
-	ScreeningStore    screeningbiz.Store
-	ScreeningDeps     screeningbiz.Deps
-	VerificationStore verificationbiz.Store
-	VerificationDeps  verificationbiz.Deps
-	Guards            *middleware.Guards
+	Store  biz.Store
+	Deps   biz.Deps
+	Guards *middleware.Guards
 }
 
 func adminID(ctx context.Context) (string, error) {
@@ -96,8 +89,6 @@ func (h *Handler) Register(api huma.API) {
 	h.registerAdminResolveReport(api)
 	h.registerAdminFlagQueue(api)
 	h.registerAdminDismissFlag(api)
-	h.registerAdminPhotoQueue(api)
-	h.registerAdminReviewPhoto(api)
 	h.registerAdminModerateUser(api)
 	h.registerAdminModerationActions(api)
 	h.registerAdminBanEntries(api)
@@ -105,11 +96,5 @@ func (h *Handler) Register(api huma.API) {
 	h.registerAdminRemoveBanEntry(api)
 	h.registerAdminAppealQueue(api)
 	h.registerAdminDecideBanAppeal(api)
-	h.registerAdminVerificationQueue(api)
-	h.registerAdminReviewVerification(api)
-	h.registerMyVerification(api)
-	h.registerStartVerification(api)
-	h.registerCreateVerificationUpload(api)
-	h.registerSubmitVerification(api)
 	// gen:operations
 }

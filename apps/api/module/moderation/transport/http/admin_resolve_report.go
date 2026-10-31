@@ -12,10 +12,9 @@ import (
 
 // SanctionInput is the action of an ACTION decision (moderation.md Actions).
 type SanctionInput struct {
-	Type   enum.ModerationActionType `json:"type" enum:"WARN,SUSPEND,BAN,RESTORE,CLEAR_CONTENT"`
+	Type   enum.ModerationActionType `json:"type" enum:"WARN,SUSPEND,BAN,RESTORE"`
 	Reason string                    `json:"reason" maxLength:"64" doc:"Reason key (MOD-16)"`
 	Days   int                       `json:"days,omitempty" doc:"Suspension length, 1 to 90 days"`
-	Field  enum.ClearableField       `json:"field,omitempty" enum:"BIO,JOB_TITLE,COMPANY,SCHOOL,PROMPTS"`
 }
 
 // ResolveReportInput closes a report (MOD-15, MOD-31).
@@ -48,7 +47,7 @@ func (h *Handler) registerAdminResolveReport(api huma.API) {
 				if err := grants(ctx, sanctionPermission[a.Type]); err != nil {
 					return nil, err
 				}
-				r.Action = &biz.ActInput{Type: a.Type, Reason: a.Reason, Days: a.Days, Field: a.Field}
+				r.Action = &biz.ActInput{Type: a.Type, Reason: a.Reason, Days: a.Days}
 			}
 			item, err := uc.Run(ctx, id, r)
 			return httpx.Wrap(ReportItemOutput{Report: reportItemOf(item)}, err)
