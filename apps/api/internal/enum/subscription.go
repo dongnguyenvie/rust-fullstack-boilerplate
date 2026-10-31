@@ -80,34 +80,16 @@ var StoreOfferTypeValues = []StoreOfferType{StoreOfferTypeIntroductory, StoreOff
 
 // EntitlementSource mirrors EntitlementSource (packages/core enums/subscription.enum.ts).
 //
-// SUB-29, SUB-34: what granted an entitlement. Only `STORE` rows have a store transaction.
+// SUB-29: what granted an entitlement. Only the store grants one here; a fork adds its own sources.
 type EntitlementSource string
 
 // EntitlementSource values.
 const (
-	EntitlementSourceStore    EntitlementSource = "STORE"
-	EntitlementSourcePromo    EntitlementSource = "PROMO"
-	EntitlementSourceReferral EntitlementSource = "REFERRAL"
+	EntitlementSourceStore EntitlementSource = "STORE"
 )
 
 // EntitlementSourceValues lists every EntitlementSource.
-var EntitlementSourceValues = []EntitlementSource{EntitlementSourceStore, EntitlementSourcePromo, EntitlementSourceReferral}
-
-// ReferralStatus mirrors ReferralStatus (packages/core enums/subscription.enum.ts).
-//
-// SUB-33: where an invite is on its way to a reward.
-type ReferralStatus string
-
-// ReferralStatus values.
-const (
-	ReferralStatusPending  ReferralStatus = "PENDING"
-	ReferralStatusRewarded ReferralStatus = "REWARDED"
-	ReferralStatusCapped   ReferralStatus = "CAPPED"
-	ReferralStatusRejected ReferralStatus = "REJECTED"
-)
-
-// ReferralStatusValues lists every ReferralStatus.
-var ReferralStatusValues = []ReferralStatus{ReferralStatusPending, ReferralStatusRewarded, ReferralStatusCapped, ReferralStatusRejected}
+var EntitlementSourceValues = []EntitlementSource{EntitlementSourceStore}
 
 // SubscriptionPeriod mirrors SubscriptionPeriod (packages/core enums/subscription.enum.ts).
 //
@@ -124,51 +106,6 @@ const (
 // SubscriptionPeriodValues lists every SubscriptionPeriod.
 var SubscriptionPeriodValues = []SubscriptionPeriod{SubscriptionPeriodMonth1, SubscriptionPeriodMonth6, SubscriptionPeriodMonth12}
 
-// ConsumableKind mirrors ConsumableKind (packages/core enums/subscription.enum.ts).
-//
-// SUB-43: what a consumable pack credits.
-type ConsumableKind string
-
-// ConsumableKind values.
-const (
-	ConsumableKindSuperLikes ConsumableKind = "SUPER_LIKES"
-	ConsumableKindBoosts     ConsumableKind = "BOOSTS"
-)
-
-// ConsumableKindValues lists every ConsumableKind.
-var ConsumableKindValues = []ConsumableKind{ConsumableKindSuperLikes, ConsumableKindBoosts}
-
-// BalanceReason mirrors BalanceReason (packages/core enums/subscription.enum.ts).
-//
-// SUB-43: why a ledger entry exists.
-type BalanceReason string
-
-// BalanceReason values.
-const (
-	BalanceReasonPurchase BalanceReason = "PURCHASE"
-	BalanceReasonSpend    BalanceReason = "SPEND"
-	BalanceReasonRestore  BalanceReason = "RESTORE"
-	BalanceReasonRefund   BalanceReason = "REFUND"
-	BalanceReasonAdjust   BalanceReason = "ADJUST"
-)
-
-// BalanceReasonValues lists every BalanceReason.
-var BalanceReasonValues = []BalanceReason{BalanceReasonPurchase, BalanceReasonSpend, BalanceReasonRestore, BalanceReasonRefund, BalanceReasonAdjust}
-
-// SuperLikeSource mirrors SuperLikeSource (packages/core enums/subscription.enum.ts).
-//
-// SUB-45: where a super like came from.
-type SuperLikeSource string
-
-// SuperLikeSource values.
-const (
-	SuperLikeSourcePlan SuperLikeSource = "PLAN"
-	SuperLikeSourcePack SuperLikeSource = "PACK"
-)
-
-// SuperLikeSourceValues lists every SuperLikeSource.
-var SuperLikeSourceValues = []SuperLikeSource{SuperLikeSourcePlan, SuperLikeSourcePack}
-
 // SubscriptionTier mirrors SubscriptionTier (packages/core enums/subscription.enum.ts).
 //
 // SUB-4: a member's tier is the highest active subscription; `FREE` without one.
@@ -176,49 +113,23 @@ type SubscriptionTier string
 
 // SubscriptionTier values.
 const (
-	SubscriptionTierFree     SubscriptionTier = "FREE"
-	SubscriptionTierPlus     SubscriptionTier = "PLUS"
-	SubscriptionTierGold     SubscriptionTier = "GOLD"
-	SubscriptionTierPlatinum SubscriptionTier = "PLATINUM"
+	SubscriptionTierFree    SubscriptionTier = "FREE"
+	SubscriptionTierPremium SubscriptionTier = "PREMIUM"
 )
 
 // SubscriptionTierValues lists every SubscriptionTier.
-var SubscriptionTierValues = []SubscriptionTier{SubscriptionTierFree, SubscriptionTierPlus, SubscriptionTierGold, SubscriptionTierPlatinum}
+var SubscriptionTierValues = []SubscriptionTier{SubscriptionTierFree, SubscriptionTierPremium}
 
-// PaidFeature mirrors PaidFeature (packages/core enums/subscription.enum.ts).
+// Entitlement mirrors Entitlement (packages/core enums/subscription.enum.ts).
 //
-// Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the `entitlements`
-// table, which is a plan granted to a member.
-type PaidFeature string
+// Paid features the API enforces (SUB table "Entitlements"). Not the `entitlements` table, which
+// is a plan granted to a member.
+type Entitlement string
 
-// PaidFeature values.
+// Entitlement values.
 const (
-	PaidFeatureUnlimitedLikes  PaidFeature = "UNLIMITED_LIKES"
-	PaidFeatureRewind          PaidFeature = "REWIND"
-	PaidFeatureExtraSuperLikes PaidFeature = "EXTRA_SUPER_LIKES"
-	PaidFeatureLikesYou        PaidFeature = "LIKES_YOU"
-	PaidFeatureHideAgeDistance PaidFeature = "HIDE_AGE_DISTANCE"
-	PaidFeatureIncognito       PaidFeature = "INCOGNITO"
-	PaidFeaturePassport        PaidFeature = "PASSPORT"
-	PaidFeaturePriorityLikes   PaidFeature = "PRIORITY_LIKES"
-	PaidFeatureSentLikes       PaidFeature = "SENT_LIKES"
-	PaidFeatureTopPicks        PaidFeature = "TOP_PICKS"
+	EntitlementPremium Entitlement = "PREMIUM"
 )
 
-// PaidFeatureValues lists every PaidFeature.
-var PaidFeatureValues = []PaidFeature{PaidFeatureUnlimitedLikes, PaidFeatureRewind, PaidFeatureExtraSuperLikes, PaidFeatureLikesYou, PaidFeatureHideAgeDistance, PaidFeatureIncognito, PaidFeaturePassport, PaidFeaturePriorityLikes, PaidFeatureSentLikes, PaidFeatureTopPicks}
-
-// QuotaKind mirrors QuotaKind (packages/core enums/subscription.enum.ts).
-//
-// Counted allowances. `null` quota means unlimited.
-type QuotaKind string
-
-// QuotaKind values.
-const (
-	QuotaKindLikes      QuotaKind = "LIKES"
-	QuotaKindSuperLikes QuotaKind = "SUPER_LIKES"
-	QuotaKindBoosts     QuotaKind = "BOOSTS"
-)
-
-// QuotaKindValues lists every QuotaKind.
-var QuotaKindValues = []QuotaKind{QuotaKindLikes, QuotaKindSuperLikes, QuotaKindBoosts}
+// EntitlementValues lists every Entitlement.
+var EntitlementValues = []Entitlement{EntitlementPremium}

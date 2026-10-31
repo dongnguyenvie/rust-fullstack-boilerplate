@@ -36,8 +36,6 @@ type SubscriptionsStore interface {
 	// UpsertStoreEntitlement writes the entitlement of e.TransactionID (plan, end, status on conflict).
 	UpsertStoreEntitlement(ctx context.Context, e *model.Entitlement) error
 	DueEntitlements(ctx context.Context, now time.Time, limit int) ([]model.Entitlement, error)
-	// EndGrant expires an ACTIVE grant past its end.
-	EndGrant(ctx context.Context, id string, now time.Time) error
 
 	TransactionByID(ctx context.Context, id string) (*model.StoreTransaction, error)
 	TransactionByOriginal(ctx context.Context, store enum.SubscriptionStore, originalID string) (*model.StoreTransaction, error)
@@ -63,12 +61,11 @@ type Subscriptions struct {
 	store SubscriptionsStore
 	d     Deps
 	ent   *Entitlements
-	cons  *Consumables
 }
 
 // NewSubscriptions builds the service.
-func NewSubscriptions(store SubscriptionsStore, d Deps, ent *Entitlements, cons *Consumables) *Subscriptions {
-	return &Subscriptions{store: store, d: d, ent: ent, cons: cons}
+func NewSubscriptions(store SubscriptionsStore, d Deps, ent *Entitlements) *Subscriptions {
+	return &Subscriptions{store: store, d: d, ent: ent}
 }
 
 // Products is the paywall catalog; prices come from the store (SUB-5).
@@ -95,7 +92,7 @@ func (s *Subscriptions) MySubscription(ctx context.Context, userID string) (MySu
 		return free, err
 	}
 	status := enum.EntitlementStatus(row.Status)
-	// SUB-30: a promo or referral grant has no store behind it.
+	// A grant without a store transaction has no store to link to.
 	if row.TransactionID == nil {
 		return MySubscription{
 			Plan: plan, Status: &status, ExpiresAt: ptr(row.ExpiresAt), Source: ptr(enum.EntitlementSource(row.Source)),

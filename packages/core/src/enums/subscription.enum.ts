@@ -1,5 +1,5 @@
 /**
- * Tiers, paid features, store products and entitlement states (subscriptions.md SUB-1..17).
+ * Tier, paid feature, store products and entitlement states (subscriptions.md SUB-1..17).
  * Stored as strings in the database; the API exposes them as OpenAPI string enums.
  */
 
@@ -40,20 +40,9 @@ export enum StoreOfferType {
   OFFER_CODE = 'OFFER_CODE',
 }
 
-/** SUB-29, SUB-34: what granted an entitlement. Only `STORE` rows have a store transaction. */
+/** SUB-29: what granted an entitlement. Only the store grants one here; a fork adds its own sources. */
 export enum EntitlementSource {
   STORE = 'STORE',
-  PROMO = 'PROMO',
-  REFERRAL = 'REFERRAL',
-}
-
-/** SUB-33: where an invite is on its way to a reward. */
-export enum ReferralStatus {
-  PENDING = 'PENDING',
-  REWARDED = 'REWARDED',
-  /** The inviter had reached the reward cap. */
-  CAPPED = 'CAPPED',
-  REJECTED = 'REJECTED',
 }
 
 /** Billing period of a product, in months. */
@@ -63,66 +52,16 @@ export enum SubscriptionPeriod {
   MONTH_12 = 12,
 }
 
-/** SUB-43: what a consumable pack credits. */
-export enum ConsumableKind {
-  SUPER_LIKES = 'SUPER_LIKES',
-  BOOSTS = 'BOOSTS',
-}
-
-/** SUB-43: why a ledger entry exists. */
-export enum BalanceReason {
-  PURCHASE = 'PURCHASE',
-  SPEND = 'SPEND',
-  RESTORE = 'RESTORE',
-  REFUND = 'REFUND',
-  ADJUST = 'ADJUST',
-}
-
-/** SUB-45: where a super like came from. */
-export enum SuperLikeSource {
-  PLAN = 'PLAN',
-  PACK = 'PACK',
-}
-
 /** SUB-4: a member's tier is the highest active subscription; `FREE` without one. */
 export enum SubscriptionTier {
   FREE = 'FREE',
-  PLUS = 'PLUS',
-  GOLD = 'GOLD',
-  PLATINUM = 'PLATINUM',
+  PREMIUM = 'PREMIUM',
 }
 
 /**
- * Paid features the API enforces (P7.3, SUB table "Entitlements"). Not the `entitlements`
- * table, which is a plan granted to a member.
+ * Paid features the API enforces (SUB table "Entitlements"). Not the `entitlements` table, which
+ * is a plan granted to a member.
  */
-export enum PaidFeature {
-  UNLIMITED_LIKES = 'UNLIMITED_LIKES',
-  REWIND = 'REWIND',
-  /** SUB-2: the 5-a-day super like allowance of Plus, Gold and Platinum. */
-  EXTRA_SUPER_LIKES = 'EXTRA_SUPER_LIKES',
-  /** MAT-28: see who liked me and like back. */
-  LIKES_YOU = 'LIKES_YOU',
-  /** DIS-85: hide age and / or distance on the public profile. */
-  HIDE_AGE_DISTANCE = 'HIDE_AGE_DISTANCE',
-  /** DIS-90: only people the member liked see them in Discover. */
-  INCOGNITO = 'INCOGNITO',
-  /** DIS-110..115: swipe from another city. */
-  PASSPORT = 'PASSPORT',
-  /** SUB-39: likes sent by a Platinum member are listed first in likes-you. */
-  PRIORITY_LIKES = 'PRIORITY_LIKES',
-  /** SUB-40: the likes the member sent in the last 7 days. */
-  SENT_LIKES = 'SENT_LIKES',
-  /** DIS-124: the whole daily Top Picks set, swipeable from the grid (Gold and Platinum). */
-  TOP_PICKS = 'TOP_PICKS',
-}
-
-/** Counted allowances. `null` quota means unlimited. */
-export enum QuotaKind {
-  /** Likes per rolling `SWIPE_LIMITS.likeWindowHours` (DIS-30). */
-  LIKES = 'LIKES',
-  /** Super likes per local day (DIS-40). */
-  SUPER_LIKES = 'SUPER_LIKES',
-  /** Plan Boosts per local calendar month (DIS-100, SUB-22). */
-  BOOSTS = 'BOOSTS',
+export enum Entitlement {
+  PREMIUM = 'PREMIUM',
 }

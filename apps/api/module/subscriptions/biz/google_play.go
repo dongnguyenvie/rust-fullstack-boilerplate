@@ -24,9 +24,8 @@ var playNotificationTypes = map[int]string{
 
 const (
 	playRevokedType = 12
-	// voidedSubscription and voidedOneTime are voidedPurchaseNotification.productType.
+	// voidedSubscription is voidedPurchaseNotification.productType of a subscription.
 	voidedSubscription = 1
-	voidedOneTime      = 2
 )
 
 // PlayPush is the message of a Pub/Sub push of a Real-time Developer Notification: the id the
@@ -165,8 +164,6 @@ func (s *Subscriptions) HandlePlayPush(ctx context.Context, push PlayPush) error
 			err = s.onPlaySubscription(ctx, sub.PurchaseToken, sub.NotificationType)
 		case voided != nil && voided.PurchaseToken != "" && voided.ProductType == voidedSubscription:
 			err = s.onPlayVoided(ctx, voided.PurchaseToken)
-		case voided != nil && voided.PurchaseToken != "" && voided.ProductType == voidedOneTime:
-			err = s.cons.refund(ctx, enum.SubscriptionStorePlayStore, voided.PurchaseToken)
 		}
 		if err != nil {
 			// A purchase we can never accept is logged and acknowledged; anything transient is a

@@ -149,13 +149,6 @@ func (s *Subscriptions) applyAppStoreNotification(ctx context.Context, n storeve
 	if original == "" {
 		return nil
 	}
-	// SUB-46: a consumable's refund debits the balance; it has no subscription state.
-	if _, ok := model.ConsumableProductByID(t.ProductID); ok {
-		if n.Type == "REFUND" || n.Type == "REVOKE" {
-			return s.cons.refund(ctx, enum.SubscriptionStoreAppStore, t.TransactionID)
-		}
-		return nil
-	}
 	existing, err := s.store.TransactionByOriginal(ctx, enum.SubscriptionStoreAppStore, original)
 	if err != nil {
 		return err
