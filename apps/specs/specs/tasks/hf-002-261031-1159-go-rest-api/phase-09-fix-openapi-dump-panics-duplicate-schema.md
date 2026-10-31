@@ -3,7 +3,7 @@ title: "HF-2.9 Fix: OpenAPI dump panics: duplicate schema name Place (users biz.
 id: HF-2.9
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 9
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-2.9 Fix: OpenAPI dump panics: duplicate schema name Place (users biz.Place and profiles biz.Place)
@@ -54,3 +55,4 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-9)
+- 2026-10-31 in-progress → done (task/hf-2-9): profiles biz.Place renamed PassportPlace (users port.Place has lat/lng and no countryName, so reuse did not fit); cmd/openapi and check:openapi turn huma's duplicate-name panic into an error
