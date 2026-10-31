@@ -43,6 +43,11 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Notes
 
+- Also (coordinator, after HF-2.3): users is merged, so wire it where no-ops stand in for it:
+  photos `noopOnboarding`, profiles `noopMembers` and `noopPassports`, users' `noopPhotos` (photos
+  is merged too). Each adapter maps the consumer's interface onto `module/users/port` /
+  `module/photos/port`; remove the no-ops; no behaviour change inside the modules.
+
 - Also (coordinator, after HF-3.1): wire photos to files now that both are merged: replace
   `noopPhotoFiles` (photos needs key, bucket, content type and size from `files` Confirm: extend the
   files port additively) and `noopObjects` (add GetObject / PutObject to `component/uploadprovider`
