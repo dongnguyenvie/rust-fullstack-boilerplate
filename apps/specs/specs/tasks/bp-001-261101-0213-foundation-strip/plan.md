@@ -89,6 +89,7 @@ Waves: [1.1] → [1.2, 1.3, 1.4] → [1.5–1.12, up to 5 at once] → [1.13] �
 - Workers on remote machines push their phase branch `task/bp-1-N` to origin (the coordinator merges
   it `--no-ff` into `plan/bp-1`); they never push `plan/bp-1` or `master`.
 - 2026-11-01 Photo rules: BP-1.3 creates apps/specs/specs/boilerplate/photos.md (prefix PHO) from the photo rules of the deleted profile.md (PRO-20..28, PHOTO_LIMITS, read with git show master:apps/specs/specs/heart-flint/profile.md), adapted to the member gallery, and writes the PRO-n -> PHO-m mapping in its Notes; BP-1.9 rewrites the PRO citations in module/photos to PHO.
+- 2026-11-01 check:migrations stays red on plan/bp-1 for the in-place baseline edit (it diffs against origin/master); green after the PR merges. No tool exception. BP-1.13 owns all remaining apps/api strip hits except apps/api/cmd/seed (BP-1.21).
 
 ## Phases
 
