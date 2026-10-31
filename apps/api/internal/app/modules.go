@@ -6,6 +6,10 @@ import (
 
 	"api/component/queue"
 	"api/internal/platform"
+	"api/module/appconfig"
+	"api/module/files"
+	"api/module/notifications"
+	"api/module/support"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -27,7 +31,12 @@ type GinModule interface {
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
 	_ = d
-	return []Module{}
+	return []Module{
+		files.New(d),
+		appconfig.New(d),
+		support.New(d, files.New(d).Port()),
+		notifications.New(d, noopPushGate{}),
+	}
 }
 
 // noJobs ignores registrations (the OpenAPI dump runs no job).

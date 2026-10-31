@@ -77,6 +77,41 @@ to the `pubsub` topics those HF-3 modules publish: declare the topics and payloa
 
 ## Notes
 
+- Operations (REST, same names as the GraphQL ones): files `createPresignedUpload`, `confirmFileUpload`;
+  appconfig `appStatus`, `legalDocument`, `legalDocumentVersions`, `adminAppConfig`,
+  `adminUpdateAppConfig`, `adminPublishLegalDocument`; support `submitSupportRequest`,
+  `createSupportScreenshotUpload`, `confirmSupportScreenshotUpload`, `adminSupportRequests`,
+  `adminSupportRequest` (new, the detail), `adminCloseSupportRequest`; notifications
+  `registerPushToken`, `unregisterPushToken`, `notificationPreferences`,
+  `updateNotificationPreferences`, `marketingEmailConsent`, `setMarketingEmailOptIn`,
+  `unsubscribeMarketingEmail` and the nine `admin*Campaign*` operations. Webhooks (`POST
+  /v1/email/unsubscribe`, `/v1/email/events`, `/v1/email/events/ses`) are plain Gin routes outside
+  the OpenAPI document, as in NestJS.
+- **Push gate**: the quiet rules of a push read members, blocks, matches, chats, calls, swipes and
+  verification. `module/notifications/port.PushGate` is the contract; `internal/app/noop.go`
+  wires `noopPushGate` (skips every push) with `TODO(HF-3)`: the HF-3 phases that own that data
+  implement it. Events are consumed from the pubsub topics of `notifications/model/events_in.go`
+  (the NestJS names); HF-3 / HF-2.3 publish them as JSON with camelCase fields.
+- **Maintenance / upgrade gate** (APP-25, APP-26): `appconfig.Module.Gate(api)` is a huma
+  middleware for every operation; it is not installed yet (it needs `v1.UseMiddleware` in
+  `internal/app/http.go`, not owned here).
+- `component/push` `Message` has no `channelId`, `priority`, `ttl`, `collapseId`, and `Sender` has
+  no receipts call, so the Android channels, the ringing priority (CHA-116) and the NTF-3 collapse
+  id are not sent and `notifications.receipts` only logs; add them to `component/push` (HF-2.1).
+- `submitSupportRequest` is open to anonymous callers: the Bearer token, when present, is parsed
+  with `Tokens.Parse` (no session check) because `middleware` has no optional member guard.
+- Storage reads `users`, `photos` and `admin_accounts` rows directly (member locale / email /
+  status, campaign audience, test-send address) until HF-2.3 / HF-2.5 expose ports.
+- The NTF-4 per-day super like cap counts a UTC day, not the receiver's time zone (ENG-89).
+- `go.mod`: `github.com/jackc/pgx/v5` is now imported directly (`pgconn`); `go mod tidy` drops
+  its `// indirect`.
+- Email: `pnpm --filter @repo/email build && pnpm --filter @repo/email export:go` writes
+  `apps/api/component/mailer/templates/gen/` (folders without `-`, one file set per locale /
+  audience / outcome variant, `manifest.json`). `templates.Mailer.Send(ctx, template, to, data)`
+  renders by name and the variant keys in `data` (`locale`, `audience`, `outcome`, `sanction`, CTA
+  presence); HTML values go through `esc`. Without `gen/` sending fails with `ErrNotGenerated`.
+  Optional props of the inbox mail render empty rows instead of being hidden.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-2-4)
