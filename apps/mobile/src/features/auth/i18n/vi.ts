@@ -35,7 +35,7 @@ export const vi: typeof en = {
   },
   consent: {
     updatedTitle: 'Chúng tôi đã cập nhật điều khoản',
-    updatedSubtitle: 'Vui lòng đọc và chấp nhận phiên bản mới để tiếp tục dùng Heart Flint.',
+    updatedSubtitle: 'Vui lòng đọc và chấp nhận phiên bản mới để tiếp tục dùng Boilerplate.',
     acceptTerms: 'Tôi chấp nhận <link>Điều khoản dịch vụ</link>',
     acceptPrivacy: 'Tôi chấp nhận <link>Chính sách quyền riêng tư</link>',
     submit: 'Chấp nhận và tiếp tục',

@@ -2,7 +2,7 @@
 title: Admin
 description: Admin console screens, role-based permissions, user search and detail with moderation history.
 order: 26
-depends_on: ['heart-flint/moderation']
+depends_on: ['boilerplate/moderation']
 prefixes: [ADM]
 covers: 'Admin console sign-in, RBAC, screens, user search and detail, admin API, metrics dashboard'
 ---
@@ -14,7 +14,7 @@ The [metrics dashboard](#metrics-dashboard) (DAU, matches, messages, revenue) is
 
 ## Sign-in and sessions
 
-Admin accounts are specified in [Accounts](/specs/heart-flint/accounts#admin-accounts)
+Admin accounts are specified in [Accounts](/specs/boilerplate/accounts#admin-accounts)
 (ACC-80 to ACC-85): separate table and token type, no self sign-up, email +
 password (≥ 12 characters), mandatory TOTP with recovery codes, lock after 5
 failures, access token 15 min, refresh 12 h absolute. Roles are `moderator` and
@@ -69,7 +69,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/reports/:id` | Report case: reporter, target, reasons, notes, evidence, target profile and history, actions | `report:read` |
 | `/admin/photos` | Photo review queue as a grid with labels and confidence; approve/reject in one key press | `photo:review` |
 | `/admin/flags` | Flags (bots, repeated rejections) | `flag:review` |
-| `/admin/appeals` | Ban and suspension appeals with the original action and reports; uphold / overturn with a note ([MOD-84..86](/specs/heart-flint/moderation#appeals)) | `report:read` |
+| `/admin/appeals` | Ban and suspension appeals with the original action and reports; uphold / overturn with a note ([MOD-84..86](/specs/boilerplate/moderation#appeals)) | `report:read` |
 | `/admin/users` | Search | `user:read` |
 | `/admin/users/:id` | User detail | `user:read` |
 | `/admin/ban-list` | List, add, remove entries | `ban_list:read` |
@@ -78,7 +78,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `/admin/support` | Support inbox: status / category filters, ticket detail, close with a note, optionally emailed | `support:read` |
 | `/admin/settings` | App config: min / latest versions, store URLs, maintenance | `app_config:write` |
 | `/admin/legal` | Legal document versions per type and locale, publish a new version | `app_config:write` |
-| `/admin/campaigns` | Marketing email campaigns: list, create, preview, test-send, schedule, cancel, counts ([MKT-7..19](/specs/heart-flint/notifications#marketing-email)) | `campaign:write` |
+| `/admin/campaigns` | Marketing email campaigns: list, create, preview, test-send, schedule, cancel, counts ([MKT-7..19](/specs/boilerplate/notifications#marketing-email)) | `campaign:write` |
 | `/admin/admins` | Admin accounts and roles | `admin:write` |
 | `/admin/account` | Your account: role, TOTP state, change password | any admin |
 
@@ -97,16 +97,16 @@ Sections:
 1. **Profile**: photos (with status), bio, age (birthday needs `user:read_private`), gender, city, language, joined date, last active (`users.last_active_at`, DIS-80).
 2. **Status**: current state and when it ends; active sanctions.
 3. **Account** (`user:read_private`): email, linked Google/Apple identities, devices and sessions, sign-up IP.
-4. **Subscription**: tier, store, renewal, status ([Subscriptions](/specs/heart-flint/subscriptions)).
+4. **Subscription**: tier, store, renewal, status ([Subscriptions](/specs/boilerplate/subscriptions)).
 5. **Activity counters**: swipes, like ratio, matches, messages sent, reports made/received, blocks made/received.
-6. **Moderation history**: a chronological list of reports received (reason, outcome), reports made, photo rejections, warnings, suspensions, bans, restores, and who did it. Built from the [audit log](/specs/heart-flint/moderation#audit-log) and reports.
+6. **Moderation history**: a chronological list of reports received (reason, outcome), reports made, photo rejections, warnings, suspensions, bans, restores, and who did it. Built from the [audit log](/specs/boilerplate/moderation#audit-log) and reports.
 7. **Actions** (by permission): warn, suspend N days, ban, restore, clear bio, reject photo, add to ban list.
 
 | Rule | Value |
 |---|---|
-| ADM-11 | Opening the evidence of a report or a chat snapshot is an explicit click and is logged (`evidence_viewed`, [Moderation](/specs/heart-flint/moderation) MOD-27). |
+| ADM-11 | Opening the evidence of a report or a chat snapshot is an explicit click and is logged (`evidence_viewed`, [Moderation](/specs/boilerplate/moderation) MOD-27). |
 | ADM-12 | Admins have no way to read a conversation that has no report attached; there is no "browse all chats" screen. |
-| ADM-13 | Action forms require the reason and note from [Moderation](/specs/heart-flint/moderation#actions) MOD-16 and show a confirm step stating the effect ("This ends sessions and hides the profile"). |
+| ADM-13 | Action forms require the reason and note from [Moderation](/specs/boilerplate/moderation#actions) MOD-16 and show a confirm step stating the effect ("This ends sessions and hides the profile"). |
 | ADM-14 | Optimistic locking: if the case changed since it was opened (another moderator acted), the action fails with `CONFLICT` and reloads. |
 
 ## API
@@ -141,7 +141,7 @@ for the UI (ADM-7).
 
 ## Console (web)
 
-Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#access-rules).
+Routing and the admin session cookie: [Web shell](/specs/boilerplate/web-shell#access-rules).
 
 | Rule | Value |
 |---|---|
@@ -164,7 +164,7 @@ Routing and the admin session cookie: [Web shell](/specs/heart-flint/web-shell#a
 Phase: 🔵 Post-MVP (NOL-84).
 
 The database view of product health. PostHog stays the tool for funnels and
-cohorts ([Engineering](/specs/heart-flint/engineering)); this dashboard is built
+cohorts ([Engineering](/specs/boilerplate/engineering)); this dashboard is built
 only from our own tables, so it works without PostHog.
 
 ### Daily aggregates
@@ -217,7 +217,7 @@ next to the total, which has an empty dimension key):
 | Rule | Value |
 |---|---|
 | ADM-47 | `/admin/metrics` has a date range (presets Last 7 / 30 / 90 days ending yesterday, default 30, or custom from / to), a platform filter (All, iOS, Android, Web), a KPI tile per metric (period value, change vs previous period, green up / red down, red up for reports and bans) and a line chart per metric over the range, one line per dimension where it has them (swipes by action, subscriptions by plan, revenue by store and currency). A day with no aggregate yet reads 0; the page notes that the latest day appears after 00:30. |
-| ADM-48 | Export CSV downloads what is on screen: one row per day and metric dimension (`date,metric,dimension,value`), file name `heart-flint-metrics-<from>-<to>.csv`. Revenue rows are only there with `revenue:read`. |
+| ADM-48 | Export CSV downloads what is on screen: one row per day and metric dimension (`date,metric,dimension,value`), file name `go-ts-boilerplate-metrics-<from>-<to>.csv`. Revenue rows are only there with `revenue:read`. |
 
 ## Acceptance
 

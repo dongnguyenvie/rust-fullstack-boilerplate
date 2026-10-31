@@ -2,8 +2,8 @@ import type { Href } from 'expo-router';
 import { routes } from './routes';
 
 /**
- * Deep links (NTF-16..18): `heartflint://matches/<id>`, `heartflint://chats/<id>`, `heartflint://calls/<id>` (CHA-116),
- * `heartflint://discover` and `heartflint://verification` (NTF-27). The link host is the first path segment.
+ * Deep links (NTF-16..18): `boilerplate://matches/<id>`, `boilerplate://chats/<id>`, `boilerplate://calls/<id>` (CHA-116),
+ * `boilerplate://discover` and `boilerplate://verification` (NTF-27). The link host is the first path segment.
  */
 const LINK = /^(matches|chats|calls|discover|verification)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
 
@@ -13,7 +13,7 @@ const LINK = /^(matches|chats|calls|discover|verification)(?:\/([^/?#]+))?\/?(?:
  */
 export function linkToRoute(link: string | null | undefined): Href | null {
   if (!link) return null;
-  // `exp://host/--/chats/1` (Expo Go), `heartflint://chats/1` and `/chats/1` all become `chats/1`.
+  // `exp://host/--/chats/1` (Expo Go), `boilerplate://chats/1` and `/chats/1` all become `chats/1`.
   const rest = link
     .replace(/^.*\/--\//, '')
     .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')

@@ -1,14 +1,14 @@
 ---
-title: Heart Flint
+title: Boilerplate
 description: Product, glossary, the seven business-logic principles as numbered rules, shared constants, and the API module map.
 order: 10
 ---
 
-# Heart Flint
+# Boilerplate
 
 ## Product
 
-Heart Flint is a Tinder-style dating app for adults (18+), on iOS, Android and the
+Boilerplate is a Tinder-style dating app for adults (18+), on iOS, Android and the
 web, in English and Vietnamese. A **member** signs in with email OTP, Google or
 Apple, builds a profile with 2–9 photos, and sees a deck of **cards** — other
 members nearby who fit their filters and whose filters they fit. They **like**,
@@ -19,8 +19,8 @@ and nobody ever learns about a negative action taken against them. Free members
 get a capped number of likes; paid plans are bought through the App Store or
 Google Play and unlock unlimited likes, more super likes, rewind, "likes you" and
 more. The tiers and their quotas are defined once, in
-[SUB-2](/specs/heart-flint/subscriptions#entitlements); one-off Super Like and
-Boost packs are sold too ([Consumable packs](/specs/heart-flint/subscriptions#consumable-packs)).
+[SUB-2](/specs/boilerplate/subscriptions#entitlements); one-off Super Like and
+Boost packs are sold too ([Consumable packs](/specs/boilerplate/subscriptions#consumable-packs)).
 
 Scope, phases and product decisions: `SUMMARY.md` at the repo root. This spec only
 describes **MVP** behaviour unless a rule says "post-MVP".
@@ -92,7 +92,7 @@ and the spec is the one to fix.
 | **Unmatch** | Ending a match. Silent; removes the match and its conversation for both members. |
 | **Block** | One member hiding another permanently, in both directions. |
 | **Report** | A member flagging another member to moderators, with a reason. Also blocks. |
-| **Tier** | A member's plan: `FREE`, `PLUS`, `GOLD` or `PLATINUM` (`SubscriptionTier`). The list and each tier's quotas are defined once in [SUB-2](/specs/heart-flint/subscriptions#entitlements). |
+| **Tier** | A member's plan: `FREE`, `PLUS`, `GOLD` or `PLATINUM` (`SubscriptionTier`). The list and each tier's quotas are defined once in [SUB-2](/specs/boilerplate/subscriptions#entitlements). |
 | **Entitlement** | A capability a tier grants, e.g. `UNLIMITED_LIKES`, `REWIND`, `EXTRA_SUPER_LIKES`, `LIKES_YOU` (`PaidFeature` in `@repo/core`, mapped per tier by `TIER_ENTITLEMENTS`; the `entitlements` table holds the plan granted to a member). Granted only by the server after a verified store receipt. |
 | **Likes you** | The list of members who liked or super liked me and whom I have not swiped yet. |
 | **Rolling window** | A period measured back from "now", not reset at midnight (e.g. "last 12 h"). |
@@ -113,7 +113,7 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
   No member-facing API can change it; only an admin can, and the change is
   written to the audit log.
 - **P1.4** Age range filters can never go below 18 (min 18, max 80; see
-  [Profile](/specs/heart-flint/profile)).
+  [Profile](/specs/boilerplate/profile)).
 - **P1.5** If a report reason is `underage`, the reported member is hidden from
   discovery immediately until a moderator reviews it.
 
@@ -125,7 +125,7 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
   match list or conversation list, and cannot open each other's profile (API
   returns `NOT_FOUND`, never `FORBIDDEN`).
 - **P2.3** Blocking ends any match between the pair the same way unmatch does
-  ([MAT-30](/specs/heart-flint/matching)), in the same transaction as the block.
+  ([MAT-30](/specs/boilerplate/matching)), in the same transaction as the block.
 - **P2.4** Pending likes and super likes between a blocked pair are ignored: they
   do not count in likes-you and can never create a match.
 - **P2.5** Every read path that returns another member (deck, likes-you,
@@ -181,7 +181,7 @@ obey. Where a feature spec gives more detail, it cites the principle rule.
   age, genders) **and** A fits all of B's filters.
 - **P6.2** Distance is checked against **each** member's own max distance:
   `distance(A, B) ≤ A.maxDistanceKm` and `≤ B.maxDistanceKm`.
-- **P6.3** Auto-widen ([DIS-20](/specs/heart-flint/discovery)) widens only the
+- **P6.3** Auto-widen ([DIS-20](/specs/boilerplate/discovery)) widens only the
   viewer's own filters; it never relaxes the other member's filters.
 - **P6.4** Two-way filtering applies to the deck only. Likes-you and super likes
   received are shown even if the liker no longer fits my filters (they already
@@ -236,25 +236,25 @@ one spec can cover several modules.
 
 | Module | Owns | Spec | Queue |
 |---|---|---|---|
-| `component/*` | Cache, pub/sub, queue, rate limiter, token provider, hasher, crypto, upload provider (S3), mailer (OTP and account mail), SMS, push, audit log writer, realtime hub, image processing, observability; each an interface with its drivers (ENG-569) | [Engineering](/specs/heart-flint/engineering#api-structure) | `mail` |
-| `common/*`, `middleware/`, `internal/*` | Error contract, cursor pagination, clock, ids, validation, safe fetch; HTTP middlewares (auth, permissions, rate limit); config, `Deps`, wiring and the module list, enums mirrored from core | [Engineering](/specs/heart-flint/engineering#rest-contract-and-pagination) | `housekeeping` (sweeps registered by each module) |
-| `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/heart-flint/accounts) | — |
-| `users` | User row, status, consent, delete / restore / purge, underage block, data export, last active, Passport (`users/passport`) | [Accounts](/specs/heart-flint/accounts), [Discovery](/specs/heart-flint/discovery#passport) | `users` |
-| `profiles` | Profile fields, lifestyle, prompts, video, Spotify / Instagram, onboarding, discovery settings, pause, text rules | [Profile](/specs/heart-flint/profile) | — |
-| `photos` | Profile photos, order, moderation status (uses `files`) | [Profile](/specs/heart-flint/profile#photos) | — |
-| `files` | Presign → upload → confirm → claim, 24 h cleanup | [Profile](/specs/heart-flint/profile#photos), [Chat](/specs/heart-flint/chat) | — |
-| `discovery` | Deck query, auto-widen, Boost, Top Picks, Explore | [Discovery](/specs/heart-flint/discovery) | `discovery` |
-| `swipes` | Like / pass / super like, allowances, rewind | [Discovery](/specs/heart-flint/discovery#swipes) | — |
-| `matches` | Match creation, list, likes-you, unmatch, expiring matches | [Matching](/specs/heart-flint/matching) | `matches` |
-| `chats` | Conversations, messages, GIFs, voice notes, unsend, icebreakers, read receipts, typing, video calls, retention | [Chat](/specs/heart-flint/chat) | `chats` |
-| `realtime` | The member WebSocket `/v1/realtime`: auth, per-member delivery of realtime events over `pubsub` | [Engineering](/specs/heart-flint/engineering#realtime-websocket), [Chat](/specs/heart-flint/chat) | — |
-| `safety` | Block, block contacts, report, auto-hide, swipe and message rate limits, like-everyone flag | [Safety](/specs/heart-flint/safety) | — |
-| `moderation` | Photo and video screening, report / photo / flag queues and claims, sanctions, member notices, appeals, selfie verification | [Moderation](/specs/heart-flint/moderation) | `moderation` |
-| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`biz/campaigns.go`, `biz/campaign_send.go`) | [Notifications](/specs/heart-flint/notifications) | `notifications`, `marketing` |
-| `subscriptions` | Store receipt verification, store notifications, entitlements, free trial, promo codes, invite rewards, consumable packs | [Subscriptions](/specs/heart-flint/subscriptions) | — |
-| `appconfig` | Min app version, maintenance mode, tunable limits | [App settings](/specs/heart-flint/app-settings) | — |
-| `support` | Contact support / feedback, screenshot upload | [App settings](/specs/heart-flint/app-settings#support) | `support` |
-| `admin` | Admin console API: admin auth (password + TOTP), accounts and roles, user search and detail, audit log, metrics dashboard | [Admin](/specs/heart-flint/admin) | `metrics` |
+| `component/*` | Cache, pub/sub, queue, rate limiter, token provider, hasher, crypto, upload provider (S3), mailer (OTP and account mail), SMS, push, audit log writer, realtime hub, image processing, observability; each an interface with its drivers (ENG-569) | [Engineering](/specs/boilerplate/engineering#api-structure) | `mail` |
+| `common/*`, `middleware/`, `internal/*` | Error contract, cursor pagination, clock, ids, validation, safe fetch; HTTP middlewares (auth, permissions, rate limit); config, `Deps`, wiring and the module list, enums mirrored from core | [Engineering](/specs/boilerplate/engineering#rest-contract-and-pagination) | `housekeeping` (sweeps registered by each module) |
+| `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/boilerplate/accounts) | — |
+| `users` | User row, status, consent, delete / restore / purge, underage block, data export, last active, Passport (`users/passport`) | [Accounts](/specs/boilerplate/accounts), [Discovery](/specs/boilerplate/discovery#passport) | `users` |
+| `profiles` | Profile fields, lifestyle, prompts, video, Spotify / Instagram, onboarding, discovery settings, pause, text rules | [Profile](/specs/boilerplate/profile) | — |
+| `photos` | Profile photos, order, moderation status (uses `files`) | [Profile](/specs/boilerplate/profile#photos) | — |
+| `files` | Presign → upload → confirm → claim, 24 h cleanup | [Profile](/specs/boilerplate/profile#photos), [Chat](/specs/boilerplate/chat) | — |
+| `discovery` | Deck query, auto-widen, Boost, Top Picks, Explore | [Discovery](/specs/boilerplate/discovery) | `discovery` |
+| `swipes` | Like / pass / super like, allowances, rewind | [Discovery](/specs/boilerplate/discovery#swipes) | — |
+| `matches` | Match creation, list, likes-you, unmatch, expiring matches | [Matching](/specs/boilerplate/matching) | `matches` |
+| `chats` | Conversations, messages, GIFs, voice notes, unsend, icebreakers, read receipts, typing, video calls, retention | [Chat](/specs/boilerplate/chat) | `chats` |
+| `realtime` | The member WebSocket `/v1/realtime`: auth, per-member delivery of realtime events over `pubsub` | [Engineering](/specs/boilerplate/engineering#realtime-websocket), [Chat](/specs/boilerplate/chat) | — |
+| `safety` | Block, block contacts, report, auto-hide, swipe and message rate limits, like-everyone flag | [Safety](/specs/boilerplate/safety) | — |
+| `moderation` | Photo and video screening, report / photo / flag queues and claims, sanctions, member notices, appeals, selfie verification | [Moderation](/specs/boilerplate/moderation) | `moderation` |
+| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`biz/campaigns.go`, `biz/campaign_send.go`) | [Notifications](/specs/boilerplate/notifications) | `notifications`, `marketing` |
+| `subscriptions` | Store receipt verification, store notifications, entitlements, free trial, promo codes, invite rewards, consumable packs | [Subscriptions](/specs/boilerplate/subscriptions) | — |
+| `appconfig` | Min app version, maintenance mode, tunable limits | [App settings](/specs/boilerplate/app-settings) | — |
+| `support` | Contact support / feedback, screenshot upload | [App settings](/specs/boilerplate/app-settings#support) | `support` |
+| `admin` | Admin console API: admin auth (password + TOTP), accounts and roles, user search and detail, audit log, metrics dashboard | [Admin](/specs/boilerplate/admin) | `metrics` |
 
-A module not in this table does not exist: code outside the Heart Flint spec is
+A module not in this table does not exist: code outside the Boilerplate spec is
 not added to the API.

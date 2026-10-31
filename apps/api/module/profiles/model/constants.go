@@ -64,7 +64,7 @@ const (
 	// SpotifyRefreshBatch bounds one run of the refresh sweep (ENG-486).
 	SpotifyRefreshBatch = 500
 	// SpotifyMobileReturnURL is where the callback sends the mobile app back.
-	SpotifyMobileReturnURL = "heartflint://spotify"
+	SpotifyMobileReturnURL = "boilerplate://spotify"
 )
 
 // SpotifyScopes is the only scope asked for (PRO-160).

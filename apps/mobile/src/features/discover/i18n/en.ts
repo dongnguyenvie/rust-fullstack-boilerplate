@@ -62,7 +62,7 @@ export const en = {
       go: 'Go',
     },
     errors: {
-      ENTITLEMENT_REQUIRED: 'Passport is part of Heart Flint Plus and Gold.',
+      ENTITLEMENT_REQUIRED: 'Passport is part of Boilerplate Plus and Gold.',
       PLACE_NOT_FOUND: "We couldn't find that city.",
       ONBOARDING_REQUIRED: 'Finish your profile to use Passport.',
       RATE_LIMITED: "You've changed city a lot today. Try again later.",
@@ -70,7 +70,7 @@ export const en = {
   },
   limits: {
     resetsIn: 'More in',
-    upgrade: 'Get Heart Flint Plus',
+    upgrade: 'Get Boilerplate Plus',
     likes: {
       title: "You're out of likes",
       body: 'Free members get 50 likes every 12 hours. Upgrade for unlimited likes.',
@@ -79,7 +79,7 @@ export const en = {
       title: "You're out of super likes",
       body: 'You get a new super like every day. Upgrade for 5 a day.',
     },
-    rewind: { title: 'Undo your last swipe', body: 'Rewind is part of Heart Flint Plus and Gold.' },
+    rewind: { title: 'Undo your last swipe', body: 'Rewind is part of Boilerplate Plus and Gold.' },
   },
   exhausted: {
     title: "You've seen everyone nearby",
@@ -96,7 +96,7 @@ export const en = {
     title: 'Share your location',
     body: 'Discover shows people near you. We only show others how far away you are, never where.',
     allow: 'Share location',
-    denied: 'Location is turned off for Heart Flint. Turn it on in Settings.',
+    denied: 'Location is turned off for Boilerplate. Turn it on in Settings.',
     unavailable: "We couldn't get your location. Try again.",
   },
   loadError: 'Could not load profiles.',
@@ -104,7 +104,7 @@ export const en = {
     NETWORK: 'No connection. Your swipe was not sent.',
     RATE_LIMITED: "You're swiping very fast. Take a short break.",
     REWIND_NOT_ALLOWED: "That swipe made a match, so it can't be undone.",
-    ENTITLEMENT_REQUIRED: 'Rewind is part of Heart Flint Plus and Gold.',
+    ENTITLEMENT_REQUIRED: 'Rewind is part of Boilerplate Plus and Gold.',
     ONBOARDING_REQUIRED: 'Finish your profile to start swiping.',
     TEMPORARILY_UNAVAILABLE: 'Something went wrong on our side. The card is back, try again in a moment.',
   },

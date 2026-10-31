@@ -1,6 +1,6 @@
 // Package photos is the member's profile photos and video (PRO-20..27, PRO-150..154): uploads
 // through files, slots and order, moderation status, the blurred likes-you copies (MAT-27) and the
-// screening hand-off to moderation (MOD-3, MOD-71) (plan HF-3.1).
+// screening hand-off to moderation (MOD-3, MOD-71) (plan BP-3.1).
 package photos
 
 import (

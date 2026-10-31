@@ -1,6 +1,6 @@
 ls:
   apps/api:
-    # Go conventions (plan HF-2): package directories lowercase without separators, files
+    # Go conventions (plan BP-2): package directories lowercase without separators, files
     # snake_case, goose migrations <YYYYMMDDHHMMSS>_<what>.sql.
     .dir: lowercase
     .go: snakecase

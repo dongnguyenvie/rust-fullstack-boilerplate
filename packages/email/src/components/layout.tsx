@@ -48,8 +48,8 @@ export function Layout({
   children,
   footNote,
   manageNotificationsUrl,
-  brand = 'Heart Flint',
-  footerReason = 'You are receiving this because you have a Heart Flint account.',
+  brand = 'Boilerplate',
+  footerReason = 'You are receiving this because you have a Boilerplate account.',
   lang = 'en',
   manageNotificationsLabel = 'Manage notifications',
 }: LayoutProps) {

@@ -20,20 +20,20 @@ type localeStrings struct {
 var pushStrings = map[string]localeStrings{
 	"en": {
 		newMatchTitle: "It's a match!", photo: "📷 Photo", superLikeTitle: "Someone super liked you!",
-		superLikeBody: "Open Heart Flint to see.", matchExpiringTitle: "Your match is expiring",
+		superLikeBody: "Open Boilerplate to see.", matchExpiringTitle: "Your match is expiring",
 		incomingCall: "Incoming video call", missedCall: "Missed video call", someone: "Someone",
 		verifiedTitle: "You're verified!", verifiedBody: "Your profile now shows the verified badge.",
-		notVerifiedTitle: "We couldn't verify you", notVerifiedBody: "Open Heart Flint to see why and try again.",
+		notVerifiedTitle: "We couldn't verify you", notVerifiedBody: "Open Boilerplate to see why and try again.",
 		newMatchBody:      func(n string) string { return "You and " + n + " liked each other." },
 		messagesBody:      func(c string) string { return "Sent " + c + " messages" },
 		matchExpiringBody: func(n string) string { return "Say hi to " + n + " before your match ends." },
 	},
 	"vi": {
 		newMatchTitle: "Bạn có một match mới!", photo: "📷 Ảnh", superLikeTitle: "Có người vừa Super Like bạn!",
-		superLikeBody: "Mở Heart Flint để xem.", matchExpiringTitle: "Match của bạn sắp hết hạn",
+		superLikeBody: "Mở Boilerplate để xem.", matchExpiringTitle: "Match của bạn sắp hết hạn",
 		incomingCall: "Cuộc gọi video đến", missedCall: "Cuộc gọi video nhỡ", someone: "Ai đó",
 		verifiedTitle: "Bạn đã được xác minh!", verifiedBody: "Hồ sơ của bạn giờ có huy hiệu đã xác minh.",
-		notVerifiedTitle: "Chưa thể xác minh bạn", notVerifiedBody: "Mở Heart Flint để xem lý do và thử lại.",
+		notVerifiedTitle: "Chưa thể xác minh bạn", notVerifiedBody: "Mở Boilerplate để xem lý do và thử lại.",
 		newMatchBody:      func(n string) string { return "Bạn và " + n + " đã thích nhau." },
 		messagesBody:      func(c string) string { return "Đã gửi " + c + " tin nhắn" },
 		matchExpiringBody: func(n string) string { return "Hãy chào " + n + " trước khi match kết thúc." },
@@ -94,7 +94,7 @@ func PushTextFor(t enum.NotificationType, locale string, in PushTextInput) PushT
 
 // DeepLink is the app target of a push (NTF-16, NTF-18).
 func DeepLink(t enum.NotificationType, matchID, conversationID, callID string) string {
-	const scheme = "heartflint://"
+	const scheme = "boilerplate://"
 	switch t {
 	case enum.NotificationTypeNewMatch, enum.NotificationTypeMatchExpiring:
 		return scheme + "matches/" + matchID

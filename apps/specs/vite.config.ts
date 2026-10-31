@@ -85,7 +85,7 @@ function taskBoard(): Plugin {
           }
           if (!/^[A-Za-z][A-Za-z0-9]*-\d+(\.\d+)?$/.test(id) || !/^[a-z-]+$/.test(status)) {
             res.statusCode = 400;
-            res.end('expected {"id": "HF-12.1", "status": "done"}');
+            res.end('expected {"id": "BP-12.1", "status": "done"}');
             return;
           }
           execFile(

@@ -1,6 +1,6 @@
 # Code standards
 
-The code standards are the engineering rules in `apps/specs/specs/heart-flint/engineering.md`; this
+The code standards are the engineering rules in `apps/specs/specs/boilerplate/engineering.md`; this
 page only says where each topic lives. Cite the rule ID in code and reviews, not this page.
 
 | Topic | Section of engineering.md | Rules |

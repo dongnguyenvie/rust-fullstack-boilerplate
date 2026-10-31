@@ -20,7 +20,7 @@ async function send(url: string, init: RequestInit): Promise<Response> {
 }
 
 /**
- * The one fetch wrapper of the generated service layer (Orval `override.mutator`, HF-4): base URL,
+ * The one fetch wrapper of the generated service layer (Orval `override.mutator`, BP-4): base URL,
  * bearer from the session store (refreshed ahead of expiry and once on a 401), `Accept-Language`,
  * the device headers. A 2xx resolves with the parsed body; anything else throws an `ApiRequestError`
  * carrying the problem+json `code` and extras (`readApiError` reads it), and a global refusal

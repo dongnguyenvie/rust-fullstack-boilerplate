@@ -9,7 +9,7 @@ type Redis struct {
 	URL string `env:"REDIS_URL"`
 	// KeyPrefix starts every key and pub/sub channel, the queue's schedule keys and its asynq queue
 	// name, so apps can share one Redis. Blank = none.
-	KeyPrefix string `env:"REDIS_KEY_PREFIX" envDefault:"hf:"`
+	KeyPrefix string `env:"REDIS_KEY_PREFIX" envDefault:"app:"`
 }
 
 // UsesRedis reports whether any component driver is redis.

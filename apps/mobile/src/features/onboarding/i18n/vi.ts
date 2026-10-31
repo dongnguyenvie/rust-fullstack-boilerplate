@@ -4,7 +4,7 @@ export const vi: typeof en = {
   progress: 'Bước {{step}}/{{total}}',
   name: {
     title: 'Tên của bạn là gì?',
-    subtitle: 'Đây là tên hiển thị của bạn trên Heart Flint.',
+    subtitle: 'Đây là tên hiển thị của bạn trên Boilerplate.',
     placeholder: 'Tên',
     hint: 'Chỉ dùng chữ cái, khoảng trắng, dấu gạch ngang và dấu nháy. Bạn có thể đổi sau.',
   },
@@ -21,8 +21,8 @@ export const vi: typeof en = {
     edit: 'Sửa',
   },
   underage: {
-    title: 'Heart Flint chỉ dành cho người lớn',
-    body: 'Bạn phải từ 18 tuổi trở lên để dùng Heart Flint. Tài khoản của bạn đã bị xoá.',
+    title: 'Boilerplate chỉ dành cho người lớn',
+    body: 'Bạn phải từ 18 tuổi trở lên để dùng Boilerplate. Tài khoản của bạn đã bị xoá.',
   },
   gender: { title: 'Giới tính của bạn là gì?', subtitle: 'Chọn lựa chọn mô tả bạn đúng nhất.' },
   genders: { WOMAN: 'Nữ', MAN: 'Nam', NONBINARY: 'Phi nhị nguyên' },
@@ -43,9 +43,9 @@ export const vi: typeof en = {
   },
   location: {
     marketingEmail:
-      'Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào).',
+      'Gửi cho tôi mẹo, tin tức và ưu đãi từ Boilerplate qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào).',
     title: 'Bật vị trí',
-    subtitle: 'Heart Flint cần vị trí của bạn để hiển thị những người ở gần.',
+    subtitle: 'Boilerplate cần vị trí của bạn để hiển thị những người ở gần.',
     privacy: 'Người khác chỉ thấy khoảng cách, không bao giờ thấy vị trí chính xác của bạn.',
     allow: 'Cho phép truy cập vị trí',
     finish: 'Hoàn tất',

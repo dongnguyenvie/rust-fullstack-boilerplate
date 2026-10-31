@@ -1,5 +1,5 @@
 // Package safety is block, report with evidence, auto-hide, the automatic flags and contact
-// blocking (safety.md, SAF-*) (plan HF-3.4). It owns the tables blocks, reports, report_snapshots,
+// blocking (safety.md, SAF-*) (plan BP-3.4). It owns the tables blocks, reports, report_snapshots,
 // user_flags, offensive_send_confirmations and the contact_* tables; moderation resolves reports
 // and flags through its port.
 package safety

@@ -33,7 +33,7 @@ export const en = {
   },
   consent: {
     updatedTitle: 'We updated our terms',
-    updatedSubtitle: 'Please read and accept the new versions to keep using Heart Flint.',
+    updatedSubtitle: 'Please read and accept the new versions to keep using Boilerplate.',
     acceptTerms: 'I accept the <link>Terms of Service</link>',
     acceptPrivacy: 'I accept the <link>Privacy Policy</link>',
     submit: 'Accept and continue',

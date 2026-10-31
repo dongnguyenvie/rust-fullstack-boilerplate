@@ -1,6 +1,6 @@
 // Package profiles is the member's profile (fields, prompts, interests, lifestyle, paid hide and
 // incognito flags), pause, discovery settings, the public profile others see and Spotify
-// (PRO-30..38, PRO-50..63, PRO-80..83, PRO-140..167) (plan HF-3.1). Its Spotify client sits in
+// (PRO-30..38, PRO-50..63, PRO-80..83, PRO-140..167) (plan BP-3.1). Its Spotify client sits in
 // spotify/ (ENG-350).
 package profiles
 

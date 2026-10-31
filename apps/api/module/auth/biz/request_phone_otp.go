@@ -53,7 +53,7 @@ func (u *RequestPhoneOtp) Run(ctx context.Context, phone port.ParsedPhone, local
 
 func smsCodeBody(code string, locale enum.Locale) string {
 	if locale == enum.LocaleVi {
-		return code + " là mã Heart Flint của bạn. Mã có hiệu lực trong 10 phút."
+		return code + " là mã Boilerplate của bạn. Mã có hiệu lực trong 10 phút."
 	}
-	return code + " is your Heart Flint code. It expires in 10 minutes."
+	return code + " is your Boilerplate code. It expires in 10 minutes."
 }

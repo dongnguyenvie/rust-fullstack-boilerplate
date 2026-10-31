@@ -18,7 +18,7 @@ export const en = {
   start: 'Video call {{name}}',
   permission: {
     title: 'Camera and microphone needed',
-    body: 'Allow Heart Flint to use your camera and microphone in Settings to make video calls.',
+    body: 'Allow Boilerplate to use your camera and microphone in Settings to make video calls.',
   },
   settings: {
     title: 'Video calls',

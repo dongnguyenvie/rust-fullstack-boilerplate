@@ -154,7 +154,7 @@ export const vi: typeof en = {
     },
   },
   errors: {
-    ENTITLEMENT_REQUIRED: 'Cài đặt này có trong gói Heart Flint Plus và Gold.',
+    ENTITLEMENT_REQUIRED: 'Cài đặt này có trong gói Boilerplate Plus và Gold.',
   },
   lifestyle: {
     title: 'Lối sống',

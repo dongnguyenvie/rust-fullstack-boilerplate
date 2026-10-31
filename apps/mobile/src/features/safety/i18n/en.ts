@@ -8,7 +8,7 @@ export const en = {
   contacts: {
     title: 'Block contacts',
     intro:
-      "Pick people from your phone book who should never see you on Heart Flint, and who you won't see either. They won't be told, and nothing changes for matches you already have.",
+      "Pick people from your phone book who should never see you on Boilerplate, and who you won't see either. They won't be told, and nothing changes for matches you already have.",
     privacy:
       'Your contacts stay on your phone. We only receive scrambled codes made from their numbers and emails, never names or the numbers themselves.',
     count_one: '{{count}} blocked contact code',
@@ -29,11 +29,11 @@ export const en = {
     saved: 'Contacts updated',
     savedTruncated: 'Contacts updated. Only the first 5000 numbers and emails were used.',
     deniedTitle: 'Contacts access is off',
-    deniedBody: 'Allow Heart Flint to read your contacts to pick people. They are never uploaded.',
+    deniedBody: 'Allow Boilerplate to read your contacts to pick people. They are never uploaded.',
   },
   block: {
     title: 'Block {{name}}?',
-    body: "You won't see each other again anywhere in Heart Flint, and your match and conversation end. They won't be told. This can't be undone.",
+    body: "You won't see each other again anywhere in Boilerplate, and your match and conversation end. They won't be told. This can't be undone.",
     confirm: 'Block',
   },
   report: {
@@ -73,7 +73,7 @@ export const en = {
   },
   moderationNotice: {
     title: 'A warning from our moderators',
-    body: 'On {{date}} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Heart Flint kind and safe. Further breaks can lead to a suspension or a ban.',
+    body: 'On {{date}} our moderators found that something on your account went against our Community Guidelines. Please read them and keep Boilerplate kind and safe. Further breaks can lead to a suspension or a ban.',
     guidelines: 'Read the Community Guidelines',
     acknowledge: 'I understand',
   },

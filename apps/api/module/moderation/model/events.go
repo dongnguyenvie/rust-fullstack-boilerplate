@@ -47,7 +47,7 @@ type VerificationDecided struct {
 	Approved  bool   `json:"approved"`
 }
 
-// ChatPhotoPending is the payload of chats.photoPending (chats, HF-3.3).
+// ChatPhotoPending is the payload of chats.photoPending (chats, BP-3.3).
 type ChatPhotoPending struct {
 	MessageID  string `json:"messageId"`
 	SenderID   string `json:"senderId"`

@@ -2,15 +2,15 @@
 title: Moderation
 description: Photo pipeline with AWS Rekognition screening, moderator queues, sanction actions, the ban list and the audit log.
 order: 23
-depends_on: ['heart-flint/safety']
+depends_on: ['boilerplate/safety']
 prefixes: [MOD]
 covers: 'Photo and video pipeline, Rekognition thresholds, queues, warn / suspend / ban / restore, member notices, appeals, selfie verification, ban list, audit log'
 ---
 
 # Moderation
 
-Phase: 🟢 MVP. Reports and flags come from [Safety](/specs/heart-flint/safety);
-screens and permissions are in [Admin](/specs/heart-flint/admin).
+Phase: 🟢 MVP. Reports and flags come from [Safety](/specs/boilerplate/safety);
+screens and permissions are in [Admin](/specs/boilerplate/admin).
 
 ## Photo pipeline
 
@@ -87,7 +87,7 @@ Profile videos (PRO-150..154) go through the photo pipeline with these differenc
 | MOD-16 | All sanction actions require a written note (≥ 10 characters) and a reason key. The member is shown a generic message, not the moderator's note. |
 | MOD-17 | Actions are atomic with their audit entry (one transaction). |
 | MOD-18 | A moderator who confirms an `underage` report bans the member with reason key `underage`; the identities enter the ban list for good (ACC-70). |
-| MOD-19 | A banned or suspended member can appeal the sanction once ([Appeals](#appeals), MOD-80..MOD-90). The support form ([App settings](/specs/heart-flint/app-settings#support)) stays open for anything else. |
+| MOD-19 | A banned or suspended member can appeal the sanction once ([Appeals](#appeals), MOD-80..MOD-90). The support form ([App settings](/specs/boilerplate/app-settings#support)) stays open for anything else. |
 
 | Rule | Value |
 |---|---|
@@ -140,7 +140,7 @@ Errors: `APPEAL_TOKEN_INVALID`, `ALREADY_APPEALED`, `NOT_ELIGIBLE`, `MESSAGE_LEN
 Phase: 🔵 Post-MVP (NOL-68). A member proves they match their photos with a posed selfie and
 earns the blue **Verified** badge (PRO-130). Moderators review first; an automated
 face check can take over the clear cases later. Badge display rules are in
-[Profile](/specs/heart-flint/profile#verified-badge).
+[Profile](/specs/boilerplate/profile#verified-badge).
 
 ```
 start → pose shown → selfie taken (front camera) → upload → pending
@@ -153,7 +153,7 @@ start → pose shown → selfie taken (front camera) → upload → pending
 | MOD-60 | `startVerification` (member) picks one **pose** at random from `PEACE_SIGN`, `THUMBS_UP`, `HAND_ON_CHIN`, `WAVE`, `TOUCH_NOSE`, `COVER_ONE_EYE` and returns `{ id, pose, uploadId, uploadUrl, expiresAt }`: a `STARTED` request holding the pose and a presigned PUT for the selfie (`files`, feature `VERIFICATION_SELFIE`, JPEG / PNG / WebP / HEIC ≤ 10 MB, never public, under the private prefix `files/<user>/verification_selfie/`). The member's app labels the pose with its own EN / VI text. A `STARTED` request older than 24 h is deleted. |
 | MOD-61 | Refused with `NOT_ELIGIBLE` unless the member is `active`, `ALREADY_VERIFIED` while the badge is valid (PRO-131), `ALREADY_PENDING` while a request is `PENDING`, `NO_APPROVED_PHOTO` without an approved profile photo, and `TOO_MANY_ATTEMPTS` after 5 rejected requests in 24 h. |
 | MOD-62 | `submitVerification(id)` confirms the upload exists with the declared size and type, attaches the file, and makes the request `PENDING` (owner only; idempotent). It snapshots the member's currently **approved** photo ids in `photoIds`. The app captures with the front camera only (`expo-camera`, no gallery, no picker); the web has no capture (WEB: Later) and shows the status only. |
-| MOD-63 | `myVerification` returns the member's state: `status` (`NONE`, `PENDING`, `APPROVED`, `REJECTED`), `badge` (valid now, PRO-131), `reason` of the last rejection, `verifiedAt`, `attemptsLeft`. A decision is pushed to the member (`verification_decided`, [NTF-27](/specs/heart-flint/notifications), toggle `accountUpdates`); the app also refetches on focus. |
+| MOD-63 | `myVerification` returns the member's state: `status` (`NONE`, `PENDING`, `APPROVED`, `REJECTED`), `badge` (valid now, PRO-131), `reason` of the last rejection, `verifiedAt`, `attemptsLeft`. A decision is pushed to the member (`verification_decided`, [NTF-27](/specs/boilerplate/notifications), toggle `accountUpdates`); the app also refetches on focus. |
 | MOD-64 | **Admin queue** `adminVerificationQueue` (`photo:review`): `PENDING` requests oldest first; each shows the selfie (signed URL, 10 min), the **pose** the member was asked for, the member's approved profile photos side by side (up to 9, position order), the member name, earlier rejected attempts, and for an automatic check the provider and similarity. Items are claimed like photos (MOD-12): `adminClaimQueueItem(type: VERIFICATION, id)`. `adminModerationQueueCounts.pendingVerifications` and `oldestPendingVerificationAt` feed the admin home. |
 | MOD-65 | `adminReviewVerification(requestId, decision, reason?)` (`photo:review`): `APPROVE` or `REJECT`; reject needs a reason key from `pose_mismatch`, `face_mismatch`, `not_live`, `low_quality`, `multiple_people`, `other` (`REASON_REQUIRED`). Approve sets `profiles.verified_at` and `verified_photo_ids` (the snapshot) in the same transaction; both decisions are audited (`verification.approve` / `verification.reject`, entity `Verification`) and end the claim. A decided request fails with `ALREADY_RESOLVED`; another moderator's live claim with `CLAIMED`. The member sees only the generic text and a reason label, never the moderator. |
 | MOD-66 | Re-verification: a member whose badge was dropped (PRO-131) or who wants to refresh it can start again; approval replaces `verified_photo_ids`. A new request while verified-and-valid is `ALREADY_VERIFIED`. |
@@ -166,7 +166,7 @@ Errors: `NOT_ELIGIBLE`, `ALREADY_VERIFIED`, `ALREADY_PENDING`, `NO_APPROVED_PHOT
 
 ## Ban list
 
-The storage and checks are defined in [Accounts](/specs/heart-flint/accounts#ban-list)
+The storage and checks are defined in [Accounts](/specs/boilerplate/accounts#ban-list)
 (ACC-70 to ACC-74): identities are stored as HMAC hashes of the canonical email,
 `google:<sub>` and `apple:<sub>`; a hit returns `ACCOUNT_BANNED` and creates no user.
 This spec adds the moderation side:
@@ -186,7 +186,7 @@ This spec adds the moderation side:
 | MOD-25 | Every moderator and admin action is logged: actor, action, target type and id, reason key, note, before/after status, related report/photo ids, timestamp, IP. |
 | MOD-26 | The log is **append-only**: no update or delete via any API. Retained for 5 years. |
 | MOD-27 | Viewing a member's evidence or chat snapshot is also logged (`evidence_viewed`). |
-| MOD-28 | A member's moderation history on the user detail page is built from this log plus reports ([Admin](/specs/heart-flint/admin#user-detail)). |
+| MOD-28 | A member's moderation history on the user detail page is built from this log plus reports ([Admin](/specs/boilerplate/admin#user-detail)). |
 
 ## Acceptance
 

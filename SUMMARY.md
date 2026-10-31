@@ -1,7 +1,6 @@
-# Heart Flint
+# Boilerplate
 
-A Tinder-style dating app: swipe through profiles, two people who both swipe right
-become a **match**, and only matched people can message each other.
+A Go + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); being stripped from Heart Flint: BP-1. The full rewrite of this file is BP-1.22.
 
 This file says **what we are building** and **how we work**. Detailed business
 logic lives in the spec (see [Spec](#spec)); tickets live in Linear. It sits at the
@@ -9,12 +8,12 @@ root of the monorepo; paths below are relative to it.
 
 | | |
 |---|---|
-| Linear | [heart-flint](https://linear.app/nolan-wp/project/heart-flint-d035574c218a/overview) (team `NOL`) |
-| Spec | `apps/specs/specs/heart-flint/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
+| Linear | [go-ts-boilerplate](https://linear.app/nolan-wp/project/go-ts-boilerplate-d035574c218a/overview) (team `NOL`) |
+| Spec | `apps/specs/specs/boilerplate/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
 | API | `apps/api/` — Go REST (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose |
 | Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web version of the app (swipe included), public legal pages, admin console |
 | Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables, UI modelled on [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) |
-| References | [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference, read-only), `mockups/heart-flint-redesign.html` (visual design) |
+| References | [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference, read-only), `mockups/boilerplate-redesign.html` (visual design) |
 
 ## Product
 
@@ -45,15 +44,15 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Feature | Phase |
 |---|---|
 | Sign in with email + OTP | 🟢 **MVP** |
-| Sign in with phone number + OTP (SMS) | ✅ Post-MVP ([accounts › Phone sign-in](apps/specs/specs/heart-flint/accounts.md#phone-sign-in)) |
+| Sign in with phone number + OTP (SMS) | ✅ Post-MVP ([accounts › Phone sign-in](apps/specs/specs/boilerplate/accounts.md#phone-sign-in)) |
 | Sign in with Google and Apple | 🟢 **MVP** |
 | Accept Terms of Service and Privacy Policy at sign-up (consent recorded) | 🟢 **MVP** |
 | Onboarding: first name, birthday (under-18 blocked), gender, who to meet, at least 2 photos, location permission | 🟢 **MVP** |
 | Sessions on several devices, sign out, sign out everywhere | 🟢 **MVP** |
 | Change email / recover account via a linked Google or Apple identity | 🟢 **MVP** |
 | Delete account in-app (required by the App Store) | 🟢 **MVP** |
-| Download my personal data | ✅ Post-MVP ([accounts › Data export](apps/specs/specs/heart-flint/accounts.md#data-export)) |
-| Sign in with Facebook | ✅ Post-MVP ([accounts › Facebook sign-in](apps/specs/specs/heart-flint/accounts.md#facebook-sign-in)) |
+| Download my personal data | ✅ Post-MVP ([accounts › Data export](apps/specs/specs/boilerplate/accounts.md#data-export)) |
+| Sign in with Facebook | ✅ Post-MVP ([accounts › Facebook sign-in](apps/specs/specs/boilerplate/accounts.md#facebook-sign-in)) |
 
 ### 2. My profile
 
@@ -65,10 +64,10 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Preview my profile the way others see it | 🟢 **MVP** |
 | Discovery settings: max distance, age range, genders to show | 🟢 **MVP** |
 | Pause my profile (hide from discovery, keep chats) | 🟢 **MVP** |
-| Lifestyle fields: smoking, drinking, pets, zodiac, religion | ✅ Post-MVP ([profile › Lifestyle](apps/specs/specs/heart-flint/profile.md#lifestyle)) |
-| Profile prompts (Q&A), video, Spotify link | ✅ Post-MVP ([profile › Prompts, video and connected accounts](apps/specs/specs/heart-flint/profile.md#prompts-video-and-connected-accounts)) |
+| Lifestyle fields: smoking, drinking, pets, zodiac, religion | ✅ Post-MVP ([profile › Lifestyle](apps/specs/specs/boilerplate/profile.md#lifestyle)) |
+| Profile prompts (Q&A), video, Spotify link | ✅ Post-MVP ([profile › Prompts, video and connected accounts](apps/specs/specs/boilerplate/profile.md#prompts-video-and-connected-accounts)) |
 | Instagram link | Not built: no consumer API (PRO-170) |
-| Verified badge via selfie check | ✅ Post-MVP ([profile › Verified badge](apps/specs/specs/heart-flint/profile.md#verified-badge)) |
+| Verified badge via selfie check | ✅ Post-MVP ([profile › Verified badge](apps/specs/specs/boilerplate/profile.md#verified-badge)) |
 
 ### 3. Discover (swipe screen)
 
@@ -80,13 +79,13 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Daily like limit for free members, with a countdown to reset | 🟢 **MVP** |
 | Auto-widen filters when nobody is left | 🟢 **MVP** |
 | Rewind the last swipe | 🟢 **MVP** (paid only) |
-| "Recently active" indicator | ✅ Post-MVP ([discovery › Recently active](apps/specs/specs/heart-flint/discovery.md#recently-active)) |
-| Hide my age / hide my distance (paid) | ✅ Post-MVP ([discovery › Hide age / distance](apps/specs/specs/heart-flint/discovery.md#hide-age--distance)) |
-| Incognito: only people I liked can see me (paid) | ✅ Post-MVP ([discovery › Incognito](apps/specs/specs/heart-flint/discovery.md#incognito)) |
-| Block contacts: hide me from people in my phone book | ✅ Post-MVP ([safety › Block contacts](apps/specs/specs/heart-flint/safety.md#block-contacts)) |
-| Boost (my profile shown first for 30 minutes) | ✅ Post-MVP ([discovery › Boost](apps/specs/specs/heart-flint/discovery.md#boost)) |
-| Passport (swipe in another city) | ✅ Post-MVP ([discovery › Passport](apps/specs/specs/heart-flint/discovery.md#passport)) |
-| Top Picks, themed Explore | ✅ Post-MVP ([discovery › Top Picks, Explore](apps/specs/specs/heart-flint/discovery.md#top-picks)) |
+| "Recently active" indicator | ✅ Post-MVP ([discovery › Recently active](apps/specs/specs/boilerplate/discovery.md#recently-active)) |
+| Hide my age / hide my distance (paid) | ✅ Post-MVP ([discovery › Hide age / distance](apps/specs/specs/boilerplate/discovery.md#hide-age--distance)) |
+| Incognito: only people I liked can see me (paid) | ✅ Post-MVP ([discovery › Incognito](apps/specs/specs/boilerplate/discovery.md#incognito)) |
+| Block contacts: hide me from people in my phone book | ✅ Post-MVP ([safety › Block contacts](apps/specs/specs/boilerplate/safety.md#block-contacts)) |
+| Boost (my profile shown first for 30 minutes) | ✅ Post-MVP ([discovery › Boost](apps/specs/specs/boilerplate/discovery.md#boost)) |
+| Passport (swipe in another city) | ✅ Post-MVP ([discovery › Passport](apps/specs/specs/boilerplate/discovery.md#passport)) |
+| Top Picks, themed Explore | ✅ Post-MVP ([discovery › Top Picks, Explore](apps/specs/specs/boilerplate/discovery.md#top-picks)) |
 
 ### 4. Matches
 
@@ -96,7 +95,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Match list (new matches, then conversations) | 🟢 **MVP** |
 | "Likes you": free members see the count and blurred photos; Gold sees who and can like back | 🟢 **MVP** |
 | Unmatch | 🟢 **MVP** |
-| Expiring matches (Bumble-style) | ✅ Post-MVP ([matching › Expiring matches](apps/specs/specs/heart-flint/matching.md#expiring-matches)) |
+| Expiring matches (Bumble-style) | ✅ Post-MVP ([matching › Expiring matches](apps/specs/specs/boilerplate/matching.md#expiring-matches)) |
 
 ### 5. Chat
 
@@ -105,10 +104,10 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Realtime messaging with matched people only: text and photos | 🟢 **MVP** |
 | Read receipts, typing indicator, unread counts | 🟢 **MVP** |
 | Conversation list sorted by latest message | 🟢 **MVP** |
-| Icebreakers / suggested first messages | ✅ Post-MVP ([chat › Icebreakers](apps/specs/specs/heart-flint/chat.md#icebreakers)) |
-| "Are you sure?" prompt before sending an offensive message | ✅ Post-MVP ([chat › Are you sure?](apps/specs/specs/heart-flint/chat.md#are-you-sure)) |
-| GIFs, voice notes, unsend message | ✅ Post-MVP ([chat › GIFs, Voice notes, Unsend](apps/specs/specs/heart-flint/chat.md#gifs)) |
-| Video call (both members opt in per conversation) | ✅ Post-MVP ([chat › Video call](apps/specs/specs/heart-flint/chat.md#video-call)) |
+| Icebreakers / suggested first messages | ✅ Post-MVP ([chat › Icebreakers](apps/specs/specs/boilerplate/chat.md#icebreakers)) |
+| "Are you sure?" prompt before sending an offensive message | ✅ Post-MVP ([chat › Are you sure?](apps/specs/specs/boilerplate/chat.md#are-you-sure)) |
+| GIFs, voice notes, unsend message | ✅ Post-MVP ([chat › GIFs, Voice notes, Unsend](apps/specs/specs/boilerplate/chat.md#gifs)) |
+| Video call (both members opt in per conversation) | ✅ Post-MVP ([chat › Video call](apps/specs/specs/boilerplate/chat.md#video-call)) |
 
 ### 6. Safety & moderation
 
@@ -123,8 +122,8 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Anti-spam / anti-bot: rate limits on likes and messages, flag accounts that like everyone | 🟢 **MVP** |
 | Auto-hide accounts reported by several people until reviewed | 🟢 **MVP** |
 | Ban list (a banned phone number cannot sign up again) | 🟢 **MVP** |
-| Appeal a ban | ✅ Post-MVP ([moderation › Appeals](apps/specs/specs/heart-flint/moderation.md#appeals)) |
-| Automated selfie verification | ✅ Post-MVP ([moderation › Selfie verification](apps/specs/specs/heart-flint/moderation.md#selfie-verification)) |
+| Appeal a ban | ✅ Post-MVP ([moderation › Appeals](apps/specs/specs/boilerplate/moderation.md#appeals)) |
+| Automated selfie verification | ✅ Post-MVP ([moderation › Selfie verification](apps/specs/specs/boilerplate/moderation.md#selfie-verification)) |
 
 ### 7. Notifications
 
@@ -133,7 +132,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Push for new match, new message, Super Like received | 🟢 **MVP** |
 | Tapping a push opens the exact chat or match (deep link) | 🟢 **MVP** |
 | Turn each notification type on or off | 🟢 **MVP** |
-| Marketing email | ✅ Post-MVP ([notifications › Marketing email](apps/specs/specs/heart-flint/notifications.md#marketing-email)) |
+| Marketing email | ✅ Post-MVP ([notifications › Marketing email](apps/specs/specs/boilerplate/notifications.md#marketing-email)) |
 
 ### 8. Monetisation
 
@@ -142,9 +141,9 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Plus: unlimited likes, Rewind, more Super Likes (tiers and quotas: SUB-2) | 🟢 **MVP** |
 | Gold: everything in Plus + see who liked me | 🟢 **MVP** |
 | Purchases via App Store / Google Play (in-app purchase) | 🟢 **MVP** |
-| Free trial, promo codes, invite-a-friend rewards | ✅ Post-MVP ([subscriptions › Free trial, Promo codes, Invite rewards](apps/specs/specs/heart-flint/subscriptions.md#free-trial)) |
-| Platinum: everything in Gold + priority likes, sent likes, more Super Likes and Boosts | ✅ Post-MVP ([subscriptions › Platinum](apps/specs/specs/heart-flint/subscriptions.md#platinum)) |
-| One-off Super Like / Boost packs | ✅ Post-MVP ([subscriptions › Consumable packs](apps/specs/specs/heart-flint/subscriptions.md#consumable-packs)) |
+| Free trial, promo codes, invite-a-friend rewards | ✅ Post-MVP ([subscriptions › Free trial, Promo codes, Invite rewards](apps/specs/specs/boilerplate/subscriptions.md#free-trial)) |
+| Platinum: everything in Gold + priority likes, sent likes, more Super Likes and Boosts | ✅ Post-MVP ([subscriptions › Platinum](apps/specs/specs/boilerplate/subscriptions.md#platinum)) |
+| One-off Super Like / Boost packs | ✅ Post-MVP ([subscriptions › Consumable packs](apps/specs/specs/boilerplate/subscriptions.md#consumable-packs)) |
 
 ### 9. App & settings
 
@@ -162,7 +161,7 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 | Admin console: report and photo queues, suspend / ban / restore | 🟢 **MVP** |
 | Find a user, view their details and moderation history | 🟢 **MVP** |
 | Audit log of every moderator action | 🟢 **MVP** |
-| Metrics dashboard: DAU, matches, messages, revenue | ✅ Post-MVP ([admin › Metrics dashboard](apps/specs/specs/heart-flint/admin.md#metrics-dashboard)) |
+| Metrics dashboard: DAU, matches, messages, revenue | ✅ Post-MVP ([admin › Metrics dashboard](apps/specs/specs/boilerplate/admin.md#metrics-dashboard)) |
 
 ### 11. Engineering (not user-facing)
 
@@ -209,7 +208,7 @@ queue, pub/sub, realtime hub, mail, push, uploads, tracing; `common/`; `middlewa
 module per dating domain (`module/<name>/`). It serves REST under `/v1` with an OpenAPI 3.1
 contract and one WebSocket for realtime events; both clients generate their service layer from the
 contract. The spec lists every module and what it owns
-([Spec index](apps/specs/specs/heart-flint/_index.md)); the code map is
+([Spec index](apps/specs/specs/boilerplate/_index.md)); the code map is
 [`docs/api-architecture.md`](docs/api-architecture.md).
 
 ### Web — Nuxt + shadcn-vue
@@ -233,9 +232,9 @@ contract. The spec lists every module and what it owns
 
 ## How we work
 
-1. **Spec first.** A feature has a spec in `apps/specs/specs/heart-flint/` before
+1. **Spec first.** A feature has a spec in `apps/specs/specs/boilerplate/` before
    it is built. If the spec is wrong, fix the spec, then the code.
-2. **Tickets in Linear.** Every ticket lives in project `heart-flint`, carries a
+2. **Tickets in Linear.** Every ticket lives in project `go-ts-boilerplate`, carries a
    milestone and a label `api` / `web` / `app` / `spec`, and links to its spec section.
 3. **Milestone order:** M0 Foundation → M1 Accounts & profile → M2 Discovery &
    matching → M3 Chat → M4 Safety & moderation → M5 Subscriptions → M6 Launch →
@@ -246,4 +245,4 @@ contract. The spec lists every module and what it owns
 
 ## Spec
 
-Lives in `apps/specs/specs/heart-flint/`, starting from `_index.md`.
+Lives in `apps/specs/specs/boilerplate/`, starting from `_index.md`.

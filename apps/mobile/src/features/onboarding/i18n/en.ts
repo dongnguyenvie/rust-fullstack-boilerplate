@@ -2,7 +2,7 @@ export const en = {
   progress: 'Step {{step}} of {{total}}',
   name: {
     title: "What's your first name?",
-    subtitle: 'This is how you appear on Heart Flint.',
+    subtitle: 'This is how you appear on Boilerplate.',
     placeholder: 'First name',
     hint: 'Letters, spaces, hyphens and apostrophes only. You can change it later.',
   },
@@ -19,8 +19,8 @@ export const en = {
     edit: 'Edit',
   },
   underage: {
-    title: 'Heart Flint is for adults only',
-    body: 'You must be 18 or older to use Heart Flint. Your account has been deleted.',
+    title: 'Boilerplate is for adults only',
+    body: 'You must be 18 or older to use Boilerplate. Your account has been deleted.',
   },
   gender: { title: "What's your gender?", subtitle: 'Pick the one that describes you best.' },
   genders: { WOMAN: 'Woman', MAN: 'Man', NONBINARY: 'Nonbinary' },
@@ -41,9 +41,9 @@ export const en = {
   },
   location: {
     marketingEmail:
-      'Email me tips, news and offers from Heart Flint (at most one a week, unsubscribe any time).',
+      'Email me tips, news and offers from Boilerplate (at most one a week, unsubscribe any time).',
     title: 'Enable location',
-    subtitle: 'Heart Flint needs your location to show you people nearby.',
+    subtitle: 'Boilerplate needs your location to show you people nearby.',
     privacy: 'Others only see how far away you are, never your exact location.',
     allow: 'Allow location',
     finish: 'Finish',

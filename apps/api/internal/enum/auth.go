@@ -77,7 +77,7 @@ var ConsentDocumentValues = []ConsentDocument{ConsentDocumentTerms, ConsentDocum
 
 // MemberStatus mirrors MemberStatus (packages/core enums/auth.enum.ts).
 //
-// Member lifecycle, see specs/heart-flint/accounts.md "Member status".
+// Member lifecycle, see specs/boilerplate/accounts.md "Member status".
 type MemberStatus string
 
 // MemberStatus values.

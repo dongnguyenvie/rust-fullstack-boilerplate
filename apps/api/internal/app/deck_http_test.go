@@ -406,7 +406,7 @@ func TestTopPicks(t *testing.T) {
 	}
 }
 
-// DIS-3 (HF-5.33): a member with more than 5000 swipes never gets a swiped card back, in the deck
+// DIS-3 (BP-5.33): a member with more than 5000 swipes never gets a swiped card back, in the deck
 // or in Top Picks, however old the swipe.
 func TestDeckExclusionsBeyond5000Swipes(t *testing.T) {
 	h := start(t)

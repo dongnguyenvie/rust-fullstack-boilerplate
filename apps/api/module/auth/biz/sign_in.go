@@ -14,7 +14,7 @@ import (
 )
 
 // BanListChecker answers whether any identity value is on the ban list (ACC-70). Moderation
-// provides it (HF-3.4).
+// provides it (BP-3.4).
 type BanListChecker interface {
 	IsBanned(ctx context.Context, q port.BanListQuery) (bool, error)
 }

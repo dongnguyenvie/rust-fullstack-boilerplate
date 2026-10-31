@@ -14,7 +14,7 @@ export default defineNuxtConfig({
     pageTransition: { name: 'hf-page', mode: 'out-in' },
 
     head: {
-      title: 'Heart Flint',
+      title: 'Boilerplate',
       link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     },
   },
@@ -76,7 +76,7 @@ export default defineNuxtConfig({
   sourcemap: { client: 'hidden' },
   sentry: {
     org: process.env.SENTRY_ORG,
-    project: process.env.SENTRY_PROJECT || 'heart-flint-web',
+    project: process.env.SENTRY_PROJECT || 'go-ts-boilerplate-web',
     authToken: process.env.SENTRY_AUTH_TOKEN,
     sourcemaps: { filesToDeleteAfterUpload: ['.output/**/*.map', '.nuxt/dist/**/*.map'] },
   },

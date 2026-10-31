@@ -8,7 +8,7 @@ covers: 'Conversations, text and photo messages, realtime, read receipts, typing
 
 # Chat
 
-Principles P2, P3 and P4 ([Heart Flint](/specs/heart-flint/_index)) govern this whole
+Principles P2, P3 and P4 ([Boilerplate](/specs/boilerplate/_index)) govern this whole
 document. Phase: 🟢 MVP.
 
 ## Conversation
@@ -16,7 +16,7 @@ document. Phase: 🟢 MVP.
 | Rule | Value |
 |---|---|
 | CHA-1 | Exactly one conversation per match (unique on `match_id`). It is opened by the `matches.created` listener right after the match commits, or on demand when a client first reads the match's `conversationId`, whichever comes first. No match → no conversation. |
-| CHA-2 | A conversation has exactly the two matched members as participants (P4.1). Nobody else can read or write it; moderators see only the evidence attached to a report ([Moderation](/specs/heart-flint/moderation)). |
+| CHA-2 | A conversation has exactly the two matched members as participants (P4.1). Nobody else can read or write it; moderators see only the evidence attached to a report ([Moderation](/specs/boilerplate/moderation)). |
 | CHA-3 | A new conversation is empty. It appears in the **new matches** strip of the match list until the first message is sent, then moves to the conversation list. |
 | CHA-4 | A conversation is `open` or `closed`. A `closed` one is unreachable for both members (CHA-24 to CHA-29). |
 
@@ -27,7 +27,7 @@ document. Phase: 🟢 MVP.
 | CHA-5 | Message types: `text`, `photo`, `gif` (CHA-70), `voice` (CHA-80) and `call` (the call log, CHA-114, written by the server only). One type per message; photo, GIF and voice messages have no caption. |
 | CHA-6 | Text: 1–1000 characters after trimming leading/trailing whitespace. Empty or whitespace-only is rejected with `MESSAGE_EMPTY`; longer than 1000 with `MESSAGE_TOO_LONG`. |
 | CHA-7 | Photo: JPEG, PNG or HEIC (HEIC converted to JPEG on upload); max 10 MB before processing; longer edge resized to max 1600 px; EXIF (including GPS) stripped. Other types are rejected with `PHOTO_UNSUPPORTED`. |
-| CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/heart-flint/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
+| CHA-8 | One photo per message. Chat photos go through the same automatic NSFW screening as profile photos ([Moderation](/specs/boilerplate/moderation#photo-pipeline)); the recipient sees the message only after the screening result is `approved` or `needs_review` is resolved. While pending, the sender sees it as `sending`. A rejected photo is removed and the sender gets `PHOTO_REJECTED`. |
 | CHA-9 | Every message has a client-generated `clientMessageId` (unique per sender, ≤ 64 characters). Sending the same `clientMessageId` again returns the existing message (idempotent retry); reusing it in another conversation is `NOT_FOUND`. |
 | CHA-10 | Messages cannot be edited. The sender can unsend a message within 15 minutes (CHA-90). When a member deletes their account the match ends (ACC-60), so the conversation is unreadable for both; messages are purged under CHA-27. |
 | CHA-11 | Message status for the sender: `sending` (photo awaiting screening) → `sent` → `read`. `delivered` (recipient device received it) is Later; the MVP shows `sent` until the recipient reads. |
@@ -40,7 +40,7 @@ document. Phase: 🟢 MVP.
 | CHA-13 | Events on the socket (envelope `{ type, data }`, ENG-38): `messageAdded` (the member's own sends included, for their other devices), `typingChanged` and `conversationRead` (read receipts of both members). There is no per-conversation subscription: the hub delivers every event to the sockets of its recipient only, and a client that watches one conversation filters by `conversationId`. A closed conversation is announced by the matches module's `matchRemoved`. Delivery checks membership again; a conversation the member cannot reach is `NOT_FOUND` on HTTP (CHA-29). |
 | CHA-14 | Events fan out through the `pubsub` component (a shared driver across instances) so any API instance can serve any socket. |
 | CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |
-| CHA-16 | When the recipient has no live viewing of the conversation, a push is sent ([Notifications](/specs/heart-flint/notifications)). A client viewing X calls `setConversationViewing` (CHA-121); notifications read the presence through `ChatsService.isViewing` to skip the push (NTF-2). |
+| CHA-16 | When the recipient has no live viewing of the conversation, a push is sent ([Notifications](/specs/boilerplate/notifications)). A client viewing X calls `setConversationViewing` (CHA-121); notifications read the presence through `ChatsService.isViewing` to skip the push (NTF-2). |
 | CHA-121 | `setConversationViewing(input: { conversationId, viewing })` (`PUT /v1/conversations/{conversationId}/viewing`): a client with the conversation open sends `viewing: true` at once and every 30 s, and `viewing: false` on leaving. The server keeps a cache key per member and conversation with a 60 s TTL, deleted on `false`; a cache outage is logged and never fails the call. Answers `{ ok }`; `NOT_FOUND` as CHA-29. It replaces the viewing the `typingChanged` subscription implied. |
 | CHA-122 | `matchConversation(input: { matchId })` (`GET /v1/matches/{id}/conversation`): the conversation of a match with its last message and my unread count, the fields of MAT-21 (`conversationId`, `lastMessage`, `lastMessageAt`, `unreadCount`); opens the conversation on demand (CHA-1). `NOT_FOUND` for a match that is not mine or has ended (CHA-29). |
 
@@ -69,8 +69,8 @@ document. Phase: 🟢 MVP.
 | CHA-24 | **Unmatch** by either side closes the conversation (MAT-30, P4.3). It vanishes from both lists; the other member gets the generic `matches:removed` event and nothing else (P3.1, P3.2). |
 | CHA-25 | **Block** (either direction), ban, and account deletion close the conversation the same way (P2.3, MAT-33); the other member cannot tell the reason. A block cannot be undone in the MVP (P2.6), so a blocked pair never regains the conversation. |
 | CHA-26 | **Report** also blocks, so CHA-25 applies. |
-| CHA-27 | Closed conversations and their messages are kept for 180 days for moderation evidence (P4.3, MAT-34), then hard-deleted. They are unreadable to both members throughout. Evidence snapshots attached to reports outlive this ([Safety](/specs/heart-flint/safety#report)). |
-| CHA-28 | A suspended or banned member cannot sign in ([Accounts](/specs/heart-flint/accounts#member-status)), so they cannot send. A `hidden` (auto-hidden) or `paused` member keeps their matches and chats and can still read and send. |
+| CHA-27 | Closed conversations and their messages are kept for 180 days for moderation evidence (P4.3, MAT-34), then hard-deleted. They are unreadable to both members throughout. Evidence snapshots attached to reports outlive this ([Safety](/specs/boilerplate/safety#report)). |
+| CHA-28 | A suspended or banned member cannot sign in ([Accounts](/specs/boilerplate/accounts#member-status)), so they cannot send. A `hidden` (auto-hidden) or `paused` member keeps their matches and chats and can still read and send. |
 | CHA-29 | Sending, reading or setting presence on a closed or non-existent conversation, or one the caller is not part of, fails with `NOT_FOUND` whatever the cause (P3.4, P4.2), so the reason is never revealed. |
 
 ## Icebreakers
@@ -179,7 +179,7 @@ audio, one to one, never recorded.
 
 | Rule | Value |
 |---|---|
-| CHA-116 | `incoming_call` push to the callee ([Notifications](/specs/heart-flint/notifications) Types): title "{firstName}", body "Incoming video call", high priority, sound, expiry 30 s, Android channel `calls` (max importance), iOS `time-sensitive`, deep link `heartflint://calls/{callId}`. Sent unless the callee turned `newMessage` off; it is skipped when the call already left `RINGING` by the time the job runs. Native ringing (CallKit / VoIP push, Android full-screen intent through `react-native-callkeep`) is ⏳ Later: it needs VoIP push credentials Expo push does not carry. |
+| CHA-116 | `incoming_call` push to the callee ([Notifications](/specs/boilerplate/notifications) Types): title "{firstName}", body "Incoming video call", high priority, sound, expiry 30 s, Android channel `calls` (max importance), iOS `time-sensitive`, deep link `boilerplate://calls/{callId}`. Sent unless the callee turned `newMessage` off; it is skipped when the call already left `RINGING` by the time the job runs. Native ringing (CallKit / VoIP push, Android full-screen intent through `react-native-callkeep`) is ⏳ Later: it needs VoIP push credentials Expo push does not carry. |
 | CHA-117 | `missed_call` push to the callee when a call ends `MISSED`: title "{firstName}", body "Missed video call", deep link to the chat, same toggle. |
 
 ### Clients
@@ -216,7 +216,7 @@ Events (after commit): `chats.callRinging` (notifications sends `incoming_call`)
 |---|---|
 | CHA-30 | Per member: max 30 messages per minute across all conversations, max 20 per minute in one conversation, max 1000 per day. Over the limit → `RATE_LIMITED` with `retryAfterSeconds`. |
 | CHA-31 | Photos: max 10 per hour per member. |
-| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/heart-flint/safety#anti-spam)) and further sends are held: the sixth conversation is refused with `RATE_LIMITED` until the window passes, and a `chats.spamSuspected` event goes to safety when the fifth is reached. |
+| CHA-32 | Sending the same text (case-insensitive) to 5 different conversations within 10 minutes is flagged as spam ([Safety](/specs/boilerplate/safety#anti-spam)) and further sends are held: the sixth conversation is refused with `RATE_LIMITED` until the window passes, and a `chats.spamSuspected` event goes to safety when the fifth is reached. |
 
 ## API
 

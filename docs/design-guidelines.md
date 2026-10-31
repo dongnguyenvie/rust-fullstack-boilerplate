@@ -1,9 +1,9 @@
 # Design guidelines
 
 How theming works in `apps/web`. The token values and their uses are specified in
-`apps/specs/specs/heart-flint/web-shell.md` *Design tokens*; the rules components follow are
+`apps/specs/specs/boilerplate/web-shell.md` *Design tokens*; the rules components follow are
 engineering.md ENG-140..142 (tokens, sizes, base components) and ENG-143..146 (formats, errors,
-loading). The visual reference is [`mockups/heart-flint-redesign.html`](../mockups/heart-flint-redesign.html).
+loading). The visual reference is [`mockups/boilerplate-redesign.html`](../mockups/boilerplate-redesign.html).
 Mobile uses the same palette through `apps/mobile/src/shared/theme/colors.ts` and its theme tokens (ENG-132,
 ENG-374).
 

@@ -37,33 +37,33 @@ export const appealDecidedCopy: Record<EmailLocale, LocaleCopy> = {
   en: {
     outcomes: {
       overturned: (sanction) => ({
-        subject: 'Your Heart Flint appeal was accepted',
+        subject: 'Your Boilerplate appeal was accepted',
         preview: 'Your account is restored.',
         heading: 'Your appeal was accepted',
-        body: `We reviewed your appeal and lifted the ${sanction === 'ban' ? 'ban' : 'suspension'} on your account. You can sign in to Heart Flint again. Matches that ended because of the ban stay ended.`,
+        body: `We reviewed your appeal and lifted the ${sanction === 'ban' ? 'ban' : 'suspension'} on your account. You can sign in to Boilerplate again. Matches that ended because of the ban stay ended.`,
         cta: 'Sign in',
       }),
       upheld: (sanction) => ({
-        subject: 'Your Heart Flint appeal was reviewed',
+        subject: 'Your Boilerplate appeal was reviewed',
         preview: 'The decision on your account stands.',
         heading: 'Your appeal was reviewed',
         body: `A moderator reviewed your appeal carefully. The ${sanction === 'ban' ? 'ban' : 'suspension'} on your account stays in place because it breaks our Community Guidelines. This decision is final.`,
         cta: 'Read the Community Guidelines',
       }),
     },
-    footerReason: 'You are receiving this because you appealed a decision on your Heart Flint account.',
+    footerReason: 'You are receiving this because you appealed a decision on your Boilerplate account.',
   },
   vi: {
     outcomes: {
       overturned: (sanction) => ({
-        subject: 'Kháng nghị Heart Flint của bạn đã được chấp nhận',
+        subject: 'Kháng nghị Boilerplate của bạn đã được chấp nhận',
         preview: 'Tài khoản của bạn đã được khôi phục.',
         heading: 'Kháng nghị của bạn đã được chấp nhận',
-        body: `Chúng tôi đã xem xét kháng nghị và gỡ ${sanction === 'ban' ? 'lệnh cấm' : 'lệnh tạm khóa'} cho tài khoản của bạn. Bạn có thể đăng nhập lại Heart Flint. Các lượt ghép đôi đã kết thúc do lệnh cấm sẽ không được mở lại.`,
+        body: `Chúng tôi đã xem xét kháng nghị và gỡ ${sanction === 'ban' ? 'lệnh cấm' : 'lệnh tạm khóa'} cho tài khoản của bạn. Bạn có thể đăng nhập lại Boilerplate. Các lượt ghép đôi đã kết thúc do lệnh cấm sẽ không được mở lại.`,
         cta: 'Đăng nhập',
       }),
       upheld: (sanction) => ({
-        subject: 'Kháng nghị Heart Flint của bạn đã được xem xét',
+        subject: 'Kháng nghị Boilerplate của bạn đã được xem xét',
         preview: 'Quyết định đối với tài khoản của bạn được giữ nguyên.',
         heading: 'Kháng nghị của bạn đã được xem xét',
         body: `Người kiểm duyệt đã xem xét kỹ kháng nghị của bạn. ${sanction === 'ban' ? 'Lệnh cấm' : 'Lệnh tạm khóa'} đối với tài khoản của bạn được giữ nguyên vì vi phạm Nguyên tắc cộng đồng. Đây là quyết định cuối cùng.`,
@@ -71,7 +71,7 @@ export const appealDecidedCopy: Record<EmailLocale, LocaleCopy> = {
       }),
     },
     footerReason:
-      'Bạn nhận được email này vì bạn đã kháng nghị một quyết định đối với tài khoản Heart Flint của mình.',
+      'Bạn nhận được email này vì bạn đã kháng nghị một quyết định đối với tài khoản Boilerplate của mình.',
   },
 };
 

@@ -337,7 +337,7 @@ async function api(method, path, { token, body } = {}) {
 
 /** Email OTP through Mailpit, consent, then ACTIVE in SQL (what onboarding sets). Returns { token, id, email }. */
 async function apiMember(label, { gender, interestedIn, firstName }) {
-  const email = `smoke-${label}+${Date.now()}@heartflint.dev`;
+  const email = `smoke-${label}+${Date.now()}@boilerplate.test`;
   const since = Date.now() - 1000;
   const { challenge } = await api('POST', '/v1/auth/email-otp', { body: { email, locale: 'en' } });
   const { code } = await mailpitCode(email, since);
@@ -405,7 +405,7 @@ async function restFlow() {
   const wsUrl = API_URL.replace(/^http/, 'ws') + '/v1/realtime';
   const open = (token) =>
     new Promise((res, rej) => {
-      const ws = new WebSocket(wsUrl, ['heartflint.realtime.v1', `bearer.${token}`]);
+      const ws = new WebSocket(wsUrl, ['app.realtime.v1', `bearer.${token}`]);
       ws.addEventListener('open', () => res(ws));
       ws.addEventListener('error', () => rej(new Error('realtime socket refused')));
     });
@@ -506,7 +506,7 @@ async function main() {
     // Member: email OTP, then ACTIVE in SQL.
     const member = await (await browser.newContext()).newPage();
     const memberWatch = watch(member);
-    const email = `smoke-member+${Date.now()}@heartflint.dev`;
+    const email = `smoke-member+${Date.now()}@boilerplate.test`;
     const signedIn = await signInMember(member, email);
     steps.push(
       `member OTP mail delivered: "${signedIn.mail.subject}" from ${signedIn.mail.from} to ${email}`,

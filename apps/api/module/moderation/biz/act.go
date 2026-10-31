@@ -52,7 +52,7 @@ var sanctioned = map[enum.MemberStatus]bool{enum.MemberStatusSuspended: true, en
 
 // Act takes one action on a member: warn, suspend, ban, restore or clear content (MOD-16..35).
 // The action row, the ban list, the cleared field, the auto-hide, the status and the
-// moderation.actionTaken event commit together (HF-5.2); the audit entry, session revocation,
+// moderation.actionTaken event commit together (BP-5.2); the audit entry, session revocation,
 // ended matches and the expiry job run after the commit (dbtx.AfterCommit).
 type Act struct {
 	store ActStore

@@ -152,7 +152,7 @@ export const en = {
     },
   },
   errors: {
-    ENTITLEMENT_REQUIRED: 'This setting is part of Heart Flint Plus and Gold.',
+    ENTITLEMENT_REQUIRED: 'This setting is part of Boilerplate Plus and Gold.',
   },
   lifestyle: {
     title: 'Lifestyle',

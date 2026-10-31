@@ -1,6 +1,6 @@
 # Codebase summary
 
-Entry point for finding your way around the Heart Flint monorepo. Product scope is in
+Entry point for finding your way around the Boilerplate monorepo. Product scope is in
 [`SUMMARY.md`](../SUMMARY.md); the agent entry point is [`CLAUDE.md`](../CLAUDE.md); setup and
 dev commands are in [`README.md`](../README.md).
 
@@ -11,13 +11,13 @@ dev commands are in [`README.md`](../README.md).
 | `apps/api` | Go: Gin + huma (OpenAPI 3.1) + GORM + Postgres + goose, port 7001 | [api-architecture.md](api-architecture.md), `apps/api/README.md`, `module/support`, `module/matches` |
 | `apps/web` | Nuxt 4 + shadcn-vue + Tailwind: web app (swipe, matches, chat, profile), public legal pages, admin console under `/admin`, port 3001 | [web-architecture.md](web-architecture.md), `app/features/settings`, `app/core/api` |
 | `apps/mobile` | Expo + Expo Router + NativeWind + React Native Reusables | [mobile-architecture.md](mobile-architecture.md) (same `features` / `shared` / `core` layout as web, `core/api` = the Orval service layer), `src/features/settings`, `app/settings` |
-| `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/heart-flint/_index.md` |
+| `apps/specs` | Spec hub (markdown served by Vite), port 3002 | `specs/boilerplate/_index.md` |
 | `packages/core` | Enums, constants and helpers shared by web, mobile and email (the Go API mirrors the enums and error codes it uses) | `src/index.ts`, `README.md` |
 | `packages/email` | Transactional email templates (React Email); renders, never sends | `README.md` |
 | `packages/repo-skills` | `pnpm task` (tasks as markdown in `apps/specs/specs/tasks/`), task templates, agent skills `task-plan` / `task-run` / `task-coordinate` | `README.md` |
 | `packages/eslint-config`, `jest-config`, `typescript-config` | Shared tooling config | |
 | `scripts/` | `gen/` (generators), `check-*.mjs` (gates; `check-strip.mjs` with `strip-terms.mjs` is the fork tool of `new-project.md`), `lint-spec.mjs`, `setup.mjs`, `worker-sync.sh` | [workflow.md](workflow.md) |
-| `mockups/` | `heart-flint-redesign.html`, the visual reference for web and mobile | [design-guidelines.md](design-guidelines.md) |
+| `mockups/` | `boilerplate-redesign.html`, the visual reference for web and mobile | [design-guidelines.md](design-guidelines.md) |
 
 ## API modules
 
@@ -35,8 +35,8 @@ module's `model/`.
 | Question | Read |
 |---|---|
 | What are we building, what is MVP | [`SUMMARY.md`](../SUMMARY.md) |
-| Exact business rules of a feature | `apps/specs/specs/heart-flint/` (start at `_index.md`) |
-| Engineering rules with IDs | `apps/specs/specs/heart-flint/engineering.md`, topic index in [`code-standards.md`](code-standards.md) |
+| Exact business rules of a feature | `apps/specs/specs/boilerplate/` (start at `_index.md`) |
+| Engineering rules with IDs | `apps/specs/specs/boilerplate/engineering.md`, topic index in [`code-standards.md`](code-standards.md) |
 | Where code goes in an app, and why | [`api-architecture.md`](api-architecture.md), [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md) |
 | How to start a task, gates, commits, dependencies | [`workflow.md`](workflow.md) |
 | Web theming and design tokens | [`design-guidelines.md`](design-guidelines.md) |
