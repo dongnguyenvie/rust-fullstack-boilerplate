@@ -81,9 +81,9 @@ HF-5.1 wrote them; the module's product rules stay as they are.
   settings + profile per id), `photos` (`biz/`, `port/`, `storage/`: approved count + main photo
   per id), `subscriptions` (`biz/`, `storage/`: `HoldersOf` a feature for a set), `swipes` (`port/`,
   `storage/`: likes received; module-root `DeckLikers()` because `Deck()` returns only the
-  exclusion interface). users, profiles and photos keep their store behind `biz.Store`, so their
-  module-root file asserts it to the reads interface: their module phases (HF-5.13, 5.14, 5.18)
-  can replace that with a `Module.store` field.
+  exclusion interface). users passes `m.store` (after merging HF-5.13); profiles and photos keep
+  their store behind `biz.Store`, so their module-root file asserts it to the reads interface:
+  HF-5.14 and HF-5.18 replace that with their `Module.store` field.
 - Measured on a throwaway Postgres 16 (`go-ts-hf5-15-pg`, removed) with synthetic demo data in the
   shape of `cmd/seed/demo.go` (the real demo seed needs S3 and randomuser.me): 20 000 members in
   HCMC and Hanoi, 2–4 approved photos each, 1 500 paid, 300 passports, 40 running Boosts; viewer a
