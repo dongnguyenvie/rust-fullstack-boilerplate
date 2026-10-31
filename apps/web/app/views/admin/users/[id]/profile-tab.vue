@@ -38,6 +38,8 @@ const { formatDate, formatDateTime, formatEnum, formatLanguage } = useAdminForma
               {{ $t('admin.detail.purgeAfter', { date: formatDate(user.account.purgeAfter) }) }}
             </dd>
           </template>
+          <dt class="text-muted-foreground">{{ $t('admin.detail.onBanList') }}</dt>
+          <dd>{{ $t(user.onBanList ? 'admin.detail.yes' : 'admin.detail.no') }}</dd>
           <dt class="text-muted-foreground">{{ $t('admin.detail.subscription') }}</dt>
           <dd>
             {{ formatEnum('admin.tier', user.subscription.tier) }}
