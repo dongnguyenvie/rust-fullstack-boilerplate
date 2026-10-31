@@ -3,7 +3,7 @@ title: "HF-5.31 Mobile: sign-in copy for IDENTITY_IN_USE"
 id: HF-5.31
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: mobile
 model: haiku
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 31
 started: "2026-10-31"
-started_at: "2026-10-31T13:34:33.459Z"
+finished: "2026-10-31"
+minutes: 2
 ---
 
 # HF-5.31 Mobile: sign-in copy for IDENTITY_IN_USE
@@ -56,6 +57,13 @@ HF-5.7 implemented it in the API.
 
 ## Notes
 
+- Step 2 needed no code change: the welcome screen's social sign-in error already goes through
+  `errorMessage(t, 'auth', error)`, which resolves `auth.errors.<CODE>` before `errors.<CODE>`, so
+  the new `auth.errors.IDENTITY_IN_USE` key is what the member sees. Only the two i18n files changed.
+- `pnpm gates:mobile` passed in the worktree (typecheck, structure, unused, check:api, i18n, names,
+  format). Node 24.22.1 on PATH; `pnpm generate` ran before the gates.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-31)
+- 2026-10-31 in-progress → done (task/hf-5-31) in 2m: Added auth.errors.IDENTITY_IN_USE in EN and VI; the existing errorMessage path on the sign-in screens shows it; pnpm gates:mobile passed.
