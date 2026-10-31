@@ -7,12 +7,13 @@ import (
 	swipesport "api/module/swipes/port"
 )
 
-// matchesLate holds the reads of the modules built after matches (swipes takes its matcher, chats
-// comes later in the list): modules sets them once those are built, and every call happens after
-// startup. Each read of another module's data is a batch call to that module's port (ENG-567).
+// matchesLate holds the reads of the modules matches is built before; modules.go sets each once
+// it is built, and every call happens after startup (ENG-567: each is a batch call to a port).
 type matchesLate struct {
+	// swipes takes matches' Matcher (matches ↔ swipes).
 	swipes *swipesport.MatchesReads
-	chats  *chatsport.MatchesReads
+	// chats takes matches' conversation reads (matches ↔ chats).
+	chats *chatsport.MatchesReads
 }
 
 // matchesSwipes gives matches the swipes reads (the reverse like, likes-you's likers).

@@ -6,8 +6,8 @@ import (
 	"api/module/realtime/port"
 )
 
-// Catalog is every event type of the sources, sorted by type; a type declared twice keeps the
-// first declaration.
+// Catalog is every event type of the sources, sorted by component name; a type declared twice
+// keeps the first declaration.
 func Catalog(sources []port.Source) []port.Event {
 	seen := map[string]bool{}
 	var out []port.Event
@@ -19,6 +19,6 @@ func Catalog(sources []port.Source) []port.Event {
 			}
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Type < out[j].Type })
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }

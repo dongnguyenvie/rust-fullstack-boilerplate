@@ -12,6 +12,10 @@ type Event struct {
 	Summary string
 	// Payload is a zero value of the `data` struct; its type gives the schema.
 	Payload any
+	// Envelope, when set, is a zero value of the module's own `{ type, data }` struct: its type is
+	// the frame's schema (registered under its Go name, which is Name) and Summary and Payload are
+	// unused.
+	Envelope any
 }
 
 // Source is a module that pushes realtime events.

@@ -53,14 +53,14 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 
 ## Acceptance
 
-- [ ] `tools/checkstructure` has no allowlist; planted cross-module read fails.
-- [ ] `git grep -n "func.*biz\|enum\." internal/app/adapters_*.go` shows mapping only (review by
+- [x] `tools/checkstructure` has no allowlist; planted cross-module read fails.
+- [x] `git grep -n "func.*biz\|enum\." internal/app/adapters_*.go` shows mapping only (review by
       reading).
-- [ ] Contract diff empty against HF-5.9's snapshot.
+- [x] Contract diff empty against HF-5.9's snapshot.
 
 ## Gates
 
-- [ ] `pnpm gates:api`, `pnpm gen:check`, `pnpm typecheck:all`. Before done: `git merge plan/hf-5`,
+- [x] `pnpm gates:api`, `pnpm gen:check`, `pnpm typecheck:all`. Before done: `git merge plan/hf-5`,
       run them again.
 
 ## Notes
@@ -70,6 +70,33 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 - From HF-5.22: check:structure does not apply the biz/storage/transport layer rules or the dbtx txCarrier rule inside module sub-folders (moderation/screening, moderation/verification, notifications/marketing, users/passport): extend the gate to sub-folders (ENG-350, ENG-471, ENG-489). (from HF-5.22)
 - From HF-5.14: profileMembers and profilePassports adapters still live in internal/app/wiring.go; move them to adapters_profiles.go. (from HF-5.14)
 - From HF-5.20: module order still matters for realtime: matches appends its realtime frames to /v1/realtime from its own documentRealtime call, so realtime must be registered before matches. Make the matches port implement realtime's RealtimeEvents source (realtime.Providers.Sources, Catalog) and drop documentRealtime, so modules.go order is free; contract stays byte-identical. (from HF-5.20)
+
+- HF-5.27: `internal/app` is now `modules.go` (providers built before consumers, top-down, one
+  `<consumer>Late` holder per consumer built before a provider it needs, each field naming the
+  cycle: auth ↔ users, auth ↔ moderation, subscriptions ↔ users, photos ↔ users, users ↔
+  moderation, users ↔ profiles/matches/swipes/chats/safety (export), safety ↔
+  profiles/matches/chats/swipes, matches ↔ swipes, matches ↔ chats, moderation ↔ admin) and
+  `adapters_<consumer>.go` (auth, subscriptions, photos, users, profiles, safety, matches, swipes,
+  moderation) that only map types; `wiring.go` and `adapters_notifications.go` are gone
+  (notifications takes admin directly). `tabledebt/` and the allowlist code are gone; the
+  biz/storage/transport layer rules and the dbtx rule now apply inside module sub-folders
+  (moderation/screening, moderation/verification). Contract byte-identical.
+- HF-5.27 files outside *Files owned* (coordinator: option a): rules moved out of `internal/app`
+  into new provider files `module/users/{,port/,biz/}profiles_reads.go` (Visible status filter,
+  default locale) and `safety_reads.go` (Exists, Shown status filter, Identities split),
+  `module/chats/{,port/,biz/}safety_reads.go` (Shared, OfPair, Last; `port.Chats` loses OfPair and
+  LastMessages); safety's Cards no longer filters blocks (ReportableContacts already does, doc in
+  `safety/biz/reportable_contacts.go`). HF-5.20's note: matches is a realtime Source
+  (`module/matches/realtime_events.go`, `Event.Envelope` in `realtime/port`, the catalog sorted by
+  component name), `documentRealtime` deleted, so module order is free. Export comments in
+  chats/matches/profiles `biz/export.go` name `adapters_users.go`.
+- For HF-5.28 (docs): `apps/api/README.md` 72-73, `docs/api-architecture.md` 24 and 94,
+  `docs/new-project.md` 48, 61-63, 248, 381, 383, 427 still name `wiring.go`, `noop.go`,
+  `export.go`, `banList` / `sanctionAppeals`; describe `adapters_<consumer>.go` and the
+  `<consumer>Late` holders. The export file types are still the providers' `biz` aliases
+  (HF-5.9 / HF-5.21 notes): moving them to each port is open.
+- repo-skills: the worker brief says checks are "all of `pnpm gates:api`" while the ticket's Gates
+  also list `pnpm gen:check` and `pnpm typecheck:all`; the brief should copy the ticket's Gates.
 
 ## Log
 

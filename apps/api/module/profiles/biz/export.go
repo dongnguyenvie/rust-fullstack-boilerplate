@@ -7,8 +7,8 @@ import (
 	"api/module/profiles/model"
 )
 
-// Export is the profile part of the export file (model.Export; internal/app/export.go names it
-// here).
+// Export is the profile part of the export file (model.Export;
+// internal/app/adapters_users.go names it here).
 type Export = model.Export
 
 // ExportStore is what the export needs from storage.

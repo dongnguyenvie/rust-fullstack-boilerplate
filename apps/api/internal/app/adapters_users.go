@@ -4,28 +4,40 @@ import (
 	"context"
 
 	"api/internal/enum"
+	authport "api/module/auth/port"
 	chatsbiz "api/module/chats/biz"
 	matchesbiz "api/module/matches/biz"
+	moderationport "api/module/moderation/port"
 	photosbiz "api/module/photos/biz"
 	profilesbiz "api/module/profiles/biz"
 	safetybiz "api/module/safety/biz"
 	subscriptionsbiz "api/module/subscriptions/biz"
+	subscriptionsport "api/module/subscriptions/port"
 	swipesbiz "api/module/swipes/biz"
 	usersbiz "api/module/users/biz"
 )
+
+// usersLate holds the providers users is built before; modules.go sets each once it is built,
+// and every call happens after startup.
+type usersLate struct {
+	// moderation takes users' accounts (users ↔ moderation).
+	moderation      *moderationport.Adapter
+	moderationReads moderationport.UsersReads
+}
+
+// usersBans answers users' ban-list check (a new email or phone) from moderation.
+type usersBans struct{ late *usersLate }
+
+func (b usersBans) IsBanned(ctx context.Context, q authport.BanListQuery) (bool, error) {
+	return b.late.moderation.IsBanned(ctx, banQuery(q))
+}
 
 // usersAdminIndex gives users the member search filters and marks other modules own (ADM-8): the
 // report id of moderation, and one batch per page of members from subscriptions (tier) and
 // moderation (flags, open reports).
 type usersAdminIndex struct {
-	paid interface {
-		PaidAmong(ctx context.Context, ids []string, tier enum.SubscriptionTier) (map[string]bool, error)
-	}
-	moderation interface {
-		ReportedUserOf(ctx context.Context, reportID string) (string, bool, error)
-		FlaggedAmong(ctx context.Context, ids []string) (map[string]bool, error)
-		OpenReportedAmong(ctx context.Context, ids []string) (map[string]bool, error)
-	}
+	paid subscriptionsport.UsersReads
+	late *usersLate
 }
 
 func (a usersAdminIndex) PaidAmong(ctx context.Context, ids []string, tier enum.SubscriptionTier) (map[string]bool, error) {
@@ -33,21 +45,22 @@ func (a usersAdminIndex) PaidAmong(ctx context.Context, ids []string, tier enum.
 }
 
 func (a usersAdminIndex) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {
-	return a.moderation.ReportedUserOf(ctx, reportID)
+	return a.late.moderation.ReportedUserOf(ctx, reportID)
 }
 
 func (a usersAdminIndex) FlaggedAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	return a.moderation.FlaggedAmong(ctx, ids)
+	return a.late.moderationReads.FlaggedAmong(ctx, ids)
 }
 
 func (a usersAdminIndex) OpenReportedAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	return a.moderation.OpenReportedAmong(ctx, ids)
+	return a.late.moderationReads.OpenReportedAmong(ctx, ids)
 }
 
-// usersExports gives the data export of users the files of the other modules (ACC-141). users is
-// built before most of them, so modules sets each provider once it is built and every call
-// happens after startup. The rules (first names, the file layout) are users' (biz/member_files.go);
-// this only reads each module's export and names the member each row mentions.
+// usersExports gives the data export of users the files of the other modules (ACC-141). photos and
+// subscriptions are built before users; profiles, matches, swipes, chats and safety take users'
+// reads (users ↔ each), so modules.go sets them once they are built, and every call happens after
+// startup. The rules (first names, the file layout) are users' (biz/member_files.go); this only
+// maps each module's export and names the member each row mentions.
 type usersExports struct {
 	profiles interface {
 		Export(ctx context.Context, userID string) (profilesbiz.Export, error)
@@ -141,28 +154,4 @@ func nonNil[T any](s []T) []T {
 		return []T{}
 	}
 	return s
-}
-
-// usersModeration is the report id of moderation's port with its batch reads of the flags and the
-// open reports.
-type usersModeration struct {
-	port interface {
-		ReportedUserOf(ctx context.Context, reportID string) (string, bool, error)
-	}
-	reads interface {
-		FlaggedAmong(ctx context.Context, ids []string) (map[string]bool, error)
-		OpenReportedAmong(ctx context.Context, ids []string) (map[string]bool, error)
-	}
-}
-
-func (m usersModeration) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {
-	return m.port.ReportedUserOf(ctx, reportID)
-}
-
-func (m usersModeration) FlaggedAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	return m.reads.FlaggedAmong(ctx, ids)
-}
-
-func (m usersModeration) OpenReportedAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	return m.reads.OpenReportedAmong(ctx, ids)
 }

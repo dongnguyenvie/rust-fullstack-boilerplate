@@ -6,10 +6,9 @@ import (
 	usersport "api/module/users/port"
 )
 
-// subscriptionsLate holds the users reads that subscriptions needs but cannot take at build time:
-// users takes subscriptions' entitlements, so it is built after it. modules sets them once users
-// is built, and every call happens after startup (ENG-570: no no-op stands in, a call before
-// that is a wiring bug and panics).
+// subscriptionsLate holds the users reads subscriptions is built before (users takes its
+// entitlements: subscriptions ↔ users); modules.go sets them once users is built, and every call
+// happens after startup.
 type subscriptionsLate struct {
 	reads     usersport.SubscriptionsReads
 	passports usersport.Passports
