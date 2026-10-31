@@ -3,7 +3,7 @@ title: "BP-1.21 Email, seeds, e2e smoke, generator samples"
 id: BP-1.21
 kind: phase
 plan: BP-1
-status: in-progress
+status: blocked
 area: infra
 model: sonnet
 brainstorm: no
@@ -16,7 +16,7 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 21
 started: "2026-11-01"
-started_at: "2026-10-31T20:26:50.147Z"
+minutes: 22
 ---
 
 # BP-1.21 Email, seeds, e2e smoke, generator samples
@@ -58,3 +58,4 @@ Always: commit on `task/bp-1-21` as you go (`<area>: <what>`, last line `BP-1.21
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): Done: email copy (appeal-decided, marketing-campaign, support samples), e2e smoke on users.name + members/conversations/support flow, gen:check reference module now chats, examples on users/member. Left (not in files owned): gen:check still fails on api format (generated samples), api migrations (baseline changed vs master, BP-1.13), mobile typecheck/unused/i18n (mobile strip phases); scripts/gen/targets/{api,web,mobile}.mjs still name module/matches and 'promo-codes' (check:strip 1 hit). Tests needed: none beyond smoke e2e.

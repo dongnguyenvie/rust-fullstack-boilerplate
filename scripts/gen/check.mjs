@@ -8,7 +8,7 @@
  * 2. Installs and generates there (`pnpm install --frozen-lockfile --prefer-offline`, `pnpm generate`).
  * 3. Generates one sample of every target (Go module `samples`, enum `SampleKind`, hooks and
  *    composables over the sample operations, …), checks the Go module has the file set of the
- *    reference module `support` (ENG-350, ENG-517), reruns each to show it adds nothing twice,
+ *    reference module `chats` (ENG-350, ENG-517), reruns each to show it adds nothing twice,
  *    regenerates `openapi.yaml` and both Orval clients, and has a screen call the sample hooks.
  * 4. Runs the gates the samples touch, then removes the worktree (`--keep` leaves it for a look).
  *
@@ -130,8 +130,8 @@ const GATES = [
 ];
 
 /**
- * ENG-350, ENG-517: `api:module samples` writes the file set of the reference module `support`
- * (entity `sample` ↔ `support_request`, table `samples` ↔ `support_requests`): every file of the fresh module exists
+ * ENG-350, ENG-517: `api:module samples` writes the file set of the reference module `chats`
+ * (entity `sample` ↔ `message`, table `samples` ↔ `messages`): every file of the fresh module exists
  * there, so the generator and the reference cannot drift apart.
  */
 function sameShape(out) {
@@ -141,16 +141,14 @@ function sameShape(out) {
     .filter((f) => f.startsWith(prefix))
     .map((f) => f.slice(prefix.length));
   const missing = written
-    .map((f) =>
-      f.replace(/\bsamples\.go$/, 'support_requests.go').replace(/\bsample\.go$/, 'support_request.go'),
-    )
-    .filter((f) => !existsSync(join(REPO_ROOT, 'apps/api/module/support', f)));
+    .map((f) => f.replace(/\bsamples\.go$/, 'messages.go').replace(/\bsample\.go$/, 'message.go'))
+    .filter((f) => !existsSync(join(REPO_ROOT, 'apps/api/module/chats', f)));
   const ok = written.length > 0 && missing.length === 0;
-  results.push({ label: 'api:module writes the file set of module/support', ok });
+  results.push({ label: 'api:module writes the file set of module/chats', ok });
   console.log(
-    `  ${ok ? '✓' : '✗'} api:module samples writes the file set of module/support${written.length ? '' : ' (no file written)'}`,
+    `  ${ok ? '✓' : '✗'} api:module samples writes the file set of module/chats${written.length ? '' : ' (no file written)'}`,
   );
-  for (const f of missing) console.log(`      module/support has no ${f}`);
+  for (const f of missing) console.log(`      module/chats has no ${f}`);
 }
 
 const results = [];
