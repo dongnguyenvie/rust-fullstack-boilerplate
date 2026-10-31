@@ -206,12 +206,16 @@ must land before 14 module phases; inside each wave the phases own disjoint file
 | [HF-5.26](./phase-26-module-admin) | API module admin to the convention | api | sonnet | no | HF-5.9, HF-5.7 |
 | [HF-5.27](./phase-27-wiring-final) | API: wiring cleanup and the table-ownership gate without debt | api | opus | no | HF-5.13, HF-5.14, HF-5.15, HF-5.16, HF-5.17, HF-5.18, HF-5.19, HF-5.20, HF-5.23, HF-5.24, HF-5.25, HF-5.26, HF-5.32, HF-5.33 |
 | [HF-5.28](./phase-28-docs) | Docs: Go boilerplate docs after the hardening | docs | sonnet | no | HF-5.27, HF-5.10, HF-5.11, HF-5.5 |
-| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32, HF-5.33, HF-5.34 |
+| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32, HF-5.33, HF-5.34, HF-5.35, HF-5.36, HF-5.37, HF-5.38 |
 | [HF-5.30](./phase-30-web-identity-in-use) | Web: sign-in copy for IDENTITY_IN_USE | web | haiku | no | HF-5.7 |
 | [HF-5.31](./phase-31-mobile-identity-in-use) | Mobile: sign-in copy for IDENTITY_IN_USE | mobile | haiku | no | HF-5.7 |
 | [HF-5.32](./phase-32-otp-kind-verify) | API: kind-checked OTP verify for email change and phone link | api | haiku | no | HF-5.13 |
 | [HF-5.33](./phase-33-deck-exclusions-exact) | API: exact deck exclusions per candidate page (DIS-3) instead of the 5000-swipe window | api | sonnet | no | HF-5.15, HF-5.16 |
 | [HF-5.34](./phase-34-fix-photos-swipes-reads-on-the) | Fix: photos swipes_reads on the use-case style | api | haiku | no | — |
+| [HF-5.35](./phase-35-fix-production-refusal-of-an-empty) | Fix: Production refusal of an empty SMTP_HOST | api | haiku | no | — |
+| [HF-5.36](./phase-36-fix-sign-out-closes-only-that) | Fix: Sign-out closes only that session's sockets | api | sonnet | no | — |
+| [HF-5.37](./phase-37-fix-deck-reads-every-candidate-tied) | Fix: Deck reads every candidate tied in the jitter band | api | opus | no | — |
+| [HF-5.38](./phase-38-fix-bound-the-top-picks-compute) | Fix: Bound the Top Picks compute | api | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria
