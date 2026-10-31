@@ -3,7 +3,7 @@ title: "HF-5.15 API module discovery to the convention, deck query and exclusion
 id: HF-5.15
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 15
 started: "2026-10-31"
-started_at: "2026-10-31T14:14:37.396Z"
+finished: "2026-10-31"
+minutes: 30
 ---
 
 # HF-5.15 API module discovery to the convention, deck query and exclusions
@@ -72,6 +73,36 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Notes
 
+- Shipped: `module/discovery` in the D8 shape (`New(d, Providers{…})`, use-case structs, `routes.go`,
+  `schemas.go`, one file per operation, wire structs only in `transport/http`, `common/httpx`); its
+  storage reads only `boosts` and `top_picks`; `tabledebt/discovery.txt` deleted; contract `diff`
+  empty. Decision recorded in the plan (*Decisions*, HF-5.15).
+- Provider reads (new files only): `users` (`discovery_reads.go`, `port/`, `storage/`: viewer,
+  nearest-first candidate scan, listed, recently active), `profiles` (`biz/`, `port/`, `storage/`:
+  settings + profile per id), `photos` (`biz/`, `port/`, `storage/`: approved count + main photo
+  per id), `subscriptions` (`biz/`, `storage/`: `HoldersOf` a feature for a set), `swipes` (`port/`,
+  `storage/`: likes received; module-root `DeckLikers()` because `Deck()` returns only the
+  exclusion interface). users passes `m.store` (after merging HF-5.13); profiles and photos keep
+  their store behind `biz.Store`, so their module-root file asserts it to the reads interface:
+  HF-5.14 and HF-5.18 replace that with their `Module.store` field.
+- Measured on a throwaway Postgres 16 (`go-ts-hf5-15-pg`, removed) with synthetic demo data in the
+  shape of `cmd/seed/demo.go` (the real demo seed needs S3 and randomuser.me): 20 000 members in
+  HCMC and Hanoi, 2–4 approved photos each, 1 500 paid, 300 passports, 40 running Boosts; viewer a
+  man in HCMC, 80 km, 23–35, 60 likers (8 super), 300 swiped. Before: the deck SQL ranked and sorted
+  2 901 candidates for a 15-row page, `EXPLAIN ANALYZE` 74 ms warm (107 ms cold), and incognito read
+  612 profiles and called `Entitlements.Has` once each. After: the bounded scan (one recency bucket,
+  88 rows) `EXPLAIN ANALYZE` 9–10 ms (bitmap scan on `users_lat_lng_idx`, passports branch by key);
+  a whole 10-card deck request 11 ms in 9 queries, a 40-card one 31–44 ms in 13. The first 40 cards
+  are identical to the old SQL's order and the Top Picks set has the same ids and scores.
+- Top Picks still scores every candidate of rung 0 (exact DIS-121), now in 1 000-row pages: ~0.4 s
+  for that viewer against 87 ms for the old single SQL; it runs in the daily batch and once a day on
+  demand. HF-5.29's benchmark can decide whether it needs a bound.
+- `internal/app/modules.go`: the discovery entry and the `discoveryport` import line; no adapter
+  file was needed (every provider is built before discovery).
+- repo-skills: `pnpm task decide` writes `plan.md` in the worker's worktree and says "commit plan.md
+  on plan/hf-5"; a coordinated worker never touches the plan branch, so it is committed here.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-15)
+- 2026-10-31 in-progress → done (task/hf-5-15) in 30m: discovery in the D8 shape (New(d, Providers), one file per operation, wire in transport/http), debt file deleted, contract identical; deck reads users/profiles/photos/subscriptions/swipes through new batch reads, bounded nearest-first scan ranked in Go (same order as the old SQL; deck query 74 ms -> 9-10 ms), incognito one batch HoldersOf call

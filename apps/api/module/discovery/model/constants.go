@@ -1,4 +1,3 @@
-// Package model holds the discovery module's entities, errors and constants.
 package model
 
 import (
@@ -32,16 +31,22 @@ const (
 	LikedYouFrontShare = 0.5
 	// DistanceJitter: effective distance = km × (1 − J/2 … 1 + J/2).
 	DistanceJitter = 0.4
-	// EarthRadiusKm is the mean Earth radius for haversine.
-	EarthRadiusKm = 6371.0088
-	// KmPerDegree is km per degree of latitude, for the bounding box.
-	KmPerDegree = 111.32
+	// ScanPageFactor and ScanPageMin size one page of the nearest-first candidate scan: the deck
+	// reads ScanPageFactor x the rows it still ranks, at least ScanPageMin; Top Picks reads
+	// TopPicksScanPage rows a page.
+	ScanPageFactor   = 4
+	ScanPageMin      = 40
+	TopPicksScanPage = 1000
 	// QueryRetries bounds how often one rung is re-queried when cards drop out (blocks).
 	QueryRetries = 5
 )
 
 // WidenDistanceFactors are the auto-widen distance multipliers, each clamped to the cap.
 var WidenDistanceFactors = []float64{1.5, 2, 3}
+
+// DeckActiveBuckets are DIS-10's recency buckets after the boosts, most recent first: active
+// within 24 h, then 7 days, then ActiveWithinDays.
+var DeckActiveBuckets = []time.Duration{24 * time.Hour, 7 * 24 * time.Hour, ActiveWithinDays * 24 * time.Hour}
 
 // ServedTTL is how long served card ids are remembered, so a refetch does not repeat unswiped cards.
 const ServedTTL = 30 * time.Minute
@@ -70,22 +75,6 @@ const (
 	WeightSharedInterests = 0.25
 	WeightLookingFor      = 0.1
 )
-
-// Jobs of the `discovery` lane (DIS-120).
-const (
-	JobTopPicks      = "discovery.top-picks"
-	JobTopPicksBatch = "discovery.top-picks-batch"
-	// CronTopPicks is 04:00 Asia/Ho_Chi_Minh (UTC+7, no DST) in UTC.
-	CronTopPicks = "0 21 * * *"
-)
-
-// Lane is the queue lane of this module's jobs and listeners (ENG-476).
-const Lane = "discovery"
-
-// UserPurgedEvent is the part of users.purged this module reads.
-type UserPurgedEvent struct {
-	UserID string `json:"userId"`
-}
 
 // ServedKey is the cache key of the ids served to a viewer in the current pass (DIS-11).
 func ServedKey(viewerID string) string { return "discovery:served:" + viewerID }
