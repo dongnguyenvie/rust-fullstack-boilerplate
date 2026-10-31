@@ -1,11 +1,9 @@
 import { defineConfig } from 'tsup';
 
 /**
- * CJS+ESM build so `apps/api` (CommonJS, `moduleResolution: Node10`, no
- * `jsx` setting) can `require('@repo/email')` without pulling TSX source into
- * its own build root. `packages/email` stays ESM/TSX source for the preview
- * server and the `react-email` CLI — only the compiled `dist/` is a public
- * contract.
+ * CJS+ESM build of `dist/`, which `scripts/export-go-templates.mjs` renders into the Go mailer's
+ * templates and the other packages import. `packages/email` stays ESM/TSX source for the preview
+ * server and the `react-email` CLI — only the compiled `dist/` is a public contract.
  *
  * React and the render/components packages are external: they must resolve
  * to the consumer's own copy (peer-style), not be bundled twice.

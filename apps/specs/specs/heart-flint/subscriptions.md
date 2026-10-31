@@ -92,7 +92,7 @@ Apple handling: `SUBSCRIBED`, `DID_RENEW`, `DID_CHANGE_RENEWAL_STATUS`, `DID_CHA
 
 | Rule | Value |
 |---|---|
-| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that first re-reads the subscription from the store (self-heals a missed renewal), then updates status and emits `subscriptions.started` / `subscriptions.ended` (a member's plan going from Free to paid, or back). Entitlements are cached in Redis for at most 5 minutes and never past their end; every change drops the cache. |
+| SUB-15 | Expiry is evaluated lazily at read time (`expiresAt < now` with no grace) and by a job every 15 min that first re-reads the subscription from the store (self-heals a missed renewal), then updates status and emits `subscriptions.started` / `subscriptions.ended` (a member's plan going from Free to paid, or back). Entitlements are cached for at most 5 minutes and never past their end; every change drops the cache. |
 | SUB-16 | An in-app banner says "Payment issue — update your payment method" during `grace` and `on_hold`, with a link to the store's subscription page. |
 | SUB-17 | A refund or revoke removes the entitlement within 5 minutes of the store notification (P7.4) but does not delete messages, matches or likes. |
 | SUB-18 | A banned member's subscription is not refunded by us; the stores' policies apply. We do not cancel it (only the user or the store can). |

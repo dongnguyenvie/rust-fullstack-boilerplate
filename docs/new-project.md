@@ -424,8 +424,8 @@ Write each phase's *Gates* from this table (the template only names the generic 
 The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose. Removing a
 module breaks the kept modules that read it (`notifications` imports `chats` and `matches`, `admin`
 reads their tables, `users` imports `photos`), so no slice of the strip passes the API gate alone;
-and the phase owns the shared wiring (`feature-modules.ts`, `@jobs`, `@repo/core`, the
-registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
+and the phase owns the shared wiring (`internal/app/modules.go` and `wiring.go`, `@repo/core`, the
+`users` registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
 api, web and mobile per phase) would put every phase on that wiring, one after another. The price
 is the window of §3.6: from the API phase until web and mobile are merged, the client gates are
 red on the plan branch, and the coordinator's after-wave gates leave them out until then. Spec runs

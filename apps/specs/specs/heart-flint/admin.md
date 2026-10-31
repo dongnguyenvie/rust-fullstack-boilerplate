@@ -23,7 +23,7 @@ failures, access token 15 min, refresh 12 h absolute. Roles are `moderator` and
 | Rule | Value |
 |---|---|
 | ADM-1 | A member token cannot call `admin_*` operations and an admin token cannot call member operations (ACC-84). |
-| ADM-2 | `/admin` is `noindex`. Every `admin_*` operation is guarded on the server regardless of what the UI hides. |
+| ADM-2 | `/admin` is `noindex`. Every `admin*` operation is guarded on the server regardless of what the UI hides. |
 | ADM-3 | Creating, changing the role of, or removing an admin requires `admin:write` and is audited (ACC-85). |
 
 ## Roles and permissions (RBAC)
@@ -133,11 +133,11 @@ for the UI (ADM-7).
 | ADM-15 | Failures are counted per account across password and TOTP steps: 5 in 15 min lock it for 15 min (`ADMIN_LOCKED`, with `until`). Sign-in, failed sign-in, lock, TOTP enrolment / reset, password change, admin create / role / disable / enable and `permission_denied` are all audited. |
 | ADM-16 | An admin cannot change their own role or disable themselves (ADM-5), and the last active `admin` cannot be demoted or disabled (`LAST_ADMIN`). Disabling an admin or resetting their TOTP ends their sessions. |
 | ADM-17 | The moderation history in user detail is the audit events whose `targetUserId` is the member (written by moderation actions), shown with the acting admin, plus the reports received and made. |
-| ADM-18 | The first admin is created by `pnpm --filter api seed:admin` from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 12 characters); it is a no-op when the email exists. |
+| ADM-18 | The first admin is created by `pnpm --filter api seed` (`cmd/seed`) from `ADMIN_EMAIL` and `ADMIN_PASSWORD` (≥ 12 characters); it is a no-op when the email exists. |
 | ADM-19 | `adminUser` also returns each profile photo's newest screening labels and status, a 10-minute signed `url` (null once the photo is removed), the member's sanctions (warn / suspend / ban / restore with reason, note, expiry) and whether they are on the ban list. |
 | ADM-20 | An admin with `mustChangePassword` signs in and passes TOTP as usual, but the sign-in result and `adminMe` carry `mustChangePassword: true` and every operation except `adminChangePassword`, `adminMe` and `adminSignOut` returns `PASSWORD_CHANGE_REQUIRED` (403) until the password is changed. |
 | ADM-21 | `createAdminAccount` queues an `admin-invite` mail (EN, temporary password and a link to `/admin`) to the new admin through the mail queue. A queueing failure does not undo the account: `inviteEmailQueued` is false and the inviting admin hands the password over. |
-| ADM-22 | The only staff authentication is the admin one. The old staff `signIn` / `verifyTwoFactor` / `resendTwoFactorEmail`, `me` / `myAccess`, `admin_*` user and role operations and `twoFactor*` mutations no longer exist. |
+| ADM-22 | The only staff authentication is the admin one. The old staff `signIn` / `verifyTwoFactor` / `resendTwoFactorEmail`, `me` / `myAccess`, `admin*` user and role operations and `twoFactor*` mutations no longer exist. |
 
 ## Console (web)
 

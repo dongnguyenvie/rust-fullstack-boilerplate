@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * ENG-545: generated output is never committed. Fails on a tracked file that `.gitignore` matches:
- * `schema.gql`, `@generated-dto`, a codegen `__generated__` folder, a stray `*.js` / `*.d.ts` next to
- * the documents, or anything else ignored that was added with `git add -f`. Untrack it with
+ * `apps/api/openapi.yaml`, an Orval `__generated__` folder, the exported Go mail templates
+ * (`component/mailer/templates/gen`), or anything else ignored that was added with `git add -f`. Untrack it with
  * `git rm --cached <path>`; `pnpm generate` rebuilds the generated files.
  *
  * Usage: node scripts/check-generated.mjs   (exits 1 on any finding)
