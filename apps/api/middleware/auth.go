@@ -5,13 +5,16 @@ import (
 	"errors"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
 	"api/common/apperror"
 	"api/common/apperror/problem"
+	"api/common/ids"
 	"api/common/reqctx"
+	"api/component/audit"
 	"api/internal/enum"
 )
 
@@ -109,13 +112,48 @@ func (g *Guards) authAdmin(ctx context.Context, header string) (context.Context,
 	return reqctx.WithAdmin(ctx, a), nil
 }
 
-func permitted(ctx context.Context, perms []enum.PermissionKey) error {
+var (
+	denialMu     sync.RWMutex
+	denialWriter audit.Writer
+)
+
+// BindDenialAudit sets the audit writer that records every refusal of RequirePermission as a
+// permission_denied row (ADM-6, ADM-15). Without one, a refusal is only answered.
+func BindDenialAudit(w audit.Writer) {
+	denialMu.Lock()
+	defer denialMu.Unlock()
+	denialWriter = w
+}
+
+// auditDenied writes the permission_denied row; a failed write never changes the answer.
+func auditDenied(ctx context.Context, a reqctx.Admin, operation string, perms []enum.PermissionKey) {
+	denialMu.RLock()
+	w := denialWriter
+	denialMu.RUnlock()
+	if w == nil {
+		return
+	}
+	required := make([]string, 0, len(perms))
+	for _, p := range perms {
+		required = append(required, string(p))
+	}
+	c := reqctx.ClientFrom(ctx)
+	_ = w.Write(context.WithoutCancel(ctx), audit.Event{
+		ID: ids.New(), ActorID: a.AdminID, Action: "permission_denied", EntityType: "AdminAccount",
+		EntityID: a.AdminID, RequestID: reqctx.RequestID(ctx), CreatedAt: time.Now(),
+		ActorIP: c.IP, UserAgent: c.UserAgent,
+		AfterState: map[string]any{"operation": operation, "required": required},
+	})
+}
+
+func permitted(ctx context.Context, operation string, perms []enum.PermissionKey) error {
 	a, ok := reqctx.AdminFrom(ctx)
 	if !ok {
 		return apperror.Unauthenticated("admin sign-in required")
 	}
 	for _, p := range perms {
 		if !enum.RoleName(a.Role).Grants(p) {
+			auditDenied(ctx, a, operation, perms)
 			return apperror.Forbidden(apperror.CodePermissionRequired, "")
 		}
 	}
@@ -158,7 +196,7 @@ func (g *Guards) AdminAuth(api huma.API) func(huma.Context, func(huma.Context)) 
 // It runs after AdminAuth.
 func RequirePermission(api huma.API, perms ...enum.PermissionKey) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
-		if err := permitted(ctx.Context(), perms); err != nil {
+		if err := permitted(ctx.Context(), ctx.Operation().OperationID, perms); err != nil {
 			humaFail(api, ctx, err)
 			return
 		}
@@ -197,7 +235,7 @@ func (g *Guards) GinAdminAuth() gin.HandlerFunc {
 // GinRequirePermission is RequirePermission for a Gin route.
 func GinRequirePermission(perms ...enum.PermissionKey) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if err := permitted(c.Request.Context(), perms); err != nil {
+		if err := permitted(c.Request.Context(), c.FullPath(), perms); err != nil {
 			problem.Write(c, nil, err)
 			return
 		}
