@@ -1,6 +1,8 @@
 import type { LegalDocumentType, Locale } from '@repo/core';
-import { adminPublishLegalDocument } from '~/core/api/__generated__/admin/admin-appconfig/admin-appconfig';
-import { legalDocument } from '~/core/api/__generated__/member/appconfig/appconfig';
+import {
+  adminLegalDocument,
+  adminPublishLegalDocument,
+} from '~/core/api/__generated__/admin/admin-appconfig/admin-appconfig';
 import type {
   AdminPublishLegalDocumentInputBody,
   LegalDocument,
@@ -31,8 +33,7 @@ export function useLegalDocuments() {
         LEGAL_LOCALES.map(async (locale) => ({
           type,
           locale,
-          // The read is the public legal-documents operation; it needs no admin token.
-          result: await adminCall(() => legalDocument(type, { locale })),
+          result: await adminCall(() => adminLegalDocument(type, { locale })),
         })),
       ),
     );
