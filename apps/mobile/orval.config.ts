@@ -23,7 +23,7 @@ const MEMBER_TAGS = [
 
 export default defineConfig({
   api: {
-    input: { target: '../api/openapi.yaml', filters: { tags: MEMBER_TAGS }, unsafeDisableValidation: true },
+    input: { target: '../api/openapi.yaml', filters: { tags: MEMBER_TAGS } },
     output: {
       mode: 'tags-split',
       target: './src/core/api/__generated__',

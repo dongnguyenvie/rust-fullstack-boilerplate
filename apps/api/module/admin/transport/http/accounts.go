@@ -29,6 +29,13 @@ type accountPath struct {
 	ID string `path:"id" format:"uuid"`
 }
 
+// setRoleInput declares the id path parameter itself: huma does not read path parameters promoted
+// from an embedded unexported struct, so the document would lack them.
+type setRoleInput struct {
+	ID   string `path:"id" format:"uuid"`
+	Body setRoleBody
+}
+
 func (h *Handler) registerAccounts(api huma.API) {
 	perm := h.permit(api, enum.PermissionKeyAdminWrite)
 
@@ -58,10 +65,7 @@ func (h *Handler) registerAccounts(api huma.API) {
 		Summary:     "Change a role (admin:write); nobody changes their own, the last admin stays an admin",
 		Security:    middleware.AdminSecurity,
 		Middlewares: perm,
-	}, func(ctx context.Context, in *struct {
-		accountPath
-		Body setRoleBody
-	}) (*output[biz.Account], error) {
+	}, func(ctx context.Context, in *setRoleInput) (*output[biz.Account], error) {
 		a, err := admin(ctx)
 		if err != nil {
 			return nil, err
