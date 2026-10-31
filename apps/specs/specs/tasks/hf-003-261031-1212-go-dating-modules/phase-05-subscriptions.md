@@ -3,7 +3,7 @@ title: "HF-3.5 API Go: subscriptions and entitlements"
 id: HF-3.5
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.5 API Go: subscriptions and entitlements
@@ -83,3 +84,4 @@ notifications, grants entitlements, tiers, consumables, promo codes and invites,
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-5)
+- 2026-10-31 in-progress → done (task/hf-3-5): subscriptions module (15 REST ops, App Store / Play webhooks, jobs, admin metrics and section) and storeverify App Store / Google Play drivers; entitlements and balances replace the no-ops
