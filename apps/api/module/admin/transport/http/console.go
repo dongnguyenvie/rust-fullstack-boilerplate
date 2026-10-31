@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	"net/http"
+	"reflect"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -97,6 +98,7 @@ func (h *Handler) registerConsole(api huma.API) {
 		Summary:     "Member detail (user:read), one section per providing module",
 		Security:    middleware.AdminSecurity,
 		Middlewares: h.permit(api, enum.PermissionKeyUserRead),
+		Responses:   h.userDetailResponses(api),
 	}, func(ctx context.Context, in *userPath) (*output[biz.UserDetail], error) {
 		a, err := admin(ctx)
 		if err != nil {
@@ -104,6 +106,32 @@ func (h *Handler) registerConsole(api huma.API) {
 		}
 		return wrap(h.Users.Detail(ctx, a, in.ID))
 	})
+}
+
+// userDetailResponses types the sections of adminUser: each provider's shape becomes a named
+// component, composed into the response (huma keeps a schema that is already set).
+func (h *Handler) userDetailResponses(api huma.API) map[string]*huma.Response {
+	reg := api.OpenAPI().Components.Schemas
+	sections := &huma.Schema{Type: huma.TypeObject, Properties: map[string]*huma.Schema{}, AdditionalProperties: false}
+	named := func(name string, s *huma.Schema) *huma.Schema {
+		reg.Map()[name] = s
+		return &huma.Schema{Ref: "#/components/schemas/" + name}
+	}
+	for _, sec := range h.Users.SectionShapes() {
+		sections.Properties[sec.Name] = reg.Schema(reflect.TypeOf(sec.Shape), true, "")
+		sections.Required = append(sections.Required, sec.Name)
+	}
+	body := &huma.Schema{
+		Type: huma.TypeObject, AdditionalProperties: false, Required: []string{"id", "sections"},
+		Properties: map[string]*huma.Schema{
+			"id":       {Type: huma.TypeString, Format: "uuid"},
+			"sections": named("AdminUserSections", sections),
+		},
+	}
+	return map[string]*huma.Response{"200": {
+		Description: "Member detail",
+		Content:     map[string]*huma.MediaType{"application/json": {Schema: named("AdminUserDetail", body)}},
+	}}
 }
 
 // flag reads an optional boolean query parameter (huma has no pointer parameters).

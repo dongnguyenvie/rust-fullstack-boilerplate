@@ -71,5 +71,8 @@ type UserDirectory interface {
 type UserDetailSection interface {
 	// Name is the key of the section in the response.
 	Name() string
+	// Shape is a zero value of what Load returns: the OpenAPI schema of the section is built from
+	// its type, so every section is a named component the clients can type.
+	Shape() any
 	Load(ctx context.Context, userID string, canSeePrivate bool) (any, error)
 }

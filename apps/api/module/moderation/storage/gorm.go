@@ -363,6 +363,16 @@ func (s *Store) ReportsAbout(ctx context.Context, userID string, limit int) ([]m
 	return all[model.Report](s.q(ctx).Where("reported_id = ?", userID).Order("created_at DESC").Limit(limit))
 }
 
+// ReportsBy implements biz.Store.
+func (s *Store) ReportsBy(ctx context.Context, userID string, limit int) ([]model.Report, error) {
+	return all[model.Report](s.q(ctx).Where("reporter_id = ?", userID).Order("created_at DESC").Limit(limit))
+}
+
+// PhotoReviewsOf implements biz.Store.
+func (s *Store) PhotoReviewsOf(ctx context.Context, userID string) ([]model.PhotoReview, error) {
+	return all[model.PhotoReview](s.q(ctx).Where("user_id = ? AND kind = ? AND photo_id IS NOT NULL", userID, string(enum.PhotoReviewKindProfile)).Order("created_at DESC"))
+}
+
 // EvidenceCounts implements biz.Store.
 func (s *Store) EvidenceCounts(ctx context.Context, reportIDs []string) (map[string]int, error) {
 	out := map[string]int{}
