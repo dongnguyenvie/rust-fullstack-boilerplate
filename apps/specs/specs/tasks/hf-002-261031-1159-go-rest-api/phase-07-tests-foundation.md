@@ -62,4 +62,9 @@ dating modules are tested in HF-3.6).
 
 ## Notes
 
+- From HF-2.5 (coordinator), check and turn into fix phases if they differ from REF: audit rows are
+  written after the change commits, not in the same transaction (`audit.Writer` has no tx);
+  `permission_denied` is not audited by `middleware.RequirePermission`; the metrics backfill
+  (`admin.metrics.backfill`) is never enqueued on an empty table.
+
 ## Log
