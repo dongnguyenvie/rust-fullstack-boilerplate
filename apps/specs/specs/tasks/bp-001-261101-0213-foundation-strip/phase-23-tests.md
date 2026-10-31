@@ -1,5 +1,5 @@
 ---
-title: "BP-1.23 Tests: foundation boots and passes"
+title: "BP-1.23 Tests: API unit tests and kept-module tests"
 id: BP-1.23
 kind: phase
 plan: BP-1
@@ -17,35 +17,40 @@ updated: "2026-11-01"
 order: 23
 ---
 
-# BP-1.23 Tests: foundation boots and passes
+# BP-1.23 Tests: API unit tests and kept-module tests
 
 Plan: [BP-1](./plan)
 
 ## Goal
 
-The stripped foundation and demo modules pass the full verification; each bug becomes a fix phase.
+Every API unit test passes with `-race`: placeholders of BP-1.4..1.30 filled for unit scope, kept-module tests that still expect removed features fixed.
 
 ## Spec
 
-ENG-441, ENG-563, ENG-565.
+ENG-441, ENG-563, ENG-565, ENG-566; rule IDs cited by each placeholder.
 
 ## Files owned
 
-- Fill the placeholders listed under *Tests needed* in BP-1.4..1.21; `internal/testutil`; `apps/api/internal/app/*_http_test.go`.
+- Modify: `apps/api/**/*_test.go` outside `internal/app/*_http_test.go`; `apps/api/internal/testutil/**`.
+- Not owned: HTTP tests (BP-1.32), implementation code (fix phases).
 
 ## Steps
 
-1. Collect every *Tests needed* list. 2. `pnpm verify`; `apps/api/scripts/test-stack.sh up` then `pnpm --filter api test` and `test:http` (single and `env cluster`), `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter api dev` and `go run ./cmd/worker`. 3. Cover: sign-in methods, members directory, conversation gate (blocked refused), messages realtime, gallery, block/report, moderation ban/appeal, store verify + entitlement, admin. 4. Each failure in implementation code: `pnpm task fix BP-1.23 …`; stop the test stack at the end.
+1. Merge `origin/plan/bp-1`; `pnpm install && pnpm generate`.
+2. Collect the *Tests needed* lines from the Notes of every BP-1 phase file in `apps/specs/specs/tasks/bp-001-261101-0213-foundation-strip` (grep `Tests needed`) and the skipped placeholders in code (`grep -rn 'test ticket:'`); take the ones of your area. Fill placeholder bodies in place (same file and name), following the project's test helpers (`internal/testutil`, existing `*_test.go` / `*.spec.ts`).
 
-Always: commit on `task/bp-1-23` as you go (`<area>: <what>`, last line `BP-1.23`), merge `origin/plan/bp-1` (never rebase) before the final gate, push the branch `task/bp-1-23` to origin (never `plan/bp-1` / `master`). Placeholders only, no real tests (owner rule): a test you would write becomes a named skipped stub next to the code (Go `t.Skip("test ticket: <scenario>")`, TS `it.todo("<scenario>")`) and a line under *Tests needed* in Notes.
+A failure in **implementation code** is not fixed here: `pnpm task fix BP-1.23 "<wrong behaviour>" --area <area> --test "<command>"`, commit the new fix phase file, keep going, and end `blocked` if any fix was filed. A failure in a test you own (stale expectation of a removed feature, wrong helper) you fix here.
+
+Always: commit on `task/bp-1-23` (`test: <what>`, last line `BP-1.23`), merge `origin/plan/bp-1` (never rebase) before the final run, push `task/bp-1-23` to origin. Shared machine: test services only through `apps/api/scripts/test-stack.sh` (its own containers and ports); stop them at the end (`test-stack.sh down`); no other containers, never touch other projects' services.
+3. `pnpm --filter api test` (race). Cover at least: conversation gate (allowed / blocked / self), member directory paging + block filter, onboarding name-only, PREMIUM entitlement mapping, photos visibility, safety IsBlocked/BlockedIDs, moderation ban + appeal, notifications push gate for new_message, admin metrics without demo, migrations up/down (`users_drop_is_demo`), files caps, config production list.
 
 ## Acceptance
 
-- [ ] Full gates and test suites green, or fix phases filed.
+- [ ] `pnpm --filter api test` green, or fix phases filed.
 
 ## Gates
 
-- [ ] `pnpm typecheck:all`, `pnpm verify`, `pnpm --filter api test:http`, `pnpm e2e:web`.
+- [ ] `pnpm --filter api test`, `pnpm --filter api typecheck`.
 
 ## Notes
 
