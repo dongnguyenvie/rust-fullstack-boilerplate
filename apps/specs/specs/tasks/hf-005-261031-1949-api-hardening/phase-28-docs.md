@@ -62,5 +62,6 @@ ENG-536 and every rule HF-5.1 changed.
 - From HF-5.2: docs/api-architecture.md must describe the transaction carrier (dbtx.Conn / dbtx.Run / InTx / dbtx.AfterCommit, savepoints, the check:structure rule ENG-489). (from HF-5.2)
 - ENG-576 / ENG-75: document the throwaway JWT pair outside production (HF-5.7 decision) and the openssl commands of apps/api/.env.example; apps/api/scripts/test-stack.sh still uses the old sample pair (allowed outside production). (from HF-5.7)
 - From HF-5.8: document PUBLIC_API_DOCS, APP_STORE_ACCEPT_SANDBOX, REALTIME_MAX_SOCKETS_PER_MEMBER (per process), the 30 s per-ping token recheck and the close codes in docs/api-architecture.md realtime and the web/mobile architecture docs. (from HF-5.8)
+- From HF-5.5: docs/api-architecture.md:136 still lists REDIS_HOST/REDIS_PASSWORD/REDIS_DB/REDIS_QUEUE_DB (only REDIS_URL and REDIS_KEY_PREFIX exist). Document DEPLOY_MODE, queueredis.Options (concurrency 4, poll 1s, shutdown wait = SHUTDOWN_TIMEOUT_MS), the asynq queue name <REDIS_KEY_PREFIX>jobs, no @every schedules on redis, CRON_TZ=UTC default, the compose api --worker=false + worker example. (from HF-5.5)
 
 ## Log
