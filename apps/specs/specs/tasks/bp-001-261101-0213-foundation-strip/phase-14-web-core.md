@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 14
 ---
 
@@ -52,5 +52,7 @@ Always: commit on `task/bp-1-14` as you go (`<area>: <what>`, last line `BP-1.14
 - [ ] `pnpm gates:web`, `pnpm check:strip apps/web` (for owned paths).
 
 ## Notes
+
+- web.md swipe/matches/likes sections (~64 hits) are yours to withdraw/rewrite with the web strip (spec file apps/specs/specs/boilerplate/web.md, web-shell.md 6). (from BP-1.2)
 
 ## Log

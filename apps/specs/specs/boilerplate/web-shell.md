@@ -23,8 +23,8 @@ file records how the shell implements them. Phase: 🟢 MVP.
 | Auth | `/sign-in` | `auth` | signed out (a session is sent on to its home) |
 | Auth | `/sign-in/consent` | `auth` | session with `needsConsent` (ACC-27) |
 | Onboarding | `/onboarding` | `auth` | session in status `ONBOARDING` |
-| App | `/app` → redirects to `/app/discover` | — | session |
-| App | `/app/discover`, `/app/matches`, `/app/matches/[id]`, `/app/chats`, `/app/chats/[id]` (conversation id), `/app/likes`, `/app/profile`, `/app/settings` | `app` | session |
+| App | `/app` → redirects to `/app/home` | — | session |
+| App | `/app/home`, `/app/members`, `/app/chats`, `/app/chats/[id]` (conversation id), `/app/photos`, `/app/settings` | `app` | session |
 | Admin | `/admin/sign-in` | none (own card) | signed-out admin (a session is sent on to `/admin`) |
 | Admin | `/admin`, `/admin/reports`, `/admin/reports/[id]`, `/admin/photos`, `/admin/flags`, `/admin/users`, `/admin/users/[id]`, `/admin/ban-list`, `/admin/audit`, `/admin/support`, `/admin/config`, `/admin/admins`, `/admin/account` | `admin` | admin session with the screen's permission ([Admin](/specs/boilerplate/admin#screens)) |
 
@@ -39,10 +39,10 @@ after the API plugin restored the session. Same order as mobile (ACC-123).
 
 | ID | Rule |
 |---|---|
-| WSH-10 | `/app/*` without a session → `/sign-in?redirect=<path>`; after sign-in the member lands on `<path>` (WEB-14). Only `/app` paths are honoured as `redirect`, anything else falls back to `/app/discover`. |
+| WSH-10 | `/app/*` without a session → `/sign-in?redirect=<path>`; after sign-in the member lands on `<path>` (WEB-14). Only `/app` paths are honoured as `redirect`, anything else falls back to `/app/home`. |
 | WSH-11 | A session with `needsConsent` → `/sign-in/consent` from every member route. |
-| WSH-12 | A session in status `ONBOARDING` → `/onboarding` from `/app/*`; a member who finished onboarding is sent from `/onboarding` to `/app/discover`. |
-| WSH-13 | `/sign-in` with a session → the next step above, else `/app/discover`. |
+| WSH-12 | A session in status `ONBOARDING` → `/onboarding` from `/app/*`; a member who finished onboarding is sent from `/onboarding` to `/app/home`. |
+| WSH-13 | `/sign-in` with a session → the next step above, else `/app/home`. |
 | WSH-14 | The member guard redirects in dev too. |
 
 Admin routes: `middleware/admin-auth.global.ts` (admin session store). The admin
@@ -66,7 +66,7 @@ A reload restores it through that cookie.
 |---|---|
 | WSH-30 | **default** — public header (logo, nav, language switcher, Sign in) and footer with the legal and support links. |
 | WSH-31 | **auth** — logo and language switcher over a centered card. |
-| WSH-32 | **app** — mobile-like: a bottom tab bar (Discover, Matches, Chat, Profile — same order as the mobile app) below `md`; from `md` up the tabs move to a left rail and content stays in a phone-width column. |
+| WSH-32 | **app** — mobile-like: a bottom tab bar (Home, Members, Chats, Settings — same order as the mobile app) below `md`; from `md` up the tabs move to a left rail and content stays in a phone-width column. |
 | WSH-33 | **admin** — collapsible sidebar with the screens the admin's permissions allow (from `adminMe`), and a header with language switcher, colour mode and the profile menu (email, role, Account, Sign out). |
 
 ## Language

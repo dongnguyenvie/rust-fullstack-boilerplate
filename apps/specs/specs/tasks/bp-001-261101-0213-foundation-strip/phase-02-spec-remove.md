@@ -3,18 +3,21 @@ title: "BP-1.2 Spec: dating spec files out, index and engineering examples"
 id: BP-1.2
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: spec
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-2
 blocked_by: [BP-1.1]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 2
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.2 Spec: dating spec files out, index and engineering examples
@@ -54,4 +57,12 @@ Always: commit on `task/bp-1-2` as you go (`<area>: <what>`, last line `BP-1.2`)
 
 ## Notes
 
+- Deleted `profile.md`, `discovery.md`, `matching.md` (prefixes PRO, DIS, MAT; no other module file removed). `_index.md` rewritten (product, glossary, P1..P7 with withdrawn stubs, constants, module map); engineering examples ENG-91/109/122/123/401/517/350/42 and web routes in `web.md`, `web-shell.md` rewritten.
+- `pnpm gates:spec`, `check:strip --group prefixes apps/specs` (0 hits) and `format:check` pass. Full `check:strip apps/specs` still reports ~219 leftovers, all rule bodies in kept files (engineering 108, subscriptions 85, web 64, safety 53, chat 30, notifications 25, moderation 23, admin 16, accounts 14, web-shell 6, app-settings 1): BP-1.3 (kept modules) and the web/mobile phases; web.md swipe/matches/likes sections and mobile-tree rules (ENG-344, 375, 376, 492) are not rewritten here.
+- For BP-1.3: photo rules (PRO-20..28, PHOTO_LIMITS) lived in the deleted `profile.md`; the photos gallery needs a home in a kept file (accounts.md or a new photos spec). `chat.md` CHA-1 etc. still say match-based; `_index.md` P4 already states the ConversationGate. `_index.md` P1, P5, P6 are withdrawn stubs; the photos constants row says "BP-1.9 may trim".
+- Tests needed: none (spec only).
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 1m: dating spec files deleted, _index and engineering examples rewritten
