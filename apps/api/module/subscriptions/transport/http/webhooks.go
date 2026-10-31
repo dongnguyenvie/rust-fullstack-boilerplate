@@ -35,6 +35,16 @@ func isInvalid(err error) bool {
 	return apperror.From(err).Code == apperror.CodeInvalidPurchase
 }
 
+// pubSubPush is the Pub/Sub push envelope of a Real-time Developer Notification.
+type pubSubPush struct {
+	Message *struct {
+		Data        string `json:"data"`
+		MessageID   string `json:"messageId"`
+		PublishTime string `json:"publishTime,omitempty"`
+	} `json:"message"`
+	Subscription string `json:"subscription,omitempty"`
+}
+
 func (h *Handler) appStore(c *gin.Context) {
 	var body struct {
 		SignedPayload string `json:"signedPayload"`
@@ -44,35 +54,43 @@ func (h *Handler) appStore(c *gin.Context) {
 		unauthorized(c)
 		return
 	}
-	if err := h.Subscriptions.HandleAppStoreNotification(c.Request.Context(), body.SignedPayload); err != nil {
+	if err := h.subscriptions().HandleAppStoreNotification(c.Request.Context(), body.SignedPayload); err != nil {
 		if isInvalid(err) {
 			unauthorized(c)
 			return
 		}
-		problem.Write(c, h.Log, err)
+		problem.Write(c, h.Deps.Log, err)
 		return
 	}
 	c.JSON(nethttp.StatusOK, gin.H{})
 }
 
 func (h *Handler) googlePlay(c *gin.Context) {
-	if !h.Subscriptions.VerifyPlayPush(c.Request.Context(), c.GetHeader("Authorization")) {
+	if !h.subscriptions().VerifyPlayPush(c.Request.Context(), c.GetHeader("Authorization")) {
 		unauthorized(c)
 		return
 	}
-	var body biz.PubSubPush
+	var body pubSubPush
 	raw, err := io.ReadAll(io.LimitReader(c.Request.Body, webhookBodyMax))
 	if err != nil || json.Unmarshal(raw, &body) != nil {
 		problem.Write(c, nil, apperror.BadRequest(apperror.CodeBadRequest, "malformed message"))
 		return
 	}
-	if err := h.Subscriptions.HandlePlayPush(c.Request.Context(), body); err != nil {
+	if err := h.subscriptions().HandlePlayPush(c.Request.Context(), playPushOf(body)); err != nil {
 		if isInvalid(err) {
 			problem.Write(c, nil, apperror.BadRequest(apperror.CodeBadRequest, "malformed message"))
 			return
 		}
-		problem.Write(c, h.Log, err)
+		problem.Write(c, h.Deps.Log, err)
 		return
 	}
 	c.JSON(nethttp.StatusOK, gin.H{})
+}
+
+// playPushOf is the message of a push; an envelope without one is an empty (invalid) push.
+func playPushOf(b pubSubPush) biz.PlayPush {
+	if b.Message == nil {
+		return biz.PlayPush{}
+	}
+	return biz.PlayPush{MessageID: b.Message.MessageID, Data: b.Message.Data}
 }

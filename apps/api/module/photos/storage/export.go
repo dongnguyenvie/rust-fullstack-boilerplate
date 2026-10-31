@@ -8,8 +8,6 @@ import (
 	"api/module/photos/model"
 )
 
-var _ biz.ExportStore = (*Store)(nil)
-
 // ExportPhotos implements biz.ExportStore.
 func (s *Store) ExportPhotos(ctx context.Context, userID string) ([]biz.ExportPhoto, *biz.ExportVideo, error) {
 	db := dbtx.Conn(ctx, s.db)
