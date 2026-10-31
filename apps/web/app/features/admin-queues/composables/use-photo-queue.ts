@@ -1,14 +1,14 @@
+import { ModerationDecision } from '@repo/core';
 import {
-  AdminPhotoQueueDocument,
-  AdminReviewPhotoDocument,
-  ModerationDecision,
-  type AdminPhotoQueueQuery,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminPhotoQueue,
+  adminReviewPhoto,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type { PhotoItem, ReviewPhotoInputBodyDecision } from '~/core/api/__generated__/admin/models';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
-export type PhotoQueueRow = AdminPhotoQueueQuery['adminPhotoQueue']['data'][number];
+export type PhotoQueueRow = PhotoItem;
 
 const PAGE_SIZE = 48;
 
@@ -22,9 +22,9 @@ export function usePhotoQueue() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminPhotoQueueDocument, {
-      input: { first: PAGE_SIZE, after: pages.after.value },
-    });
+    const result = await adminCall(() =>
+      adminPhotoQueue({ first: PAGE_SIZE, ...(pages.after.value ? { after: pages.after.value } : {}) }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -32,8 +32,8 @@ export function usePhotoQueue() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminPhotoQueue.data;
-    pages.received(result.data.adminPhotoQueue.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function refresh() {
@@ -52,9 +52,12 @@ export function usePhotoQueue() {
     decision: ModerationDecision,
     reason?: string,
   ): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminReviewPhotoDocument, {
-      input: { reviewId: id, decision, reason: decision === ModerationDecision.REJECT ? reason : null },
-    });
+    const result = await adminCall(() =>
+      adminReviewPhoto(id, {
+        decision: decision as ReviewPhotoInputBodyDecision,
+        ...(decision === ModerationDecision.REJECT && reason ? { reason } : {}),
+      }),
+    );
     if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
     return result.failure;
   }

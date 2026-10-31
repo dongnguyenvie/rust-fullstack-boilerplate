@@ -1,4 +1,4 @@
-import { BanEntryKind } from '~/graphql';
+import { BanEntryKind } from '~/core/api/__generated__/admin/models';
 
 /** The identifier types an admin can add by hand (MOD-23); `google:<sub>` / `apple:<sub>` for a sign-in identity. */
 export const BAN_ENTRY_KINDS = [

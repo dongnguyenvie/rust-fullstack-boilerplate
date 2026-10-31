@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { SANCTION_REASONS, SANCTION_RULES, useAdminErrorMessage } from '~/features/admin';
 import { BAN_ENTRY_KINDS, emptyBanEntryForm } from '~/features/admin-ban-list';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { computed, reactive, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import SharedSpinner from '~/shared/components/spinner.vue';

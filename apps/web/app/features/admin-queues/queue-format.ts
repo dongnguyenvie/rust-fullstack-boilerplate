@@ -1,4 +1,4 @@
-import { ReportStatus } from '~/graphql';
+import { ReportStatus } from '@repo/core';
 import type { QueueCounts } from './queue-api';
 
 /** Open reports are `OPEN` plus `IN_REVIEW`, the queue's default view. */
@@ -9,7 +9,7 @@ export function openReportCount(counts: QueueCounts | null): number {
 }
 
 export function statusCount(counts: QueueCounts | null, status: ReportStatus): number {
-  return counts?.reportsByStatus.find((row) => row.status === status)?.count ?? 0;
+  return (counts?.reportsByStatus ?? []).find((row) => row.status === status)?.count ?? 0;
 }
 
 /** A screening confidence (0–100) as a whole percent. */

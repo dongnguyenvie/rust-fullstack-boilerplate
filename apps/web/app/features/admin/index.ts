@@ -4,7 +4,7 @@
  * re-export a file with import side effects, a heavy library or server-only code: `ag-grid.ts`
  * and `components/data-grid.vue` (AG Grid, ~670 kB) are imported by path from the grid views.
  */
-export { adminRequest, initAdminClient } from './admin-client';
+export { adminCall } from './admin-client';
 export {
   ACTION_PERMISSION,
   PHOTO_REJECT_REASONS,

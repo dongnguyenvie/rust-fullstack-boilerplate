@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown, ChevronRight } from 'lucide-vue-next';
-import { ModerationActionType, ReportStatus, ModerationPriority } from '~/graphql';
+import { ModerationActionType, ReportStatus, ModerationPriority } from '@repo/core';
 import { type AdminReportDetail, useQueueAge } from '~/features/admin-queues';
 import { Badge } from '~/shared/ui/badge';
 import { Button } from '~/shared/ui/button';

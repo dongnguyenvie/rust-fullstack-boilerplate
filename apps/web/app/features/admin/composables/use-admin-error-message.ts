@@ -1,5 +1,5 @@
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useAdminFormat } from './use-admin-format';
 
 /** ENG-97 with `ns = 'admin'`; `ADMIN_LOCKED` names when the lock ends in admin date format, `CLAIMED` who holds the item. */

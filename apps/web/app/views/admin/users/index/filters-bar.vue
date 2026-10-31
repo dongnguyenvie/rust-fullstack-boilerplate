@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MemberStatus, SubscriptionTier } from '~/graphql';
+import { MemberStatus, SubscriptionTier } from '@repo/core';
 import { MEMBER_STATUSES } from '~/features/admin-users';
 import { computed } from 'vue';
 import SharedSearchInput from '~/shared/components/search-input.vue';

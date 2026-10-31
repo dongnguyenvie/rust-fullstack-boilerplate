@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { BadgeCheck } from 'lucide-vue-next';
-import { QueueItemType, ModerationDecision } from '~/graphql';
+import { QueueItemType, ModerationDecision } from '@repo/core';
 import { useAdminErrorMessage, useAdminSessionStore } from '~/features/admin';
 import {
   useQueueClaim,

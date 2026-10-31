@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { AppealDecision } from '~/graphql';
+import { AppealDecision } from '@repo/core';
 import { useAdminErrorMessage, SANCTION_RULES } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';
 import { Button } from '~/shared/ui/button';

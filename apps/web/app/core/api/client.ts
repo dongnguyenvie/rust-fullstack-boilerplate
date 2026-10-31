@@ -49,10 +49,30 @@ async function parse(response: Response): Promise<unknown> {
   }
 }
 
+/** Which session signs a call: the member's (default) or the admin's own, never mixed (ADM-1). */
+export interface RequestAuth {
+  getToken: () => Promise<string | null>;
+  /** Refreshes the session after a 401; resolves `true` when a new token is available. */
+  refresh: () => Promise<boolean>;
+  currentToken: () => string | null;
+  /** Called with the API's failure code before it is thrown (e.g. a forced password change). */
+  onFailure?: (code: string) => void;
+}
+
+const memberAuth: RequestAuth = {
+  getToken: getAccessToken,
+  refresh: refreshSession,
+  currentToken: () => useSessionStore().accessToken,
+};
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  return requestApi<T>(path, init, memberAuth);
+}
+
+export async function requestApi<T>(path: string, init: RequestInit, auth: RequestAuth): Promise<T> {
   const url = `${baseUrl()}${path}`;
   const lang = locale();
-  const token = await getAccessToken();
+  const token = await auth.getToken();
   const send = (bearer: string | null) => {
     // A FormData body sets its own multipart boundary.
     const base = init.body instanceof FormData ? init : withJson(init);
@@ -62,8 +82,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   let response: Response;
   try {
     response = await send(token);
-    if (token && response.status === 401 && (await refreshSession())) {
-      response = await send(useSessionStore().accessToken);
+    if (token && response.status === 401 && (await auth.refresh())) {
+      response = await send(auth.currentToken());
     }
   } catch {
     throw new ApiError(WebErrorCode.NETWORK, {}, 0);
@@ -72,6 +92,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   const body = await parse(response);
   if (!response.ok) {
     const failure = failureFromProblem(body as ProblemBody | undefined, response.status);
+    auth.onFailure?.(failure.code);
     throw new ApiError(failure.code, failure.extras, response.status);
   }
   return body as T;

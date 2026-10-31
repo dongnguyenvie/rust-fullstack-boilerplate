@@ -1,9 +1,10 @@
-import { AdminReportDocument, type AdminReportQuery } from '~/graphql';
-import { adminRequest } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { adminReport } from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type { ReportDetail } from '~/core/api/__generated__/admin/models';
+import { adminCall } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
 
-export type AdminReportDetail = AdminReportQuery['adminReport']['report'];
+export type AdminReportDetail = ReportDetail;
 
 /** One report with its evidence (MOD-14). Opening it is logged as `evidence_viewed` by the API (MOD-27). */
 export function useAdminReport(id: MaybeRefOrGetter<string>) {
@@ -13,11 +14,11 @@ export function useAdminReport(id: MaybeRefOrGetter<string>) {
 
   async function refresh() {
     const requested = toValue(id);
-    const result = await adminRequest(AdminReportDocument, { input: { id: requested } });
+    const result = await adminCall(() => adminReport(requested));
     if (requested !== toValue(id)) return;
     loading.value = false;
     failure.value = result.failure;
-    if (!result.failure) report.value = result.data.adminReport.report;
+    if (!result.failure) report.value = result.data.report;
   }
 
   watch(

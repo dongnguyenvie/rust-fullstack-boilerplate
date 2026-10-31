@@ -11,7 +11,7 @@ import type {
 import { getAccessToken } from '~/core/session/session';
 
 /**
- * The realtime client (replaces graphql-ws): one WebSocket to `GET /v1/realtime`, authenticated
+ * The realtime client: one WebSocket to `GET /v1/realtime`, authenticated
  * with the `Sec-WebSocket-Protocol` pair `heartflint.realtime.v1` + `bearer.<token>`, frames are
  * `{ type, data }` envelopes typed from the generated models. Reconnects with backoff; the token is
  * read again on each connect. Feature hooks subscribe by event `type` with `useRealtimeEvent`

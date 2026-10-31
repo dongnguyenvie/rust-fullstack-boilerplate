@@ -1,10 +1,11 @@
-import type { TypedDocumentNode } from '@graphql-typed-document-node/core';
 import { createError, deleteCookie, getCookie, getHeader, getRequestIP, setCookie, type H3Event } from 'h3';
 import { resolveApiUrls } from '~/core/api/api-url';
-import { resolveApiUrls as resolveGraphqlUrls } from '~/core/graphql/api-url';
-import { failureFromProblem, type ProblemBody } from '~/core/api/api-errors';
-import { errorCode, HttpErrorCode, WebErrorCode, type RouteErrorData } from '~/core/graphql/graphql-errors';
-import { postGraphQL } from '~/core/graphql/post-graphql';
+import {
+  failureFromProblem,
+  WebErrorCode,
+  type ProblemBody,
+  type RouteErrorData,
+} from '~/core/api/api-errors';
 import type { ClientSession } from '../session-types';
 
 /**
@@ -44,40 +45,6 @@ function forwardedHeaders(event: H3Event): Record<string, string> {
   if (authorization) headers.authorization = authorization;
   if (ip) headers['x-forwarded-for'] = ip;
   return headers;
-}
-
-/**
- * Calls one API operation (a codegen document, so a schema drift fails the typecheck) on behalf of the browser. A GraphQL error becomes an
- * h3 error with the API's status (401 for `UNAUTHENTICATED` / `SESSION_REVOKED`,
- * so the browser treats it as "signed out") and its domain code and extras in
- * `data`; an unreachable API is 502.
- */
-export async function callApi<T, V extends Record<string, unknown> = Record<string, never>>(
-  event: H3Event,
-  config: ApiConfig,
-  document: TypedDocumentNode<T, V>,
-  variables?: V,
-): Promise<T> {
-  // The one server-side URL source (ENG-432): browser code reads it through `useApiConfig()`.
-  const { graphqlUrl } = resolveGraphqlUrls(config.public.apiEndpoint, config.public.useSsl);
-  const response = await postGraphQL(graphqlUrl, document, variables, { headers: forwardedHeaders(event) });
-  if (response.status === null) throw routeError(502, WebErrorCode.NETWORK);
-
-  const error = response.errors[0];
-  if (error || !response.data) {
-    const code = errorCode(error) ?? HttpErrorCode.INTERNAL_SERVER_ERROR;
-    const {
-      code: _code,
-      statusCode: _statusCode,
-      message: _message,
-      error: _error,
-      ...extras
-    } = error?.extensions?.originalError ?? {};
-    const status = error?.extensions?.status;
-    const statusCode = typeof status === 'number' && status >= 400 && status < 500 ? status : 400;
-    throw routeError(statusCode, code, extras);
-  }
-  return response.data;
 }
 
 /**

@@ -61,6 +61,6 @@ export default [
     },
   },
   {
-    ignores: ['.nuxt/**', '.output/**', 'app/graphql/__generated__/**', 'node_modules/**'],
+    ignores: ['.nuxt/**', '.output/**', 'node_modules/**'],
   },
 ];

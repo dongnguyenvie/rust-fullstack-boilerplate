@@ -1,14 +1,14 @@
+import type { UserFlagType } from '@repo/core';
 import {
-  AdminDismissFlagDocument,
-  AdminFlagQueueDocument,
-  type AdminFlagQueueQuery,
-  type UserFlagType,
-} from '~/graphql';
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  adminDismissFlag,
+  adminFlagQueue,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type { AdminFlagQueueType, FlagItem } from '~/core/api/__generated__/admin/models';
+import { adminCall, useCursorPages } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
-export type FlagQueueRow = AdminFlagQueueQuery['adminFlagQueue']['data'][number];
+export type FlagQueueRow = FlagItem;
 
 const PAGE_SIZE = 25;
 
@@ -23,9 +23,13 @@ export function useFlagQueue(initialType: UserFlagType | null) {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminFlagQueueDocument, {
-      input: { type: type.value, first: PAGE_SIZE, after: pages.after.value },
-    });
+    const result = await adminCall(() =>
+      adminFlagQueue({
+        ...(type.value ? { type: type.value as AdminFlagQueueType } : {}),
+        first: PAGE_SIZE,
+        ...(pages.after.value ? { after: pages.after.value } : {}),
+      }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -33,8 +37,8 @@ export function useFlagQueue(initialType: UserFlagType | null) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminFlagQueue.data;
-    pages.received(result.data.adminFlagQueue.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function refresh() {
@@ -48,7 +52,7 @@ export function useFlagQueue(initialType: UserFlagType | null) {
   }
 
   async function dismiss(id: string): Promise<ApiFailure | null> {
-    const result = await adminRequest(AdminDismissFlagDocument, { input: { id } });
+    const result = await adminCall(() => adminDismissFlag(id));
     if (!result.failure) rows.value = rows.value.filter((row) => row.id !== id);
     return result.failure;
   }

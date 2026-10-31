@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ModerationActionType } from '~/graphql';
+import { ModerationActionType } from '@repo/core';
 import {
   useAdminErrorMessage,
   useAdminFormat,
@@ -76,9 +76,6 @@ const openFlags = computed(() => user.value?.flags.filter((flag) => !flag.resolv
           </h1>
           <div class="flex flex-wrap items-center gap-2">
             <AdminUsersMemberStatusBadge :status="user.account.status" />
-            <Badge v-if="user.onBanList" variant="soft" tone="danger">{{
-              $t('admin.detail.onBanList')
-            }}</Badge>
             <Badge v-for="flag in openFlags" :key="flag.id" variant="soft" tone="warning">
               {{
                 $t('admin.detail.flag', {
@@ -119,9 +116,7 @@ const openFlags = computed(() => user.value?.flags.filter((flag) => !flag.resolv
             >{{ $t('admin.detail.tabs.photos') }} ({{ user.photos.length }})</TabsTrigger
           >
           <TabsTrigger value="reports">
-            {{ $t('admin.detail.tabs.reports') }} ({{
-              user.reportsReceived.length + user.reportsMade.length
-            }})
+            {{ $t('admin.detail.tabs.reports') }} ({{ user.reportsReceived.length }})
           </TabsTrigger>
           <TabsTrigger value="moderation">{{ $t('admin.detail.tabs.moderation') }}</TabsTrigger>
           <TabsTrigger value="sessions"

@@ -1,15 +1,15 @@
+import type { BanEntry } from '~/core/api/__generated__/admin/models';
 import {
-  AdminAddBanEntryDocument,
-  AdminBanEntriesDocument,
-  AdminRemoveBanEntryDocument,
-  type BanEntryFieldsFragment,
-} from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest, useCursorPages } from '~/features/admin';
+  adminAddBanEntry,
+  adminBanEntries,
+  adminRemoveBanEntry,
+} from '~/core/api/__generated__/admin/admin-moderation/admin-moderation';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { adminCall, useCursorPages } from '~/features/admin';
 import type { BanEntryForm } from '../ban-entry-form';
 import { ref } from 'vue';
 
-export type BanEntryRow = BanEntryFieldsFragment;
+export type BanEntryRow = BanEntry;
 
 const PAGE_SIZE = 50;
 
@@ -24,9 +24,9 @@ export function useBanList() {
 
   async function load() {
     busy.value = true;
-    const result = await adminRequest(AdminBanEntriesDocument, {
-      input: { first: PAGE_SIZE, after: pages.after.value },
-    });
+    const result = await adminCall(() =>
+      adminBanEntries({ first: PAGE_SIZE, after: pages.after.value ?? undefined }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -34,8 +34,8 @@ export function useBanList() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminBanEntries.data;
-    pages.received(result.data.adminBanEntries.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function refresh() {
@@ -51,9 +51,14 @@ export function useBanList() {
   /** Resolves to the failure (also held in `failure` for the dialog), `null` once added (ENG-302). */
   async function add(form: BanEntryForm): Promise<ApiFailure | null> {
     saving.value = true;
-    const result = await adminRequest(AdminAddBanEntryDocument, {
-      input: { kind: form.kind, value: form.value.trim(), reason: form.reason, note: form.note.trim() },
-    });
+    const result = await adminCall(() =>
+      adminAddBanEntry({
+        kind: form.kind,
+        value: form.value.trim(),
+        reason: form.reason,
+        note: form.note.trim(),
+      }),
+    );
     saving.value = false;
     failure.value = result.failure;
     if (result.failure) return result.failure;
@@ -64,9 +69,7 @@ export function useBanList() {
 
   async function remove(row: BanEntryRow, note: string): Promise<ApiFailure | null> {
     saving.value = true;
-    const result = await adminRequest(AdminRemoveBanEntryDocument, {
-      input: { id: row.id, note: note.trim() },
-    });
+    const result = await adminCall(() => adminRemoveBanEntry(row.id, { note: note.trim() }));
     saving.value = false;
     failure.value = result.failure;
     if (result.failure) return result.failure;

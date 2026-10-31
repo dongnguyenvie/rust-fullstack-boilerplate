@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageKind } from '~/graphql';
+import { MessageKind } from '@repo/core';
 import { ImageOff } from 'lucide-vue-next';
 import type { AdminReportDetail } from '../composables/use-admin-report';
 import { useAdminFormat } from '~/features/admin';
@@ -52,10 +52,10 @@ const duration = (ms: number | null | undefined) => (ms ? formatDuration(ms, { r
 const PROFILE_FIELDS = ['firstName', 'jobTitle', 'company', 'school', 'bio'] as const;
 
 const items = computed(() =>
-  props.evidence.map((row) => {
+  (props.evidence ?? []).map((row) => {
     const chat = (row.chatSnapshot ?? null) as ChatSnapshot | null;
-    const chatPhotoOf = new Map(row.chatPhotos.map((photo) => [photo.photoId, photo.url]));
-    const voiceOf = new Map(row.chatVoices.map((voice) => [voice.photoId, voice.url]));
+    const chatPhotoOf = new Map((row.chatPhotos ?? []).map((photo) => [photo.photoId, photo.url]));
+    const voiceOf = new Map((row.chatVoices ?? []).map((voice) => [voice.photoId, voice.url]));
     return {
       ...row,
       profile: (row.profileSnapshot ?? null) as ProfileSnapshot | null,
@@ -92,7 +92,7 @@ const items = computed(() =>
             </template>
           </dl>
           <p v-else class="text-sm text-muted-foreground">{{ $t('admin.queues.evidence.noProfile') }}</p>
-          <div v-if="item.photos.length" class="grid grid-cols-3 gap-2">
+          <div v-if="item.photos?.length" class="grid grid-cols-3 gap-2">
             <a
               v-for="photo in item.photos"
               :key="photo.url"
