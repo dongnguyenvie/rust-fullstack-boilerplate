@@ -3,7 +3,6 @@ package biz
 import (
 	"context"
 
-	"api/common/apperror"
 	"api/internal/enum"
 	"api/module/swipes/model"
 )
@@ -76,7 +75,5 @@ func (r *Rewinds) Rewind(ctx context.Context, userID string) (RewindResult, erro
 }
 
 func entitlementRequired(f enum.PaidFeature) error {
-	return model.ErrEntitlementRequired.WithDetails(apperror.FieldError{
-		Message: "the plan does not include this feature", Location: "entitlement", Value: string(f),
-	})
+	return model.ErrEntitlementRequired.WithExtra("entitlement", string(f))
 }

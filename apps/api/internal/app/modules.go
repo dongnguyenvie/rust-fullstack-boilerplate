@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
@@ -13,6 +15,7 @@ import (
 	"api/module/discovery"
 	"api/module/files"
 	"api/module/matches"
+	matchesmodel "api/module/matches/model"
 	"api/module/moderation"
 	"api/module/notifications"
 	"api/module/photos"
@@ -43,30 +46,41 @@ type GinModule interface {
 //
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
+	w := &wiring{}
 	fl := files.New(d)
-	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
-	sf := safety.New(d, safety.WithMembers(noopSafetyMembers{}), safety.WithMatches(noopSafetyMatches{}), safety.WithConversations(noopConversations{}),
-		safety.WithObjects(noopObjects{}), safety.WithSwipes(noopSwipes{}))
-	mod := moderation.New(d, moderation.WithAccounts(noopAccounts{}), moderation.WithChats(noopChats{}), moderation.WithObjects(noopObjects{}),
-		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(noopVerificationFiles{}))
+	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
+	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(noopSafetyMatches{}), safety.WithConversations(noopConversations{}),
+		safety.WithObjects(d.Uploads), safety.WithSwipes(noopSwipes{}))
+	w.blocks = sf.Port()
+	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
+		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
+	w.moderation = mod.Port()
 	ac := appconfig.New(d)
-	au := auth.New(d, auth.Providers{BanList: noopBanList{}, Appeals: noopSanctionAppeals{}, Legal: ac.Legal()})
+	au := auth.New(d, auth.Providers{BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()})
+	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
 	us := users.New(d, users.Providers{
-		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: sb.Entitlements(),
+		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
 		AdminIndex: adminUserIndex{paid: sb.PaidUsers()},
 	})
+	w.users, w.passports = us.Members(), us.Passports()
 	passports.p = us.Passports()
-	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
 		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
 	mt := matches.New(d, matches.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), ph.Port()))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
-		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), noopSwipeGuard{}))
+		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
 	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	w.endMatches = func(ctx context.Context, userID string) error {
+		_, err := mt.Ender().EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
+		return err
+	}
+	w.resolve = ch.Port().ResolvePhoto
 	return []Module{
-		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
+		admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
 			admin.WithUserDetailSections(us.DetailSections()...),
+			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
 			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
 			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail()),

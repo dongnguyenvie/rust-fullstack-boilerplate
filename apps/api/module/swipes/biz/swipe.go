@@ -6,7 +6,6 @@ import (
 	"math"
 	"time"
 
-	"api/common/apperror"
 	"api/internal/enum"
 	discoveryport "api/module/discovery/port"
 	profilesport "api/module/profiles/port"
@@ -144,9 +143,7 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 // replay is DIS-27: the same action again returns the original result and uses no allowance.
 func (w *Swipes) replay(ctx context.Context, s Swiper, existing *model.Swipe, action enum.SwipeAction) (SwipeResult, error) {
 	if existing.Action != string(action) {
-		return SwipeResult{}, model.ErrAlreadySwiped.WithDetails(apperror.FieldError{
-			Message: "already swiped with another action", Location: "action", Value: existing.Action,
-		})
+		return SwipeResult{}, model.ErrAlreadySwiped.WithExtra("action", existing.Action)
 	}
 	var match *port.MatchRef
 	if isPositive(existing.Action) {
@@ -227,7 +224,7 @@ func (w *Swipes) reserve(ctx context.Context, s Swiper, row *model.Swipe, r rese
 			if likes.Oldest != nil {
 				resetsAt = likes.Oldest.Add(model.LikeWindow)
 			}
-			return model.ErrLikeLimitReached.WithDetails(resetsAtDetail(resetsAt))
+			return model.ErrLikeLimitReached.WithExtra("resetsAt", resetsAtValue(resetsAt))
 		}
 		return nil
 	}
@@ -243,7 +240,7 @@ func (w *Swipes) reserve(ctx context.Context, s Swiper, row *model.Swipe, r rese
 			return err
 		}
 		if !ok {
-			return model.ErrSuperLikeLimitReached.WithDetails(resetsAtDetail(nextLocalMidnight(now, s.TimeZone)))
+			return model.ErrSuperLikeLimitReached.WithExtra("resetsAt", resetsAtValue(nextLocalMidnight(now, s.TimeZone)))
 		}
 		source = string(enum.SuperLikeSourcePack)
 	}
@@ -283,15 +280,10 @@ func toModel(s *model.Swipe) SwipeModel {
 	return SwipeModel{ID: s.ID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action), CreatedAt: s.CreatedAt}
 }
 
-func resetsAtDetail(at time.Time) apperror.FieldError {
-	return apperror.FieldError{Message: "the allowance frees up then", Location: "resetsAt", Value: at.UTC().Format(time.RFC3339)}
-}
+func resetsAtValue(at time.Time) string { return at.UTC().Format(time.RFC3339) }
 
 // rateLimited is RATE_LIMITED with resetsAt and retryAfterSeconds (whole seconds, at least 1).
 func rateLimited(resetsAt, now time.Time) error {
 	secs := max(1, int(math.Ceil(resetsAt.Sub(now).Seconds())))
-	return model.ErrRateLimited.WithDetails(
-		resetsAtDetail(resetsAt),
-		apperror.FieldError{Message: "seconds until the member may swipe again", Location: "retryAfterSeconds", Value: secs},
-	)
+	return model.ErrRateLimited.WithExtra("resetsAt", resetsAtValue(resetsAt)).WithExtra("retryAfterSeconds", secs)
 }

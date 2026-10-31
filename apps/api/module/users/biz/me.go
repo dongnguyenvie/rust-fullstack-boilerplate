@@ -20,6 +20,14 @@ type MemberStore interface {
 	ConfirmBirthday(ctx context.Context, id string, birthday, now time.Time) (bool, error)
 	// CompleteOnboarding sets ACTIVE if still ONBOARDING and not completed; false otherwise.
 	CompleteOnboarding(ctx context.Context, id string, now time.Time) (bool, error)
+	// FindUsers returns the users among ids (one query).
+	FindUsers(ctx context.Context, ids []string) ([]model.User, error)
+	// TransitionStatus sets status `to` only while it is `from`; false otherwise.
+	TransitionStatus(ctx context.Context, id, from, to string, now time.Time) (bool, error)
+	// SuspendedBefore lists the SUSPENDED members whose suspension ended before now.
+	SuspendedBefore(ctx context.Context, now time.Time, limit int) ([]string, error)
+	// IdentityChangesSince lists members whose identities were created or changed after since.
+	IdentityChangesSince(ctx context.Context, since time.Time, limit int) ([]port.IdentityStamp, error)
 }
 
 // OnboardingStatus is PRO-2: the first step that is not complete, DONE once every step is.

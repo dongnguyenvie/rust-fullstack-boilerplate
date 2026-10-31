@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"api/common/apperror"
 	"api/internal/enum"
 	"api/module/discovery/model"
 )
@@ -143,10 +142,7 @@ func (b *Boosts) Activate(ctx context.Context, userID string) (BoostStatus, erro
 				if allowance == 0 {
 					return model.ErrNoBoostsLeft
 				}
-				return model.ErrNoBoostsLeft.WithDetails(apperror.FieldError{
-					Message: "the monthly allowance resets then", Location: "resetsAt",
-					Value: nextMonthStart(period, loc).Format(time.RFC3339),
-				})
+				return model.ErrNoBoostsLeft.WithExtra("resetsAt", nextMonthStart(period, loc).Format(time.RFC3339))
 			}
 			source = enum.BoostSourcePack
 		}
