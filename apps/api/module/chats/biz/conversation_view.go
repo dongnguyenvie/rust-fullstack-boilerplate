@@ -5,13 +5,19 @@ import (
 	"time"
 
 	"api/module/chats/model"
-	profilesport "api/module/profiles/port"
 )
 
-// Profiles returns the public profile cards of members as viewerID may see them; a member not
-// visible right now is missing from the map (profiles module).
+// PublicProfile is the other member of a conversation as the viewer sees it.
+// TODO(BP-1.5): the member card of the conversation gate (users), the profiles module is gone.
+type PublicProfile struct {
+	UserID    string  `json:"userId" format:"uuid"`
+	FirstName *string `json:"firstName"`
+}
+
+// Profiles returns the public cards of members as viewerID may see them; a member not visible
+// right now is missing from the map.
 type Profiles interface {
-	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]PublicProfile, error)
 }
 
 // VideoCallSettings are the two video call switches of a conversation (CHA-101).
@@ -32,7 +38,7 @@ type ConversationView struct {
 	MatchID     string
 	OtherUserID string
 	// Other is nil when the other member is not visible right now (MAT-23).
-	Other         *profilesport.PublicProfile
+	Other         *PublicProfile
 	LastMessage   *MessageView
 	LastMessageAt *time.Time
 	UnreadCount   int

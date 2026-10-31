@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"api/module/chats/model"
-	matchesport "api/module/matches/port"
 	usersport "api/module/users/port"
 )
 
@@ -20,11 +19,20 @@ type Members interface {
 	ChatMembers(ctx context.Context, ids []string) (map[string]usersport.ChatMember, error)
 }
 
-// Matches reads matches (matches module): a conversation is reachable only while its match is
+// ChatsMatch is what chats reads of a match: its pair and whether it is still active.
+// TODO(BP-1.5): conversations open through the ConversationGate, the matches module is gone.
+type ChatsMatch struct {
+	ID         string
+	UserLowID  string
+	UserHighID string
+	Active     bool
+}
+
+// Matches reads matches: a conversation is reachable only while its match is
 // active (CHA-24..29).
 type Matches interface {
 	// MatchesByID are the matches among ids, active or ended; an unknown id is missing.
-	MatchesByID(ctx context.Context, ids []string) (map[string]matchesport.ChatsMatch, error)
+	MatchesByID(ctx context.Context, ids []string) (map[string]ChatsMatch, error)
 	// PairMatch is the id of the pair's match, active or ended, "" when there is none.
 	PairMatch(ctx context.Context, a, b string) (string, error)
 }
