@@ -12,7 +12,7 @@ import (
 
 	"api/common/apperror"
 	"api/common/clock"
-	pubmem "api/component/pubsub/memory"
+	eventsmem "api/component/events/memory"
 	"api/internal/enum"
 	discoveryport "api/module/discovery/port"
 	profilesport "api/module/profiles/port"
@@ -322,7 +322,7 @@ func newRig(t *testing.T) *rig {
 		guard:   &fakeGuard{},
 	}
 	d := biz.Deps{
-		Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), PubSub: pubmem.New(16),
+		Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Events: eventsmem.New(nil),
 		Profiles: fakeProfiles{}, Blocks: r.blocks, Entitlements: r.ent, Balances: r.bal, Guard: r.guard, Matcher: r.matcher,
 	}
 	r.limits = biz.NewLimits(st, d)

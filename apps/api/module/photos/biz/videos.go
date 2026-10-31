@@ -100,9 +100,13 @@ func (s *Service) ConfirmVideoUpload(ctx context.Context, userID string, in Conf
 		s.releaseFile(ctx, id)
 	}
 	if created {
-		s.publish(ctx, model.TopicVideoUploaded, model.VideoUploaded{
+		// After the commit, as photos.photoUploaded (TODO(HF-5.18): in the transaction).
+		err := s.Events.Publish(ctx, model.TopicVideoUploaded, model.VideoUploaded{
 			VideoID: video.ID, UserID: userID, StorageKey: video.StorageKey, Bucket: video.Bucket,
 		})
+		if err != nil {
+			return ProfileVideo{}, err
+		}
 	}
 	return s.videoDTO(ctx, video)
 }

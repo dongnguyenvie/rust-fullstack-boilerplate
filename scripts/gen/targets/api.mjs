@@ -1,14 +1,14 @@
 /**
  * Go API targets (apps/api/README.md *Add a module* / *Add a driver*, apps/api/CLAUDE.md): a module
  * folder (`module.go`, `model/`, `biz/`, `storage/`, `transport/http/`) listed in
- * `internal/app/modules.go`, a biz use case + huma operation pair, a queue job, a pubsub event, a
+ * `internal/app/modules.go`, a biz use case + huma operation pair, a queue job, a domain event (outbox), a
  * component with a driver and the suite its drivers share, a goose migration. Every file passes
  * `check:structure`, `check:openapi` and `lint` as written.
  *
  * Generated modules carry two markers the targets edit: `// gen:operations` in the transport's
  * `Register` and `// gen:jobs` in the module's `Jobs`. A hand-written module gets them by hand.
  */
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { addGoImport, insertAtMarker } from '../lib/go.mjs';
 import { insertInBlock } from '../lib/edit.mjs';
 import {
@@ -549,84 +549,106 @@ func (s *Service) Run${P}(ctx context.Context, p model.${P}Job) error {
 
 // ------------------------------------------------------------------- event
 
-function listenMethod(m) {
-  return `
-func (m *Module) listen(ctx context.Context, topic string, handle func(context.Context, []byte) error) {
-	sub, err := m.pubsub.Subscribe(ctx, topic)
-	if err != nil {
-		m.log.Error("${m}: subscribe failed", "topic", topic, "err", err)
-		return
-	}
-	for msg := range sub.C() {
-		if err := handle(ctx, msg.Payload); err != nil {
-			m.log.Error("${m}: listener failed", "topic", topic, "err", err)
-		}
-	}
-}
-`;
-}
-
-/** Adds the topic and its payload to `model/events.go` of module `owner` (idempotent). */
-function addTopic(plan, owner, source, name, P) {
-  const rel = `${moduleDir(owner)}/model/events.go`;
-  const mirrored = owner !== source;
+/**
+ * `const Lane = "<m>"` in the module's model (ENG-476) unless a model file declares it already;
+ * listeners register on it (events.Listen).
+ */
+function ensureLane(plan, m) {
+  const dir = `${moduleDir(m)}/model`;
+  const onDisk = existsSync(plan.abs(dir)) ? readdirSync(plan.abs(dir)).map((f) => `${dir}/${f}`) : [];
+  const pending = [...plan.pending.keys()].filter((k) => k.startsWith(`${dir}/`));
+  const files = [...new Set([...onDisk, ...pending])].filter((f) => f.endsWith('.go') && plan.exists(f));
+  if (files.some((f) => /^\s*(const\s+)?Lane\s*=/m.test(plan.read(f)))) return;
   const decl = `
-// Topic${P} is published by the ${source} module when TODO (spec reference)${mirrored ? '; the same string as there' : ''}.
-const Topic${P} = "${source}.${name}"
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "${m}"
+`;
+  const rel = `${dir}/events.go`;
+  if (plan.exists(rel)) plan.edit(rel, (text) => `${text.replace(/\s*$/, '\n')}${decl}`);
+  else plan.create(rel, `package model\n${decl}`);
+}
 
-// ${P}Event is the payload of Topic${P}.
+/** Adds the topic and its payload to `model/events.go` of module `m` (idempotent). */
+function addTopic(plan, m, name, P) {
+  const rel = `${moduleDir(m)}/model/events.go`;
+  const decl = `
+// Topic${P} is published by the ${m} module, in the transaction of the change, when TODO (spec
+// reference).
+const Topic${P} = "${m}.${name}"
+
+// ${P}Event is the payload of Topic${P}: ids and the fields listeners need, stored as JSON (ENG-91).
 type ${P}Event struct {
 	ID string \`json:"id"\`
 }
 `;
   if (plan.exists(rel))
     plan.edit(rel, (text) => (text.includes(`Topic${P} `) ? text : `${text.replace(/\s*$/, '\n')}${decl}`));
+  else plan.create(rel, `package model\n\n// Events of the ${m} module (ENG-91).\n${decl}`);
+}
+
+/** Re-exports the topic and its payload from `port/events.go` of module `m` (ENG-475, idempotent). */
+function addPortTopic(plan, m, P) {
+  const rel = `${moduleDir(m)}/port/events.go`;
+  const decl = `
+// Topic${P} is model.Topic${P}, for the modules that listen to it.
+const Topic${P} = model.Topic${P}
+
+// ${P}Event is the payload of Topic${P}.
+type ${P}Event = model.${P}Event
+`;
+  if (plan.exists(rel))
+    plan.edit(rel, (text) =>
+      text.includes(`Topic${P} `) ? text : addGoImport(`${text.replace(/\s*$/, '\n')}${decl}`, `api/module/${m}/model`),
+    );
   else
     plan.create(
       rel,
-      `package model\n\n// Events of the ${owner} module (ENG-91)${mirrored ? ' and the topics it listens to' : ''}.\n${decl}`,
+      `package port\n\nimport "api/module/${m}/model"\n\n// Events of the ${m} module other modules listen to (ENG-91, ENG-475).\n${decl}`,
     );
 }
 
 /**
  * `api:event <module> <pastTenseCamel> [--listen <module>]`: `Topic<Event>` and `<Event>Event` in
- * `model/events.go`, `biz.Publish<Event>`; `--listen <m>` adds `On<Event>` to the biz of <m> and starts
- * its listener at the `// gen:jobs` marker (the topic is mirrored in <m>'s model when it is another
- * module: modules share no code but a port).
+ * `model/events.go`, their re-export in `port/events.go`, and `biz.Publish<Event>`, which stores the
+ * event in the outbox inside the transaction ctx carries (component/events, ENG-91). `--listen <m>`
+ * adds the use case `On<Event>` to the biz of <m> and registers it with `events.Listen` at the
+ * `// gen:jobs` marker: the job `<m>.on-<topic-kebab>` on the lane of <m>, run once per event,
+ * at least once (ENG-474). Another module reads the topic and payload from the publisher's port.
  */
 export function apiEvent(plan, [m, name], flags) {
   existingModule(plan, m);
   assertName('event', name, CAMEL, 'created');
   const P = `${pascal(singular(m))}${pascal(name)}`;
   const publishRel = `${moduleDir(m)}/biz/${snake(P)}_event.go`;
-  addTopic(plan, m, m, name, P);
+  addTopic(plan, m, name, P);
+  addPortTopic(plan, m, P);
   plan.create(
     publishRel,
     `package biz
 
 import (
 	"context"
-	"encoding/json"
 
-	"api/component/pubsub"
+	"api/component/events"
 	"api/module/${m}/model"
 )
 
-// Publish${P} publishes Topic${P} (at most once: a listener that is down misses it).
-func Publish${P}(ctx context.Context, ps pubsub.PubSub, e model.${P}Event) error {
-	raw, err := json.Marshal(e)
-	if err != nil {
-		return err
-	}
-	return ps.Publish(ctx, model.Topic${P}, raw)
+// Publish${P} stores Topic${P} in the outbox, inside the transaction ctx carries, so it commits or
+// rolls back with the change; return its error from the transaction (ENG-91).
+func Publish${P}(ctx context.Context, pub events.Publisher, e model.${P}Event) error {
+	return pub.Publish(ctx, model.Topic${P}, e)
 }
 `,
   );
-  plan.next(`publish it from a use case: biz.Publish${P}(ctx, d.PubSub, model.${P}Event{ID: …})`);
+  plan.next(
+    `publish it inside the use case's transaction (store.InTx): biz.Publish${P}(ctx, d.Events, model.${P}Event{ID: …}) with the events.Publisher of platform.Deps`,
+  );
 
   if (!flags.listen) return;
   const l = existingModule(plan, flags.listen);
-  addTopic(plan, l, m, name, P);
+  const same = l === m;
+  ensureLane(plan, l);
+  const ref = same ? 'model' : `${m}port`;
   const onRel = `${moduleDir(l)}/biz/on_${snake(P)}.go`;
   plan.createNew(
     onRel,
@@ -634,15 +656,14 @@ func Publish${P}(ctx context.Context, ps pubsub.PubSub, e model.${P}Event) error
 
 import (
 	"context"
-	"encoding/json"
 
-	"api/module/${l}/model"
+	${same ? `"api/module/${m}/model"` : `${m}port "api/module/${m}/port"`}
 )
 
-// On${P} handles Topic${P}. TODO: what it does (spec reference).
-func (s *Service) On${P}(ctx context.Context, payload []byte) error {
-	var e model.${P}Event
-	if err := json.Unmarshal(payload, &e); err != nil || e.ID == "" {
+// On${P} handles Topic${P} of the ${m} module. TODO: what it does (spec reference). It runs at least
+// once per event, so it is idempotent; an error retries it (ENG-474).
+func (s *Service) On${P}(ctx context.Context, e ${ref}.${P}Event) error {
+	if e.ID == "" {
 		return nil
 	}
 	return nil
@@ -654,31 +675,17 @@ func (s *Service) On${P}(ctx context.Context, payload []byte) error {
     let out = insertAtMarker(
       text,
       'jobs',
-      [
-        'if _, ok := r.(queue.Queue); ok {',
-        `\tgo m.listen(context.Background(), model.Topic${P}, m.svc.On${P})`,
-        '}',
-      ],
-      { file: moduleRel, present: (t) => t.includes(`model.Topic${P}, m.svc.On${P}`) },
+      [`events.Listen(r, model.Lane, ${ref}.Topic${P}, m.svc.On${P})`],
+      { file: moduleRel, present: (t) => t.includes(`${ref}.Topic${P}, m.svc.On${P})`) },
     );
-    if (!/func \(m \*Module\) listen\(/.test(out)) {
-      if (!/^type Module struct \{\n/m.test(out) || !/return &Module\{/.test(out))
-        throw new GenError(
-          `${moduleRel}: add pubsub / log fields and a listen method by hand (not a generated module)`,
-        );
-      out = out
-        .replace(
-          /^type Module struct \{\n/m,
-          'type Module struct {\n\tpubsub pubsub.PubSub\n\tlog    *slog.Logger\n',
-        )
-        .replace(/return &Module\{/, 'return &Module{pubsub: d.PubSub, log: d.Log, ');
-      out = `${out.replace(/\s*$/, '\n')}${listenMethod(l)}`;
-      out = addGoImport(addGoImport(out, 'log/slog'), 'api/component/pubsub');
-    }
-    out = addGoImport(out, 'context');
-    return addGoImport(out, `api/module/${l}/model`);
+    out = addGoImport(out, 'api/component/events');
+    out = addGoImport(out, `api/module/${l}/model`);
+    if (!same) out = addGoImport(out, `api/module/${m}/port`, `${m}port`);
+    return out;
   });
-  plan.next(`fill On${P} in module/${l}/biz/on_${snake(P)}.go; listeners run in the worker role`);
+  plan.next(
+    `fill On${P} in module/${l}/biz/on_${snake(P)}.go; the events relay enqueues it as ${l}.on-${kebab(m)}-${kebab(name)} where the workers run`,
+  );
 }
 
 // --------------------------------------------------------------- component

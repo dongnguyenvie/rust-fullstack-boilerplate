@@ -59,13 +59,13 @@ func (r *Rewinds) Rewind(ctx context.Context, userID string) (RewindResult, erro
 			}
 		}
 		undone = last
+		if isPositive(last.Action) {
+			return r.d.Events.Publish(ctx, model.TopicRewound, swipeEvent(last, nil))
+		}
 		return nil
 	})
 	if err != nil {
 		return RewindResult{}, err
-	}
-	if isPositive(undone.Action) {
-		publish(ctx, r.d, model.TopicRewound, undone, nil)
 	}
 	limits, err := r.limits.For(ctx, swiper)
 	if err != nil {

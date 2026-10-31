@@ -31,22 +31,29 @@ func (s *Service) BlockUser(ctx context.Context, blockerID, blockedID string) er
 	if err := s.assertTarget(ctx, blockerID, blockedID); err != nil {
 		return err
 	}
-	created, err := s.Store.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: blockerID, BlockedID: blockedID, CreatedAt: s.Clock.Now()})
-	if err != nil {
-		return err
-	}
-	return s.afterBlock(ctx, blockerID, blockedID, created)
+	return s.Store.InTx(ctx, func(ctx context.Context) error {
+		created, err := s.Store.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: blockerID, BlockedID: blockedID, CreatedAt: s.Clock.Now()})
+		if err != nil {
+			return err
+		}
+		if err := s.afterBlock(ctx, blockerID, blockedID); err != nil {
+			return err
+		}
+		return s.publishBlocked(ctx, blockerID, blockedID, created)
+	})
 }
 
-// afterBlock ends the match (the block is already visible to every check) and tells listeners.
-func (s *Service) afterBlock(ctx context.Context, blockerID, blockedID string, created bool) error {
-	if err := s.Matches.EndBetween(ctx, blockerID, blockedID, model.MatchEndedBlock, blockerID); err != nil {
-		return err
+// afterBlock ends the match (SAF-5).
+func (s *Service) afterBlock(ctx context.Context, blockerID, blockedID string) error {
+	return s.Matches.EndBetween(ctx, blockerID, blockedID, model.MatchEndedBlock, blockerID)
+}
+
+// publishBlocked tells listeners about a new block row, in the transaction that made it.
+func (s *Service) publishBlocked(ctx context.Context, blockerID, blockedID string, created bool) error {
+	if !created {
+		return nil
 	}
-	if created {
-		s.publish(ctx, model.TopicBlocked, model.Blocked{BlockerID: blockerID, BlockedID: blockedID})
-	}
-	return nil
+	return s.Events.Publish(ctx, model.TopicBlocked, model.Blocked{BlockerID: blockerID, BlockedID: blockedID})
 }
 
 // BlockedAmong is the subset of userIDs in a block with the viewer, either way.

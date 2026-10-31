@@ -54,10 +54,3 @@ func (s *Service) UnregisterPushToken(ctx context.Context, userID, token string)
 func (s *Service) PurgeStaleTokens(ctx context.Context) (int, error) {
 	return s.store.DeleteStaleTokens(ctx, s.clock.Now().AddDate(0, 0, -model.TokenStaleDays))
 }
-
-// dropTokens is NTF-9 (sign-out, deletion); a failure is logged, never fatal.
-func (s *Service) dropTokens(ctx context.Context, userID, deviceID string) {
-	if err := s.store.DeleteTokens(ctx, userID, deviceID); err != nil {
-		s.log.ErrorContext(ctx, "dropping push tokens failed", "user", userID, "err", err)
-	}
-}

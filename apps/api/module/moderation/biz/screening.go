@@ -11,7 +11,6 @@ import (
 	"api/common/ids"
 	"api/common/paging"
 	"api/component/imageproc"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/screening"
 	"api/internal/enum"
@@ -79,61 +78,27 @@ func (s *Service) Classify(labels []screening.Label) outcome {
 	return outcome{Status: enum.PhotoReviewStatusApproved}
 }
 
-// Listen subscribes to the events that feed the screening (photos, chats, safety) and the purge.
-func (s *Service) Listen(ctx context.Context) error {
-	handlers := map[string]func(context.Context, []byte){
-		photosport.TopicPhotoUploaded: on(s, s.onPhotoUploaded),
-		photosport.TopicVideoUploaded: on(s, s.onVideoUploaded),
-		model.TopicChatPhotoPending:   on(s, s.onChatPhoto),
-		model.TopicReported:           on(s, s.onReported),
-		model.TopicUserPurged:         on(s, s.onPurged),
-	}
-	for topic, h := range handlers {
-		sub, err := s.PubSub.Subscribe(ctx, topic)
-		if err != nil {
-			return err
-		}
-		go func(sub pubsub.Subscription, h func(context.Context, []byte)) {
-			for m := range sub.C() {
-				h(ctx, m.Payload)
-			}
-		}(sub, h)
-	}
-	return nil
-}
-
-// on decodes a payload into T for a typed handler; a malformed payload is logged and dropped.
-func on[T any](s *Service, h func(context.Context, T) error) func(context.Context, []byte) {
-	return func(ctx context.Context, raw []byte) {
-		var ev T
-		if err := json.Unmarshal(raw, &ev); err != nil {
-			s.Log.WarnContext(ctx, "moderation: bad event payload", "err", err)
-			return
-		}
-		if err := h(ctx, ev); err != nil {
-			s.Log.ErrorContext(ctx, "moderation: handling an event failed", "err", err)
-		}
-	}
-}
-
-func (s *Service) onPhotoUploaded(ctx context.Context, e photosport.PhotoUploaded) error {
+// OnPhotoUploaded queues the screening of a new profile photo (MOD-1).
+func (s *Service) OnPhotoUploaded(ctx context.Context, e photosport.PhotoUploaded) error {
 	if e.ModerationStatus != enum.PhotoModerationStatusPending {
 		return nil
 	}
 	return s.enqueueScreening(ctx, UnscreenedMedia{Kind: enum.PhotoReviewKindProfile, UserID: e.UserID, Photo: e.PhotoID, Key: e.StorageKey, Bucket: e.Bucket}, enum.ModerationPriorityNormal)
 }
 
-func (s *Service) onVideoUploaded(ctx context.Context, e photosport.VideoUploaded) error {
+// OnVideoUploaded queues the screening of a new profile video.
+func (s *Service) OnVideoUploaded(ctx context.Context, e photosport.VideoUploaded) error {
 	return s.enqueueScreening(ctx, UnscreenedMedia{Kind: enum.PhotoReviewKindVideo, UserID: e.UserID, Video: e.VideoID, Key: e.StorageKey, Bucket: e.Bucket}, enum.ModerationPriorityNormal)
 }
 
-func (s *Service) onChatPhoto(ctx context.Context, e model.ChatPhotoPending) error {
+// OnChatPhoto queues the screening of a chat photo (MOD-11).
+func (s *Service) OnChatPhoto(ctx context.Context, e model.ChatPhotoPending) error {
 	return s.enqueueScreening(ctx, UnscreenedMedia{Kind: enum.PhotoReviewKindChat, UserID: e.SenderID, Photo: "", Video: "", Key: e.StorageKey, Bucket: e.Bucket, Message: e.MessageID}, enum.ModerationPriorityNormal)
 }
 
-// onReported re-screens the approved photos and video of a member reported for
+// OnReported re-screens the approved photos and video of a member reported for
 // INAPPROPRIATE_PHOTOS at urgent priority; they stay visible until a decision (MOD-10).
-func (s *Service) onReported(ctx context.Context, e model.Reported) error {
+func (s *Service) OnReported(ctx context.Context, e model.Reported) error {
 	if !slices.Contains(e.Reasons, string(enum.ReportReasonInappropriatePhotos)) {
 		return nil
 	}
@@ -149,8 +114,8 @@ func (s *Service) onReported(ctx context.Context, e model.Reported) error {
 	return nil
 }
 
-// onPurged deletes a purged member's selfies and verification rows (MOD-67).
-func (s *Service) onPurged(ctx context.Context, e model.UserEvent) error {
+// OnPurged deletes a purged member's selfies and verification rows (MOD-67).
+func (s *Service) OnPurged(ctx context.Context, e model.UserEvent) error {
 	rows, err := s.Store.VerificationsOf(ctx, e.UserID)
 	if err != nil {
 		return err
@@ -364,20 +329,22 @@ func (s *Service) decide(ctx context.Context, r *model.PhotoReview, out outcome,
 		if err := s.Store.UpdateReview(ctx, r); err != nil {
 			return err
 		}
-		if out.Status == enum.PhotoReviewStatusNeedsReview {
-			return nil
-		}
-		if r.PhotoID != nil || r.VideoID != nil {
-			status, reason := enum.PhotoModerationStatusApproved, (*string)(nil)
-			if out.Status == enum.PhotoReviewStatusRejected {
-				status, reason = enum.PhotoModerationStatusRejected, out.Reason
+		if out.Status != enum.PhotoReviewStatusNeedsReview {
+			if r.PhotoID != nil || r.VideoID != nil {
+				status, reason := enum.PhotoModerationStatusApproved, (*string)(nil)
+				if out.Status == enum.PhotoReviewStatusRejected {
+					status, reason = enum.PhotoModerationStatusRejected, out.Reason
+				}
+				var err error
+				if mediaBefore, err = s.Store.SetMediaStatus(ctx, r, status, reason, now); err != nil {
+					return err
+				}
 			}
-			var err error
-			if mediaBefore, err = s.Store.SetMediaStatus(ctx, r, status, reason, now); err != nil {
+			if err := s.Store.DropClaims(ctx, enum.QueueItemTypePhoto, []string{r.ID}); err != nil {
 				return err
 			}
 		}
-		return s.Store.DropClaims(ctx, enum.QueueItemTypePhoto, []string{r.ID})
+		return s.Events.Publish(ctx, model.TopicPhotoDecided, model.PhotoDecided{ReviewID: r.ID, Kind: r.Kind, UserID: r.UserID, PhotoID: r.PhotoID, MessageID: r.MessageID, VideoID: r.VideoID, Status: out.Status, Automatic: moderatorID == ""})
 	})
 	if err != nil {
 		return nil, err
@@ -402,7 +369,6 @@ func (s *Service) decide(ctx context.Context, r *model.PhotoReview, out outcome,
 	} else if out.Status == enum.PhotoReviewStatusRejected {
 		s.checkRejections(ctx, r.UserID)
 	}
-	s.publish(ctx, model.TopicPhotoDecided, model.PhotoDecided{ReviewID: r.ID, Kind: r.Kind, UserID: r.UserID, PhotoID: r.PhotoID, MessageID: r.MessageID, VideoID: r.VideoID, Status: out.Status, Automatic: moderatorID == ""})
 	return r, nil
 }
 

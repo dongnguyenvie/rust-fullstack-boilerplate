@@ -5,10 +5,10 @@ package swipes
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	adminport "api/module/admin/port"
@@ -18,6 +18,7 @@ import (
 	"api/module/swipes/port"
 	"api/module/swipes/storage"
 	swipeshttp "api/module/swipes/transport/http"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -40,7 +41,7 @@ type Module struct {
 
 // New builds the module.
 func New(d platform.Deps, opts ...Option) *Module {
-	bd := biz.Deps{Clock: d.Clock, Log: d.Log, PubSub: d.PubSub}
+	bd := biz.Deps{Clock: d.Clock, Log: d.Log, Events: d.Events}
 	for _, opt := range opts {
 		opt(&bd)
 	}
@@ -59,11 +60,9 @@ func New(d platform.Deps, opts ...Option) *Module {
 // Register adds the operations under /v1/swipes.
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
-// Jobs starts the purge listener (ACC-61); swipes has no job of its own.
+// Jobs registers the purge listener (ACC-61); swipes has no job of its own.
 func (m *Module) Jobs(r queue.Registry) {
-	if _, ok := r.(queue.Queue); ok {
-		go m.listen(context.Background())
-	}
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.onUserPurged)
 	// gen:jobs
 }
 
@@ -79,22 +78,10 @@ func (m *Module) MetricSource() adminport.MetricSource { return biz.NewMetrics(m
 // UserDetailSection is the "swipes" section of the admin member page.
 func (m *Module) UserDetailSection() adminport.UserDetailSection { return biz.NewSection(m.store) }
 
-// listen removes a purged member's swipes, sent and received (ACC-61).
-func (m *Module) listen(ctx context.Context) {
-	sub, err := m.d.PubSub.Subscribe(ctx, model.TopicUserPurged)
-	if err != nil {
-		m.d.Log.Error("swipes: subscribe failed", "topic", model.TopicUserPurged, "err", err)
-		return
+// onUserPurged removes a purged member's swipes, sent and received (ACC-61).
+func (m *Module) onUserPurged(ctx context.Context, e model.UserPurgedEvent) error {
+	if e.UserID == "" {
+		return nil
 	}
-	for msg := range sub.C() {
-		var e struct {
-			UserID string `json:"userId"`
-		}
-		if json.Unmarshal(msg.Payload, &e) != nil || e.UserID == "" {
-			continue
-		}
-		if err := m.store.Purge(ctx, e.UserID); err != nil {
-			m.d.Log.Error("swipe purge failed", "user", e.UserID, "err", err)
-		}
-	}
+	return m.store.Purge(ctx, e.UserID)
 }

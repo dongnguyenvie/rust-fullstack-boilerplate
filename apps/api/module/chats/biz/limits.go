@@ -101,7 +101,7 @@ func (s *Service) checkSpam(ctx context.Context, userID, conversationID, text st
 		}
 	}
 	if len(seen) == model.SpamConversations {
-		s.publish(ctx, model.TopicSpamSuspected, model.SpamSuspectedEvent{UserID: userID, ConversationID: conversationID})
+		return s.events.Publish(ctx, model.TopicSpamSuspected, model.SpamSuspectedEvent{UserID: userID, ConversationID: conversationID})
 	}
 	return nil
 }

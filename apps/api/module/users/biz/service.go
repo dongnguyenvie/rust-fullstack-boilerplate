@@ -5,16 +5,15 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
 	"api/component/audit"
 	"api/component/cache"
+	"api/component/events"
 	"api/component/mailer/templates"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/ratelimit"
 	"api/component/uploadprovider"
@@ -78,7 +77,7 @@ type Deps struct {
 	Clock        clock.Clock
 	Cache        cache.Cache
 	Limiter      ratelimit.Limiter
-	PubSub       pubsub.PubSub
+	Events       events.Publisher
 	Jobs         queue.Enqueuer
 	Uploads      uploadprovider.Provider
 	Audit        audit.Writer
@@ -97,6 +96,9 @@ type Deps struct {
 
 // Store is the persistence of the users module (storage implements it).
 type Store interface {
+	// InTx runs fn in a transaction (a savepoint inside one), so a change and its event commit
+	// together (ENG-489).
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 	MemberStore
 	IdentityStore
 	DeletionStore
@@ -114,16 +116,6 @@ type Service struct {
 
 // New returns the service.
 func New(d Deps) *Service { return &Service{Deps: d} }
-
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		s.Log.WarnContext(ctx, "users: publish failed", "topic", topic, "err", err)
-	}
-}
 
 func localeOf(l string) enum.Locale {
 	if l == string(enum.LocaleVi) {

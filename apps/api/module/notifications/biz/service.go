@@ -12,7 +12,6 @@ import (
 	"api/component/audit"
 	"api/component/cache"
 	"api/component/mailer/templates"
-	"api/component/pubsub"
 	"api/component/push"
 	"api/component/queue"
 	"api/module/notifications/port"
@@ -48,18 +47,17 @@ type Config struct {
 
 // Service is the notifications use cases.
 type Service struct {
-	store  Store
-	gate   port.PushGate
-	jobs   queue.Enqueuer
-	push   push.Sender
-	cache  cache.Cache
-	pubsub pubsub.PubSub
-	mail   *templates.Mailer
-	audit  audit.Writer
-	clock  clock.Clock
-	log    *slog.Logger
-	cfg    Config
-	sns    *sesSNS
+	store Store
+	gate  port.PushGate
+	jobs  queue.Enqueuer
+	push  push.Sender
+	cache cache.Cache
+	mail  *templates.Mailer
+	audit audit.Writer
+	clock clock.Clock
+	log   *slog.Logger
+	cfg   Config
+	sns   *sesSNS
 	// sendMu and lastSend space marketing sends (MKT-12).
 	sendMu   sync.Mutex
 	lastSend time.Time
@@ -72,7 +70,6 @@ type Deps struct {
 	Jobs   queue.Enqueuer
 	Push   push.Sender
 	Cache  cache.Cache
-	PubSub pubsub.PubSub
 	Mail   *templates.Mailer
 	Audit  audit.Writer
 	Clock  clock.Clock
@@ -83,7 +80,7 @@ type Deps struct {
 // New returns the service.
 func New(d Deps) *Service {
 	return &Service{
-		store: d.Store, gate: d.Gate, jobs: d.Jobs, push: d.Push, cache: d.Cache, pubsub: d.PubSub,
+		store: d.Store, gate: d.Gate, jobs: d.Jobs, push: d.Push, cache: d.Cache,
 		mail: d.Mail, audit: d.Audit, clock: d.Clock, log: d.Log, cfg: d.Config,
 		sns: newSESSNS(d.Config.SNSTopicARNs, d.Log),
 	}

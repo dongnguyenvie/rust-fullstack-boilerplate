@@ -79,8 +79,8 @@ export const TARGETS = {
     example: 'pnpm gen api:event badges awarded --listen notifications',
     what: [
       'A domain event (ENG-91): Topic<Event> = "<module>.<name>" and <Event>Event in model/events.go,',
-      'biz.Publish<Event> (pubsub). --listen <m> adds Service.On<Event> to module/<m>/biz and starts its',
-      'listener at the `// gen:jobs` marker (worker role); another module mirrors the topic in its own model.',
+      'their re-export in port/events.go, biz.Publish<Event> (the outbox, in the transaction). --listen <m>',
+      'adds Service.On<Event> to module/<m>/biz and registers it with events.Listen at `// gen:jobs` (ENG-474).',
     ],
   },
   'api:component': {

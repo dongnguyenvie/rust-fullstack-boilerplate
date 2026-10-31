@@ -163,7 +163,13 @@ func (s *Service) StartCall(ctx context.Context, userID, conversationID string) 
 		ID: id, ConversationID: conversationID, CallerID: userID, CalleeID: calleeID, Status: enum.CallStatusRinging,
 		Provider: s.video.Name(), Room: model.RoomName(id), CreatedAt: now, UpdatedAt: now,
 	}
-	if err := s.store.CreateCall(ctx, c); err != nil {
+	err = s.store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.store.CreateCall(ctx, c); err != nil {
+			return err
+		}
+		return s.events.Publish(ctx, model.TopicCallRinging, model.CallEvent{CallID: id, ConversationID: conversationID, CallerID: userID, CalleeID: calleeID})
+	})
+	if err != nil {
 		if errors.Is(err, ErrCallBusy) {
 			return ChatCall{}, model.ErrCallBusy
 		}
@@ -171,7 +177,6 @@ func (s *Service) StartCall(ctx context.Context, userID, conversationID string) 
 	}
 	s.video.CreateRoom(ctx, c.Room)
 	s.scheduleTimeout(ctx, id, model.CallTimeoutRing, model.CallRing)
-	s.publish(ctx, model.TopicCallRinging, model.CallEvent{CallID: id, ConversationID: conversationID, CallerID: userID, CalleeID: calleeID})
 	s.callEvent(ctx, []string{userID, calleeID}, enum.CallEventTypeRinging, conversationID, &c)
 	return s.withJoin(ctx, c, userID)
 }
@@ -334,7 +339,17 @@ func (s *Service) endCallsOfMatch(ctx context.Context, matchID string) {
 // or hang-up does nothing), then closes the room, writes the call log (CHA-114) and tells both
 // members.
 func (s *Service) finish(ctx context.Context, c model.CallSession, status enum.CallStatus, reason *enum.CallEndReason, endedAt time.Time) (model.CallSession, error) {
-	moved, err := s.store.FinishCall(ctx, c.ID, status, reason, endedAt)
+	var moved bool
+	err := s.store.InTx(ctx, func(ctx context.Context) error {
+		var err error
+		if moved, err = s.store.FinishCall(ctx, c.ID, status, reason, endedAt); err != nil || !moved {
+			return err
+		}
+		if status == enum.CallStatusMissed {
+			return s.events.Publish(ctx, model.TopicCallMissed, model.CallEvent{CallID: c.ID, ConversationID: c.ConversationID, CallerID: c.CallerID, CalleeID: c.CalleeID})
+		}
+		return nil
+	})
 	if err != nil {
 		return c, err
 	}
@@ -345,9 +360,6 @@ func (s *Service) finish(ctx context.Context, c model.CallSession, status enum.C
 	s.video.CloseRoom(ctx, c.Room)
 	if err := s.addCallLog(ctx, current, talkTime(current, &endedAt)); err != nil {
 		s.log.ErrorContext(ctx, "chats: call log failed", "call", c.ID, "err", err)
-	}
-	if status == enum.CallStatusMissed {
-		s.publish(ctx, model.TopicCallMissed, model.CallEvent{CallID: c.ID, ConversationID: c.ConversationID, CallerID: c.CallerID, CalleeID: c.CalleeID})
 	}
 	s.callEvent(ctx, []string{c.CallerID, c.CalleeID}, finalEvent[status], c.ConversationID, &current)
 	return current, nil

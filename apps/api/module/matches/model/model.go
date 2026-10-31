@@ -110,20 +110,26 @@ type ExpireJob struct {
 	ExpiresAt int64 `json:"expiresAt"`
 }
 
-// Domain events (matches.events.ts), published after commit. Notifications, chats and analytics
-// listen.
+// Domain events (ENG-91), published in the transaction of the change. Notifications, chats and
+// analytics listen.
 const (
 	TopicCreated   = "matches.created"
 	TopicUnmatched = "matches.unmatched"
 	TopicExtended  = "matches.extended"
 )
 
-// Topics of other modules this module listens to.
-const (
-	TopicUserDeleted = "users.deleted"
-	TopicUserPurged  = "users.purged"
-	TopicMessageSent = "chats.messageSent"
-)
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "matches"
+
+// UserGoneEvent is the payload of users.deleted and users.purged this module reads.
+type UserGoneEvent struct {
+	UserID string `json:"userId"`
+}
+
+// MessageSentEvent is the part of chats.messageSent this module reads.
+type MessageSentEvent struct {
+	MatchID string `json:"matchId"`
+}
 
 // Realtime event types (match.created and match.removed).
 const (

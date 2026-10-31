@@ -119,6 +119,17 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 				})
 			}
 		}
+		// The swipe event commits with the swipe (ENG-91).
+		var matchID *string
+		if match != nil {
+			matchID = &match.MatchID
+		}
+		switch action {
+		case enum.SwipeActionLike:
+			return w.d.Events.Publish(ctx, model.TopicLiked, swipeEvent(row, matchID))
+		case enum.SwipeActionSuperLike:
+			return w.d.Events.Publish(ctx, model.TopicSuperLiked, swipeEvent(row, matchID))
+		}
 		return nil
 	})
 	if errors.Is(err, ErrSwipeExists) {
@@ -133,16 +144,6 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 		return SwipeResult{}, err
 	}
 
-	var matchID *string
-	if match != nil {
-		matchID = &match.MatchID
-	}
-	switch action {
-	case enum.SwipeActionLike:
-		publish(ctx, w.d, model.TopicLiked, row, matchID)
-	case enum.SwipeActionSuperLike:
-		publish(ctx, w.d, model.TopicSuperLiked, row, matchID)
-	}
 	return w.result(ctx, swiper, row, match)
 }
 

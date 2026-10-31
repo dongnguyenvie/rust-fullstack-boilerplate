@@ -11,6 +11,7 @@ import (
 	"api/component/audit"
 	"api/component/cache"
 	"api/component/crypto"
+	"api/component/events"
 	"api/component/hasher"
 	"api/component/imageproc"
 	"api/component/mailer"
@@ -31,12 +32,16 @@ import (
 // Deps are the dependencies of every module. In the OpenAPI dump (cmd/openapi) DB is nil and
 // the network components are not dialled: a module's New and Register must not use them.
 type Deps struct {
-	Config    *config.Config
-	Log       *slog.Logger
-	DB        *gorm.DB
-	Clock     clock.Clock
-	Cache     cache.Cache
-	PubSub    pubsub.PubSub
+	Config *config.Config
+	Log    *slog.Logger
+	DB     *gorm.DB
+	Clock  clock.Clock
+	Cache  cache.Cache
+	// PubSub carries realtime fan-out only (ENG-36); domain events go through Events.
+	PubSub pubsub.PubSub
+	// Events publishes domain events into the outbox (ENG-91); listeners register with
+	// events.Listen in the module's Jobs. Nil in the OpenAPI dump, which publishes nothing.
+	Events    events.Publisher
 	Jobs      queue.Enqueuer
 	RateLimit ratelimit.Limiter
 	Tokens    tokenprovider.Provider

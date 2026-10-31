@@ -10,8 +10,8 @@ import (
 	"time"
 
 	"api/common/clock"
+	"api/component/events"
 	"api/component/imageproc"
-	"api/component/pubsub"
 	"api/component/uploadprovider"
 	"api/internal/enum"
 	"api/module/photos/model"
@@ -105,7 +105,7 @@ type Deps struct {
 	Objects Objects
 	Signer  Signer
 	Images  imageproc.Processor
-	PubSub  pubsub.PubSub
+	Events  events.Publisher
 	Clock   clock.Clock
 	Log     *slog.Logger
 	// CDNURL, when set, makes photo and video URLs <CDNURL>/<key> instead of signed (PHOTO_CDN_URL).

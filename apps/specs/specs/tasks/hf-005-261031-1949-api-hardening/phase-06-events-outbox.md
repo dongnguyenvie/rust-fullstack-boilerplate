@@ -42,6 +42,63 @@ listener is named and registered (`events.Listen(reg, topic, lane, name, handler
 an event with no listener, how memory mode runs the relay in-process, and how tests publish
 synchronously. Pick, then record changes to D5 with `pnpm task decide HF-5 "…"`.
 
+**Registering a listener** (the relay must know, per topic, which jobs to enqueue):
+
+- (a) A method on the component, `d.Events.Listen(reg, lane, topic, h)`: the route table lives in
+  the outbox. But `Jobs` also runs in the OpenAPI dump (`internal/app/http.go` passes `noJobs{}`)
+  where there is no database, so `Deps.Events` would need a stand-in there, and every module keeps
+  the component on its struct only to register.
+- (b) A package function over the registry, `events.Listen(reg, lane, topic, h)`: it registers the
+  job `<lane>.on-<topic-kebab>` on `reg` and, when `reg` is also an `events.Router`, records the
+  route. `internal/app` hands `Jobs` the queue wrapped with the outbox's router (and the relay's
+  start / close, so the relay runs exactly where the workers run, ENG-488). Any other registry
+  (the dump, a test) just gets the job. Typed: `Listen[T]` decodes the payload into `T` and a
+  malformed one is `queue.Permanent`.
+- (c) A static topic → listener list in `internal/app`: one more file every event edits, and it
+  drifts from what `Jobs` registers.
+
+Chosen **(b)**. The job name is derived from lane and topic (ENG-102), so there is no `name`
+argument; a second listener of one lane on one topic panics at boot (the queue refuses a duplicate
+job name).
+
+**Waking the relay**: (a) poll only (1 s): simple, up to 1 s late everywhere; (b) `LISTEN/NOTIFY`
+on a dedicated pgx connection: instant across processes, but a held connection out of the pool
+and reconnect handling; (c) poll every second plus an in-process wake-up that `Publish` registers
+with `dbtx.AfterCommit`: instant in `single` mode, at most 1 s late in `cluster` (the publisher is an
+API process, the relay a worker). Chosen **(c)**; (b) can come later without changing callers.
+
+**Details chosen**:
+
+- Table `outbox_events` (owned by the component, `none` in the member-data registry since no
+  column is a member id): `id uuid` primary key (made in Go), `topic text`, `payload jsonb`,
+  `created_at`, `relayed_at` null until relayed, `attempts int`, `last_error text`; a partial
+  index on `(created_at, id) WHERE relayed_at IS NULL` for the claim and one on `relayed_at WHERE
+  relayed_at IS NOT NULL` for the sweep.
+- Relay: one transaction per batch of 100 rows, `ORDER BY created_at, id … FOR UPDATE SKIP
+  LOCKED`; each row's listeners are enqueued with id `<lane>:on:<eventId>` and the row is marked
+  relayed in that transaction; a row whose enqueue failed gets `attempts + 1` and `last_error`,
+  stays unrelayed and is retried next tick (logged at `ERROR`). A full batch loops at once, a short
+  one waits for the next tick or wake-up.
+- Ordering: none promised, even per topic (jobs run concurrently and retry); listeners are
+  idempotent and order-tolerant (ENG-474). The claim order only keeps the oldest first.
+- Event with no listener: marked relayed, nothing enqueued (logged at `DEBUG`).
+- Retention: `housekeeping.events-outbox-sweep` (schedule `housekeeping-events-outbox-sweep`,
+  04:40 UTC daily, registered by the wiring, not a module) deletes relayed rows older than 7 days,
+  at most 10 000 a run; unrelayed rows are never deleted. Payloads carry member ids, so purged ids
+  linger at most 7 days in relayed rows.
+- Memory mode: the outbox is always Postgres (it has to join the transaction); with
+  `QUEUE_DRIVER=memory` the relay enqueues into the in-process queue in the one `single` process,
+  so a relayed event whose job had not run is lost on a crash (the memory queue's own limit); an
+  unrelayed event never is.
+- Tests: `component/events/memory` records what was published (`Published(topic)`) and relays into
+  any `queue.Enqueuer`, so a unit test asserts publications synchronously without Postgres; the
+  contract suite `internal/testutil/contract/events.go` runs on both drivers.
+- Publishers: `Publish(ctx, topic, payload any) error` marshals the payload itself (no per-module
+  `publish` helper, D8). A publish inside a transaction returns its error so the change rolls back
+  (D2); a use case that writes and publishes is put in one transaction where its store has `InTx`
+  (swipes, matches, users purge); a publish alone returns its error to the caller (a job retries,
+  a request answers 5xx).
+
 ## Files owned
 
 - Create: `component/events/` (interface, outbox driver, relay), the migration from `pnpm gen

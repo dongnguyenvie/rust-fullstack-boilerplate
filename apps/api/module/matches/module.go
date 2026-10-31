@@ -9,9 +9,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	adminport "api/module/admin/port"
+	chatsport "api/module/chats/port"
 	discoveryport "api/module/discovery/port"
 	"api/module/matches/biz"
 	"api/module/matches/model"
@@ -19,6 +21,7 @@ import (
 	"api/module/matches/storage"
 	matcheshttp "api/module/matches/transport/http"
 	swipesport "api/module/swipes/port"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -39,7 +42,7 @@ type Module struct {
 
 // New builds the module.
 func New(d platform.Deps, opts ...Option) *Module {
-	bd := biz.Deps{Clock: d.Clock, Log: d.Log, PubSub: d.PubSub, Realtime: d.Realtime, Jobs: d.Jobs, Analytics: d.Analytics}
+	bd := biz.Deps{Clock: d.Clock, Log: d.Log, Events: d.Events, Realtime: d.Realtime, Jobs: d.Jobs, Analytics: d.Analytics}
 	for _, opt := range opts {
 		opt(&bd)
 	}
@@ -74,12 +77,9 @@ func (m *Module) Jobs(r queue.Registry) {
 		return err
 	})
 	_ = r.Schedule("matches-expiry-sweep", model.CronExpirySweep, model.JobExpirySweep, nil)
-	if _, ok := r.(queue.Queue); ok {
-		ctx := context.Background()
-		go m.listen(ctx, model.TopicUserDeleted, m.onUserGone)
-		go m.listen(ctx, model.TopicUserPurged, m.onUserGone)
-		go m.listen(ctx, model.TopicMessageSent, m.onMessageSent)
-	}
+	events.Listen(r, model.Lane, usersport.TopicDeleted, m.onUserGone)
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.onUserGone)
+	events.Listen(r, model.Lane, chatsport.TopicMessageSent, m.onMessageSent)
 	// gen:jobs
 }
 
@@ -101,35 +101,18 @@ func (m *Module) MetricSource() adminport.MetricSource { return biz.NewMetrics(m
 // UserDetailSection is the "matches" section of the admin member page.
 func (m *Module) UserDetailSection() adminport.UserDetailSection { return biz.NewSection(m.store) }
 
-func (m *Module) listen(ctx context.Context, topic string, handle func(context.Context, []byte) error) {
-	sub, err := m.d.PubSub.Subscribe(ctx, topic)
-	if err != nil {
-		m.d.Log.Error("matches: subscribe failed", "topic", topic, "err", err)
-		return
-	}
-	for msg := range sub.C() {
-		if err := handle(ctx, msg.Payload); err != nil {
-			m.d.Log.Error("matches: listener failed", "topic", topic, "err", err)
-		}
-	}
-}
-
-func (m *Module) onUserGone(ctx context.Context, payload []byte) error {
-	var e struct {
-		UserID string `json:"userId"`
-	}
-	if json.Unmarshal(payload, &e) != nil || e.UserID == "" {
+// onUserGone is MAT-33: deletion and purge end the member's matches.
+func (m *Module) onUserGone(ctx context.Context, e model.UserGoneEvent) error {
+	if e.UserID == "" {
 		return nil
 	}
 	_, err := m.matches.EndAllFor(ctx, e.UserID, model.EndedDeleted, nil)
 	return err
 }
 
-func (m *Module) onMessageSent(ctx context.Context, payload []byte) error {
-	var e struct {
-		MatchID string `json:"matchId"`
-	}
-	if json.Unmarshal(payload, &e) != nil || e.MatchID == "" {
+// onMessageSent is MAT-61: the first message keeps the match.
+func (m *Module) onMessageSent(ctx context.Context, e model.MessageSentEvent) error {
+	if e.MatchID == "" {
 		return nil
 	}
 	return m.matches.MessageSent(ctx, e.MatchID)

@@ -2,7 +2,6 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 
 	"api/common/ids"
 	"api/internal/enum"
@@ -91,21 +90,15 @@ func (s *Service) ConfirmPhotoUpload(ctx context.Context, userID string, in Conf
 		return Photo{}, err
 	}
 	if created {
-		s.publish(ctx, model.TopicPhotoUploaded, model.PhotoUploaded{
+		// Stored right after the commit: Locked hands a store bound to its transaction, not a ctx
+		// carrying it (TODO(HF-5.18): dbtx). A lost event is healed by moderation's screening sweep.
+		err := s.Events.Publish(ctx, model.TopicPhotoUploaded, model.PhotoUploaded{
 			PhotoID: photo.ID, UserID: userID, FileID: photo.FileID, StorageKey: photo.StorageKey,
 			Bucket: photo.Bucket, ModerationStatus: photo.ModerationStatus,
 		})
+		if err != nil {
+			return Photo{}, err
+		}
 	}
 	return s.photoDTO(ctx, photo)
-}
-
-// publish sends a domain event; a failure is logged and never fails the request (ENG-36).
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	data, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, data)
-	}
-	if err != nil {
-		s.Log.ErrorContext(ctx, "photos: publish failed", "topic", topic, "err", err)
-	}
 }

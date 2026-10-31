@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/profiles/biz"
@@ -16,6 +17,7 @@ import (
 	"api/module/profiles/port"
 	"api/module/profiles/storage"
 	profileshttp "api/module/profiles/transport/http"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -51,7 +53,7 @@ func New(d platform.Deps, opts ...Option) *Module {
 		spotify = storage.NewSpotifyWeb(d.Config.Profiles.SpotifyClientID, d.Config.Profiles.SpotifyClientSecret)
 	}
 	bd := biz.Deps{
-		Store: storage.New(d.DB), Spotify: spotify, Cache: d.Cache, Cipher: d.Cipher, PubSub: d.PubSub,
+		Store: storage.New(d.DB), Spotify: spotify, Cache: d.Cache, Cipher: d.Cipher,
 		Clock: d.Clock, Log: d.Log, SpotifyRedirectURI: d.Config.Profiles.SpotifyRedirectURI,
 		PublicWebURL: d.Config.PublicWebURL,
 	}
@@ -71,15 +73,14 @@ func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 // RegisterGin mounts the Spotify OAuth callback.
 func (m *Module) RegisterGin(r gin.IRouter) { m.handler.RegisterGin(r) }
 
-// Jobs registers the daily Spotify refresh (PRO-163) and starts the listeners of the users
-// lifecycle events (ENG-474); they end when the pub/sub closes at shutdown.
+// Jobs registers the daily Spotify refresh (PRO-163) and the listeners of the users lifecycle
+// events (ENG-474).
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(model.JobSpotifyRefresh, func(ctx context.Context, _ queue.Job) error {
 		return m.svc.RefreshStaleSpotify(ctx)
 	})
 	_ = r.Schedule(model.ScheduleSpotifyRefresh, model.CronSpotifyRefresh, model.JobSpotifyRefresh, nil)
-	if err := m.svc.Listen(context.Background()); err != nil {
-		m.svc.Log.Error("profiles: listeners not started", "err", err)
-	}
+	events.Listen(r, model.Lane, usersport.TopicOnboarded, m.svc.OnOnboarded)
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.svc.OnPurged)
 	// gen:jobs
 }

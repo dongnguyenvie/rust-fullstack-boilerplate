@@ -4,10 +4,10 @@ package safety
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/safety/biz"
@@ -15,6 +15,7 @@ import (
 	"api/module/safety/port"
 	"api/module/safety/storage"
 	safetyhttp "api/module/safety/transport/http"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -45,7 +46,7 @@ type Module struct {
 // New builds the module.
 func New(d platform.Deps, opts ...Option) *Module {
 	bd := biz.Deps{
-		Store: storage.New(d.DB), PubSub: d.PubSub, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log,
+		Store: storage.New(d.DB), Events: d.Events, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log,
 		Pepper: d.Config.Moderation.ContactBlockPepper,
 	}
 	for _, opt := range opts {
@@ -61,31 +62,19 @@ func (m *Module) Port() *port.Adapter { return m.port }
 // Register adds the operations.
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
-// Jobs registers the nightly like-ratio check (04:00) and the "Send anyway" retention purge, and
-// starts the listener of users.purged (ENG-474); it ends when the pub/sub closes at shutdown.
+// Jobs registers the nightly like-ratio check (04:00), the "Send anyway" retention purge and the
+// listener of users.purged (ENG-474).
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(model.JobNightlyLikeRatio, func(ctx context.Context, _ queue.Job) error { return m.svc.NightlyLikeRatio(ctx) })
 	r.Register(model.JobPurgeSentAnyway, func(ctx context.Context, _ queue.Job) error { return m.svc.PurgeSentAnyway(ctx) })
 	_ = r.Schedule(model.ScheduleNightlyLikeRatio, model.CronNightlyLikeRatio, model.JobNightlyLikeRatio, nil)
 	_ = r.Schedule(model.SchedulePurgeSentAnyway, model.CronPurgeSentAnyway, model.JobPurgeSentAnyway, nil)
 
-	// gen:jobs
-	sub, err := m.svc.PubSub.Subscribe(context.Background(), model.TopicUserPurged)
-	if err != nil {
-		m.svc.Log.Error("safety: listener not started", "err", err)
-		return
-	}
-	go func() {
-		defer sub.Close()
-		for msg := range sub.C() {
-			var ev model.UserLifecycle
-			if err := json.Unmarshal(msg.Payload, &ev); err != nil || ev.UserID == "" {
-				m.svc.Log.Error("safety: bad event", "topic", model.TopicUserPurged, "err", err)
-				continue
-			}
-			if err := m.svc.PurgeMember(context.Background(), ev.UserID); err != nil {
-				m.svc.Log.Error("safety: purge failed", "userId", ev.UserID, "err", err)
-			}
+	events.Listen(r, model.Lane, usersport.TopicPurged, func(ctx context.Context, ev model.UserLifecycle) error {
+		if ev.UserID == "" {
+			return nil
 		}
-	}()
+		return m.svc.PurgeMember(ctx, ev.UserID)
+	})
+	// gen:jobs
 }

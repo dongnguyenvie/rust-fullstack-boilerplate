@@ -24,11 +24,8 @@ const (
 	TopicCallMissed  = "chats.callMissed"
 )
 
-// Topics this module consumes (published by matches, HF-3.2).
-const (
-	TopicMatchCreated   = "matches.created"
-	TopicMatchUnmatched = "matches.unmatched"
-)
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "chats"
 
 // MessageSentEvent is the payload of chats.messageSent.
 type MessageSentEvent struct {

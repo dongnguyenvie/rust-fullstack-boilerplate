@@ -2,11 +2,8 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"time"
 
-	"api/component/pubsub"
 	"api/module/chats/model"
 )
 
@@ -50,51 +47,25 @@ func (s *Service) ConversationForMatch(ctx context.Context, userID, matchID stri
 	return &id, nil
 }
 
-// onMatchCreated is MAT-4 / CHA-1: matches publishes matches.created after its commit, so the
-// conversation follows right after.
-func (s *Service) onMatchCreated(ctx context.Context, ev model.MatchCreatedEvent) {
-	if _, err := s.openForMatch(ctx, ev.MatchID, [2]string{ev.UserLowID, ev.UserHighID}); err != nil {
-		s.log.ErrorContext(ctx, "chats: opening the conversation failed", "match", ev.MatchID, "err", err)
+// OnMatchCreated is MAT-4 / CHA-1: matches.created commits with the match, so the conversation
+// follows right after (idempotent: an open conversation is kept).
+func (s *Service) OnMatchCreated(ctx context.Context, ev model.MatchCreatedEvent) error {
+	if ev.MatchID == "" {
+		return nil
 	}
+	_, err := s.openForMatch(ctx, ev.MatchID, [2]string{ev.UserLowID, ev.UserHighID})
+	return err
 }
 
-// onMatchUnmatched is CHA-24..26 and CHA-115: unmatch, block, deletion and ban all end the
+// OnMatchUnmatched is CHA-24..26 and CHA-115: unmatch, block, deletion and ban all end the
 // match; the conversation closes for both, then its active calls end.
-func (s *Service) onMatchUnmatched(ctx context.Context, ev model.MatchUnmatchedEvent) {
+func (s *Service) OnMatchUnmatched(ctx context.Context, ev model.MatchUnmatchedEvent) error {
+	if ev.MatchID == "" {
+		return nil
+	}
 	if err := s.store.CloseForMatch(ctx, ev.MatchID, s.clock.Now()); err != nil {
-		s.log.ErrorContext(ctx, "chats: closing the conversation failed", "match", ev.MatchID, "err", err)
+		return err
 	}
 	s.endCallsOfMatch(ctx, ev.MatchID)
-}
-
-// Listen subscribes to the match events.
-func (s *Service) Listen(ctx context.Context) error {
-	handlers := map[string]func(context.Context, []byte){
-		model.TopicMatchCreated:   on(s, s.onMatchCreated),
-		model.TopicMatchUnmatched: on(s, s.onMatchUnmatched),
-	}
-	for topic, h := range handlers {
-		sub, err := s.pubsub.Subscribe(ctx, topic)
-		if err != nil {
-			return fmt.Errorf("subscribe %s: %w", topic, err)
-		}
-		go func(sub pubsub.Subscription, h func(context.Context, []byte)) {
-			for m := range sub.C() {
-				h(ctx, m.Payload)
-			}
-		}(sub, h)
-	}
 	return nil
-}
-
-// on decodes a payload into T for a typed handler; a malformed payload is logged and dropped.
-func on[T any](s *Service, h func(context.Context, T)) func(context.Context, []byte) {
-	return func(ctx context.Context, raw []byte) {
-		var ev T
-		if err := json.Unmarshal(raw, &ev); err != nil {
-			s.log.WarnContext(ctx, "chats: bad event payload", "err", err)
-			return
-		}
-		h(ctx, ev)
-	}
 }

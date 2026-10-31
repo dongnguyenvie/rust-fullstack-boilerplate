@@ -165,12 +165,14 @@ func (s *Service) SubmitVerification(ctx context.Context, userID, requestID stri
 		}
 		v.Status, v.PhotoIDs, v.SubmittedAt, v.UpdatedAt = model.VerificationPending, photoIDs, &now, now
 		v.StorageKey, v.Bucket = &file.Key, &file.Bucket
-		return s.Store.UpdateVerification(ctx, v)
+		if err := s.Store.UpdateVerification(ctx, v); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicVerificationSubmitted, map[string]string{"requestId": v.ID})
 	})
 	if err != nil {
 		return MyVerification{}, err
 	}
-	s.publish(ctx, model.TopicVerificationSubmitted, map[string]string{"requestId": v.ID})
 	if s.Config.AutoApprove {
 		s.autoVerify(ctx, v.ID)
 	}
@@ -297,7 +299,10 @@ func (s *Service) decideVerification(ctx context.Context, v *model.Verification,
 				return err
 			}
 		}
-		return s.Store.DropClaims(ctx, enum.QueueItemTypeVerification, []string{v.ID})
+		if err := s.Store.DropClaims(ctx, enum.QueueItemTypeVerification, []string{v.ID}); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicVerificationDecided, model.VerificationDecided{RequestID: v.ID, UserID: v.UserID, Approved: approve})
 	})
 	if err != nil {
 		return err
@@ -309,7 +314,6 @@ func (s *Service) decideVerification(ctx context.Context, v *model.Verification,
 	_ = s.record(ctx, auditEvent{Actor: moderatorID, Action: action, Entity: entityVerification, EntityID: v.ID, Target: v.UserID,
 		Before: map[string]any{"status": model.VerificationPending},
 		After:  map[string]any{"status": status, "reason": reason, "method": method, "userId": v.UserID, "similarity": v.Similarity}})
-	s.publish(ctx, model.TopicVerificationDecided, model.VerificationDecided{RequestID: v.ID, UserID: v.UserID, Approved: approve})
 	return nil
 }
 

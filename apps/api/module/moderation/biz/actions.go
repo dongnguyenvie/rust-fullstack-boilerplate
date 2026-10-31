@@ -147,9 +147,11 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 			}
 		}
 		if next != nil {
-			return s.Accounts.SetStatus(ctx, in.UserID, *next, nextUntil)
+			if err := s.Accounts.SetStatus(ctx, in.UserID, *next, nextUntil); err != nil {
+				return err
+			}
 		}
-		return nil
+		return s.Events.Publish(ctx, model.TopicActionTaken, model.ActionTaken{ActionID: action.ID, UserID: action.UserID, Type: action.Type, Reason: action.Reason, ExpiresAt: action.ExpiresAt})
 	})
 	if err != nil {
 		return Action{}, err
@@ -170,8 +172,8 @@ func (s *Service) Act(ctx context.Context, actorID string, in ActInput, within f
 	return toAction(action), nil
 }
 
-// afterAction revokes sessions, ends matches of a ban, schedules the end of a suspension and
-// publishes the event; each step is best effort and logged.
+// afterAction revokes sessions, ends matches of a ban and schedules the end of a suspension
+// (moderation.actionTaken committed with the action); each step is best effort and logged.
 func (s *Service) afterAction(ctx context.Context, a model.Action) {
 	if a.Type == enum.ModerationActionTypeSuspend || a.Type == enum.ModerationActionTypeBan {
 		if err := s.Accounts.RevokeSessions(ctx, a.UserID); err != nil {
@@ -189,7 +191,6 @@ func (s *Service) afterAction(ctx context.Context, a model.Action) {
 			s.Log.ErrorContext(ctx, "moderation: scheduling the end of a suspension failed", "userId", a.UserID, "err", err)
 		}
 	}
-	s.publish(ctx, model.TopicActionTaken, model.ActionTaken{ActionID: a.ID, UserID: a.UserID, Type: a.Type, Reason: a.Reason, ExpiresAt: a.ExpiresAt})
 }
 
 type suspensionEnd struct {

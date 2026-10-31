@@ -59,10 +59,9 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 
 	now := s.now()
 	var report *model.Report
-	var blockCreated bool
 	err = s.Store.InTx(ctx, func(ctx context.Context) error {
-		var err error
-		if blockCreated, err = s.Store.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: reporterID, BlockedID: in.UserID, CreatedAt: now}); err != nil {
+		blockCreated, err := s.Store.CreateBlock(ctx, &model.Block{ID: ids.New(), BlockerID: reporterID, BlockedID: in.UserID, CreatedAt: now})
+		if err != nil {
 			return err
 		}
 		open, err := s.Store.OpenReport(ctx, reporterID, in.UserID, now.Add(-model.Rules.ReportMergeWindow))
@@ -104,27 +103,32 @@ func (s *Service) ReportUser(ctx context.Context, reporterID string, in ReportIn
 		if err != nil {
 			return err
 		}
-		return s.Store.CreateSnapshot(ctx, snap)
+		if err := s.Store.CreateSnapshot(ctx, snap); err != nil {
+			return err
+		}
+		if err := s.publishBlocked(ctx, reporterID, in.UserID, blockCreated); err != nil {
+			return err
+		}
+		reasons := make([]enum.ReportReason, len(report.Reasons))
+		for i, r := range report.Reasons {
+			reasons[i] = enum.ReportReason(r)
+		}
+		return s.Events.Publish(ctx, model.TopicReported, model.Reported{
+			ReportID: report.ID, ReporterID: reporterID, ReportedID: in.UserID, Reasons: reasons,
+			Context: report.Context, Priority: report.Priority,
+		})
 	})
 	if err != nil {
 		return err
 	}
 
-	if err := s.afterBlock(ctx, reporterID, in.UserID, blockCreated); err != nil {
+	if err := s.afterBlock(ctx, reporterID, in.UserID); err != nil {
 		// The report and the block are committed and visible to every check; ending the match is retried by a later block.
 		s.Log.ErrorContext(ctx, "safety: ending the match after a report failed", "reportId", report.ID, "err", err)
 	}
 	if err := s.evaluateAutoHide(ctx, report, in.Reason); err != nil {
 		s.Log.ErrorContext(ctx, "safety: auto-hide check failed", "reportId", report.ID, "err", err)
 	}
-	reasons := make([]enum.ReportReason, len(report.Reasons))
-	for i, r := range report.Reasons {
-		reasons[i] = enum.ReportReason(r)
-	}
-	s.publish(ctx, model.TopicReported, model.Reported{
-		ReportID: report.ID, ReporterID: reporterID, ReportedID: in.UserID, Reasons: reasons,
-		Context: report.Context, Priority: report.Priority,
-	})
 	return nil
 }
 
@@ -201,24 +205,25 @@ func (s *Service) evaluateAutoHide(ctx context.Context, r *model.Report, reason 
 // autoHide is SAF-20 / SAF-23 / SAF-37: ACTIVE -> HIDDEN (a paused member stays paused; the open
 // flag keeps them out of decks), an urgent AUTO_HIDDEN flag and every open report raised.
 func (s *Service) autoHide(ctx context.Context, userID, reason string) error {
-	already, err := s.Store.HasOpenFlag(ctx, userID, enum.UserFlagTypeAutoHidden)
-	if err != nil {
-		return err
-	}
-	if _, err := s.Members.TransitionStatus(ctx, userID, enum.MemberStatusActive, enum.MemberStatusHidden); err != nil {
-		return err
-	}
-	if err := s.Store.RaiseOpenReportsToUrgent(ctx, userID, s.now()); err != nil {
-		return err
-	}
-	if already {
-		return nil
-	}
-	if _, err := s.raise(ctx, userID, enum.UserFlagTypeAutoHidden, enum.ModerationPriorityUrgent, map[string]any{"reason": reason}); err != nil {
-		return err
-	}
-	s.publish(ctx, model.TopicAutoHidden, model.AutoHidden{UserID: userID, Reason: reason})
-	return nil
+	return s.Store.InTx(ctx, func(ctx context.Context) error {
+		already, err := s.Store.HasOpenFlag(ctx, userID, enum.UserFlagTypeAutoHidden)
+		if err != nil {
+			return err
+		}
+		if _, err := s.Members.TransitionStatus(ctx, userID, enum.MemberStatusActive, enum.MemberStatusHidden); err != nil {
+			return err
+		}
+		if err := s.Store.RaiseOpenReportsToUrgent(ctx, userID, s.now()); err != nil {
+			return err
+		}
+		if already {
+			return nil
+		}
+		if _, err := s.raise(ctx, userID, enum.UserFlagTypeAutoHidden, enum.ModerationPriorityUrgent, map[string]any{"reason": reason}); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicAutoHidden, model.AutoHidden{UserID: userID, Reason: reason})
+	})
 }
 
 // ReportableContact is a row of reportableContacts (SAF-13).

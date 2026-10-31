@@ -35,7 +35,7 @@ type Module struct {
 // New builds the module.
 func New(d platform.Deps, opts ...Option) *Module {
 	bd := biz.Deps{
-		Store: storage.New(d.DB), Signer: d.Uploads, Images: d.Images, PubSub: d.PubSub,
+		Store: storage.New(d.DB), Signer: d.Uploads, Images: d.Images, Events: d.Events,
 		Clock: d.Clock, Log: d.Log, CDNURL: d.Config.S3.PhotoCDNURL,
 	}
 	for _, opt := range opts {

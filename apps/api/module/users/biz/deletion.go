@@ -58,12 +58,18 @@ func (s *Service) DeleteAccount(ctx context.Context, userID string, reason *stri
 		r := strings.TrimSpace(*reason)
 		why = &r
 	}
-	ok, err := s.Store.MarkDeleted(ctx, userID, now, purgeAfter, why)
+	err := s.Store.InTx(ctx, func(ctx context.Context) error {
+		ok, err := s.Store.MarkDeleted(ctx, userID, now, purgeAfter, why)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return model.ErrNotFound
+		}
+		return s.Events.Publish(ctx, model.TopicDeleted, model.LifecycleEvent{UserID: userID})
+	})
 	if err != nil {
 		return AccountDeletion{}, err
-	}
-	if !ok {
-		return AccountDeletion{}, model.ErrNotFound
 	}
 	// ACC-39: the validator refuses a deleted member at once; the sessions end here.
 	if err := s.Accounts.RevokeAllSessions(ctx, userID); err != nil {
@@ -82,7 +88,13 @@ func (s *Service) deleteUnderage(ctx context.Context, userID string, identities 
 		return err
 	}
 	now := s.Clock.Now()
-	if err := s.Store.MarkDeletedUnderage(ctx, userID, hashes, now.Add(model.UnderageBlockDays*24*time.Hour), now); err != nil {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.MarkDeletedUnderage(ctx, userID, hashes, now.Add(model.UnderageBlockDays*24*time.Hour), now); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicDeleted, model.LifecycleEvent{UserID: userID})
+	})
+	if err != nil {
 		return err
 	}
 	if err := s.Accounts.RevokeAllSessions(ctx, userID); err != nil {
@@ -103,7 +115,6 @@ func (s *Service) afterDeletion(ctx context.Context, userID string, purgeAt time
 	} else if ok {
 		s.scheduleAppleRevoke(ctx, enc, clientID)
 	}
-	s.publish(ctx, model.TopicDeleted, model.LifecycleEvent{UserID: userID})
 }
 
 // RestoreAccount is ACC-62: redeems the token of the ACCOUNT_PENDING_DELETION sign-in error, sets
@@ -135,17 +146,22 @@ func (s *Service) RestoreAccount(ctx context.Context, token string, device authp
 	if status == string(enum.MemberStatusBanned) {
 		return authport.AuthPayload{}, model.ErrAccountBanned
 	}
-	restored, err := s.Store.Restore(ctx, userID, status)
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		restored, err := s.Store.Restore(ctx, userID, status)
+		if err != nil {
+			return err
+		}
+		if !restored {
+			return model.ErrRestoreUnavailable
+		}
+		return s.Events.Publish(ctx, model.TopicRestored, model.LifecycleEvent{UserID: userID})
+	})
 	if err != nil {
 		return authport.AuthPayload{}, err
-	}
-	if !restored {
-		return authport.AuthPayload{}, model.ErrRestoreUnavailable
 	}
 	if err := s.Jobs.Cancel(ctx, purgeJobID(userID, *u.PurgeAfter)); err != nil {
 		s.Log.WarnContext(ctx, "purge job cancel failed", "userId", userID, "err", err)
 	}
-	s.publish(ctx, model.TopicRestored, model.LifecycleEvent{UserID: userID})
 	s.Log.InfoContext(ctx, "account_restored", "userId", userID)
 	if status == string(enum.MemberStatusSuspended) && (u.SuspendedUntil == nil || u.SuspendedUntil.After(now)) {
 		var until any

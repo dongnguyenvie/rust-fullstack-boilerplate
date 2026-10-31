@@ -106,16 +106,18 @@ func (s *Subscriptions) Apply(ctx context.Context, userID string, store enum.Sub
 	if err != nil {
 		return err
 	}
-	err = s.write(ctx, userID, store, st, product.Tier)
-	if errors.Is(err, ErrDuplicate) {
-		// A concurrent verification inserted the same subscription first; the second pass updates it.
-		err = s.write(ctx, userID, store, st, product.Tier)
-	}
-	if err != nil {
-		return err
-	}
-	s.ent.afterChange(ctx, userID, before, ptr(st.ProductID), ptr(string(store)))
-	return nil
+	return s.store.InTx(ctx, func(ctx context.Context) error {
+		err := s.write(ctx, userID, store, st, product.Tier)
+		if errors.Is(err, ErrDuplicate) {
+			// A concurrent verification inserted the same subscription first; the second pass (a
+			// new savepoint) updates it.
+			err = s.write(ctx, userID, store, st, product.Tier)
+		}
+		if err != nil {
+			return err
+		}
+		return s.ent.afterChange(ctx, userID, before, ptr(st.ProductID), ptr(string(store)))
+	})
 }
 
 func (s *Subscriptions) write(ctx context.Context, userID string, store enum.SubscriptionStore, st storeverify.Subscription, plan enum.SubscriptionTier) error {
@@ -200,11 +202,12 @@ func (s *Subscriptions) endGrant(ctx context.Context, userID, entitlementID stri
 	if err != nil {
 		return err
 	}
-	if err := s.store.EndGrant(ctx, entitlementID, s.d.Clock.Now()); err != nil {
-		return err
-	}
-	s.ent.afterChange(ctx, userID, before, nil, nil)
-	return nil
+	return s.store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.store.EndGrant(ctx, entitlementID, s.d.Clock.Now()); err != nil {
+			return err
+		}
+		return s.ent.afterChange(ctx, userID, before, nil, nil)
+	})
 }
 
 // expire refreshes one past-due transaction from its store, then ends what is still past due.
@@ -222,11 +225,12 @@ func (s *Subscriptions) expire(ctx context.Context, userID, transactionID string
 	if err != nil {
 		return err
 	}
-	if err := s.store.ExpireTransaction(ctx, t.ID, s.d.Clock.Now()); err != nil {
-		return err
-	}
-	s.ent.afterChange(ctx, userID, before, ptr(t.ProductID), ptr(t.Store))
-	return nil
+	return s.store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.store.ExpireTransaction(ctx, t.ID, s.d.Clock.Now()); err != nil {
+			return err
+		}
+		return s.ent.afterChange(ctx, userID, before, ptr(t.ProductID), ptr(t.Store))
+	})
 }
 
 // errPending is a Play purchase not paid yet: nothing changes.

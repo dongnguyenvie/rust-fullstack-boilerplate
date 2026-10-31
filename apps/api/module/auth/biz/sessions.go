@@ -195,7 +195,7 @@ func (s *Service) SignOut(ctx context.Context, sessionID string) error {
 		return err
 	}
 	if sess != nil {
-		s.publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: sess.UserID, DeviceID: sess.DeviceID})
+		return s.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: sess.UserID, DeviceID: sess.DeviceID})
 	}
 	return nil
 }
@@ -205,8 +205,7 @@ func (s *Service) SignOutEverywhere(ctx context.Context, userID string) error {
 	if err := s.RevokeAllSessions(ctx, userID); err != nil {
 		return err
 	}
-	s.publish(ctx, model.TopicSignedOutEverywhere, model.SignedOutEverywhereEvent{UserID: userID})
-	return nil
+	return s.Events.Publish(ctx, model.TopicSignedOutEverywhere, model.SignedOutEverywhereEvent{UserID: userID})
 }
 
 // RevokeSession ends one of the member's own sessions; false when it is not theirs or already ended.
@@ -221,7 +220,9 @@ func (s *Service) RevokeSession(ctx context.Context, userID, sessionID string) (
 	}
 	s.forget(ctx, []string{sessionID})
 	if revoked && sess != nil && sess.UserID == userID {
-		s.publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: userID, DeviceID: sess.DeviceID})
+		if err := s.Events.Publish(ctx, model.TopicSignedOut, model.SignedOutEvent{UserID: userID, DeviceID: sess.DeviceID}); err != nil {
+			return false, err
+		}
 	}
 	return revoked, nil
 }

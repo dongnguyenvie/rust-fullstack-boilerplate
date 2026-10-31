@@ -5,11 +5,11 @@
 package chats
 
 import (
-	"context"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/chats/biz"
@@ -19,6 +19,7 @@ import (
 	"api/module/chats/storage"
 	chatshttp "api/module/chats/transport/http"
 	filesport "api/module/files/port"
+	matchesport "api/module/matches/port"
 	realtimeport "api/module/realtime/port"
 )
 
@@ -35,7 +36,7 @@ func New(d platform.Deps, files filesport.Files, blocks biz.BlockChecker, profil
 	svc := biz.New(biz.Deps{
 		Store: storage.New(d.DB), Files: files, Blocks: blocks, Profiles: profiles,
 		Gifs: gifs(d), Video: video(d), Classifier: classifier(d),
-		Cache: d.Cache, RateLimit: d.RateLimit, PubSub: d.PubSub, Realtime: d.Realtime, Jobs: d.Jobs,
+		Cache: d.Cache, RateLimit: d.RateLimit, Events: d.Events, Realtime: d.Realtime, Jobs: d.Jobs,
 		Analytics: d.Analytics, Clock: d.Clock, Log: d.Log,
 	})
 	return &Module{d: d, svc: svc, handler: &chatshttp.Handler{Svc: svc, Guards: d.Guards}}
@@ -81,19 +82,15 @@ func (m *Module) UserDetail() biz.UserDetailSection { return m.svc.UserDetail() 
 // Register adds the operations.
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
-// Jobs binds the chats lane (call timeouts, retention) and starts the match event listeners.
+// Jobs binds the chats lane (call timeouts, retention) and the match event listeners.
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(model.JobCallTimeout, m.svc.HandleCallTimeout, queue.WithAttempts(3), queue.WithBackoff(5*time.Second))
 	r.Register(model.JobRetention, m.svc.HandleRetention, queue.WithTimeout(30*time.Minute))
 	if err := r.Schedule(model.RetentionScheduleID, model.RetentionSchedule, model.JobRetention, nil); err != nil {
 		m.d.Log.Error("schedule chats retention", "err", err)
 	}
-	// The OpenAPI dump has no database and must not subscribe.
-	if m.d.DB != nil {
-		if err := m.svc.Listen(context.Background()); err != nil {
-			m.d.Log.Error("chats: subscribing to events failed", "err", err)
-		}
-	}
+	events.Listen(r, model.Lane, matchesport.TopicCreated, m.svc.OnMatchCreated)
+	events.Listen(r, model.Lane, matchesport.TopicUnmatched, m.svc.OnMatchUnmatched)
 	// gen:jobs
 }
 

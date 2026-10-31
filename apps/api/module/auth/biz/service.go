@@ -4,15 +4,14 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
 	"api/component/cache"
+	"api/component/events"
 	"api/component/mailer/templates"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/ratelimit"
 	"api/component/sms"
 	"api/component/tokenprovider"
@@ -55,7 +54,7 @@ type Deps struct {
 	Cache     cache.Cache
 	Limiter   ratelimit.Limiter
 	Tokens    tokenprovider.Provider
-	PubSub    pubsub.PubSub
+	Events    events.Publisher
 	Analytics observability.Analytics
 	SMS       sms.Sender
 	Mail      Mailer
@@ -77,12 +76,3 @@ func New(d Deps) *Service { return &Service{Deps: d} }
 var _ port.Accounts = (*Service)(nil)
 
 // publish sends a domain event; a failure is logged, never returned (listeners are best effort).
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		s.Log.WarnContext(ctx, "auth: publish failed", "topic", topic, "err", err)
-	}
-}

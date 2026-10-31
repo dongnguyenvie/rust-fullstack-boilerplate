@@ -4,12 +4,11 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
-	"api/component/pubsub"
+	"api/component/events"
 	"api/component/ratelimit"
 	"api/internal/enum"
 	"api/module/safety/model"
@@ -191,7 +190,7 @@ type Deps struct {
 	Conversations Conversations
 	Objects       Objects
 	Swipes        Swipes
-	PubSub        pubsub.PubSub
+	Events        events.Publisher
 	Limiter       ratelimit.Limiter
 	Clock         clock.Clock
 	Log           *slog.Logger
@@ -204,14 +203,3 @@ type Service struct{ Deps }
 
 // New returns the service.
 func New(d Deps) *Service { return &Service{Deps: d} }
-
-// publish sends a domain event after commit; a failure is logged, never returned.
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	data, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, data)
-	}
-	if err != nil {
-		s.Log.WarnContext(ctx, "safety: event not published", "topic", topic, "err", err)
-	}
-}
