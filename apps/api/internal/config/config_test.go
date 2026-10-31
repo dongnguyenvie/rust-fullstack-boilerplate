@@ -184,3 +184,26 @@ func TestDeployModes(t *testing.T) {
 		t.Fatalf("unknown mode accepted: %q", msg)
 	}
 }
+
+// ACC-155, ENG-576: each secret production requires is reported when empty, and nothing else is
+// (CONTACT_BLOCK_PEPPER left with contact blocking).
+func TestProductionRequiredList(t *testing.T) {
+	for _, name := range []string{
+		"AUTH_OTP_SECRET", "APP_ENCRYPTION_KEY", "MARKETING_UNSUBSCRIBE_SECRET", "BAN_LIST_SECRET",
+	} {
+		t.Run(name, func(t *testing.T) {
+			productionEnv(t)
+			t.Setenv(name, "")
+			if msg := loadErr(t); !strings.Contains(msg, name+" is required in production") {
+				t.Fatalf("empty %s: %q", name, msg)
+			}
+		})
+	}
+	t.Run("CONTACT_BLOCK_PEPPER is not required", func(t *testing.T) {
+		productionEnv(t)
+		t.Setenv("CONTACT_BLOCK_PEPPER", "")
+		if msg := loadErr(t); msg != "" {
+			t.Fatalf("production refused without CONTACT_BLOCK_PEPPER: %s", msg)
+		}
+	})
+}
