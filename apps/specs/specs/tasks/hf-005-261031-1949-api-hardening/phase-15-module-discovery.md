@@ -3,7 +3,7 @@ title: "HF-5.15 API module discovery to the convention, deck query and exclusion
 id: HF-5.15
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 15
 started: "2026-10-31"
-started_at: "2026-10-31T14:14:37.396Z"
+finished: "2026-10-31"
+minutes: 30
 ---
 
 # HF-5.15 API module discovery to the convention, deck query and exclusions
@@ -104,3 +105,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-15)
+- 2026-10-31 in-progress → done (task/hf-5-15) in 30m: discovery in the D8 shape (New(d, Providers), one file per operation, wire in transport/http), debt file deleted, contract identical; deck reads users/profiles/photos/subscriptions/swipes through new batch reads, bounded nearest-first scan ranked in Go (same order as the old SQL; deck query 74 ms -> 9-10 ms), incognito one batch HoldersOf call
