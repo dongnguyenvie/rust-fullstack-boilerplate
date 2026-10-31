@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.22, BP-1.29]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 30
 ---
 
@@ -51,5 +51,7 @@ Always: commit on `task/bp-1-30` (`docs: <what>`, last line `BP-1.30`), merge `o
 - [ ] `pnpm gates:spec`, `pnpm gates:docs`, `pnpm lint:names`, `pnpm format:check`, `pnpm task check`.
 
 ## Notes
+
+- From BP-1.22: root README.md still describes the dating app: rewrite it for the boilerplate (you own it); drop the SUMMARY.md ALLOW entry in strip-terms.mjs. (from BP-1.22)
 
 ## Log
