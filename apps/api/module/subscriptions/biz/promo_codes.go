@@ -43,16 +43,16 @@ func normaliseCode(code string) string { return strings.ToUpper(strings.TrimSpac
 
 // PromoCode is a server promo code as the console shows it.
 type PromoCode struct {
-	ID             string                `json:"id"`
-	Code           string                `json:"code"`
-	Plan           enum.SubscriptionTier `json:"plan"`
-	DurationDays   int                   `json:"durationDays"`
-	MaxRedemptions *int                  `json:"maxRedemptions"`
-	RedeemedCount  int                   `json:"redeemedCount"`
-	ExpiresAt      *time.Time            `json:"expiresAt"`
-	Active         bool                  `json:"active"`
-	Note           *string               `json:"note"`
-	CreatedAt      time.Time             `json:"createdAt"`
+	ID             string
+	Code           string
+	Plan           enum.SubscriptionTier
+	DurationDays   int
+	MaxRedemptions *int
+	RedeemedCount  int
+	ExpiresAt      *time.Time
+	Active         bool
+	Note           *string
+	CreatedAt      time.Time
 }
 
 func toPromo(p *model.PromoCode) PromoCode {
@@ -72,17 +72,30 @@ type NewPromoCode struct {
 	Note           *string
 }
 
+// PromoCodesStore is what the promo codes need from storage.
+type PromoCodesStore interface {
+	txStore
+	PromoByCode(ctx context.Context, code string) (*model.PromoCode, error)
+	// TakePromo counts one redemption if the code is active and below its maximum.
+	TakePromo(ctx context.Context, id string, now time.Time) (bool, error)
+	CreateRedemption(ctx context.Context, r *model.PromoRedemption) error
+	ListPromos(ctx context.Context, limit int) ([]model.PromoCode, error)
+	CreatePromo(ctx context.Context, p *model.PromoCode) error
+	// SetPromoActive returns the updated code, or nil when there is none.
+	SetPromoActive(ctx context.Context, id string, active bool, now time.Time) (*model.PromoCode, error)
+}
+
 // PromoCodes is SUB-28..30: server promo codes.
 type PromoCodes struct {
-	store Store
+	store PromoCodesStore
 	d     Deps
 	ent   *Entitlements
 	audit audit.Writer
 }
 
 // NewPromoCodes builds the service.
-func NewPromoCodes(store Store, d Deps, ent *Entitlements, a audit.Writer) *PromoCodes {
-	return &PromoCodes{store: store, d: d, ent: ent, audit: a}
+func NewPromoCodes(store PromoCodesStore, d Deps, ent *Entitlements) *PromoCodes {
+	return &PromoCodes{store: store, d: d, ent: ent, audit: d.Audit}
 }
 
 // Redeem is SUB-29; the caller then reads mySubscription.
