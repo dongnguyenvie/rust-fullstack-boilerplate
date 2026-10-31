@@ -3,7 +3,7 @@ title: "HF-5.1 Spec: transactions, runtime, Redis and deploy modes, outbox, real
 id: HF-5.1
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: spec
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 1
 started: "2026-10-31"
-started_at: "2026-10-31T12:56:21.373Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.1 Spec: transactions, runtime, Redis and deploy modes, outbox, realtime close, security, module convention
@@ -82,15 +83,41 @@ Read the plan's *Design* and *Decisions* D2..D8 first; write them as rules, citi
 
 ## Acceptance
 
-- [ ] Every item above is one rule or a change of one, with its ID; no rule says the same twice.
-- [ ] Env var names follow ENG-76 and are listed in the rule that introduces them.
+- [x] Every item above is one rule or a change of one, with its ID; no rule says the same twice.
+- [x] Env var names follow ENG-76 and are listed in the rule that introduces them.
 
 ## Gates
 
-- [ ] `pnpm gates:spec`. Before done: `git merge plan/hf-5`, run it again.
+- [x] `pnpm gates:spec`. Before done: `git merge plan/hf-5`, run it again.
 
 ## Notes
+
+- New IDs: ENG-489 *Transactions* (API structure, free slot of its block), ENG-575 *HTTP runtime*
+  (API runtime conventions), ENG-576 *Production refusals* (API configuration). Changed: ENG-36,
+  37, 58, 70, 73..76, 79, 81, 91, 102, 103, 271, 350, 352, 355, 470, 474, 480, 484, 486, 488, 512,
+  517, 567, 569, 571, 572; ACC-13, 36, 82, 152, 172, 174; ADM-15; SUB-7.
+- Choices the plan left open, now in the rules (a code phase that disagrees uses `pnpm task
+  decide`): request deadline answers 503 `TEMPORARILY_UNAVAILABLE`; `DB_STATEMENT_TIMEOUT_MS`
+  10000, `DB_MAX_IDLE_CONNS` 10, `DB_CONN_MAX_LIFETIME_S` 1800, `SHUTDOWN_DRAIN_MS` 5000, HTTP +
+  hub up to 40 % of the remaining shutdown budget; server timeouts are fixed (header 5 s, read
+  30 s, write `REQUEST_TIMEOUT_MS` + 5 s, idle 120 s), no env vars; `/readyz` pings with 1 s each;
+  `REALTIME_TYPING_MIN_INTERVAL_MS` default 1000; the socket cap is per API instance; the close
+  request of ENG-37 travels on `pubsub`.
+- HF-5.4: `REDIS_URL` replaces `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`,
+  `REDIS_QUEUE_DB` (in `internal/config` and `.env.example`, read by no driver, so no ENG-77
+  fallback); `REDIS_KEY_PREFIX` default `hf:`.
+- HF-5.7: a Facebook email that matches an existing account answers `IDENTITY_IN_USE` (ACC-174;
+  `users.email` is unique, so creating a second user is impossible). Mobile has copy for that code
+  only in `features/settings/i18n`, the web in `errors`: the sign-in screens may show the unknown
+  error copy; a client follow-up if the coordinator wants one. A wrong-kind OTP challenge answers
+  `OTP_EXPIRED` (the unknown-challenge answer today); a suspended or banned member's token answers
+  `UNAUTHENTICATED` (ACC-36).
+- HF-5.8: the close codes go into the realtime operation's description (ENG-37); App Store
+  sandbox in production answers `INVALID_PURCHASE` (SUB-7).
+- ENG-75 said `NODE_ENV=production`; the API reads `APP_ENV` (falling back to `NODE_ENV`), so the
+  rule now says so. ENG-404 and Acceptance 9 still say `NODE_ENV`, true through that fallback.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-1)
+- 2026-10-31 in-progress → done (task/hf-5-1) in 9m: ENG-489 transactions, ENG-575 HTTP runtime, ENG-576 production refusals; Redis drivers, deploy modes, outbox, realtime close codes, constructor and module shape in existing ENG rules; security in ACC-13/36/82/152/174, ADM-15, SUB-7
