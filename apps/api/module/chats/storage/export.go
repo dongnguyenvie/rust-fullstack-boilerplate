@@ -1,0 +1,35 @@
+package storage
+
+import (
+	"context"
+	"time"
+
+	"api/internal/enum"
+	"api/module/chats/biz"
+)
+
+// Export lists the messages the member sent that are neither deleted nor unsent, oldest first;
+// only a text message carries its text.
+func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportMessage, error) {
+	var rows []struct {
+		ID             string
+		ConversationID string
+		MatchID        string
+		Kind           string
+		Text           *string
+		CreatedAt      time.Time
+	}
+	err := s.q(ctx).Table("messages AS m").
+		Select("m.id, m.conversation_id, c.match_id, m.kind, m.text, m.created_at").
+		Joins("JOIN conversations c ON c.id = m.conversation_id").
+		Where("m.sender_id = ? AND m.deleted_at IS NULL AND m.unsent_at IS NULL", userID).
+		Order("m.created_at ASC").Scan(&rows).Error
+	out := make([]biz.ExportMessage, len(rows))
+	for i, r := range rows {
+		out[i] = biz.ExportMessage{ID: r.ID, ConversationID: r.ConversationID, MatchID: r.MatchID, Kind: r.Kind, SentAt: r.CreatedAt}
+		if r.Kind == string(enum.MessageKindText) {
+			out[i].Text = r.Text
+		}
+	}
+	return out, err
+}

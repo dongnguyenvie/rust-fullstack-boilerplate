@@ -38,6 +38,7 @@ type Store interface {
 	icebreakersStore
 	retentionStore
 	adminStore
+	portStore
 }
 
 // BlockChecker tells which of others are in a blocked pair with userID, in either direction

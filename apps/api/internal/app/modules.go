@@ -26,6 +26,7 @@ import (
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
+	usersbiz "api/module/users/biz"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -49,8 +50,8 @@ func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
 	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
-	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(noopSafetyMatches{}), safety.WithConversations(noopConversations{}),
-		safety.WithObjects(d.Uploads), safety.WithSwipes(noopSwipes{}))
+	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(safetyMatches{w}), safety.WithConversations(safetyConversations{w}),
+		safety.WithObjects(d.Uploads), safety.WithSwipes(safetySwipes{w}))
 	w.blocks = sf.Port()
 	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
 		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
@@ -60,9 +61,10 @@ func modules(d platform.Deps) []Module {
 	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
+	exp := &memberExport{w: w, photos: ph, safety: sf, subscriptions: sb}
 	us := users.New(d, users.Providers{
 		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
-		AdminIndex: adminUserIndex{paid: sb.PaidUsers()},
+		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
 	})
 	w.users, w.passports = us.Members(), us.Passports()
 	passports.p = us.Passports()
@@ -72,6 +74,8 @@ func modules(d platform.Deps) []Module {
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
 	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
+	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
 	w.endMatches = func(ctx context.Context, userID string) error {
 		_, err := mt.Ender().EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
 		return err
@@ -88,7 +92,9 @@ func modules(d platform.Deps) []Module {
 		fl,
 		ac,
 		support.New(d, fl.Port()),
-		notifications.New(d, noopPushGate{}),
+		notifications.New(d, pushGate{
+			members: us.Members(), blocks: sf.Port(), matches: mt.Port(), chats: ch.Port(), swipes: sw.Reads(), verifications: mod.Port(),
+		}),
 		// Before the modules that document realtime events on its operation (matches).
 		realtime.New(d, ch),
 		ph,

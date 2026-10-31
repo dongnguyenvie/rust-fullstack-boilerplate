@@ -107,3 +107,29 @@ func (DetailSection) Name() string { return "photos" }
 func (s DetailSection) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	return s.svc.AdminPhotos(ctx, userID)
 }
+
+// SourcePhoto is a live photo with its object, any moderation status (safety's report evidence,
+// SAF-34).
+type SourcePhoto struct {
+	ID               string
+	Position         int
+	ModerationStatus string
+	Key              string
+	Bucket           string
+}
+
+// LivePhotos lists the member's photos that are not deleted, in position order.
+func (a *Adapter) LivePhotos(ctx context.Context, userID string) ([]SourcePhoto, error) {
+	rows, err := a.svc.Store.AllPhotos(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := []SourcePhoto{}
+	for _, p := range rows {
+		if p.DeletedAt != nil {
+			continue
+		}
+		out = append(out, SourcePhoto{ID: p.ID, Position: p.Position, ModerationStatus: string(p.ModerationStatus), Key: p.StorageKey, Bucket: p.Bucket})
+	}
+	return out, nil
+}

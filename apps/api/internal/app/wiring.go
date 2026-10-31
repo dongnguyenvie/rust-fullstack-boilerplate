@@ -25,6 +25,7 @@ type wiring struct {
 	blocks     interface {
 		BlockedAmong(ctx context.Context, viewerID string, userIDs []string) (map[string]bool, error)
 	}
+	safetyPorts
 	endMatches func(ctx context.Context, userID string) error
 	revoke     func(ctx context.Context, userID string) error
 	resolve    func(ctx context.Context, messageID string, approved bool) error
@@ -234,12 +235,11 @@ func (m moderationChats) ResolvePhoto(ctx context.Context, messageID string, app
 	return m.w.resolve(ctx, messageID, approved)
 }
 
-// safetyMembers gives safety the member reads of users (Snapshot stays the no-op until profiles
-// provides the text and photos the profiles port lacks).
+// safetyMembers gives safety the member reads of users, profiles and photos.
 type safetyMembers struct {
-	noopSafetyMembers
 	w      *wiring
 	photos interface {
+		photosLive
 		VisiblePhotos(ctx context.Context, userIDs []string) (map[string][]photosbiz.Photo, error)
 	}
 }
