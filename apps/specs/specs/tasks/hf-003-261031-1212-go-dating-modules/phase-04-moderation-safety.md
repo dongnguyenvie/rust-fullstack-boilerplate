@@ -59,6 +59,15 @@ user flags, and replace auth's ban-list and appeals no-ops.
 
 ## Notes
 
+- Modules `safety` (7 operations) and `moderation` (19 operations plus the public `submitBanAppeal`), components `screening` and `faceverify` (`stub/` instead of `none/`: it follows MOD-29, plus `rekognition/` on aws-sdk-go-v2). `go.mod` gains `service/rekognition`.
+- Ports for others: `moderation/port` (`FindBan`, `IsBanned`, `OfferForUser`, `OfferForBan` for auth's `BanListChecker` / `SanctionAppeals`, which are not merged yet, so there is no auth no-op to remove; `Metrics()` for REPORTS and BANS; `Sections()` "sanctions" and "reports"), `safety/port` (`BlockedAmong` replaces `noopBlocks` in profiles, `DiscoveryExcluded`, `AutoHiddenIDs`, `RaiseFlag`, `SwipeCheck`, `CheckLikeRatio`, `RateLimits`).
+- To wire when HF-2.3 / 3.x merge: admin `WithMetricSources(mod.Port().Metrics())` and `WithUserDetailSections(mod.Port().Sections()...)` (not added to the admin line to avoid a conflict); the no-op adapters of `noop.go` (`noopSafetyMembers`, `noopSafetyMatches`, `noopConversations`, `noopSwipes`, `noopAccounts`, `noopChats`, `noopVerificationFiles`, and `Copy` on `noopObjects`), each with its TODO.
+- Moderation reads and writes `photos`, `profile_videos`, `profiles`, `profile_prompts`, `reports` and `user_flags` directly in its storage (the photos port has no "set moderation status", the queues close reports in the sanction's transaction); marked TODO in `storage/gorm.go`.
+- Audit entries are written after the commit of the decision (the audit writer owns its connection), not in its transaction (MOD-17 deviation); a failed write is logged.
+- `submitBanAppeal` single-use token: cache Get then Delete (not an atomic GETDEL); the unique `ban_appeals.action_id` still stops a second appeal.
+- A rate-limited swipe needs `resetsAt` in its body: `apperror.RateLimited()` has none, so `safety/port` `SwipeCheck` returns it and the swipes module builds the error.
+- The spec files do not list the REST routes; HF-2.8 (docs and spec) should record them.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-4)

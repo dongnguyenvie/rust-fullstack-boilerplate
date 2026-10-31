@@ -9,9 +9,11 @@ import (
 	"api/module/admin"
 	"api/module/appconfig"
 	"api/module/files"
+	"api/module/moderation"
 	"api/module/notifications"
 	"api/module/photos"
 	"api/module/profiles"
+	"api/module/safety"
 	"api/module/support"
 )
 
@@ -35,6 +37,10 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	fl := files.New(d)
 	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
+	sf := safety.New(d, safety.WithMembers(noopSafetyMembers{}), safety.WithMatches(noopSafetyMatches{}), safety.WithConversations(noopConversations{}),
+		safety.WithObjects(noopObjects{}), safety.WithSwipes(noopSwipes{}))
+	mod := moderation.New(d, moderation.WithAccounts(noopAccounts{}), moderation.WithChats(noopChats{}), moderation.WithObjects(noopObjects{}),
+		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(noopVerificationFiles{}))
 	return []Module{
 		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
 		fl,
@@ -43,7 +49,9 @@ func modules(d platform.Deps) []Module {
 		notifications.New(d, noopPushGate{}),
 		ph,
 		profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
-			profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{})),
+			profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(noopEntitlements{})),
+		sf,
+		mod,
 	}
 }
 
