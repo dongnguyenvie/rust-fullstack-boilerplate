@@ -412,7 +412,7 @@
       "suspend": {
         "button": "Tạm khóa",
         "title": "Tạm khóa thành viên",
-        "effect": "Thao tác này kết thúc các phiên đăng nhập và ẩn hồ sơ trong {days} ngày. Các lượt ghép đôi được giữ và trở lại khi hết hạn.",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập và ẩn hồ sơ trong {days} ngày. Các cuộc trò chuyện được giữ và trở lại khi hết hạn.",
         "confirm": "Tạm khóa",
         "done": "Đã tạm khóa thành viên.",
         "intro": "Tạm khóa thành viên này trong một số ngày."
@@ -420,7 +420,7 @@
       "ban": {
         "button": "Cấm",
         "title": "Cấm thành viên",
-        "effect": "Thao tác này kết thúc các phiên đăng nhập, gỡ hồ sơ, kết thúc các lượt ghép đôi và thêm danh tính vào danh sách cấm. Đây là vĩnh viễn.",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập, gỡ hồ sơ, đóng các cuộc trò chuyện và thêm danh tính vào danh sách cấm. Đây là vĩnh viễn.",
         "confirm": "Cấm vĩnh viễn",
         "done": "Đã cấm thành viên.",
         "intro": "Cấm vĩnh viễn thành viên này."
@@ -428,7 +428,7 @@
       "restore": {
         "button": "Khôi phục",
         "title": "Khôi phục thành viên",
-        "effect": "Thao tác này gỡ tạm khóa, lệnh cấm hoặc ẩn tự động và xóa các mục cấm từ lệnh cấm đó. Các lượt ghép đôi đã kết thúc do bị cấm không được mở lại.",
+        "effect": "Thao tác này gỡ tạm khóa, lệnh cấm hoặc ẩn tự động và xóa các mục cấm từ lệnh cấm đó. Các cuộc trò chuyện đã đóng do bị cấm không được mở lại.",
         "confirm": "Khôi phục",
         "done": "Đã khôi phục thành viên.",
         "intro": "Gỡ tạm khóa, lệnh cấm hoặc ẩn tự động của thành viên này."
@@ -662,9 +662,7 @@
       },
       "reportContext": {
         "CHAT": "Trò chuyện",
-        "MATCH": "Tương hợp",
-        "PAST_CONTACT": "Tương hợp trước đây",
-        "PROFILE": "Thẻ hồ sơ"
+        "PROFILE": "Hồ sơ thành viên"
       },
       "claim": {
         "heldBy": "{name} đang xem xét",
@@ -704,7 +702,6 @@
         "done": "Đã bỏ qua báo cáo."
       },
       "flagTypes": {
-        "LIKE_EVERYONE": "Thích tất cả",
         "RATE_LIMITED": "Bị giới hạn tần suất",
         "AUTO_HIDDEN": "Tự động ẩn",
         "OFFENSIVE_MESSAGES": "Tin nhắn xúc phạm"
@@ -1243,7 +1240,7 @@
     "dataExport": {
       "title": "Tải dữ liệu của tôi",
       "open": "Tải dữ liệu của tôi",
-      "hint": "Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.",
+      "hint": "Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, cuộc trò chuyện, tin nhắn bạn đã gửi, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.",
       "request": "Yêu cầu dữ liệu của tôi",
       "download": "Tải về",
       "pending": "Đã yêu cầu lúc {date}. Chúng tôi đang chuẩn bị tệp và sẽ gửi email cho bạn.",
@@ -1270,7 +1267,7 @@
       "types": {
         "newMessage": {
           "title": "Tin nhắn",
-          "body": "Khi người đã ghép đôi gửi tin nhắn cho bạn."
+          "body": "Khi một thành viên gửi tin nhắn cho bạn."
         }
       }
     },
@@ -1334,8 +1331,6 @@
       "PHOTO_TOO_LARGE": "Ảnh này lớn hơn 10 MB.",
       "PHOTO_REJECTED": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
       "NETWORK": "Chưa gửi được. Hãy kiểm tra kết nối.",
-      "GIF_UNAVAILABLE": "GIF này không còn nữa. Hãy chọn GIF khác.",
-      "VOICE_INVALID": "Không gửi được tin nhắn thoại này. Hãy ghi lại.",
       "UNSEND_EXPIRED": "Chỉ có thể thu hồi tin nhắn trong vòng 15 phút.",
       "UNSEND_FAILED": "Không thu hồi được tin nhắn. Hãy thử lại."
     },
@@ -1352,7 +1347,7 @@
     "block": {
       "action": "Chặn {name}",
       "title": "Chặn {name}?",
-      "body": "Hai bạn sẽ không còn thấy nhau ở bất kỳ đâu trên Boilerplate, tương hợp và cuộc trò chuyện sẽ kết thúc. {name} sẽ không được thông báo. Không thể hoàn tác.",
+      "body": "Hai bạn sẽ không còn thấy nhau ở bất kỳ đâu trên Boilerplate, và cuộc trò chuyện sẽ kết thúc. {name} sẽ không được thông báo. Không thể hoàn tác.",
       "confirm": "Chặn",
       "done": "Đã chặn {name}."
     },
@@ -1407,25 +1402,25 @@
     }
   },
   "marketing": {
-    "tagline": "Quẹt, tương hợp, trò chuyện",
-    "title": "Gặp những người đáng để quẹt phải",
-    "subtitle": "Xem từng người ở gần bạn qua từng thẻ. Khi cả hai cùng thích nhau, hai bạn tương hợp và cuộc trò chuyện được mở.",
-    "description": "Boilerplate là ứng dụng hẹn hò để quẹt, tương hợp và trò chuyện. Thích một người, và khi họ cũng thích bạn, cuộc trò chuyện được mở.",
+    "tagline": "Thành viên, trò chuyện, ảnh",
+    "title": "Nền tảng đáng để xây dựng",
+    "subtitle": "Xem danh sách thành viên, chia sẻ ảnh và trò chuyện theo thời gian thực. Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào.",
+    "description": "Boilerplate là nền tảng Go và TypeScript có danh sách thành viên, trò chuyện, thư viện ảnh, chặn và báo cáo, và gói đăng ký trên cửa hàng ứng dụng.",
     "orWeb": "Hoặc dùng Boilerplate ngay trên trình duyệt",
     "useOnWeb": "Dùng trên web",
     "how": {
       "title": "Cách hoạt động",
-      "swipe": {
-        "title": "Quẹt",
-        "body": "Xem từng người một. Thích, bỏ qua hoặc Siêu thích, bằng cách quẹt hoặc bấm nút."
+      "join": {
+        "title": "Tham gia",
+        "body": "Đăng nhập bằng email, điện thoại, Google, Apple hoặc Facebook và chọn tên."
       },
-      "match": {
-        "title": "Tương hợp",
-        "body": "Khi cả hai cùng thích nhau, hai bạn tương hợp."
+      "connect": {
+        "title": "Kết nối",
+        "body": "Mở danh sách thành viên và bắt đầu trò chuyện với bất kỳ ai chưa chặn bạn."
       },
       "chat": {
         "title": "Trò chuyện",
-        "body": "Cuộc trò chuyện chỉ mở với người đã tương hợp, nên tin nhắn nào cũng được chào đón."
+        "body": "Gửi tin nhắn và ảnh theo thời gian thực, có xác nhận đã đọc và trạng thái đang nhập."
       }
     },
     "safety": {
@@ -1435,8 +1430,8 @@
       "promises": {
         "block": "Chặn bất kỳ ai, bất cứ lúc nào. Họ sẽ không được báo.",
         "report": "Báo cáo hồ sơ và tin nhắn. Mỗi báo cáo đều do người thật xem xét.",
-        "verified": "Ảnh được kiểm tra trước khi người khác nhìn thấy.",
-        "private": "Vị trí chính xác của bạn không bao giờ hiển thị, chỉ có khoảng cách tương đối."
+        "verified": "Ảnh bị báo cáo sẽ do người thật xem xét.",
+        "private": "Email và số điện thoại của bạn không bao giờ hiển thị với thành viên khác."
       }
     },
     "final": {
@@ -1460,18 +1455,18 @@
       "contact": "Liên hệ công việc: {contact}."
     },
     "hero": {
-      "badge": "Mới · Gọi video an toàn",
-      "title": "Gặp những người {highlight} quẹt phải.",
+      "badge": "Có sẵn các mô-đun mẫu",
+      "title": "Một nền tảng {highlight} xây dựng.",
       "highlight": "đáng để",
-      "proof": "Ảnh được duyệt trước khi hiển thị · Vị trí chính xác không bao giờ lộ",
-      "visualLabel": "Xem trước thẻ hồ sơ trên Boilerplate",
+      "proof": "Chặn và báo cáo trong mọi cuộc trò chuyện · Dữ liệu của bạn vẫn là của bạn",
+      "visualLabel": "Xem trước thẻ thành viên trên Boilerplate",
       "card": {
         "name": "Minh",
         "age": "27",
-        "meta": "Cách 2 km · Thiết kế sản phẩm"
+        "meta": "Thiết kế sản phẩm"
       },
-      "match": "Tương hợp rồi!",
-      "superLike": "Lan đã Siêu thích bạn"
+      "message": "Tin nhắn mới từ Lan",
+      "photo": "Lan đã chia sẻ một ảnh"
     },
     "unsubscribe": {
       "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Boilerplate qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",

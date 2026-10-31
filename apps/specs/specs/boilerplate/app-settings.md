@@ -80,8 +80,8 @@ Phase: 🟢 MVP.
 
 ## Other settings kept in the Settings screen
 
-Notification toggles ([Notifications](/specs/boilerplate/notifications)), past matches
-for reporting ([Safety](/specs/boilerplate/safety#report)), sessions and sign-out
+Notification toggles ([Notifications](/specs/boilerplate/notifications)), reporting a past conversation partner
+([Safety](/specs/boilerplate/safety#report)), sessions and sign-out
 (Accounts), delete account (Accounts), subscription status
 ([Subscriptions](/specs/boilerplate/subscriptions)), app version.
 

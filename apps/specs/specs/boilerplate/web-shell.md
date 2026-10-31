@@ -97,14 +97,14 @@ A reload restores it through that cookie.
 | `border` / `input` | `#ECE4DF` | `#2E2540` | hairlines, 1.5px input borders |
 | `ring` | plum 500 `#7C4DFF` | plum 300 | focus ring |
 | `ink` | `#1B1530` | `#FFFFFF` | store buttons, Apple sign-in |
-| `like` / `pass` / `super-like` / `boost` / `gold` | `#10B981` / `#F43F5E` / `#3B82F6` / `#A855F7` / `#F5B83D` | same | swipe actions, Boost, Gold / Platinum |
+| `success` / `danger` / `info` / `accent` / `warning` | `#10B981` / `#F43F5E` / `#3B82F6` / `#A855F7` / `#F5B83D` | same | status and action accents |
 | `plum-50 … plum-900` | `#F5F0FF … #26124F` | 50/100 darkened | chips, badges |
 | `spotify` / `facebook` | `#1DB954` / `#1877F2` | same | Spotify card button, Facebook sign-in |
 | `bg-photo-overlay` | transparent → `rgb(10 6 20 / 85%)` | same | scrim under text on photo cards and tiles |
 
 Font sizes are Tailwind's steps plus `text-4xs` 9px, `text-3xs` 10px,
 `text-2xs` 11px, `text-13`, `text-15` (member body copy and inputs), `text-26`
-(card and page titles) and `text-28` (profile name, swipe stamps); rules in
+(card and page titles) and `text-28` (profile name, large counters); rules in
 engineering.md ENG-140..142.
 
 Radius 1rem (cards `rounded-xl` = 24px, inputs 14px, buttons pill) in the
@@ -118,13 +118,13 @@ member scope, 0.625rem in the admin console. One mapping for the whole web app
 | `rounded-sm` / `rounded-md` | 10 / 12px | menu items, small tiles inside a card, thumbnails |
 | `rounded-lg` | 16px | nested surfaces inside a card (sections, list frames, notes) |
 | `rounded-xl` | 24px | `Card` (default), dialogs (default), standalone surfaces, FAQ list |
-| `rounded-[1.625rem]` | 26px | swipe card, full profile and their skeletons |
-| `rounded-2xl` | 32px | the sign-in card, the landing hero visual and the It's a match dialog only |
+| `rounded-[1.625rem]` | 26px | cards, the full profile and their skeletons |
+| `rounded-2xl` | 32px | the sign-in card, the landing hero visual and welcome dialogs only |
 
 A `Card` is inset `py-6` with `px-6` on its header, content and footer;
 cards that hold a table or an empty state pass `py-0`. Fonts: Plus Jakarta Sans Variable
 for UI, Fraunces Variable (`font-display`) for display headings, both from
-`@fontsource-variable/*`; the admin console uses the same fonts. Swipe colours
+`@fontsource-variable/*`; the admin console uses the same fonts. Accent colours
 are icon / fill colours, never text colours: text that carries meaning uses
 `success` / `destructive` / `info`, AA-contrast shades of the same hues.
 

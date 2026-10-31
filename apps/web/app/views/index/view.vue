@@ -14,8 +14,8 @@ usePublicSeo(() => ({ title: t('marketing.tagline'), description: t('marketing.d
 
 /** Each step gets its own colour (mockup section 02): brand, plum, like. */
 const steps = [
-  { key: 'swipe', icon: Heart, tile: 'bg-brand' },
-  { key: 'match', icon: Check, tile: 'bg-plum' },
+  { key: 'join', icon: Heart, tile: 'bg-brand' },
+  { key: 'connect', icon: Check, tile: 'bg-plum' },
   { key: 'chat', icon: MessageCircle, tile: 'bg-like-gradient' },
 ] as const;
 

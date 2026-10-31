@@ -412,7 +412,7 @@
       "suspend": {
         "button": "Suspend",
         "title": "Suspend this member",
-        "effect": "This ends their sessions and hides the profile for {days} days. Matches stay and come back when it ends.",
+        "effect": "This ends their sessions and hides the profile for {days} days. Conversations stay and come back when it ends.",
         "confirm": "Suspend",
         "done": "Member suspended.",
         "intro": "Suspend this member for a number of days."
@@ -420,7 +420,7 @@
       "ban": {
         "button": "Ban",
         "title": "Ban this member",
-        "effect": "This ends their sessions, removes the profile, ends their matches and adds their identities to the ban list. It is permanent.",
+        "effect": "This ends their sessions, removes the profile, closes their conversations and adds their identities to the ban list. It is permanent.",
         "confirm": "Ban permanently",
         "done": "Member banned.",
         "intro": "Ban this member permanently."
@@ -428,7 +428,7 @@
       "restore": {
         "button": "Restore",
         "title": "Restore this member",
-        "effect": "This lifts the suspension, ban or auto-hide and removes the ban-list entries from that ban. Matches ended by a ban stay ended.",
+        "effect": "This lifts the suspension, ban or auto-hide and removes the ban-list entries from that ban. Conversations closed by a ban stay closed.",
         "confirm": "Restore",
         "done": "Member restored.",
         "intro": "Lift this member's suspension, ban or auto-hide."
@@ -662,9 +662,7 @@
       },
       "reportContext": {
         "CHAT": "Chat",
-        "MATCH": "Match",
-        "PAST_CONTACT": "Past matches",
-        "PROFILE": "Profile card"
+        "PROFILE": "Member profile"
       },
       "claim": {
         "heldBy": "Being reviewed by {name}",
@@ -704,7 +702,6 @@
         "done": "Report dismissed."
       },
       "flagTypes": {
-        "LIKE_EVERYONE": "Likes everyone",
         "RATE_LIMITED": "Rate limited",
         "AUTO_HIDDEN": "Auto-hidden",
         "OFFENSIVE_MESSAGES": "Offensive messages"
@@ -1243,7 +1240,7 @@
     "dataExport": {
       "title": "Download my data",
       "open": "Download my data",
-      "hint": "Get a copy of your personal data as a ZIP file: account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions. We email you when it is ready.",
+      "hint": "Get a copy of your personal data as a ZIP file: account, profile, photos, conversations, messages you sent, safety actions, consents and subscriptions. We email you when it is ready.",
       "request": "Request my data",
       "download": "Download",
       "pending": "Requested {date}. We are preparing your file and will email you.",
@@ -1270,7 +1267,7 @@
       "types": {
         "newMessage": {
           "title": "Messages",
-          "body": "When a match sends you a message."
+          "body": "When a member sends you a message."
         }
       }
     },
@@ -1334,8 +1331,6 @@
       "PHOTO_TOO_LARGE": "This photo is over 10 MB.",
       "PHOTO_REJECTED": "This photo wasn't sent because it breaks our Community Guidelines.",
       "NETWORK": "Not sent. Check your connection.",
-      "GIF_UNAVAILABLE": "This GIF isn't available any more. Pick another one.",
-      "VOICE_INVALID": "This voice message can't be sent. Record it again.",
       "UNSEND_EXPIRED": "Messages can only be unsent within 15 minutes.",
       "UNSEND_FAILED": "Couldn't unsend this message. Try again."
     },
@@ -1352,7 +1347,7 @@
     "block": {
       "action": "Block {name}",
       "title": "Block {name}?",
-      "body": "You won't see each other anywhere in Boilerplate again, and your match and conversation end. {name} won't be told. This can't be undone.",
+      "body": "You won't see each other anywhere in Boilerplate again, and your conversation ends. {name} won't be told. This can't be undone.",
       "confirm": "Block",
       "done": "{name} is blocked."
     },
@@ -1407,25 +1402,25 @@
     }
   },
   "marketing": {
-    "tagline": "Swipe, match, chat",
-    "title": "Meet people worth swiping right on",
-    "subtitle": "See people near you one card at a time. When you both like each other, it's a match and the chat opens.",
-    "description": "Boilerplate is a dating app where you swipe, match and chat. Like someone, and when they like you back, the conversation opens.",
+    "tagline": "Members, chat, photos",
+    "title": "A foundation worth building on",
+    "subtitle": "Browse the members, share photos and chat in real time. Block or report anyone, any time.",
+    "description": "Boilerplate is a Go and TypeScript foundation with a members list, chat, a photo gallery, block and report, and store subscriptions.",
     "orWeb": "Or use Boilerplate right in your browser",
     "useOnWeb": "Use on the web",
     "how": {
       "title": "How it works",
-      "swipe": {
-        "title": "Swipe",
-        "body": "See one person at a time. Like, pass or Super Like, by swipe or by button."
+      "join": {
+        "title": "Join",
+        "body": "Sign in with email, phone, Google, Apple or Facebook and pick a name."
       },
-      "match": {
-        "title": "Match",
-        "body": "When you both like each other, it is a match."
+      "connect": {
+        "title": "Connect",
+        "body": "Open the members list and start a conversation with anyone who has not blocked you."
       },
       "chat": {
         "title": "Chat",
-        "body": "The conversation opens only for matches, so every message is welcome."
+        "body": "Send text and photos in real time, with read receipts and typing."
       }
     },
     "safety": {
@@ -1435,8 +1430,8 @@
       "promises": {
         "block": "Block anyone, any time. They are never told.",
         "report": "Report profiles and messages. A person reviews every report.",
-        "verified": "Photos are checked before other people see them.",
-        "private": "Your exact location is never shown, only roughly how far away you are."
+        "verified": "Photos you report are reviewed by a person.",
+        "private": "Your email and phone number are never shown to other members."
       }
     },
     "final": {
@@ -1460,18 +1455,18 @@
       "contact": "For work, contact {contact}."
     },
     "hero": {
-      "badge": "New · Safe video calls",
-      "title": "Meet people {highlight} swiping right on.",
+      "badge": "Demo modules included",
+      "title": "A foundation {highlight} building on.",
       "highlight": "worth",
-      "proof": "Photos are reviewed before they show · Your exact location is never shown",
-      "visualLabel": "Preview of a profile card in Boilerplate",
+      "proof": "Block and report on every conversation · Your data stays yours",
+      "visualLabel": "Preview of a member card in Boilerplate",
       "card": {
         "name": "Minh",
         "age": "27",
-        "meta": "2 km away · Product designer"
+        "meta": "Product designer"
       },
-      "match": "It's a match!",
-      "superLike": "Lan Super Liked you"
+      "message": "New message from Lan",
+      "photo": "Lan shared a photo"
     },
     "unsubscribe": {
       "intro": "Stop getting tips, news and offers from Boilerplate by email. Account and safety emails are not affected.",

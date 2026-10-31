@@ -79,16 +79,16 @@ const tableRows = [
         <AlertDescription>This photo breaks the Community Guidelines. Upload another one.</AlertDescription>
       </Alert>
       <div class="rounded-lg border border-warning/25 bg-warning/10 p-3 text-sm">
-        <p class="font-semibold text-warning">Out of likes</p>
-        <p class="text-foreground">Your daily likes reset in 4:12:09.</p>
+        <p class="font-semibold text-warning">Message limit reached</p>
+        <p class="text-foreground">Your daily messages reset in 4:12:09.</p>
       </div>
       <div class="rounded-lg border border-success/25 bg-success/10 p-3 text-sm">
-        <p class="font-semibold text-success">It's a match</p>
-        <p class="text-foreground">You and Linh like each other. Say hi!</p>
+        <p class="font-semibold text-success">Conversation opened</p>
+        <p class="text-foreground">Linh accepted your message. Say hi!</p>
       </div>
       <div class="rounded-lg border border-info/25 bg-info/10 p-3 text-sm">
         <p class="font-semibold text-info">Heads up</p>
-        <p class="text-foreground">Widen your distance to see more people.</p>
+        <p class="text-foreground">Add a photo so other members can recognise you.</p>
       </div>
     </section>
 
@@ -99,31 +99,33 @@ const tableRows = [
         <Input id="ds-email" placeholder="you@example.com" />
       </div>
       <div class="space-y-1.5">
-        <Label>Looking for</Label>
-        <Select default-value="long-term">
+        <Label>Language</Label>
+        <Select default-value="en">
           <SelectTrigger class="w-full"><SelectValue placeholder="Pick one" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="long-term">Long-term</SelectItem>
-            <SelectItem value="short-term">Short-term</SelectItem>
+            <SelectItem value="en">English</SelectItem>
+            <SelectItem value="vi">Tiếng Việt</SelectItem>
           </SelectContent>
         </Select>
       </div>
-      <label class="flex items-center gap-2 text-sm"><Checkbox default-checked /> Show me on Discover</label>
       <label class="flex items-center gap-2 text-sm"
-        ><Switch default-checked /> New match notifications</label
+        ><Checkbox default-checked /> Show me in the members list</label
+      >
+      <label class="flex items-center gap-2 text-sm"
+        ><Switch default-checked /> New message notifications</label
       >
     </section>
 
     <!-- Tabs -->
-    <Tabs default-value="new">
+    <Tabs default-value="members">
       <TabsList>
-        <TabsTrigger value="new">New matches</TabsTrigger>
+        <TabsTrigger value="members">Members</TabsTrigger>
         <TabsTrigger value="messages">Messages</TabsTrigger>
-        <TabsTrigger value="likes">Likes you</TabsTrigger>
+        <TabsTrigger value="blocked">Blocked</TabsTrigger>
       </TabsList>
-      <TabsContent value="new" class="text-sm text-muted-foreground">3 new matches.</TabsContent>
+      <TabsContent value="members" class="text-sm text-muted-foreground">3 new members.</TabsContent>
       <TabsContent value="messages" class="text-sm text-muted-foreground">5 conversations.</TabsContent>
-      <TabsContent value="likes" class="text-sm text-muted-foreground">12 people like you.</TabsContent>
+      <TabsContent value="blocked" class="text-sm text-muted-foreground">2 blocked members.</TabsContent>
     </Tabs>
 
     <!-- Table -->
@@ -177,7 +179,7 @@ const tableRows = [
         <span class="flex size-14 items-center justify-center rounded-full bg-card text-pass shadow-lg"
           ><X class="size-7"
         /></span>
-        <span class="flex size-11 items-center justify-center rounded-full bg-card text-super-like shadow-lg"
+        <span class="flex size-11 items-center justify-center rounded-full bg-card text-info shadow-lg"
           ><Star class="size-5"
         /></span>
         <span class="flex size-14 items-center justify-center rounded-full bg-card text-like shadow-lg"
@@ -193,8 +195,8 @@ const tableRows = [
         <DialogTrigger as-child><Button variant="outline" size="sm">Dialog</Button></DialogTrigger>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Unmatch Linh?</DialogTitle>
-            <DialogDescription>This cannot be undone. Your conversation will be removed.</DialogDescription>
+            <DialogTitle>Block Linh?</DialogTitle>
+            <DialogDescription>Linh can no longer message you.</DialogDescription>
           </DialogHeader>
         </DialogContent>
       </Dialog>
@@ -202,8 +204,8 @@ const tableRows = [
         <SheetTrigger as-child><Button variant="outline" size="sm">Sheet</Button></SheetTrigger>
         <SheetContent>
           <SheetHeader>
-            <SheetTitle>Discovery settings</SheetTitle>
-            <SheetDescription>Distance, age range and who to show.</SheetDescription>
+            <SheetTitle>Notification settings</SheetTitle>
+            <SheetDescription>Which messages notify you.</SheetDescription>
           </SheetHeader>
         </SheetContent>
       </Sheet>
@@ -211,7 +213,7 @@ const tableRows = [
         <DropdownMenuTrigger as-child><Button variant="outline" size="sm">Menu</Button></DropdownMenuTrigger>
         <DropdownMenuContent>
           <DropdownMenuItem>View profile</DropdownMenuItem>
-          <DropdownMenuItem>Unmatch</DropdownMenuItem>
+          <DropdownMenuItem>Block</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem class="text-destructive">Report</DropdownMenuItem>
         </DropdownMenuContent>

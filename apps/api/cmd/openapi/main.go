@@ -51,7 +51,7 @@ func buildAPI(d platform.Deps) (api huma.API, err error) {
 	defer func() {
 		if r := recover(); r != nil {
 			err = fmt.Errorf("openapi: building the document panicked: %v "+
-				"(two types share a schema name: rename one of them, e.g. PassportPlace)", r)
+				"(two types share a schema name: rename one of them, e.g. ConversationPage)", r)
 		}
 	}()
 	return app.OpenAPI(d), nil

@@ -9,7 +9,7 @@ import { Chip } from '~/shared/ui/chip';
 /** Social-proof dots: decorative tiles in the semantic colours, no stock faces. */
 const proofDots = [
   { icon: Heart, tile: 'bg-brand' },
-  { icon: Star, tile: 'bg-super-like' },
+  { icon: Star, tile: 'bg-info' },
   { icon: Check, tile: 'bg-plum' },
   { icon: ShieldCheck, tile: 'bg-like' },
 ] as const;
@@ -65,7 +65,7 @@ const proofDots = [
         </div>
       </div>
 
-      <!-- Product visual: a stacked swipe card with match / super-like badges. -->
+      <!-- Product visual: a stacked member card with message / photo badges. -->
       <div
         class="relative mx-auto h-[26rem] w-full max-w-[26rem] sm:h-[29rem]"
         role="img"
@@ -95,15 +95,15 @@ const proofDots = [
           <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-brand text-white">
             <Heart class="size-4 fill-current" />
           </span>
-          {{ $t('marketing.hero.match') }}
+          {{ $t('marketing.hero.message') }}
         </div>
         <div
           class="absolute top-17 right-0 flex items-center gap-2.5 rounded-2xl bg-card px-3.5 py-2.5 text-13 font-bold text-foreground shadow-md"
         >
-          <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-super-like text-white">
+          <span class="flex size-7.5 items-center justify-center rounded-[0.625rem] bg-info text-white">
             <Star class="size-4 fill-current" />
           </span>
-          {{ $t('marketing.hero.superLike') }}
+          {{ $t('marketing.hero.photo') }}
         </div>
       </div>
     </div>

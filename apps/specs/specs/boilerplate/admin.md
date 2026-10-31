@@ -33,7 +33,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | Permission | `moderator` | `admin` |
 |---|:-:|:-:|
 | `user:read` (search, detail, status) | ✅ | ✅ |
-| `user:read_private` (email, identities, devices, IP, birthday) | – | ✅ |
+| `user:read_private` (email, identities, devices, IP) | – | ✅ |
 | `report:read` / `report:resolve` | ✅ | ✅ |
 | `flag:review` | ✅ | ✅ |
 | `evidence:read` (chat snapshots) | ✅ | ✅ |
@@ -47,7 +47,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 | `metrics:read` (metrics dashboard) | ✅ | ✅ |
 | `revenue:read` (revenue estimate on the dashboard and in its CSV) | – | ✅ |
 | `app_config:write` (versions, maintenance, legal) | – | ✅ |
-| `admin:write` (manage admins, change a birthday per P1.3) | – | ✅ |
+| `admin:write` (manage admins and roles) | – | ✅ |
 | `campaign:write` (marketing email campaigns) | – | ✅ |
 
 | Rule | Value |
@@ -92,7 +92,7 @@ Permissions are `resource:action`. An admin has exactly one role.
 
 Sections:
 
-1. **Member**: name, age (birthday needs `user:read_private`), language, joined date, last active (`users.last_active_at`).
+1. **Member**: name, language, joined date, last active (`users.last_active_at`).
 2. **Status**: current state and when it ends; active sanctions.
 3. **Account** (`user:read_private`): email, linked Google/Apple identities, devices and sessions, sign-up IP.
 4. **Subscription**: `PREMIUM` or not, store, renewal, status ([Subscriptions](/specs/boilerplate/subscriptions)).
@@ -122,7 +122,7 @@ for the UI (ADM-7).
 | `adminRefresh(input: { refreshToken })` → `{ session }` | – | Rotates the refresh token; the session still ends 12 h after sign-in. Reusing a rotated token revokes the session. |
 | `adminSignOut`, `adminChangePassword(input: { currentPassword, newPassword })`, `adminMe` → `{ admin }` | any admin | Changing the password ends the admin's other sessions. An invited admin has `mustChangePassword` (ADM-20); `adminSignIn` returns it too. |
 | `adminUsers(input)` | `user:read` | ADM-8..10. Cursor paged, 25 by default. Searching by email or Google/Apple subject without `user:read_private` → `FORBIDDEN` + `permission_denied`. A report id finds the reported member. |
-| `adminUser(input: { id })` → `{ user }` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and birthday, devices, sessions and IPs are left out, without `user:read_private`. |
+| `adminUser(input: { id })` → `{ user }` | `user:read` | User detail sections 1–6. Emails (account and sign-in methods) are masked, and devices, sessions and IPs are left out, without `user:read_private`. |
 | `adminAuditLog(input)` | `audit:read` | Filters `actorId`, `targetUserId`, `action`, `from`, `to`; newest first, cursor paged. Read only (MOD-26). |
 | `adminAccounts` → `{ accounts }`, `adminCreateAccount(input: { email, role })`, `adminSetAccountRole`, `adminDisableAccount`, `adminEnableAccount`, `adminResetTotp` | `admin:write` | ADM-3. Creating an admin returns a one-time temporary password and also mails it to the invitee (ADM-21). Every change is audited. |
 
@@ -175,7 +175,7 @@ dashboard reads only those rows, never the live tables.
 | ADM-40 | **Business day**: a calendar day in `Asia/Ho_Chi_Minh` (UTC+7, no daylight saving), for every metric and every member regardless of their own time zone. The console shows dates as plain days in that zone and says so ("Days in Vietnam time, UTC+7"). |
 | ADM-41 | The `metrics` lane runs the `metrics.daily` job every day at 00:30 business time (a queue schedule, ENG-486, so it fires once whatever the number of API instances). It writes the day that just ended and rewrites the day before it (late writes, retries). Writes are upserts on (date, metric, dimension key): rerunning a day never duplicates. |
 | ADM-42 | When the table is empty (fresh environment) the API queues one backfill of the last 90 days at start-up. A backfill and the rewrite of the day before only recompute **event** metrics; **snapshot** metrics (DAU, WAU, MAU) can only be measured for the day that just ended and are left as they are. |
-| ADM-43 | Demo members (`isDemo`) are excluded from every metric. Deleted and purged members still count in the days they were active; purge removes their rows, so older event counts can drop slightly after a purge — the stored aggregate is kept and only a rewrite changes it. |
+| ADM-43 | (withdrawn: the boilerplate has no sample members, so no metric excludes any) |
 
 Metrics (all counts are of members unless stated; a dimension row is written
 next to the total, which has an empty dimension key):

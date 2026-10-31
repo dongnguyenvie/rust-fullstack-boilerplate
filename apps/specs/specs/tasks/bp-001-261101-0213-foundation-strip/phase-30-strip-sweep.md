@@ -3,18 +3,21 @@ title: "BP-1.30 Spec drift, final strip sweep, new-project guide for the next fo
 id: BP-1.30
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-30
 blocked_by: [BP-1.22, BP-1.29]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 30
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 7
 ---
 
 # BP-1.30 Spec drift, final strip sweep, new-project guide for the next fork
@@ -55,3 +58,6 @@ Always: commit on `task/bp-1-30` (`docs: <what>`, last line `BP-1.30`), merge `o
 - From BP-1.22: root README.md still describes the dating app: rewrite it for the boilerplate (you own it); drop the SUMMARY.md ALLOW entry in strip-terms.mjs. (from BP-1.22)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 7m: Next-fork baseline (pnpm check:strip, rewritten list): names 220 hits in 69 files, prefixes 621 in 307, terms 6020 in 594, review 4069 advisory in 576. Tests needed: none. Follow-ups: mobile text-pass/text-like color tokens; stale API http tests are BP-1.23's.

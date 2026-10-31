@@ -1,6 +1,6 @@
 # Start a new project from this repo
 
-How to start a new product from this monorepo: clone it, rename it, strip the Heart Flint business,
+How to start a new product from this monorepo: clone it, rename it, strip the demo modules you do not need,
 keep the foundation, and then plan and build the new business with the in-repo task system. Written
 for the owner and for agents working the clone plan. Rules are cited by ID (`engineering.md`);
 commands are the ones in `package.json` files and `scripts/` (ENG-536).
@@ -33,7 +33,7 @@ plan's *Decisions* (§4) and `scripts/strip-terms.mjs` (§3.5).
 | Ask | Why | Default |
 |---|---|---|
 | Sign-in methods: email OTP, phone SMS, Google, Apple, Facebook | `auth` keeps them all; unused providers lose their config, buttons and copy | email OTP, Google, Apple |
-| Which borderline modules stay: `photos`, `moderation` (slim or full), `safety`, `subscriptions`, `chats` (messages only, or calls too) | §2 *API modules*, and their web / mobile features | the bold default of §2 (remove) |
+| Which demo modules stay: `chats` (messages only), `photos` (gallery), `safety` (block + report), `moderation` (slim), `subscriptions` (store plumbing) | §2 *API modules*, and their web / mobile features | the bold default of §2 (keep the demo while building, remove what the product does not use) |
 | History: a fresh repo, or keep this repo as `upstream` to cherry-pick foundation fixes | §3.1 | fresh |
 | Deploy: one process (`DEPLOY_MODE=single`, memory drivers) or several replicas on Redis (`cluster`, `cmd/worker` beside the API) | ENG-488, ENG-569 | `single` until the first real load |
 | Accounts that already exist: Sentry, PostHog, S3 bucket, SMTP / SES, Twilio, OAuth clients, store accounts | §3.3 *Accounts*; a missing one stays a stub (dev) or blocks production (ENG-576) | none yet: dev stubs |
@@ -43,7 +43,7 @@ plan's *Decisions* (§4) and `scripts/strip-terms.mjs` (§3.5).
 
 | Ask | Why | Default |
 |---|---|---|
-| Plans: the strip first (ACM-1, §4), then one plan per business area or feature; or one plan for the whole MVP | the order of §4 and §5 | the strip, then one plan per area |
+| Plans: the strip first (ACM-1, §4; none when every demo module stays), then one plan per business area or feature; or one plan for the whole MVP | the order of §4 and §5 | the strip, then one plan per area |
 | Runner: Orca workers, subagents, or one agent phase by phase (`task-run`) | `task-coordinate` *Runner* | Orca workers when the owner runs Orca |
 | Parallel workers at once | a wave is 3–4; more workers finish sooner and merge with more conflicts on shared wiring | 4 |
 | Models: opus for spec, design, wiring and concurrency, sonnet for modules and screens, haiku for exact fixes and copy | each phase's `model` (ENG-538) | as listed |
@@ -74,84 +74,75 @@ the plan.
   WebSocket, i18n EN/VI, Sentry and PostHog, maintenance mode and force update, legal pages, support
   requests, admin console (password + TOTP, RBAC, audit log, admin accounts, settings, legal,
   support, users).
-- No Heart Flint business code, models, enums, strings, spec rules or branding (`pnpm check:strip`
-  passes, ENG-561); one fresh baseline migration; every gate green (§3.11).
+- The demo modules the product does not use are gone, and the rest is renamed: no Boilerplate name,
+  rule prefix or task id is left (`pnpm check:strip` passes, ENG-561); every gate is green (§3.11).
 - A first plan for the new business in `apps/specs/specs/tasks/` (§5).
 
-Do the strip once. When it is done, keep the result as a template (a tagged commit or its own repo)
-so the next project only renames. The strip is also a reading of this repo's architecture
-(`docs/api-architecture.md`): a module is deleted by removing its folder, its line in
-`internal/app/modules.go` and the adapters other modules wrote to consume it, and the compiler lists
-what is left.
+The boilerplate is already stripped of the product it was forked from (plan BP-1), so the work here
+is smaller: rename, then remove the demo modules by decision. A module is deleted by removing its
+folder, its line in `internal/app/modules.go` and the adapters other modules wrote to consume it;
+the compiler lists what is left (`docs/api-architecture.md`).
 
 ## 2. Keep, remove, adapt
 
-**Keep**: generic foundation, rename only. **Adapt**: keep the module, cut the dating parts.
-**Borderline**: decide per product; the default is in bold. **Remove**: Heart Flint business. Every
-row was checked against the code, not the name.
+**Keep**: generic foundation, rename only. **Demo**: a small working module that shows how a module
+is built end to end; the default is in bold. Every row was checked against the code, not the name.
+A product that needs the same thing keeps the module and re-specs it; a product that does not
+removes it.
 
 ### API modules (`apps/api/module`)
 
-`internal/app/modules.go` builds the modules in dependency order and hands each one the providers
-it consumes (`docs/api-architecture.md` *Consumer-declared interfaces and the wiring*). The last column says what
-else in `internal/app` reads the module.
+`internal/app/modules.go` builds the modules in dependency order and hands each one the providers it
+consumes (`docs/api-architecture.md` *Consumer-declared interfaces and the wiring*).
 
-| Module | Decision | What it holds, what to cut, who reads it |
+| Module | Decision | What it holds, who reads it |
 |---|---|---|
 | `files` | Keep | Presign, confirm, attach, release, orphan cleanup. Trim `FileFeatureType` in `@repo/core` and `internal/enum/file_media.go` to the features left (`SUPPORT_SCREENSHOT` stays). Read by `photos`, `chats`, `support`, `moderation` through `filesport.Files` |
 | `appconfig` | Keep | Min app version, maintenance mode, legal documents. `auth` takes its `Legal()` |
-| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio, stub, or the `email` demo sandbox, ACC-155), device sessions, consent. Takes `auth.Providers{BanList, Appeals, Legal}`: the first two are answered by `moderation` through `authBans` / `authAppeals` in `internal/app/adapters_auth.go` (pitfall 1) |
-| `support` | Keep | Support requests, screenshots through `files`, admin queue, mails. Re-word `SupportCategory` |
-| `users` | Adapt | Keep account, identities, email / phone change, delete + purge, data export, locale, last-active, `registry.go`. Cut birthday, gender, `interestedIn`, location, underage block, passports, the dating onboarding steps. It takes `Photos`, `Entitlements`, `AdminIndex` and `Exports` providers (`adapters_users.go`, pitfall 3) |
-| `admin` | Adapt | Keep sign-in (password + TOTP), RBAC, admin accounts, audit log. Metrics and the member detail sections come from other modules as `admin.Providers{Sources, Sections}`: drop the ones of removed modules |
+| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio, stub, or the `email` demo sandbox, ACC-155), device sessions, consent. Takes `auth.Providers{BanList, Appeals, Legal}`: the first two are answered by `moderation` through `internal/app/adapters_auth.go` (pitfall 1) |
+| `support` | Keep | Support requests, screenshots through `files`, admin queue, mails |
+| `users` | Keep | Account, identities, email / phone change, delete + purge, data export, locale, last-active, the member directory (`GET /v1/members`), `registry.go`. Takes `Photos`, `Entitlements`, `AdminIndex` and `Exports` providers (`adapters_users.go`) |
+| `admin` | Keep | Sign-in (password + TOTP), RBAC, admin accounts, audit log. Metrics and the member detail sections come from other modules as `admin.Providers{Sources, Sections}`: drop the ones of removed modules |
 | `realtime` | Keep | `GET /v1/realtime`. `realtime.New(d, ch)` takes `chats` as an event source: with `chats` removed it is `realtime.New(d)` and the event `oneOf` of the operation holds only what is left |
-| `notifications` | Adapt | Keep push tokens, push delivery, marketing (consent, campaigns, unsubscribe, SES / SNS events). Cut the dating notification types and the push gate's `notifications.Providers` fields `Blocks`, `Matches`, `Chats`, `Swipes`, `Verifications` (it reads those modules through their ports) |
-| `photos` | Borderline, **remove** | Profile photos, HEIC to JPEG, metadata strip, blur copies, profile video. Keep only for a user photo gallery; plain uploads use `files` |
-| `moderation` | Borderline, **remove** | Ban list, warn / suspend / ban / restore, appeals, photo and video screening, selfie verification. Keep a slim version (ban list, member actions, appeals) for a product with user content |
-| `safety` | Borderline, **remove** | Block, report with snapshots, contact blocking, user flags. A social product re-specs it |
-| `subscriptions` | Borderline, **remove** | App Store / Google Play verification, store notifications, entitlements (reusable) plus tiers, promo codes, invites, consumables (dating). Keep the store plumbing only if the app sells through the stores, then re-spec the tiers |
-| `chats` | Borderline, **remove** | Conversations per match, messages, photos, voice, typing, read receipts, LiveKit calls, spam classifier |
-| `profiles`, `discovery`, `swipes`, `matches` | Remove | The dating core |
+| `notifications` | Keep | Push tokens, push delivery, marketing (consent, campaigns, unsubscribe, SES / SNS events). The push gate reads `chats` and `safety` through their ports |
+| `chats` | Demo, **keep while building** | Conversations and messages (no calls, no voice), the `ConversationGate` port that decides who may write to whom, typing and read events |
+| `photos` | Demo | A member's photo gallery with limits in `PhotoLimitsDef`; plain uploads use `files` |
+| `safety` | Demo | Block and report |
+| `moderation` | Demo | Slim: ban list, member actions (warn / suspend / ban / restore), appeals. `auth` reads it for bans |
+| `subscriptions` | Demo | Store plumbing only: App Store / Google Play verification, store notifications, entitlements. Real money goes through the app stores (SUMMARY.md principle 7); there is no payment-processor code |
 
-Adapters in `internal/app` follow their modules: one `adapters_<consumer>.go` per consumer
-(`adapters_users.go` holds the member data export and the admin index, `adapters_auth.go` the ban
-list and appeals), each mapping types only, with the `<consumer>Late` holders where two modules
-need each other. Keep the ones whose provider and consumer both stay.
+Adapters in `internal/app` follow their modules: one `adapters_<consumer>.go` per consumer, each
+mapping types only. Keep the ones whose provider and consumer both stay.
 
 ### Components, common, middleware
 
 | Path | Decision |
 |---|---|
-| `component/{cache,pubsub,queue,ratelimit,realtime,audit,crypto,hasher,tokenprovider,mailer,sms,push,uploadprovider,observability}` | Keep |
-| `component/{imageproc,screening,faceverify,storeverify}` | With `photos`, `moderation`, `subscriptions` (the `Deps` fields `Images` and `Stores` go with them in `internal/platform/deps.go` and `internal/app/deps.go`) |
+| `component/{cache,pubsub,queue,ratelimit,realtime,audit,crypto,hasher,tokenprovider,mailer,sms,push,uploadprovider,observability,events}` | Keep |
+| `component/{imageproc,storeverify}` | With `photos` and `subscriptions` (the `Deps` fields `Images` and `Stores` go with them in `internal/platform/deps.go` and `internal/app/deps.go`) |
 | `common/*`, `middleware/*`, `internal/{config,platform}` | Keep; trim the env groups of removed components in `internal/config` and `.env.example` (ENG-405) |
-| `internal/enum` | Keep `auth`, `admin`, `permission`, `rbac`, `role_name`, `support`, `marketing`, `notification`, `file_media` (trim), `member` (drop `Gender`, onboarding steps); remove `chat`, `photo`, `profile`, `swipe`, `safety`, `moderation`, `subscription` with their modules, and the matching `@repo/core` files (ENG-574) |
+| `internal/enum` and `@repo/core` enums | Keep `auth`, `admin`, `permission`, `rbac`, `role_name`, `support`, `marketing`, `notification`, `file_media` (trim), `member`; remove `chat`, `photo`, `safety`, `moderation`, `subscription` with their modules (ENG-574) |
 | `common/apperror/codes.go` | Keep the generic and account codes; delete the groups of removed modules together with their `ErrorCode` groups in `@repo/core` (`check:enums` fails if they differ) |
 
 ### Database (`apps/api/migrations`, `cmd/seed`)
 
-There is one baseline migration, `20261031120000_baseline.sql`, with the CREATE TABLEs of every
-module and, at the end, the hand-written CHECKs (ENG-401).
+Migrations are the baseline plus the migrations after it; the fork may replace them with one new
+baseline once, while it has no deployed database (§3.7).
 
 | Tables | Decision |
 |---|---|
-| `admin_*`, `app_configs`, `legal_documents`, `identities`, `sessions`, `consents`, `files`, `support_requests`, `daily_metrics`, `data_exports` | Keep |
-| `users` | Adapt: drop the dating columns |
-| `push_tokens`, `notification_preferences`, `marketing_*`, `email_suppressions`, `campaigns`, `campaign_deliveries` | Keep; re-type `notification_preferences` |
-| `underage_blocks`, `passports`, `passport_recents` | Remove |
-| `photos`, `profile_videos`, `photo_reviews`, `moderation_*`, `ban_*`, `verification_requests`, `blocks`, `reports`, `report_snapshots`, `user_flags`, `contact_*`, `offensive_send_confirmations`, `store_*`, `entitlements`, `promo_*`, `invite_codes`, `referrals`, `balance_ledger_entries`, `conversations`, `conversation_members`, `messages`, `call_sessions` | With their module |
-| `profiles`, `discovery_preferences`, `profile_prompts`, `connected_accounts`, `boosts`, `top_picks`, `swipes`, `swipe_rewinds`, `matches` | Remove |
+| `admin_*`, `app_configs`, `legal_documents`, `identities`, `sessions`, `consents`, `files`, `support_requests`, `daily_metrics`, `data_exports`, `users` | Keep |
+| `push_tokens`, `notification_preferences`, `marketing_*`, `email_suppressions`, `campaigns`, `campaign_deliveries` | Keep |
+| `photos`, `blocks`, `reports`, `moderation_*`, `ban_*`, `store_*`, `entitlements`, `conversations`, `conversation_members`, `messages` | With their module |
 | `module/users/registry.go` | Drop the rows of removed tables (`check:user-data` fails on a listed table that does not exist) |
-| `cmd/seed/main.go`, `reference.go` | Keep (legal v1, app config, first admin, ENG-403) |
-| `cmd/seed/demo.go`, script `seed:demo`, `SEED_DEMO*` env | Remove (ENG-404) |
+| `cmd/seed/main.go` | Keep (legal v1, app config, first admin only, ENG-403; there are no sample members) |
 
 ### Packages
 
 | Path | Decision |
 |---|---|
-| `packages/core/src/lib` | Keep `dayjs.ts`, `time.ts`; `text-rules.ts` (contact-info checker, PRO-70..74) only with user-written text |
-| `packages/core/src/enums` | Keep `auth`, `admin` (trim `AdminMetric`), `permission` + `role-name`, `support`, `marketing`, `notification` (re-type), `file-media` (trim); `member` keeps `Locale`, `DataExportStatus`, drop `Gender`, `OnboardingStep`. Remove `chat`, `photo`, `profile`, `swipe`, `safety`, `moderation`, `subscription` with their modules |
-| `packages/core/src/constants` | Keep `auth`, `rbac` (trim to the permissions left), `support`, `marketing`, `member` (drop the age limits), `file-media`; adapt `error-code` (keep generic and account codes) and `analytics-event` (the funnel is dating); remove `chat`, `discovery`, `icebreaker`, `match`, `profile`, `safety`, `subscription` |
+| `packages/core/src/lib` | Keep `dayjs.ts`, `time.ts`; `text-rules.ts` only with user-written text |
+| `packages/core/src/enums`, `constants` | Keep the foundation files; remove the ones of removed modules (`chat`, `photo`, `safety`, `moderation`, `subscription`); trim `AdminMetric`, `rbac` permissions, `error-code` and `analytics-event` to what is left |
 | `packages/email/src/templates` | Keep `otp-code`, `admin-invite`, `email-changed-notice`, `data-export-ready`, `support-request-*`, `marketing-campaign`, `sms-sandbox`; `appeal-decided` goes with moderation; rebrand `theme.ts`. Re-run `pnpm --filter @repo/email export:go` after any change (pitfall 4) |
 | `packages/repo-skills` | Keep: `pnpm task`, skills `task-plan`, `task-run`, `task-coordinate`; edit `tasks.config.json` (§3.2) |
 | `packages/eslint-config`, `jest-config`, `typescript-config` | Keep |
@@ -160,15 +151,12 @@ module and, at the end, the hand-written CHECKs (ENG-401).
 
 | Path | Decision |
 |---|---|
-| `core/` (api, session, observability, events, navigation), `shared/`, `layouts/`, `middleware/`, `plugins/`, `../server/` | Keep |
-| `shell/` | Adapt: nav items and the logo link point at `ROUTES.app.discover` |
-| Features `auth`, `legal`, `support`, `marketing`, `settings` (adapt), `onboarding` (adapt) | Keep |
-| Features `admin`, `admin-accounts`, `admin-audit`, `admin-config`, `admin-legal`, `admin-support`, `admin-campaigns` | Keep |
-| Features `admin-users`, `admin-metrics`; page `admin/index` (dashboard reads `admin-queues`) | Adapt |
-| `admin-queues` (reports, photos, flags, verifications, appeals), `admin-ban-list`, page `appeal` | With moderation and safety |
-| `subscriptions`, `admin-promo-codes`, pages `invite/[code]`, `app/invite`, `app/settings/subscription` | With subscriptions |
-| `photos`, `chat`, `calls` | With their API module |
-| `discover`, `matches`, `profile`, `profile-card`, `safety`; pages `app/{discover,explore,likes,top-picks,matches,chats,profile,safety}` | Remove |
+| `core/`, `shared/`, `layouts/`, `middleware/`, `plugins/`, `../server/` | Keep |
+| Features `auth`, `legal`, `support`, `marketing`, `settings`, `onboarding`, `members` | Keep |
+| Features `admin`, `admin-accounts`, `admin-audit`, `admin-config`, `admin-legal`, `admin-support`, `admin-campaigns`, `admin-users`, `admin-metrics` | Keep; `admin-metrics` and the dashboard read the queues of kept modules |
+| `admin-queues`, `admin-ban-list`, page `appeal`, feature `safety`, page `app/safety` | With `moderation` and `safety` |
+| `chat`, page `app/chats` | With `chats` |
+| `photos`, page `app/gallery` | With `photos` |
 | Public pages `index`, `terms`, `privacy`, `support`, `maintenance`, `unsubscribe`, `design-system`, `sign-in/*` | Keep; `community-guidelines` only with user content |
 | `core/api/__generated__/{member,admin}/<tag>/` | Generated by Orval from `apps/api/openapi.yaml`; it follows the API modules once the tag lists of `orval.config.ts` are trimmed (§3.8) |
 
@@ -176,29 +164,27 @@ module and, at the end, the hand-written CHECKs (ENG-401).
 
 | Path | Decision |
 |---|---|
-| `src/core` (api, session, observability, i18n, navigation, config), `src/shared`, `src/i18n` | Keep; `src/core/brand.ts` is the identity (§3.3) |
-| Features `app-status`, `auth`, `legal`, `support`, `settings` (adapt), `notifications` (adapt), `onboarding` (adapt) | Keep |
-| Routes `_layout`, `index`, `(auth)/{welcome,email,code,phone,consent,restore}`, `legal/`, `support/`, `settings/{index,email,phone,sign-in-methods,delete-account,data-export,notifications}` | Keep |
-| `(tabs)/` | Replace the four tabs with the new app's tabs (start with one home tab) |
-| `(onboarding)/` | Keep `name`, `onboarding`; drop `birthday`, `gender`, `interested-in`, `location`, `photos`, `underage` |
-| `photos`, `verification`, `subscriptions` features; `(auth)/banned`, `paywall`, `store`, `settings/{subscription,invite}` | With their API module |
-| `discover`, `matches`, `chat`, `calls`, `profile`, `profile-card`, `safety`; routes `match/`, `chat/`, `call/`, `safety/` | Remove |
-| Native plugins in `app.json` / `app.config.ts` | Drop with their feature: `expo-contacts` (safety), `expo-iap` (subscriptions), `expo-location` (discovery), `expo-camera` (verification), `expo-audio`, `expo-video`, LiveKit and WebRTC (chat, calls) |
+| `src/core`, `src/shared`, `src/i18n` | Keep; `src/core/brand.ts` is the identity (§3.3) |
+| Features `app-status`, `auth`, `legal`, `support`, `settings`, `notifications`, `onboarding`, `home`, `members` | Keep |
+| `chat`, routes `chat/`, `(tabs)/chat` | With `chats` |
+| `photos`, route `(tabs)/gallery` | With `photos` |
+| `safety` | With `safety` |
+| `subscriptions`, route `paywall` | With `subscriptions` |
+| Native plugins in `app.json` / `app.config.ts` | Drop with their feature: `expo-iap` (subscriptions), `expo-contacts`, `expo-audio` and `expo-video` if present (safety, chats) |
 
 ### Tooling, spec, repo
 
 | Path | Decision |
 |---|---|
-| `scripts/gen`, `scripts/check-*.mjs`, `scripts/lint-spec.mjs`, `scripts/setup.mjs`, `scripts/worker-sync.sh`, `scripts/e2e-web` | Keep; fix the samples and SQL named in the pitfalls |
-| `scripts/strip-terms.mjs` (term list of `pnpm check:strip`) | Adapt to the decisions before the strip (§3.5); when the strip is done, rewrite it for the new product, for the next fork |
+| `scripts/gen`, `scripts/check-*.mjs`, `scripts/lint-spec.mjs`, `scripts/setup.mjs`, `scripts/worker-sync.sh`, `scripts/e2e-web` | Keep; the generator samples name kept modules |
+| `scripts/strip-terms.mjs` (term list of `pnpm check:strip`) | Edit to the decisions before the strip (§3.5); when the strip is done, rewrite it for the new product, for the next fork |
 | `apps/api/tools/*`, `apps/api/scripts/test-stack.sh` | Keep; rename the test stack's containers and ports if the original runs on the same machine (pitfall 5) |
 | `apps/specs` (spec hub, `/tasks` board) | Keep |
-| Spec `engineering.md`, `app-settings.md`, `web-shell.md` | Keep, adapt examples and routes |
-| Spec `accounts.md`, `admin.md`, `notifications.md`, `web.md` | Adapt (onboarding links, screens, metrics, `NTF` types, web parity and dating screens; `MKT`, public pages, sessions and tokens stay) |
+| Spec `engineering.md`, `app-settings.md`, `web-shell.md`, `accounts.md`, `admin.md`, `notifications.md`, `web.md` | Keep; adapt examples and screens |
+| Spec `chat`, `photos`, `safety`, `moderation`, `subscriptions` `.md` | Keep with the module; remove the file with a removed module |
 | Spec `_index.md` | Rewrite product, glossary, principles, constants, module map; keep *Spec conventions* |
-| Spec `profile`, `discovery`, `matching`, `chat`, `safety` `.md`; `moderation`, `subscriptions` by decision | Remove with the module. The file of a kept module stays, a borderline one kept by decision included: its cut rules become withdrawn stubs (ENG-562) |
-| `apps/specs/specs/tasks/hf-*` | Remove (old plans) |
-| `mockups/heart-flint-redesign.html`, `docs/design-guidelines.md` palette | Replace with the new design |
+| `apps/specs/specs/tasks/bp-*` | Remove (old plans) |
+| `mockups/boilerplate-redesign.html`, `docs/design-guidelines.md` palette | Replace with the new design |
 | `.github/workflows/api-image.yml`, `apps/api/Dockerfile`, `docker-compose.*`, `.env*.example` | Keep, rename |
 
 ## 3. Procedure
@@ -206,11 +192,11 @@ module and, at the end, the hand-written CHECKs (ENG-401).
 Run the steps in order; each ends with its gate. Steps 3.1–3.5 are done by hand on `master`, before
 the plan; steps 3.6–3.11 are the phases of the clone plan (§4), on its plan branch. The product line
 of `CLAUDE.md` and `SUMMARY.md` changes in 3.3, on `master`, before any agent works the plan
-(ENG-564).
+(ENG-564). A fork that keeps every demo module skips 3.6–3.10 and does 3.1–3.4, 3.11 and §5.
 
 ### 3.1 Clone
 
-Fresh history (default: no Heart Flint history in the new product):
+Fresh history (default):
 
 ```sh
 git clone --depth 1 https://github.com/dongnguyenvie/go-ts-boilerplate.git acme-platform
@@ -231,7 +217,7 @@ Both worker modes assume `origin` and `master` (ENG-560): solo workers sync to `
    `agentGuide`, `commitFormat`, `fastChecks`, `defaultBranch` and `worktreeSetup` for the new repo;
    keep `tasksDir`, `models`, `syncCommand`. Worktrees go to the gitignored `.worktrees/` unless
    `worktreeDir` says otherwise.
-2. `rm -rf apps/specs/specs/tasks/hf-*`; replace the `hf-` / `HF-` examples in
+2. `rm -rf apps/specs/specs/tasks/bp-*`; replace the `bp-` / `BP-` examples in
    `apps/specs/specs/tasks/_index.md`, `CLAUDE.md`, `docs/workflow.md`, ENG-533 and ENG-538.
 3. `pnpm install && pnpm skills:link`.
 
@@ -242,12 +228,12 @@ Gate: `pnpm task check`, `pnpm task list` (empty board).
 | What | Where |
 |---|---|
 | Root package | `package.json` `name`, `description`, `author` |
-| Spec folder | `git mv apps/specs/specs/heart-flint apps/specs/specs/acme`, then the path everywhere (below) |
+| Spec folder | `git mv apps/specs/specs/boilerplate apps/specs/specs/acme`, then the path everywhere (below) |
 | Agent and product docs | `CLAUDE.md`, `AGENTS.md`, `apps/*/CLAUDE.md`, `SUMMARY.md`, `README.md`, `docs/*.md`, `apps/specs/specs/_index.md` |
-| Containers and DB | `docker-compose.dev.yml` (`container_name` ×5, `POSTGRES_DB`, bucket), `docker-compose.full-dev-deploy.yaml` (image, DB, network), `apps/api/Dockerfile` header comments |
+| Containers and DB | `docker-compose.dev.yml` (`container_name`, `POSTGRES_DB`, bucket), `docker-compose.full-dev-deploy.yaml` (image, DB, network), `apps/api/Dockerfile` header comments |
 | Env examples | `apps/api/.env.example` (`DATABASE_URL`, `S3_BUCKET`, `MAIL_FROM`, `MARKETING_MAIL_FROM`, `SUPPORT_INBOX_EMAIL`), `apps/web/.env.example` (`SENTRY_PROJECT`), `apps/mobile/.env*.example`, `.env.deploy.example` |
-| API identity | the same defaults in `apps/api/internal/config/config.go` (`DATABASE_URL`, `MAIL_FROM`, `MARKETING_MAIL_FROM`), the OpenAPI title and the `service` of `/healthz` (`internal/app`), the WebSocket subprotocol `heartflint.realtime.v1` in `component/realtime/realtime.go`, `apps/web/app/core/api/realtime.ts` and `REALTIME_PROTOCOL` in `apps/mobile/src/core/brand.ts` (change all three together), the demo seed domain in `cmd/seed/demo.go`. The Go module name `api` stays |
-| Mobile identity | `app.json` (`name`, `slug`, `owner`, `scheme`, bundle id, package, colours, `extra.eas.projectId` → new EAS project), `eas.json` (API URLs), `src/core/brand.ts` (scheme, app id, storage prefix `hf.`), `src/shared/theme/colors.ts`; icons with `pnpm --filter mobile brand:assets` |
+| API identity | the same defaults in `apps/api/internal/config/config.go`, the OpenAPI title and the `service` of `/healthz` (`internal/app`), the WebSocket subprotocol `app.realtime.v1` in `component/realtime/realtime.go`, `apps/web/app/core/api/realtime.ts` and `REALTIME_PROTOCOL` in `apps/mobile/src/core/brand.ts` (change all three together). The Go module name `api` stays |
+| Mobile identity | `app.json` (`name`, `slug`, `owner`, `scheme`, bundle id, package, colours, `extra.eas.projectId` → new EAS project), `eas.json` (API URLs), `src/core/brand.ts` (scheme, app id `com.example.boilerplate`, storage prefix `app.`), `src/shared/theme/colors.ts`; icons with `pnpm --filter mobile brand:assets` |
 | Web identity | `i18n/locales/{en,vi}.json` `brand.name`, `app/assets/css/main.css` tokens |
 | Email | `packages/email/src/theme.ts`, footer and copy in `templates/`, then `pnpm --filter @repo/email export:go` |
 | CI | `.github/workflows/api-image.yml` image name |
@@ -255,19 +241,18 @@ Gate: `pnpm task check`, `pnpm task list` (empty board).
 | Demo deployment | A demo (`NODE_ENV=production`, `APP_ENV=staging`, SMTP = a shared Mailpit) turns on `SMS_PROVIDER=email` so phone sign-in works without Twilio (ACC-155), and sets `NUXT_PUBLIC_DEMO_INBOX_URL` / `EXPO_PUBLIC_DEMO_INBOX_URL` for the code hint (ACC-160) |
 
 ```sh
-git grep -l 'specs/heart-flint' | xargs perl -pi -e 's#specs/heart-flint#specs/acme#g'
+git grep -l 'specs/boilerplate' | xargs perl -pi -e 's#specs/boilerplate#specs/acme#g'
 pnpm check:strip --group names        # rename what is left by hand (ENG-561)
 ```
 
 The perl line also moves `SPEC_DIR` in `scripts/lint-spec.mjs` and the spec links
-(`/specs/heart-flint/...`). Containers keep fixed names and host ports: if Heart Flint's dev stack
-runs on the same machine, rename them and change the ports.
+(`/specs/boilerplate/...`). Containers keep fixed names and host ports: if the boilerplate's dev
+stack runs on the same machine, rename them and change the ports.
 
-The product, not only the name, changes here, on `master` (ENG-564): the first line of `CLAUDE.md`
-("Tinder-style dating app") and the product paragraph of `SUMMARY.md` say what Acme is in a line
-or two, plus "being stripped to the foundation: ACM-1". Agents read `master`'s `CLAUDE.md` every
-session; until the plan's pull request merges it would otherwise tell them they work on a dating
-app. The full `SUMMARY.md` waits for §5.
+The product, not only the name, changes here, on `master` (ENG-564): the product line of `CLAUDE.md`
+and the product paragraph of `SUMMARY.md` say what Acme is in a line or two, plus "being stripped to
+the foundation: ACM-1". Agents read `master`'s `CLAUDE.md` every session. The full `SUMMARY.md`
+waits for §5.
 
 Gate: `pnpm lint:names`, `pnpm lint:spec`, `pnpm check:docs`, `pnpm format:check`.
 
@@ -284,45 +269,44 @@ Commit (`chore: rename to Acme`) and push. Every later failure is then the strip
 
 ### 3.5 Plan the strip
 
-Write the borderline decisions (§2), as the owner answered them in §0 round 2, into the plan, then create the phases: §4. Edit
-`scripts/strip-terms.mjs` to the same decisions (drop the terms and rule prefixes of every module
-you keep) and run `pnpm check:strip` once: the hit count per group is the strip's baseline
-(ENG-561). Commit the plan and the term list alone and push them before any code (ENG-539).
+Write the demo-module decisions (§2), as the owner answered them in §0 round 2, into the plan, then
+create the phases: §4. Edit `scripts/strip-terms.mjs` to the same decisions (drop the terms and rule
+prefixes of every module you keep) and run `pnpm check:strip` once: the hit count per group is the
+strip's baseline (ENG-561). The baseline of the unedited list is in the notes of ticket BP-1.30.
+Commit the plan and the term list alone and push them before any code (ENG-539).
 
-### 3.6 API: remove the business modules
+### 3.6 API: remove the demo modules
 
 Go lets the compiler find what is left, so the order is: cut the leaf modules, build, follow the
-errors. Start with the modules nothing else consumes (`chats`, `matches`, `swipes`, `discovery`,
-`profiles`, then `moderation`, `safety`, `subscriptions`, `photos` as decided):
+errors. Start with the modules nothing else consumes (`chats`, then `moderation`, `safety`,
+`subscriptions`, `photos` as decided):
 
 1. Delete `module/<m>/` for every removed module (its `_test.go` files go with it).
-2. `internal/app/modules.go`: drop its `New` and the `Providers` fields of the consumers that took its port
-   (and the `admin.Providers` `Sources` / `Sections` and `realtime.Providers` `Sources` entries). This is the one module list; `go build ./...` names every call site left.
+2. `internal/app/modules.go`: drop its `New` and the `Providers` fields of the consumers that took its
+   port (and the `admin.Providers` `Sources` / `Sections` and `realtime.Providers` `Sources`
+   entries). This is the one module list; `go build ./...` names every call site left.
 3. `internal/app/adapters_<consumer>.go`: delete the adapters of removed modules; adapt the ones
    whose consumer stays (`users` export and admin index in `adapters_users.go`). Bind the ports of
    kept consumers whose provider is gone to a no-op in their `adapters_<consumer>.go` (pitfall 1).
 4. `module/users/registry.go`: drop the rows of the removed tables; `module/<kept>/model/jobs.go`
    and `Jobs` lose the listeners and schedules of removed topics.
-5. Components that served only removed modules (`imageproc`, `screening`, `faceverify`,
-   `storeverify`): delete them, their `platform.Deps` fields and `internal/app/deps.go` lines,
-   their env groups in `internal/config` and `.env.example`.
+5. Components that served only removed modules (`imageproc`, `storeverify`): delete them, their
+   `platform.Deps` fields and `internal/app/deps.go` lines, their env groups in `internal/config`
+   and `.env.example`.
 6. `internal/enum` and `common/apperror/codes.go` together with `packages/core` (enums, constants,
    `ErrorCode` groups): `pnpm --filter api check:enums` must pass (ENG-574).
 7. Migrations: §3.7.
 8. Citations, right away (ENG-562): `pnpm check:strip --group prefixes apps/api packages` prints
    every code comment still citing a removed rule prefix, and `pnpm lint:spec` lists the undefined
-   IDs cited in code once the spec phase is merged (pitfall 11). Fix them in this phase: later,
-   nobody owns `apps/api` and they pile up.
+   IDs cited in code once the spec phase is merged (pitfall 11). Fix them in this phase.
 9. Kept-module tests, last (ENG-563): `pnpm --filter api test` once. `go vet` (part of `typecheck`)
    compiles the `_test.go` files, but a fake of a removed interface, a seed value or an enum value
-   fails only at run time. Fix a test that fails on stripped wiring or values here; a failure in
-   kept behaviour goes to the test phase as a note. In `internal/testutil`, delete the builders and
-   the suites of removed modules and the dating onboarding helper; booting the app, the clients,
-   accounts and the per-suite reset stay (ENG-565, ENG-566).
+   fails only at run time. In `internal/testutil`, delete the builders and the suites of removed
+   modules; booting the app, the clients, accounts and the per-suite reset stay (ENG-565, ENG-566).
 
 Gate: `pnpm generate` (core and email builds, the template export, `openapi.yaml`, both Orval
-outputs), `pnpm check:go`, `pnpm check:strip apps/api` (every hit removed or moved to `ALLOW`
-with a reason), and step 9.
+outputs), `pnpm check:go`, `pnpm check:strip apps/api` (every hit removed or moved to `ALLOW` with a
+reason), and step 9.
 
 The client gates go red in this phase and stay red until the web and mobile phases are merged
 (ENG-564): `openapi.yaml` no longer has the tags and models their `orval.config.ts` and imports
@@ -333,20 +317,14 @@ That is expected; the plan branch reaches `master` only through its pull request
 ### 3.7 Database: one new baseline
 
 There is no deployed database yet, so the old baseline is replaced, not migrated (ENG-400 keeps one
-`baseline` for the final schema). Do it **once**, in the API phase, while the baseline is the only
-migration (ENG-563). From then on every schema change, a later strip phase, a fix phase or a
-follow-up ticket included, is a new migration (`pnpm gen api:migration <module> <what_snake>`),
-never a second regeneration: other branches and every developer database already hold the new
-baseline.
+`baseline` for the final schema). Do it **once**, in the API phase (ENG-563). From then on every
+schema change is a new migration (`pnpm gen api:migration <module> <what_snake>`), never a second
+regeneration: other branches and every developer database already hold the new baseline.
 
-1. Edit `migrations/20261031120000_baseline.sql` in place: delete the `CREATE TABLE`s, indexes and
-   constraints of the removed tables, the dating columns of `users`, and the CHECKs of the
-   hand-written part (ENG-401, e.g. `matches_pair_ordered_check`) that name them; rewrite the
-   header comment (it describes the NestJS-era origin of the file) for the new product. Keep the
-   `-- +goose Up` / `Down` markers; the `Down` drops what `Up` creates.
-2. Rename the file's timestamp if the fork wants its own baseline date (the name stays
-   `<YYYYMMDDHHMMSS>_baseline.sql`).
-3. Start from empty databases: `docker compose -f docker-compose.dev.yml down -v &&
+1. Fold the baseline and the migrations after it into one `migrations/<YYYYMMDDHHMMSS>_baseline.sql`
+   with the tables of the kept modules only and the hand-written CHECKs (ENG-401); keep the
+   `-- +goose Up` / `Down` markers; the `Down` drops what `Up` creates; rewrite the header comment.
+2. Start from empty databases: `docker compose -f docker-compose.dev.yml down -v &&
    docker compose -f docker-compose.dev.yml up -d`, then `pnpm --filter api db:migrate` and
    `pnpm --filter api seed`. `down -v` empties the local volumes (dev data only).
 
@@ -369,17 +347,16 @@ Gate: the client gates stay red until §3.9 removes the code that imported the r
 
 ### 3.9 Web and mobile
 
-- Create the landing first: web `pnpm gen:page app/home --layout app --title "Home"`; mobile
-  `pnpm gen mobile:feature home`, `pnpm gen mobile:screen "(tabs)/home" --feature home`, then the
-  tab in `app/(tabs)/_layout.tsx`. Repoint every `discover` default (pitfall 9).
+- Create the landing first if the demo's home goes: web `pnpm gen:page app/home --layout app --title "Home"`;
+  mobile `pnpm gen mobile:feature home`, `pnpm gen mobile:screen "(tabs)/home" --feature home`, then
+  the tab in `app/(tabs)/_layout.tsx`.
 - Delete the removed features, pages and views (web) and features and routes (mobile); trim the
   shell nav, `ROUTES` / `routes`, `ADMIN_NAV`, `nuxt.config.ts` `i18n.pages`. The composables and
   hooks of removed features go with them; the generated tags they used are already gone (§3.8).
-- Realtime: the event handlers in `core/api/realtime.ts` and the feature hooks that subscribe to
-  events of removed modules (`match.created`, the chat events) go too.
-- i18n: web namespaces in `i18n/locales/{en,vi}.json` (`discover`, `profileCard`, `profile`,
-  `matches`, `subscriptions`, `chat`, `calls`, `safety`, `photos`); mobile `src/features/<x>/i18n`
-  goes with the feature (ENG-84..88, ENG-111..113).
+- Realtime: the event handlers in `core/api/realtime.ts` and the feature hooks that subscribe to the
+  chat events go too when `chats` goes.
+- i18n: web namespaces in `i18n/locales/{en,vi}.json` of the removed features; mobile
+  `src/features/<x>/i18n` goes with the feature (ENG-84..88, ENG-111..113).
 - Mobile: drop the native plugins and their `PERMISSION_OPTIONS` in `app.config.ts`, remove the
   dependencies by name; a native change means a dev client rebuild (`pnpm --filter mobile ios`,
   ENG-535).
@@ -392,16 +369,14 @@ Gate, per app (ENG-564):
 - Mobile: `pnpm --filter mobile typecheck`, `pnpm check:api:mobile`,
   `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused`, `pnpm check:i18n`,
   `pnpm lint:names`, `pnpm check:strip apps/mobile`. The structure check and `lint:unused` (knip)
-  are the ones that find the files, exports and dependencies a deleted feature left behind; a
-  typecheck does not.
+  find the files, exports and dependencies a deleted feature left behind; a typecheck does not.
 
 ### 3.10 Email, seeds, smoke, generators
 
 - Remove email templates of removed modules from `packages/email/src/templates`, their exports and
   the Go side that sends them (the template names are strings in the modules' `biz`); rebrand; then
   `pnpm --filter @repo/email export:go` (pitfall 4).
-- Remove the demo seed (`cmd/seed/demo.go`, `seed:demo`, ENG-404) and its env block (ENG-405).
-- `scripts/e2e-web/smoke.mjs`: the SQL that skips onboarding sets dating columns (pitfall 8).
+- `scripts/e2e-web/smoke.mjs`: the SQL that skips onboarding sets `users` columns (pitfall 8).
 - `scripts/gen/check.mjs` and the `example:` strings in `scripts/gen/index.mjs` (pitfall 7).
 
 Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
@@ -409,20 +384,17 @@ Gate: `pnpm --filter @repo/email check-types`, `pnpm gen:check`,
 
 ### 3.11 Spec and docs
 
-- Spec (ENG-562): delete only the files of removed modules; the file of every kept module stays,
-  a borderline module kept by decision included (`subscriptions.md` when the store plumbing stays,
-  `moderation.md` for a slim moderation). Rewrite `_index.md` (product placeholder until §5; the spec
-  map is built from the `prefixes` front-matter of the files that stay, so deleting a file drops its
-  prefix, ENG-92, ENG-541). In a kept file, prune by withdrawing: a cut
-  rule keeps its row as `| SUB-19 | (withdrawn) |` (`_index.md` *Spec conventions*), so code that
-  still cites it resolves and no later rule reuses the ID (`pnpm lint:spec` fails on a stub
-  rewritten with new text, ENG-540); kept rules keep their IDs (code cites
-  them). New rules take the next free number above the stubs.
-- Docs: worked examples in `docs/api-architecture.md` (the `matches` module), `web-architecture.md`,
-  `mobile-architecture.md`, the module list of `docs/codebase-summary.md`, the app rows of the
-  root `CLAUDE.md`, `apps/api/README.md`, package READMEs, `SUMMARY.md` (the new
-  product or a foundation feature list). Keep this guide until the strip is done (the phases cite
-  it), then delete it or rewrite it for the new product.
+- Spec (ENG-562): delete only the files of removed modules; the file of every kept module stays.
+  Rewrite `_index.md` (product placeholder until §5; the spec map is built from the `prefixes`
+  front-matter of the files that stay, so deleting a file drops its prefix, ENG-92, ENG-541). In a
+  kept file, prune by withdrawing: a cut rule keeps its row as `| SUB-19 | (withdrawn) |`
+  (`_index.md` *Spec conventions*), so code that still cites it resolves and no later rule reuses the
+  ID (`pnpm lint:spec` fails on a stub rewritten with new text, ENG-540); kept rules keep their IDs.
+  New rules take the next free number above the stubs.
+- Docs: worked examples in `docs/api-architecture.md` (the `chats` module), `web-architecture.md`,
+  `mobile-architecture.md`, the module list of `docs/codebase-summary.md`, the app rows of the root
+  `CLAUDE.md`, `apps/api/README.md`, package READMEs, `SUMMARY.md`. Keep this guide until the strip is
+  done (the phases cite it), then rewrite it for the next fork or delete it.
 
 Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, then the full set:
 `pnpm format && pnpm format:check`, `pnpm typecheck:all`, `pnpm lint:names`, `pnpm check:i18n`,
@@ -432,35 +404,33 @@ Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, t
 
 | # | Pitfall | Fix |
 |---|---|---|
-| 1 | A consumer interface whose provider module is gone still has a field in the module's `Providers`; `provide` stops the boot naming a nil field (and `cmd/openapi` with it), a no-op or the field's removal fixes it. `auth.Providers{BanList, Appeals, Legal}` is the case: `moderation` answers the first two (`authBans`, `authAppeals` in `internal/app/adapters_auth.go`); `users.Providers` has `Entitlements`, `Photos`, `AdminIndex` | Bind a no-op in the consumer's `internal/app/adapters_<consumer>.go` that answers the neutral value (not banned, no appeal offer, free tier, no photos) with a `// TODO(<task id>)`, or keep a slim `moderation` (ENG-570); boot the API and the worker in the test phase |
-| 2 | Consumers of `subscriptions.Entitlements()`: `profiles`, `discovery`, `swipes`, `matches`, `users` | Remove the `Providers` field with them, or keep `subscriptions` |
-| 3 | `users` export sources (`usersExports` in `internal/app/adapters_users.go`), the admin member index and detail sections, and the `AdminMetric` sources read business tables of other modules | They fail to build once the module is gone; adapt user detail, the export and `AdminMetric` (keep the sources of kept modules only) |
+| 1 | A consumer interface whose provider module is gone still has a field in the module's `Providers`; `provide` stops the boot naming a nil field (and `cmd/openapi` with it). `auth.Providers{BanList, Appeals, Legal}` is the case: `moderation` answers the first two (`internal/app/adapters_auth.go`); `users.Providers` has `Entitlements`, `Photos`, `AdminIndex` | Bind a no-op in the consumer's `internal/app/adapters_<consumer>.go` that answers the neutral value (not banned, no appeal offer, free tier, no photos) with a `// TODO(<task id>)`, or keep a slim `moderation` (ENG-570); boot the API and the worker in the test phase |
+| 2 | `users` export sources (`usersExports` in `adapters_users.go`), the admin member index and detail sections, and the `AdminMetric` sources read tables of other modules | They fail to build once the module is gone; adapt user detail, the export and `AdminMetric` (keep the sources of kept modules only) |
+| 3 | `notifications` reads `chats` and `safety` through their ports for the push gate | Remove the `Providers` fields with the module, or bind a no-op |
 | 4 | The mailer renders `packages/email` templates exported to `component/mailer/templates/gen` (gitignored): after deleting or renaming a template, a stale or empty `gen/` means a send fails with `ErrNotGenerated` (a 500) while `go build` still passes | `pnpm --filter @repo/email export:go` after every template change; `pnpm generate` runs it; a fresh worktree needs `pnpm generate` before any HTTP test |
-| 5 | `apps/api/scripts/test-stack.sh` starts `go-ts-test-postgres`, `-minio`, `-mailpit` on fixed host ports 55432, 59000/59001, 51025, 58025 and the API on 7101; `pnpm --filter api test:http` needs `HF_HTTP_TESTS=1` (the `test:http` script sets it) | Rename the containers and ports in the fork if two stacks run on one machine; the HTTP tests stay out of `typecheck:all` (ENG-441) |
-| 6 | huma panics when two Go types share an OpenAPI schema name (e.g. two modules each declaring `Item`): `pnpm --filter api openapi` and `check:openapi` fail with the two type names. Removing a module can free a name, adding a feature can reuse one. Orval also emits a duplicate when a query parameter and a schema property share an enum name (`legalDocument` `locale`, patched by `fixSpec` in `apps/web/orval.config.ts`) | Give one of the two types a distinct schema name; keep the `fixSpec` patch or fix the names |
-| 7 | `scripts/gen/check.mjs` uses the `matches` module and `chats` events for its samples | Point the samples at a kept module (`users`, `support`); keep the `// gen:store` / `// gen:operations` / `// gen:jobs` markers in any module you want to generate into (a module without them is not on the convention and the generator stops) |
-| 8 | `scripts/e2e-web/smoke.mjs` sets the member ACTIVE plus the deck basics and a location in SQL (`psql` on the PATH, the API env exported) | Write the new `users` columns |
-| 9 | Sign-in lands on `discover`: web `features/auth/auth-redirect.ts`, `pages/app/index.vue`, `shell/app-rail.vue`, `shell/app-tab-bar.vue`, `shell/public-header.vue`; mobile `src/core/navigation/links.ts`, `features/auth/screens/start-screen.tsx`, the onboarding location step | Generate the home page / tab first, then repoint |
-| 10 | Sign-up creates the member as `ONBOARDING` (`auth` biz); the clients route on it (web `features/auth/auth-redirect.ts`, mobile `features/auth/hooks/use-auth-route.ts`), marketing audiences filter on it, account restore falls back to it | Keep a minimal onboarding (name) that sets `ACTIVE`, or create members `ACTIVE` and drop the routing |
-| 11 | `pnpm lint:spec` knows only the prefixes the spec files declare (ENG-92, ENG-541): once a removed module's file is gone, code citing its prefix is no longer an "undefined ID" | `pnpm check:strip --group prefixes` finds those citations; the advisory "undefined IDs" list shows citations of deleted rows of kept prefixes |
-| 12 | ENG rules use business modules as examples: ENG-401, ENG-91, ENG-109, ENG-122, ENG-123, ENG-517 | Rewrite ENG-401 now; the rest when touched |
-| 13 | The realtime events of removed modules are a `oneOf` on `GET /v1/realtime` that Orval turns into client types; `realtime.New(d, ch)` lists `chats` as a source | Drop the source in `modules.go`; the web and mobile realtime handlers that matched on the removed `type`s fail typecheck after `api:generate` |
+| 5 | `apps/api/scripts/test-stack.sh` starts `go-ts-test-postgres`, `-minio`, `-mailpit` on fixed host ports 55432, 59000/59001, 51025, 58025 and the API on 7101; `pnpm --filter api test:http` needs its `HTTP_TESTS` switch (the `test:http` script sets it) | Rename the containers and ports in the fork if two stacks run on one machine; the HTTP tests stay out of `typecheck:all` (ENG-441) |
+| 6 | huma panics when two Go types share an OpenAPI schema name: `pnpm --filter api openapi` and `check:openapi` fail with the two type names. Orval also emits a duplicate when a query parameter and a schema property share an enum name (patched by `fixSpec` in `apps/web/orval.config.ts`) | Give one of the two types a distinct schema name; keep the `fixSpec` patch or fix the names |
+| 7 | `scripts/gen/check.mjs` and `scripts/gen/index.mjs` use kept modules for their samples | Point the samples at a module that stays (`users`, `support`); keep the `// gen:store` / `// gen:operations` / `// gen:jobs` markers in any module you want to generate into |
+| 8 | `scripts/e2e-web/smoke.mjs` sets the member ACTIVE in SQL (`psql` on the PATH, the API env exported) | Write the `users` columns the fork has |
+| 9 | Sign-up creates the member as `ONBOARDING` (`auth` biz); the clients route on it (web `features/auth/auth-redirect.ts`, mobile `features/auth/hooks/use-auth-route.ts`), marketing audiences filter on it | Keep a minimal onboarding (name) that sets `ACTIVE`, or create members `ACTIVE` and drop the routing |
+| 10 | `pnpm lint:spec` knows only the prefixes the spec files declare (ENG-92, ENG-541): once a removed module's file is gone, code citing its prefix is no longer an "undefined ID" | `pnpm check:strip --group prefixes` finds those citations |
+| 11 | The realtime events of removed modules are a `oneOf` on `GET /v1/realtime` that Orval turns into client types; `realtime.New(d, ch)` lists `chats` as a source | Drop the source in `modules.go`; the web and mobile realtime handlers that matched on the removed `type`s fail typecheck after `api:generate` |
 
 ## 4. The clone as a task plan
 
 After §3.5, in the new repo (prefix `ACM`, empty board, so the plan is `ACM-1`):
 
 ```sh
-pnpm task new "Strip Heart Flint to the foundation" --slug foundation-strip --priority P0
-# edit plan.md: the §0 brief, the borderline decisions of §2 (§0 round 2) and a link to docs/new-project.md
-pnpm task phase ACM-1 "Spec: foundation spec, business specs out" --area spec --model opus --brainstorm no
+pnpm task new "Strip the demo to the foundation" --slug foundation-strip --priority P0
+# edit plan.md: the §0 brief, the demo-module decisions of §2 (§0 round 2) and a link to docs/new-project.md
+pnpm task phase ACM-1 "Spec: foundation spec, demo specs out" --area spec --model opus --brainstorm no
 pnpm task phase ACM-1 "API: strip to the foundation, new baseline" --area api --model opus --brainstorm no
-pnpm task phase ACM-1 "Web: business out, home page, admin trimmed" --area web --model sonnet --brainstorm no --blocked-by ACM-1.2
-pnpm task phase ACM-1 "Mobile: business out, home tab, native plugins trimmed" --area mobile --model sonnet --brainstorm no --blocked-by ACM-1.2
+pnpm task phase ACM-1 "Web: demo out, home page, admin trimmed" --area web --model sonnet --brainstorm no --blocked-by ACM-1.2
+pnpm task phase ACM-1 "Mobile: demo out, native plugins trimmed" --area mobile --model sonnet --brainstorm no --blocked-by ACM-1.2
 pnpm task phase ACM-1 "Email, seeds, e2e smoke, gen:check samples" --area infra --model sonnet --brainstorm no --blocked-by ACM-1.2
 pnpm task phase ACM-1 "Docs and agent guides" --area docs --model sonnet --brainstorm no --blocked-by ACM-1.1,ACM-1.3,ACM-1.4,ACM-1.5
 pnpm task phase ACM-1 "Tests: foundation boots and passes" --area test --model sonnet --brainstorm no --blocked-by ACM-1.1,ACM-1.2,ACM-1.3,ACM-1.4,ACM-1.5,ACM-1.6
-pnpm task check && git add apps/specs/specs/tasks && git commit -m "tasks: ACM-1 strip Heart Flint to the foundation" && git push
+pnpm task check && git add apps/specs/specs/tasks && git commit -m "tasks: ACM-1 strip the demo to the foundation" && git push
 ```
 
 Write each phase's *Gates* from this table (the template only names the generic fast checks):
@@ -470,20 +440,18 @@ Write each phase's *Gates* from this table (the template only names the generic 
 | ACM-1.1 spec | §3.11 spec part | `pnpm lint:spec`, `pnpm check:strip apps/specs` |
 | ACM-1.2 api | §3.6 (steps 1–9), §3.7 | §3.6 gate (with `pnpm --filter api test` once, ENG-563), §3.7 gate |
 | ACM-1.3 web | §3.8 (web `orval.config.ts`), §3.9 for web | §3.9 web gate |
-| ACM-1.4 mobile | §3.8 (mobile `orval.config.ts`), §3.9 for mobile | §3.9 mobile gate: `pnpm check:api:mobile`, `pnpm --filter mobile check:structure` and `pnpm --filter mobile lint:unused` included |
+| ACM-1.4 mobile | §3.8 (mobile `orval.config.ts`), §3.9 for mobile | §3.9 mobile gate |
 | ACM-1.5 infra | §3.10 | §3.10 gate |
 | ACM-1.6 docs | §3.11 docs part | `pnpm check:docs`, `pnpm check:strip docs` |
 | ACM-1.7 test | `pnpm verify`, `pnpm --filter api test:http`, `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter api dev` and the worker (`go run ./cmd/worker` in `apps/api`) | each bug: `pnpm task fix ACM-1.7 "<wrong behaviour>" --area <area>` |
 
-The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose. Removing a
-module breaks the kept modules that read it (`notifications` imports `chats` and `matches`, `admin`
-reads their tables, `users` imports `photos`), so no slice of the strip passes the API gate alone;
-and the phase owns the shared wiring (`internal/app/modules.go` and the `adapters_<consumer>.go` files, `@repo/core`, the
-`users` registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
-api, web and mobile per phase) would put every phase on that wiring, one after another. The price
-is the window of §3.6: from the API phase until web and mobile are merged, the client gates are
-red on the plan branch, and the coordinator's after-wave gates leave them out until then. Spec runs
-beside the API; web, mobile and infra run in parallel once the schema is final.
+The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose: removing a
+module breaks the kept modules that read it, so no slice of the strip passes the API gate alone, and
+the phase owns the shared wiring (`internal/app/modules.go`, the `adapters_<consumer>.go` files,
+`@repo/core`, the `users` registry) that parallel workers must not race on (ENG-537). The price is
+the window of §3.6: from the API phase until web and mobile are merged, the client gates are red on
+the plan branch. Spec runs beside the API; web, mobile and infra run in parallel once the schema is
+final.
 
 Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated mode of ENG-560:
 
@@ -492,7 +460,7 @@ Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated 
   branch), the brief from `pnpm task prompt ACM-1.2`. The worker commits on its branch and never
   pushes, never runs `scripts/worker-sync.sh`. To take newer work from the plan it runs
   `git merge plan/acm-1` (`git merge origin/plan/acm-1` when the plan branch is pushed), never
-  `git rebase`: a rebase replays the plan's merges into the phase branch as flat commits.
+  `git rebase`.
 - The coordinator merges each phase branch into `plan/acm-1` with `--no-ff`, runs the after-wave
   gates and `pnpm check:strip` on the wave's paths, and finishes with one pull request to
   `master`. Nothing reaches `master` before it.
@@ -512,8 +480,8 @@ Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated 
    enum starts from `pnpm gen <target>` (ENG-510); `pnpm gen --help` lists them.
 4. **Run**: the `task-run` skill for one phase, `task-coordinate` for a whole plan; one integration
    branch and one PR per plan.
-5. **Reuse**: a removed Heart Flint module is a reference, not a dependency. With history kept,
-   read it with `git show upstream/master:<path>`; port it only after its rules are in the new spec.
+5. **Reuse**: a removed demo module is a reference, not a dependency. With history kept, read it with
+   `git show upstream/master:<path>`; port it only after its rules are in the new spec.
 
 ## 6. Checklist
 
@@ -522,20 +490,18 @@ pnpm check:strip            # every group, the whole repo (ENG-561)
 pnpm check:strip --all      # every hit, not the first 40 per group
 ```
 
-The term list is `scripts/strip-terms.mjs`, edited to the decisions in §3.5. Its groups are the old
-greps of this checklist plus the leftovers earlier forks found only after the strip (demo members,
-super-like quota and button tokens, match previews, promo / invite / referral codes, contact
-blocks, the old baseline path, dating theme comments):
+The term list is `scripts/strip-terms.mjs`, edited to the decisions in §3.5. In this repo it lists
+the Boilerplate itself and its demo modules, so it fails here by design:
 
 | Group | Finds | Fails |
 |---|---|---|
-| `names` | `Heart Flint` / `heart-flint` / `heartflint`, `HF-` task ids, the `hf.` storage prefix, in contents and paths | yes |
-| `prefixes` | rule prefixes of the removed spec files cited in `apps`, `packages`, `scripts` | yes |
-| `terms` | business terms, as words or identifier parts (`swipe` hits `SwipeCard`, `SUPER_LIKES`) | yes |
-| `review` | generic words other products also use (`matches`, `deck`, `boost`, `gender`) | no, review every hit |
+| `names` | `go-ts-boilerplate`, `com.example.boilerplate`, `specs/boilerplate`, `BP-` task ids, in contents and paths | yes |
+| `prefixes` | rule prefixes `CHA`, `PHO`, `SAF`, `MOD`, `SUB` cited in `apps`, `packages`, `scripts` | yes |
+| `terms` | the demo modules' vocabulary, as words or identifier parts (`gallery` hits `GalleryGrid`, `GALLERY_LIMIT`) | yes |
+| `review` | generic words other products also use (`demo`, `sandbox`, `safety`, `reports`) | no, review every hit |
 
-A hit that is reviewed and stays goes into `ALLOW` with its reason. A term is dropped only when
-the fork keeps the module it names (§3.5), never to silence a hit.
+A hit that is reviewed and stays goes into `ALLOW` with its reason. A term is dropped only when the
+fork keeps the module it names (§3.5), never to silence a hit.
 
 - [ ] `pnpm check:strip` passes; every hit of the `review` group is reviewed.
 - [ ] `ls apps/api/module` lists only kept modules, and `internal/app/modules.go` builds exactly those.

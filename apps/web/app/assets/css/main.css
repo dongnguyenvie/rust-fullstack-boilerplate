@@ -4,15 +4,15 @@
    Reference: mockups/boilerplate-redesign.html (sections 01 and 07). Bright
    plum for navigation, links and selected state; a warm rose → coral → amber
    gradient for the ONE primary action of a screen; warm canvas instead of cold
-   grey; deep plum ink instead of pure black. Semantic hues only for like /
-   pass / super like / boost / gold.
+   grey; deep plum ink instead of pure black. Semantic hues only for the
+   like / pass action accents.
 
    Three tiers:
      TIER 1  Primitives   — raw hex ramps (plum / ember / warm neutral / action /
                             status). Only this file may reference them, except
                             the plum ramp, exposed as bg-plum-50 … for chips.
      TIER 2  Semantic     — the shadcn token set (+ success/warning/info, the
-                            swipe actions like/pass/super-like/boost/gold and
+                            action accents like/pass and
                             soft-foreground for secondary body copy). The ONLY
                             tier components may use, via Tailwind utilities
                             (bg-primary, text-muted-foreground, text-like, …),
@@ -26,7 +26,7 @@
                             `.dark` on <html> flips both.
 
    Contrast: text pairings pass WCAG AA (4.5:1); muted-foreground #64748B is
-   AA on the canvas. The swipe-action colours are icon / fill colours, never
+   AA on the canvas. The action accents are icon / fill colours, never
    text colours — use success/destructive/info for text that carries meaning.
    Do not hardcode hex or Tailwind palette classes (bg-gray-*) in .vue files.
    ========================================================================== */
@@ -64,7 +64,7 @@
   --text-13: 0.8125rem; /* 13px: small buttons, dense labels */
   --text-15: 0.9375rem; /* 15px: member-app body copy, inputs */
   --text-26: 1.625rem; /* 26px: card and page titles, KPI values */
-  --text-28: 1.75rem; /* 28px: profile name, swipe stamps */
+  --text-28: 1.75rem; /* 28px: profile name, large counters */
 
   /* Plum-tinted elevation instead of pure black */
   --shadow-xs: var(--elevation-xs);
@@ -99,9 +99,6 @@
   --color-info-foreground: var(--info-foreground);
   --color-like: var(--like);
   --color-pass: var(--pass);
-  --color-super-like: var(--super-like);
-  --color-boost: var(--boost);
-  --color-gold: var(--gold);
   --color-spotify: var(--brand-spotify);
   --color-facebook: var(--brand-facebook);
   --color-ink: var(--ink);
@@ -191,12 +188,9 @@
   --night-200: #cbd5e1;
   --night-50: #f1f5f9;
 
-  /* Swipe actions — icon / fill colours, same in every scope and mode */
+  /* Action accents — icon / fill colours, same in every scope and mode */
   --action-like: #10b981;
   --action-pass: #f43f5e;
-  --action-super-like: #3b82f6;
-  --action-boost: #a855f7;
-  --action-gold: #f5b83d;
 
   /* Third-party brand fills (provider buttons, connected services), same in
      every scope and mode. Exposed as bg-spotify / bg-facebook. */
@@ -280,9 +274,6 @@
   --info-foreground: var(--warm-0);
   --like: var(--action-like);
   --pass: var(--action-pass);
-  --super-like: var(--action-super-like);
-  --boost: var(--action-boost);
-  --gold: var(--action-gold);
   /* Ink surface: store buttons, Apple sign-in. Flips to white in dark. */
   --ink: var(--ink-900);
   --ink-foreground: var(--warm-50);
@@ -292,8 +283,8 @@
   --chart-1: var(--plum-600);
   --chart-2: var(--action-like);
   --chart-3: var(--action-pass);
-  --chart-4: var(--action-super-like);
-  --chart-5: var(--action-gold);
+  --chart-4: var(--info);
+  --chart-5: var(--warning);
   /* Admin sidebar rail: deep plum in both modes — the console's brand anchor */
   --sidebar: var(--plum-950);
   --sidebar-foreground: #eef2ff; /* literal: .dark re-points --plum-50 */

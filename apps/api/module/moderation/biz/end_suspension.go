@@ -13,7 +13,7 @@ type EndSuspensionStore interface {
 	LatestAction(ctx context.Context, userID string, typ enum.ModerationActionType) (*model.Action, error)
 }
 
-// EndSuspension ends a suspension at its time, matches intact (MOD-32): the delayed job, the
+// EndSuspension ends a suspension at its time, conversations intact (MOD-32): the delayed job, the
 // hourly sweep for lost jobs and the lazy check of a sign-in.
 type EndSuspension struct {
 	store EndSuspensionStore

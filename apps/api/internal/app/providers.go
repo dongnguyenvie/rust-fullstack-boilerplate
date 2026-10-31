@@ -11,7 +11,7 @@ import (
 // providers, stops the boot (and cmd/openapi) naming the module and the field. A provider not
 // merged yet is a no-op in noop.go, never nil (ENG-570).
 //
-//	mt := matches.New(d, provide("matches", matches.Providers{Profiles: pr.Port(), …}))
+//	ch := chats.New(d, provide("chats", chats.Providers{Gate: gate, …}))
 func provide[P any](module string, p P) P {
 	if missing := nilFields(reflect.ValueOf(p)); len(missing) > 0 {
 		panic(fmt.Sprintf("module %s: Providers.%s is nil: wire it in internal/app/modules.go (a no-op in noop.go until the provider is merged, ENG-570, ENG-571)",
