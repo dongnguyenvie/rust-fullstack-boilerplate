@@ -160,6 +160,7 @@ must land before 14 module phases; inside each wave the phases own disjoint file
 - **D11 Git**: plan branch `plan/hf-5` on `origin` (go-ts-boilerplate), one worktree per phase,
   one pull request to `master` at the end. The coordinator logs repo-skills issues in
   `packages/repo-skills/IMPROVEMENTS.md`.
+- 2026-10-31 ENG-575 request deadline skips /v1/realtime, /v1/webhooks/* and the email provider webhooks /v1/email/events* (mounted outside /webhooks/); /readyz is a plain Gin route outside the OpenAPI contract. HF-5.28 widens ENG-575's webhook wording and documents /readyz.
 
 ## Phases
 
