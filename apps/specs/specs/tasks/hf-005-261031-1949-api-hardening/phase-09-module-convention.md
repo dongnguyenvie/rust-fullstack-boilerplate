@@ -80,6 +80,21 @@ ENG-350, ENG-352, ENG-355, ENG-480, ENG-512, ENG-517, ENG-567, ENG-571 as HF-5.1
 
 - pnpm gen api:component <existing> <driver> writes a Ping driver and a new <name>test suite, wrong for a component whose interface and internal/testutil/contract suite exist (HF-5.4 wrote the Redis drivers by hand). Make api:component add a driver sub-package + contract hookup to an existing component (ENG-512, ENG-517). (from HF-5.4)
 
+- HF-5.9: the debt folder is `apps/api/tools/checkstructure/tabledebt/` (ENG-480 says `table_debt`,
+  but directory names have no `_` under `apps/api`, check:structure); HF-5.28 fixes the rule text.
+- HF-5.9: files outside "Files owned", each new and needed by D9.4: `module/{swipes,chats,users}/matches_reads.go`
+  (the module-root accessor of the reads, since a provider's module.go is not edited) and the photos
+  batch `module/photos/{biz,port}/matches_reads.go` (`BlurPreviews`, one photo read for all tiles);
+  HF-5.18 makes `BlurPreview` (likes_blur.go) call the new `blurOf` instead of its own copy.
+- HF-5.9: stale docs for HF-5.28: `apps/api/CLAUDE.md` *How to work here* still says a hand-written
+  module needs `// gen:operations` in `transport/http/http.go` (now `routes.go`, plus `// gen:store`
+  in `biz/deps.go`), and `docs/api-architecture.md` walks the old matches (`Matches`, `Reader`,
+  `WithProviders`).
+- HF-5.9: `internal/app/export.go` still names `matchesbiz.ExportMatch` (now an alias of
+  `model.ExportMatch`, the export file format); HF-5.27 can read it from the port.
+- HF-5.9: likes-you filters inactive members after the swipes read (users `ActiveAmong`), so with
+  more than 1000 likers the count can come out below the SQL join's; the client shows 99+ anyway.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-9)
