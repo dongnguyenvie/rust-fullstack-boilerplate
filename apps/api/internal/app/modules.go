@@ -57,7 +57,8 @@ func modules(d platform.Deps) []Module {
 		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
 	w.moderation = mod.Port()
 	ac := appconfig.New(d)
-	au := auth.New(d, auth.Providers{BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()})
+	auLate := &authLate{}
+	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
 	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
@@ -67,6 +68,7 @@ func modules(d platform.Deps) []Module {
 		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
 	})
 	w.users, w.passports = us.Members(), us.Passports()
+	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
 		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))

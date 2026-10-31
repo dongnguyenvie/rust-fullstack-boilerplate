@@ -15,16 +15,22 @@ import (
 	"api/component/ratelimit"
 	"api/component/sms"
 	"api/component/tokenprovider"
-	"api/module/auth/port"
 )
 
-// Store is the persistence of the auth module (storage implements it).
+// Store is the auth storage: every use case's store (storage.Store implements it).
 type Store interface {
 	SignInStore
-	SessionStore
+	RefreshSessionStore
+	StartSessionStore
+	MySessionsStore
+	SignOutStore
+	SignOutEverywhereStore
+	RevokeSessionStore
+	RevokeAllSessionsStore
 	ConsentStore
-	MemberCheckStore
+	ValidateMemberTokenStore
 	AppleGrantStore
+	// gen:store
 }
 
 // Mailer sends a templated mail of packages/email by name (component/mailer/templates).
@@ -45,10 +51,9 @@ type Settings struct {
 	FacebookSecret   string
 }
 
-// Deps are what the auth service is built from.
+// Deps are the components and providers the use cases share.
 type Deps struct {
 	Settings  Settings
-	Store     Store
 	Log       *slog.Logger
 	Clock     clock.Clock
 	Cache     cache.Cache
@@ -60,19 +65,9 @@ type Deps struct {
 	Mail      Mailer
 	Verifier  IdentityVerifier
 	Grants    AppleGrants
-	BanList   BanListChecker
-	Appeals   SanctionAppeals
-	Legal     LegalVersions
+
+	Members Members
+	BanList BanListChecker
+	Appeals SanctionAppeals
+	Legal   LegalVersions
 }
-
-// Service implements every auth use case.
-type Service struct {
-	Deps
-}
-
-// New returns the service.
-func New(d Deps) *Service { return &Service{Deps: d} }
-
-var _ port.Accounts = (*Service)(nil)
-
-// publish sends a domain event; a failure is logged, never returned (listeners are best effort).
