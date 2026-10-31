@@ -3,7 +3,7 @@ title: "HF-3.9 Fix: Discovery deck is always empty: Viewer scans to_json arrays 
 id: HF-3.9
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 9
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.9 Fix: Discovery deck is always empty: Viewer scans to_json arrays into jsonStrings, which gorm cannot parse (store.go:90 'unsupported data type: &[]'), so every member sees no cards
@@ -47,3 +48,4 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-9)
+- 2026-10-31 in-progress → done (task/hf-3-9): jsonStrings (discovery Viewer) lacked driver.Valuer, so GORM's schema parser rejected the slice field; added Value() (never nil). Checked other custom types: chats Ints and discovery pgArray already have Valuer; no other slice fields are scanned by GORM. TestDeckShowsEligibleCandidatesOnly passes; Go gates pass.

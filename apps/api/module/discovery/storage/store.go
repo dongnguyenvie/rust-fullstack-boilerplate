@@ -4,6 +4,7 @@ package storage
 
 import (
 	"context"
+	"database/sql/driver"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -41,6 +42,16 @@ func (s *Store) conn(ctx context.Context) *gorm.DB {
 
 // jsonStrings scans a JSON array of strings (select arrays with to_json).
 type jsonStrings []string
+
+// Value implements driver.Valuer. GORM's schema parser rejects a slice field
+// without a Valuer ("unsupported data type"), so the Scanner alone is not enough.
+func (j jsonStrings) Value() (driver.Value, error) {
+	if j == nil {
+		return "[]", nil // never nil: GORM calls Value on a zero field to infer the column type
+	}
+	b, err := json.Marshal([]string(j))
+	return string(b), err
+}
 
 // Scan implements sql.Scanner.
 func (j *jsonStrings) Scan(src any) error {
