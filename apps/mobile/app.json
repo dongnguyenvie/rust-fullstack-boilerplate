@@ -22,19 +22,11 @@
       "expo-localization",
       "expo-secure-store",
       "expo-web-browser",
-      "expo-contacts",
       "expo-apple-authentication",
       "expo-iap",
       "@sentry/react-native/expo",
       "expo-image-picker",
-      "expo-location",
-      "expo-camera",
-      ["expo-audio", { "enableBackgroundPlayback": false }],
-      ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": false }],
-      "@react-native-community/datetimepicker",
-      ["expo-notifications", { "color": "#4F46E5", "defaultChannel": "messages" }],
-      "@livekit/react-native-expo-plugin",
-      "@config-plugins/react-native-webrtc"
+      ["expo-notifications", { "color": "#4F46E5", "defaultChannel": "messages" }]
     ],
     "experiments": { "typedRoutes": true },
     "ios": {

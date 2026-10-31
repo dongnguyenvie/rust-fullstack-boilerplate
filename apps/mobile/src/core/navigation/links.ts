@@ -2,10 +2,10 @@ import type { Href } from 'expo-router';
 import { routes } from './routes';
 
 /**
- * Deep links (NTF-16..18): `boilerplate://matches/<id>`, `boilerplate://chats/<id>`, `boilerplate://calls/<id>` (CHA-116),
- * `boilerplate://discover` and `boilerplate://verification` (NTF-27). The link host is the first path segment.
+ * Deep links (NTF-16..18): `boilerplate://chats/<id>` opens a conversation, `boilerplate://home` the Home tab. The link
+ * host is the first path segment.
  */
-const LINK = /^(matches|chats|calls|discover|verification)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
+const LINK = /^(chats|home)(?:\/([^/?#]+))?\/?(?:[?#].*)?$/;
 
 /**
  * ENG-391: the one map from a link to an app route, for system links (`+native-intent`) and push `data.url`;
@@ -23,16 +23,10 @@ export function linkToRoute(link: string | null | undefined): Href | null {
   const [, target, raw] = found;
   const id = raw ? decodeURIComponent(raw) : null;
   switch (target) {
-    case 'discover':
-      return routes.discover;
-    case 'verification':
-      return routes.verification;
-    case 'calls':
-      return id ? routes.call(id) : routes.chats;
     case 'chats':
       return id ? routes.chat(id) : routes.chats;
     default:
-      return id ? routes.matchDetail(id) : routes.matches;
+      return routes.home;
   }
 }
 

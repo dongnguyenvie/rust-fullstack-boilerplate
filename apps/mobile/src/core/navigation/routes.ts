@@ -1,4 +1,4 @@
-import type { ConsumableKindValue, PaidTier, PaywallEntry } from '@repo/core';
+import type { PaidTier, PaywallEntry } from '@repo/core';
 import type { Href } from 'expo-router';
 
 type Params = Record<string, string>;
@@ -21,34 +21,21 @@ export const routes = {
 
   // (onboarding)
   onboarding: '/onboarding',
-  underage: '/underage',
 
   // (tabs)
-  discover: '/discover',
-  passport: '/discover/passport',
-  explore: (theme: string): Href => ({ pathname: '/discover/explore/[theme]', params: { theme } }),
-  matches: '/matches',
-  likes: '/matches/likes',
-  matchDetail: (matchId: string): Href => ({ pathname: '/matches/[matchId]', params: { matchId } }),
+  home: '/home',
   chats: '/chat',
-  profile: '/profile',
-  profileEdit: '/profile/edit',
-  profilePreview: '/profile/preview',
-  verification: '/profile/verification',
-  discoverySettings: '/profile/discovery',
+  gallery: '/gallery',
 
   // Root modals
   chat: (conversationId: string): Href => ({
     pathname: '/chat/[conversationId]',
     params: { conversationId },
   }),
-  call: (callId: string): Href => ({ pathname: '/call/[callId]', params: { callId } }),
-  matchCelebration: (matchId: string): Href => ({ pathname: '/match/[matchId]', params: { matchId } }),
   paywall: (entry: PaywallEntry, tier?: PaidTier): Href => ({
     pathname: '/paywall',
     params: tier ? { entry, tier } : { entry },
   }),
-  store: (kind?: ConsumableKindValue): Href => (kind ? { pathname: '/store', params: { kind } } : '/store'),
 
   // Root stacks
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),
@@ -61,7 +48,6 @@ export const routes = {
   settingsPhone: '/settings/phone',
   signInMethods: '/settings/sign-in-methods',
   subscription: '/settings/subscription',
-  invite: '/settings/invite',
   notificationSettings: '/settings/notifications',
   dataExport: '/settings/data-export',
   deleteAccount: '/settings/delete-account',

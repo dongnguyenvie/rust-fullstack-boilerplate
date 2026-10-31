@@ -12,11 +12,8 @@ import { storageKey } from '@/core/brand';
 
 /** Push `data` as the API sends it (notifications.md, API). */
 export type PushData = {
-  type?:
-    'new_match' | 'new_message' | 'super_like' | 'incoming_call' | 'missed_call' | 'verification_decided';
-  matchId?: string;
+  type?: 'new_message';
   conversationId?: string;
-  callId?: string;
   url?: string;
 };
 
@@ -33,12 +30,6 @@ export const setActiveConversation = (id: string | null) => {
   activeConversationId = id;
 };
 
-/** The call screen on screen; its `incoming_call` push shows no banner (CHA-118). */
-let activeCallId: string | null = null;
-export const setActiveCall = (id: string | null) => {
-  activeCallId = id;
-};
-
 /** The token this device last registered, so sign-out can unregister it. */
 let registeredToken: string | null = null;
 
@@ -47,10 +38,7 @@ export function setUpNotifications() {
   Notifications.setNotificationHandler({
     handleNotification: async (notification) => {
       const data = notification.request.content.data as PushData | undefined;
-      const viewing =
-        data?.type === 'incoming_call'
-          ? !!data.callId && data.callId === activeCallId
-          : !!data?.conversationId && data.conversationId === activeConversationId;
+      const viewing = !!data?.conversationId && data.conversationId === activeConversationId;
       return {
         shouldShowBanner: !viewing,
         shouldShowList: !viewing,
@@ -62,23 +50,13 @@ export function setUpNotifications() {
   void createChannels();
 }
 
-/** Android channel ids the API uses: `matches` (match, super like), `messages` and `calls` (incoming video call, CHA-116). */
+/** Android channel id the API uses: `messages`. */
 async function createChannels() {
   if (Platform.OS !== 'android') return;
   await Promise.all([
-    Notifications.setNotificationChannelAsync('matches', {
-      name: i18n.t('notifications.channels.matches'),
-      importance: Notifications.AndroidImportance.HIGH,
-    }),
     Notifications.setNotificationChannelAsync('messages', {
       name: i18n.t('notifications.channels.messages'),
       importance: Notifications.AndroidImportance.HIGH,
-    }),
-    Notifications.setNotificationChannelAsync('calls', {
-      name: i18n.t('notifications.channels.calls'),
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 1000, 1000, 1000],
-      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
     }),
   ]).catch((e) => reportError(e, 'notifications.channels'));
 }

@@ -17,7 +17,7 @@ import { SettingsSection } from '../components/settings-row';
 import { errorMessage, type ApiError, type Result } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
-const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];
+const KEYS: PreferenceKey[] = ['newMessage'];
 
 /** NTF-11, NTF-13: per-type push toggles, with a way to the OS settings when push is off there; MKT-4: marketing email. */
 export function NotificationSettingsScreen() {

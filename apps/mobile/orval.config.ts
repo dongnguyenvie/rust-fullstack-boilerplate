@@ -6,11 +6,7 @@ import { defineConfig } from 'orval';
 const MEMBER_TAGS = [
   'auth',
   'users',
-  'profiles',
   'photos',
-  'discovery',
-  'swipes',
-  'matches',
   'chats',
   'realtime',
   'safety',

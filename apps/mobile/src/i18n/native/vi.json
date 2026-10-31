@@ -1,7 +1,4 @@
 {
-  "NSCameraUsageDescription": "Boilerplate dùng camera để bạn chụp ảnh hồ sơ, ảnh selfie xác minh và gọi video với người đã ghép đôi.",
-  "NSMicrophoneUsageDescription": "Boilerplate dùng micro để bạn gửi tin nhắn thoại và gọi video với người đã ghép đôi.",
-  "NSPhotoLibraryUsageDescription": "Boilerplate dùng ảnh và video của bạn để bạn thêm vào hồ sơ.",
-  "NSContactsUsageDescription": "Boilerplate đọc danh bạ trên máy này để bạn chọn người muốn ẩn mình. Danh bạ không bao giờ được tải lên.",
-  "NSLocationWhenInUseUsageDescription": "Boilerplate dùng vị trí của bạn để cho bạn thấy những người ở gần. Người khác chỉ thấy khoảng cách, không bao giờ thấy vị trí chính xác của bạn."
+  "NSCameraUsageDescription": "Boilerplate dùng camera để bạn chụp ảnh thêm vào thư viện ảnh.",
+  "NSPhotoLibraryUsageDescription": "Boilerplate dùng ảnh của bạn để bạn thêm vào thư viện ảnh."
 }
