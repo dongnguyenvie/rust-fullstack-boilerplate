@@ -13,6 +13,7 @@ import (
 	"api/module/auth"
 	"api/module/chats"
 	"api/module/discovery"
+	discoveryport "api/module/discovery/port"
 	"api/module/files"
 	"api/module/matches"
 	matchesmodel "api/module/matches/model"
@@ -26,7 +27,6 @@ import (
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
-	usersbiz "api/module/users/biz"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -69,11 +69,11 @@ func modules(d platform.Deps) []Module {
 	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
-	exp := &memberExport{w: w, photos: ph, safety: sf, subscriptions: sb}
-	us := users.New(d, users.Providers{
-		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
-		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
-	})
+	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
+	us := users.New(d, provide("users", users.Providers{
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
+		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
+	}))
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
@@ -88,7 +88,10 @@ func modules(d platform.Deps) []Module {
 	}))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
-	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	ch := chats.New(d, provide("chats", chats.Providers{
+		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
+		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
+	}))
 	mtLate.swipes, mtLate.chats = sw.MatchesReads(), ch.MatchesReads()
 	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
 	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
@@ -103,7 +106,7 @@ func modules(d platform.Deps) []Module {
 			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
 			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
-			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail()),
+			admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
 			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,
@@ -117,8 +120,11 @@ func modules(d platform.Deps) []Module {
 		pr,
 		au,
 		us,
-		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
-			discovery.WithProviders(pr.Port(), sb.Entitlements(), sb.Balances(), ph.Port())),
+		discovery.New(d, provide("discovery", discovery.Providers{
+			Members: us.DiscoveryReads(), Profiles: pr.Port(), CandidateProfiles: pr.DiscoveryReads(), Photos: ph.DiscoveryReads(),
+			Entitlements: sb.Entitlements(), Holders: sb.DiscoveryReads(), Balances: sb.Balances(), Previews: ph.Port(),
+			Likes: sw.DiscoveryReads(), Exclusions: []discoveryport.ExclusionProvider{sw.Deck(), mt.Deck()}, Likers: sw.DeckLikers(),
+		})),
 		sw,
 		mt,
 		ch,

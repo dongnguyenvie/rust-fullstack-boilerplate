@@ -6,12 +6,12 @@ import (
 
 	"api/common/dbtx"
 	"api/internal/enum"
-	"api/module/chats/biz"
+	"api/module/chats/model"
 )
 
-// Export lists the messages the member sent that are neither deleted nor unsent, oldest first;
-// only a text message carries its text.
-func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportMessage, error) {
+// Export implements biz.ExportStore: the messages the member sent that are neither deleted nor
+// unsent, oldest first; only a text message carries its text.
+func (s *Store) Export(ctx context.Context, userID string) ([]model.ExportMessage, error) {
 	var rows []struct {
 		ID             string
 		ConversationID string
@@ -25,9 +25,9 @@ func (s *Store) Export(ctx context.Context, userID string) ([]biz.ExportMessage,
 		Joins("JOIN conversations c ON c.id = m.conversation_id").
 		Where("m.sender_id = ? AND m.deleted_at IS NULL AND m.unsent_at IS NULL", userID).
 		Order("m.created_at ASC").Scan(&rows).Error
-	out := make([]biz.ExportMessage, len(rows))
+	out := make([]model.ExportMessage, len(rows))
 	for i, r := range rows {
-		out[i] = biz.ExportMessage{ID: r.ID, ConversationID: r.ConversationID, MatchID: r.MatchID, Kind: r.Kind, SentAt: r.CreatedAt}
+		out[i] = model.ExportMessage{ID: r.ID, ConversationID: r.ConversationID, MatchID: r.MatchID, Kind: r.Kind, SentAt: r.CreatedAt}
 		if r.Kind == string(enum.MessageKindText) {
 			out[i].Text = r.Text
 		}

@@ -7,7 +7,20 @@ import (
 	"unicode/utf16"
 
 	"api/module/chats/model"
+	profilesport "api/module/profiles/port"
 )
+
+// ProfileDetails reads the profile details the openers use (profiles module).
+type ProfileDetails interface {
+	ChatsProfiles(ctx context.Context, userIDs []string) (map[string]profilesport.ChatsProfile, error)
+}
+
+// Icebreaker is a suggested opener for an empty conversation (CHA-50).
+type Icebreaker struct {
+	// Key is the template key, e.g. interest.coffee, detail.job, generic.week.
+	Key  string
+	Text string
+}
 
 // IcebreakerPerson is what the openers read about a member.
 type IcebreakerPerson struct {
@@ -18,25 +31,53 @@ type IcebreakerPerson struct {
 	School    *string
 }
 
-type icebreakersStore interface {
-	// IcebreakerPeople returns the name, locale and profile details of members.
-	IcebreakerPeople(ctx context.Context, userIDs []string) (map[string]IcebreakerPerson, error)
+// Icebreakers is CHA-50..54: 3 suggested openers, none once the conversation has a message.
+type Icebreakers struct {
+	reader reader
+	d      Deps
 }
 
-// Icebreakers is CHA-50..54: 3 suggested openers, none once the conversation has a message.
-func (s *Service) Icebreakers(ctx context.Context, userID, conversationID, locale string) ([]ChatIcebreaker, error) {
-	a, err := s.access(ctx, userID, conversationID)
+// NewIcebreakers returns the use case.
+func NewIcebreakers(store ReaderStore, d Deps) *Icebreakers {
+	return &Icebreakers{reader: newReader(store, d), d: d}
+}
+
+// Run suggests the openers of the conversation in locale (the viewer's own by default).
+func (u *Icebreakers) Run(ctx context.Context, userID, conversationID, locale string) ([]Icebreaker, error) {
+	a, err := u.reader.access(ctx, userID, conversationID)
 	if err != nil {
 		return nil, err
 	}
 	if a.LastMessageID != nil {
-		return []ChatIcebreaker{}, nil
+		return []Icebreaker{}, nil
 	}
-	people, err := s.store.IcebreakerPeople(ctx, []string{userID, a.Other.UserID})
+	people, err := u.people(ctx, []string{userID, a.Other.UserID})
 	if err != nil {
 		return nil, err
 	}
 	return suggest(a.ConversationID, userID, people[userID], people[a.Other.UserID], locale), nil
+}
+
+// people are the name and locale (users) and profile details (profiles) of members.
+func (u *Icebreakers) people(ctx context.Context, userIDs []string) (map[string]IcebreakerPerson, error) {
+	members, err := u.d.Members.ChatMembers(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	profiles, err := u.d.ProfileDetails.ChatsProfiles(ctx, userIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]IcebreakerPerson{}
+	for id, m := range members {
+		locale := m.Locale
+		p := IcebreakerPerson{FirstName: m.FirstName, Locale: &locale}
+		if d, ok := profiles[id]; ok {
+			p.Interests, p.JobTitle, p.School = d.Interests, d.JobTitle, d.School
+		}
+		out[id] = p
+	}
+	return out, nil
 }
 
 const (
@@ -48,7 +89,7 @@ const (
 
 // suggest picks from the catalog and fills it with the pair's profiles (CHA-51..53). The order is
 // stable per (conversation, viewer). Stores nothing.
-func suggest(conversationID, viewerID string, mine, theirs IcebreakerPerson, locale string) []ChatIcebreaker {
+func suggest(conversationID, viewerID string, mine, theirs IcebreakerPerson, locale string) []Icebreaker {
 	lang := pickLocale(locale, mine.Locale)
 	values := map[string]string{"name": deref(theirs.FirstName), "jobTitle": deref(theirs.JobTitle), "school": deref(theirs.School)}
 	myInterests := map[string]bool{}
@@ -57,7 +98,7 @@ func suggest(conversationID, viewerID string, mine, theirs IcebreakerPerson, loc
 	}
 	random := seededRandom(conversationID + ":" + viewerID)
 
-	pools := [4][]ChatIcebreaker{}
+	pools := [4][]Icebreaker{}
 	for _, interest := range theirs.Interests {
 		entry, ok := model.IcebreakerInterests[interest]
 		if !ok {
@@ -77,17 +118,17 @@ func suggest(conversationID, viewerID string, mine, theirs IcebreakerPerson, loc
 			if shared {
 				src = srcShared
 			}
-			pools[src] = append(pools[src], ChatIcebreaker{Key: "interest." + interest, Text: text})
+			pools[src] = append(pools[src], Icebreaker{Key: "interest." + interest, Text: text})
 		}
 	}
 	for _, d := range model.IcebreakerDetails {
 		if text, ok := fillIcebreaker(d.Text.Get(lang), values); ok {
-			pools[srcDetail] = append(pools[srcDetail], ChatIcebreaker{Key: d.Key, Text: text})
+			pools[srcDetail] = append(pools[srcDetail], Icebreaker{Key: d.Key, Text: text})
 		}
 	}
 	for _, g := range model.IcebreakerGeneric {
 		if text, ok := fillIcebreaker(g.Text.Get(lang), values); ok {
-			pools[srcGeneric] = append(pools[srcGeneric], ChatIcebreaker{Key: g.Key, Text: text})
+			pools[srcGeneric] = append(pools[srcGeneric], Icebreaker{Key: g.Key, Text: text})
 		}
 	}
 	for i := range pools {
@@ -95,7 +136,7 @@ func suggest(conversationID, viewerID string, mine, theirs IcebreakerPerson, loc
 	}
 
 	// CHA-51: one shared interest and one detail first, then the rest in priority order.
-	picked := []ChatIcebreaker{}
+	picked := []Icebreaker{}
 	interestBased := 0
 	take := func(src int) bool {
 		if len(picked) >= model.Icebreakers || len(pools[src]) == 0 {
@@ -170,7 +211,7 @@ func seededRandom(seed string) func() float64 {
 	}
 }
 
-func shuffle(items []ChatIcebreaker, random func() float64) {
+func shuffle(items []Icebreaker, random func() float64) {
 	for i := len(items) - 1; i > 0; i-- {
 		j := int(random() * float64(i+1))
 		items[i], items[j] = items[j], items[i]

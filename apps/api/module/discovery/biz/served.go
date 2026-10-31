@@ -16,7 +16,7 @@ type servedSet struct {
 	log *slog.Logger
 }
 
-func (s *servedSet) ids(ctx context.Context, key string) []string {
+func (s servedSet) ids(ctx context.Context, key string) []string {
 	raw, ok, err := s.c.Get(ctx, key)
 	if err != nil {
 		s.log.WarnContext(ctx, "served set unavailable", "err", err)
@@ -29,13 +29,13 @@ func (s *servedSet) ids(ctx context.Context, key string) []string {
 	return ids
 }
 
-func (s *servedSet) reset(ctx context.Context, key string) {
+func (s servedSet) reset(ctx context.Context, key string) {
 	if err := s.c.Delete(ctx, key); err != nil {
 		s.log.WarnContext(ctx, "served set not reset", "err", err)
 	}
 }
 
-func (s *servedSet) add(ctx context.Context, key string, ids []string) {
+func (s servedSet) add(ctx context.Context, key string, ids []string) {
 	if len(ids) == 0 {
 		return
 	}
