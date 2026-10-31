@@ -1,4 +1,3 @@
-import type { PaidTier, PaywallEntry } from '@repo/core';
 import type { Href } from 'expo-router';
 
 type Params = Record<string, string>;
@@ -32,23 +31,17 @@ export const routes = {
     pathname: '/chat/[conversationId]',
     params: { conversationId },
   }),
-  paywall: (entry: PaywallEntry, tier?: PaidTier): Href => ({
-    pathname: '/paywall',
-    params: tier ? { entry, tier } : { entry },
-  }),
+  paywall: '/paywall',
 
   // Root stacks
   members: '/members',
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),
-  safety: '/safety',
-  safetyContacts: '/safety/contacts',
   support: (category?: string): Href =>
     category ? { pathname: '/support', params: { category } } : '/support',
   settings: '/settings',
   settingsEmail: '/settings/email',
   settingsPhone: '/settings/phone',
   signInMethods: '/settings/sign-in-methods',
-  subscription: '/settings/subscription',
   notificationSettings: '/settings/notifications',
   dataExport: '/settings/data-export',
   deleteAccount: '/settings/delete-account',

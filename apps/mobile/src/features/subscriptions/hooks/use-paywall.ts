@@ -1,4 +1,4 @@
-import { AnalyticsEvent, type PaidTier } from '@repo/core';
+import { AnalyticsEvent } from '@repo/core';
 import {
   fetchProducts,
   initConnection,
@@ -16,7 +16,6 @@ import { purchaseStore } from '../purchase-store';
 
 export type PaywallOption = {
   productId: string;
-  plan: PaidTier;
   periodMonths: number;
   /** Localised store price for the whole period. */
   price: string;
@@ -144,7 +143,6 @@ export function usePaywall() {
       }
       list.push({
         productId: item.productId,
-        plan: item.plan as PaidTier,
         periodMonths: item.periodMonths,
         price: product.displayPrice,
         perMonth: perMonth(product, item.periodMonths),
@@ -154,11 +152,9 @@ export function usePaywall() {
       });
     }
     list.sort((a, b) => a.periodMonths - b.periodMonths);
-    // Best value: the longest period of each tier.
-    for (const tier of ['PLUS', 'GOLD', 'PLATINUM'] as const) {
-      const longest = list.filter((o) => o.plan === tier).at(-1);
-      if (longest && list.filter((o) => o.plan === tier).length > 1) longest.bestValue = true;
-    }
+    // Best value: the longest period.
+    const longest = list.at(-1);
+    if (longest && list.length > 1) longest.bestValue = true;
     return list;
   }, [catalog, storeProducts, trialEligible]);
 

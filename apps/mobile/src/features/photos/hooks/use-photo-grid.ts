@@ -1,6 +1,6 @@
 import { randomUUID } from 'expo-crypto';
 import { useCallback, useRef, useState } from 'react';
-import { PHOTO_LIMITS, PhotoModerationStatus } from '@repo/core';
+import { PHOTO_LIMITS } from '@repo/core';
 import { attempt, fail, internalError, ok, type ApiError, type Photo, type Result } from '@/core/api';
 import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
 import { reportError } from '@/core/observability';
@@ -28,8 +28,8 @@ export type PhotoUpload = {
 };
 
 /**
- * The member's photos plus uploads in flight, for the onboarding step and the profile tab.
- * Upload: resize → `createPhotoUpload` → PUT with progress → `confirmPhotoUpload` (PRO-28).
+ * The member's photos plus uploads in flight, for the gallery tab.
+ * Upload: resize → `createPhotoUpload` → PUT with progress → `confirmPhotoUpload` (PHO-3).
  * PUTs run in parallel; confirms run one at a time in queue order, because the API appends each
  * confirmed photo at the next position: picking two at once keeps the first picked one first.
  */
@@ -40,9 +40,7 @@ export function usePhotoGrid() {
   /** Settles when the last queued upload is done confirming (or failed). */
   const confirmTurn = useRef<Promise<void>>(Promise.resolve());
 
-  const photos: Photo[] = [...(query.data?.photos ?? [])].sort((a, b) => a.position - b.position);
-  /** PRO-7: rejected photos keep their slot but do not count toward the minimum. */
-  const usableCount = photos.filter((p) => p.moderationStatus !== PhotoModerationStatus.REJECTED).length;
+  const photos: Photo[] = [...(query.data?.data ?? [])].sort((a, b) => a.position - b.position);
   const freeSlots = Math.max(0, PHOTO_LIMITS.max - photos.length - uploads.length);
 
   const patch = useCallback((key: string, next: Partial<PhotoUpload>) => {
@@ -72,7 +70,9 @@ export function usePhotoGrid() {
               const created = await attempt(() =>
                 createPhotoUpload({ contentType: IMAGE_CONTENT_TYPE, sizeBytes }),
               );
-              return created.ok ? ok(created.value.upload) : created;
+              return created.ok
+                ? ok({ uploadId: created.value.uploadId, uploadUrl: created.value.url })
+                : created;
             },
             onProgress: (progress) => patch(key, { progress }),
           });
@@ -122,7 +122,7 @@ export function usePhotoGrid() {
 
   const discard = useCallback((key: string) => setUploads((list) => list.filter((u) => u.key !== key)), []);
 
-  /** Deletes a server photo; `PHOTO_LIMITS.min` applies only after onboarding (PRO-23). */
+  /** Deletes a server photo; a gallery has no minimum (PHO-1, PHO-7). */
   const remove = useCallback(
     async (photoId: string): Promise<Result> => {
       setRemoving(photoId);
@@ -134,10 +134,10 @@ export function usePhotoGrid() {
     [reload],
   );
 
-  /** PRO-22: the complete ordered list of the member's photo ids; position 0 becomes the main photo. */
+  /** PHO-8: the complete ordered list of the member's photo ids; position 0 is shown first. */
   const reorder = useCallback(
     async (photoIds: string[]): Promise<Result> => {
-      const result = await attempt(() => reorderPhotos({ photoIds }));
+      const result = await attempt(() => reorderPhotos({ ids: photoIds }));
       await reload();
       return result.ok ? ok() : result;
     },
@@ -148,7 +148,6 @@ export function usePhotoGrid() {
     photos,
     uploads,
     loading: query.isPending,
-    usableCount,
     freeSlots,
     uploading: uploads.some((u) => u.status === 'uploading'),
     removing,
