@@ -56,6 +56,8 @@ The whole spec (business rules unchanged) and the Go / REST engineering rules of
 | [HF-4.8](./phase-08-fix-web-admin-uses-the-member) | Fix: Web admin uses the member legal service and dropped the member detail bits (ban list, reports made, photo screening) for lack of typed API | web | sonnet | no | HF-4.7 |
 | [HF-4.9](./phase-09-fix-reports-tab-vue-uses-nuxtlink) | Fix: reports-tab.vue uses NuxtLink without an explicit import (check:web-structure R6), so web check-types fails | web | haiku | no | — |
 | [HF-4.10](./phase-10-fix-pnpm-gen-api-operation-api) | Fix: pnpm gen api:operation / api:job / api:event cannot extend the 17 hand-written modules (no gen markers), and dead NestJS configs remain in packages/eslint-config (nest.js, ./nest-js) and packages/jest-config (src/nest.ts, ./nest) | infra | sonnet | no | — |
+| [HF-4.11](./phase-11-fix-api-cors-rejects-the-web) | Fix: API CORS rejects the web and mobile clients' x-platform / x-device-id headers: every browser call to the API is blocked | api | haiku | no | — |
+| [HF-4.12](./phase-12-fix-pnpm-filter-api-seed-demo) | Fix: pnpm --filter api seed:demo fails: demo member insert passes interested_in as a record instead of text[] | api | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria

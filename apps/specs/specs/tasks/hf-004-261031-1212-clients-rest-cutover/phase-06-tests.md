@@ -3,19 +3,20 @@ title: "HF-4.6 Tests: full gates, e2e web smoke, API and worker boot"
 id: HF-4.6
 kind: phase
 plan: HF-4
-status: in-progress
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
 owner: task/hf-4-6
 branch: plan/hf-2
-blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5, HF-4.7, HF-4.8, HF-4.9, HF-4.10]
+blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5, HF-4.7, HF-4.8, HF-4.9, HF-4.10, HF-4.11, HF-4.12]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 6
 started: "2026-10-31"
+rerun: yes
 ---
 
 # HF-4.6 Tests: full gates, e2e web smoke, API and worker boot
@@ -63,6 +64,24 @@ The whole spec.
   `apps/api/scripts/test-stack.sh` (up / down / env) and `apps/api/.env.test.example`; later test
   phases reuse them. Stop the stack at the end (`down`), volumes included.
 
+- Run report (2026-10-31, go-ts-test stack, API 7101, web 3101):
+  - `pnpm install` pass; `pnpm generate` pass; `pnpm typecheck:all` pass; `pnpm gen:check` pass (97/97).
+  - `pnpm test:api` pass; `pnpm --filter api test:http` pass.
+  - Migrations and `pnpm --filter api seed` pass; `seed:demo` FAIL (HF-4.12). API (`cmd/api`) and
+    worker (`cmd/worker`, schedules only with the memory queue) boot: pass.
+  - `pnpm --filter web dev` boots; `pnpm e2e:web` FAIL as shipped (HF-4.11: API CORS blocks
+    `x-platform` / `x-device-id`). With `E2E_NO_CORS=1` (Chromium `--disable-web-security`, a knob to
+    remove once HF-4.11 lands) it passes: 52 pages, 0 failed.
+  - Smoke covers: public pages; email OTP through Mailpit (mail rendered and delivered), consent,
+    member and admin page walk; admin sign-in with TOTP, admin users and reports queue pages; REST
+    flow with two members (OTP, ACTIVE, two approved photo rows), discovery deck, B likes A, A likes
+    back = match, `match.created` on `/v1/realtime` to the first liker (MAT-40), chat message A to B
+    delivered over the socket and in history, `/v1/me`, `/v1/discovery-settings`, support request.
+    Not covered: the demo member that likes back (seed:demo broken, HF-4.12); swipe, chat and
+    onboarding clicks in the browser UI (selectors); mobile is typecheck only (in `typecheck:all`;
+    the dev client needs no rebuild from this phase).
+  - Stack and servers stopped (`test-stack.sh down`).
+
 ## Log
 
 - 2026-10-31 waiting for HF-4.7 too
@@ -70,3 +89,5 @@ The whole spec.
 - 2026-10-31 waiting for HF-4.9 too
 - 2026-10-31 waiting for HF-4.10 too
 - 2026-10-31 todo → in-progress (task/hf-4-6)
+- 2026-10-31 in-progress → blocked (task/hf-4-6): waiting for HF-4.11
+- 2026-10-31 waiting for HF-4.12 too

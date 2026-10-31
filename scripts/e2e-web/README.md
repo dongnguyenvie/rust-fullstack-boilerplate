@@ -22,3 +22,7 @@ Prerequisites, all local:
 The script reads `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the process env, then
 apps/api/.env. Other knobs: `E2E_WEB_URL` (default `http://127.0.0.1:3000`), `E2E_MAILPIT_URL`
 (default `http://127.0.0.1:8025`), `--headed` to watch it.
+
+The REST flow (two members, match, realtime chat, support) needs `E2E_API_URL` when the API is not
+on `PORT` / 7001. `E2E_NO_CORS=1` starts Chromium with `--disable-web-security`: only a stopgap while
+the API CORS allow-list lacks a header the web client sends (HF-4.11); never set it otherwise.
