@@ -3,7 +3,7 @@ title: "HF-4.12 Fix: pnpm --filter api seed:demo fails: demo member insert passe
 id: HF-4.12
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 12
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.12 Fix: pnpm --filter api seed:demo fails: demo member insert passes interested_in as a record instead of text[]
@@ -47,3 +48,4 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-12)
+- 2026-10-31 in-progress → done (task/hf-4-12): seed:demo inserts interested_in and profiles.interests as pq.StringArray (text[]); pnpm --filter api seed:demo seeds 200 demo members on the test stack, 200/200 rows with interested_in and interests set

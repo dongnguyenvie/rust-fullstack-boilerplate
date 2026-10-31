@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lib/pq"
 	"gorm.io/gorm"
 
 	"api/common/ids"
@@ -315,13 +316,13 @@ func seedDemo(ctx context.Context, db *gorm.DB, up uploadprovider.Provider, log 
 				gender, interested_in, lat, lng, location_updated_at, last_active_at, time_zone, locale, onboarding_completed_at, updated_at)
 				VALUES (?, ?, true, 'ACTIVE', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Asia/Ho_Chi_Minh', ?, ?, ?)`,
 				id, fmt.Sprintf("demo-%d@demo.heartflint.test", n+1), name, birthdayForAge(age), now,
-				string(gender), pickInterestedIn(gender), lat, lng, active, active, locale, now, now).Error; err != nil {
+				string(gender), pq.StringArray(pickInterestedIn(gender)), lat, lng, active, active, locale, now, now).Error; err != nil {
 				return err
 			}
 			if err := tx.Exec(`INSERT INTO profiles (user_id, bio, job_title, company, school, height_cm, looking_for, interests, show_gender, updated_at)
 				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				id, text, pick(jobs), company, school, 150+rand.IntN(45), string(pick(lookingFor)),
-				sample(interests, 2+rand.IntN(4)), rand.Float64() < 0.9, now).Error; err != nil {
+				pq.StringArray(sample(interests, 2+rand.IntN(4))), rand.Float64() < 0.9, now).Error; err != nil {
 				return err
 			}
 			if err := tx.Exec(`INSERT INTO discovery_preferences (user_id, max_distance_km, age_min, age_max, widen_when_empty, updated_at)
