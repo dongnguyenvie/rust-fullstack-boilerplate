@@ -31,7 +31,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 | Rule | Value |
 |---|---|
 | NTF-1 | Delivered through the Expo push service; one queue job per notification, retried up to 3 times with backoff. |
-| NTF-2 | `new_message` is sent only if the recipient has no live chat subscription for that conversation. |
+| NTF-2 | `new_message` is sent only if the recipient is not viewing that conversation (`setConversationViewing`, CHA-121). |
 | NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{firstName} sent 3 messages") using a collapse id. |
 | NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day (the receiver's local day, ENG-89); extra Super Likes still arrive in-app. |
 | NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/heart-flint/chat) CHA-20), set in every push and cleared by the app when it reads them. |
@@ -46,7 +46,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 | NTF-9 | Sign-out on a device deletes that device's token; "sign out everywhere" deletes all. Deleting the account deletes all tokens. |
 | NTF-10 | When Expo reports `DeviceNotRegistered` for a token, the token is deleted. Tokens not seen for 90 days are purged. |
 | NTF-11 | The OS permission prompt is asked after onboarding finishes (not at launch), with a pre-prompt explaining why. If denied, Settings shows a link to the OS settings. |
-| NTF-12 | Web has no push in the MVP; the web app relies on live subscriptions only. |
+| NTF-12 | Web has no push in the MVP; the web app relies on live realtime events only. |
 
 ## Settings
 

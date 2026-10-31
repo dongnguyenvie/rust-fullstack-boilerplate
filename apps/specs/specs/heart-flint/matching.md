@@ -46,8 +46,8 @@ owned by `chats`). Principles: [P2, P3, P4, P5, P7](/specs/heart-flint/_index). 
 
 | ID | Rule |
 |---|---|
-| MAT-40 | `matchCreated` subscription: the member who liked first receives the MAT-10 payload while the app is open. The second swiper gets it in the swipe response (`SwipeOutput.match`: `id`, `matchId`, `createdAt`, `isSuperLike`, `other`). |
-| MAT-41 | `matchRemoved` subscription: both members receive `{ matchId }` when a match ends, so open apps drop it (MAT-31). |
+| MAT-40 | `matchCreated` realtime event: the member who liked first receives the MAT-10 payload while the app is open. The second swiper gets it in the swipe response (`SwipeOutput.match`: `id`, `matchId`, `createdAt`, `isSuperLike`, `other`). |
+| MAT-41 | `matchRemoved` realtime event: both members receive `{ matchId }` when a match ends, so open apps drop it (MAT-31). |
 | MAT-42 | Domain events after commit, once each: `matches.created` (`matchId`, pair, `firstSwiperId`, `secondSwiperId`, `isSuperLike`) and `matches.unmatched` (`matchId`, pair, `endedBy`, `reason`). Notifications, chats and analytics listen; nothing in the unmatch path notifies the other member. |
 | MAT-43 | `users.deleted` and `users.purged` end the member's active matches with reason `deleted` (MAT-33). Ended and unmatched pairs are excluded from discovery for good (DIS-3, MAT-6). |
 
