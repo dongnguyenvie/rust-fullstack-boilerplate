@@ -27,7 +27,6 @@ import (
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
-	usersbiz "api/module/users/biz"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -51,23 +50,28 @@ func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
 	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
-	sf := safety.New(d, safety.WithMembers(safetyMembers{w: w, photos: ph.Port()}), safety.WithMatches(safetyMatches{w}), safety.WithConversations(safetyConversations{w}),
-		safety.WithObjects(d.Uploads), safety.WithSwipes(safetySwipes{w}))
+	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
+	sf := safety.New(d, provide("safety", safety.Providers{
+		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
+		IdentitySource: sfMembers, Conversations: safetyConversations{w}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{w},
+	}))
 	w.blocks = sf.Port()
 	mod := moderation.New(d, moderation.WithAccounts(moderationAccounts{w}), moderation.WithChats(moderationChats{w}), moderation.WithObjects(d.Uploads),
 		moderation.WithPhotos(ph.Port()), moderation.WithFlags(sf.Port()), moderation.WithFiles(verificationFiles{fl.Port()}))
 	w.moderation = mod.Port()
 	ac := appconfig.New(d)
-	au := auth.New(d, auth.Providers{BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()})
+	auLate := &authLate{}
+	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
 	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
-	exp := &memberExport{w: w, photos: ph, safety: sf, subscriptions: sb}
-	us := users.New(d, users.Providers{
-		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
-		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
-	})
+	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
+	us := users.New(d, provide("users", users.Providers{
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
+		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
+	}))
 	w.users, w.passports = us.Members(), us.Passports()
+	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
 		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
@@ -79,7 +83,10 @@ func modules(d platform.Deps) []Module {
 	}))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
-	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	ch := chats.New(d, provide("chats", chats.Providers{
+		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
+		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
+	}))
 	mtLate.swipes, mtLate.chats = sw.MatchesReads(), ch.MatchesReads()
 	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
 	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
@@ -94,7 +101,7 @@ func modules(d platform.Deps) []Module {
 			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
 			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
-			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail()),
+			admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
 			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,

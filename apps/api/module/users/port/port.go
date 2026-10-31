@@ -25,6 +25,8 @@ type Member struct {
 type Members interface {
 	// MemberByID returns the member, or false (a purged tombstone is still found).
 	MemberByID(ctx context.Context, id string) (Member, bool, error)
+	// MembersByID returns the members among ids that exist (one query), in no set order.
+	MembersByID(ctx context.Context, ids []string) ([]Member, error)
 	// MemberByEmail returns the member owning the contact address, or false.
 	MemberByEmail(ctx context.Context, email string) (Member, bool, error)
 	// IsActiveMember is true only for ACTIVE members (discovery, swipes, likes-you filter on it).

@@ -64,5 +64,6 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 ## Notes
 
 - From HF-5.9: internal/app/export.go still names matchesbiz.ExportMatch (alias of model.ExportMatch); read it from the matches port. Late-bound provider holders live in internal/app/adapters_<consumer>.go. (from HF-5.9)
+- From HF-5.21: safetyMembers methods still live in internal/app/wiring.go; move them to adapters_safety.go. biz/export.go types of safety keep json tags because internal/app/export.go embeds them in the export file (HF-5.13 moves export into users; then decide whether export file types belong in each module's port). (from HF-5.21)
 
 ## Log
