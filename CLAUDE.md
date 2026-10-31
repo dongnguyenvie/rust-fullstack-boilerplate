@@ -16,7 +16,7 @@ payment-processor code.
 | Path | What | Read |
 |---|---|---|
 | `apps/api` | Go REST API (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose, in-process queue and realtime hub, port 7001 | `apps/api/CLAUDE.md`, `apps/api/README.md`, `docs/api-architecture.md` |
-| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (swipe, matches, chat, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
+| `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (home, members, chat, photos, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
 | `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables + Orval service layer | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
 | `packages/core` | Enums, constants and helpers shared by api, web and mobile (ENG-104, ENG-130) | `packages/core/README.md` |

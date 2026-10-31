@@ -3,18 +3,21 @@ title: BP-1.22 Docs and agent guides
 id: BP-1.22
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-22
 blocked_by: [BP-1.2, BP-1.3, BP-1.15, BP-1.16, BP-1.17, BP-1.19, BP-1.20, BP-1.21, BP-1.24, BP-1.25, BP-1.26, BP-1.27, BP-1.28]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 22
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 2
 ---
 
 # BP-1.22 Docs and agent guides
@@ -56,3 +59,11 @@ Always: commit on `task/bp-1-22` as you go (`<area>: <what>`, last line `BP-1.22
 - Final strip sweep (from BP-1.24): run pnpm check:strip on the whole repo and clear what is left: packages/core rbac/permission/time 'birthday', packages/repo-skills 'matches' variable (rename or ALLOW with reason), ADM-40 / ENG-404 text about demo members in metrics. (from BP-1.24)
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+
+- Done: `docs/api-architecture.md` worked example now on `chats`; module and component lists, `SUMMARY.md` rewritten (foundation + demo modules, principles), app rows, api guides, mockup marked reference-only.
+- For BP-1.30: root `README.md` still describes a Tinder-style dating app (not owned here); `SUMMARY.md` and `CLAUDE.md` ALLOW entries for 'Heart Flint' in `scripts/strip-terms.mjs` can go (SUMMARY no longer says it).
+- `mockups/boilerplate-redesign.html` keeps its swipe/match screens under a REFERENCE ONLY banner (kept, not deleted).
+- Tests needed: none (docs only).
+- 2026-11-01 in-progress → done (Nolan) in 2m: docs and agent guides describe the boilerplate; chats worked example, SUMMARY rewrite

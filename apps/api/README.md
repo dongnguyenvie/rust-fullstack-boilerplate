@@ -26,7 +26,7 @@ component/<x>/      an interface + one sub-package per implementation (cache/{me
                     queue/{memory,redis}, events/{postgres,memory}, ...); realtime/ is the WebSocket hub
                     over pubsub
 module/<name>/      module.go, model/, biz/, storage/, transport/http/, port/ (only if others need it);
-                    the shape `pnpm gen api:module` writes and `module/matches` shows (ENG-350)
+                    the shape `pnpm gen api:module` writes and `module/chats` shows (ENG-350)
 ```
 
 Layers (`check:structure`): `biz` never imports gin, huma, gorm or `transport`; `storage` never
@@ -46,7 +46,7 @@ strings of `packages/core` `ErrorCode`); every error response is `application/pr
 use case), `storage/` (`store.go` + one file per table), `transport/http/` (`routes.go`, `schemas.go`,
 one file per operation), its first migration, a `None` registry entry and the line in
 `internal/app/modules.go`. Then `pnpm gen api:operation|api:job|api:event|api:migration`
-(`pnpm gen --help`). By hand, copy `module/matches`:
+(`pnpm gen --help`). By hand, copy `module/chats`:
 
 1. A consumer declares the interface it needs in the use case's file and the module names it as a
    `Providers` field; `internal/app/modules.go` fills it with `provide("<name>", <name>.Providers{…})`

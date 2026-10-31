@@ -3,7 +3,7 @@
 Go REST API: Gin + huma v2 (OpenAPI 3.1), GORM + Postgres, goose migrations, port 7001. Commands and
 the layout in short: `README.md`. Layers, transactions, components, Redis drivers and deploy modes,
 operations, errors, pages, realtime, jobs and events, runtime, migrations, with a worked example on
-the `matches` module:
+the `chats` module:
 `docs/api-architecture.md`. The rules: `apps/specs/specs/boilerplate/engineering.md` (*API
 structure*, *API module conventions*, *REST contract and pagination*, *API errors*, *Database
 schema*, *Migrations and seed*, *API tests*).
@@ -58,7 +58,7 @@ schema*, *Migrations and seed*, *API tests*).
 ## How to work here
 
 - **A module**: `pnpm gen api:module <name>`; fill `model/`, `biz/`, `storage/`,
-  `transport/http/`; wire consumers in `internal/app/modules.go`. Read `module/matches` first.
+  `transport/http/`; wire consumers in `internal/app/modules.go`. Read `module/chats` first.
 - **An operation**: `pnpm gen api:operation <module> <fooBar> [--mutation] [--paged] [--no-input]
   [--admin --permission <KEY>]`. It inserts at the markers `// gen:store` (`biz/deps.go`),
   `// gen:operations` (`transport/http/routes.go`) and `// gen:jobs` (`module.go`); a module
