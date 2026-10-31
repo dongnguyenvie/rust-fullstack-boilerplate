@@ -27,6 +27,7 @@ type Problem struct {
 	Detail    string                `json:"detail,omitempty" doc:"Human-readable explanation, never parsed by clients"`
 	RequestID string                `json:"requestId,omitempty" doc:"Request id, also in the X-Request-Id header"`
 	Errors    []apperror.FieldError `json:"errors,omitempty" doc:"Per-field details (validation)"`
+	Extra     map[string]any        `json:"extra,omitempty" doc:"Code-specific members (retryAfterSeconds, purgeAt, ...)"`
 	cause     error
 }
 
@@ -54,6 +55,7 @@ func From(ctx context.Context, log *slog.Logger, err error) *Problem {
 		Detail:    e.Message,
 		RequestID: reqctx.RequestID(ctx),
 		Errors:    e.Details,
+		Extra:     e.Extra,
 		cause:     err,
 	}
 }

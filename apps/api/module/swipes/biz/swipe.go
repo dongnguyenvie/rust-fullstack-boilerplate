@@ -2,7 +2,6 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"math"
 	"time"
@@ -10,6 +9,7 @@ import (
 	"api/common/apperror"
 	"api/internal/enum"
 	discoveryport "api/module/discovery/port"
+	profilesport "api/module/profiles/port"
 	"api/module/swipes/model"
 	"api/module/swipes/port"
 )
@@ -24,13 +24,13 @@ type SwipeModel struct {
 
 // SwipeMatch is the "It's a match" payload of a swipe that completed a pair (MAT-10).
 type SwipeMatch struct {
-	MatchID     string          `json:"matchId"`
-	ID          string          `json:"id" doc:"Same as matchId"`
-	CreatedAt   time.Time       `json:"createdAt"`
-	IsSuperLike bool            `json:"isSuperLike"`
-	ExpiresAt   *time.Time      `json:"expiresAt" doc:"MAT-60: null once a message was sent or for an ended match"`
-	CanExtend   bool            `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
-	Other       json.RawMessage `json:"other" doc:"The other member's public profile (PublicProfile of the profiles module); null when hidden"`
+	MatchID     string                      `json:"matchId"`
+	ID          string                      `json:"id" doc:"Same as matchId"`
+	CreatedAt   time.Time                   `json:"createdAt"`
+	IsSuperLike bool                        `json:"isSuperLike"`
+	ExpiresAt   *time.Time                  `json:"expiresAt" doc:"MAT-60: null once a message was sent or for an ended match"`
+	CanExtend   bool                        `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
+	Other       *profilesport.PublicProfile `json:"other" doc:"The other member; null when hidden from the viewer"`
 }
 
 // SwipeResult is the body of swipe.
@@ -168,14 +168,14 @@ func (w *Swipes) result(ctx context.Context, s Swiper, row *model.Swipe, m *port
 	if m != nil {
 		sm := &SwipeMatch{
 			MatchID: m.MatchID, ID: m.MatchID, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
-			ExpiresAt: m.ExpiresAt, CanExtend: m.CanExtend, Other: json.RawMessage("null"),
+			ExpiresAt: m.ExpiresAt, CanExtend: m.CanExtend,
 		}
 		found, err := w.d.Profiles.PublicProfiles(ctx, s.ID, []string{m.OtherUserID})
 		if err != nil {
 			return SwipeResult{}, err
 		}
 		if p, ok := found[m.OtherUserID]; ok {
-			sm.Other = p.Card
+			sm.Other = &p
 		}
 		out.Match = sm
 	}

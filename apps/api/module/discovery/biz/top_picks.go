@@ -7,6 +7,7 @@ import (
 
 	"api/internal/enum"
 	"api/module/discovery/model"
+	photosport "api/module/photos/port"
 )
 
 // TopPicksQuery scores the viewer's candidates at rung 0 (DIS-121, DIS-122).
@@ -38,19 +39,14 @@ type TopPicksStore interface {
 	PurgeTopPicks(ctx context.Context, userID string) error
 }
 
-// LockedPick is a blurred tile with no identity (MAT-27 blur).
-type LockedPick struct {
-	ImageURL *string `json:"imageUrl"`
-}
-
 // TopPicksPage is DIS-125: today's Top Picks.
 type TopPicksPage struct {
-	Cards       []DeckCard   `json:"cards" doc:"Full cards in rank order: every remaining pick with TOP_PICKS, else at most the first one"`
-	Locked      []LockedPick `json:"locked" doc:"Blurred tiles for the picks that are not cards (no id, name or age)"`
-	Total       int          `json:"total" doc:"Picks left in today's set"`
-	Unlocked    bool         `json:"unlocked" doc:"Holds TOP_PICKS (DIS-124)"`
-	RefreshesAt time.Time    `json:"refreshesAt" doc:"Next daily refresh"`
-	Paused      bool         `json:"paused" doc:"The viewer is paused: no picks (PRO-61)"`
+	Cards       []DeckCard               `json:"cards" doc:"Full cards in rank order: every remaining pick with TOP_PICKS, else at most the first one"`
+	Locked      []photosport.LikePreview `json:"locked" doc:"Blurred tiles for the picks that are not cards (no id, name or age)"`
+	Total       int                      `json:"total" doc:"Picks left in today's set"`
+	Unlocked    bool                     `json:"unlocked" doc:"Holds TOP_PICKS (DIS-124)"`
+	RefreshesAt time.Time                `json:"refreshesAt" doc:"Next daily refresh"`
+	Paused      bool                     `json:"paused" doc:"The viewer is paused: no picks (PRO-61)"`
 }
 
 // TopPicks are DIS-120..126: a daily set per member, scored over the same candidates as the deck
@@ -167,7 +163,7 @@ func (t *TopPicks) Compute(ctx context.Context, viewerID string) (int, error) {
 // Page is DIS-123..125: today's set minus everyone who stopped being a candidate.
 func (t *TopPicks) Page(ctx context.Context, viewerID string) (TopPicksPage, error) {
 	now := t.d.Clock.Now()
-	page := TopPicksPage{Cards: []DeckCard{}, Locked: []LockedPick{}, RefreshesAt: NextTopPicksRefresh(now)}
+	page := TopPicksPage{Cards: []DeckCard{}, Locked: []photosport.LikePreview{}, RefreshesAt: NextTopPicksRefresh(now)}
 	vc, err := t.viewers.Context(ctx, viewerID)
 	if err != nil {
 		return page, err
@@ -221,19 +217,11 @@ func (t *TopPicks) Page(ctx context.Context, viewerID string) (TopPicksPage, err
 	}
 	for _, id := range open {
 		if p, ok := profiles[id]; ok {
-			page.Cards = append(page.Cards, DeckCard{Profile: p.Card})
+			page.Cards = append(page.Cards, DeckCard{PublicProfile: p})
 		}
-	}
-	urls, err := t.d.Previews.BlurredPreviews(ctx, hidden)
-	if err != nil {
-		return page, err
 	}
 	for _, id := range hidden {
-		tile := LockedPick{}
-		if u, ok := urls[id]; ok {
-			tile.ImageURL = &u
-		}
-		page.Locked = append(page.Locked, tile)
+		page.Locked = append(page.Locked, t.d.Previews.BlurPreview(ctx, id))
 	}
 	page.Total = len(page.Cards) + len(page.Locked)
 	return page, nil

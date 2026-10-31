@@ -86,3 +86,17 @@ list when the run ends (owner request, 2026-10-31).
     admin-invite template" too late; the TODO stayed). Fix: the coordinator turns late follow-ups
     into a fix phase right away (done here: HF-2.8), and the brief says "check messages once more
     before `worker_done`" (Orca's worker guide already does; the repo brief should too).
+22. **Constants copied by hand.** Core limits and catalogs (PHOTO_LIMITS, PROFILE_LIMITS,
+    INTERESTS, …) were copied into Go `model/constants.go`; `check:enums` covers enums and error
+    codes only. Fix: generate the Go constants from `packages/core` (one generator) or extend the
+    check to constants; the skeleton phase of a new stack should list every shared-source artefact
+    and its sync mechanism.
+23. **Integration wiring has no owner.** When two parallel phases each leave a no-op for the other
+    (photos ↔ files, users ↔ admin), neither remains to wire them once both merge. The coordinator
+    folded these into a fix phase (HF-2.8). Fix: the plan adds one "wire" phase per wave (cheap
+    model), or the later of the two phases owns the wiring and the coordinator tells it at merge.
+24. **OpenAPI schema names are one global namespace across modules.** Two parallel phases both
+    declared `Place`; huma panicked at the dump after the merge (HF-2.9). Gates inside each phase
+    could not see it. Fix: the stack convention names schemas by module when generic (or a schema
+    namer with the module prefix), `check:openapi` reports collisions clearly, and the coordinator's
+    after-merge gate list always includes the contract dump.

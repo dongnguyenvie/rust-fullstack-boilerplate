@@ -8,12 +8,16 @@ import (
 	"api/internal/platform"
 	"api/module/admin"
 	"api/module/appconfig"
+	"api/module/auth"
 	"api/module/discovery"
 	"api/module/files"
 	"api/module/matches"
 	"api/module/notifications"
+	"api/module/photos"
+	"api/module/profiles"
 	"api/module/support"
 	"api/module/swipes"
+	"api/module/users"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -34,21 +38,34 @@ type GinModule interface {
 //
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
-	_ = d
 	fl := files.New(d)
-	mt := matches.New(d, matches.WithProviders(noopProfiles{}, noopBlocks{}, noopEntitlements{}, noopLikePreviews{}))
+	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
+	ac := appconfig.New(d)
+	au := auth.New(d, auth.Providers{BanList: noopBanList{}, Appeals: noopSanctionAppeals{}, Legal: ac.Legal()})
+	us := users.New(d, users.Providers{
+		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: noopEntitlements{},
+		AdminIndex: noopAdminUserIndex{},
+	})
+	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+		profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{}))
+	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, ph.Port()))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
-		swipes.WithProviders(noopProfiles{}, noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
-	dating := admin.WithMetricSources(sw.MetricSource(), mt.MetricSource())
-	datingSections := admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())
+		swipes.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
 	return []Module{
-		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{}), dating, datingSections),
+		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
+			admin.WithUserDetailSections(us.DetailSections()...),
+			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())),
 		fl,
-		appconfig.New(d),
+		ac,
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		ph,
+		pr,
+		au,
+		us,
 		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
-			discovery.WithProviders(noopProfiles{}, noopEntitlements{}, noopBalances{}, noopLikePreviews{})),
+			discovery.WithProviders(pr.Port(), noopEntitlements{}, noopBalances{}, ph.Port())),
 		sw,
 		mt,
 	}

@@ -1,11 +1,9 @@
 // Package port is what the dating modules share through discovery: the deck exclusions other
-// modules provide (DIS-3, DIS-10, DIS-42), the public profile cards are made of, and the database
-// transaction a cross-module call joins.
+// modules provide (DIS-3, DIS-10, DIS-42) and the database transaction a cross-module call joins.
 package port
 
 import (
 	"context"
-	"encoding/json"
 
 	"gorm.io/gorm"
 )
@@ -26,31 +24,6 @@ type ExclusionProvider interface {
 type LikerProvider interface {
 	LikedViewerIDs(ctx context.Context, viewerID string) ([]string, error)
 	SuperLikedViewerIDs(ctx context.Context, viewerID string) ([]string, error)
-}
-
-// PublicProfile is another member's public card as the profiles module renders it (P3, PRO-11).
-// The dating modules read UserID and DistanceKm; Card is the whole card, sent to clients as is.
-type PublicProfile struct {
-	UserID string
-	// DistanceKm is the card's distance, nil when hidden (DIS-86) or passporting (DIS-114).
-	DistanceKm *int
-	// Card is the profiles module's PublicProfile, encoded.
-	Card json.RawMessage
-}
-
-// WithDistance returns the card with distanceKm replaced (PRO-40 preview).
-func (p PublicProfile) WithDistance(km int) PublicProfile {
-	var fields map[string]any
-	if json.Unmarshal(p.Card, &fields) != nil || fields == nil {
-		return p
-	}
-	fields["distanceKm"] = km
-	raw, err := json.Marshal(fields)
-	if err != nil {
-		return p
-	}
-	p.Card, p.DistanceKm = raw, &km
-	return p
 }
 
 type txKey struct{}

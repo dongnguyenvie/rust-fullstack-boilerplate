@@ -2,11 +2,11 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"api/common/paging"
 	"api/internal/enum"
+	profilesport "api/module/profiles/port"
 	"api/module/swipes/model"
 )
 
@@ -19,9 +19,9 @@ type SentLikeRow struct {
 
 // SentLike is SUB-40: one like the Platinum member sent in the last 7 days.
 type SentLike struct {
-	Profile     json.RawMessage `json:"profile" doc:"The member's public profile (PublicProfile of the profiles module)"`
-	IsSuperLike bool            `json:"isSuperLike"`
-	LikedAt     time.Time       `json:"likedAt"`
+	Profile     profilesport.PublicProfile `json:"profile"`
+	IsSuperLike bool                       `json:"isSuperLike"`
+	LikedAt     time.Time                  `json:"likedAt"`
 }
 
 type sentCursor struct {
@@ -100,7 +100,7 @@ func (s *SentLikes) List(ctx context.Context, userID string, first int, after st
 	items := []SentLike{}
 	for _, r := range page.Data {
 		if p, ok := profiles[r.TargetID]; ok {
-			items = append(items, SentLike{Profile: p.Card, IsSuperLike: r.Action == string(enum.SwipeActionSuperLike), LikedAt: r.CreatedAt})
+			items = append(items, SentLike{Profile: p, IsSuperLike: r.Action == string(enum.SwipeActionSuperLike), LikedAt: r.CreatedAt})
 		}
 	}
 	return paging.Page[SentLike]{Data: items, PageInfo: page.PageInfo}, nil

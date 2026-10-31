@@ -12,14 +12,14 @@ import (
 	"api/common/clock"
 	"api/component/pubsub"
 	"api/internal/enum"
-	discoveryport "api/module/discovery/port"
+	profilesport "api/module/profiles/port"
 	"api/module/swipes/model"
 	"api/module/swipes/port"
 )
 
 // Profiles renders public cards (profiles module); hidden members are missing.
 type Profiles interface {
-	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]discoveryport.PublicProfile, error)
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
 // Blocks reports blocked pairs (profiles / safety module).

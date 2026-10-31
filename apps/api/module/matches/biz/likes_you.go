@@ -2,33 +2,29 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"api/common/paging"
 	"api/internal/enum"
 	"api/module/matches/model"
+	photosport "api/module/photos/port"
+	profilesport "api/module/profiles/port"
 )
-
-// LikePreview is a blurred tile with no identity (MAT-27).
-type LikePreview struct {
-	ImageURL *string `json:"imageUrl"`
-}
 
 // LikesYouProfile is one liker, with LIKES_YOU.
 type LikesYouProfile struct {
-	Profile     json.RawMessage `json:"profile" doc:"The member's public profile (PublicProfile of the profiles module)"`
-	IsSuperLike bool            `json:"isSuperLike"`
-	LikedAt     time.Time       `json:"likedAt"`
+	Profile     profilesport.PublicProfile `json:"profile"`
+	IsSuperLike bool                       `json:"isSuperLike"`
+	LikedAt     time.Time                  `json:"likedAt"`
 }
 
 // LikesYouPage is MAT-25..28.
 type LikesYouPage struct {
-	Count    int               `json:"count" doc:"Exact count; the client shows 99+ above 99 (MAT-26)"`
-	Previews []LikePreview     `json:"previews" doc:"Up to 10 blurred tiles, or empty for the entitled view"`
-	Profiles []LikesYouProfile `json:"profiles" doc:"Only with the LIKES_YOU entitlement; empty otherwise"`
-	PageInfo paging.PageInfo   `json:"pageInfo" doc:"Pages profiles; no next page without the entitlement"`
-	Unlocked bool              `json:"unlocked" doc:"Whether profiles carries real data"`
+	Count    int                      `json:"count" doc:"Exact count; the client shows 99+ above 99 (MAT-26)"`
+	Previews []photosport.LikePreview `json:"previews" doc:"Up to 10 blurred tiles, or empty for the entitled view"`
+	Profiles []LikesYouProfile        `json:"profiles" doc:"Only with the LIKES_YOU entitlement; empty otherwise"`
+	PageInfo paging.PageInfo          `json:"pageInfo" doc:"Pages profiles; no next page without the entitlement"`
+	Unlocked bool                     `json:"unlocked" doc:"Whether profiles carries real data"`
 }
 
 type likesCursor struct {
@@ -84,7 +80,7 @@ func (l *LikesYou) Page(ctx context.Context, viewerID string, first int, after s
 			rows = append(rows, r)
 		}
 	}
-	out := LikesYouPage{Count: len(rows), Previews: []LikePreview{}, Profiles: []LikesYouProfile{}, Unlocked: unlocked}
+	out := LikesYouPage{Count: len(rows), Previews: []photosport.LikePreview{}, Profiles: []LikesYouProfile{}, Unlocked: unlocked}
 
 	if !unlocked {
 		tiles := rows[:min(len(rows), model.LikesYouPreviewCount)]
@@ -92,16 +88,8 @@ func (l *LikesYou) Page(ctx context.Context, viewerID string, first int, after s
 		for i, r := range tiles {
 			tileIDs[i] = r.SwiperID
 		}
-		urls, err := l.d.Previews.BlurredPreviews(ctx, tileIDs)
-		if err != nil {
-			return LikesYouPage{}, err
-		}
 		for _, id := range tileIDs {
-			tile := LikePreview{}
-			if u, ok := urls[id]; ok {
-				tile.ImageURL = &u
-			}
-			out.Previews = append(out.Previews, tile)
+			out.Previews = append(out.Previews, l.d.Previews.BlurPreview(ctx, id))
 		}
 		return out, nil
 	}
@@ -141,7 +129,7 @@ func (l *LikesYou) Page(ctx context.Context, viewerID string, first int, after s
 	}
 	for _, r := range page.Data {
 		if p, ok := profiles[r.SwiperID]; ok {
-			out.Profiles = append(out.Profiles, LikesYouProfile{Profile: p.Card, IsSuperLike: r.IsSuper, LikedAt: r.LikedAt})
+			out.Profiles = append(out.Profiles, LikesYouProfile{Profile: p, IsSuperLike: r.IsSuper, LikedAt: r.LikedAt})
 		}
 	}
 	out.PageInfo = page.PageInfo

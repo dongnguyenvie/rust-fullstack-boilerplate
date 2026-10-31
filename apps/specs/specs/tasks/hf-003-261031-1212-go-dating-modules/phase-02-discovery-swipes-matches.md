@@ -69,20 +69,19 @@ top picks, explore, matches list and unmatch of `discovery.md` and `matching.md`
   `unseenMatches` GET `/matches/unseen`, `match` GET `/matches/{id}`, `markMatchSeen` / `unmatch` /
   `extendMatch` POST `/matches/{id}/seen|unmatch|extend`, `likesYou` GET `/likes-you`. Realtime
   `match.created` (to the first liker) and `match.removed` (both), documented on `/v1/realtime`.
-- Profile cards: `discovery/port.PublicProfile{UserID, DistanceKm, Card json.RawMessage}` is what the
-  three modules consume (`PublicProfiles(ctx, viewerID, ids)`); clients get the profiles card as
-  `profile` / `other` (typed as any until HF-3.1 lands; switch to its schema then). `DeckCard` is
-  `{ profile, superLikedYou }` (REF flattened it). TODO(HF-3.1): provide it, replace `noopProfiles` and
-  `noopLikePreviews` (blurred main-photo URLs).
+- Profile cards come from `profiles/port` (`PublicProfiles`, typed `PublicProfile`) and the blurred
+  tiles from `photos/port` (`BlurPreview`, `LikePreview`), wired after merging HF-3.1. `DeckCard` embeds
+  `PublicProfile` plus `superLikedYou` (REF shape).
 - Allowances (DIS-30..41) are counted from the `swipes` rows under the swiper advisory lock instead of
   Redis windows: same numbers (a rewound swipe is deleted, so it is refunded), no Redis, so the DIS-38
   `TEMPORARILY_UNAVAILABLE` path no longer exists. Spec DIS-38 needs a rewording (spec not owned here).
 - Shared transaction: `discovery/port.WithTx` / `TxFrom`. The matcher joins the swipe transaction;
   HF-3.5 `Balances.Spend` / `Restore` must use `TxFrom(ctx)` so a rolled-back swipe or Boost gives the
   consumable back.
-- No-ops added in `internal/app/noop.go`: `noopProfiles`, `noopLikePreviews` (HF-3.1), `noopBlocks`,
-  `noopSwipeGuard` (HF-3.4), `noopEntitlements` (free tier: 50 likes / 12 h, 1 super like, 0 Boosts),
-  `noopBalances` (HF-3.5).
+- No-ops added in `internal/app/noop.go`: `noopSwipeGuard` (HF-3.4), `noopBalances` (HF-3.5), and a
+  free-tier `Quota` on the existing `noopEntitlements` (50 likes / 12 h, 1 super like, 0 Boosts). Blocks
+  use the existing `noopBlocks` (HF-3.4). Viewer, target and passport data are read from the tables in
+  SQL, as REF's deck query does, so no users no-op is needed.
 - For HF-3.4 (safety, moderation): `matches.Module.Ender()` has `EndBetween` / `EndAllFor` (MAT-33,
   SAF-4); safety adds its deck exclusion with `discovery.WithExclusions`. Users events consumed:
   `users.deleted`, `users.purged` (`{ userId }`); chats: `chats.messageSent` (`{ matchId }`, MAT-61).

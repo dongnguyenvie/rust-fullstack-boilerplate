@@ -11,12 +11,14 @@ import (
 	"api/component/queue"
 	"api/internal/enum"
 	"api/module/discovery/port"
+	photosport "api/module/photos/port"
+	profilesport "api/module/profiles/port"
 )
 
 // Profiles renders public cards (provided by the profiles module). Members the viewer may not see
 // (inactive, blocked pair) are missing from the result.
 type Profiles interface {
-	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]port.PublicProfile, error)
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
 // Entitlements are the plan values of a member (provided by subscriptions). Quota nil = unlimited.
@@ -32,10 +34,9 @@ type Balances interface {
 	Spend(ctx context.Context, userID string, kind enum.ConsumableKind, ref string) (bool, error)
 }
 
-// LikePreviews are the blurred main-photo URLs of members (MAT-27 blur, provided by photos); a
-// member without one is missing.
+// LikePreviews are the blurred main photos of members (MAT-27 blur, provided by photos).
 type LikePreviews interface {
-	BlurredPreviews(ctx context.Context, userIDs []string) (map[string]string, error)
+	BlurPreview(ctx context.Context, userID string) photosport.LikePreview
 }
 
 // Deps are the components and providers the use cases share.

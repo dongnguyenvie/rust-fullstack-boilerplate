@@ -2,22 +2,22 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"api/common/paging"
 	"api/module/matches/model"
+	profilesport "api/module/profiles/port"
 )
 
 // MatchModel is the MAT-10 "It's a match" payload and one row of the match list.
 type MatchModel struct {
-	ID          string          `json:"id"`
-	Other       json.RawMessage `json:"other" doc:"The other member's public profile (PublicProfile of the profiles module)"`
-	CreatedAt   time.Time       `json:"createdAt"`
-	IsSuperLike bool            `json:"isSuperLike" doc:"True if either swipe was a super like"`
-	IsNew       bool            `json:"isNew" doc:"MAT-12: the viewer has not seen this match yet"`
-	ExpiresAt   *time.Time      `json:"expiresAt" doc:"MAT-60: when the match ends unless someone writes; null = never expires"`
-	CanExtend   bool            `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
+	ID          string                     `json:"id"`
+	Other       profilesport.PublicProfile `json:"other"`
+	CreatedAt   time.Time                  `json:"createdAt"`
+	IsSuperLike bool                       `json:"isSuperLike" doc:"True if either swipe was a super like"`
+	IsNew       bool                       `json:"isNew" doc:"MAT-12: the viewer has not seen this match yet"`
+	ExpiresAt   *time.Time                 `json:"expiresAt" doc:"MAT-60: when the match ends unless someone writes; null = never expires"`
+	CanExtend   bool                       `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
 }
 
 type matchCursor struct {
@@ -53,7 +53,7 @@ func (r *Reader) Outputs(ctx context.Context, viewerID string, rows []model.Matc
 			continue
 		}
 		items = append(items, MatchModel{
-			ID: m.ID, Other: p.Card, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
+			ID: m.ID, Other: p, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
 			IsNew: m.IsNewFor(viewerID), ExpiresAt: m.ExpiresAt, CanExtend: m.CanExtend(now),
 		})
 	}

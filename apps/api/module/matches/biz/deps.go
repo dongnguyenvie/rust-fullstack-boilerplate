@@ -15,13 +15,14 @@ import (
 	"api/component/queue"
 	"api/component/realtime"
 	"api/internal/enum"
-	discoveryport "api/module/discovery/port"
 	"api/module/matches/model"
+	photosport "api/module/photos/port"
+	profilesport "api/module/profiles/port"
 )
 
 // Profiles renders public cards (profiles module); hidden members are missing.
 type Profiles interface {
-	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]discoveryport.PublicProfile, error)
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
 // Blocks reports blocked pairs (profiles / safety module).
@@ -34,10 +35,9 @@ type Entitlements interface {
 	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
 }
 
-// LikePreviews are the blurred main-photo URLs (MAT-27, photos module); a member without one is
-// missing.
+// LikePreviews are the blurred main photos (MAT-27, photos module).
 type LikePreviews interface {
-	BlurredPreviews(ctx context.Context, userIDs []string) (map[string]string, error)
+	BlurPreview(ctx context.Context, userID string) photosport.LikePreview
 }
 
 // LikerRow is one member who liked the viewer.

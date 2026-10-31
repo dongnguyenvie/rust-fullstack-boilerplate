@@ -2,12 +2,12 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"math"
 	"slices"
 
 	"api/common/paging"
 	"api/module/discovery/model"
+	profilesport "api/module/profiles/port"
 )
 
 // CandidateQuery is what every candidate query shares: the viewer, one rung of filters and the
@@ -50,8 +50,8 @@ type DeckStore interface {
 // DeckCard is a deck card (DIS-13): the public profile and whether this member super liked the
 // viewer (DIS-42).
 type DeckCard struct {
-	Profile       json.RawMessage `json:"profile" doc:"The member's public profile (PublicProfile of the profiles module)"`
-	SuperLikedYou bool            `json:"superLikedYou"`
+	profilesport.PublicProfile
+	SuperLikedYou bool `json:"superLikedYou"`
 }
 
 // DeckWidened says which of the viewer's own filters were stretched to fill the page (DIS-21).
@@ -210,7 +210,7 @@ func (k *Deck) serve(ctx context.Context, viewerID string, first int, after, the
 				card, ok := found[id]
 				switch {
 				case ok && len(cards) < size:
-					cards = append(cards, DeckCard{Profile: card.Card, SuperLikedYou: superLiked[id]})
+					cards = append(cards, DeckCard{PublicProfile: card, SuperLikedYou: superLiked[id]})
 					used[id] = true
 					usedIDs = append(usedIDs, id)
 				case ok:
@@ -265,9 +265,10 @@ func (k *Deck) MyCardPreview(ctx context.Context, viewerID string) (DeckCard, er
 		return DeckCard{}, model.ErrOnboardingRequired
 	}
 	if card.DistanceKm != nil {
-		card = card.WithDistance(model.PreviewDistanceKm)
+		km := model.PreviewDistanceKm
+		card.DistanceKm = &km
 	}
-	return DeckCard{Profile: card.Card}, nil
+	return DeckCard{PublicProfile: card}, nil
 }
 
 // deckPageInfo: the deck cursor marks a widen step, not a row, so a page has only an end cursor.
