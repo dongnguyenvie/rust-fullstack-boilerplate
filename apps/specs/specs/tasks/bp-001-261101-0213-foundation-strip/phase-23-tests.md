@@ -3,7 +3,7 @@ title: "BP-1.23 Tests: API unit tests and kept-module tests"
 id: BP-1.23
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 23
 started: "2026-11-01"
-started_at: "2026-10-31T21:04:24.076Z"
+finished: "2026-11-01"
+minutes: 6
 ---
 
 # BP-1.23 Tests: API unit tests and kept-module tests
@@ -61,3 +62,4 @@ Always: commit on `task/bp-1-23` (`test: <what>`, last line `BP-1.23`), merge `o
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 6m: Unit tests (race green): chats gate/rate limit/admin counts, users onboarding/directory/metrics, safety block+auto-hide, notifications push gate+text, admin metrics w/o demo, files caps, photos normalize, moderation Act transitions+ban list, config production list; PREMIUM mapping already covered. Not covered: photos MemberPhotos visibility, moderation appeals, users_drop_is_demo migration up/down (needs DB stack) - carry to BP-1.32-35.
