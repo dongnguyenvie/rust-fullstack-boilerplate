@@ -3,7 +3,7 @@ title: "HF-3.7 Fix: Spec DIS-38 still describes Redis allowance windows and TEMP
 id: HF-3.7
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: spec
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 7
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.7 Fix: Spec DIS-38 still describes Redis allowance windows and TEMPORARILY_UNAVAILABLE; Go counts allowances from swipes rows under the swiper lock
@@ -53,3 +54,4 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-7)
+- 2026-10-31 in-progress → done (task/hf-3-7): DIS-37 and DIS-38 reworded in place to describe allowances counted from swipes rows under the swiper lock; TEMPORARILY_UNAVAILABLE row removed from the discovery error table; lint:spec and check:docs pass
