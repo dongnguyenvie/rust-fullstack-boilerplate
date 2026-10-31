@@ -56,7 +56,7 @@ func modules(d platform.Deps) []Module {
 	sbLate := &subscriptionsLate{}
 	sbUsers := subscriptionsUsers{sbLate}
 	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
-		Passports: sbUsers, Accounts: sbUsers, DemoMembers: sbUsers, Devices: au.SubscriptionsReads(),
+		Accounts: sbUsers, DemoMembers: sbUsers,
 	}))
 
 	phLate := &photosLate{}
@@ -71,7 +71,7 @@ func modules(d platform.Deps) []Module {
 		Entitlements: sb.Entitlements(), AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
 	}))
 	auLate.users = us.AuthReads()
-	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
+	sbLate.reads = us.SubscriptionsReads()
 	phLate.users = us.Members()
 
 	sp := support.New(d, provide("support", support.Providers{Files: fl.Port(), Members: us.SupportReads()}))

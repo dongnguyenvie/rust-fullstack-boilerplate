@@ -3,18 +3,20 @@ title: "BP-1.7 API: subscriptions store plumbing only"
 id: BP-1.7
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-7
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 7
+started: "2026-11-01"
+started_at: "2026-10-31T19:39:16.666Z"
 ---
 
 # BP-1.7 API: subscriptions store plumbing only
@@ -55,3 +57,5 @@ Always: commit on `task/bp-1-7` as you go (`<area>: <what>`, last line `BP-1.7`)
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

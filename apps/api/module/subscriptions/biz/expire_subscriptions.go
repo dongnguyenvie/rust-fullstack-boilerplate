@@ -17,30 +17,14 @@ func (s *Subscriptions) SweepExpired(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	for _, e := range due {
-		if e.TransactionID != nil {
-			err = s.expire(ctx, e.UserID, *e.TransactionID)
-		} else {
-			err = s.endGrant(ctx, e.UserID, e.ID)
+		if e.TransactionID == nil {
+			continue
 		}
-		if err != nil {
+		if err = s.expire(ctx, e.UserID, *e.TransactionID); err != nil {
 			s.d.Log.WarnContext(ctx, "subscriptions: expiry failed", "entitlement", e.ID, "err", err)
 		}
 	}
 	return len(due), nil
-}
-
-// endGrant is SUB-30: a promo or referral grant simply runs out.
-func (s *Subscriptions) endGrant(ctx context.Context, userID, entitlementID string) error {
-	before, err := s.ent.PlanFromDatabase(ctx, userID)
-	if err != nil {
-		return err
-	}
-	return s.store.InTx(ctx, func(ctx context.Context) error {
-		if err := s.store.EndGrant(ctx, entitlementID, s.d.Clock.Now()); err != nil {
-			return err
-		}
-		return s.ent.afterChange(ctx, userID, before, nil, nil)
-	})
 }
 
 // expire refreshes one past-due transaction from its store, then ends what is still past due.

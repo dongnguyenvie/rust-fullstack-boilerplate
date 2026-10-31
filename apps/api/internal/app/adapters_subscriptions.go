@@ -10,12 +10,11 @@ import (
 // entitlements: subscriptions ↔ users); modules.go sets them once users is built, and every call
 // happens after startup.
 type subscriptionsLate struct {
-	reads     usersport.SubscriptionsReads
-	passports usersport.Passports
+	reads usersport.SubscriptionsReads
 }
 
-// subscriptionsUsers gives subscriptions the users module's account reads, demo members and
-// passport reset (SUB-32..35, ADM-40, DIS-115).
+// subscriptionsUsers gives subscriptions the users module's account reads and demo members
+// (ADM-40).
 type subscriptionsUsers struct{ late *subscriptionsLate }
 
 func (u subscriptionsUsers) Account(ctx context.Context, userID string) (*usersport.SubscriptionAccount, error) {
@@ -24,8 +23,4 @@ func (u subscriptionsUsers) Account(ctx context.Context, userID string) (*usersp
 
 func (u subscriptionsUsers) DemoAmong(ctx context.Context, ids []string) (map[string]bool, error) {
 	return u.late.reads.DemoAmong(ctx, ids)
-}
-
-func (u subscriptionsUsers) ClearPassport(ctx context.Context, userID string) error {
-	return u.late.passports.ClearPassport(ctx, userID)
 }

@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"api/common/dbtx"
-	"api/common/ids"
 	"api/component/cache"
 	"api/internal/enum"
 	"api/module/subscriptions/model"
@@ -21,10 +20,6 @@ type PlanRow struct {
 type EntitlementsStore interface {
 	txStore
 	CurrentPlans(ctx context.Context, userID string, now time.Time) ([]PlanRow, error)
-	// RunningGrant is the ACTIVE grant of source and plan with the latest end, or nil.
-	RunningGrant(ctx context.Context, userID string, source enum.EntitlementSource, plan enum.SubscriptionTier, now time.Time) (*model.Entitlement, error)
-	CreateEntitlement(ctx context.Context, e *model.Entitlement) error
-	ExtendEntitlement(ctx context.Context, id string, expiresAt, now time.Time) error
 }
 
 type cachedPlan struct {
@@ -84,15 +79,6 @@ func (e *Entitlements) Has(ctx context.Context, userID string, f enum.PaidFeatur
 	return model.HasFeature(plan, f), nil
 }
 
-// Quota is the allowance of the member's plan; nil = unlimited.
-func (e *Entitlements) Quota(ctx context.Context, userID string, kind enum.QuotaKind) (*int, error) {
-	plan, err := e.PlanOf(ctx, userID)
-	if err != nil {
-		return nil, err
-	}
-	return model.Quota(plan, kind), nil
-}
-
 func (e *Entitlements) compute(ctx context.Context, userID string, now time.Time) (cachedPlan, error) {
 	rows, err := e.store.CurrentPlans(ctx, userID, now)
 	if err != nil {
@@ -112,8 +98,8 @@ func (e *Entitlements) compute(ctx context.Context, userID string, now time.Time
 }
 
 // afterChange runs inside the transaction of a plan change: it announces started / ended
-// (ENG-91), so the event commits with the change; the cache drop, the passport (DIS-115) and the
-// analytics event follow the commit.
+// (ENG-91), so the event commits with the change; the cache drop and the analytics event follow
+// the commit.
 func (e *Entitlements) afterChange(ctx context.Context, userID string, before enum.SubscriptionTier, productID, store *string) error {
 	dbtx.AfterCommit(ctx, func(ctx context.Context) { e.Invalidate(ctx, userID) })
 	after, err := e.PlanFromDatabase(ctx, userID)
@@ -127,14 +113,6 @@ func (e *Entitlements) afterChange(ctx context.Context, userID string, before en
 		ev.Plan, event, topic = after, "subscription_started", model.TopicStarted
 	case before != enum.SubscriptionTierFree && after == enum.SubscriptionTierFree:
 		ev.Plan, event, topic = before, "subscription_ended", model.TopicEnded
-		// DIS-115: the end of the last paid plan sends a passporting member home.
-		if e.d.Passports != nil {
-			dbtx.AfterCommit(ctx, func(ctx context.Context) {
-				if err := e.d.Passports.ClearPassport(ctx, userID); err != nil {
-					e.d.Log.WarnContext(ctx, "subscriptions: passport not cleared", "user", userID, "err", err)
-				}
-			})
-		}
 	default:
 		return nil
 	}
@@ -151,40 +129,4 @@ func orUnknown(s *string) string {
 		return "unknown"
 	}
 	return *s
-}
-
-// Grant is SUB-29: a new time-limited plan starting now, inside the transaction of ctx when there
-// is one. It returns the entitlement id; the caller announces it (afterChange) in that transaction.
-func (e *Entitlements) grant(ctx context.Context, userID string, plan enum.SubscriptionTier, days int, source enum.EntitlementSource) (string, error) {
-	now := e.d.Clock.Now()
-	row := &model.Entitlement{
-		ID: ids.New(), UserID: userID, Plan: string(plan), Source: string(source), StartsAt: now,
-		ExpiresAt: now.Add(time.Duration(days) * 24 * time.Hour), Status: string(enum.EntitlementStatusActive),
-		CreatedAt: now, UpdatedAt: now,
-	}
-	return row.ID, e.store.CreateEntitlement(ctx, row)
-}
-
-// extendOrGrant is SUB-34: extends the running grant of source by days, or makes one.
-func (e *Entitlements) extendOrGrant(ctx context.Context, userID string, plan enum.SubscriptionTier, days int, source enum.EntitlementSource) error {
-	before, err := e.PlanFromDatabase(ctx, userID)
-	if err != nil {
-		return err
-	}
-	return e.store.InTx(ctx, func(ctx context.Context) error {
-		now := e.d.Clock.Now()
-		running, err := e.store.RunningGrant(ctx, userID, source, plan, now)
-		if err != nil {
-			return err
-		}
-		if running != nil {
-			err = e.store.ExtendEntitlement(ctx, running.ID, running.ExpiresAt.Add(time.Duration(days)*24*time.Hour), now)
-		} else {
-			_, err = e.grant(ctx, userID, plan, days, source)
-		}
-		if err != nil {
-			return err
-		}
-		return e.afterChange(ctx, userID, before, nil, nil)
-	})
 }

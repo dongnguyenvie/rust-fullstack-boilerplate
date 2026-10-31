@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"sync"
@@ -28,17 +27,15 @@ import (
 // fakeStore implements only what these tests reach; any other call panics on the nil embed.
 type fakeStore struct {
 	biz.Store
-	mu       sync.Mutex
-	ents     []*model.Entitlement
-	txs      []*model.StoreTransaction
-	notifs   map[string]*model.StoreNotification
-	promos   map[string]*model.PromoCode
-	redeemed map[string]bool
-	created  int
+	mu      sync.Mutex
+	ents    []*model.Entitlement
+	txs     []*model.StoreTransaction
+	notifs  map[string]*model.StoreNotification
+	created int
 }
 
 func newStore() *fakeStore {
-	return &fakeStore{notifs: map[string]*model.StoreNotification{}, promos: map[string]*model.PromoCode{}, redeemed: map[string]bool{}}
+	return &fakeStore{notifs: map[string]*model.StoreNotification{}}
 }
 
 func (f *fakeStore) InTx(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
@@ -53,13 +50,6 @@ func (f *fakeStore) CurrentPlans(_ context.Context, uid string, now time.Time) (
 		}
 	}
 	return out, nil
-}
-func (f *fakeStore) CreateEntitlement(_ context.Context, e *model.Entitlement) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	c := *e
-	f.ents = append(f.ents, &c)
-	return nil
 }
 func (f *fakeStore) UpsertStoreEntitlement(_ context.Context, e *model.Entitlement) error {
 	f.mu.Lock()
@@ -141,39 +131,6 @@ func (fakeAccounts) Account(context.Context, string) (*usersport.SubscriptionAcc
 	return &usersport.SubscriptionAccount{}, nil
 }
 
-func (f *fakeStore) PromoByCode(_ context.Context, code string) (*model.PromoCode, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if p := f.promos[code]; p != nil {
-		c := *p
-		return &c, nil
-	}
-	return nil, nil
-}
-func (f *fakeStore) TakePromo(_ context.Context, id string, _ time.Time) (bool, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	for _, p := range f.promos {
-		if p.ID == id {
-			if !p.IsActive || (p.MaxRedemptions != nil && p.RedeemedCount >= *p.MaxRedemptions) {
-				return false, nil
-			}
-			p.RedeemedCount++
-			return true, nil
-		}
-	}
-	return false, nil
-}
-func (f *fakeStore) CreateRedemption(_ context.Context, r *model.PromoRedemption) error {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	k := r.PromoCodeID + r.UserID
-	if f.redeemed[k] {
-		return biz.ErrDuplicate
-	}
-	f.redeemed[k] = true
-	return nil
-}
 func (f *fakeStore) CurrentEntitlement(_ context.Context, uid string, plan enum.SubscriptionTier, now time.Time) (*model.Entitlement, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -201,7 +158,6 @@ type rig struct {
 	clk   *clock.Fixed
 	ent   *biz.Entitlements
 	subs  *biz.Subscriptions
-	promo *biz.PromoCodes
 	apple *fakeApple
 }
 
@@ -212,8 +168,7 @@ func newRig() *rig {
 	d := biz.Deps{Clock: clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Cache: cachemem.New(time.Minute), Events: eventsmem.New(nil),
 		Analytics: observability.NoopAnalytics{}, Stores: storeverify.Stores{AppStore: apple}, Audit: memory.New(), Accounts: fakeAccounts{}}
 	ent := biz.NewEntitlements(st, d)
-	cons := biz.NewConsumables(st, d)
-	return &rig{st: st, clk: clk, ent: ent, apple: apple, subs: biz.NewSubscriptions(st, d, ent, cons), promo: biz.NewPromoCodes(st, d, ent)}
+	return &rig{st: st, clk: clk, ent: ent, apple: apple, subs: biz.NewSubscriptions(st, d, ent)}
 }
 
 func (r *rig) grant(uid, plan string, from, to time.Time, status string) {
@@ -228,7 +183,7 @@ func code(err error) string {
 	return ""
 }
 
-func TestPlanIsHighestCurrentAndFreeWhenNone(t *testing.T) {
+func TestPlanIsPremiumWhenACurrentRowCoversAndFreeWhenNone(t *testing.T) {
 	r := newRig()
 	ctx := t.Context()
 	now := r.clk.Now()
@@ -236,22 +191,11 @@ func TestPlanIsHighestCurrentAndFreeWhenNone(t *testing.T) {
 		t.Fatalf("no rows: %s", p)
 	}
 	r.ent.Invalidate(ctx, "u")
-	r.grant("u", "PLUS", now.Add(-time.Hour), now.Add(48*time.Hour), "ACTIVE")
-	r.grant("u", "PLATINUM", now.Add(-time.Hour), now.Add(48*time.Hour), "GRACE")
-	r.grant("u", "GOLD", now.Add(-time.Hour), now.Add(48*time.Hour), "ACTIVE")
-	r.grant("u", "PLATINUM", now.Add(-time.Hour), now.Add(48*time.Hour), "REVOKED") // ignored
+	r.grant("u", "PREMIUM", now.Add(-time.Hour), now.Add(48*time.Hour), "GRACE")
+	r.grant("u", "PREMIUM", now.Add(-time.Hour), now.Add(48*time.Hour), "REVOKED") // ignored
 	r.ent.Invalidate(ctx, "u")
-	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierPlatinum {
-		t.Fatalf("highest plan: %s", p)
-	}
-	// SUB-5: Platinum includes everything of Gold and Plus
-	for _, f := range enum.PaidFeatureValues {
-		if model.HasFeature(enum.SubscriptionTierGold, f) && !model.HasFeature(enum.SubscriptionTierPlatinum, f) {
-			t.Errorf("platinum lacks %s", f)
-		}
-		if model.HasFeature(enum.SubscriptionTierPlus, f) && !model.HasFeature(enum.SubscriptionTierGold, f) {
-			t.Errorf("gold lacks %s", f)
-		}
+	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierPremium {
+		t.Fatalf("premium plan: %s", p)
 	}
 }
 
@@ -259,36 +203,20 @@ func TestEntitlementExpiryDropsCachedPlan(t *testing.T) {
 	r := newRig()
 	ctx := t.Context()
 	now := r.clk.Now()
-	r.grant("u", "GOLD", now.Add(-time.Hour), now.Add(10*time.Minute), "ACTIVE")
-	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierGold {
+	r.grant("u", "PREMIUM", now.Add(-time.Hour), now.Add(10*time.Minute), "ACTIVE")
+	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierPremium {
 		t.Fatalf("%s", p)
 	}
-	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeatureRewind); !ok {
-		t.Fatal("gold must rewind")
+	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeaturePremium); !ok {
+		t.Fatal("premium must have PREMIUM")
 	}
 	// the cached answer is not served past the soonest end
 	r.clk.Advance(11 * time.Minute)
 	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierFree {
 		t.Fatalf("expired plan still served: %s", p)
 	}
-	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeatureRewind); ok {
-		t.Fatal("expired plan keeps REWIND")
-	}
-	if q, _ := r.ent.Quota(ctx, "u", enum.QuotaKindLikes); q == nil {
-		t.Fatal("free plan must have a like limit")
-	}
-}
-
-func TestLowerPlanEndingFirstDoesNotStickInCache(t *testing.T) {
-	r := newRig()
-	ctx := t.Context()
-	now := r.clk.Now()
-	r.grant("u", "PLUS", now.Add(-time.Hour), now.Add(time.Hour), "ACTIVE")
-	r.grant("u", "GOLD", now.Add(-time.Hour), now.Add(48*time.Hour), "ACTIVE")
-	_, _ = r.ent.PlanOf(ctx, "u")
-	r.clk.Advance(2 * time.Hour)
-	if p, _ := r.ent.PlanOf(ctx, "u"); p != enum.SubscriptionTierGold {
-		t.Fatalf("%s", p)
+	if ok, _ := r.ent.Has(ctx, "u", enum.PaidFeaturePremium); ok {
+		t.Fatal("expired plan keeps PREMIUM")
 	}
 }
 
@@ -370,70 +298,5 @@ func TestApplyRevokedEndsAccessAndOtherOwnerRefused(t *testing.T) {
 	st.ProductID = "nope"
 	if err := r.subs.Apply(ctx, "u1", enum.SubscriptionStoreAppStore, st); code(err) != apperror.CodeUnknownProduct {
 		t.Fatalf("unknown product: %v", err)
-	}
-}
-
-func TestPromoRedeemRules(t *testing.T) {
-	r := newRig()
-	ctx := t.Context()
-	now := r.clk.Now()
-	one := 1
-	past := now.Add(-time.Hour)
-	r.st.promos["GOOD1234"] = &model.PromoCode{ID: "p1", Code: "GOOD1234", Plan: "GOLD", DurationDays: 30, IsActive: true}
-	r.st.promos["ONCE1234"] = &model.PromoCode{ID: "p2", Code: "ONCE1234", Plan: "PLUS", DurationDays: 7, IsActive: true, MaxRedemptions: &one}
-	r.st.promos["OLD12345"] = &model.PromoCode{ID: "p3", Code: "OLD12345", Plan: "PLUS", DurationDays: 7, IsActive: true, ExpiresAt: &past}
-	r.st.promos["OFF12345"] = &model.PromoCode{ID: "p4", Code: "OFF12345", Plan: "PLUS", DurationDays: 7, IsActive: false}
-
-	if err := r.promo.Redeem(ctx, "u1", " good1234 "); err != nil { // case-insensitive, trimmed
-		t.Fatal(err)
-	}
-	if p, _ := r.ent.PlanOf(ctx, "u1"); p != enum.SubscriptionTierGold {
-		t.Fatalf("plan after promo: %s", p)
-	}
-	if err := r.promo.Redeem(ctx, "u1", "GOOD1234"); code(err) != apperror.CodePromoCodeAlreadyRedeemed {
-		t.Fatalf("twice: %v", err)
-	}
-	for _, c := range []string{"OLD12345", "OFF12345", "NOSUCH99"} {
-		if err := r.promo.Redeem(ctx, "u1", c); code(err) != apperror.CodePromoCodeInvalid {
-			t.Errorf("%s: %v", c, err)
-		}
-	}
-	// maxRedemptions is exact under concurrency
-	var wg sync.WaitGroup
-	var ok sync.Map
-	for i := range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			uid := fmt.Sprintf("c%d", i)
-			if r.promo.Redeem(ctx, uid, "ONCE1234") == nil {
-				ok.Store(uid, true)
-			}
-		}()
-	}
-	wg.Wait()
-	n := 0
-	ok.Range(func(any, any) bool { n++; return true })
-	if n != 1 {
-		t.Fatalf("%d redemptions of a code with max 1", n)
-	}
-}
-
-func TestPromoGuessingIsThrottled(t *testing.T) {
-	r := newRig()
-	ctx := t.Context()
-	for range model.CodeAttemptsLimit {
-		if err := r.promo.Redeem(ctx, "u1", "NOSUCH99"); code(err) != apperror.CodePromoCodeInvalid {
-			t.Fatalf("%v", err)
-		}
-	}
-	err := r.promo.Redeem(ctx, "u1", "NOSUCH99")
-	var ae *apperror.Error
-	if !errors.As(err, &ae) || ae.Code != apperror.CodeTooManyAttempts || ae.Extra["retryAfterSeconds"] == nil {
-		t.Fatalf("eleventh attempt: %v", err)
-	}
-	// another member is not affected
-	if err := r.promo.Redeem(ctx, "u2", "NOSUCH99"); code(err) != apperror.CodePromoCodeInvalid {
-		t.Fatalf("other member: %v", err)
 	}
 }

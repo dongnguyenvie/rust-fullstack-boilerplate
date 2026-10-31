@@ -33,11 +33,6 @@ func (s *Store) CurrentEntitlement(ctx context.Context, userID string, plan enum
 	return dbtx.First[model.Entitlement](q.Order("expires_at DESC"))
 }
 
-// CreateEntitlement implements biz.Store.
-func (s *Store) CreateEntitlement(ctx context.Context, e *model.Entitlement) error {
-	return dbtx.Conn(ctx, s.db).Create(e).Error
-}
-
 // UpsertStoreEntitlement implements biz.Store.
 func (s *Store) UpsertStoreEntitlement(ctx context.Context, e *model.Entitlement) error {
 	return dbtx.Conn(ctx, s.db).Clauses(clause.OnConflict{
@@ -46,30 +41,9 @@ func (s *Store) UpsertStoreEntitlement(ctx context.Context, e *model.Entitlement
 	}).Create(e).Error
 }
 
-// ExtendEntitlement implements biz.Store.
-func (s *Store) ExtendEntitlement(ctx context.Context, id string, expiresAt, now time.Time) error {
-	return dbtx.Conn(ctx, s.db).Model(&model.Entitlement{}).Where("id = ?", id).
-		Updates(map[string]any{"expires_at": expiresAt, "updated_at": now}).Error
-}
-
-// RunningGrant implements biz.Store.
-func (s *Store) RunningGrant(ctx context.Context, userID string, source enum.EntitlementSource, plan enum.SubscriptionTier, now time.Time) (*model.Entitlement, error) {
-	return dbtx.First[model.Entitlement](dbtx.Conn(ctx, s.db).
-		Where("user_id = ? AND source = ? AND plan = ? AND status = ? AND expires_at > ?",
-			userID, string(source), string(plan), string(enum.EntitlementStatusActive), now).
-		Order("expires_at DESC"))
-}
-
 // DueEntitlements implements biz.Store.
 func (s *Store) DueEntitlements(ctx context.Context, now time.Time, limit int) ([]model.Entitlement, error) {
 	var rows []model.Entitlement
 	err := dbtx.Conn(ctx, s.db).Where("status IN ? AND expires_at <= ?", current, now).Limit(limit).Find(&rows).Error
 	return rows, err
-}
-
-// EndGrant implements biz.Store.
-func (s *Store) EndGrant(ctx context.Context, id string, now time.Time) error {
-	return dbtx.Conn(ctx, s.db).Model(&model.Entitlement{}).
-		Where("id = ? AND status = ? AND expires_at <= ?", id, string(enum.EntitlementStatusActive), now).
-		Updates(map[string]any{"status": string(enum.EntitlementStatusExpired), "updated_at": now}).Error
 }
