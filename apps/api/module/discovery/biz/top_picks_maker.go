@@ -76,7 +76,7 @@ func (t topPicksMaker) best(ctx context.Context, q CandidateQuery, day string, n
 	var best []scoredPick
 	var after *usersport.DiscoveryCursor
 	for {
-		page, err := t.candidates.scan(ctx, q, t.candidates.window(), after, model.TopPicksScanPage)
+		page, err := t.candidates.scan(ctx, q, t.candidates.window(), nil, after, model.TopPicksScanPage)
 		if err != nil {
 			return nil, err
 		}

@@ -36,16 +36,28 @@ type DiscoveryCandidateQuery struct {
 	ActiveBefore time.Time
 	Exclude      []string
 	Only         []string
-	// After pages by (NearestKm, ID): rows strictly after it; nil starts at the nearest.
+	// Blur orders the scan by the blurred nearest distance instead of NearestKm; nil is nearest
+	// first.
+	Blur *DiscoveryBlur
+	// After pages by (OrderKm, ID): rows strictly after it; nil starts at the first.
 	After *DiscoveryCursor
 	// Limit 0 is no limit (Only queries).
 	Limit int
 }
 
+// DiscoveryBlur is the deck's distance blur (DIS-10) applied in the scan, so ties in distance
+// still page in blurred order: OrderKm = NearestKm × (Low + Jitter × u), u the first four bytes of
+// md5(Seed + id) read big-endian as a fraction of 2^32, each step rounded as float8. The caller
+// computes the same value from the same inputs.
+type DiscoveryBlur struct {
+	Seed        string
+	Low, Jitter float64
+}
+
 // DiscoveryCursor is the keyset of a candidate scan.
 type DiscoveryCursor struct {
-	NearestKm float64
-	ID        string
+	OrderKm float64
+	ID      string
 }
 
 // DiscoveryCandidate is one candidate of a scan, nearest first: the distance of the home and of
@@ -56,7 +68,9 @@ type DiscoveryCandidate struct {
 	PassportKm *float64
 	// NearestKm is the smaller of the two: the deck distance is never below it.
 	NearestKm float64
-	ActiveAt  time.Time
+	// OrderKm is the scan's order key: NearestKm, or its blurred value with Blur.
+	OrderKm  float64
+	ActiveAt time.Time
 }
 
 // DiscoveryReadStore is the member reads behind DiscoveryReads (the users storage).
