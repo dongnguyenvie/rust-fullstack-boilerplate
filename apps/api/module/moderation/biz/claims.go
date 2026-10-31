@@ -32,7 +32,7 @@ type ClaimsStore interface {
 }
 
 // Claims are the moderators' live holds on queue items (MOD-12), shared by the queues, the
-// report resolution and the screening and verification sub-folders (their Claims).
+// report resolution.
 type Claims struct {
 	store ClaimsStore
 	d     Deps

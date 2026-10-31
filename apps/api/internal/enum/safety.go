@@ -24,19 +24,17 @@ var ReportReasonValues = []ReportReason{ReportReasonFakeProfile, ReportReasonIna
 
 // ReportContext mirrors ReportContext (packages/core enums/safety.enum.ts).
 //
-// SAF-9: where the report was filed from. `PAST_CONTACT` is Settings → Past matches (SAF-13).
+// SAF-9: where the report was filed from.
 type ReportContext string
 
 // ReportContext values.
 const (
-	ReportContextProfile     ReportContext = "PROFILE"
-	ReportContextChat        ReportContext = "CHAT"
-	ReportContextMatch       ReportContext = "MATCH"
-	ReportContextPastContact ReportContext = "PAST_CONTACT"
+	ReportContextProfile ReportContext = "PROFILE"
+	ReportContextChat    ReportContext = "CHAT"
 )
 
 // ReportContextValues lists every ReportContext.
-var ReportContextValues = []ReportContext{ReportContextProfile, ReportContextChat, ReportContextMatch, ReportContextPastContact}
+var ReportContextValues = []ReportContext{ReportContextProfile, ReportContextChat}
 
 // ReportStatus mirrors ReportStatus (packages/core enums/safety.enum.ts).
 type ReportStatus string
@@ -87,33 +85,16 @@ var ModerationPriorityValues = []ModerationPriority{ModerationPriorityNormal, Mo
 
 // UserFlagType mirrors UserFlagType (packages/core enums/safety.enum.ts).
 //
-// Automatic flags for moderators. `LIKE_EVERYONE` is the SAF-26 "suspected bot",
-// `RATE_LIMITED` a member who hit a daily hard cap or the CHA-32 spam check,
+// Automatic flags for moderators. `RATE_LIMITED` a member who hit a hard cap (the report limit),
 // `AUTO_HIDDEN` SAF-18 / SAF-16.
 type UserFlagType string
 
 // UserFlagType values.
 const (
-	UserFlagTypeLikeEveryone      UserFlagType = "LIKE_EVERYONE"
-	UserFlagTypeRateLimited       UserFlagType = "RATE_LIMITED"
-	UserFlagTypeAutoHidden        UserFlagType = "AUTO_HIDDEN"
-	UserFlagTypePhotoRejections   UserFlagType = "PHOTO_REJECTIONS"
-	UserFlagTypeOffensiveMessages UserFlagType = "OFFENSIVE_MESSAGES"
+	UserFlagTypeRateLimited     UserFlagType = "RATE_LIMITED"
+	UserFlagTypeAutoHidden      UserFlagType = "AUTO_HIDDEN"
+	UserFlagTypePhotoRejections UserFlagType = "PHOTO_REJECTIONS"
 )
 
 // UserFlagTypeValues lists every UserFlagType.
-var UserFlagTypeValues = []UserFlagType{UserFlagTypeLikeEveryone, UserFlagTypeRateLimited, UserFlagTypeAutoHidden, UserFlagTypePhotoRejections, UserFlagTypeOffensiveMessages}
-
-// ContactKind mirrors ContactKind (packages/core enums/safety.enum.ts).
-//
-// SAF-47..57: block contacts.
-type ContactKind string
-
-// ContactKind values.
-const (
-	ContactKindPhone ContactKind = "PHONE"
-	ContactKindEmail ContactKind = "EMAIL"
-)
-
-// ContactKindValues lists every ContactKind.
-var ContactKindValues = []ContactKind{ContactKindPhone, ContactKindEmail}
+var UserFlagTypeValues = []UserFlagType{UserFlagTypeRateLimited, UserFlagTypeAutoHidden, UserFlagTypePhotoRejections}

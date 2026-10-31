@@ -10,14 +10,9 @@ export enum Gender {
   NONBINARY = 'NONBINARY',
 }
 
-/** PRO-1: onboarding steps in order; `DONE` once every step is complete. */
+/** ACC-180: the onboarding step; `NAME` until the first name is saved, then `DONE`. */
 export enum OnboardingStep {
   NAME = 'NAME',
-  BIRTHDAY = 'BIRTHDAY',
-  GENDER = 'GENDER',
-  INTERESTED_IN = 'INTERESTED_IN',
-  PHOTOS = 'PHOTOS',
-  LOCATION = 'LOCATION',
   DONE = 'DONE',
 }
 

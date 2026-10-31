@@ -67,8 +67,8 @@ func modules(d platform.Deps) []Module {
 	usLate := &usersLate{}
 	exports := &usersExports{photos: ph, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
-		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: usersBans{usLate}, Photos: ph.Port(),
-		Entitlements: sb.Entitlements(), AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: usersBans{usLate},
+		Photos: usersPhotos{ph.Port()}, Blocks: usersBlocks{usLate}, AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
 	}))
 	auLate.users = us.AuthReads()
 	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
@@ -79,10 +79,9 @@ func modules(d platform.Deps) []Module {
 	sfLate := &safetyLate{}
 	sfMembers := safetyMembers{members: us.Members(), reads: us.SafetyReads(), photos: ph.Port(), late: sfLate}
 	sf := safety.New(d, provide("safety", safety.Providers{
-		Members: sfMembers, MatchEnder: safetyNoMatches{}, EndedMatches: safetyNoMatches{}, Snapshots: sfMembers, Cards: sfMembers,
-		IdentitySource: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads}, Swipes: safetyNoSwipes{},
+		Members: sfMembers, Snapshots: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads},
 	}))
-	exports.safety = sf
+	exports.safety, usLate.safety = sf, sf.Port()
 
 	ch := chats.New(d, provide("chats", chats.Providers{
 		Files: fl.Port(), Blocks: sf.Port(), Members: us.ChatsReads(), Gate: chats.AnyMember{},
@@ -90,13 +89,10 @@ func modules(d platform.Deps) []Module {
 	sfLate.chats, exports.chats = ch.SafetyReads(), ch
 
 	mdLate := &moderationLate{}
-	mdPhotos, mdSafety := ph.ModerationReads(), sf.ModerationReads()
+	mdSafety := sf.ModerationReads()
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
-		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts()},
-		ProfileFields: moderationNoProfiles{}, Badges: moderationNoProfiles{}, Flags: sf.Port(), ChatPhotos: ch.Port(),
-		Reports: mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
-		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
-		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: moderationFiles{fl.Port()},
+		Accounts: moderationAccounts{members: us.Members(), sessions: au.Accounts()},
+		Reports:  mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
 	}))
 	auLate.moderation = mod.Port()
 	usLate.moderation, usLate.moderationReads = mod.Port(), mod.UsersReads()

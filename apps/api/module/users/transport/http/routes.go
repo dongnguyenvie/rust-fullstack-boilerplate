@@ -1,5 +1,5 @@
 // Package http is the users operations: the member's own account, onboarding, identities and
-// contact changes, deletion and restore, the data export and passport; one file per operation
+// contact changes, deletion and restore, the data export and the member directory; one file per operation
 // (ENG-355), and the wire shapes of the admin member detail.
 package http
 
@@ -60,8 +60,6 @@ func (h *Handler) operation(api huma.API, id, method, path, summary string, cons
 func (h *Handler) Register(api huma.API) {
 	h.registerMe(api)
 	h.registerUpdateOnboarding(api)
-	h.registerConfirmBirthday(api)
-	h.registerUpdateLocation(api)
 	h.registerCompleteOnboarding(api)
 	h.registerUpdateLocale(api)
 
@@ -83,10 +81,8 @@ func (h *Handler) Register(api huma.API) {
 	h.registerDeleteAccount(api)
 	h.registerRestoreAccount(api)
 
-	h.registerSearchPlaces(api)
-	h.registerMyPassport(api)
-	h.registerSetPassportLocation(api)
-	h.registerClearPassportLocation(api)
+	h.registerMemberDirectory(api)
+	h.registerMember(api)
 	// gen:operations
 }
 
