@@ -45,9 +45,27 @@ type OtpLimit struct {
 	AlertLabel string
 }
 
+// otpKind is the channel a challenge's code went to (ACC-152): a verify call accepts only a
+// challenge of its own kind, so a mailed code never signs in by phone or the reverse.
+type otpKind string
+
+const (
+	otpKindEmail otpKind = "EMAIL"
+	otpKindPhone otpKind = "PHONE"
+)
+
+// otpKindOf is the kind of a subject: an email address has an `@`, an E.164 number never does.
+func otpKindOf(subject string) otpKind {
+	if strings.Contains(subject, "@") {
+		return otpKindEmail
+	}
+	return otpKindPhone
+}
+
 type storedChallenge struct {
-	Subject string `json:"email"`
-	Hash    string `json:"hash"`
+	Subject string  `json:"email"`
+	Kind    otpKind `json:"kind"`
+	Hash    string  `json:"hash"`
 }
 
 func seconds(d time.Duration) int { return int(math.Ceil(d.Seconds())) }
@@ -122,7 +140,7 @@ func (s *Service) issueOtp(ctx context.Context, subject string, limits []OtpLimi
 	if err != nil {
 		return port.OtpChallenge{}, err
 	}
-	raw, err := json.Marshal(storedChallenge{Subject: subject, Hash: hash})
+	raw, err := json.Marshal(storedChallenge{Subject: subject, Kind: otpKindOf(subject), Hash: hash})
 	if err != nil {
 		return port.OtpChallenge{}, err
 	}
@@ -138,8 +156,16 @@ func (s *Service) issueOtp(ctx context.Context, subject string, limits []OtpLimi
 	return port.OtpChallenge{ChallengeID: id, ResendAvailableAt: resendAt}, nil
 }
 
-// VerifyOtp checks the code and burns the challenge; it returns the verified subject.
+// VerifyOtp checks the code and burns the challenge; it returns the verified subject. It is the
+// port call of the users module's change and link flows, which bind the challenge id to the
+// pending change of one kind, so it accepts either kind; sign-in uses verifyOtp with its kind.
 func (s *Service) VerifyOtp(ctx context.Context, challengeID, code string) (string, error) {
+	return s.verifyOtp(ctx, "", challengeID, code)
+}
+
+// verifyOtp is VerifyOtp for a challenge of one kind (ACC-152); a challenge of another kind, or
+// one stored without a kind, is answered as unknown (OTP_EXPIRED). An empty kind accepts any.
+func (s *Service) verifyOtp(ctx context.Context, kind otpKind, challengeID, code string) (string, error) {
 	raw, ok, err := s.Cache.Get(ctx, otpChallengeKey(challengeID))
 	if err != nil {
 		return "", err
@@ -150,6 +176,9 @@ func (s *Service) VerifyOtp(ctx context.Context, challengeID, code string) (stri
 	var stored storedChallenge
 	if err := json.Unmarshal(raw, &stored); err != nil {
 		return "", err
+	}
+	if kind != "" && stored.Kind != kind {
+		return "", model.ErrOtpExpired
 	}
 	attempts, err := s.Cache.Incr(ctx, otpAttemptsKey(challengeID), model.OTPTTL)
 	if err != nil {
