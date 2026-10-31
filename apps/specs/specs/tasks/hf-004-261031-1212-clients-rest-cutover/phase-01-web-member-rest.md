@@ -3,7 +3,7 @@ title: "HF-4.1 Web member app: GraphQL to REST (Orval), realtime client"
 id: HF-4.1
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 1
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.1 Web member app: GraphQL to REST (Orval), realtime client
@@ -68,3 +69,4 @@ Orval-generated service layer and the realtime client; the shared `core/api` exi
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-1)
+- 2026-10-31 in-progress → done (task/hf-4-1): Web member app on Orval (vue-query) services + WebSocket realtime client; core/api (client, errors, realtime), api plugin, REST session routes, check:api:web guard. Admin keeps GraphQL until HF-4.2.
