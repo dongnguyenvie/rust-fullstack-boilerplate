@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useAccountLocale } from '../composables/use-account-locale';
 import { ref } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';

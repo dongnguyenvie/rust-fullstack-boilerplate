@@ -1,8 +1,7 @@
-import { useMutation, useQuery } from 'villus';
-import { PauseProfileDocument, ProfileMeDocument, ResumeProfileDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { myProfile, pauseProfile, resumeProfile } from '~/core/api/__generated__/member/profiles/profiles';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { useSessionStore } from '~/core/session/session-store';
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 
 /**
  * Pause / resume (PRO-60..64). The switch flips at once and rolls back on a
@@ -11,29 +10,31 @@ import { computed, ref } from 'vue';
 export function useProfilePause() {
   const paused = ref<boolean | null>(null);
   const failure = ref<ApiFailure | null>(null);
-
-  const query = useQuery({ query: ProfileMeDocument, fetchOnMount: false });
-  const pause = useMutation(PauseProfileDocument);
-  const resume = useMutation(ResumeProfileDocument);
-  const saving = computed(() => pause.isFetching.value || resume.isFetching.value);
+  const saving = ref(false);
 
   /** A failed load leaves the switch disabled (`paused` stays `null`); the page shows its own load error. */
   async function refresh(): Promise<ApiFailure | null> {
-    const { data, error } = await query.execute();
-    if (error || !data) return operationFailure(error);
-    paused.value = data.myProfile.profile.paused;
-    return null;
+    try {
+      paused.value = (await myProfile()).profile.paused;
+      return null;
+    } catch (error) {
+      return errorFailure(error);
+    }
   }
 
   async function setPaused(next: boolean): Promise<ApiFailure | null> {
     const previous = paused.value;
     failure.value = null;
     paused.value = next;
-    const result = next ? await pause.execute() : await resume.execute();
-    if (result.error || !result.data) {
+    saving.value = true;
+    try {
+      await (next ? pauseProfile() : resumeProfile());
+    } catch (error) {
       paused.value = previous;
-      failure.value = operationFailure(result.error);
+      failure.value = errorFailure(error);
       return failure.value;
+    } finally {
+      saving.value = false;
     }
     paused.value = next;
     // The session snapshot drives routing; keep its status in step.

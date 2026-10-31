@@ -1,4 +1,4 @@
-import { WebErrorCode } from '~/core/graphql/graphql-errors';
+import { WebErrorCode } from '~/core/api/api-errors';
 
 /** The browser could not read the clip's metadata; the other local checks return their failure directly. */
 export class VideoFileError extends Error {

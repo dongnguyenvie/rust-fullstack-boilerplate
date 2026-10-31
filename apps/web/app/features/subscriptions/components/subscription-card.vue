@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { EntitlementStatus, SubscriptionStore, EntitlementSource, SubscriptionTier } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { EntitlementStatus, SubscriptionStore, EntitlementSource, SubscriptionTier } from '@repo/core';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useMySubscription } from '../composables/use-my-subscription';
 import { useRedeemPromo } from '../composables/use-redeem-promo';
 import { computed, ref } from 'vue';

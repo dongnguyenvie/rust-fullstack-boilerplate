@@ -1,5 +1,5 @@
 import { ErrorCode, MESSAGE_LIMITS } from '@repo/core';
-import { WebErrorCode } from '~/core/graphql/graphql-errors';
+import { WebErrorCode } from '~/core/api/api-errors';
 import { CHAT_PHOTO_MAX_SIDE_PX, CHAT_PHOTO_TYPE } from './chat-types';
 
 const JPEG_QUALITY = 0.85;

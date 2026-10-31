@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { SUPPORT_MESSAGE, SUPPORT_SCREENSHOT_MAX_BYTES } from '@repo/core';
+import { DevicePlatform, SUPPORT_MESSAGE, SUPPORT_SCREENSHOT_MAX_BYTES, SupportCategory } from '@repo/core';
 import { useMounted } from '@vueuse/core';
 import { CheckCircle2, ImagePlus, X } from 'lucide-vue-next';
-import { DevicePlatform, SupportCategory } from '~/graphql';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
-import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { apiFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useSessionStore } from '~/core/session/session-store';
-import { submitSupportRequest, supportRequestHeaders, uploadSupportScreenshot } from '../support-api';
+import { submitSupportRequest, uploadSupportScreenshot } from '../support-api';
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useI18n } from '#imports';
 import SharedFormError from '~/shared/components/form-error.vue';
@@ -101,27 +100,23 @@ async function submit() {
 
   submitting.value = true;
   try {
-    const headers = await supportRequestHeaders();
     let attachmentFileId: string | undefined;
     if (signedIn.value && screenshot.value) {
-      const upload = await uploadSupportScreenshot(screenshot.value, headers);
+      const upload = await uploadSupportScreenshot(screenshot.value);
       if (upload.failure) {
         failure.value = upload.failure;
         return;
       }
       attachmentFileId = upload.data;
     }
-    failure.value = await submitSupportRequest(
-      {
-        category: chosen,
-        message: message.value.trim(),
-        email: signedIn.value ? undefined : email.value.trim(),
-        locale: locale.value,
-        platform: DevicePlatform.WEB,
-        attachmentFileId,
-      },
-      headers,
-    );
+    failure.value = await submitSupportRequest({
+      category: chosen,
+      message: message.value.trim(),
+      email: signedIn.value ? undefined : email.value.trim(),
+      locale: locale.value === 'vi' ? 'vi' : 'en',
+      platform: DevicePlatform.WEB,
+      attachmentFileId,
+    });
     if (failure.value) return;
     submitted.value = true;
     setScreenshot(null);

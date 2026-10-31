@@ -1,10 +1,9 @@
-import { useMutation, useQuery } from 'villus';
 import {
-  MarketingEmailConsentDocument,
-  MemberConsentSource,
-  SetMarketingEmailOptInDocument,
-} from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+  marketingEmailConsent,
+  setMarketingEmailOptIn,
+} from '~/core/api/__generated__/member/notifications/notifications';
+import { SetMarketingEmailOptInInputBodySource } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
 /**
@@ -12,33 +11,37 @@ import { ref } from 'vue';
  * switches back if the save fails; onboarding saves it with source ONBOARDING.
  */
 export function useMarketingEmail() {
-  const query = useQuery({ query: MarketingEmailConsentDocument, fetchOnMount: false });
-  const save = useMutation(SetMarketingEmailOptInDocument);
   const optIn = ref(false);
   const loaded = ref(false);
   const saving = ref(false);
 
   async function refresh() {
-    const result = await query.execute();
-    optIn.value = !!result.data?.marketingEmailConsent.consent.optIn;
-    loaded.value = !result.error;
+    try {
+      optIn.value = !!(await marketingEmailConsent()).consent.optIn;
+      loaded.value = true;
+    } catch {
+      // Not loaded: the setting stays disabled.
+      optIn.value = false;
+      loaded.value = false;
+    }
   }
 
   async function choose(
     value: boolean,
-    source: MemberConsentSource = MemberConsentSource.SETTINGS,
+    source: SetMarketingEmailOptInInputBodySource = SetMarketingEmailOptInInputBodySource.SETTINGS,
   ): Promise<ApiFailure | null> {
     const previous = optIn.value;
     optIn.value = value;
     saving.value = true;
-    const result = await save.execute({ input: { optIn: value, source } });
-    saving.value = false;
-    if (result.error || !result.data) {
+    try {
+      optIn.value = (await setMarketingEmailOptIn({ optIn: value, source })).consent.optIn;
+      return null;
+    } catch (e) {
       optIn.value = previous;
-      return operationFailure(result.error);
+      return errorFailure(e);
+    } finally {
+      saving.value = false;
     }
-    optIn.value = result.data.setMarketingEmailOptIn.consent.optIn;
-    return null;
   }
 
   return { optIn, loaded, saving, refresh, choose };

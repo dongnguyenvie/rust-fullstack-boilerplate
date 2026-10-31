@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Heart, RotateCcw, Star, X, Zap } from 'lucide-vue-next';
-import { SwipeAction, type SwipeLimitsFieldsFragment } from '~/graphql';
+import { SwipeAction } from '@repo/core';
+import type { SwipeLimits } from '~/core/api/__generated__/member/models';
 import { computed, ref } from 'vue';
 import { SubscriptionsUpsellDialog } from '~/features/subscriptions';
 import { useCountdown } from '~/shared/composables/use-countdown';
@@ -12,7 +13,7 @@ import { useCountdown } from '~/shared/composables/use-countdown';
  * limit dialog. Boost opens the "Get it in the app" dialog (DIS-107).
  */
 const props = defineProps<{
-  limits: SwipeLimitsFieldsFragment | null;
+  limits: SwipeLimits | null;
   /** Paid: rewind is available whenever the API allows it (DIS-51..53). */
   entitled: boolean;
   /** No card to swipe, or one is flying out. */

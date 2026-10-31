@@ -2,7 +2,7 @@
 import { useReportableContacts, useSafety } from '~/features/safety';
 import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ReportContext } from '~/graphql';
+import { ReportContext } from '@repo/core';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
 import SharedLoadError from '~/shared/components/load-error.vue';
@@ -61,7 +61,7 @@ function report(contact: (typeof contacts.value)[number]) {
         <ul v-else class="flex flex-col divide-y divide-border">
           <li v-for="contact in contacts" :key="contact.matchId" class="flex items-center gap-3 py-3">
             <Avatar class="size-12 shrink-0">
-              <AvatarImage v-if="contact.photo" :src="contact.photo.url" :alt="contact.firstName ?? ''" />
+              <AvatarImage v-if="contact.photo" :src="contact.photo" :alt="contact.firstName ?? ''" />
               <AvatarFallback>{{ (contact.firstName ?? $t('safety.someone'))[0] }}</AvatarFallback>
             </Avatar>
             <div class="min-w-0 flex-1">

@@ -1,28 +1,35 @@
-import { useMutation } from 'villus';
-import { ReportUserDocument, type ReportReason } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { reportUser } from '~/core/api/__generated__/member/safety/safety';
+import type { ReportUserInputContext, ReportUserInputReason } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+import type { ReportReason } from '@repo/core';
 import type { SafetyTarget } from '../safety-types';
+import { ref } from 'vue';
 
 /** SAF-9..17: files a report with its context and, from a chat, the conversation id; it also blocks (SAF-10). */
 export function useReportUser() {
-  const { execute, isFetching } = useMutation(ReportUserDocument);
+  const pending = ref(false);
 
   async function report(
     target: SafetyTarget,
     reason: ReportReason,
     details: string | null,
   ): Promise<ApiFailure | null> {
-    const { error } = await execute({
-      input: {
+    pending.value = true;
+    try {
+      await reportUser({
         userId: target.userId,
-        reason,
-        details,
-        context: target.context,
-        conversationId: target.conversationId ?? null,
-      },
-    });
-    return error ? operationFailure(error) : null;
+        reason: reason as ReportUserInputReason,
+        details: details ?? undefined,
+        context: target.context as ReportUserInputContext,
+        conversationId: target.conversationId ?? undefined,
+      });
+      return null;
+    } catch (e) {
+      return errorFailure(e);
+    } finally {
+      pending.value = false;
+    }
   }
 
-  return { pending: isFetching, report };
+  return { pending, report };
 }

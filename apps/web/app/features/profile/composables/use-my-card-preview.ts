@@ -1,16 +1,20 @@
-import { useQuery } from 'villus';
-import { MyCardPreviewDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { computed } from 'vue';
+import { myCardPreview } from '~/core/api/__generated__/member/discovery/discovery';
+import type { DeckCard } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+import { ref } from 'vue';
 
 /** PRO-40: my card exactly as the deck shows it to others. */
 export function useMyCardPreview() {
-  const query = useQuery({ query: MyCardPreviewDocument, fetchOnMount: false });
+  const card = ref<DeckCard | null>(null);
 
   async function refresh(): Promise<ApiFailure | null> {
-    const { error } = await query.execute();
-    return error ? operationFailure(error) : null;
+    try {
+      card.value = (await myCardPreview()).card;
+      return null;
+    } catch (error) {
+      return errorFailure(error);
+    }
   }
 
-  return { card: computed(() => query.data.value?.myCardPreview.card ?? null), refresh };
+  return { card, refresh };
 }

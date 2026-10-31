@@ -1,14 +1,14 @@
 import { ErrorCode } from '@repo/core';
 import type {
-  ChatConversationFieldsFragment,
-  ChatGifFieldsFragment,
-  ChatMessageFieldsFragment,
-} from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+  ChatConversation,
+  ChatGif as ChatGifModel,
+  ChatMessage,
+} from '~/core/api/__generated__/member/models';
+import type { ApiFailure } from '~/core/api/api-errors';
 
-export type ChatConversationItem = ChatConversationFieldsFragment;
-export type ChatMessageItem = ChatMessageFieldsFragment;
-export type ChatGif = ChatGifFieldsFragment;
+export type ChatConversationItem = ChatConversation;
+export type ChatMessageItem = ChatMessage;
+export type ChatGif = ChatGifModel;
 
 /** CHA-23: page sizes, mirrored from the API's chats.constants.ts. */
 export const CONVERSATIONS_PAGE = 30;
@@ -75,8 +75,8 @@ export function isAfter(a: string, b: string | null | undefined): boolean {
   return !b || a > b;
 }
 
-export function mainPhoto(other: ChatConversationItem['other']): string | null {
-  return other?.photos[0]?.url ?? null;
+export function mainPhoto(other: { photos?: { url: string }[] | null } | null | undefined): string | null {
+  return other?.photos?.[0]?.url ?? null;
 }
 
 /** CHA-20: badges read `99+` above 99. */

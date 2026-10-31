@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ErrorCode } from '@repo/core';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { computed } from 'vue';
 import { useI18n } from '#imports';
 import SharedFormError from '~/shared/components/form-error.vue';

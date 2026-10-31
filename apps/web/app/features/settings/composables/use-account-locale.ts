@@ -1,14 +1,16 @@
-import { useMutation } from 'villus';
-import { Locale, UpdateLocaleDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { updateLocale } from '~/core/api/__generated__/member/users/users';
+import { UpdateLocaleInputLocale } from '~/core/api/__generated__/member/models';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 
 /** APP-3 / WEB-12a: the account's language (`updateLocale`), which sets the language of emails and of the app on other devices. */
 export function useAccountLocale() {
-  const update = useMutation(UpdateLocaleDocument);
-
   async function saveLocale(code: string): Promise<ApiFailure | null> {
-    const { error } = await update.execute({ input: { locale: code === 'vi' ? Locale.VI : Locale.EN } });
-    return error ? operationFailure(error) : null;
+    try {
+      await updateLocale({ locale: code === 'vi' ? UpdateLocaleInputLocale.vi : UpdateLocaleInputLocale.en });
+      return null;
+    } catch (e) {
+      return errorFailure(e);
+    }
   }
 
   return { saveLocale };

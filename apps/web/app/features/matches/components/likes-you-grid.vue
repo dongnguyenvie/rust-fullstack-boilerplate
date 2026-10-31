@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { useLikesYou } from '../composables/use-likes-you';
 import { Heart, Lock, Star, X } from 'lucide-vue-next';
-import { SwipeAction } from '~/graphql';
+import { SwipeAction } from '@repo/core';
 import { useSwipe, DiscoverProfileSheet } from '~/features/discover';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { ProfileCardData } from '~/features/profile-card';
 import { likesCountLabel, mainPhoto, toCard } from '../matches-types';
 import { computed, ref } from 'vue';

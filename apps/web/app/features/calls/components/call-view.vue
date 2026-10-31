@@ -6,7 +6,8 @@ import { useEventListener, useIntervalFn, useNow } from '@vueuse/core';
 import type { LocalAudioTrack, LocalTrack, LocalVideoTrack, RemoteTrack, Room } from 'livekit-client';
 import { Flag, Mic, MicOff, PhoneOff, Sparkles, Video, VideoOff } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { CallStatus, ReportContext } from '~/graphql';
+import { ReportContext } from '@repo/core';
+import { ChatCallStatus } from '~/core/api/__generated__/member/models';
 import { reportError } from '~/core/analytics/report-error';
 import {
   CALL_DROP_MS,
@@ -255,8 +256,8 @@ function report() {
 
 // ── Ringing, keep-alive and the timer ──────────────────────────────────
 
-const ringing = computed(() => call.value.status === CallStatus.RINGING);
-const ongoing = computed(() => call.value.status === CallStatus.ONGOING);
+const ringing = computed(() => call.value.status === ChatCallStatus.RINGING);
+const ongoing = computed(() => call.value.status === ChatCallStatus.ONGOING);
 
 // CHA-110: the caller stops waiting on its own if MISSED never arrives.
 let ringTimer: ReturnType<typeof setTimeout> | null = null;

@@ -1,15 +1,13 @@
-import { ErrorCode } from '@repo/core';
-import type { CombinedError } from 'villus';
+import { AppealStatus, ErrorCode } from '@repo/core';
 import { ROUTES } from '~/core/navigation/routes';
 import { AnalyticsEvent, track } from '~/core/analytics/analytics';
-import { fetchFailure, operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { errorFailure, fetchFailure, type ApiFailure } from '~/core/api/api-errors';
 import { useSessionStore } from '~/core/session/session-store';
 import type { SignInMethod } from '~/core/session/session-types';
 import { nextMemberRoute, safeRedirect } from '../auth-redirect';
 import { useCurrentConsent } from './use-current-consent';
 import { usePendingAppeal } from './use-pending-appeal';
 import { usePendingRestore } from './use-pending-restore';
-import { AppealStatus } from '~/graphql';
 import { useSession } from '~/core/session/composables/use-session';
 import { ref } from 'vue';
 import { navigateTo, useRoute } from '#imports';
@@ -39,8 +37,8 @@ export function useMemberSignIn() {
       method: method === 'emailOtp' ? 'email' : method === 'phoneOtp' ? 'phone' : method,
     });
     try {
-      const current = await consent.get().catch((error: CombinedError) => {
-        throw operationFailure(error);
+      const current = await consent.get().catch((error: unknown) => {
+        throw errorFailure(error);
       });
       await signIn(method, { ...input, consent: current });
     } catch (error) {

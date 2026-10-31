@@ -1,8 +1,8 @@
 import { useEventListener } from '@vueuse/core';
-import { useQuery } from 'villus';
-import { MatchesDocument } from '~/graphql';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { matches as fetchMatches } from '~/core/api/__generated__/member/matches/matches';
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import type { MatchItem } from '../matches-types';
+import { withConversations } from './match-conversations';
 import { useItsAMatch } from './use-its-a-match';
 import { useSafety } from '~/features/safety';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -26,43 +26,43 @@ export function useMatches() {
   const refreshError = ref<ApiFailure | null>(null);
   const { version } = useItsAMatch();
 
-  const query = useQuery({
-    query: MatchesDocument,
-    variables: { input: { first: MATCHES_PAGE, after: null as string | null } },
-    fetchOnMount: false,
-  });
+  /** One page of matches, each with its conversation. */
+  async function fetchPage(after: string | null) {
+    const page = await fetchMatches({ first: MATCHES_PAGE, ...(after ? { after } : {}) });
+    return {
+      items: await withConversations(page.data ?? []),
+      next: page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null,
+    };
+  }
 
   async function refresh() {
     if (!items.value.length) status.value = 'loading';
-    const { data, error } = await query.execute({
-      variables: { input: { first: MATCHES_PAGE, after: null } },
-    });
-    if (error || !data) {
+    try {
+      const page = await fetchPage(null);
+      refreshError.value = null;
+      items.value = page.items;
+      cursor.value = page.next;
+      status.value = 'ready';
+    } catch (error) {
       if (!items.value.length) status.value = 'error';
-      else refreshError.value = operationFailure(error);
-      return;
+      else refreshError.value = errorFailure(error);
     }
-    refreshError.value = null;
-    items.value = data.matches.data;
-    cursor.value = data.matches.pageInfo.hasNextPage ? (data.matches.pageInfo.endCursor ?? null) : null;
-    status.value = 'ready';
   }
 
   async function loadMore() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await query.execute({
-      variables: { input: { first: MATCHES_PAGE, after: cursor.value } },
-    });
-    loadingMore.value = false;
-    if (!data) {
-      loadMoreError.value = operationFailure(error);
-      return;
+    try {
+      const page = await fetchPage(cursor.value);
+      const held = new Set(items.value.map((item) => item.id));
+      items.value = [...items.value, ...page.items.filter((item) => !held.has(item.id))];
+      cursor.value = page.next;
+    } catch (error) {
+      loadMoreError.value = errorFailure(error);
+    } finally {
+      loadingMore.value = false;
     }
-    const held = new Set(items.value.map((item) => item.id));
-    items.value = [...items.value, ...data.matches.data.filter((item) => !held.has(item.id))];
-    cursor.value = data.matches.pageInfo.hasNextPage ? (data.matches.pageInfo.endCursor ?? null) : null;
   }
 
   function drop(matchId: string) {

@@ -1,11 +1,18 @@
-import { type Lifestyle, PROFILE_LIMITS } from '@repo/core';
-import type {
-  Gender,
-  LookingFor,
-  MyProfileFieldsFragment,
-  ProfileMeFieldsFragment,
-  UpdateProfileInput,
-} from '~/graphql';
+import { type Gender, type Lifestyle, type LookingFor, PROFILE_LIMITS } from '@repo/core';
+import type { MyAccount, MyProfile, UpdateProfileInput } from '~/core/api/__generated__/member/models';
+
+/** The account fields the editor shows (first name, gender). */
+export type ProfileMe = Pick<MyAccount, 'id' | 'firstName' | 'gender'>;
+
+/** `MyProfile` with the lists the API may send as `null` made into arrays. */
+export type MyProfileData = Omit<MyProfile, 'interests' | 'prompts'> & {
+  interests: string[];
+  prompts: PromptAnswer[];
+};
+
+export function normalizeProfile(profile: MyProfile): MyProfileData {
+  return { ...profile, interests: profile.interests ?? [], prompts: profile.prompts ?? [] };
+}
 
 /** The editable profile (PRO-3, PRO-5, PRO-30..36, PRO-80) as the form holds it. */
 export interface ProfileForm {
@@ -52,10 +59,10 @@ export type ProfileFieldKey = keyof ProfileForm;
 /** Where an error lands: a form field, or one prompt row (`prompts.<index>`, PRO-142). */
 export type ProfileErrorKey = ProfileFieldKey | `prompts.${number}`;
 
-export function toForm(me: ProfileMeFieldsFragment, profile: MyProfileFieldsFragment): ProfileForm {
+export function toForm(me: ProfileMe, profile: MyProfileData): ProfileForm {
   return {
     firstName: me.firstName ?? '',
-    gender: me.gender ?? null,
+    gender: (me.gender as Gender | null) ?? null,
     showGender: profile.showGender,
     showRecentlyActive: profile.showRecentlyActive,
     hideAge: profile.hideAge,
@@ -67,7 +74,7 @@ export function toForm(me: ProfileMeFieldsFragment, profile: MyProfileFieldsFrag
     company: profile.company ?? '',
     school: profile.school ?? '',
     heightCm: profile.heightCm ? String(profile.heightCm) : '',
-    lookingFor: profile.lookingFor ?? null,
+    lookingFor: (profile.lookingFor as LookingFor | null) ?? null,
     lifestyle: {
       smoking: profile.smoking ?? null,
       drinking: profile.drinking ?? null,
@@ -85,7 +92,7 @@ export function toForm(me: ProfileMeFieldsFragment, profile: MyProfileFieldsFrag
  * `updateProfile` input: every field sent, empty strings clear (PRO-38a).
  * Prompts replace the whole list, so they go only when the list changed (PRO-144).
  */
-export function toProfileInput(form: ProfileForm, saved: MyProfileFieldsFragment): UpdateProfileInput {
+export function toProfileInput(form: ProfileForm, saved: MyProfileData): UpdateProfileInput {
   const height = form.heightCm.trim();
   return {
     bio: form.bio,

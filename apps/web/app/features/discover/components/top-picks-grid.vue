@@ -4,8 +4,8 @@ import { useTopPicks } from '../composables/use-top-picks';
 import { ErrorCode } from '@repo/core';
 import { Crown, Heart, Lock, MapPin, PauseCircle, Star, X } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { SwipeAction } from '~/graphql';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { SwipeAction } from '@repo/core';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { ProfileCardData } from '~/features/profile-card';
 import type { LimitKind } from '../composables/use-deck';
 import { computed, onMounted, ref, watch } from 'vue';
@@ -140,17 +140,17 @@ const swipeActions = [
             @click="openProfile(card)"
           >
             <img
-              v-if="card.photos[0]"
+              v-if="card.photos?.[0]"
               :src="card.photos[0].url"
               alt=""
               class="absolute inset-0 size-full object-cover"
               loading="lazy"
             />
             <span
-              v-if="picks.sharedInterest(card.interests)"
+              v-if="picks.sharedInterest(card.interests ?? [])"
               class="absolute left-2 top-2 rounded-full bg-card px-2 py-0.5 text-xs font-semibold"
             >
-              {{ $t(`profile.interests.${picks.sharedInterest(card.interests)}`) }}
+              {{ $t(`profile.interests.${picks.sharedInterest(card.interests ?? [])}`) }}
             </span>
             <span class="absolute inset-x-0 bottom-0 bg-photo-overlay px-3 pb-12 pt-8 font-bold text-white">
               {{ card.firstName

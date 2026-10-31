@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SwipeAction } from '~/graphql';
+import { SwipeAction } from '@repo/core';
 import { type ProfileCardData, ProfileCard } from '~/features/profile-card';
 import { computed, ref, watch } from 'vue';
 
@@ -204,7 +204,7 @@ defineExpose({ throwOut });
     <ProfileCard v-model:photo-index="photoIndex" :profile="profile" class="h-full" @open="emit('open')" />
 
     <div
-      v-if="profile.superLikedYou"
+      v-if="'superLikedYou' in profile && profile.superLikedYou"
       class="pointer-events-none absolute left-4 top-6 flex items-center gap-1 rounded-full bg-super-like px-3 py-1 text-2xs font-extrabold uppercase tracking-wide text-white shadow-md"
     >
       {{ $t('discover.superLikedYou') }}

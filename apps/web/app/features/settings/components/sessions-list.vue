@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Laptop, Smartphone } from 'lucide-vue-next';
-import { DevicePlatform } from '~/graphql';
+import { DevicePlatform } from '@repo/core';
 import type { AccountSettingsState } from '../composables/use-account-settings';
 import { computed } from 'vue';
 import { useFormat } from '~/shared/composables/use-format';
@@ -11,7 +11,7 @@ const props = defineProps<{ state: AccountSettingsState }>();
 
 const fmt = useFormat();
 const sessions = computed(() =>
-  [...(props.state.account.value?.mySessions.sessions ?? [])].sort(
+  [...(props.state.account.value?.sessions ?? [])].sort(
     (a, b) => Number(b.isCurrent) - Number(a.isCurrent) || b.lastUsedAt.localeCompare(a.lastUsedAt),
   ),
 );

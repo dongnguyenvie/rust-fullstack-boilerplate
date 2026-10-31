@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { BriefcaseBusiness, Check, Info, MapPin, Plane } from 'lucide-vue-next';
-import { distanceLabelKm, passportCity, type ProfileCardData } from '../profile-card-types';
+import {
+  distanceLabelKm,
+  passportCity,
+  toProfileCardView,
+  type ProfileCardData,
+} from '../profile-card-types';
 import { computed } from 'vue';
 import ProfileCardPhotoCarousel from './photo-carousel.vue';
 
@@ -11,13 +16,14 @@ import ProfileCardPhotoCarousel from './photo-carousel.vue';
  * profile.
  */
 const props = defineProps<{ profile: ProfileCardData }>();
+const view = computed(() => toProfileCardView(props.profile));
 const emit = defineEmits<{ open: [] }>();
 const photoIndex = defineModel<number>('photoIndex', { default: 0 });
 
 const distance = computed(() => distanceLabelKm(props.profile.distanceKm));
 const city = computed(() => passportCity(props.profile));
 /** A peek, not the list: the full profile shows them all. */
-const interests = computed(() => props.profile.interests.slice(0, 3));
+const interests = computed(() => view.value.interests.slice(0, 3));
 const job = computed(() => [props.profile.jobTitle, props.profile.company].filter(Boolean).join(' · '));
 </script>
 
@@ -26,7 +32,7 @@ const job = computed(() => [props.profile.jobTitle, props.profile.company].filte
     class="relative aspect-[3/4] w-full overflow-hidden rounded-[1.625rem] bg-muted shadow-md"
     :aria-label="$t('profileCard.label', { name: profile.firstName ?? '' })"
   >
-    <ProfileCardPhotoCarousel v-model:index="photoIndex" :photos="profile.photos" :name="profile.firstName" />
+    <ProfileCardPhotoCarousel v-model:index="photoIndex" :photos="view.photos" :name="profile.firstName" />
 
     <div class="pointer-events-none absolute inset-x-0 bottom-0 bg-photo-overlay px-5 pb-5 pt-20 text-white">
       <div class="flex items-end justify-between gap-3">

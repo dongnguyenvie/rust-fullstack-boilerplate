@@ -1,55 +1,79 @@
+import { ignoreError } from '~/core/analytics/report-error';
 import { ErrorCode } from '@repo/core';
 import {
-  ActiveCallDocument,
-  AnswerCallDocument,
-  CallEventType,
-  CallStatus,
-  DeclineCallDocument,
-  EndCallDocument,
-  JoinCallDocument,
-  KeepCallAliveDocument,
-  SetVideoCallsDocument,
-  StartCallDocument,
-  type CallChangedSubscription,
-} from '~/graphql';
-import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
+  activeCall,
+  answerCall,
+  conversation as fetchConversation,
+  declineCall,
+  endCall,
+  joinCall,
+  keepCallAlive,
+  setVideoCalls as sendVideoCalls,
+  startCall as ringCall,
+} from '~/core/api/__generated__/member/chats/chats';
+import {
+  ChatCallChangedDataType,
+  ChatCallStatus,
+  type ChatCall,
+  type ChatCallChangedData,
+} from '~/core/api/__generated__/member/models';
 import { reportError } from '~/core/analytics/report-error';
-import { useApiConfig } from '~/core/graphql/composables/use-api-config';
-import { apiFailure, operationFailure, WebErrorCode, type ApiFailure } from '~/core/graphql/graphql-errors';
-import { postGraphQL } from '~/core/graphql/post-graphql';
-import { deviceHeaders } from '~/core/session/device';
-import { useSessionStore } from '~/core/session/session-store';
+import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import {
   CALL_NOTICE_MS,
   type CallItem,
   type CallJoin,
   type CallNotice,
-  type CallSession,
+  type CallOther,
 } from '../calls-types';
 import { emitAppEvent } from '~/core/events/app-events';
 import { storeToRefs } from 'pinia';
 import { useCallsStore } from '../calls-store';
 
-type CallEvent = CallChangedSubscription['callChanged'];
+/** Who is on the other end, per conversation: a call carries only the id, the name and photo come from the conversation. */
+const others = new Map<string, CallOther | null>();
 
 /**
  * Video calls on this device (CHA-109..120): the call on screen (`session`,
  * shown by `CallsCallView`) and the call ringing for me (`incoming`, shown by
  * `CallsIncomingDialog`). `CallsListener`, mounted once in the app layout,
- * feeds it `callChanged` and `activeCall`; the chat screens start calls and
- * flip the per-conversation switch (CHA-100) through it. Actions resolve to
- * an i18n key when they fail, for the caller to show.
+ * feeds it the `callChanged` realtime event and `activeCall`; the chat screens
+ * start calls and flip the per-conversation switch (CHA-100) through it.
+ * Actions resolve to an i18n key when they fail, for the caller to show.
  */
 export function useCalls() {
-  // The client installed by the graphql plugin; also usable from event callbacks.
-  const client = useGraphQLClient();
-  const { graphqlUrl } = useApiConfig();
-
   const { session, incoming, closeTimer } = storeToRefs(useCallsStore());
 
   function clearCloseTimer() {
     if (closeTimer.value) clearTimeout(closeTimer.value);
     closeTimer.value = null;
+  }
+
+  /** The other member of a call's conversation; the call shows without them until they load. */
+  function loadOther(conversationId: string) {
+    if (others.has(conversationId)) return;
+    others.set(conversationId, null);
+    void fetchConversation(conversationId)
+      .then(({ conversation }) => {
+        const other: CallOther = {
+          firstName: conversation.other?.firstName ?? null,
+          photos: conversation.other?.photos ?? [],
+        };
+        others.set(conversationId, other);
+        if (incoming.value?.conversationId === conversationId) incoming.value = { ...incoming.value, other };
+        if (session.value?.call.conversationId === conversationId) {
+          session.value = { ...session.value, call: { ...session.value.call, other } };
+        }
+      })
+      // Retried the next time a call of this conversation shows up.
+      .catch(ignoreError('the other party is looked up again with the next call'));
+  }
+
+  /** A call from the API as the screens hold it, and its join apart. */
+  function split(call: ChatCall): { item: CallItem; join: CallJoin | null } {
+    const { join, ...rest } = call;
+    loadOther(call.conversationId);
+    return { item: { ...rest, other: others.get(call.conversationId) ?? null }, join: join ?? null };
   }
 
   function open(call: CallItem, join: CallJoin | null) {
@@ -79,15 +103,13 @@ export function useCalls() {
   /** CHA-109: rings the other member; the caller's screen opens with its join. */
   async function start(conversationId: string): Promise<ApiFailure | null> {
     if (session.value && !session.value.notice) return apiFailure(ErrorCode.CALL_BUSY);
-    const { data, error } = await client.executeMutation({
-      query: StartCallDocument,
-      variables: { input: { conversationId } },
-    });
-    if (error) return operationFailure(error);
-    if (!data) return apiFailure(WebErrorCode.UNKNOWN);
-    const { join, ...call } = data.startCall.call;
-    open(call, join ?? null);
-    return null;
+    try {
+      const { item, join } = split((await ringCall(conversationId)).call);
+      open(item, join);
+      return null;
+    } catch (error) {
+      return errorFailure(error);
+    }
   }
 
   /** CHA-111: the first device to answer wins; a call that stopped ringing just goes. */
@@ -95,26 +117,24 @@ export function useCalls() {
     const call = incoming.value;
     if (!call) return null;
     incoming.value = null;
-    const { data, error } = await client.executeMutation({
-      query: AnswerCallDocument,
-      variables: { input: { callId: call.id } },
-    });
-    // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
-    if (error || !data)
-      return error && operationFailure(error).code === WebErrorCode.NETWORK
+    try {
+      const { item, join } = split((await answerCall(call.id)).call);
+      if (item.status !== ChatCallStatus.ONGOING || !join) return apiFailure(WebErrorCode.CALL_ENDED);
+      open(item, join);
+      return null;
+    } catch (error) {
+      // Anything but a lost connection means it stopped ringing: `CALL_ENDED` is the client's code for that.
+      return errorFailure(error).code === WebErrorCode.NETWORK
         ? apiFailure(WebErrorCode.NETWORK)
         : apiFailure(WebErrorCode.CALL_ENDED);
-    const { join, ...answered } = data.answerCall.call;
-    if (answered.status !== CallStatus.ONGOING || !join) return apiFailure(WebErrorCode.CALL_ENDED);
-    open(answered, join);
-    return null;
+    }
   }
 
   async function decline() {
     const call = incoming.value;
     if (!call) return;
     incoming.value = null;
-    await client.executeMutation({ query: DeclineCallDocument, variables: { input: { callId: call.id } } });
+    await declineCall(call.id).catch(ignoreError('best effort: the call ends server-side anyway'));
   }
 
   /**
@@ -131,30 +151,19 @@ export function useCalls() {
     }
     if (notice) finish(current.call.id, notice);
     else close();
-    await client.executeMutation({
-      query: EndCallDocument,
-      variables: { input: { callId: current.call.id } },
-    });
+    await endCall(current.call.id).catch(ignoreError('best effort: the call ends server-side anyway'));
   }
 
   /**
    * CHA-120: the tab is closing, so a normal request may never leave. A
-   * keepalive POST with the token in hand is the best effort left; the one
-   * member-app call outside villus (ENG-431). Nothing more can be done from an
-   * unloading page if it fails: the liveness check ends the call (CHA-113).
+   * keepalive request is the best effort left. Nothing more can be done from
+   * an unloading page if it fails: the liveness check ends the call (CHA-113).
    */
   function endOnUnload() {
     const current = session.value;
     if (!current || current.notice) return;
-    const token = useSessionStore().accessToken;
-    void postGraphQL(
-      graphqlUrl,
-      EndCallDocument,
-      { input: { callId: current.call.id } },
-      {
-        keepalive: true,
-        headers: { ...deviceHeaders(), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      },
+    void endCall(current.call.id, { keepalive: true }).catch(
+      ignoreError('best effort: the call ends server-side anyway'),
     );
   }
 
@@ -162,43 +171,43 @@ export function useCalls() {
   async function rejoin(): Promise<CallJoin | null> {
     const current = session.value;
     if (!current) return null;
-    const { data } = await client.executeMutation({
-      query: JoinCallDocument,
-      variables: { input: { callId: current.call.id } },
-    });
-    const join = data?.joinCall.call.join ?? null;
-    if (join && session.value?.call.id === current.call.id) session.value = { ...session.value, join };
-    return join;
+    try {
+      const join = (await joinCall(current.call.id)).call.join ?? null;
+      if (join && session.value?.call.id === current.call.id) session.value = { ...session.value, join };
+      return join;
+    } catch {
+      // The join failed: the caller shows the error notice.
+      return null;
+    }
   }
 
   /** CHA-113: false once the call is final, which ends it here. */
   async function keepAlive() {
     const current = session.value;
     if (!current || current.notice) return;
-    const { data } = await client.executeMutation({
-      query: KeepCallAliveDocument,
-      variables: { input: { callId: current.call.id } },
-    });
-    if (data?.keepCallAlive.ok === false) finish(current.call.id, 'ended');
+    try {
+      if ((await keepCallAlive(current.call.id)).ok === false) finish(current.call.id, 'ended');
+    } catch {
+      // A lost connection is judged by the provider connection (CHA-113); the next beat tries again.
+    }
   }
 
   /** CHA-100: resolves to a failure when it did not work (`VIDEO_CALLS_UNCHANGED` unless the connection was lost). */
   async function setVideoCalls(conversationId: string, enabled: boolean): Promise<ApiFailure | null> {
-    const { data, error } = await client.executeMutation({
-      query: SetVideoCallsDocument,
-      variables: { input: { conversationId, enabled } },
-    });
-    if (error || !data)
-      return error && operationFailure(error).code === WebErrorCode.NETWORK
+    try {
+      const { videoCalls } = await sendVideoCalls(conversationId, { enabled });
+      emitAppEvent('chat.videoCalls', { conversationId, videoCalls });
+      return null;
+    } catch (error) {
+      return errorFailure(error).code === WebErrorCode.NETWORK
         ? apiFailure(WebErrorCode.NETWORK)
         : apiFailure(WebErrorCode.VIDEO_CALLS_UNCHANGED);
-    emitAppEvent('chat.videoCalls', { conversationId, videoCalls: data.setVideoCalls.videoCalls });
-    return null;
+    }
   }
 
-  /** CHA-118: one `callChanged` delivery. */
-  function applyEvent(event: CallEvent) {
-    if (event.type === CallEventType.SETTINGS_CHANGED) {
+  /** CHA-118: one `callChanged` realtime delivery. */
+  function applyEvent(event: ChatCallChangedData) {
+    if (event.type === ChatCallChangedDataType.SETTINGS_CHANGED) {
       if (event.videoCalls)
         emitAppEvent('chat.videoCalls', {
           conversationId: event.conversationId,
@@ -211,21 +220,26 @@ export function useCalls() {
     const isIt = (item: CallItem | null | undefined) =>
       !!item && (call ? item.id === call.id : item.conversationId === event.conversationId);
     const onScreen = session.value && isIt(session.value.call) ? session.value : null;
-    if (event.type === CallEventType.RINGING) {
-      if (call && !call.outgoing && call.status === CallStatus.RINGING && session.value?.call.id !== call.id)
-        incoming.value = call;
+    if (event.type === ChatCallChangedDataType.RINGING) {
+      if (
+        call &&
+        !call.outgoing &&
+        call.status === ChatCallStatus.RINGING &&
+        session.value?.call.id !== call.id
+      )
+        incoming.value = split(call).item;
       return;
     }
     // Any other event means it stopped ringing: answered on another device, declined, cancelled, missed or ended.
     if (isIt(incoming.value)) incoming.value = null;
     if (!onScreen) return;
     switch (event.type) {
-      case CallEventType.ACCEPTED:
-        if (call) session.value = { ...onScreen, call };
+      case ChatCallChangedDataType.ACCEPTED:
+        if (call) session.value = { ...onScreen, call: split(call).item };
         return;
-      case CallEventType.DECLINED:
+      case ChatCallChangedDataType.DECLINED:
         return finish(onScreen.call.id, 'declined');
-      case CallEventType.MISSED:
+      case ChatCallChangedDataType.MISSED:
         return finish(onScreen.call.id, 'missed');
       default:
         return finish(onScreen.call.id, 'ended');
@@ -239,20 +253,21 @@ export function useCalls() {
    */
   async function sync() {
     const watched = session.value && !session.value.notice ? session.value.call.id : null;
-    const { data, error } = await client.executeQuery({ query: ActiveCallDocument });
-    if (!data) {
+    let active: ChatCall | null;
+    try {
+      active = (await activeCall()).call ?? null;
+    } catch (error) {
       // ENG-100: nothing on screen to mark stale; a lost connection resyncs on `online` / reconnect, anything else is reported.
-      const failure = operationFailure(error);
-      if (failure.code !== WebErrorCode.NETWORK) reportError(error ?? failure, 'calls.sync');
+      const failure = errorFailure(error);
+      if (failure.code !== WebErrorCode.NETWORK) reportError(error, 'calls.sync');
       return;
     }
-    const active = data.activeCall.call ?? null;
-    const ringing = active && !active.outgoing && active.status === CallStatus.RINGING ? active : null;
+    const ringing = active && !active.outgoing && active.status === ChatCallStatus.RINGING ? active : null;
     if (incoming.value && incoming.value.id !== ringing?.id) incoming.value = null;
-    if (ringing && session.value?.call.id !== ringing.id) incoming.value = ringing;
+    if (ringing && session.value?.call.id !== ringing.id) incoming.value = split(ringing).item;
     const current = session.value;
     if (!watched || current?.call.id !== watched || current.notice) return;
-    if (active?.id === watched) session.value = { ...current, call: active };
+    if (active?.id === watched) session.value = { ...current, call: split(active).item };
     else finish(watched, 'ended');
   }
 

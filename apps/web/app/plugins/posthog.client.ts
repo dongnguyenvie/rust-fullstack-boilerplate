@@ -5,12 +5,12 @@ import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#imports';
 
 /**
  * Client-only PostHog (ENG-9, ENG-10): autocapture off, page views on route
- * change, identify after sign-in and reset on sign-out. Runs after the graphql
+ * change, identify after sign-in and reset on sign-out. Runs after the api
  * plugin so the restored session is already in the store.
  */
 export default defineNuxtPlugin({
   name: 'posthog',
-  dependsOn: ['graphql'],
+  dependsOn: ['api'],
   setup(nuxtApp) {
     const config = useRuntimeConfig().public;
     const i18n = nuxtApp.$i18n as { locale: { value: string } };

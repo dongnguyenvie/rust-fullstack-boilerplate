@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { FacebookTokenKind } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import { FacebookTokenKind } from '@repo/core';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useAuthFailureMessage } from '../composables/use-auth-failure-message';
 import { useMemberSignIn } from '../composables/use-member-sign-in';
 import { useSocialProviders } from '../composables/use-social-providers';

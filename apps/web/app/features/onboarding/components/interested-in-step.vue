@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Gender } from '~/graphql';
+import { Gender } from '@repo/core';
 import type { OnboardingState } from '../composables/use-onboarding';
 import { computed, ref } from 'vue';
 import { Button } from '~/shared/ui/button';

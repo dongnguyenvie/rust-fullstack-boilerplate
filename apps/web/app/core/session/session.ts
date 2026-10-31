@@ -1,5 +1,5 @@
 import { ignoreError } from '~/core/analytics/report-error';
-import { fetchStatus } from '~/core/graphql/graphql-errors';
+import { fetchStatus } from '~/core/api/api-errors';
 import { deviceHeaders, sessionDevice } from './device';
 import { useSessionStore } from './session-store';
 import type { ClientSession, SignInMethod, SignInRequest } from './session-types';
@@ -17,7 +17,7 @@ const REFRESH_LOCK = 'hf-session-refresh';
 let inflightRefresh: Promise<boolean> | null = null;
 let onSessionExpired: () => void = () => {};
 
-/** Where to send the member when a refresh is rejected; set once by the graphql plugin. */
+/** Where to send the member when a refresh is rejected; set once by the api plugin. */
 export function setSessionExpiredHandler(handler: () => void) {
   onSessionExpired = handler;
 }

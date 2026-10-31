@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { watchDebounced } from '@vueuse/core';
 import { Check, Search } from 'lucide-vue-next';
-import type { SpotifyTrackFieldsFragment } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { SpotifyTrack } from '~/core/api/__generated__/member/models';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useSpotifyTracks } from '../composables/use-spotify-tracks';
 import { computed, ref, watch } from 'vue';
 import SharedFormError from '~/shared/components/form-error.vue';
@@ -19,8 +19,8 @@ const open = defineModel<boolean>('open', { required: true });
 const spotifyError = useErrorMessage('profile.spotify');
 const spotifyTracks = useSpotifyTracks();
 const query = ref('');
-const topTracks = ref<SpotifyTrackFieldsFragment[] | null>(null);
-const results = ref<SpotifyTrackFieldsFragment[] | null>(null);
+const topTracks = ref<SpotifyTrack[] | null>(null);
+const results = ref<SpotifyTrack[] | null>(null);
 const loading = ref(false);
 const failure = ref<ApiFailure | null>(null);
 let searchSeq = 0;
@@ -108,7 +108,9 @@ watchDebounced(
             <span v-else class="size-11 shrink-0 rounded bg-muted" />
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium">{{ track.title }}</span>
-              <span class="block truncate text-xs text-muted-foreground">{{ track.artists.join(', ') }}</span>
+              <span class="block truncate text-xs text-muted-foreground">{{
+                (track.artists ?? []).join(', ')
+              }}</span>
             </span>
             <Check
               v-if="track.id === props.currentId"

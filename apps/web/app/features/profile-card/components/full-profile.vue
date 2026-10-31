@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import { BriefcaseBusiness, Check, GraduationCap, MapPin, Plane, Ruler, Search, User } from 'lucide-vue-next';
 import { LIFESTYLE_FIELD_KEYS } from '@repo/core';
-import { distanceLabelKm, passportCity, profileStream, type ProfileCardData } from '../profile-card-types';
+import {
+  distanceLabelKm,
+  passportCity,
+  profileStream,
+  toProfileCardView,
+  type ProfileCardData,
+} from '../profile-card-types';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from '#imports';
 import ProfileCardLifestyleChips from './lifestyle-chips.vue';
@@ -18,20 +24,21 @@ import { Chip } from '~/shared/ui/chip';
  * scrolls that photo into view.
  */
 const props = defineProps<{ profile: ProfileCardData }>();
+const view = computed(() => toProfileCardView(props.profile));
 const photoIndex = defineModel<number>('photoIndex', { default: 0 });
 const root = ref<HTMLElement | null>(null);
 const { t } = useI18n();
 
-const stream = computed(() => profileStream(props.profile));
-const firstPhoto = computed(() => props.profile.photos[0] ?? null);
-const artists = computed(() => props.profile.spotify?.topArtists.slice(0, 6) ?? []);
-const anthem = computed(() => props.profile.spotify?.anthem ?? null);
+const stream = computed(() => profileStream(view.value));
+const firstPhoto = computed(() => view.value.photos[0] ?? null);
+const artists = computed(() => view.value.spotify?.topArtists.slice(0, 6) ?? []);
+const anthem = computed(() => view.value.spotify?.anthem ?? null);
 
 function photoAlt(index: number) {
   return t('profileCard.photoAlt', {
     name: props.profile.firstName ?? '',
     position: index + 1,
-    total: props.profile.photos.length,
+    total: view.value.photos.length,
   });
 }
 
@@ -155,15 +162,15 @@ const details = computed(() => {
     </template>
 
     <div
-      v-if="profile.interests.length || hasLifestyle || artists.length || anthem"
+      v-if="view.interests.length || hasLifestyle || artists.length || anthem"
       class="flex flex-col gap-5 p-5"
     >
-      <section v-if="profile.interests.length">
+      <section v-if="view.interests.length">
         <h3 class="mb-2 text-xs font-extrabold uppercase tracking-[0.08em] text-muted-foreground">
           {{ $t('profileCard.interests') }}
         </h3>
         <ul class="flex flex-wrap gap-2">
-          <li v-for="key in profile.interests" :key="key">
+          <li v-for="key in view.interests" :key="key">
             <Chip>{{ $t(`profile.interests.${key}`) }}</Chip>
           </li>
         </ul>

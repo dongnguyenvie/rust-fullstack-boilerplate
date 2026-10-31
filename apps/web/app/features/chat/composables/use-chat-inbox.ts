@@ -1,6 +1,5 @@
-import { ConversationsDocument, UnreadSummaryDocument } from '~/graphql';
-import { useGraphQLClient } from '~/core/graphql/composables/use-graphql-client';
-import { operationFailure, type ApiFailure } from '~/core/graphql/graphql-errors';
+import { conversations, unreadSummary } from '~/core/api/__generated__/member/chats/chats';
+import { errorFailure } from '~/core/api/api-errors';
 import {
   CONVERSATIONS_PAGE,
   countLabel,
@@ -15,35 +14,31 @@ import { computed } from 'vue';
 /**
  * The member's conversation list (CHA-21..23) and unread badge (CHA-20),
  * shared by the chat pages, the matches page and sidebar, the nav and the
- * tab title. One `messageAdded` subscription for all conversations
+ * tab title. One `messageAdded` realtime event for all conversations
  * (`ChatListener` in the app layout) keeps it live; it is refetched on
  * reconnect, tab focus and every match change, since no event is assumed
  * delivered (CHA-15).
  */
 export function useChatInbox() {
-  // The client installed by the graphql plugin; also usable from event callbacks.
-  const client = useGraphQLClient();
   const { items, cursor, status, loadingMore, loadMoreError, refreshError, unread, activeId, opened } =
     storeToRefs(useChatStore());
 
   async function refresh() {
     if (!items.value.length) status.value = 'loading';
-    const { data, error } = await client.executeQuery({
-      query: ConversationsDocument,
-      variables: { input: { first: CONVERSATIONS_PAGE, after: null } },
-    });
-    void refreshUnread();
-    if (error || !data) {
+    let page: Awaited<ReturnType<typeof conversations>>;
+    try {
+      page = await conversations({ first: CONVERSATIONS_PAGE });
+    } catch (error) {
+      void refreshUnread();
       if (!items.value.length) status.value = 'error';
-      else refreshError.value = operationFailure(error);
+      else refreshError.value = errorFailure(error);
       return;
     }
+    void refreshUnread();
     refreshError.value = null;
     // A refetch starts over from the first page; older pages load again on demand.
-    items.value = data.conversations.data;
-    cursor.value = data.conversations.pageInfo.hasNextPage
-      ? (data.conversations.pageInfo.endCursor ?? null)
-      : null;
+    items.value = page.data ?? [];
+    cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
     status.value = 'ready';
   }
 
@@ -51,25 +46,24 @@ export function useChatInbox() {
     if (!cursor.value || loadingMore.value) return;
     loadingMore.value = true;
     loadMoreError.value = null;
-    const { data, error } = await client.executeQuery({
-      query: ConversationsDocument,
-      variables: { input: { first: CONVERSATIONS_PAGE, after: cursor.value } },
-    });
-    loadingMore.value = false;
-    if (!data) {
-      loadMoreError.value = operationFailure(error);
-      return;
+    try {
+      const page = await conversations({ first: CONVERSATIONS_PAGE, after: cursor.value });
+      const held = new Set(items.value.map((item) => item.id));
+      items.value = [...items.value, ...(page.data ?? []).filter((item) => !held.has(item.id))];
+      cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
+    } catch (error) {
+      loadMoreError.value = errorFailure(error);
+    } finally {
+      loadingMore.value = false;
     }
-    const held = new Set(items.value.map((item) => item.id));
-    items.value = [...items.value, ...data.conversations.data.filter((item) => !held.has(item.id))];
-    cursor.value = data.conversations.pageInfo.hasNextPage
-      ? (data.conversations.pageInfo.endCursor ?? null)
-      : null;
   }
 
   async function refreshUnread() {
-    const { data } = await client.executeQuery({ query: UnreadSummaryDocument });
-    if (data) unread.value = data.unreadSummary;
+    try {
+      unread.value = await unreadSummary();
+    } catch {
+      // The badge keeps its last count; the next refetch corrects it.
+    }
   }
 
   /**

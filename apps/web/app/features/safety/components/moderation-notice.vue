@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ROUTES } from '~/core/navigation/routes';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { useErrorMessage } from '~/core/graphql/composables/use-error-message';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import { useModerationNotices } from '../composables/use-moderation-notices';
 import { computed, ref } from 'vue';
 import { useI18n, useLocalePath } from '#imports';
