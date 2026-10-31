@@ -3,7 +3,7 @@ title: "HF-4.9 Fix: reports-tab.vue uses NuxtLink without an explicit import (ch
 id: HF-4.9
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: web
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 9
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.9 Fix: reports-tab.vue uses NuxtLink without an explicit import (check:web-structure R6), so web check-types fails
@@ -51,3 +52,4 @@ HF-4.6 reruns the tests.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-9)
+- 2026-10-31 in-progress → done (task/hf-4-9): Added explicit NuxtLink import from #components to admin reports-tab.vue; check:web-structure R6, web check-types and format:check pass.
