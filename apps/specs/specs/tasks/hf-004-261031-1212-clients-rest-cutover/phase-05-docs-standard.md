@@ -3,18 +3,19 @@ title: "HF-4.5 Docs: the Go boilerplate standard"
 id: HF-4.5
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-5
+branch: plan/hf-2
 blocked_by: [HF-4.4, HF-2.2]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 5
+started: "2026-10-31"
 ---
 
 # HF-4.5 Docs: the Go boilerplate standard
@@ -64,3 +65,5 @@ ENG-536; HF-2.2 rules.
 - From HF-2.2 (coordinator): root `CLAUDE.md` rules 2, 4, 7, 8 and `docs/` still name NestJS commands (`check:dto`, `db:migrate -- --name`, `users/user-data.registry.ts`).
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-5)
