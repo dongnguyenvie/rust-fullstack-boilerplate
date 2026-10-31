@@ -201,11 +201,12 @@ must land before 14 module phases; inside each wave the phases own disjoint file
 | [HF-5.24](./phase-24-module-notifications) | API module notifications to the convention | api | sonnet | no | HF-5.9 |
 | [HF-5.25](./phase-25-module-subscriptions) | API module subscriptions to the convention | api | sonnet | no | HF-5.9 |
 | [HF-5.26](./phase-26-module-admin) | API module admin to the convention | api | sonnet | no | HF-5.9, HF-5.7 |
-| [HF-5.27](./phase-27-wiring-final) | API: wiring cleanup and the table-ownership gate without debt | api | opus | no | HF-5.13, HF-5.14, HF-5.15, HF-5.16, HF-5.17, HF-5.18, HF-5.19, HF-5.20, HF-5.23, HF-5.24, HF-5.25, HF-5.26 |
+| [HF-5.27](./phase-27-wiring-final) | API: wiring cleanup and the table-ownership gate without debt | api | opus | no | HF-5.13, HF-5.14, HF-5.15, HF-5.16, HF-5.17, HF-5.18, HF-5.19, HF-5.20, HF-5.23, HF-5.24, HF-5.25, HF-5.26, HF-5.32 |
 | [HF-5.28](./phase-28-docs) | Docs: Go boilerplate docs after the hardening | docs | sonnet | no | HF-5.27, HF-5.10, HF-5.11, HF-5.5 |
-| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31 |
+| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32 |
 | [HF-5.30](./phase-30-web-identity-in-use) | Web: sign-in copy for IDENTITY_IN_USE | web | haiku | no | HF-5.7 |
 | [HF-5.31](./phase-31-mobile-identity-in-use) | Mobile: sign-in copy for IDENTITY_IN_USE | mobile | haiku | no | HF-5.7 |
+| [HF-5.32](./phase-32-otp-kind-verify) | API: kind-checked OTP verify for email change and phone link | api | haiku | no | HF-5.13 |
 <!-- phases:end -->
 
 ## Success criteria
