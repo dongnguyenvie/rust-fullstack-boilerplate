@@ -84,6 +84,9 @@ var _ adminport.UserDetailSection = (*Section)(nil)
 // Name implements admin port.UserDetailSection.
 func (s *Section) Name() string { return "subscription" }
 
+// Shape implements admin port.UserDetailSection.
+func (s *Section) Shape() any { return AdminSubscription{} }
+
 // Load implements admin port.UserDetailSection: the current entitlement with the latest end.
 func (s *Section) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	e, err := s.store.CurrentEntitlement(ctx, userID, "", s.d.Clock.Now())

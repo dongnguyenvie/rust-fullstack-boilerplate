@@ -91,21 +91,35 @@ func (m Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) (
 // Sections are the blocks of a member's detail page that moderation owns: the sanctions and the
 // reports and flags against the member.
 func (a *Adapter) Sections() []adminport.UserDetailSection {
-	return []adminport.UserDetailSection{section{name: "sanctions", svc: a.svc}, section{name: "reports", svc: a.svc}}
+	return []adminport.UserDetailSection{
+		section{name: "sanctions", shape: []biz.Action{}, svc: a.svc},
+		section{name: "reports", shape: biz.ReportsSectionData{}, svc: a.svc},
+		section{name: "banList", shape: biz.OnBanListSection{}, svc: a.svc},
+		section{name: "photoScreenings", shape: []biz.PhotoScreening{}, svc: a.svc},
+	}
 }
 
 type section struct {
-	name string
-	svc  *biz.Service
+	name  string
+	shape any
+	svc   *biz.Service
 }
+
+// Shape is the type of the section.
+func (s section) Shape() any { return s.shape }
 
 // Name is the key of the section.
 func (s section) Name() string { return s.name }
 
 // Load reads the section of the member.
 func (s section) Load(ctx context.Context, userID string, _ bool) (any, error) {
-	if s.name == "sanctions" {
+	switch s.name {
+	case "sanctions":
 		return s.svc.ModerationActions(ctx, userID)
+	case "banList":
+		return s.svc.OnBanList(ctx, userID)
+	case "photoScreenings":
+		return s.svc.PhotoScreenings(ctx, userID)
 	}
 	return s.svc.ReportsSection(ctx, userID)
 }

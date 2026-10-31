@@ -33,10 +33,26 @@ func (s *Users) Search(ctx context.Context, a reqctx.Admin, q port.UserSearch) (
 	return s.dir.Search(ctx, q)
 }
 
-// UserDetail is the detail page: one entry per section, by section name.
+// UserDetail is the detail page: one entry per section, by section name. The OpenAPI schema of
+// Sections is built from the sections' shapes (SectionShapes), see the adminUser operation.
 type UserDetail struct {
 	ID       string         `json:"id"`
-	Sections map[string]any `json:"sections" doc:"Account, profile, photos, discovery, subscription, activity, reports, flags, sanctions, moderation history and sessions: one entry per providing module"`
+	Sections map[string]any `json:"sections" doc:"Account, member, profile, photos, subscription, activity, reports, sanctions, ban list and sessions: one entry per providing module"`
+}
+
+// SectionShape is the name and the zero value of one detail section.
+type SectionShape struct {
+	Name  string
+	Shape any
+}
+
+// SectionShapes lists the sections in wiring order.
+func (s *Users) SectionShapes() []SectionShape {
+	out := make([]SectionShape, len(s.sections))
+	for i, sec := range s.sections {
+		out[i] = SectionShape{Name: sec.Name(), Shape: sec.Shape()}
+	}
+	return out
 }
 
 // Detail loads every section of a member.

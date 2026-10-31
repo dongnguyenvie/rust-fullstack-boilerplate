@@ -12,6 +12,7 @@ export type {
   AdminUserFlag,
   AdminUserPhoto,
   AdminUserReport,
+  AdminUserReportMade,
   AdminUserSanction,
   AdminUserSession,
 } from './composables/use-admin-user';

@@ -471,8 +471,20 @@ func (s *Service) DayCounts(ctx context.Context, start, end time.Time) (reports,
 
 // ReportsSectionData is the "reports" block of a member's detail page: reports and flags against them.
 type ReportsSectionData struct {
-	Reports []AppealReport `json:"reports"`
+	Reports []AppealReport `json:"reports" doc:"Reports against the member"`
+	Made    []ReportMade   `json:"made" doc:"Reports the member filed"`
 	Flags   []FlagItem     `json:"flags"`
+}
+
+// ReportMade is a report the member filed against someone else.
+type ReportMade struct {
+	ID          string            `json:"id"`
+	OtherUserID string            `json:"otherUserId" doc:"The reported member"`
+	Reasons     []string          `json:"reasons"`
+	Status      enum.ReportStatus `json:"status" enum:"OPEN,IN_REVIEW,ACTIONED,DISMISSED"`
+	Resolution  *string           `json:"resolution"`
+	CreatedAt   time.Time         `json:"createdAt"`
+	ResolvedAt  *time.Time        `json:"resolvedAt"`
 }
 
 // ReportsSection lists the reports (newest 50) and flags against a member.
@@ -492,6 +504,14 @@ func (s *Service) ReportsSection(ctx context.Context, userID string) (ReportsSec
 	out := ReportsSectionData{Reports: make([]AppealReport, len(rows))}
 	for i, r := range rows {
 		out.Reports[i] = AppealReport{ID: r.ID, Reasons: r.Reasons, Details: r.Details, Status: r.Status, Resolution: r.Resolution, EvidenceCount: counts[r.ID], CreatedAt: r.CreatedAt}
+	}
+	made, err := s.Store.ReportsBy(ctx, userID, 50)
+	if err != nil {
+		return ReportsSectionData{}, err
+	}
+	out.Made = make([]ReportMade, len(made))
+	for i, r := range made {
+		out.Made[i] = ReportMade{ID: r.ID, OtherUserID: r.ReportedID, Reasons: r.Reasons, Status: r.Status, Resolution: r.Resolution, CreatedAt: r.CreatedAt, ResolvedAt: r.ResolvedAt}
 	}
 	flags, err := s.Store.FlagsOf(ctx, userID, 50)
 	if err != nil {

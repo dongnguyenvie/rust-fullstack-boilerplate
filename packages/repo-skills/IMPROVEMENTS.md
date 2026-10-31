@@ -127,3 +127,11 @@ list when the run ends (owner request, 2026-10-31).
     step compares the coordinator's gate output with the worker's reported gates and, on a large
     gap, rebuilds generated state (`pnpm install`, `pnpm generate`, `nuxi prepare`) before
     suspecting the code; ENG-537 gets the lockfile recipe that worked.
+30. **A fresh worktree lacked generated runtime assets** (rendered Go mail templates), so a fix
+    worker saw a 500 in a test it did not own and reported it as a failure. Fix: `worktreeSetup`
+    runs every generator that runtime or tests need (`pnpm generate` without DB), and the
+    test-phase brief says how to tell an environment failure from a bug.
+31. **Workers ran a subset of their gates** (HF-4.8 ran check-types only via its own path and
+    format:check, missing `check:web-structure` R6). Fix: one gate command per area
+    (`pnpm gates:web`, `pnpm gates:api`, …) that the brief names, so "the gates" cannot be a
+    partial list; the coordinator runs the same command after merge.

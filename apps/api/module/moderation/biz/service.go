@@ -75,6 +75,10 @@ type Store interface {
 	// DecideAppeal closes a PENDING appeal; false when someone decided it first.
 	DecideAppeal(ctx context.Context, id string, status enum.AppealStatus, note, actorID string, at time.Time) (bool, error)
 	ReportsAbout(ctx context.Context, userID string, limit int) ([]model.Report, error)
+	// ReportsBy are the reports a member filed, newest first.
+	ReportsBy(ctx context.Context, userID string, limit int) ([]model.Report, error)
+	// PhotoReviewsOf are the screenings of a member's profile photos, newest first.
+	PhotoReviewsOf(ctx context.Context, userID string) ([]model.PhotoReview, error)
 	EvidenceCounts(ctx context.Context, reportIDs []string) (map[string]int, error)
 
 	// Reports and flags queues (written by safety).

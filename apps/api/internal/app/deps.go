@@ -139,6 +139,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 		return fail(err)
 	}
 
+	middleware.BindDenialAudit(auditpostgres.New(db))
 	rt.Deps = platform.Deps{
 		Config: cfg, Log: log, DB: db, Clock: clock.System{},
 		Cache: c, PubSub: ps, Jobs: q, RateLimit: ratelimit.NewFixedWindow(c, ""),

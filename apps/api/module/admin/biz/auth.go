@@ -28,6 +28,14 @@ type Deps struct {
 	Audit  audit.Writer
 	Clock  clock.Clock
 	Log    *slog.Logger
+	// Tx, when set, runs an account change and its audit row in one transaction (ADM-3).
+	Tx Tx
+}
+
+// Tx runs fn in a database transaction: the store and audit calls made with the ctx fn receives
+// commit together or not at all.
+type Tx interface {
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 }
 
 // AuthStore is the persistence of sign-in and sessions.
