@@ -3,7 +3,7 @@ title: HF-5.14 API module profiles to the convention
 id: HF-5.14
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 14
 started: "2026-10-31"
-started_at: "2026-10-31T14:41:14.889Z"
+finished: "2026-10-31"
+minutes: 12
 ---
 
 # HF-5.14 API module profiles to the convention
@@ -79,3 +80,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-14)
+- 2026-10-31 in-progress → done (task/hf-5-14) in 12m: profiles to the convention: use-case structs, New(d, Providers), one file per operation, wire types in transport/http and port, Spotify client in profiles/spotify, PublicProfiles split; contract identical
