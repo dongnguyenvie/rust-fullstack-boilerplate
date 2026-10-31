@@ -1,5 +1,4 @@
-// Package http is the REST surface of the safety module: block, report, past contacts and contact
-// blocking, one file per operation (ENG-355).
+// Package http is the REST surface of the safety module: block and report, one file per operation (ENG-355).
 package http
 
 import (
@@ -22,10 +21,5 @@ type Handler struct {
 func (h *Handler) Register(api huma.API) {
 	h.registerBlockUser(api)
 	h.registerReportUser(api)
-	h.registerReportableContacts(api)
-	h.registerContactBlockConfig(api)
-	h.registerContactBlocks(api)
-	h.registerSyncContactBlocks(api)
-	h.registerRemoveAllContactBlocks(api)
 	// gen:operations
 }

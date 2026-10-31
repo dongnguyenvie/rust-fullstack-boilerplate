@@ -1,5 +1,5 @@
 // Package biz holds the safety use cases, one file each: block, report with evidence, auto-hide,
-// the automatic flags, the swipe guard and contact blocking (safety.md).
+// and the automatic flags (safety.md).
 package biz
 
 import (
@@ -21,36 +21,19 @@ type Store interface {
 	AutoHideStore
 	RaiseFlagStore
 	ResolveFlagStore
-	SentAnywayStore
-	PurgeSentAnywayStore
-	CheckLikeRatioStore
-	SwipeCheckStore
 	AutoHiddenIDsStore
-	ContactBlocksStore
-	ContactIndexStore
-	ContactExcludedStore
-	SyncContactBlocksStore
-	RemoveAllContactBlocksStore
 	ExportStore
 	// gen:store
 }
 
 // Deps are the components and providers the use cases share.
 type Deps struct {
-	Events  events.Publisher
-	Limiter ratelimit.Limiter
-	Clock   clock.Clock
-	Log     *slog.Logger
-	// Pepper peppers contact-block hashes (CONTACT_BLOCK_PEPPER, SAF-49).
-	Pepper string
-
-	Members        Members
-	MatchEnder     MatchEnder
-	EndedMatches   EndedMatches
-	Snapshots      Snapshots
-	Cards          Cards
-	IdentitySource IdentitySource
-	Conversations  Conversations
-	Objects        Objects
-	Swipes         Swipes
+	Events        events.Publisher
+	Limiter       ratelimit.Limiter
+	Clock         clock.Clock
+	Log           *slog.Logger
+	Members       Members
+	Snapshots     Snapshots
+	Conversations Conversations
+	Objects       Objects
 }

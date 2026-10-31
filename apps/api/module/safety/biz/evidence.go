@@ -9,13 +9,9 @@ import (
 	"api/module/safety/model"
 )
 
-// ProfileText is the text of a profile as evidence (SAF-34).
+// ProfileText is the member name as evidence (SAF-34).
 type ProfileText struct {
 	FirstName *string
-	Bio       *string
-	JobTitle  *string
-	Company   *string
-	School    *string
 }
 
 // SourcePhoto is a live photo of a member, any moderation status.
@@ -27,34 +23,30 @@ type SourcePhoto struct {
 	Bucket           string
 }
 
-// Snapshots is what safety asks of the profiles and photos modules for a report's evidence.
+// Snapshots is what safety asks of the users and photos modules for a report's evidence.
 type Snapshots interface {
-	// Snapshot is the profile text and every live photo, nil when the member has no profile.
+	// Snapshot is the profile text and every live photo, nil text when the member has no account.
 	Snapshot(ctx context.Context, userID string) (*ProfileText, []SourcePhoto, error)
 }
 
 // ChatMessage is a message kept as evidence (SAF-34).
 type ChatMessage struct {
-	ID              string
-	SenderID        string
-	Kind            string
-	Text            *string
-	CreatedAt       time.Time
-	PhotoStatus     *string
-	PhotoKey        *string
-	PhotoBucket     *string
-	GifURL          *string
-	VoiceKey        *string
-	VoiceBucket     *string
-	VoiceDurationMs *int
-	UnsentAt        *time.Time
+	ID          string
+	SenderID    string
+	Kind        string
+	Text        *string
+	CreatedAt   time.Time
+	PhotoStatus *string
+	PhotoKey    *string
+	PhotoBucket *string
+	UnsentAt    *time.Time
 }
 
 // Conversations is what safety asks of the chats module.
 type Conversations interface {
 	// Shared reports a conversation both members belong to.
 	Shared(ctx context.Context, conversationID, a, b string) (bool, error)
-	// OfPair is the conversation of the pair's match, "" when there is none.
+	// OfPair is the 1-1 conversation of the pair, "" when there is none.
 	OfPair(ctx context.Context, a, b string) (string, error)
 	// Last is the last limit messages of the conversation, oldest first, deleted and unsent
 	// ones included; exists false when the conversation itself is gone.
@@ -83,7 +75,7 @@ func takeEvidence(ctx context.Context, d Deps, reportedID string, conversationID
 	}
 	if text != nil {
 		ps := &model.ProfileSnapshot{
-			ProfileText: model.ProfileText{FirstName: text.FirstName, Bio: text.Bio, JobTitle: text.JobTitle, Company: text.Company, School: text.School},
+			ProfileText: model.ProfileText{FirstName: text.FirstName},
 			Photos:      []model.ProfileSnapshotPhoto{},
 		}
 		for _, p := range photos {
@@ -103,15 +95,11 @@ func takeEvidence(ctx context.Context, d Deps, reportedID string, conversationID
 		for _, m := range msgs {
 			item := model.ChatSnapshotMessage{
 				ID: m.ID, SenderID: m.SenderID, Kind: m.Kind, Text: m.Text, CreatedAt: m.CreatedAt,
-				PhotoStatus: m.PhotoStatus, GifURL: m.GifURL, VoiceDurationMs: m.VoiceDurationMs, UnsentAt: m.UnsentAt,
+				PhotoStatus: m.PhotoStatus, UnsentAt: m.UnsentAt,
 			}
 			if m.PhotoKey != nil && m.PhotoBucket != nil {
 				o := keep(ctx, d, *m.PhotoKey, *m.PhotoBucket, folder+"/chat/"+m.ID)
 				item.Photo = &o
-			}
-			if m.VoiceKey != nil && m.VoiceBucket != nil {
-				o := keep(ctx, d, *m.VoiceKey, *m.VoiceBucket, folder+"/chat/"+m.ID+"-voice")
-				item.Voice = &o
 			}
 			cs.Messages = append(cs.Messages, item)
 		}
