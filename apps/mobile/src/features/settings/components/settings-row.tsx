@@ -30,7 +30,7 @@ export function SettingsRow({
       role={onPress ? 'button' : undefined}
     >
       {icon}
-      <Text className={cn('flex-1 text-base', destructive && 'font-semibold text-pass')}>{label}</Text>
+      <Text className={cn('flex-1 text-base', destructive && 'font-semibold text-danger')}>{label}</Text>
       {value ? (
         <Text className="max-w-[55%] text-sm text-muted-foreground" numberOfLines={1}>
           {value}

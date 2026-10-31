@@ -47,7 +47,7 @@ export function RestoreAccountScreen({ purgeAt, restoreToken }: RestoreAccountPa
         <Text className="text-center text-muted-foreground">
           {restoreToken ? t('auth.restore.body', { date }) : t('auth.restore.unavailable')}
         </Text>
-        {error ? <Text className="text-center text-pass">{error}</Text> : null}
+        {error ? <Text className="text-center text-danger">{error}</Text> : null}
       </View>
       <View className="gap-2 px-6 pb-6">
         {restoreToken ? (

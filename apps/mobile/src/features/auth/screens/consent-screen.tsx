@@ -35,7 +35,7 @@ export function ConsentScreen() {
         </View>
         <ConsentChanges />
         <ConsentCheckboxes terms={checked.terms} privacy={checked.privacy} onChange={setChecked} />
-        {error ? <Text className="text-pass">{error}</Text> : null}
+        {error ? <Text className="text-danger">{error}</Text> : null}
       </ScrollView>
       <View className="gap-2 px-6 pb-6">
         <Button

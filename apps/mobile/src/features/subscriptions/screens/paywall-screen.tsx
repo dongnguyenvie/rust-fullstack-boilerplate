@@ -182,7 +182,7 @@ export function PaywallScreen() {
 
             {purchase.notice ? (
               <Text
-                className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-pass' : 'text-muted-foreground'}`}
+                className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-danger' : 'text-muted-foreground'}`}
               >
                 {t(`subscriptions.notice.${purchase.notice.key}`)}
               </Text>
