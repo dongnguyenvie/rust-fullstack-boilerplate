@@ -15,4 +15,4 @@ type ChatsReads interface {
 	ChatsProfiles(ctx context.Context, userIDs []string) (map[string]ChatsProfile, error)
 }
 
-var _ ChatsReads = (*biz.Service)(nil)
+var _ ChatsReads = (*biz.ChatsReads)(nil)

@@ -1,4 +1,4 @@
-package storage
+package spotify
 
 import (
 	"context"
@@ -11,11 +11,11 @@ import (
 	"api/module/profiles/model"
 )
 
-// SpotifyStub is the development Spotify (PRO-167): the authorize URL goes straight back to the
+// Stub is the development Spotify (PRO-167): the authorize URL goes straight back to the
 // callback with code=stub, and every call returns fixed artists and tracks.
-type SpotifyStub struct{}
+type Stub struct{}
 
-var _ biz.SpotifyAPI = SpotifyStub{}
+var _ biz.SpotifyAPI = Stub{}
 
 func strPtr(s string) *string { return &s }
 
@@ -48,41 +48,41 @@ var (
 )
 
 // AuthorizeURL implements biz.SpotifyAPI.
-func (SpotifyStub) AuthorizeURL(state, _, redirectURI string) string {
+func (Stub) AuthorizeURL(state, _, redirectURI string) string {
 	return redirectURI + "?" + url.Values{"code": {"stub"}, "state": {state}}.Encode()
 }
 
-func (SpotifyStub) tokens() biz.SpotifyTokens {
+func (Stub) tokens() biz.SpotifyTokens {
 	return biz.SpotifyTokens{AccessToken: "stub", RefreshToken: "stub", ExpiresAt: time.Now().Add(time.Hour), Scopes: model.SpotifyScopes}
 }
 
 // ExchangeCode implements biz.SpotifyAPI.
-func (s SpotifyStub) ExchangeCode(context.Context, string, string, string) (biz.SpotifyTokens, error) {
+func (s Stub) ExchangeCode(context.Context, string, string, string) (biz.SpotifyTokens, error) {
 	return s.tokens(), nil
 }
 
 // Refresh implements biz.SpotifyAPI.
-func (s SpotifyStub) Refresh(context.Context, string) (biz.SpotifyTokens, error) {
+func (s Stub) Refresh(context.Context, string) (biz.SpotifyTokens, error) {
 	return s.tokens(), nil
 }
 
 // Me implements biz.SpotifyAPI.
-func (SpotifyStub) Me(context.Context, string) (biz.SpotifyMe, error) {
+func (Stub) Me(context.Context, string) (biz.SpotifyMe, error) {
 	return biz.SpotifyMe{ID: "stub-user", DisplayName: strPtr("Stub Listener")}, nil
 }
 
 // TopArtists implements biz.SpotifyAPI.
-func (SpotifyStub) TopArtists(_ context.Context, _ string, limit int) ([]model.SpotifyArtist, error) {
+func (Stub) TopArtists(_ context.Context, _ string, limit int) ([]model.SpotifyArtist, error) {
 	return stubArtists[:min(limit, len(stubArtists))], nil
 }
 
 // TopTracks implements biz.SpotifyAPI.
-func (SpotifyStub) TopTracks(_ context.Context, _ string, limit int) ([]model.SpotifyTrack, error) {
+func (Stub) TopTracks(_ context.Context, _ string, limit int) ([]model.SpotifyTrack, error) {
 	return stubTracks[:min(limit, len(stubTracks))], nil
 }
 
 // SearchTracks implements biz.SpotifyAPI.
-func (SpotifyStub) SearchTracks(_ context.Context, _, query string, limit int) ([]model.SpotifyTrack, error) {
+func (Stub) SearchTracks(_ context.Context, _, query string, limit int) ([]model.SpotifyTrack, error) {
 	q := strings.ToLower(query)
 	var out []model.SpotifyTrack
 	for _, t := range stubTracks {
@@ -94,7 +94,7 @@ func (SpotifyStub) SearchTracks(_ context.Context, _, query string, limit int) (
 }
 
 // Track implements biz.SpotifyAPI.
-func (SpotifyStub) Track(_ context.Context, _, id string) (*model.SpotifyTrack, error) {
+func (Stub) Track(_ context.Context, _, id string) (*model.SpotifyTrack, error) {
 	for _, t := range stubTracks {
 		if t.ID == id {
 			return &t, nil

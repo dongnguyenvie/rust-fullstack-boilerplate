@@ -65,6 +65,17 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Notes
 
+- No `tabledebt/profiles.txt` existed (profiles reads only its own tables), so nothing to delete.
+- `profileMembers` / `profilePassports` stay in `internal/app/wiring.go` (not owned; the types they
+  name, `biz.Member`, `PublicMember`, `Viewer`, `AppliedPassport`, `PassportPlace`, are unchanged);
+  HF-5.27 may move them to `adapters_profiles.go`.
+- `port.PublicProfile` and its parts keep the tags (other modules put them on their wire); see the
+  HF-5 Decisions entry for HF-5.14. `port.ProfileText` is now `biz.ProfileTextView`.
+- Spotify client moved to `module/profiles/spotify/` (`Web`, `Stub`); `biz/spotify.go` (433 lines)
+  became one use case per file plus `spotify_session.go`; `PublicProfiles.Run` (138 lines) split
+  into `distinctIDs`, `visible`, `load`, `profileOf`, `setAgeAndPlace`; 0 json tags left in biz.
+- Contract: `diff` of `openapi.yaml` before / after is empty.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-14)

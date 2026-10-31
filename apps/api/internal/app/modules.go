@@ -73,8 +73,9 @@ func modules(d platform.Deps) []Module {
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
-	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
-		profiles.WithBlocks(sf.Port()), profiles.WithEntitlements(sb.Entitlements()))
+	pr := profiles.New(d, provide("profiles", profiles.Providers{
+		Members: profileMembers{w}, Passports: profilePassports{w}, Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
+	}))
 	mtLate := &matchesLate{}
 	mt := matches.New(d, provide("matches", matches.Providers{
 		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Previews: ph.Port(),
