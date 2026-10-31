@@ -3,7 +3,7 @@ title: HF-5.16 API module swipes to the convention
 id: HF-5.16
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 16
 started: "2026-10-31"
-started_at: "2026-10-31T14:44:20.604Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.16 API module swipes to the convention
@@ -67,3 +68,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-16)
+- 2026-10-31 in-progress → done (task/hf-5-16) in 9m: swipes to the D7/D8 convention (Providers + provide(), use-case structs, routes/schemas/one file per operation, wire structs in transport/http); users/photos/matches expose swipes_reads.go (SwipesReads, ApprovedCounts, MatchedAmong) so tabledebt/swipes.txt is deleted; Swiped is a bounded window (model.DeckExcludeCap 5000 most recent), the true anti-join belongs to discovery's HF-5.15 query; sentLikes now filters ACTIVE/matched in Go after the 500-row cap; admin SWIPES metric drops demo swipers through DemoAmong; contract diff empty

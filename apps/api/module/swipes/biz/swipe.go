@@ -12,54 +12,127 @@ import (
 	profilesport "api/module/profiles/port"
 	"api/module/swipes/model"
 	"api/module/swipes/port"
+	usersport "api/module/users/port"
 )
 
-// SwipeModel is a stored swipe as the client sees it.
-type SwipeModel struct {
-	ID        string           `json:"id"`
-	TargetID  string           `json:"targetId"`
-	Action    enum.SwipeAction `json:"action" enum:"LIKE,PASS,SUPER_LIKE"`
-	CreatedAt time.Time        `json:"createdAt"`
+// Profiles renders public cards (profiles module); hidden members are missing.
+type Profiles interface {
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
-// SwipeMatch is the "It's a match" payload of a swipe that completed a pair (MAT-10).
-type SwipeMatch struct {
-	MatchID     string                      `json:"matchId"`
-	ID          string                      `json:"id" doc:"Same as matchId"`
-	CreatedAt   time.Time                   `json:"createdAt"`
-	IsSuperLike bool                        `json:"isSuperLike"`
-	ExpiresAt   *time.Time                  `json:"expiresAt" doc:"MAT-60: null once a message was sent or for an ended match"`
-	CanExtend   bool                        `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
-	Other       *profilesport.PublicProfile `json:"other" doc:"The other member; null when hidden from the viewer"`
+// Blocks reports blocked pairs (safety module).
+type Blocks interface {
+	// BlockedAmong is the subset of userIDs that viewerID blocked or was blocked by.
+	BlockedAmong(ctx context.Context, viewerID string, userIDs []string) (map[string]bool, error)
 }
 
-// SwipeResult is the body of swipe.
+// SwipeGuard is SAF-24, SAF-27: hard swipe rate limits (safety module).
+type SwipeGuard interface {
+	// Consume counts one swipe; it returns when the member may swipe again if over a limit.
+	Consume(ctx context.Context, userID string, now time.Time) (*time.Time, error)
+}
+
+// Matcher creates matches inside the swipe transaction (matches module).
+type Matcher = port.Matcher
+
+// Members reads a swiper or a target (users module).
+type Members interface {
+	// Member is nil for an unknown member.
+	Member(ctx context.Context, userID string) (*usersport.SwipeMember, error)
+	// ActiveAmong is the set of ids that are ACTIVE members.
+	ActiveAmong(ctx context.Context, ids []string) (map[string]bool, error)
+}
+
+// Photos counts approved photos (photos module).
+type Photos interface {
+	// ApprovedCounts is the live APPROVED photos per member; one without any is missing.
+	ApprovedCounts(ctx context.Context, userIDs []string) (map[string]int, error)
+}
+
+// ErrSwipeExists is returned by the store when a concurrent request stored the pair first.
+var ErrSwipeExists = errors.New("swipe exists")
+
+// SwipeStore is what swipe needs from storage.
+type SwipeStore interface {
+	LimiterStore
+	FindSwipe(ctx context.Context, swiperID, targetID string) (*model.Swipe, error)
+	// LikedBy reports a like or super like of swiperID on targetID.
+	LikedBy(ctx context.Context, swiperID, targetID string) (bool, error)
+	// InSwiperLock runs fn in a transaction holding the member's swipe lock (DIS-52); ctx carries it.
+	InSwiperLock(ctx context.Context, userID string, fn func(ctx context.Context) error) error
+	// CreateSwipe returns ErrSwipeExists when the pair is already stored.
+	CreateSwipe(ctx context.Context, s *model.Swipe) error
+}
+
+// SwipeView is a stored swipe as the client sees it.
+type SwipeView struct {
+	ID        string
+	TargetID  string
+	Action    enum.SwipeAction
+	CreatedAt time.Time
+}
+
+// MatchView is the "It's a match" payload of a swipe that completed a pair (MAT-10).
+type MatchView struct {
+	MatchID     string
+	CreatedAt   time.Time
+	IsSuperLike bool
+	ExpiresAt   *time.Time
+	CanExtend   bool
+	// Other is nil when the member is hidden from the viewer.
+	Other *profilesport.PublicProfile
+}
+
+// SwipeResult is what swipe returns.
 type SwipeResult struct {
-	Swipe  SwipeModel  `json:"swipe"`
-	Match  *SwipeMatch `json:"match" doc:"Null for a pass, or when the other member has not liked back"`
-	Limits SwipeLimits `json:"limits"`
+	Swipe SwipeView
+	// Match is nil for a pass, or when the other member has not liked back.
+	Match  *MatchView
+	Limits LimitsView
 }
 
-// Swipes are like, pass and super like (DIS-25..29), the like limit (DIS-30..35) and super likes
-// (DIS-40..43) as they are spent, and the swiped set (DIS-3).
-type Swipes struct {
-	store  Store
-	limits *Limits
-	d      Deps
+var positive = []string{string(enum.SwipeActionLike), string(enum.SwipeActionSuperLike)}
+
+func isPositive(a string) bool {
+	return a == string(enum.SwipeActionLike) || a == string(enum.SwipeActionSuperLike)
 }
 
-// NewSwipes returns the swipe use cases.
-func NewSwipes(store Store, limits *Limits, d Deps) *Swipes {
-	return &Swipes{store: store, limits: limits, d: d}
+// swipeEvent is the payload of swipes.liked, swipes.superLiked and swipes.rewound.
+func swipeEvent(s *model.Swipe, matchID *string) model.SwipeEvent {
+	return model.SwipeEvent{
+		SwipeID: s.ID, SwiperID: s.SwiperID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action),
+		MatchID: matchID, CreatedAt: s.CreatedAt,
+	}
 }
 
-// Swipe is DIS-25..43: idempotent for the same action; another action on a swiped card is
+func toPort(s *model.Swipe) port.Swipe {
+	return port.Swipe{ID: s.ID, SwiperID: s.SwiperID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action), CreatedAt: s.CreatedAt}
+}
+
+func swipeViewOf(s *model.Swipe) SwipeView {
+	return SwipeView{ID: s.ID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action), CreatedAt: s.CreatedAt}
+}
+
+// Swipe is like, pass and super like (DIS-25..29), the like limit (DIS-30..35) and super likes
+// (DIS-40..43) as they are spent.
+type Swipe struct {
+	store SwipeStore
+	lim   limiter
+	d     Deps
+}
+
+// NewSwipe returns the use case.
+func NewSwipe(store SwipeStore, d Deps) *Swipe {
+	return &Swipe{store: store, lim: newLimiter(store, d), d: d}
+}
+
+// Run is DIS-25..43: idempotent for the same action; another action on a swiped card is
 // ALREADY_SWIPED.
-func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum.SwipeAction) (SwipeResult, error) {
+func (w *Swipe) Run(ctx context.Context, userID, targetID string, action enum.SwipeAction) (SwipeResult, error) {
 	if targetID == userID {
 		return SwipeResult{}, model.ErrNotFound
 	}
-	swiper, err := w.limits.Swiper(ctx, userID)
+	swiper, err := w.lim.swiper(ctx, userID)
 	if err != nil {
 		return SwipeResult{}, err
 	}
@@ -148,7 +221,7 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 }
 
 // replay is DIS-27: the same action again returns the original result and uses no allowance.
-func (w *Swipes) replay(ctx context.Context, s Swiper, existing *model.Swipe, action enum.SwipeAction) (SwipeResult, error) {
+func (w *Swipe) replay(ctx context.Context, s Swiper, existing *model.Swipe, action enum.SwipeAction) (SwipeResult, error) {
 	if existing.Action != string(action) {
 		return SwipeResult{}, model.ErrAlreadySwiped.WithExtra("action", existing.Action)
 	}
@@ -163,15 +236,15 @@ func (w *Swipes) replay(ctx context.Context, s Swiper, existing *model.Swipe, ac
 	return w.result(ctx, s, existing, match)
 }
 
-func (w *Swipes) result(ctx context.Context, s Swiper, row *model.Swipe, m *port.MatchRef) (SwipeResult, error) {
-	limits, err := w.limits.For(ctx, s)
+func (w *Swipe) result(ctx context.Context, s Swiper, row *model.Swipe, m *port.MatchRef) (SwipeResult, error) {
+	limits, err := w.lim.limits(ctx, s)
 	if err != nil {
 		return SwipeResult{}, err
 	}
-	out := SwipeResult{Swipe: toModel(row), Limits: limits}
+	out := SwipeResult{Swipe: swipeViewOf(row), Limits: limits}
 	if m != nil {
-		sm := &SwipeMatch{
-			MatchID: m.MatchID, ID: m.MatchID, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
+		sm := &MatchView{
+			MatchID: m.MatchID, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
 			ExpiresAt: m.ExpiresAt, CanExtend: m.CanExtend,
 		}
 		found, err := w.d.Profiles.PublicProfiles(ctx, s.ID, []string{m.OtherUserID})
@@ -193,7 +266,7 @@ type reservation struct {
 	superLimit *int
 }
 
-func (w *Swipes) plan(ctx context.Context, userID string) (reservation, error) {
+func (w *Swipe) plan(ctx context.Context, userID string) (reservation, error) {
 	var r reservation
 	var err error
 	if r.priority, err = w.d.Entitlements.Has(ctx, userID, enum.PaidFeaturePriorityLikes); err != nil {
@@ -208,7 +281,7 @@ func (w *Swipes) plan(ctx context.Context, userID string) (reservation, error) {
 
 // reserve takes the anti-bot, like and super-like allowances inside the swiper lock, so the counts
 // and the insert are one step. Passes are free (DIS-30).
-func (w *Swipes) reserve(ctx context.Context, s Swiper, row *model.Swipe, r reservation, now time.Time) error {
+func (w *Swipe) reserve(ctx context.Context, s Swiper, row *model.Swipe, r reservation, now time.Time) error {
 	// DIS-33: anti-bot cap on likes + super likes for every tier.
 	sends, err := w.store.Sent(ctx, s.ID, positive, now.Add(-model.SendsWindow))
 	if err != nil {
@@ -258,8 +331,8 @@ func (w *Swipes) reserve(ctx context.Context, s Swiper, row *model.Swipe, r rese
 // assertTarget is DIS-26: the target is an active, onboarded member who is not a blocked pair with
 // the swiper, and either a deck candidate (DIS-2 photos and location; the 30-day activity rule is
 // the deck's alone) or someone who liked the swiper. Anything else is NOT_FOUND (P3.4).
-func (w *Swipes) assertTarget(ctx context.Context, userID, targetID string) error {
-	t, err := w.store.Member(ctx, targetID)
+func (w *Swipe) assertTarget(ctx context.Context, userID, targetID string) error {
+	t, err := w.d.Members.Member(ctx, targetID)
 	if err != nil {
 		return err
 	}
@@ -277,14 +350,17 @@ func (w *Swipes) assertTarget(ctx context.Context, userID, targetID string) erro
 	if err != nil || likedMe {
 		return err
 	}
-	if !t.HasLocation || t.ApprovedPhoto < discoveryport.MinApprovedPhotos {
+	if !t.HasLocation {
+		return model.ErrNotFound
+	}
+	photos, err := w.d.Photos.ApprovedCounts(ctx, []string{targetID})
+	if err != nil {
+		return err
+	}
+	if photos[targetID] < discoveryport.MinApprovedPhotos {
 		return model.ErrNotFound
 	}
 	return nil
-}
-
-func toModel(s *model.Swipe) SwipeModel {
-	return SwipeModel{ID: s.ID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action), CreatedAt: s.CreatedAt}
 }
 
 func resetsAtValue(at time.Time) string { return at.UTC().Format(time.RFC3339) }

@@ -10,42 +10,54 @@ import (
 	"api/module/swipes/model"
 )
 
-// SentLikeRow is one like the member sent that has no match yet.
+// PairMatches reports which members the viewer already matched (matches module).
+type PairMatches interface {
+	// MatchedAmong is the set of otherIDs viewerID has a match with, active or ended.
+	MatchedAmong(ctx context.Context, viewerID string, otherIDs []string) (map[string]bool, error)
+}
+
+// SentLikesStore is what sent likes need from storage.
+type SentLikesStore interface {
+	SentLikes(ctx context.Context, swiperID string, since time.Time, limit int) ([]SentLikeRow, error)
+}
+
+// SentLikeRow is one like the member sent.
 type SentLikeRow struct {
 	TargetID  string
 	Action    string
 	CreatedAt time.Time
 }
 
-// SentLike is SUB-40: one like the Platinum member sent in the last 7 days.
-type SentLike struct {
-	Profile     profilesport.PublicProfile `json:"profile"`
-	IsSuperLike bool                       `json:"isSuperLike"`
-	LikedAt     time.Time                  `json:"likedAt"`
+// SentLikeView is SUB-40: one like the Platinum member sent in the last 7 days.
+type SentLikeView struct {
+	Profile     profilesport.PublicProfile
+	IsSuperLike bool
+	LikedAt     time.Time
 }
 
+// sentCursor is the position after a row; its fields are untagged (no json in biz).
 type sentCursor struct {
-	T  time.Time `json:"t"`
-	ID string    `json:"id"`
+	T  time.Time
+	ID string
 }
 
 // SentLikes are the likes the member sent and that still wait for an answer (SUB-40).
 type SentLikes struct {
-	store Store
+	store SentLikesStore
 	d     Deps
 }
 
-// NewSentLikes returns the sent-likes reader.
-func NewSentLikes(store Store, d Deps) *SentLikes { return &SentLikes{store: store, d: d} }
+// NewSentLikes returns the use case.
+func NewSentLikes(store SentLikesStore, d Deps) *SentLikes { return &SentLikes{store: store, d: d} }
 
-// List is SUB-40, with SENT_LIKES; first is capped at SentLikesPageMax.
-func (s *SentLikes) List(ctx context.Context, userID string, first int, after string) (paging.Page[SentLike], error) {
+// Run is SUB-40, with SENT_LIKES; first is capped at SentLikesPageMax.
+func (s *SentLikes) Run(ctx context.Context, userID string, first int, after string) (paging.Page[SentLikeView], error) {
 	ok, err := s.d.Entitlements.Has(ctx, userID, enum.PaidFeatureSentLikes)
 	if err != nil {
-		return paging.Page[SentLike]{}, err
+		return paging.Page[SentLikeView]{}, err
 	}
 	if !ok {
-		return paging.Page[SentLike]{}, entitlementRequired(enum.PaidFeatureSentLikes)
+		return paging.Page[SentLikeView]{}, entitlementRequired(enum.PaidFeatureSentLikes)
 	}
 	size := first
 	if size <= 0 {
@@ -54,7 +66,7 @@ func (s *SentLikes) List(ctx context.Context, userID string, first int, after st
 	size = min(size, model.SentLikesPageMax)
 	rows, err := s.store.SentLikes(ctx, userID, s.d.Clock.Now().AddDate(0, 0, -model.SentLikesDays), model.SentLikesCap)
 	if err != nil {
-		return paging.Page[SentLike]{}, err
+		return paging.Page[SentLikeView]{}, err
 	}
 	targets := make([]string, len(rows))
 	for i, r := range rows {
@@ -62,11 +74,20 @@ func (s *SentLikes) List(ctx context.Context, userID string, first int, after st
 	}
 	blocked, err := s.d.Blocks.BlockedAmong(ctx, userID, targets)
 	if err != nil {
-		return paging.Page[SentLike]{}, err
+		return paging.Page[SentLikeView]{}, err
+	}
+	// Only ACTIVE members who are not matched yet wait for an answer.
+	active, err := s.d.Members.ActiveAmong(ctx, targets)
+	if err != nil {
+		return paging.Page[SentLikeView]{}, err
+	}
+	matched, err := s.d.Matches.MatchedAmong(ctx, userID, targets)
+	if err != nil {
+		return paging.Page[SentLikeView]{}, err
 	}
 	visible := rows[:0:0]
 	for _, r := range rows {
-		if !blocked[r.TargetID] {
+		if !blocked[r.TargetID] && active[r.TargetID] && !matched[r.TargetID] {
 			visible = append(visible, r)
 		}
 	}
@@ -87,7 +108,7 @@ func (s *SentLikes) List(ctx context.Context, userID string, first int, after st
 		return sentCursor{T: r.CreatedAt, ID: r.TargetID}
 	})
 	if err != nil {
-		return paging.Page[SentLike]{}, err
+		return paging.Page[SentLikeView]{}, err
 	}
 	ids := make([]string, len(page.Data))
 	for i, r := range page.Data {
@@ -95,13 +116,13 @@ func (s *SentLikes) List(ctx context.Context, userID string, first int, after st
 	}
 	profiles, err := s.d.Profiles.PublicProfiles(ctx, userID, ids)
 	if err != nil {
-		return paging.Page[SentLike]{}, err
+		return paging.Page[SentLikeView]{}, err
 	}
-	items := []SentLike{}
+	items := []SentLikeView{}
 	for _, r := range page.Data {
 		if p, ok := profiles[r.TargetID]; ok {
-			items = append(items, SentLike{Profile: p, IsSuperLike: r.Action == string(enum.SwipeActionSuperLike), LikedAt: r.CreatedAt})
+			items = append(items, SentLikeView{Profile: p, IsSuperLike: r.Action == string(enum.SwipeActionSuperLike), LikedAt: r.CreatedAt})
 		}
 	}
-	return paging.Page[SentLike]{Data: items, PageInfo: page.PageInfo}, nil
+	return paging.Page[SentLikeView]{Data: items, PageInfo: page.PageInfo}, nil
 }
