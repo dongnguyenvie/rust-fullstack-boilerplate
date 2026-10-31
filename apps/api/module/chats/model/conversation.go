@@ -2,10 +2,12 @@ package model
 
 import "time"
 
-// Conversation is the one conversation of a match (table conversations).
+// Conversation is the one conversation of a pair of members (table conversations, CHA-124): the
+// lower and the higher member id, unique together.
 type Conversation struct {
 	ID            string `gorm:"primaryKey"`
-	MatchID       string
+	UserLowID     string
+	UserHighID    string
 	LastMessageAt *time.Time
 	LastMessageID *string
 	CreatedAt     time.Time

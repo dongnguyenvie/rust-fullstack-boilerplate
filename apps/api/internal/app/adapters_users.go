@@ -113,7 +113,7 @@ func (e *usersExports) Messages(ctx context.Context, userID string) ([]usersbiz.
 	rows, err := e.chats.Export(ctx, userID)
 	out := make([]usersbiz.ExportRecord, len(rows))
 	for i, m := range rows {
-		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.MatchID}
+		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.RecipientID}
 	}
 	return out, err
 }
