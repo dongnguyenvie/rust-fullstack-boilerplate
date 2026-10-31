@@ -3,7 +3,7 @@ title: HF-5.20 API modules appconfig and realtime to the convention
 id: HF-5.20
 kind: phase
 plan: HF-5
-status: blocked
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-10-31"
 order: 20
 started: "2026-10-31"
 minutes: 8
+finished: "2026-10-31"
 ---
 
 # HF-5.20 API modules appconfig and realtime to the convention
@@ -75,3 +76,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 - 2026-10-31 todo → in-progress (task/hf-5-20)
 - 2026-10-31 in-progress → blocked (task/hf-5-20): Module conversion done and gates pass; left: realtime must stay registered before matches because matches appends its frames to the realtime operation from its own file (outside this phase). Decision needed: matches port implements RealtimeEvents (a matches-side change) or keep the order as a recorded constraint.
+- 2026-10-31 blocked → done (task/hf-5-20): Module conversion done; the realtime registration-order item moved to HF-5.27 (it needs a matches port change).

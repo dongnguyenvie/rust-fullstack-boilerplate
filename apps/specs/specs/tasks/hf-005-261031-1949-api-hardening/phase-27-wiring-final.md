@@ -67,5 +67,6 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 - From HF-5.21: safetyMembers methods still live in internal/app/wiring.go; move them to adapters_safety.go. biz/export.go types of safety keep json tags because internal/app/export.go embeds them in the export file (HF-5.13 moves export into users; then decide whether export file types belong in each module's port). (from HF-5.21)
 - From HF-5.22: check:structure does not apply the biz/storage/transport layer rules or the dbtx txCarrier rule inside module sub-folders (moderation/screening, moderation/verification, notifications/marketing, users/passport): extend the gate to sub-folders (ENG-350, ENG-471, ENG-489). (from HF-5.22)
 - From HF-5.14: profileMembers and profilePassports adapters still live in internal/app/wiring.go; move them to adapters_profiles.go. (from HF-5.14)
+- From HF-5.20: module order still matters for realtime: matches appends its realtime frames to /v1/realtime from its own documentRealtime call, so realtime must be registered before matches. Make the matches port implement realtime's RealtimeEvents source (realtime.Providers.Sources, Catalog) and drop documentRealtime, so modules.go order is free; contract stays byte-identical. (from HF-5.20)
 
 ## Log
