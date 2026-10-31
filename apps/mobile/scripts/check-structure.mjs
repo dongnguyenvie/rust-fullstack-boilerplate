@@ -45,11 +45,7 @@ const HEADLESS = /\/voice-player-host\.tsx$/;
 /** A context file holds its provider and its `useX` (ENG-392). */
 const CONTEXTS = new Set(['src/shared/components/toast.tsx', 'src/shared/components/confirm-dialog.tsx']);
 /** Files of sibling variants, named after the family (ENG-392). */
-const FAMILIES = new Set([
-  'src/features/discover/components/deck-states.tsx',
-  'src/features/matches/components/likes-grid.tsx',
-  'src/features/profile-card/components/profile-extras.tsx',
-]);
+const FAMILIES = new Set([]);
 
 /** A route file may import only these (ENG-490); a feature only through its barrel. */
 const ROUTE_IMPORTS = /^(expo-router|@repo\/core|@\/core\/navigation\/routes|@\/features\/[^/]+)$/;

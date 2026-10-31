@@ -1,7 +1,6 @@
 import '../global.css';
 import '@/i18n';
 
-import { registerGlobals } from '@livekit/react-native';
 import { PortalHost } from '@rn-primitives/portal';
 import { Fraunces_600SemiBold, Fraunces_700Bold, Fraunces_700Bold_Italic } from '@expo-google-fonts/fraunces';
 import {
@@ -34,10 +33,8 @@ import { ignoreError, initSentry, useObservability, wrapWithSentry } from '@/cor
 import { SCHEMES } from '@/shared/theme/colors';
 
 initSentry();
-// Keep the splash up until the Ember & Plum fonts are ready.
+// Keep the splash up until the brand fonts are ready.
 SplashScreen.preventAutoHideAsync().catch(ignoreError('splash already hidden'));
-// WebRTC globals for LiveKit video calls (CHA-104); once, before any room is created.
-registerGlobals();
 
 /** Signed-out, consent, onboarding and tabs groups; a guard flip sends the member to `index`, which redirects. */
 function RootStack() {
@@ -66,19 +63,10 @@ function RootStack() {
         </Stack.Protected>
         <Stack.Protected guard={route === 'tabs'}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="settings" />
           <Stack.Screen name="safety" />
           <Stack.Screen name="chat/[conversationId]" />
           <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
           <Stack.Screen name="store" options={{ presentation: 'modal' }} />
-          <Stack.Screen
-            name="match/[matchId]"
-            options={{ presentation: 'fullScreenModal', animation: 'fade' }}
-          />
-          <Stack.Screen
-            name="call/[callId]"
-            options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
-          />
         </Stack.Protected>
       </Stack>
     </>

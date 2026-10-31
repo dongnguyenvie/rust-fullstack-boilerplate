@@ -1,23 +1,20 @@
 export const en = {
-  channels: { matches: 'Matches', messages: 'Messages', calls: 'Calls' },
+  channels: { messages: 'Messages' },
   prompt: {
-    title: 'Never miss a match',
-    body: 'Turn on notifications to know when you get a new match, a message or a Super Like. You can change this any time in Settings.',
+    title: 'Never miss a message',
+    body: 'Turn on notifications to know when you get a new message. You can change this any time in Settings.',
     allow: 'Turn on notifications',
   },
   settings: {
     title: 'Notifications',
     section: 'Push notifications',
     types: {
-      newMatch: { title: 'New matches', body: 'When you and someone like each other.' },
-      newMessage: { title: 'Messages', body: 'When a match sends you a message.' },
-      superLike: { title: 'Super Likes', body: 'When someone Super Likes you.' },
-      accountUpdates: { title: 'Account updates', body: 'When your photo verification is decided.' },
+      newMessage: { title: 'Messages', body: 'When someone sends you a message.' },
     },
     hint: 'These choices apply on all your devices. Badges and your lists in the app stay up to date either way.',
     offTitle: 'Notifications are off on this device',
     deniedBody: 'Allow notifications for Boilerplate in your phone settings to get them.',
-    askBody: 'Allow notifications to hear about new matches and messages.',
+    askBody: 'Allow notifications to hear about new messages.',
     turnOn: 'Turn on',
     loadError: 'Could not load your notification settings.',
     email: {

@@ -3,7 +3,7 @@ import { User } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
-/** A round photo; `online` adds the green recently-active dot (DIS-81) at the bottom right. */
+/** A round photo; `online` adds the green online dot at the bottom right. */
 export function Avatar({
   url,
   size,

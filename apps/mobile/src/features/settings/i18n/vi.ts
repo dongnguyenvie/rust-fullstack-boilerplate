@@ -58,7 +58,7 @@ export const vi: typeof en = {
   dataExport: {
     row: 'Tải dữ liệu của tôi',
     title: 'Tải dữ liệu của tôi',
-    hint: 'Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.',
+    hint: 'Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, ảnh, tin nhắn bạn đã gửi, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.',
     request: 'Yêu cầu dữ liệu của tôi',
     download: 'Tải về',
     pending: 'Đã yêu cầu lúc {{date}}. Chúng tôi đang chuẩn bị tệp và sẽ gửi email cho bạn.',
@@ -70,7 +70,7 @@ export const vi: typeof en = {
     row: 'Xóa tài khoản',
     title: 'Xóa tài khoản',
     heading: 'Xóa tài khoản của bạn?',
-    body: 'Hồ sơ của bạn sẽ biến mất khỏi Khám phá ngay lập tức, các ghép đôi và cuộc trò chuyện sẽ kết thúc.',
+    body: 'Tài khoản của bạn sẽ bị ẩn khỏi các thành viên khác ngay lập tức và các cuộc trò chuyện sẽ kết thúc.',
     restore:
       'Bạn có 30 ngày để đổi ý: đăng nhập lại để khôi phục tài khoản. Sau đó, hồ sơ, ảnh và dữ liệu của bạn sẽ bị xóa vĩnh viễn.',
     subscription:

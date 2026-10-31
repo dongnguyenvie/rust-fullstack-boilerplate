@@ -12,7 +12,6 @@ import {
   readPushPermission,
   registerPush,
   requestPushPermission,
-  setActiveCall,
   setActiveConversation,
   setUpNotifications,
   skipPushPrompt,
@@ -34,11 +33,8 @@ function targetOf(response: Notifications.NotificationResponse): Href | null {
   const data = response.notification.request.content.data as PushData | undefined;
   const linked = linkToRoute(data?.url);
   if (linked) return linked;
-  if (data?.type === 'incoming_call' && data.callId) return routes.call(data.callId);
-  if (data?.type === 'verification_decided') return routes.verification;
   if (data?.conversationId) return routes.chat(data.conversationId);
-  if (data?.matchId) return routes.matchDetail(data.matchId);
-  return data?.type ? routes.discover : null;
+  return data?.type ? routes.home : null;
 }
 
 function onResponse(response: Notifications.NotificationResponse | null) {
@@ -52,7 +48,7 @@ function onResponse(response: Notifications.NotificationResponse | null) {
 
 /**
  * Push for the signed-in app (notifications.md): registers the token on sign-in and token
- * change, shows the pre-prompt once on Discover, routes taps (cold start too) once the member
+ * change, shows the pre-prompt once on Home, routes taps (cold start too) once the member
  * is in the tabs, tracks the open conversation for the foreground handler and clears the badge
  * on the Chat tab. Mounted once in the root layout.
  */
@@ -60,7 +56,7 @@ export function PushSetup() {
   const ready = useAuthRoute() === 'tabs';
   const pathname = usePathname();
   const screen = useSegments().join('/');
-  const params = useGlobalSearchParams<{ conversationId?: string; callId?: string }>();
+  const params = useGlobalSearchParams<{ conversationId?: string }>();
   const { member } = useSessionState();
   const pending = usePendingLink();
   const [prompt, setPrompt] = useState(false);
@@ -97,13 +93,12 @@ export function PushSetup() {
 
   useEffect(() => {
     setActiveConversation(screen === 'chat/[conversationId]' ? (params.conversationId ?? null) : null);
-    setActiveCall(screen === 'call/[callId]' ? (params.callId ?? null) : null);
     if (pathname === routes.chats) clearBadge();
-  }, [screen, params.conversationId, params.callId, pathname]);
+  }, [screen, params.conversationId, pathname]);
 
-  // NTF-11: after onboarding, once, on Discover, while the OS has not been asked yet.
+  // NTF-11: after onboarding, once, on Home, while the OS has not been asked yet.
   useEffect(() => {
-    if (!ready || pathname !== '/discover' || !pushSupported()) return;
+    if (!ready || pathname !== routes.home || !pushSupported()) return;
     let live = true;
     void (async () => {
       if ((await wasPrompted()) || (await readPushPermission()) !== 'undetermined') return;
