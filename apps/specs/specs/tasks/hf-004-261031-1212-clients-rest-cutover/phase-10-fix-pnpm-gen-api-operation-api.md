@@ -3,7 +3,7 @@ title: "HF-4.10 Fix: pnpm gen api:operation / api:job / api:event cannot extend 
 id: HF-4.10
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: infra
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 10
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.10 Fix: pnpm gen api:operation / api:job / api:event cannot extend the 17 hand-written modules (no gen markers), and dead NestJS configs remain in packages/eslint-config (nest.js, ./nest-js) and packages/jest-config (src/nest.ts, ./nest)
@@ -47,3 +48,4 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-10)
+- 2026-10-31 in-progress → done (task/hf-4-10): Added // gen:operations (transport Register) and // gen:jobs (module Jobs) markers to all 17 modules; renamed app_config/files/support/member.go to transport/http/http.go (the generators need that path); deleted nest.js, ./nest-js, jest nest.ts, ./nest and README line. Proved api:operation (chats, appconfig, files, notifications), api:job and api:event --listen with lint/typecheck/structure green, then reverted. Limit: api:job/api:event --listen emit m.svc / listen(ctx, topic, fn), so hand-written modules without that field/signature (support, discovery, matches, subscriptions) need a hand fix after generating.
