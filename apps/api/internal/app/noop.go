@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"time"
 
 	"api/component/storeverify"
 	"api/internal/enum"
@@ -161,6 +162,13 @@ func (noopEntitlements) Has(context.Context, string, enum.PaidFeature) (bool, er
 	return false, nil
 }
 
+// Quota is the free tier of SUB-1: 50 likes per 12 h, 1 super like a day, no Boost.
+func (noopEntitlements) Quota(_ context.Context, _ string, kind enum.QuotaKind) (*int, error) {
+	free := map[enum.QuotaKind]int{enum.QuotaKindLikes: 50, enum.QuotaKindSuperLikes: 1, enum.QuotaKindBoosts: 0}
+	n := free[kind]
+	return &n, nil
+}
+
 // noopAdminUserIndex stands in for the member search filters other modules own (report id, tier,
 // flagged, open report): no member matches them.
 // TODO(HF-3.4, HF-3.5): moderation, safety and subscriptions provide the index.
@@ -177,3 +185,23 @@ func (noopAdminUserIndex) FlaggedUserIDs(context.Context) ([]string, error) { re
 func (noopAdminUserIndex) OpenReportedUserIDs(context.Context) ([]string, error) {
 	return []string{}, nil
 }
+
+// noopSwipeGuard stands in for the hard swipe rate limits (SAF-24, SAF-27): never over a limit.
+// TODO(HF-3.4): the safety module provides the guard.
+type noopSwipeGuard struct{}
+
+func (noopSwipeGuard) Consume(context.Context, string, time.Time) (*time.Time, error) {
+	return nil, nil
+}
+
+// noopBalances stands in for the purchased consumables (SUB-43): none to spend.
+// TODO(HF-3.5): the subscriptions module provides the balances (joining discoveryport.TxFrom).
+type noopBalances struct{}
+
+func (noopBalances) Balance(context.Context, string, enum.ConsumableKind) (int, error) { return 0, nil }
+
+func (noopBalances) Spend(context.Context, string, enum.ConsumableKind, string) (bool, error) {
+	return false, nil
+}
+
+func (noopBalances) Restore(context.Context, string, enum.ConsumableKind, string) error { return nil }

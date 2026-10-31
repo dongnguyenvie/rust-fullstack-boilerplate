@@ -9,11 +9,14 @@ import (
 	"api/module/admin"
 	"api/module/appconfig"
 	"api/module/auth"
+	"api/module/discovery"
 	"api/module/files"
+	"api/module/matches"
 	"api/module/notifications"
 	"api/module/photos"
 	"api/module/profiles"
 	"api/module/support"
+	"api/module/swipes"
 	"api/module/users"
 )
 
@@ -43,18 +46,28 @@ func modules(d platform.Deps) []Module {
 		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: noopEntitlements{},
 		AdminIndex: noopAdminUserIndex{},
 	})
+	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+		profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{}))
+	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, ph.Port()))
+	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
+		swipes.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
 	return []Module{
 		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
-			admin.WithUserDetailSections(us.DetailSections()...)),
+			admin.WithUserDetailSections(us.DetailSections()...),
+			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())),
 		fl,
 		ac,
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
 		ph,
-		profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
-			profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{})),
+		pr,
 		au,
 		us,
+		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
+			discovery.WithProviders(pr.Port(), noopEntitlements{}, noopBalances{}, ph.Port())),
+		sw,
+		mt,
 	}
 }
 
