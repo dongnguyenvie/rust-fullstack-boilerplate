@@ -28,7 +28,7 @@ func (u *SafetyReads) Shared(ctx context.Context, conversationID, a, b string) (
 	return member(a) && member(b), nil
 }
 
-// OfPair is the conversation of the pair's match, active or ended, "" when there is none.
+// OfPair is the conversation of the pair, open or closed, "" when there is none.
 func (u *SafetyReads) OfPair(ctx context.Context, a, b string) (string, error) {
 	return u.state.OfPair(ctx, a, b)
 }

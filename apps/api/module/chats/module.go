@@ -1,13 +1,11 @@
-// Package chats is conversations per match, messages (text, photo, GIF, voice), unsend, read
-// receipts, typing, unread counts, icebreakers, the "Are you sure?" classifier and video calls
-// (chat.md), with their events on GET /v1/realtime. It opens a conversation on matches.created
-// and closes it, with its calls, on matches.unmatched; its `chats` lane runs the call timeouts and
-// the retention. Its vendor drivers sit in gifs/, video/ and classifier/ (ENG-350).
+// Package chats is 1-1 conversations between members, messages (text, photo), unsend, read
+// receipts, typing and unread counts (chat.md), with their events on GET /v1/realtime. A
+// conversation opens only when the ConversationGate allows the pair (P4.1, P4.2); its `chats`
+// lane runs the retention.
 package chats
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -17,32 +15,29 @@ import (
 	"api/middleware"
 	adminport "api/module/admin/port"
 	"api/module/chats/biz"
-	"api/module/chats/classifier"
-	"api/module/chats/gifs"
 	"api/module/chats/model"
 	"api/module/chats/port"
 	"api/module/chats/storage"
 	chatshttp "api/module/chats/transport/http"
-	"api/module/chats/video"
 	realtimeport "api/module/realtime/port"
 )
 
 // Providers are what other modules provide (ENG-473, ENG-571); internal/app checks at boot that
 // none is nil.
 type Providers struct {
-	// Files are the private photo and voice files (files).
+	// Files are the private photo files (files).
 	Files biz.Files
 	// Blocks reports blocked pairs (safety).
 	Blocks biz.Blocks
-	// Profiles renders public cards (profiles).
-	Profiles biz.Profiles
-	// ProfileDetails are the interests, job and school the icebreakers use (profiles).
-	ProfileDetails biz.ProfileDetails
 	// Members are the status, first name, locale and demo flag of members (users).
 	Members biz.Members
-	// Matches report whether a conversation's match is active and a pair's match (matches).
-	Matches biz.Matches
+	// Gate decides whether two members may open and use a conversation (P4.1, P4.2); the
+	// product's rule, internal/app wires the default.
+	Gate biz.ConversationGate
 }
+
+// AnyMember is the default Gate: any two members may talk (blocks and status are still checked).
+type AnyMember = biz.AnyMember
 
 // Module is the chats module.
 type Module struct {
@@ -59,59 +54,18 @@ func New(d platform.Deps, p Providers) *Module {
 		deps: biz.Deps{
 			Clock: d.Clock, Log: d.Log, Events: d.Events, Jobs: d.Jobs, Analytics: d.Analytics,
 			Cache: d.Cache, RateLimit: d.RateLimit, Announce: chatshttp.NewAnnouncer(d.Realtime, d.Log),
-			Gifs: gifProvider(d), Video: videoProvider(d), Classifier: textClassifier(d),
-			Files: p.Files, Blocks: p.Blocks, Profiles: p.Profiles, ProfileDetails: p.ProfileDetails,
-			Members: p.Members, Matches: p.Matches,
+			Files: p.Files, Blocks: p.Blocks, Members: p.Members, Gate: p.Gate,
 		},
 	}
 }
 
-// gifProvider is CHA-70: GIPHY with a server-side key; the stub serves placeholders in dev.
-func gifProvider(d platform.Deps) biz.GifProvider {
-	if d.Config.Chat.GiphyAPIKey != "" {
-		return gifs.NewGiphy(d.Config.Chat.GiphyAPIKey, d.Log)
-	}
-	return gifs.NewStub()
-}
-
-// videoProvider is CHA-104, CHA-106: LiveKit when a server is configured; the stub runs the flow
-// without media in dev.
-func videoProvider(d platform.Deps) biz.VideoProvider {
-	c := d.Config.Chat
-	if c.LiveKitURL != "" {
-		return video.NewLiveKit(c.LiveKitURL, c.LiveKitAPIKey, c.LiveKitAPISecret, d.Log)
-	}
-	return video.Stub{}
-}
-
-// textClassifier is CHA-63: the word list by default; `http` adds the scoring service.
-func textClassifier(d platform.Deps) biz.Classifier {
-	words := classifier.NewWordList()
-	c := d.Config.Chat
-	if c.OffensiveTextProvider == "http" {
-		return classifier.NewHTTPClassifier(words, c.OffensiveTextURL, c.OffensiveTextThreshold, d.Log)
-	}
-	return words
-}
-
-// Register adds the operations under /v1/conversations, /v1/messages, /v1/chat-uploads,
-// /v1/gifs, /v1/calls and /v1/matches/{id}/conversation.
+// Register adds the operations under /v1/conversations, /v1/messages and /v1/chat-uploads.
 func (m *Module) Register(api huma.API) {
 	(&chatshttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
 }
 
-// Jobs binds the `chats` lane (the call timeouts, CHA-110, CHA-113; the daily retention, CHA-27,
-// CHA-93) and the match listeners: a new match opens its conversation (CHA-1), an ended one closes
-// it with its calls (CHA-24..26, CHA-115).
+// Jobs binds the `chats` lane: the daily retention (CHA-27, CHA-93).
 func (m *Module) Jobs(r queue.Registry) {
-	timeout := biz.NewCallTimeout(m.store, m.deps)
-	r.Register(model.JobCallTimeout, func(ctx context.Context, j queue.Job) error {
-		var p model.CallTimeoutJob
-		if err := json.Unmarshal(j.Payload, &p); err != nil {
-			return queue.Permanent(err)
-		}
-		return timeout.Run(ctx, p)
-	}, queue.WithAttempts(3), queue.WithBackoff(5*time.Second))
 	retention := biz.NewChatsRetention(m.store, m.deps)
 	r.Register(model.JobRetention, func(ctx context.Context, _ queue.Job) error {
 		return retention.Run(ctx)
@@ -119,12 +73,10 @@ func (m *Module) Jobs(r queue.Registry) {
 	if err := r.Schedule(model.RetentionScheduleID, model.RetentionSchedule, model.JobRetention, nil); err != nil {
 		m.deps.Log.Error("schedule chats retention", "err", err)
 	}
-	// TODO(BP-1.5): the matches.created / matches.unmatched listeners went with the matches module;
-	// conversations open through the ConversationGate.
 	// gen:jobs
 }
 
-// RealtimeEvents implements realtimeport.Source: the five realtime events of chats.
+// RealtimeEvents implements realtimeport.Source: the four realtime events of chats.
 func (m *Module) RealtimeEvents() []realtimeport.Event {
 	return []realtimeport.Event{
 		{Type: model.EventMessageAdded, Name: "ChatMessageAddedEvent", Payload: chatshttp.ChatMessageData{},
@@ -135,8 +87,6 @@ func (m *Module) RealtimeEvents() []realtimeport.Event {
 			Summary: "CHA-19: the other member's typing state in a conversation; typing expires after 5 s without a refresh."},
 		{Type: model.EventConversationRead, Name: "ChatConversationReadEvent", Payload: chatshttp.ChatReadData{},
 			Summary: "CHA-17: a read receipt, the member's own included (other devices)."},
-		{Type: model.EventCallChanged, Name: "ChatCallChangedEvent", Payload: chatshttp.ChatCallChangedData{},
-			Summary: "CHA-118: the member's call events and video call switch changes."},
 	}
 }
 
@@ -144,7 +94,7 @@ func (m *Module) RealtimeEvents() []realtimeport.Event {
 func (m *Module) Port() *port.Adapter {
 	return port.New(
 		biz.NewConversationState(m.store, m.deps), biz.NewResolvePhoto(m.store, m.deps), biz.NewIsViewing(m.store, m.deps),
-		biz.NewUnreadSummary(m.store, m.deps), biz.NewCallRinging(m.store, m.deps), biz.NewMatchConversation(m.store, m.deps),
+		biz.NewUnreadSummary(m.store, m.deps),
 	)
 }
 

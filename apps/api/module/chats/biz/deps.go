@@ -1,8 +1,7 @@
-// Package biz is the chats module's use cases, one file each: the conversation of a match
-// (CHA-1, CHA-24..26), the reads (CHA-15, CHA-20..23, MAT-21), messages, media and unsend
-// (CHA-5..9, CHA-70..93), read receipts, typing and viewing presence (CHA-16..19, NTF-2),
-// icebreakers (CHA-50..54), video calls (CHA-100..118) and retention (CHA-27, CHA-93). Every
-// member call checks reachability first (CHA-29, reader.go).
+// Package biz is the chats module's use cases, one file each: the conversation of a pair opened
+// through the ConversationGate (P4.1), the reads (CHA-15, CHA-20..23), messages, photos and unsend
+// (CHA-5..9, CHA-90..93), read receipts, typing and viewing presence (CHA-16..19, NTF-2) and
+// retention (CHA-27, CHA-93). Every member call checks reachability first (CHA-29, reader.go).
 package biz
 
 import (
@@ -24,20 +23,11 @@ type Store interface {
 	ConversationStore
 	MessagesStore
 	UnreadSummaryStore
-	MatchConversationStore
-	OnMatchCreatedStore
-	OnMatchUnmatchedStore
+	OpenConversationStore
 	SendMessageStore
 	ResolvePhotoStore
 	UnsendMessageStore
 	MarkConversationReadStore
-	SetVideoCallsStore
-	StartCallStore
-	AnswerCallStore
-	KeepCallAliveStore
-	CallsStore
-	ActiveCallStore
-	CallRingingStore
 	ConversationStateStore
 	ChatsRetentionStore
 	AdminCountsStore
@@ -57,11 +47,9 @@ type Announcer interface {
 	TypingChanged(ctx context.Context, userID string, t TypingChange)
 	// ConversationRead is CHA-17: a read receipt, the member's own included.
 	ConversationRead(ctx context.Context, userID string, r ReadReceipt)
-	// CallChanged is CHA-118: a call event or a video call switch change.
-	CallChanged(ctx context.Context, userID string, c CallChange)
 }
 
-// Deps are the components, vendor drivers and providers the use cases share.
+// Deps are the components and providers the use cases share.
 type Deps struct {
 	Clock     clock.Clock
 	Log       *slog.Logger
@@ -72,14 +60,8 @@ type Deps struct {
 	RateLimit ratelimit.Limiter
 	Announce  Announcer
 
-	Gifs       GifProvider
-	Video      VideoProvider
-	Classifier Classifier
-
-	Files          Files
-	Blocks         Blocks
-	Profiles       Profiles
-	ProfileDetails ProfileDetails
-	Members        Members
-	Matches        Matches
+	Files   Files
+	Blocks  Blocks
+	Members Members
+	Gate    ConversationGate
 }

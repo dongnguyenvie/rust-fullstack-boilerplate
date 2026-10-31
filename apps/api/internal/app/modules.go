@@ -85,8 +85,7 @@ func modules(d platform.Deps) []Module {
 	exports.safety = sf
 
 	ch := chats.New(d, provide("chats", chats.Providers{
-		Files: fl.Port(), Blocks: sf.Port(), Profiles: chatsNoProfiles{}, ProfileDetails: chatsNoProfiles{},
-		Members: us.ChatsReads(), Matches: chatsNoMatches{},
+		Files: fl.Port(), Blocks: sf.Port(), Members: us.ChatsReads(), Gate: chats.AnyMember{},
 	}))
 	sfLate.chats, exports.chats = ch.SafetyReads(), ch
 

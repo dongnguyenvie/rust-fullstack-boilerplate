@@ -35,8 +35,7 @@ func (u *UnsendMessage) Run(ctx context.Context, userID, messageID string) (Mess
 	if err != nil {
 		return MessageView{}, err
 	}
-	// CHA-114: a call log entry is never unsendable.
-	if m == nil || m.SenderID != userID || m.DeletedAt != nil || m.Kind == enum.MessageKindCall {
+	if m == nil || m.SenderID != userID || m.DeletedAt != nil {
 		return MessageView{}, model.ErrNotFound
 	}
 	a, err := u.reader.access(ctx, userID, m.ConversationID)

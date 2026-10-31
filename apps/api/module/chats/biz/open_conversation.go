@@ -5,46 +5,80 @@ import (
 	"time"
 
 	"api/common/ids"
+	"api/module/chats/model"
 )
 
-// OpenConversationStore is what opening a match's conversation needs from storage.
+// OpenConversationStore is what opening a conversation needs from storage.
 type OpenConversationStore interface {
-	// OpenForMatch creates the match's conversation with its two members and returns its id;
-	// idempotent: an existing conversation of the match is kept and its id returned.
-	OpenForMatch(ctx context.Context, conversationID, matchID string, userIDs [2]string, now time.Time) (string, error)
-	// CloseForMatch closes the open conversation of a match.
-	CloseForMatch(ctx context.Context, matchID string, now time.Time) error
+	ReaderStore
+	// OpenForPair creates the pair's conversation with its two members and returns its id;
+	// idempotent: an existing conversation of the pair is kept and its id returned.
+	OpenForPair(ctx context.Context, conversationID, lowID, highID string, now time.Time) (string, error)
 }
 
-// openForMatch is CHA-1: the match's conversation with exactly its two members, only while the
-// match is active. Listeners run in no order (ENG-474), so a match that ended before or while the
-// conversation opened gets it closed again; ok is false then.
-func openForMatch(ctx context.Context, store OpenConversationStore, d Deps, matchID string) (id string, ok bool, err error) {
-	match, active, err := activeMatch(ctx, d, matchID)
-	if err != nil || !active {
-		return "", false, err
+// OpenConversation is P4.1 (POST /v1/conversations): the one conversation of the caller and
+// another member, opened when the ConversationGate allows the pair, or returned when it exists.
+type OpenConversation struct {
+	store  OpenConversationStore
+	reader reader
+	d      Deps
+}
+
+// NewOpenConversation returns the use case.
+func NewOpenConversation(store OpenConversationStore, d Deps) *OpenConversation {
+	return &OpenConversation{store: store, reader: newReader(store, d), d: d}
+}
+
+// Run opens or returns the conversation of userID and otherUserID as userID sees it. Oneself, an
+// unknown or unreachable member is NOT_FOUND (P3.4); a pair the gate refuses is CHAT_NOT_ALLOWED.
+func (u *OpenConversation) Run(ctx context.Context, userID, otherUserID string) (ConversationView, error) {
+	if userID == otherUserID {
+		return ConversationView{}, model.ErrNotFound
 	}
-	id, err = store.OpenForMatch(ctx, ids.New(), matchID, [2]string{match.UserLowID, match.UserHighID}, d.Clock.Now())
+	open, err := u.reader.open(ctx, []string{userID, otherUserID})
 	if err != nil {
-		return "", false, err
+		return ConversationView{}, err
 	}
-	if _, active, err = activeMatch(ctx, d, matchID); err != nil || active {
-		return id, active, err
-	}
-	return "", false, store.CloseForMatch(ctx, matchID, d.Clock.Now())
-}
-
-// activeMatch is the match and whether it exists and is active.
-func activeMatch(ctx context.Context, d Deps, matchID string) (matchRef, bool, error) {
-	ms, err := d.Matches.MatchesByID(ctx, []string{matchID})
+	blocked, err := u.d.Blocks.BlockedAmong(ctx, userID, []string{otherUserID})
 	if err != nil {
-		return matchRef{}, false, err
+		return ConversationView{}, err
 	}
-	m, ok := ms[matchID]
-	return matchRef{UserLowID: m.UserLowID, UserHighID: m.UserHighID}, ok && m.Active, nil
+	if !open[userID] || !open[otherUserID] || blocked[otherUserID] {
+		return ConversationView{}, model.ErrNotFound
+	}
+	allowed, err := u.d.Gate.CanMessage(ctx, userID, otherUserID)
+	if err != nil {
+		return ConversationView{}, err
+	}
+	if !allowed {
+		return ConversationView{}, model.ErrNotAllowed
+	}
+	low, high := orderedPair(userID, otherUserID)
+	id, err := u.store.OpenForPair(ctx, ids.New(), low, high, u.d.Clock.Now())
+	if err != nil {
+		return ConversationView{}, err
+	}
+	row, err := u.store.Conversation(ctx, id)
+	if err != nil {
+		return ConversationView{}, err
+	}
+	if row == nil || row.Conversation.ClosedAt != nil {
+		return ConversationView{}, model.ErrNotFound
+	}
+	out, err := u.reader.conversations(ctx, userID, []ConversationRow{*row})
+	if err != nil {
+		return ConversationView{}, err
+	}
+	if len(out) == 0 {
+		return ConversationView{}, model.ErrNotFound
+	}
+	return out[0], nil
 }
 
-// matchRef is the pair of a match.
-type matchRef struct{ UserLowID, UserHighID string }
-
-func (m matchRef) has(userID string) bool { return m.UserLowID == userID || m.UserHighID == userID }
+// orderedPair is the lower and the higher of two member ids, the key of a conversation.
+func orderedPair(a, b string) (low, high string) {
+	if a < b {
+		return a, b
+	}
+	return b, a
+}

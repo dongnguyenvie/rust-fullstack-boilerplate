@@ -66,45 +66,35 @@ func (s *Store) ListConversations(ctx context.Context, userID string, after *biz
 	return s.withMembers(ctx, convs)
 }
 
-// ConversationOfMatch implements biz.MatchConversationStore.
-func (s *Store) ConversationOfMatch(ctx context.Context, matchID, userID string) (*model.Conversation, error) {
-	return dbtx.First[model.Conversation](s.ofMember(ctx, dbtx.Conn(ctx, s.db).Where("match_id = ?", matchID), userID))
-}
-
-// ConversationIDOfMatch implements biz.ConversationStateStore.
-func (s *Store) ConversationIDOfMatch(ctx context.Context, matchID string) (string, error) {
-	c, err := dbtx.First[model.Conversation](dbtx.Conn(ctx, s.db).Where("match_id = ?", matchID).Order("created_at DESC"))
+// ConversationIDOfPair implements biz.ConversationStateStore.
+func (s *Store) ConversationIDOfPair(ctx context.Context, lowID, highID string) (string, error) {
+	c, err := dbtx.First[model.Conversation](dbtx.Conn(ctx, s.db).Where("user_low_id = ? AND user_high_id = ?", lowID, highID))
 	if err != nil || c == nil {
 		return "", err
 	}
 	return c.ID, nil
 }
 
-// OpenForMatch implements biz.OpenConversationStore.
-func (s *Store) OpenForMatch(ctx context.Context, conversationID, matchID string, userIDs [2]string, now time.Time) (string, error) {
+// OpenForPair implements biz.OpenConversationStore.
+func (s *Store) OpenForPair(ctx context.Context, conversationID, lowID, highID string, now time.Time) (string, error) {
 	var id string
 	err := dbtx.Run(ctx, s.db, func(ctx context.Context) error {
 		db := dbtx.Conn(ctx, s.db)
-		c := model.Conversation{ID: conversationID, MatchID: matchID, CreatedAt: now, UpdatedAt: now}
-		if err := db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "match_id"}}, DoNothing: true}).Create(&c).Error; err != nil {
+		c := model.Conversation{ID: conversationID, UserLowID: lowID, UserHighID: highID, CreatedAt: now, UpdatedAt: now}
+		pairKey := []clause.Column{{Name: "user_low_id"}, {Name: "user_high_id"}}
+		if err := db.Clauses(clause.OnConflict{Columns: pairKey, DoNothing: true}).Create(&c).Error; err != nil {
 			return err
 		}
 		var ids []string
-		if err := db.Model(&model.Conversation{}).Where("match_id = ?", matchID).Pluck("id", &ids).Error; err != nil {
+		if err := db.Model(&model.Conversation{}).Where("user_low_id = ? AND user_high_id = ?", lowID, highID).Pluck("id", &ids).Error; err != nil {
 			return err
 		}
 		if len(ids) == 0 {
 			return gorm.ErrRecordNotFound
 		}
 		id = ids[0]
-		members := []model.Member{{ConversationID: id, UserID: userIDs[0], CreatedAt: now}, {ConversationID: id, UserID: userIDs[1], CreatedAt: now}}
+		members := []model.Member{{ConversationID: id, UserID: lowID, CreatedAt: now}, {ConversationID: id, UserID: highID, CreatedAt: now}}
 		return db.Clauses(clause.OnConflict{DoNothing: true}).Create(&members).Error
 	})
 	return id, err
-}
-
-// CloseForMatch implements biz.OpenConversationStore.
-func (s *Store) CloseForMatch(ctx context.Context, matchID string, now time.Time) error {
-	return dbtx.Conn(ctx, s.db).Model(&model.Conversation{}).Where("match_id = ? AND closed_at IS NULL", matchID).
-		Updates(map[string]any{"closed_at": now, "updated_at": now}).Error
 }

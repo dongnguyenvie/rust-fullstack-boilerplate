@@ -19,23 +19,20 @@ type Members interface {
 	ChatMembers(ctx context.Context, ids []string) (map[string]usersport.ChatMember, error)
 }
 
-// ChatsMatch is what chats reads of a match: its pair and whether it is still active.
-// TODO(BP-1.5): conversations open through the ConversationGate, the matches module is gone.
-type ChatsMatch struct {
-	ID         string
-	UserLowID  string
-	UserHighID string
-	Active     bool
+// ConversationGate decides whether one member may message another (P4.1, P4.2): it opens a
+// conversation and lets a message through. The consumer declares it (ENG-473); internal/app binds
+// it (by default AnyMember).
+type ConversationGate interface {
+	CanMessage(ctx context.Context, from, to string) (bool, error)
 }
 
-// Matches reads matches: a conversation is reachable only while its match is
-// active (CHA-24..29).
-type Matches interface {
-	// MatchesByID are the matches among ids, active or ended; an unknown id is missing.
-	MatchesByID(ctx context.Context, ids []string) (map[string]ChatsMatch, error)
-	// PairMatch is the id of the pair's match, active or ended, "" when there is none.
-	PairMatch(ctx context.Context, a, b string) (string, error)
-}
+// AnyMember is the default ConversationGate: any two members may talk. Blocks and member status
+// are checked by chats itself (P4.4), so a product only swaps the gate to add its own rule (a
+// match, a follow, a purchase).
+type AnyMember struct{}
+
+// CanMessage implements ConversationGate.
+func (AnyMember) CanMessage(context.Context, string, string) (bool, error) { return true, nil }
 
 // ConversationRow is a conversation with its members.
 type ConversationRow struct {
@@ -64,7 +61,6 @@ type UnreadRow struct {
 // Access is a reachable conversation as one member sees it.
 type Access struct {
 	ConversationID string
-	MatchID        string
 	Me             model.Member
 	Other          model.Member
 	LastMessageID  *string
@@ -92,8 +88,8 @@ func pair(members []model.Member, userID string) (me, other model.Member, ok boo
 	return me, other, foundMe && foundOther
 }
 
-// access is CHA-29: the caller is a member of an open conversation, its match is active, both
-// members are reachable and the pair is not blocked. Every refusal is NOT_FOUND, whatever the
+// access is CHA-29: the caller is a member of an open conversation, both members are reachable
+// and the pair is not blocked (P4.3). Every refusal is NOT_FOUND, whatever the
 // cause.
 func (r reader) access(ctx context.Context, userID, conversationID string) (Access, error) {
 	row, err := r.store.Conversation(ctx, conversationID)
@@ -108,10 +104,6 @@ func (r reader) access(ctx context.Context, userID, conversationID string) (Acce
 		return Access{}, model.ErrNotFound
 	}
 	c := row.Conversation
-	matches, err := r.d.Matches.MatchesByID(ctx, []string{c.MatchID})
-	if err != nil {
-		return Access{}, err
-	}
 	open, err := r.open(ctx, []string{userID, other.UserID})
 	if err != nil {
 		return Access{}, err
@@ -120,17 +112,10 @@ func (r reader) access(ctx context.Context, userID, conversationID string) (Acce
 	if err != nil {
 		return Access{}, err
 	}
-	match, exists := matches[c.MatchID]
-	if !exists || !match.Active || !open[userID] || !open[other.UserID] || blocked[other.UserID] {
+	if !open[userID] || !open[other.UserID] || blocked[other.UserID] {
 		return Access{}, model.ErrNotFound
 	}
-	return Access{ConversationID: c.ID, MatchID: c.MatchID, Me: me, Other: other, LastMessageID: c.LastMessageID}, nil
-}
-
-// canAccess is access without the error, for realtime and calls.
-func (r reader) canAccess(ctx context.Context, userID, conversationID string) bool {
-	_, err := r.access(ctx, userID, conversationID)
-	return err == nil
+	return Access{ConversationID: c.ID, Me: me, Other: other, LastMessageID: c.LastMessageID}, nil
 }
 
 // open is CHA-28: which of userIDs have a status that keeps their chats.

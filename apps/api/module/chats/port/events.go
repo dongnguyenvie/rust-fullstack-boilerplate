@@ -4,10 +4,10 @@ import "api/module/chats/model"
 
 // Topics of the chats module other modules listen to (ENG-91, ENG-475).
 const (
-	TopicMessageSent   = model.TopicMessageSent
-	TopicSpamSuspected = model.TopicSpamSuspected
-	TopicPhotoPending  = model.TopicPhotoPending
-	TopicSentAnyway    = model.TopicSentAnyway
-	TopicCallRinging   = model.TopicCallRinging
-	TopicCallMissed    = model.TopicCallMissed
+	TopicMessageSent  = model.TopicMessageSent
+	TopicPhotoPending = model.TopicPhotoPending
+	// TopicCallRinging and TopicCallMissed are no longer published: calls are out of chats.
+	// TODO(BP-1.11): drop with the call notifications of the notifications module.
+	TopicCallRinging = "chats.callRinging"
+	TopicCallMissed  = "chats.callMissed"
 )
