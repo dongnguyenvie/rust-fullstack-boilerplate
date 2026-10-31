@@ -15,6 +15,7 @@ import (
 	"api/module/notifications"
 	"api/module/photos"
 	"api/module/profiles"
+	"api/module/subscriptions"
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
@@ -42,20 +43,24 @@ func modules(d platform.Deps) []Module {
 	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
 	ac := appconfig.New(d)
 	au := auth.New(d, auth.Providers{BanList: noopBanList{}, Appeals: noopSanctionAppeals{}, Legal: ac.Legal()})
+	passports := &latePassports{}
+	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
 	us := users.New(d, users.Providers{
-		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: noopEntitlements{},
-		AdminIndex: noopAdminUserIndex{},
+		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: sb.Entitlements(),
+		AdminIndex: adminUserIndex{paid: sb.PaidUsers()},
 	})
+	passports.p = us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
-		profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{}))
-	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, ph.Port()))
+		profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(sb.Entitlements()))
+	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, sb.Entitlements(), ph.Port()))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
-		swipes.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
+		swipes.WithProviders(pr.Port(), noopBlocks{}, sb.Entitlements(), sb.Balances(), noopSwipeGuard{}))
 	return []Module{
 		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
 			admin.WithUserDetailSections(us.DetailSections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
-			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection())),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
+			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,
 		support.New(d, fl.Port()),
@@ -65,9 +70,10 @@ func modules(d platform.Deps) []Module {
 		au,
 		us,
 		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
-			discovery.WithProviders(pr.Port(), noopEntitlements{}, noopBalances{}, ph.Port())),
+			discovery.WithProviders(pr.Port(), sb.Entitlements(), sb.Balances(), ph.Port())),
 		sw,
 		mt,
+		sb,
 	}
 }
 

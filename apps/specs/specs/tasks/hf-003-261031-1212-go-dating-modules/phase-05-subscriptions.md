@@ -59,6 +59,27 @@ notifications, grants entitlements, tiers, consumables, promo codes and invites,
 
 ## Notes
 
+- Store drivers live in `component/storeverify` (coordinator: the interface already existed),
+  not a new `component/storebilling`. Its stub `Verifier` became `Stores{AppStore, GooglePlay}`;
+  so `internal/platform/deps.go` (`Deps.Stores` type) and `internal/app/deps.go` (`newStores`,
+  replacing `noopStores`) changed too, outside *Files owned*.
+- App Store JWS: x5c chain to an `APP_STORE_ROOT_CERTS` root, Apple marker OIDs, ES256
+  signature, bundle id and environment. No OCSP revocation check (the Apple library's online
+  checks).
+- Webhooks are Gin routes `POST /v1/webhooks/app-store` and `/v1/webhooks/google-play` (outside
+  the OpenAPI document, like the email webhooks). `GOOGLE_PLAY_PUBSUB_AUDIENCE` must be the `/v1`
+  URL; the `.env.example` comment still says `/webhooks/google-play`.
+- DIS-115: subscriptions calls the users module's `Passports.ClearPassport` when the last paid
+  plan ends (late-bound in `internal/app/noop.go` `latePassports`, since users needs
+  subscriptions' entitlements first) and still publishes `subscriptions.started` / `.ended`.
+- `internal/app/noop.go`: `noopStore`, `noopEntitlements`, `noopBalances` removed;
+  `adminUserIndex` answers the tier filter from subscriptions and keeps the no-op for the
+  report / flag filters (HF-3.4).
+- Plan catalog (`TIER_ENTITLEMENTS`, `TIER_QUOTAS`, products, packs, invite numbers) is mirrored
+  in `module/subscriptions/model/catalog.go`; `check:enums` does not compare constants.
+- Promo code audit rows are written by `audit.Writer`, outside the promo transaction.
+- ACTIVE_SUBSCRIPTIONS ranks PLATINUM above GOLD (the NestJS query only ranked GOLD and PLUS).
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-5)
