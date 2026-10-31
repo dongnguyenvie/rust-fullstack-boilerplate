@@ -140,3 +140,8 @@ list when the run ends (owner request, 2026-10-31).
     modules did not follow, so HF-4.10 had to retrofit markers and rename files, and `api:job` /
     `api:event --listen` still need a hand fix in four modules. Same root cause as item 6: build
     the generators in the skeleton phase and generate every module from them.
+33. **Answer to item 7 (e2e).** Two integration bugs reached the very last phase: CORS rejecting
+    the clients' custom headers (every browser call blocked) and the demo seed failing. Neither
+    a Go HTTP test nor a client typecheck can see them; only the browser smoke and a real seed did.
+    Fix: a cheap integration phase right after the client phases (boot API, seed, one browser
+    smoke per app), before cutover and docs, instead of only at the end.
