@@ -7,6 +7,10 @@ import (
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/admin"
+	"api/module/appconfig"
+	"api/module/files"
+	"api/module/notifications"
+	"api/module/support"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -28,8 +32,13 @@ type GinModule interface {
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
 	_ = d
+	fl := files.New(d)
 	return []Module{
 		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
+		fl,
+		appconfig.New(d),
+		support.New(d, fl.Port()),
+		notifications.New(d, noopPushGate{}),
 	}
 }
 
