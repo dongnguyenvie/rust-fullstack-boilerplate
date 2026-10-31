@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/internal/enum"
 	"api/module/admin/biz"
@@ -29,7 +30,12 @@ var (
 func New(db *gorm.DB) *Store { return &Store{db: db} }
 
 func (s *Store) tx(ctx context.Context, fn func(tx *gorm.DB) error) error {
-	return s.db.WithContext(ctx).Transaction(fn)
+	return dbtx.Conn(ctx, s.db).Transaction(fn)
+}
+
+// InTx implements biz.Tx: fn and every store or audit call made with its ctx commit together.
+func (s *Store) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return dbtx.Run(ctx, s.db, fn)
 }
 
 func first[T any](q *gorm.DB) (*T, error) {
@@ -187,13 +193,13 @@ func (s *Store) LiveAccount(ctx context.Context, adminID, sessionID string, now 
 // List implements biz.AccountsStore.
 func (s *Store) List(ctx context.Context) ([]model.Account, error) {
 	var rows []model.Account
-	err := s.db.WithContext(ctx).Order("created_at asc").Find(&rows).Error
+	err := dbtx.Conn(ctx, s.db).Order("created_at asc").Find(&rows).Error
 	return rows, err
 }
 
 // Create implements biz.AccountsStore.
 func (s *Store) Create(ctx context.Context, a *model.Account) error {
-	err := s.db.WithContext(ctx).Create(a).Error
+	err := dbtx.Conn(ctx, s.db).Create(a).Error
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return model.ErrEmailInUse
@@ -232,7 +238,7 @@ func (s *Store) SetRole(ctx context.Context, id, role string, at time.Time) (*mo
 // CountOtherActiveAdmins implements biz.AccountsStore.
 func (s *Store) CountOtherActiveAdmins(ctx context.Context, id string) (int64, error) {
 	var n int64
-	err := s.db.WithContext(ctx).Model(&model.Account{}).
+	err := dbtx.Conn(ctx, s.db).Model(&model.Account{}).
 		Where("role = ? AND status = ? AND id <> ?", string(enum.RoleNameAdmin), string(enum.AdminStatusActive), id).
 		Count(&n).Error
 	return n, err

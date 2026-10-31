@@ -53,7 +53,7 @@ func New(d platform.Deps, opts ...Option) *Module {
 		opt(&o)
 	}
 	store := storage.New(d.DB)
-	bd := biz.Deps{Hasher: d.Hasher, Tokens: d.Tokens, Cipher: d.Cipher, Audit: d.Audit, Clock: d.Clock, Log: d.Log}
+	bd := biz.Deps{Hasher: d.Hasher, Tokens: d.Tokens, Cipher: d.Cipher, Audit: d.Audit, Clock: d.Clock, Log: d.Log, Tx: store}
 	auth := biz.NewAuth(store, bd)
 	d.Guards.BindAdmin(auth)
 

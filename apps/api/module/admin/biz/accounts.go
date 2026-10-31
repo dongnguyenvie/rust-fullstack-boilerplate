@@ -73,7 +73,8 @@ func accountOf(a *model.Account) Account {
 	}
 }
 
-func (s *Accounts) record(ctx context.Context, actor, target, action string, before, after any) {
+// record writes the audit row; an error fails the change (it rolls back with Deps.Tx).
+func (s *Accounts) record(ctx context.Context, actor, target, action string, before, after any) error {
 	ip, ua := clientOf(ctx)
 	err := s.d.Audit.Write(ctx, audit.Event{
 		ActorID: actor, Action: action, EntityType: model.EntityAdminAccount, EntityID: target,
@@ -81,7 +82,17 @@ func (s *Accounts) record(ctx context.Context, actor, target, action string, bef
 	})
 	if err != nil {
 		s.d.Log.ErrorContext(ctx, "admin audit write failed", "action", action, "err", err)
+		return apperror.Internal(err)
 	}
+	return nil
+}
+
+// audited runs the change and its audit row in one transaction.
+func (s *Accounts) audited(ctx context.Context, fn func(ctx context.Context) error) error {
+	if s.d.Tx == nil {
+		return fn(ctx)
+	}
+	return s.d.Tx.InTx(ctx, fn)
 }
 
 // List returns every account, oldest first.
@@ -121,13 +132,18 @@ func (s *Accounts) Create(ctx context.Context, actor reqctx.Admin, email string,
 		ID: ids.New(), Email: email, PasswordHash: hash, MustChangePassword: true, Role: string(role),
 		Status: string(enum.AdminStatusActive), CreatedByID: ptr(actor.AdminID), CreatedAt: now, UpdatedAt: now,
 	}
-	if err := s.store.Create(ctx, created); err != nil {
-		if errors.Is(err, model.ErrEmailInUse) {
-			return Invitation{}, model.ErrEmailInUse
+	err = s.audited(ctx, func(ctx context.Context) error {
+		if err := s.store.Create(ctx, created); err != nil {
+			if errors.Is(err, model.ErrEmailInUse) {
+				return model.ErrEmailInUse
+			}
+			return apperror.Internal(err)
 		}
-		return Invitation{}, apperror.Internal(err)
+		return s.record(ctx, actor.AdminID, created.ID, model.ActionCreate, nil, map[string]string{"role": string(role)})
+	})
+	if err != nil {
+		return Invitation{}, err
 	}
-	s.record(ctx, actor.AdminID, created.ID, model.ActionCreate, nil, map[string]string{"role": string(role)})
 	queued := true
 	if err := s.mail.SendInvite(ctx, email, string(role), temporary); err != nil {
 		queued = false
@@ -154,11 +170,17 @@ func (s *Accounts) SetRole(ctx context.Context, actor reqctx.Admin, id string, r
 			return Account{}, err
 		}
 	}
-	updated, err := s.store.SetRole(ctx, id, string(role), s.d.Clock.Now())
+	var updated *model.Account
+	err = s.audited(ctx, func(ctx context.Context) error {
+		var err error
+		if updated, err = s.store.SetRole(ctx, id, string(role), s.d.Clock.Now()); err != nil {
+			return apperror.Internal(err)
+		}
+		return s.record(ctx, actor.AdminID, id, model.ActionRoleSet, map[string]string{"role": target.Role}, map[string]string{"role": string(role)})
+	})
 	if err != nil {
-		return Account{}, apperror.Internal(err)
+		return Account{}, err
 	}
-	s.record(ctx, actor.AdminID, id, model.ActionRoleSet, map[string]string{"role": target.Role}, map[string]string{"role": string(role)})
 	return accountOf(updated), nil
 }
 
@@ -176,12 +198,18 @@ func (s *Accounts) Disable(ctx context.Context, actor reqctx.Admin, id string) (
 			return Account{}, err
 		}
 	}
-	updated, err := s.store.Disable(ctx, id, s.d.Clock.Now())
+	var updated *model.Account
+	err = s.audited(ctx, func(ctx context.Context) error {
+		var err error
+		if updated, err = s.store.Disable(ctx, id, s.d.Clock.Now()); err != nil {
+			return apperror.Internal(err)
+		}
+		return s.record(ctx, actor.AdminID, id, model.ActionDisable,
+			map[string]string{"status": target.Status}, map[string]string{"status": string(enum.AdminStatusDisabled)})
+	})
 	if err != nil {
-		return Account{}, apperror.Internal(err)
+		return Account{}, err
 	}
-	s.record(ctx, actor.AdminID, id, model.ActionDisable,
-		map[string]string{"status": target.Status}, map[string]string{"status": string(enum.AdminStatusDisabled)})
 	return accountOf(updated), nil
 }
 
@@ -191,12 +219,18 @@ func (s *Accounts) Enable(ctx context.Context, actor reqctx.Admin, id string) (A
 	if err != nil {
 		return Account{}, err
 	}
-	updated, err := s.store.Enable(ctx, id, s.d.Clock.Now())
+	var updated *model.Account
+	err = s.audited(ctx, func(ctx context.Context) error {
+		var err error
+		if updated, err = s.store.Enable(ctx, id, s.d.Clock.Now()); err != nil {
+			return apperror.Internal(err)
+		}
+		return s.record(ctx, actor.AdminID, id, model.ActionEnable,
+			map[string]string{"status": target.Status}, map[string]string{"status": string(enum.AdminStatusActive)})
+	})
 	if err != nil {
-		return Account{}, apperror.Internal(err)
+		return Account{}, err
 	}
-	s.record(ctx, actor.AdminID, id, model.ActionEnable,
-		map[string]string{"status": target.Status}, map[string]string{"status": string(enum.AdminStatusActive)})
 	return accountOf(updated), nil
 }
 
@@ -206,11 +240,17 @@ func (s *Accounts) ResetTotp(ctx context.Context, actor reqctx.Admin, id string)
 	if _, err := s.target(ctx, id); err != nil {
 		return Account{}, err
 	}
-	updated, err := s.store.ResetTotp(ctx, id, s.d.Clock.Now())
+	var updated *model.Account
+	err := s.audited(ctx, func(ctx context.Context) error {
+		var err error
+		if updated, err = s.store.ResetTotp(ctx, id, s.d.Clock.Now()); err != nil {
+			return apperror.Internal(err)
+		}
+		return s.record(ctx, actor.AdminID, id, model.ActionTotpReset, nil, nil)
+	})
 	if err != nil {
-		return Account{}, apperror.Internal(err)
+		return Account{}, err
 	}
-	s.record(ctx, actor.AdminID, id, model.ActionTotpReset, nil, nil)
 	return accountOf(updated), nil
 }
 
