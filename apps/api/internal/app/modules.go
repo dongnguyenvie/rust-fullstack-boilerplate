@@ -49,7 +49,7 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
-	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
+	ph := photos.New(d, provide("photos", photos.Providers{Files: photosFiles{fl.Port()}, Members: onboarding{w}, Objects: photosObjects{d.Uploads}}))
 	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
 	sf := safety.New(d, provide("safety", safety.Providers{
 		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
