@@ -3,7 +3,7 @@ title: "BP-1.17 Web: admin console trimmed"
 id: BP-1.17
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: web
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 17
 started: "2026-11-01"
-started_at: "2026-10-31T20:31:12.578Z"
+finished: "2026-11-01"
+minutes: 4
 ---
 
 # BP-1.17 Web: admin console trimmed
@@ -60,3 +61,4 @@ Always: commit on `task/bp-1-17` as you go (`<area>: <what>`, last line `BP-1.17
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 4m: Admin console trimmed: photo/verification queues, dating profile fields, clear-content and promo-code leftovers out; admin type-clean
