@@ -86,6 +86,8 @@ export const en = {
     OTP_LOCKED: 'Too many wrong attempts. Request a new code.',
     OTP_COOLDOWN: 'Please wait {{seconds}} s before requesting a new code.',
     INVALID_ID_TOKEN: 'Sign-in could not be verified. Please try again.',
+    IDENTITY_IN_USE:
+      'This email already belongs to an account. Sign in with the method you used before, then link Facebook in Settings.',
     CONSENT_REQUIRED: 'Please accept the Terms of Service and Privacy Policy.',
     CONSENT_OUTDATED: 'Our terms changed. Please accept the latest versions.',
     ACCOUNT_SUSPENDED: 'Your account is suspended until {{until}}.',

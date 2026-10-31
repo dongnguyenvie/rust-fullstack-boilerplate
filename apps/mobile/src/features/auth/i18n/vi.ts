@@ -88,6 +88,8 @@ export const vi: typeof en = {
     OTP_LOCKED: 'Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu mã mới.',
     OTP_COOLDOWN: 'Vui lòng đợi {{seconds}} giây trước khi yêu cầu mã mới.',
     INVALID_ID_TOKEN: 'Không xác minh được đăng nhập. Vui lòng thử lại.',
+    IDENTITY_IN_USE:
+      'Email này đã thuộc về một tài khoản. Hãy đăng nhập bằng cách bạn đã dùng trước đó, rồi liên kết Facebook trong Cài đặt.',
     CONSENT_REQUIRED: 'Vui lòng chấp nhận Điều khoản dịch vụ và Chính sách quyền riêng tư.',
     CONSENT_OUTDATED: 'Điều khoản đã thay đổi. Vui lòng chấp nhận phiên bản mới nhất.',
     ACCOUNT_SUSPENDED: 'Tài khoản của bạn bị tạm khóa đến {{until}}.',
