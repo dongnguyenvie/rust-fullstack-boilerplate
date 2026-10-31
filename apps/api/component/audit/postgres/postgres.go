@@ -8,6 +8,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"api/common/dbtx"
 	"api/common/ids"
 	"api/common/reqctx"
 	"api/component/audit"
@@ -31,7 +32,8 @@ type row struct {
 
 func (row) TableName() string { return "admin_audit_events" }
 
-// Writer is the GORM audit.Writer.
+// Writer is the GORM audit.Writer. When ctx carries a transaction (dbtx) the row joins it, so a
+// change and its audit row commit together; a failed write fails the transaction.
 type Writer struct{ db *gorm.DB }
 
 var _ audit.Writer = (*Writer)(nil)
@@ -85,7 +87,7 @@ func (w *Writer) Write(ctx context.Context, e audit.Event) error {
 	if e.RequestID == "" {
 		e.RequestID = reqctx.RequestID(ctx)
 	}
-	return w.db.WithContext(ctx).Create(&row{
+	return dbtx.Conn(ctx, w.db).Create(&row{
 		ID: e.ID, ActorID: ptr(e.ActorID), Action: e.Action, EntityType: e.EntityType,
 		EntityID: ptr(e.EntityID), TargetUserID: ptr(e.TargetUserID), RequestID: ptr(e.RequestID),
 		BeforeState: before, AfterState: after,
