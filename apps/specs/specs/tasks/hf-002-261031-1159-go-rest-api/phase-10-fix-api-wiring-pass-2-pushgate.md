@@ -3,19 +3,20 @@ title: "HF-2.10 Fix: API wiring pass 2: PushGate, safety members / matches / con
 id: HF-2.10
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-10
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 10
+started: "2026-10-31"
 ---
 
 # HF-2.10 Fix: API wiring pass 2: PushGate, safety members / matches / conversations / swipes / snapshot, admin user index report / flag filters and users ExportSources are still no-ops
@@ -52,3 +53,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
   `openapi.yaml`). Gates: the Go gates of HF-2 plus `lint:names`.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-10)
