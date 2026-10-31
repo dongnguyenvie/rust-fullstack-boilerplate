@@ -3,7 +3,7 @@ title: "HF-2.7 Tests: Go API foundation unit and HTTP tests, boots"
 id: HF-2.7
 kind: phase
 plan: HF-2
-status: blocked
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
@@ -86,3 +86,4 @@ dating modules are tested in HF-3.6).
 - 2026-10-31 in-progress → blocked (task/hf-2-7): waiting for HF-2.12
 - 2026-10-31 waiting for HF-2.13 too
 - 2026-10-31 waiting for HF-2.14 too
+- 2026-10-31 blocked → in-progress (task/hf-2-7)
