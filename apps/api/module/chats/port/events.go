@@ -6,10 +6,6 @@ import "api/module/chats/model"
 const (
 	TopicMessageSent  = model.TopicMessageSent
 	TopicPhotoPending = model.TopicPhotoPending
-	// TopicCallRinging and TopicCallMissed are no longer published: calls are out of chats.
-	// TODO(BP-1.11): drop with the call notifications of the notifications module.
-	TopicCallRinging = "chats.callRinging"
-	TopicCallMissed  = "chats.callMissed"
 )
 
 // TopicChatConversationOpened is model.TopicChatConversationOpened, for the modules that listen to it.

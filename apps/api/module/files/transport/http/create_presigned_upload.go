@@ -19,7 +19,7 @@ type CreatePresignedUploadBody struct {
 	Folder      string               `json:"folder,omitempty" pattern:"^[a-zA-Z0-9/_-]{1,100}$"`
 	ContentType string               `json:"contentType"`
 	FileSize    int                  `json:"fileSize" minimum:"1" maximum:"20971520" doc:"Bytes"`
-	FeatureType enum.FileFeatureType `json:"featureType" enum:"PROFILE_PHOTO,CHAT_PHOTO,CHAT_VOICE,PROFILE_VIDEO,VERIFICATION_SELFIE,SUPPORT_SCREENSHOT"`
+	FeatureType enum.FileFeatureType `json:"featureType" enum:"PROFILE_PHOTO,CHAT_PHOTO,SUPPORT_SCREENSHOT"`
 	IsPublic    bool                 `json:"isPublic,omitempty"`
 	ExpiresIn   int                  `json:"expiresIn,omitempty" minimum:"60" maximum:"3600" doc:"Seconds the upload URL lives"`
 }

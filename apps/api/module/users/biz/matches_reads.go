@@ -16,7 +16,7 @@ type MatchesReadsStore interface {
 
 var _ port.MatchesReads = (*MatchesReads)(nil)
 
-// MatchesReads answers the matches module's member reads (MAT-25, ADM-40).
+// MatchesReads answers the active and demo member reads (moderation's demo filter, ADM-40).
 type MatchesReads struct{ store MatchesReadsStore }
 
 // NewMatchesReads returns the reads.

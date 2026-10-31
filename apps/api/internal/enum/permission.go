@@ -5,7 +5,7 @@ package enum
 // PermissionKey mirrors PermissionKey (packages/core enums/permission.enum.ts).
 //
 // Every grantable staff permission, in `resource:verb` form.
-// RBAC covers staff only (admin console): members of the dating app carry no
+// RBAC covers staff only (admin console): members carry no
 // role. This enum is the single source of truth for permission keys — handlers
 // check a member (`@PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })`),
 // the seed writes them into the `permissions` table, and roles grant a subset
@@ -22,10 +22,8 @@ const (
 	PermissionKeyUserSuspend      PermissionKey = "user:suspend"
 	PermissionKeyUserBan          PermissionKey = "user:ban"
 	PermissionKeyUserRestore      PermissionKey = "user:restore"
-	PermissionKeyContentClear     PermissionKey = "content:clear"
 	PermissionKeyReportRead       PermissionKey = "report:read"
 	PermissionKeyReportResolve    PermissionKey = "report:resolve"
-	PermissionKeyPhotoReview      PermissionKey = "photo:review"
 	PermissionKeyFlagReview       PermissionKey = "flag:review"
 	PermissionKeyEvidenceRead     PermissionKey = "evidence:read"
 	PermissionKeyBanListRead      PermissionKey = "ban_list:read"
@@ -42,4 +40,4 @@ const (
 )
 
 // PermissionKeyValues lists every PermissionKey.
-var PermissionKeyValues = []PermissionKey{PermissionKeyUserRead, PermissionKeyUserReadPrivate, PermissionKeyUserWarn, PermissionKeyUserSuspend, PermissionKeyUserBan, PermissionKeyUserRestore, PermissionKeyContentClear, PermissionKeyReportRead, PermissionKeyReportResolve, PermissionKeyPhotoReview, PermissionKeyFlagReview, PermissionKeyEvidenceRead, PermissionKeyBanListRead, PermissionKeyBanListWrite, PermissionKeySupportRead, PermissionKeySupportReply, PermissionKeySubscriptionRead, PermissionKeyMetricsRead, PermissionKeyRevenueRead, PermissionKeyAuditRead, PermissionKeyAppConfigWrite, PermissionKeyAdminWrite, PermissionKeyCampaignWrite}
+var PermissionKeyValues = []PermissionKey{PermissionKeyUserRead, PermissionKeyUserReadPrivate, PermissionKeyUserWarn, PermissionKeyUserSuspend, PermissionKeyUserBan, PermissionKeyUserRestore, PermissionKeyReportRead, PermissionKeyReportResolve, PermissionKeyFlagReview, PermissionKeyEvidenceRead, PermissionKeyBanListRead, PermissionKeyBanListWrite, PermissionKeySupportRead, PermissionKeySupportReply, PermissionKeySubscriptionRead, PermissionKeyMetricsRead, PermissionKeyRevenueRead, PermissionKeyAuditRead, PermissionKeyAppConfigWrite, PermissionKeyAdminWrite, PermissionKeyCampaignWrite}

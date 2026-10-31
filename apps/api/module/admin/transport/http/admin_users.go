@@ -18,7 +18,7 @@ type usersInput struct {
 	paging.Input
 	Query         string                `query:"query" maxLength:"254" doc:"Member id, first name (prefix), email or Google/Apple subject (the last two need user:read_private)"`
 	Status        enum.MemberStatus     `query:"status" enum:"ONBOARDING,ACTIVE,PAUSED,HIDDEN,SUSPENDED,BANNED,DELETED"`
-	Tier          enum.SubscriptionTier `query:"tier" enum:"FREE,PLUS,GOLD,PLATINUM"`
+	Tier          enum.SubscriptionTier `query:"tier" enum:"FREE,PREMIUM"`
 	Flagged       string                `query:"flagged" enum:"true,false" doc:"Has an unresolved automatic flag"`
 	HasOpenReport string                `query:"hasOpenReport" enum:"true,false"`
 }

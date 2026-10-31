@@ -9,7 +9,7 @@ export const HOUR_MS = 60 * MINUTE_MS;
 export const DAY_MS = 24 * HOUR_MS;
 
 /**
- * ENG-89: the zone that owns the day of global batches (Top Picks, admin metrics).
+ * ENG-89: the zone that owns the day of global batches (admin metrics).
  * Member quotas and anything a member reads as "their day" use the member's own zone.
  */
 export const PRODUCT_TIME_ZONE = 'Asia/Ho_Chi_Minh';

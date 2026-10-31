@@ -40,8 +40,7 @@ type Presigned struct {
 }
 
 var photoFeatures = []enum.FileFeatureType{
-	enum.FileFeatureTypeProfilePhoto, enum.FileFeatureTypeChatPhoto,
-	enum.FileFeatureTypeVerificationSelfie, enum.FileFeatureTypeSupportScreenshot,
+	enum.FileFeatureTypeProfilePhoto, enum.FileFeatureTypeChatPhoto, enum.FileFeatureTypeSupportScreenshot,
 }
 
 func has(list []enum.FileFeatureType, f enum.FileFeatureType) bool {
@@ -82,13 +81,10 @@ func (u *CreatePresignedUpload) Run(ctx context.Context, userID string, in Presi
 		return Presigned{}, model.ErrFileInvalid
 	}
 	maxBytes := model.PhotoMaxBytes
-	switch in.FeatureType { //nolint:exhaustive // the other features keep the photo cap
-	case enum.FileFeatureTypeSupportScreenshot:
+	if in.FeatureType == enum.FileFeatureTypeSupportScreenshot {
 		maxBytes = model.SupportScreenshotMaxBytes
-	case enum.FileFeatureTypeProfileVideo:
-		maxBytes = model.ProfileVideoMaxBytes
 	}
-	if (has(photoFeatures, in.FeatureType) || in.FeatureType == enum.FileFeatureTypeProfileVideo) && in.FileSize > maxBytes {
+	if has(photoFeatures, in.FeatureType) && in.FileSize > maxBytes {
 		return Presigned{}, model.ErrFileInvalid
 	}
 	if has(photoFeatures, in.FeatureType) && !contains(model.PhotoTypes, in.ContentType) {

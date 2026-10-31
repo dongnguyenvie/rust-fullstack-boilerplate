@@ -24,8 +24,6 @@ const (
 	CodeResourceVersionConflict = "RESOURCE_VERSION_CONFLICT"
 	CodeOnboardingRequired      = "ONBOARDING_REQUIRED"
 	CodeEntitlementRequired     = "ENTITLEMENT_REQUIRED"
-	CodeLocationRequired        = "LOCATION_REQUIRED"
-	CodeProfilePaused           = "PROFILE_PAUSED"
 	CodeTextContactInfo         = "TEXT_CONTACT_INFO"
 	CodeNoteRequired            = "NOTE_REQUIRED"
 	CodeInvalidTarget           = "INVALID_TARGET"
@@ -47,17 +45,12 @@ const (
 	CodeAccountBanned          = "ACCOUNT_BANNED"
 	CodeAccountPendingDeletion = "ACCOUNT_PENDING_DELETION"
 	CodeInvalidFirstName       = "INVALID_FIRST_NAME"
-	CodeUnderage               = "UNDERAGE"
-	CodeInvalidBirthday        = "INVALID_BIRTHDAY"
-	CodeBirthdayLocked         = "BIRTHDAY_LOCKED"
-	CodeInvalidLocation        = "INVALID_LOCATION"
 	CodeOnboardingIncomplete   = "ONBOARDING_INCOMPLETE"
 	CodeLastIdentity           = "LAST_IDENTITY"
 	CodeRestoreUnavailable     = "RESTORE_UNAVAILABLE"
 	CodeExportRateLimited      = "EXPORT_RATE_LIMITED"
 	CodeExportNotReady         = "EXPORT_NOT_READY"
 	CodeExportExpired          = "EXPORT_EXPIRED"
-	CodePlaceNotFound          = "PLACE_NOT_FOUND"
 
 	// Admin console accounts.
 	CodeInvalidCredentials     = "INVALID_CREDENTIALS"
@@ -86,60 +79,28 @@ const (
 	CodeFileUnavailable = "FILE_UNAVAILABLE"
 	CodeFileAttached    = "FILE_ATTACHED"
 
-	// Profile, photos and video.
-	CodeInvalidInterest     = "INVALID_INTEREST"
-	CodeInvalidAgeRange     = "INVALID_AGE_RANGE"
-	CodeInvalidProfileField = "INVALID_PROFILE_FIELD"
-	CodeInvalidDistance     = "INVALID_DISTANCE"
-	CodePauseNotAllowed     = "PAUSE_NOT_ALLOWED"
-	CodeInvalidPrompt       = "INVALID_PROMPT"
-	CodeSpotifyNotConnected = "SPOTIFY_NOT_CONNECTED"
-	CodeSpotifyUnavailable  = "SPOTIFY_UNAVAILABLE"
-	CodePhotosMax           = "PHOTOS_MAX"
-	CodePhotosMin           = "PHOTOS_MIN"
-	CodePhotoInvalid        = "PHOTO_INVALID"
-	CodeInvalidOrder        = "INVALID_ORDER"
-	CodeVideoInvalid        = "VIDEO_INVALID"
+	// Photos.
+	CodePhotosMax    = "PHOTOS_MAX"
+	CodePhotoInvalid = "PHOTO_INVALID"
+	CodeInvalidOrder = "INVALID_ORDER"
 
-	// Discovery and swipes.
-	CodeBoostActive           = "BOOST_ACTIVE"
-	CodeNoBoostsLeft          = "NO_BOOSTS_LEFT"
-	CodeThemeNotFound         = "THEME_NOT_FOUND"
-	CodeAlreadySwiped         = "ALREADY_SWIPED"
-	CodeLikeLimitReached      = "LIKE_LIMIT_REACHED"
-	CodeSuperLikeLimitReached = "SUPER_LIKE_LIMIT_REACHED"
-	CodeRewindNotAllowed      = "REWIND_NOT_ALLOWED"
-
-	// Matches and chat.
-	CodeExtendNotAllowed = "EXTEND_NOT_ALLOWED"
+	// Chat.
 	CodeMessageEmpty     = "MESSAGE_EMPTY"
 	CodeMessageTooLong   = "MESSAGE_TOO_LONG"
 	CodePhotoUnsupported = "PHOTO_UNSUPPORTED"
-	CodePhotoRejected    = "PHOTO_REJECTED"
-	CodeConfirmRequired  = "CONFIRM_REQUIRED"
-	CodeGifUnavailable   = "GIF_UNAVAILABLE"
-	CodeVoiceInvalid     = "VOICE_INVALID"
 	CodeUnsendExpired    = "UNSEND_EXPIRED"
-	CodeCallsLocked      = "CALLS_LOCKED"
-	CodeCallBusy         = "CALL_BUSY"
+	CodeChatNotAllowed   = "CHAT_NOT_ALLOWED"
 
 	// Safety.
 	CodeDetailsRequired = "DETAILS_REQUIRED"
-	CodePepperOutdated  = "PEPPER_OUTDATED"
-	CodeInvalidHashes   = "INVALID_HASHES"
 
-	// Moderation, verification and appeals.
+	// Moderation and appeals.
 	CodeInvalidDuration    = "INVALID_DURATION"
 	CodeActionRequired     = "ACTION_REQUIRED"
 	CodeAlreadyResolved    = "ALREADY_RESOLVED"
 	CodeReasonRequired     = "REASON_REQUIRED"
-	CodeFieldRequired      = "FIELD_REQUIRED"
 	CodeClaimed            = "CLAIMED"
 	CodeNotEligible        = "NOT_ELIGIBLE"
-	CodeAlreadyVerified    = "ALREADY_VERIFIED"
-	CodeAlreadyPending     = "ALREADY_PENDING"
-	CodeNoApprovedPhoto    = "NO_APPROVED_PHOTO"
-	CodeUploadMissing      = "UPLOAD_MISSING"
 	CodeAppealTokenInvalid = "APPEAL_TOKEN_INVALID"
 	CodeAlreadyAppealed    = "ALREADY_APPEALED"
 	CodeMessageLength      = "MESSAGE_LENGTH"
@@ -152,19 +113,12 @@ const (
 	CodeInvalidUnsubscribeToken = "INVALID_UNSUBSCRIBE_TOKEN"
 	CodeNoTestRecipient         = "NO_TEST_RECIPIENT"
 
-	// Subscriptions, promo codes and invites.
+	// Subscriptions.
 	CodeInvalidPurchase                 = "INVALID_PURCHASE"
 	CodeUnknownProduct                  = "UNKNOWN_PRODUCT"
 	CodePurchaseBelongsToAnotherAccount = "PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT"
 	CodeStoreUnavailable                = "STORE_UNAVAILABLE"
 	CodeStoreNotSupported               = "STORE_NOT_SUPPORTED"
-	CodePromoCodeInvalid                = "PROMO_CODE_INVALID"
-	CodePromoCodeAlreadyRedeemed        = "PROMO_CODE_ALREADY_REDEEMED"
-	CodeInviteCodeInvalid               = "INVITE_CODE_INVALID"
-	CodeInviteAlreadyApplied            = "INVITE_ALREADY_APPLIED"
-	CodeInviteWindowClosed              = "INVITE_WINDOW_CLOSED"
-	CodeInviteSelf                      = "INVITE_SELF"
-	CodeInviteDeviceMatch               = "INVITE_DEVICE_MATCH"
 
 	// Support requests.
 	CodeEmailRequired     = "EMAIL_REQUIRED"

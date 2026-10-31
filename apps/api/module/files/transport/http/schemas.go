@@ -14,7 +14,7 @@ type File struct {
 	OriginalName string               `json:"originalName"`
 	ContentType  string               `json:"contentType"`
 	Size         int                  `json:"size"`
-	FeatureType  enum.FileFeatureType `json:"featureType" enum:"PROFILE_PHOTO,CHAT_PHOTO,CHAT_VOICE,PROFILE_VIDEO,VERIFICATION_SELFIE,SUPPORT_SCREENSHOT"`
+	FeatureType  enum.FileFeatureType `json:"featureType" enum:"PROFILE_PHOTO,CHAT_PHOTO,SUPPORT_SCREENSHOT"`
 	IsPublic     bool                 `json:"isPublic"`
 	Status       enum.FileStatus      `json:"status" enum:"PENDING,UPLOADED,ATTACHED,DELETED"`
 	URL          *string              `json:"url,omitempty" doc:"Public URL; only for public files"`

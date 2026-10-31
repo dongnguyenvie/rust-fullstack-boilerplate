@@ -41,6 +41,21 @@ export const ALLOW = [
   // The product line says what the repo is being stripped from (BP-1.1); BP-1.22 rewrites SUMMARY.md.
   { path: 'CLAUDE.md', line: 'Heart Flint', why: 'product line: being stripped from Heart Flint (BP-1)' },
   { path: 'SUMMARY.md', line: 'Heart Flint', why: 'product paragraph until the SUMMARY rewrite (BP-1.22)' },
+  {
+    path: 'packages/repo-skills/IMPROVEMENTS.md',
+    why: 'retrospective of past plans: it names the product those plans built (history, not code)',
+  },
+  // The `underage` report reason and ban reason stay in the kept safety and moderation rules.
+  ...[
+    'apps/api/module/safety/**',
+    'apps/api/module/moderation/**',
+    'apps/api/internal/enum/safety.go',
+    'packages/core/src/enums/safety.enum.ts',
+  ].map((path) => ({
+    path,
+    line: 'underage|Underage|UNDERAGE',
+    why: 'report reason and ban reason `underage` (SAF-16, SAF-35, MOD-18, MOD-22, MOD-80)',
+  })),
 ];
 
 export const GROUPS = [

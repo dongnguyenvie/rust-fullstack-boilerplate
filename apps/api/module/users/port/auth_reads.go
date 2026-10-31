@@ -38,6 +38,6 @@ type AuthReads interface {
 	// SetName sets the display name.
 	SetName(ctx context.Context, id, name string) error
 	// TouchLastActive stamps last_active_at unless it was stamped within the throttle already
-	// (DIS-80, ENG-575), so replicas without a shared cache still write at most once per window.
+	// (ENG-575), so replicas without a shared cache still write at most once per window.
 	TouchLastActive(ctx context.Context, id string, now time.Time, throttle time.Duration) error
 }

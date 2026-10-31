@@ -44,14 +44,13 @@ func (b photosBlocks) IsBlocked(ctx context.Context, x, y string) (bool, error) 
 }
 
 // photosFiles gives photos the files module (presign, confirm with the object key, attach, release).
-// TODO(BP-1.13): files port.Upload carries no Headers yet; PHO-3 returns them.
 type photosFiles struct{ f filesport.Files }
 
 func (p photosFiles) Presign(ctx context.Context, userID string, in photosbiz.UploadRequest) (photosbiz.UploadSlot, error) {
 	up, err := p.f.Presign(ctx, userID, filesport.PresignInput{
 		Filename: in.Filename, ContentType: in.ContentType, FileSize: in.Size, FeatureType: in.FeatureType,
 	})
-	return photosbiz.UploadSlot{FileID: up.File.ID, URL: up.UploadURL, ExpiresAt: up.ExpiresAt}, err
+	return photosbiz.UploadSlot{FileID: up.File.ID, URL: up.UploadURL, Headers: up.Headers, ExpiresAt: up.ExpiresAt}, err
 }
 
 func (p photosFiles) Confirm(ctx context.Context, fileID, userID string) (photosbiz.UploadedFile, error) {

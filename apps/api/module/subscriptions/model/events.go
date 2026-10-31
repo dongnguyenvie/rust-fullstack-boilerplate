@@ -6,8 +6,7 @@ import "api/internal/enum"
 const (
 	// TopicStarted is a member going from the free plan to a paid one.
 	TopicStarted = "subscriptions.started"
-	// TopicEnded is a member's last paid plan ending (expiry, refund or revoke); users sends a
-	// passporting member home (DIS-115).
+	// TopicEnded is a member's last paid plan ending (expiry, refund or revoke).
 	TopicEnded = "subscriptions.ended"
 )
 

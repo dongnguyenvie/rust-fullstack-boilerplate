@@ -11,13 +11,10 @@ export const AnalyticsEvent = {
   PURCHASE_STARTED: 'purchase_started',
   PURCHASE_FAILED: 'purchase_failed',
   UPSELL_VIEWED: 'upsell_viewed',
-  DECK_VIEWED: 'deck_viewed',
-  PROFILE_OPENED: 'profile_opened',
   SUPPORT_SUBMITTED: 'support_submitted',
   // Server events (ENG-9): sent by the api from domain events, never by clients
   SIGNED_UP: 'signed_up',
   ONBOARDING_COMPLETED: 'onboarding_completed',
-  MATCH_CREATED: 'match_created',
   FIRST_MESSAGE_SENT: 'first_message_sent',
   SUBSCRIPTION_STARTED: 'subscription_started',
   SUBSCRIPTION_ENDED: 'subscription_ended',
@@ -36,12 +33,9 @@ export interface AnalyticsEventProperties {
   [AnalyticsEvent.PURCHASE_STARTED]: { product_id: string };
   [AnalyticsEvent.PURCHASE_FAILED]: { product_id: string; reason: string };
   [AnalyticsEvent.UPSELL_VIEWED]: { entry_point: PaywallEntry };
-  [AnalyticsEvent.DECK_VIEWED]: Record<string, never>;
-  [AnalyticsEvent.PROFILE_OPENED]: { source: string };
   [AnalyticsEvent.SUPPORT_SUBMITTED]: { category: string };
   [AnalyticsEvent.SIGNED_UP]: { method: 'email' | 'phone' | 'google' | 'apple' | 'facebook' };
-  [AnalyticsEvent.ONBOARDING_COMPLETED]: { photo_count: number; seconds_since_sign_up: number };
-  [AnalyticsEvent.MATCH_CREATED]: { is_super_like: boolean };
+  [AnalyticsEvent.ONBOARDING_COMPLETED]: { seconds_since_sign_up: number };
   [AnalyticsEvent.FIRST_MESSAGE_SENT]: { type: 'text' | 'photo' };
   [AnalyticsEvent.SUBSCRIPTION_STARTED]: { plan: string; store: string; product_id: string };
   [AnalyticsEvent.SUBSCRIPTION_ENDED]: { plan: string; store: string; product_id: string };

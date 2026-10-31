@@ -2,7 +2,7 @@ package port
 
 import "context"
 
-// SafetyIdentities are the phone and email identities of a member (the contact blocks, SAF-49).
+// SafetyIdentities are the phone and email identities of a member.
 type SafetyIdentities struct {
 	Phones []string
 	Emails []string

@@ -62,9 +62,6 @@ type Config struct {
 	Realtime   Realtime
 	Stores     Stores
 	Moderation Moderation
-	Profiles   Profiles
-	Chat       Chat
-	Users      Users
 	Seed       Seed
 }
 
@@ -184,34 +181,8 @@ type Stores struct {
 
 // Moderation is the ban list (moderation.md).
 type Moderation struct {
-	// BanListSecret is the HMAC key of the ban list (ACC-70) and the underage block; never change it.
+	// BanListSecret is the HMAC key of the ban list (ACC-70); never change it.
 	BanListSecret string `env:"BAN_LIST_SECRET"`
-	// ContactBlockPepper peppers contact-block hashes (SAF-49), rotated with CONTACT_BLOCK_RULES.pepperVersion.
-	ContactBlockPepper string `env:"CONTACT_BLOCK_PEPPER"`
-}
-
-// Profiles holds Spotify on profiles (PRO-160..167); an empty client id uses the dev stub.
-type Profiles struct {
-	SpotifyClientID     string `env:"SPOTIFY_CLIENT_ID"`
-	SpotifyClientSecret string `env:"SPOTIFY_CLIENT_SECRET"`
-	SpotifyRedirectURI  string `env:"SPOTIFY_REDIRECT_URI"`
-}
-
-// Chat holds the offensive-text classifier (CHA-62, CHA-63), GIFs (CHA-70) and calls (CHA-104..106).
-type Chat struct {
-	OffensiveTextProvider  string  `env:"OFFENSIVE_TEXT_PROVIDER" envDefault:"wordlist"`
-	OffensiveTextURL       string  `env:"OFFENSIVE_TEXT_URL"`
-	OffensiveTextThreshold float64 `env:"OFFENSIVE_TEXT_THRESHOLD" envDefault:"0.8"`
-	GiphyAPIKey            string  `env:"GIPHY_API_KEY"`
-	LiveKitURL             string  `env:"LIVEKIT_URL"`
-	LiveKitAPIKey          string  `env:"LIVEKIT_API_KEY"`
-	LiveKitAPISecret       string  `env:"LIVEKIT_API_SECRET"`
-}
-
-// Users holds the users module settings.
-type Users struct {
-	// LocationMinIntervalS is the minimum seconds between stored location updates; 0 = the module rule.
-	LocationMinIntervalS int `env:"USERS_LOCATION_MIN_INTERVAL_S"`
 }
 
 // Seed is read by the seed command only (first admin, demo members), never by the running API.
@@ -282,7 +253,6 @@ func (c *Config) validate() error {
 			"JWT_PRIVATE_KEY":              c.Auth.JWTPrivateKey,
 			"JWT_PUBLIC_KEY":               c.Auth.JWTPublicKey,
 			"BAN_LIST_SECRET":              c.Moderation.BanListSecret,
-			"CONTACT_BLOCK_PEPPER":         c.Moderation.ContactBlockPepper,
 		}
 		for name, value := range required {
 			if value == "" {

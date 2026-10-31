@@ -1,7 +1,7 @@
 /**
  * Every grantable staff permission, in `resource:verb` form.
  *
- * RBAC covers staff only (admin console): members of the dating app carry no
+ * RBAC covers staff only (admin console): members carry no
  * role. This enum is the single source of truth for permission keys — handlers
  * check a member (`@PoliciesGuard({ permissions: [PermissionKey.ADMIN_WRITE] })`),
  * the seed writes them into the `permissions` table, and roles grant a subset
@@ -19,12 +19,10 @@ export enum PermissionKey {
   USER_SUSPEND = 'user:suspend',
   USER_BAN = 'user:ban',
   USER_RESTORE = 'user:restore',
-  CONTENT_CLEAR = 'content:clear',
 
   // Moderation queues
   REPORT_READ = 'report:read',
   REPORT_RESOLVE = 'report:resolve',
-  PHOTO_REVIEW = 'photo:review',
   FLAG_REVIEW = 'flag:review',
   /** Chat snapshots attached to a report. */
   EVIDENCE_READ = 'evidence:read',

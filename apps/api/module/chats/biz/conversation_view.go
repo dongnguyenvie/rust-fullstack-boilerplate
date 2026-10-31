@@ -10,7 +10,8 @@ import (
 
 // MemberSummary is the other member of a conversation as the viewer sees it (chat.md API): id
 // and name from users.
-// TODO(BP-1.13): photoUrl once chats has a photos provider (the member's main photo).
+// The spec's photoUrl (chat.md API) needs a photos provider for chats (photos port FirstPhotos);
+// not wired yet, see the BP-1.13 notes.
 type MemberSummary struct {
 	ID   string  `json:"id" format:"uuid"`
 	Name *string `json:"name"`

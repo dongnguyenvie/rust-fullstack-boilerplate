@@ -16,10 +16,7 @@ import (
 
 // Conversation is the state of one conversation (the push gate, NTF-1).
 type Conversation struct {
-	ID string
-	// MatchID is always "": conversations are per pair, not per match.
-	// TODO(BP-1.11): drop once the notifications push gate no longer reads it.
-	MatchID   string
+	ID        string
 	MemberIDs []string
 	ClosedAt  *time.Time
 }
@@ -35,13 +32,7 @@ type EvidenceMessage struct {
 	PhotoStatus *string
 	PhotoKey    *string
 	PhotoBucket *string
-	// GifURL, VoiceKey, VoiceBucket and VoiceDurationMs are always nil (no GIF or voice messages).
-	// TODO(BP-1.10): drop once internal/app/adapters_safety.go no longer maps them.
-	GifURL          *string
-	VoiceKey        *string
-	VoiceBucket     *string
-	VoiceDurationMs *int
-	UnsentAt        *time.Time
+	UnsentAt    *time.Time
 }
 
 // Chats is the chats module for other modules.
@@ -54,9 +45,6 @@ type Chats interface {
 	IsViewing(ctx context.Context, userID, conversationID string) bool
 	// UnreadMessages is the member's total unread messages (CHA-20, the NTF-5 badge).
 	UnreadMessages(ctx context.Context, userID string) (int, error)
-	// CallRinging is always false: there are no calls.
-	// TODO(BP-1.11): drop once the notifications call listeners are gone.
-	CallRinging(ctx context.Context, callID string) (bool, error)
 }
 
 // Adapter answers other modules from the chats use cases.
@@ -103,9 +91,6 @@ func (a *Adapter) UnreadMessages(ctx context.Context, userID string) (int, error
 	sum, err := a.unread.Run(ctx, userID)
 	return sum.Messages, err
 }
-
-// CallRinging implements Chats.
-func (a *Adapter) CallRinging(context.Context, string) (bool, error) { return false, nil }
 
 // Metrics is the admin MetricSource of MESSAGES and FIRST_MESSAGES (ADM-40).
 type Metrics struct{ counts *biz.AdminCounts }
