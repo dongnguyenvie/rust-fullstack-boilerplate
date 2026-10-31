@@ -33,6 +33,7 @@ type Store interface {
 	PhotoCountsStore
 	ExportStore
 	DiscoveryReadStore
+	ModerationReadsStore
 	// gen:store
 }
 
