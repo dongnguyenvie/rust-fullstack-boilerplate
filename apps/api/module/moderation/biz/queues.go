@@ -77,7 +77,7 @@ func (s *Service) reportItems(ctx context.Context, rows []model.Report) ([]Repor
 	if err != nil {
 		return nil, err
 	}
-	claims, err := s.claimsFor(ctx, enum.QueueItemTypeReport, reportIDs)
+	claims, err := s.ClaimsFor(ctx, enum.QueueItemTypeReport, reportIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (s *Service) reportItems(ctx context.Context, rows []model.Report) ([]Repor
 // ReportQueue lists reports: auto-hidden targets first, then urgent, then the target's open
 // reports, low-trust last, oldest first (MOD-31). status "" means open (OPEN and IN_REVIEW).
 func (s *Service) ReportQueue(ctx context.Context, status enum.ReportStatus, reason string, in paging.Input) (paging.Page[ReportItem], error) {
-	offset, err := offsetOf(in)
+	offset, err := OffsetOf(in)
 	if err != nil {
 		return paging.Page[ReportItem]{}, err
 	}
@@ -122,7 +122,7 @@ func (s *Service) ReportQueue(ctx context.Context, status enum.ReportStatus, rea
 	if len(rows) > in.Size() {
 		items = append(items, ReportItem{})
 	}
-	return offsetPage(items, in, offset)
+	return OffsetPage(items, in, offset)
 }
 
 // QueueCounts are the numbers of MOD-92.
@@ -285,7 +285,7 @@ func (s *Service) ResolveReport(ctx context.Context, actorID string, in ResolveR
 	if len(note) < model.NoteMin {
 		return ReportItem{}, model.ErrNoteRequired
 	}
-	if err := s.assertFree(ctx, actorID, enum.QueueItemTypeReport, []string{r.ID}); err != nil {
+	if err := s.AssertFree(ctx, actorID, enum.QueueItemTypeReport, []string{r.ID}); err != nil {
 		return ReportItem{}, err
 	}
 	now := s.Clock.Now()
@@ -412,7 +412,7 @@ func (s *Service) flagItems(ctx context.Context, rows []model.Flag) ([]FlagItem,
 
 // FlagQueue lists unresolved flags, urgent first, then oldest (MOD-39).
 func (s *Service) FlagQueue(ctx context.Context, typ enum.UserFlagType, in paging.Input) (paging.Page[FlagItem], error) {
-	offset, err := offsetOf(in)
+	offset, err := OffsetOf(in)
 	if err != nil {
 		return paging.Page[FlagItem]{}, err
 	}
@@ -427,7 +427,7 @@ func (s *Service) FlagQueue(ctx context.Context, typ enum.UserFlagType, in pagin
 	if len(rows) > in.Size() {
 		items = append(items, FlagItem{})
 	}
-	return offsetPage(items, in, offset)
+	return OffsetPage(items, in, offset)
 }
 
 // DismissFlag closes one open flag; dismissing AUTO_HIDDEN also lifts the hide (SAF-22).

@@ -274,7 +274,7 @@ func (s *Service) AppealQueue(ctx context.Context, status enum.AppealStatus, in 
 	if status == "" {
 		status = enum.AppealStatusPending
 	}
-	offset, err := offsetOf(in)
+	offset, err := OffsetOf(in)
 	if err != nil {
 		return paging.Page[AppealItem]{}, err
 	}
@@ -289,7 +289,7 @@ func (s *Service) AppealQueue(ctx context.Context, status enum.AppealStatus, in 
 	if len(rows) > in.Size() { // keep the has-next signal of the extra row
 		items = append(items, AppealItem{})
 	}
-	return offsetPage(items, in, offset)
+	return OffsetPage(items, in, offset)
 }
 
 func (s *Service) appealItems(ctx context.Context, rows []model.Appeal) ([]AppealItem, error) {

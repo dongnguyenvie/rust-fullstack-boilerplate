@@ -69,6 +69,48 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Notes
 
+- Shape: `moderation/screening/` and `moderation/verification/` each have `biz/` (`deps.go` with
+  `Store` / `Deps` / `// gen:store`, one struct per use case, shared steps as unexported helpers:
+  `screenings`, `decider`, `owned`, `badgeOf`, `stateOf`, `viewsOf`, `deleteSelfie`) and `storage/`
+  (`store.go` + `photo_reviews.go` / `verification_requests.go`). The entities stay in the module's
+  one `model/`, now one file per table plus `errors.go`, `events.go`, `jobs.go` (schedule ids and
+  crons too), `constants.go` (with the audit vocabulary and `AuditEntry`). Job, schedule, lane and
+  topic names are unchanged.
+- Import direction: the sub-folders import the parent `moderation/biz` (its `Claim`, `AccountState`,
+  `UploadSlot` / `UploadedFile`, `OffsetOf` / `OffsetPage`) and declare `Claims` / `Auditor`
+  interfaces that the parent `*biz.Service` fills (`AssertFree`, `ClaimsFor`, `DropClaims`,
+  `Record`); the parent never imports a sub-folder. HF-5.23 may move that shared kernel (claims,
+  audit, offset pages) into its own sub-folder.
+- Table debt: photos, profile_videos, profiles and profile_prompts are gone from
+  `tabledebt/moderation.txt` through new `photos/{port,biz,storage}/moderation_reads.go` +
+  `photos/moderation_reads.go` (pending / approved media, main photo, status, rewritten original)
+  and `profiles/.../moderation_reads.go` (verified badge, `ClearField` for CLEAR_CONTENT, which
+  `biz/actions.go` now calls through `Providers.ProfileFields`). The file is not deleted: admin_accounts,
+  report_snapshots, reports, user_flags and users are the queues' and sanctions' (HF-5.23). The
+  sweep's `NOT EXISTS` join of photos with photo_reviews became pages of the photos port's pending
+  media filtered by `ScreenedAmong`.
+- `UpdateReview` / `UpdateVerification` write column maps instead of `Save` (the HF-5.23 finding
+  `storage/gorm.go:573,728` was these two); the purge and the selfie deletion are their own
+  column updates (`MarkPurged`, `MarkSelfieDeleted`).
+- Transport: `http.go` is `routes.go`; every file uses `common/httpx` (no local `output` / `wrap` /
+  `member`); the 8 screening and verification operations are one file each with their wire structs
+  and mappers (`schemas.go`: `PhotoItem`, `VerificationItem`, `VerificationPhoto`, `MyVerification`,
+  `VerificationOutput`). `Claim` stays `biz.Claim` (the report queue shares the schema) until
+  HF-5.23; the admin section shape `PhotoScreening` is in `port`. `diff` of the contract is empty.
+- `internal/app`: the moderation line is `moderation.New(d, provide("moderation", Providers{…}))`;
+  profiles is built after moderation, so `adapters_moderation.go` holds `moderationProfiles`, filled
+  by one line after `profiles.New`. `wiring.go`'s `moderationAccounts`, `moderationChats` and
+  `verificationFiles` are reused unchanged (HF-5.27).
+- For HF-5.14 / HF-5.18: the new `photos/moderation_reads.go` reaches the store as
+  `m.handler.Svc.Store.(biz.ModerationReadsStore)` and `profiles/moderation_reads.go` as
+  `m.svc.Store.(…)` (the HF-5.12 pattern); converting those `module.go` files must keep them.
+- For HF-5.23: `pnpm gen api:operation moderation …` now finds `routes.go`, but `Handler` has no
+  `Store` / `Deps` and the parent `biz` has no `// gen:store` yet: do not run it before the parent
+  is converted.
+- For HF-5.27: `checkstructure` takes `parts[2]` of `module/<m>/…` as the layer, so in a sub-folder
+  (`module/moderation/screening/biz`) the biz-imports and storage ↔ transport rules and the
+  `txCarrier` check do not run (`tables` does). The sub-folders follow them by hand.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-22)
