@@ -1,0 +1,104 @@
+// Package http is the REST surface of the moderation module: the member's notices and selfie
+// verification, the public appeal, and the moderator queues and actions of the admin console.
+package http
+
+import (
+	"context"
+	nethttp "net/http"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"api/common/apperror"
+	"api/common/reqctx"
+	"api/internal/enum"
+	"api/middleware"
+	"api/module/moderation/biz"
+)
+
+const (
+	tag      = "moderation"
+	adminTag = "admin-moderation"
+)
+
+// Handler holds the use cases the operations call.
+type Handler struct {
+	Svc    *biz.Service
+	Guards *middleware.Guards
+}
+
+type output[T any] struct{ Body T }
+
+func wrap[T any](v T, err error) (*output[T], error) {
+	if err != nil {
+		return nil, err
+	}
+	return &output[T]{Body: v}, nil
+}
+
+// ModerationOKOutput is the body of operations that answer {ok}.
+type ModerationOKOutput struct {
+	OK bool `json:"ok"`
+}
+
+func member(ctx context.Context) (string, error) {
+	m, found := reqctx.MemberFrom(ctx)
+	if !found {
+		return "", apperror.Unauthenticated("sign-in required")
+	}
+	return m.UserID, nil
+}
+
+func adminID(ctx context.Context) (string, error) {
+	a, found := reqctx.AdminFrom(ctx)
+	if !found {
+		return "", apperror.Unauthenticated("admin sign-in required")
+	}
+	return a.AdminID, nil
+}
+
+// grants checks permissions that depend on the input (the permission of a sanction or a claim).
+func grants(ctx context.Context, perms ...enum.PermissionKey) error {
+	a, found := reqctx.AdminFrom(ctx)
+	if !found {
+		return apperror.Unauthenticated("admin sign-in required")
+	}
+	for _, p := range perms {
+		if !enum.RoleName(a.Role).Grants(p) {
+			return apperror.Forbidden(apperror.CodePermissionRequired, "")
+		}
+	}
+	return nil
+}
+
+func (h *Handler) memberOp(api huma.API, id, method, path, summary string) huma.Operation {
+	return huma.Operation{
+		OperationID: id, Method: method, Path: path, Tags: []string{tag}, Summary: summary,
+		Security: middleware.MemberSecurity, Middlewares: huma.Middlewares{h.Guards.MemberAuth(api)},
+	}
+}
+
+// adminOp is a staff operation; perms are checked before the handler runs, none means any admin.
+func (h *Handler) adminOp(api huma.API, id, method, path, summary string, perms ...enum.PermissionKey) huma.Operation {
+	mw := huma.Middlewares{h.Guards.AdminAuth(api)}
+	if len(perms) > 0 {
+		mw = append(mw, middleware.RequirePermission(api, perms...))
+	}
+	return huma.Operation{
+		OperationID: id, Method: method, Path: path, Tags: []string{adminTag}, Summary: summary,
+		Security: middleware.AdminSecurity, Middlewares: mw,
+	}
+}
+
+var (
+	get  = nethttp.MethodGet
+	post = nethttp.MethodPost
+)
+
+// Register adds the operations.
+func (h *Handler) Register(api huma.API) {
+	h.registerMember(api)
+	h.registerAppeals(api)
+	h.registerQueues(api)
+	h.registerActions(api)
+	h.registerVerification(api)
+}
