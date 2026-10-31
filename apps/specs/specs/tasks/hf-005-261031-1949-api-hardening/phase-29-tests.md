@@ -3,7 +3,7 @@ title: "HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-rep
 id: HF-5.29
 kind: phase
 plan: HF-5
-status: blocked
+status: in-progress
 area: test
 model: opus
 brainstorm: no
@@ -18,6 +18,7 @@ order: 29
 started: "2026-10-31"
 rerun: yes
 minutes: 19
+started_at: "2026-10-31T16:37:01.346Z"
 ---
 
 # HF-5.29 Tests: race, driver contracts on Redis, HTTP, load and multi-replica
@@ -154,3 +155,4 @@ ENG-489 for the non-dbtx query), `tabledebt/` is gone, `pnpm gen:check` passes; 
 - 2026-10-31 waiting for HF-5.36 too
 - 2026-10-31 waiting for HF-5.37 too
 - 2026-10-31 waiting for HF-5.38 too
+- 2026-10-31 blocked → in-progress (task/hf-5-29)
