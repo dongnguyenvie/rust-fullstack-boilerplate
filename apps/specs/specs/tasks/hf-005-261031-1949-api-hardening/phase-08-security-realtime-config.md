@@ -3,7 +3,7 @@ title: "HF-5.8 API: security of realtime, production config, uploads, store bill
 id: HF-5.8
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 8
 started: "2026-10-31"
-started_at: "2026-10-31T13:22:08.613Z"
+finished: "2026-10-31"
+minutes: 4
 ---
 
 # HF-5.8 API: security of realtime, production config, uploads, store billing
@@ -74,6 +75,13 @@ ENG-36, ENG-37, ENG-81 and the security rules from HF-5.1; D6.
 
 ## Notes
 
+- H2: sockets close with 4001 through pubsub (`Hub.CloseUser`, all replicas) on `auth.signedOut`, `auth.signedOutEverywhere`, `users.deleted` and `moderation.actionTaken` (SUSPEND/BAN), read by `module/realtime/listener.go` (to move to `component/events` after HF-5.6). A single-device sign-out closes all the member's sockets (the event carries a device id, not a session id); other devices refresh and reconnect. Each ping re-validates the socket's bearer token through the member guard (`Recheck`), so a missed event or an expired token ends within 30 s.
+- L8 cap 4029 per process (`REALTIME_MAX_SOCKETS_PER_MEMBER`); L9 slow reader 4008. Typing throttle in `presence.go` was already in place (one event per half TTL), no change.
+- Outside "Files owned", minimal: `internal/config/production.go` (new, per run notes; refusals + `Realtime` config), one call line plus `PublicAPIDocs` / `AppStoreAcceptSandbox` fields in `config.go`, one `AcceptSandbox:` argument in `internal/app/deps.go`, `module/realtime/listener.go`.
+- HF-5.10 / 5.11 clients: handle 4001 (refresh or sign out), 4008 (reconnect, refetch), 4029 (do not retry in a loop).
+- Spec (ENG-37 and the production refusals) belongs to HF-5.1; docs for PUBLIC_API_DOCS, APP_STORE_ACCEPT_SANDBOX to HF-5.28.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-8)
+- 2026-10-31 in-progress → done (task/hf-5-8) in 4m: Realtime close codes 4001/4008/4029 + per-ping recheck, production refusals, TRUST_PROXY_HOPS 0, public-only profile photos, sandbox gate, docs gate
