@@ -6,6 +6,8 @@ import (
 
 	"api/component/queue"
 	"api/internal/platform"
+	"api/module/photos"
+	"api/module/profiles"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -26,8 +28,12 @@ type GinModule interface {
 //
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
-	_ = d
-	return []Module{}
+	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
+	return []Module{
+		ph,
+		profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+			profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{})),
+	}
 }
 
 // noJobs ignores registrations (the OpenAPI dump runs no job).
