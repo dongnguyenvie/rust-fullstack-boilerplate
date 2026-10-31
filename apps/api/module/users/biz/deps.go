@@ -30,7 +30,6 @@ type Store interface {
 	CompleteOnboardingStore
 	UpdateLocaleStore
 	MembersStore
-	MatchesReadsStore
 	ChatsReadsStore
 	AuthReadsStore
 	DeleteAccountStore

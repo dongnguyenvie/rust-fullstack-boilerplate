@@ -23,7 +23,6 @@ type User struct {
 	PurgedAt              *time.Time
 	DeletionReason        *string
 	StatusBeforeDeletion  *string
-	IsDemo                bool
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
 }

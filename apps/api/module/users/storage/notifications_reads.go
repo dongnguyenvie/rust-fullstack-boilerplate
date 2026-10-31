@@ -24,7 +24,7 @@ func (s *Store) MailMembers(ctx context.Context, userIDs []string) ([]port.MailM
 	}
 	var rows []port.MailMember
 	err := dbtx.Conn(ctx, s.db).Raw(`
-		SELECT id::text AS id, email, first_name, locale, status, deleted_at, is_active, is_demo
+		SELECT id::text AS id, email, first_name, locale, status, deleted_at, is_active
 		FROM users WHERE id IN ?`, valid).Scan(&rows).Error
 	return rows, err
 }
@@ -42,7 +42,7 @@ func (s *Store) MailMemberIDByEmail(ctx context.Context, email string) (string, 
 // MailAudience implements biz.NotificationsReadsStore: MKT-9 over the users row, the segment's
 // activity window included; consent, suppression and photos are the notifications module's.
 func (s *Store) MailAudience(ctx context.Context, q port.MailAudienceQuery, afterID string, limit int) ([]port.MailAudienceMember, error) {
-	where := `deleted_at IS NULL AND is_active AND NOT is_demo
+	where := `deleted_at IS NULL AND is_active
 		AND status IN ('ONBOARDING','ACTIVE','PAUSED','HIDDEN')
 		AND email NOT LIKE '%.invalid'`
 	var args []any

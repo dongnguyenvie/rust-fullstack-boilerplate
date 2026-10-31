@@ -56,7 +56,7 @@ func modules(d platform.Deps) []Module {
 	sbLate := &subscriptionsLate{}
 	sbUsers := subscriptionsUsers{sbLate}
 	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
-		Accounts: sbUsers, DemoMembers: sbUsers,
+		Accounts: sbUsers,
 	}))
 
 	phLate := &photosLate{}
@@ -93,7 +93,7 @@ func modules(d platform.Deps) []Module {
 	mdSafety := sf.ModerationReads()
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
 		Accounts: moderationAccounts{members: us.Members(), sessions: au.Accounts()},
-		Reports:  mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
+		Reports:  mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate},
 	}))
 	auLate.moderation = mod.Port()
 	usLate.moderation, usLate.moderationReads = mod.Port(), mod.UsersReads()
