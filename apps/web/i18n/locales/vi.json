@@ -340,7 +340,6 @@
     "detail": {
       "back": "Quay lại danh sách",
       "noName": "Chưa có tên",
-      "onBanList": "Trong danh sách cấm",
       "flag": "Cờ: {type} ({priority})",
       "suspendedUntil": "Tạm khóa đến {date}",
       "none": "Không có gì.",

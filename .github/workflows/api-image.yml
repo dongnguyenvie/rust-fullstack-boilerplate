@@ -1,5 +1,5 @@
-# Build the API image and push it to GitHub Container Registry. Manual trigger only:
-# Actions → "API image" → Run workflow.
+# Build the Go API image (apps/api/Dockerfile: distroless, cmd/api + cmd/worker + goose + seed) and
+# push it to GitHub Container Registry. Manual trigger only: Actions → "API image" → Run workflow.
 #
 # Image: ghcr.io/<owner>/heart-flint-api. Tags come from the "tags" input (comma-separated),
 # default "latest".
@@ -23,6 +23,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # The Go gates first: a broken build never becomes an image.
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.sum
+
+      - name: Go gates
+        working-directory: apps/api
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go run ./tools/checkstructure
+          go run ./tools/checkopenapi
 
       - uses: docker/setup-buildx-action@v3
 

@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB = join(REPO_ROOT, 'apps/web');
 const LOCALES = join(WEB, 'i18n/locales');
-const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', 'graphql', 'i18n', 'public']);
+const SKIP_DIRS = new Set(['node_modules', '.nuxt', '.output', '__generated__', 'i18n', 'public']);
 /** Bare-string scan only: shadcn primitives and the dev-only `/design-system` gallery (fixture copy). */
 const BARE_TEXT_EXEMPT = /(^|\/)(shared\/ui|views\/design-system)\/|(^|\/)pages\/design-system\.vue$/;
 

@@ -3,19 +3,20 @@
 Signs a fresh member in by email OTP (the code is read from Mailpit, so the mail is really
 rendered and delivered) and the seeded admin in with password + TOTP, then opens every page in
 `apps/web/app/pages` in headless Chromium. A page fails on a page error, `Failed to resolve
-component`, a 5xx, a GraphQL error (placeholder ids on `[param]` pages may answer `NOT_FOUND`) or
-a bounce back to sign-in. It writes to the database (sets the member ACTIVE, re-enrols the admin's
+component`, a 5xx, an API error (`application/problem+json` from `/v1/…`; placeholder ids on
+`[param]` pages may answer `NOT_FOUND`) or a bounce back to sign-in. It writes to the database (sets the member ACTIVE, re-enrols the admin's
 TOTP), so it refuses any `DATABASE_URL` that is not on localhost.
 
 Prerequisites, all local:
 
 1. Dev stack: `docker compose -f docker-compose.dev.yml up -d` (Postgres, Redis, Mailpit on 1025 / 8025).
-2. Database: `pnpm --filter api db:deploy && pnpm --filter api seed` with `ADMIN_EMAIL` and
-   `ADMIN_PASSWORD` set (apps/api/.env), so the admin exists.
-3. API on 7001 with `SMTP_PORT=1025`: `pnpm --filter api start`.
+2. Database: `pnpm --filter api db:migrate && pnpm --filter api seed` with `DATABASE_URL`,
+   `ADMIN_EMAIL` and `ADMIN_PASSWORD` in the env (the Go API reads only its env), so the admin exists.
+3. API on 7001 with `SMTP_PORT=1025`: `pnpm --filter api dev`.
 4. Web on 3000 against it: `NUXT_PUBLIC_API_ENDPOINT=127.0.0.1:7001 npx nuxt dev --host 127.0.0.1`
    in apps/web (`CORS_ALLOWED_ORIGINS` on the API must include `http://127.0.0.1:3000`).
-5. Chromium for playwright-core: `pnpm exec playwright-core install chromium-headless-shell`
+5. `psql` (Postgres client tools) on the PATH: the smoke sets rows with it.
+6. Chromium for playwright-core: `pnpm exec playwright-core install chromium-headless-shell`
    (once; it lands in the Playwright cache).
 
 The script reads `DATABASE_URL`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the process env, then

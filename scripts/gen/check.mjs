@@ -5,10 +5,10 @@
  * 1. Makes a throwaway git worktree of HEAD in the OS temp dir and copies the working tree's
  *    uncommitted changes into it (tracked diffs and untracked files), so the check covers the
  *    templates as they are now. Your checkout is never written to.
- * 2. Installs and builds there (`pnpm install --frozen-lockfile --prefer-offline`, core, email, Prisma).
- * 3. Generates one sample of every target (module `samples`, enum `SampleKind`, hooks and
- *    composables over the sample documents, …), reruns each to show it adds nothing twice,
- *    regenerates the schema and both codegens, and has a screen call the sample hooks.
+ * 2. Installs and generates there (`pnpm install --frozen-lockfile --prefer-offline`, `pnpm generate`).
+ * 3. Generates one sample of every target (Go module `samples`, enum `SampleKind`, hooks and
+ *    composables over the sample operations, …), reruns each to show it adds nothing twice,
+ *    regenerates `openapi.yaml` and both Orval clients, and has a screen call the sample hooks.
  * 4. Runs the gates the samples touch, then removes the worktree (`--keep` leaves it for a look).
  *
  * It takes minutes, so it is not part of `typecheck:all`: run it after changing a generator
@@ -31,24 +31,25 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const keep = process.argv.includes('--keep');
 
-/** One sample per target, in dependency order (the API operations exist before the client documents). */
+/** One sample per target, in dependency order (the API operations exist before the client hooks). */
 const SAMPLES = [
   ['core:enum', 'SampleKind', '--values', 'ALPHA,BETA', '--area', 'sample'],
   ['api:module', 'samples'],
-  ['api:module', 'sample-notes', '--no-model'],
+  ['api:module', 'samplenotes', '--no-model'],
   ['api:operation', 'samples', 'createSample', '--mutation'],
   ['api:operation', 'samples', 'sample'],
   ['api:operation', 'samples', 'sampleSettings', '--no-input'],
   ['api:operation', 'samples', 'mySamples', '--paged'],
   ['api:operation', 'samples', 'adminSamples', '--admin', '--paged', '--permission', 'SUPPORT_READ'],
-  ['api:service', 'samples', 'sample-stats'],
-  ['api:operation', 'samples', 'sampleStats', '--service', 'sample-stats'],
-  // Jobs (ENG-482..486): an existing lane with the service in another module, a new lane, a schedule.
-  ['api:job', 'matches', 'sample-refresh', '--service', 'samples', '--module', 'samples'],
-  ['api:job', 'samples', 'send-digest', '--service', 'sample-stats'],
-  ['api:job', 'samples', 'nightly-recount', '--service', 'sample-stats', '--cron', '0 3 * * *'],
+  ['api:operation', 'samples', 'adminSample', '--admin', '--permission', 'SUPPORT_READ'],
+  // Jobs (ENG-482..486): one with a payload, one on a schedule.
+  ['api:job', 'samples', 'send-digest'],
+  ['api:job', 'samples', 'nightly-recount', '--cron', '0 3 * * *'],
+  // Events (ENG-91): a listener in the same module, one in another module.
   ['api:event', 'samples', 'created', '--listen', 'samples'],
-  ['api:port', 'sample-checker', '--area', 'samples', '--bind', 'samples'],
+  ['api:event', 'samples', 'archived', '--listen', 'samplenotes'],
+  ['api:component', 'samplesearch', 'memory'],
+  ['api:migration', 'samples', 'add_sample_level'],
   ['web:feature', 'samples'],
   ['web:page', 'app/samples', '--layout', 'app', '--feature', 'samples'],
   ['web:admin-page', 'samples', '--permission', 'SUPPORT_READ', '--icon', 'FileText'],
@@ -56,48 +57,42 @@ const SAMPLES = [
   ['mobile:screen', 'samples'],
   ['mobile:screen', 'samples/[sampleId]'],
 ];
-/** Need `apps/api/schema.gql` with the sample operations (written by `check:dto`). */
-const CLIENT_SAMPLES = [
-  ['web:graphql', 'createSample'],
-  ['web:graphql', 'adminSamples'],
-  ['web:graphql', 'sample', '--module', 'samples'],
-  ['web:graphql', 'mySamples'],
-  ['mobile:graphql', 'sample'],
-  ['mobile:graphql', 'createSample'],
-  ['mobile:graphql', 'mySamples', '--module', 'samples'],
-];
 /**
- * Hooks and composables over those documents: query, page, mutation, subscription (`MatchCreated`, an
- * existing document: every API subscription already has one), none. The web ones run every web sample
- * document, so `check:graphql` keeps its unused-document rule.
+ * Hooks and composables over the sample operations (need `apps/api/openapi.yaml` with them): read,
+ * one-shot read, page, write, none; the admin console's page and read. They add the `samples` /
+ * `admin-samples` tags to both `orval.config.ts`.
  */
 const HOOK_SAMPLES = [
-  ['mobile:hook', 'samples', 'use-sample-detail', '--operation', 'Sample'],
-  ['mobile:hook', 'samples', 'use-create-sample', '--operation', 'CreateSample'],
-  ['mobile:hook', 'samples', 'use-my-samples', '--operation', 'MySamples'],
-  ['mobile:hook', 'samples', 'use-sample-matches', '--operation', 'MatchCreated'],
+  ['mobile:hook', 'samples', 'use-sample-detail', '--operation', 'sample'],
+  ['mobile:hook', 'samples', 'use-create-sample', '--operation', 'createSample'],
+  ['mobile:hook', 'samples', 'use-my-samples', '--operation', 'mySamples'],
   ['mobile:hook', 'samples', 'use-sample-draft'],
-  ['web:composable', 'samples', 'use-sample', '--operation', 'Sample'],
-  ['web:composable', 'samples', 'use-sample-lookup', '--operation', 'Sample', '--get'],
-  ['web:composable', 'samples', 'use-create-sample', '--operation', 'CreateSample', '--export'],
-  ['web:composable', 'samples', 'use-my-samples', '--operation', 'MySamples'],
-  ['web:composable', 'samples', 'use-sample-matches', '--operation', 'MatchCreated'],
+  ['web:composable', 'samples', 'use-sample', '--operation', 'sample'],
+  ['web:composable', 'samples', 'use-sample-lookup', '--operation', 'sample', '--get'],
+  ['web:composable', 'samples', 'use-sample-settings', '--operation', 'sampleSettings'],
+  ['web:composable', 'samples', 'use-create-sample', '--operation', 'createSample', '--export'],
+  ['web:composable', 'samples', 'use-my-samples', '--operation', 'mySamples'],
   ['web:composable', 'samples', 'use-sample-draft'],
-  ['web:composable', 'admin-samples', 'use-admin-samples', '--operation', 'AdminSamples'],
+  ['web:composable', 'admin-samples', 'use-admin-samples', '--operation', 'adminSamples'],
+  ['web:composable', 'admin-samples', 'use-admin-sample', '--operation', 'adminSample'],
 ];
-/** Dry runs whose plan must name a file: what cannot be written without clashing with real code. */
+/** Dry runs whose plan must name a file: what cannot be written without failing a gate. */
 const DRY_SAMPLES = [
-  // A subscription document: the API's subscriptions all have client documents, and names are unique.
-  [['web:graphql', 'matchCreated', '--module', 'samples'], /samples\/subscriptions\.graphql/],
-  [['mobile:graphql', 'matchCreated', '--module', 'samples'], /samples\/subscriptions\.graphql/],
   // A mobile barrel entry: knip would fail on it, since only another feature may import it.
   [['mobile:hook', 'samples', 'use-sample-export', '--export'], /modified \(dry run\): .*samples\/index\.ts/],
 ];
+/** Refusals: a staff operation in a member feature, a member operation in the admin console. */
+const REFUSED = [
+  [['web:composable', 'samples', 'use-wrong', '--operation', 'adminSamples'], /staff operation/],
+  [['web:composable', 'admin-samples', 'use-wrong', '--operation', 'sample'], /member operation/],
+  [['mobile:hook', 'samples', 'use-wrong', '--operation', 'adminSamples'], /staff operation/],
+];
 /** Files the samples must have written (beyond what the gates already compile). */
 const EXPECTED_FILES = [
-  'apps/api/src/modules/samples/samples.errors.ts',
-  'apps/api/src/modules/sample-notes/sample-notes.errors.ts',
-  'apps/api/src/modules/sample-notes/dtos/.gitkeep',
+  'apps/api/module/samplenotes/model/model.go',
+  'apps/api/component/samplesearch/samplesearchtest/suite.go',
+  'apps/api/component/samplesearch/memory/memory_test.go',
+  'apps/api/internal/enum/sample.go',
 ];
 /** The mobile hooks a screen calls, so knip (`lint:unused`) sees them used, as an author would. */
 const MOBILE_HOOK_USE = {
@@ -107,25 +102,26 @@ const MOBILE_HOOK_USE = {
     "import { useMySamples } from '../hooks/use-my-samples';",
     "import { useSampleDetail } from '../hooks/use-sample-detail';",
     "import { useSampleDraft } from '../hooks/use-sample-draft';",
-    "import { useSampleMatches } from '../hooks/use-sample-matches';",
   ],
-  calls: [
-    "  void [useSampleDetail({ id: 'sample' }), useCreateSample(), useMySamples(), useSampleDraft()];",
-    '  useSampleMatches(() => undefined);',
-  ],
+  calls: ["  void [useSampleDetail('sample'), useCreateSample(), useMySamples(), useSampleDraft()];"],
 };
 
+const API = ['pnpm', '--filter', 'api'];
 const GATES = [
   ['names', 'pnpm', 'lint:names'],
   ['format', 'pnpm', 'format:check'],
-  ['graphql layout (web)', 'node', 'scripts/check-web-graphql.mjs'],
-  ['graphql layout (mobile)', 'node', 'apps/mobile/scripts/check-graphql.mjs'],
   ['web structure', 'pnpm', 'check:web-structure'],
+  ['web api layer', 'pnpm', 'check:api:web'],
+  ['mobile api layer', 'pnpm', '--filter', 'mobile', 'check:api'],
   ['i18n (web + mobile)', 'pnpm', 'check:i18n'],
-  ['api typecheck', 'pnpm', '--filter', 'api', 'typecheck'],
-  ['api structure', 'pnpm', '--filter', 'api', 'check:structure'],
-  ['api boot', 'pnpm', '--filter', 'api', 'check:boot'],
-  ['api user data', 'pnpm', '--filter', 'api', 'check:user-data'],
+  ['api format', ...API, 'format:check'],
+  ['api typecheck', ...API, 'typecheck'],
+  ['api lint', ...API, 'lint'],
+  ['api structure', ...API, 'check:structure'],
+  ['api openapi', ...API, 'check:openapi'],
+  ['api enums', ...API, 'check:enums'],
+  ['api user data', ...API, 'check:user-data'],
+  ['api migrations', ...API, 'check:migrations'],
   ['web typecheck', 'pnpm', '--filter', 'web', 'check-types'],
   ['mobile structure', 'pnpm', '--filter', 'mobile', 'check:structure'],
   ['mobile unused', 'pnpm', '--filter', 'mobile', 'lint:unused'],
@@ -211,8 +207,7 @@ try {
   console.log('\nsetup');
   const setup = [
     ['install', 'pnpm', ['install', '--frozen-lockfile', '--prefer-offline', '--reporter=silent']],
-    ['build @repo/core', 'pnpm', ['--filter', '@repo/core', 'build']],
-    ['build @repo/email', 'pnpm', ['--filter', '@repo/email', 'build']],
+    ['pnpm generate', 'pnpm', ['generate']],
   ];
   for (const [label, cmd, args] of setup)
     if (!step(label, dir, cmd, args, { record: false }).ok) throw new Error(`setup failed: ${label}`);
@@ -243,13 +238,10 @@ try {
   for (const args of SAMPLES) gen(args);
   rerun(SAMPLES);
   for (const [label, args] of [
-    ['build @repo/core (SampleKind, SampleErrorCode)', ['--filter', '@repo/core', 'build']],
-    ['prisma:generate (Sample)', ['--filter', 'api', 'prisma:generate']],
+    ['build @repo/core (SampleKind)', ['--filter', '@repo/core', 'build']],
+    ['openapi.yaml with the sample operations', ['--filter', 'api', 'openapi']],
   ])
     step(label, dir, 'pnpm', args);
-  step('check:dto (writes schema.gql with the sample operations)', dir, 'pnpm', ['check:dto']);
-  for (const args of CLIENT_SAMPLES) gen(args);
-  rerun(CLIENT_SAMPLES);
   for (const args of HOOK_SAMPLES) gen(args);
   rerun(HOOK_SAMPLES);
   for (const [args, expected] of DRY_SAMPLES) {
@@ -259,13 +251,20 @@ try {
     console.log(`  ${ok ? '✓' : '✗'} dry gen ${args.join(' ')}`);
     if (!ok) console.log(`${res.stdout}${res.stderr}`.trim().replace(/^/gm, '      '));
   }
+  for (const [args, expected] of REFUSED) {
+    const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args]);
+    const ok = res.status === 1 && expected.test(res.stderr);
+    results.push({ label: `refused: gen ${args.join(' ')}`, ok });
+    console.log(`  ${ok ? '✓' : '✗'} refused gen ${args.join(' ')}`);
+    if (!ok) console.log(`${res.stdout}${res.stderr}`.trim().replace(/^/gm, '      '));
+  }
   for (const rel of EXPECTED_FILES) {
     const ok = existsSync(join(dir, rel));
     results.push({ label: `written: ${rel}`, ok });
     if (!ok) console.log(`  ✗ ${rel} was not written`);
   }
-  step('web codegen', join(dir, 'apps/web'), 'pnpm', ['exec', 'graphql-codegen', '--config', 'codegen.ts']);
-  step('mobile codegen', join(dir, 'apps/mobile'), 'pnpm', ['exec', 'graphql-codegen']);
+  step('web api:generate (samples, admin-samples tags)', dir, 'pnpm', ['--filter', 'web', 'api:generate']);
+  step('mobile api:generate (samples tag)', dir, 'pnpm', ['--filter', 'mobile', 'api:generate']);
 
   // The author's next step: a screen calls the hooks (knip fails on an unused file or export).
   const screen = join(dir, MOBILE_HOOK_USE.file);

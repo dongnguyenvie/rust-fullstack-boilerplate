@@ -8,8 +8,8 @@ dist
 .turbo
 
 # Generated files
-apps/web/app/graphql/__generated__
-apps/mobile/src/graphql/__generated__
+apps/web/app/core/api/__generated__
+apps/mobile/src/core/api/__generated__
 apps/api/openapi.yaml
 
 # Lock files

@@ -13,18 +13,15 @@ overrides:
 # pnpm 10 runs no dependency build scripts unless listed here.
 onlyBuiltDependencies:
   - '@parcel/watcher'
-  - '@prisma/engines'
   - '@sentry/cli'
   - argon2
   - bcrypt
   - esbuild
   - msgpackr-extract
-  - prisma
   - sharp
   - unrs-resolver
 
 # Reviewed and not needed (telemetry / version-check scripts only).
 ignoredBuiltDependencies:
-  - '@apollo/protobufjs'
   - '@scarf/scarf'
   - core-js

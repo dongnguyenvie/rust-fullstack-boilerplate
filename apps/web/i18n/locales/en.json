@@ -340,7 +340,6 @@
     "detail": {
       "back": "Back to users",
       "noName": "No name yet",
-      "onBanList": "On ban list",
       "flag": "Flag: {type} ({priority})",
       "suspendedUntil": "Suspended until {date}",
       "none": "Nothing here.",

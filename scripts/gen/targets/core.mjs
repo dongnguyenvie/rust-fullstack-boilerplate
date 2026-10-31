@@ -1,14 +1,57 @@
 /**
  * `core:enum`: a value set a client needs (ENG-104, ENG-127, ENG-128). It lives in
- * `packages/core/src/enums/<area>.enum.ts`. Nothing else is edited: the API registers every export of
- * that folder for GraphQL (ENG-546) and both codegens map it to the core enum once schema.gql has it
- * (ENG-547).
+ * `packages/core/src/enums/<area>.enum.ts` and is mirrored with the same strings in
+ * `apps/api/internal/enum/<area>.go` (`pnpm --filter api check:enums`, ENG-574).
  */
 import { readdirSync } from 'node:fs';
 import { appendLine } from '../lib/edit.mjs';
-import { GenError, KEBAB, PASCAL, assertName, kebab, sentence, upperSnake } from '../lib/names.mjs';
+import {
+  GenError,
+  KEBAB,
+  PASCAL,
+  assertName,
+  kebab,
+  pascal,
+  sentence,
+  snake,
+  upperSnake,
+} from '../lib/names.mjs';
 
 const ENUMS = 'packages/core/src/enums';
+const GO_ENUMS = 'apps/api/internal/enum';
+
+/** The Go mirror of one enum: a string type, its constants and the `<Name>Values` list. */
+function goEnum(name, values, area) {
+  const consts = values.map((v) => `\t${name}${pascal(v.toLowerCase())} ${name} = "${v}"`).join('\n');
+  const list = values.map((v) => `${name}${pascal(v.toLowerCase())}`).join(', ');
+  return `// ${name} mirrors ${name} (packages/core enums/${area}.enum.ts).
+type ${name} string
+
+// ${name} values.
+const (
+${consts}
+)
+
+// ${name}Values lists every ${name}.
+var ${name}Values = []${name}{${list}}
+`;
+}
+
+/** Adds the Go mirror to `internal/enum/<area>.go`, creating the file with its mirror header. */
+function addGoMirror(plan, name, values, area) {
+  const rel = `${GO_ENUMS}/${snake(area)}.go`;
+  const body = goEnum(name, values, area);
+  if (!plan.exists(rel)) {
+    plan.create(
+      rel,
+      `// Code mirrored from packages/core/src/enums/${area}.enum.ts; keep the values in sync.\n\npackage enum\n\n${body}`,
+    );
+    return;
+  }
+  plan.edit(rel, (text) =>
+    new RegExp(`^type ${name} string$`, 'm').test(text) ? text : `${text.replace(/\s*$/, '')}\n\n${body}`,
+  );
+}
 
 export function coreEnum(plan, [name], flags) {
   assertName('enum name', name, PASCAL, 'BadgeKind');
@@ -29,22 +72,20 @@ export function coreEnum(plan, [name], flags) {
   if (declared) {
     // Nothing else to wire: the API registration and the codegen mapping follow the declaration.
     plan.warn(`${name} is already declared in ${ENUMS}; nothing to write`);
-  } else if (plan.exists(rel)) {
-    plan.edit(rel, (text) => `${text.replace(/\s*$/, '')}\n\n${body}`);
   } else {
-    plan.create(
-      rel,
-      `/**\n * ${sentence(area)} vocabularies. Stored as strings in the database and exposed as GraphQL enums by the API.\n */\n\n${body}`,
-    );
-    plan.edit(`${ENUMS}/index.ts`, (text) => appendLine(text, `export * from './${area}.enum';`));
+    if (plan.exists(rel)) plan.edit(rel, (text) => `${text.replace(/\s*$/, '')}\n\n${body}`);
+    else {
+      plan.create(
+        rel,
+        `/**\n * ${sentence(area)} vocabularies. Stored as strings in the database; the API mirrors them in internal/enum.\n */\n\n${body}`,
+      );
+      plan.edit(`${ENUMS}/index.ts`, (text) => appendLine(text, `export * from './${area}.enum';`));
+    }
+    addGoMirror(plan, name, values, area);
   }
 
-  plan.next('pnpm --filter @repo/core build   (api, web and mobile read core from dist)');
+  plan.next('pnpm --filter @repo/core build   (web and mobile read core from dist)');
   plan.next(
-    `type the column with /// @FieldType({ name: '${name}', from: '@repo/core', output: true, input: true }) (ENG-127)`,
-  );
-  // ENG-546, ENG-547: the API registers every core enum and both codegens map it once schema.gql has it.
-  plan.next(
-    'once a GraphQL field uses it: pnpm generate (schema.gql, then both codegens map it to the core enum)',
+    `type the field with enum.${name} and its values in the huma struct tag: enum:"${values.join(',')}" (ENG-127)`,
   );
 }

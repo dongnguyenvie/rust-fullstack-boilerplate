@@ -40,9 +40,9 @@ for attempt in 1 2 3 4 5; do
     echo "worker-sync: run the renumber above, commit, and sync again" >&2
     exit 1
   fi
-  # Two workers' migrations in the same second, or a hyphenated name, only show up together (ENG-550).
-  if ! node scripts/check-migrations.mjs; then
-    echo "worker-sync: rename your migration folder above, commit, and sync again" >&2
+  # Two workers' migrations in the same second, or a bad name, only show up together (ENG-550).
+  if ! pnpm --filter api check:migrations; then
+    echo "worker-sync: rename your migration file above, commit, and sync again" >&2
     exit 1
   fi
   # A package.json changed without its lockfile breaks every other worker's frozen install (ENG-551).
