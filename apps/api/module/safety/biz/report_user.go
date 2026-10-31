@@ -35,8 +35,7 @@ type ReportUserStore interface {
 	DismissedAsNotAViolation(ctx context.Context, reporterID string, since time.Time) (int, error)
 }
 
-// ReportUser is SAF-9..17: the report, its evidence and the block in one transaction; the match
-// ends after commit (SAF-33).
+// ReportUser is SAF-9..17: the report, its evidence and the block in one transaction.
 type ReportUser struct {
 	store    ReportUserStore
 	raise    *RaiseFlag
@@ -116,10 +115,6 @@ func (u *ReportUser) Run(ctx context.Context, reporterID string, in ReportInput)
 		return err
 	}
 
-	if err := endMatchAfterBlock(ctx, u.d, reporterID, in.UserID); err != nil {
-		// The report and the block are committed and visible to every check; ending the match is retried by a later block.
-		u.d.Log.ErrorContext(ctx, "safety: ending the match after a report failed", "reportId", report.ID, "err", err)
-	}
 	if err := u.autoHide.Run(ctx, report, in.Reason); err != nil {
 		u.d.Log.ErrorContext(ctx, "safety: auto-hide check failed", "reportId", report.ID, "err", err)
 	}
