@@ -61,4 +61,6 @@ ENG-536; HF-2.2 rules.
 
 ## Notes
 
+- From HF-2.2 (coordinator): root `CLAUDE.md` rules 2, 4, 7, 8 and `docs/` still name NestJS commands (`check:dto`, `db:migrate -- --name`, `users/user-data.registry.ts`).
+
 ## Log

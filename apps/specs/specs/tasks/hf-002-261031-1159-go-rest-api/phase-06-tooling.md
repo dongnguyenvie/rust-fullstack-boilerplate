@@ -35,7 +35,8 @@ The REST and Go rules are enforced by scripts, the way `check:dto`, `check:user-
 
 - Create: `apps/api/tools/checkopenapi/`, `tools/checkenums/`, `tools/checkuserdata/`,
   `tools/checkmigrations/` (Go programs, one `main.go` each, shared helpers in `tools/internal/`).
-- Modify: `apps/api/package.json` (scripts), `apps/api/README.md` (*Checks* section).
+- Modify: `apps/api/package.json` (scripts), `apps/api/README.md` (*Checks* section),
+  `packages/core/src/constants/error-code.ts` (add the transport codes), `scripts/lint-spec.mjs`.
 
 ## Steps
 
@@ -66,5 +67,7 @@ The REST and Go rules are enforced by scripts, the way `check:dto`, `check:user-
 - [ ] The five commands in [HF-2](./plan) *Gates of every API phase*, plus the four new checks.
 
 ## Notes
+
+- From HF-2.1 / HF-2.2 (coordinator): add the transport codes `INTERNAL`, `INVALID_REQUEST`, `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` to `packages/core/src/constants/error-code.ts` (ENG-51, ENG-52) so `check:enums` passes; this file is owned by this phase too. `scripts/lint-spec.mjs` should scan `.go` / `.sql` instead of `.prisma` / `.graphql` (ENG-93): owned by this phase too.
 
 ## Log

@@ -60,4 +60,6 @@ GraphQL subscription delivered as a realtime event on `GET /v1/realtime`.
 
 ## Notes
 
+- From HF-2.1 / HF-2.2 (coordinator): `component/realtime` authenticates by header or a `token` query parameter; ENG-37 requires the first message or `Sec-WebSocket-Protocol`, never the query string. Fix the component (allowed for this) and note it.
+
 ## Log

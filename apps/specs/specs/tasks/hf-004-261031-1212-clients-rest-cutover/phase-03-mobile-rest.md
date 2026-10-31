@@ -58,4 +58,6 @@ client; urql, graphql, graphql-ws and every `.graphql` document are gone.
 
 ## Notes
 
+- From HF-2.2 (coordinator): mobile `check:structure` must learn the generated hooks for ENG-370 / ENG-371.
+
 ## Log
