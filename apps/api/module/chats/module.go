@@ -99,15 +99,15 @@ func (m *Module) Jobs(r queue.Registry) {
 // RealtimeEvents implements realtimeport.Source: the five former GraphQL subscriptions of chats.
 func (m *Module) RealtimeEvents() []realtimeport.Event {
 	return []realtimeport.Event{
-		{Type: model.EventMessageAdded, Name: "ChatMessageAddedEvent", Payload: biz.MessageEvent{},
+		{Type: model.EventMessageAdded, Name: "ChatMessageAddedEvent", Payload: biz.ChatMessageData{},
 			Summary: "CHA-13: a new message in one of the member's conversations, the member's own sends included (other devices)."},
-		{Type: model.EventMessageUnsent, Name: "ChatMessageUnsentEvent", Payload: biz.MessageEvent{},
+		{Type: model.EventMessageUnsent, Name: "ChatMessageUnsentEvent", Payload: biz.ChatMessageData{},
 			Summary: "CHA-92: a message was unsent; the placeholder replaces it by id."},
-		{Type: model.EventTypingChanged, Name: "ChatTypingChangedEvent", Payload: biz.TypingEvent{},
+		{Type: model.EventTypingChanged, Name: "ChatTypingChangedEvent", Payload: biz.ChatTypingData{},
 			Summary: "CHA-19: the other member's typing state in a conversation; typing expires after 5 s without a refresh."},
-		{Type: model.EventConversationRead, Name: "ChatConversationReadEvent", Payload: biz.ReadEvent{},
+		{Type: model.EventConversationRead, Name: "ChatConversationReadEvent", Payload: biz.ChatReadData{},
 			Summary: "CHA-17: a read receipt, the member's own included (other devices)."},
-		{Type: model.EventCallChanged, Name: "ChatCallChangedEvent", Payload: biz.CallChangedEvent{},
+		{Type: model.EventCallChanged, Name: "ChatCallChangedEvent", Payload: biz.ChatCallChangedData{},
 			Summary: "CHA-118: the member's call events and video call switch changes."},
 	}
 }

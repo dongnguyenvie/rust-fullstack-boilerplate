@@ -56,7 +56,7 @@ func (l *LiveKit) CloseRoom(ctx context.Context, room string) {
 }
 
 // Join implements biz.VideoProvider: camera and microphone, no data channel.
-func (l *LiveKit) Join(_ context.Context, room, identity, displayName string) (biz.CallJoin, error) {
+func (l *LiveKit) Join(_ context.Context, room, identity, displayName string) (biz.ChatCallJoin, error) {
 	grant := &auth.VideoGrant{RoomJoin: true, Room: room}
 	grant.SetCanPublish(true)
 	grant.SetCanSubscribe(true)
@@ -65,10 +65,10 @@ func (l *LiveKit) Join(_ context.Context, room, identity, displayName string) (b
 	token, err := auth.NewAccessToken(l.key, l.secret).SetVideoGrant(grant).SetIdentity(identity).SetName(displayName).
 		SetValidFor(model.CallTokenTTL).ToJWT()
 	if err != nil {
-		return biz.CallJoin{}, err
+		return biz.ChatCallJoin{}, err
 	}
 	u := l.url
-	return biz.CallJoin{Provider: l.Name(), URL: &u, Token: token, Room: room, ExpiresAt: time.Now().UTC().Add(model.CallTokenTTL)}, nil
+	return biz.ChatCallJoin{Provider: l.Name(), URL: &u, Token: token, Room: room, ExpiresAt: time.Now().UTC().Add(model.CallTokenTTL)}, nil
 }
 
 // StubVideo is CHA-106: dev without a provider; the clients run the flow with a local preview.
@@ -86,6 +86,6 @@ func (StubVideo) CreateRoom(context.Context, string) {}
 func (StubVideo) CloseRoom(context.Context, string) {}
 
 // Join implements biz.VideoProvider.
-func (StubVideo) Join(_ context.Context, room, _, _ string) (biz.CallJoin, error) {
-	return biz.CallJoin{Provider: "stub", Token: "stub", Room: room, ExpiresAt: time.Now().UTC().Add(model.CallTokenTTL)}, nil
+func (StubVideo) Join(_ context.Context, room, _, _ string) (biz.ChatCallJoin, error) {
+	return biz.ChatCallJoin{Provider: "stub", Token: "stub", Room: room, ExpiresAt: time.Now().UTC().Add(model.CallTokenTTL)}, nil
 }

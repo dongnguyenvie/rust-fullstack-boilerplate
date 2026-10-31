@@ -6,7 +6,6 @@ package http
 import (
 	nethttp "net/http"
 	"reflect"
-	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
@@ -50,8 +49,6 @@ func (h *Handler) Register(api huma.API) {
 	oas := api.OpenAPI()
 	reg := oas.Components.Schemas
 	refs := make([]*huma.Schema, 0, len(h.Events))
-	mapping := map[string]string{}
-	var types []string
 	for _, e := range h.Events {
 		data := reg.Schema(reflect.TypeOf(e.Payload), true, e.Name+"Data")
 		reg.Map()[e.Name] = &huma.Schema{
@@ -63,15 +60,7 @@ func (h *Handler) Register(api huma.API) {
 				"data": data,
 			},
 		}
-		ref := "#/components/schemas/" + e.Name
-		refs = append(refs, &huma.Schema{Ref: ref})
-		mapping[e.Type] = ref
-		types = append(types, "`"+e.Type+"`")
-	}
-	reg.Map()["RealtimeEvent"] = &huma.Schema{
-		Description:   "One frame on GET /v1/realtime: a JSON envelope { type, data }.",
-		OneOf:         refs,
-		Discriminator: &huma.Discriminator{PropertyName: "type", Mapping: mapping},
+		refs = append(refs, &huma.Schema{Ref: "#/components/schemas/" + e.Name})
 	}
 	problemRef := map[string]*huma.MediaType{problem.ContentType: {Schema: &huma.Schema{Ref: "#/components/schemas/Problem"}}}
 	oas.AddOperation(&huma.Operation{
@@ -84,13 +73,14 @@ func (h *Handler) Register(api huma.API) {
 			"subprotocols `" + realtime.Subprotocol + "` and `" + model.TokenProtocolPrefix + "<access token>` " +
 			"(`Sec-WebSocket-Protocol`); the server selects `" + realtime.Subprotocol + "`. The token is never read " +
 			"from the query string. The server pings every 30 s. Every frame is a JSON envelope `{ type, data }` " +
-			"(`RealtimeEvent`); events go to the member's own connections, other devices included, and a client " +
-			"watching one conversation filters by `conversationId`. Types: " + strings.Join(types, ", ") + ".",
+			"(the oneOf of the 101 response); events go to the member's own connections, other devices included, " +
+			"and a client watching one conversation filters by `conversationId`.",
 		Tags:     []string{"realtime"},
 		Security: middleware.MemberSecurity,
 		Responses: map[string]*huma.Response{
-			"101": {Description: "Switching protocols; then frames of RealtimeEvent", Content: map[string]*huma.MediaType{
-				"application/json": {Schema: &huma.Schema{Ref: "#/components/schemas/RealtimeEvent"}},
+			// An inline oneOf, so modules registered later (matches) can append their envelopes.
+			"101": {Description: "Switching protocols; then one of these frames at a time", Content: map[string]*huma.MediaType{
+				"application/json": {Schema: &huma.Schema{OneOf: refs}},
 			}},
 			"401": {Description: "Unauthenticated", Content: problemRef},
 		},

@@ -25,6 +25,7 @@ import (
 
 	"api/internal/app"
 	"api/internal/config"
+	"api/internal/platform"
 	"api/tools/internal/report"
 )
 
@@ -49,11 +50,22 @@ func main() {
 	}
 	rt := app.Offline(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
 	defer func() { _ = rt.Close(context.Background()) }()
-	doc := app.OpenAPI(rt.Deps).OpenAPI()
+	doc := openAPI(rt.Deps)
 
 	r := report.New(name)
 	count := check(r, doc)
 	r.Exit(fmt.Sprintf("%d operation(s) follow the contract rules", count))
+}
+
+// openAPI builds the document; huma panics when two Go types share a schema name, so the panic is
+// reported as a failure that names both types instead of a stack trace.
+func openAPI(d platform.Deps) (doc *huma.OpenAPI) {
+	defer func() {
+		if r := recover(); r != nil {
+			report.Fatal(name, fmt.Errorf("building the document panicked: %v (give one of the two types a distinct schema name)", r))
+		}
+	}()
+	return app.OpenAPI(d).OpenAPI()
 }
 
 // check judges every operation of doc and returns how many it looked at.

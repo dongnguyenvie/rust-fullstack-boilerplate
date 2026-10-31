@@ -10,10 +10,10 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-2.7]
+blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-2.7, HF-3.7]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 6
 ---
 
@@ -55,4 +55,10 @@ The dating modules have tests for their rules and main flows; every bug found is
 
 ## Notes
 
+- From HF-3.1 (coordinator): cross-module writes are no longer one transaction (pause / resume
+  through `Members.TransitionStatus` then `profiles.paused_at`; `files.Attach` / `Release` outside the
+  photo lock). Test the failure paths; a lost update or orphan is a fix phase.
+
 ## Log
+
+- 2026-10-31 waiting for HF-3.7 too

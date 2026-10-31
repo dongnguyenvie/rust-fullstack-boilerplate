@@ -26,33 +26,33 @@ func viewingKey(userID, conversationID string) string {
 }
 
 // MarkRead is CHA-17: moves the caller's read position forward only.
-func (s *Service) MarkRead(ctx context.Context, userID, conversationID, messageID string) (ReadReceipt, error) {
+func (s *Service) MarkRead(ctx context.Context, userID, conversationID, messageID string) (ChatReadReceipt, error) {
 	a, err := s.access(ctx, userID, conversationID)
 	if err != nil {
-		return ReadReceipt{}, err
+		return ChatReadReceipt{}, err
 	}
 	ok, err := s.store.VisibleMessage(ctx, conversationID, messageID, userID)
 	if err != nil {
-		return ReadReceipt{}, err
+		return ChatReadReceipt{}, err
 	}
 	if !ok {
-		return ReadReceipt{}, model.ErrNotFound
+		return ChatReadReceipt{}, model.ErrNotFound
 	}
 	now := s.clock.Now()
 	moved, err := s.store.AdvanceRead(ctx, conversationID, userID, messageID, now)
 	if err != nil {
-		return ReadReceipt{}, err
+		return ChatReadReceipt{}, err
 	}
 	member := a.Me
 	if moved {
 		member.LastReadMessageID, member.LastReadAt = &messageID, &now
 	} else if member, err = s.store.Member(ctx, conversationID, userID); err != nil {
-		return ReadReceipt{}, err
+		return ChatReadReceipt{}, err
 	}
 	receipt := toReceipt(member)
 	if moved {
 		for _, uid := range []string{userID, a.Other.UserID} {
-			s.send(ctx, uid, model.EventConversationRead, ReadEvent{Receipt: receipt})
+			s.send(ctx, uid, model.EventConversationRead, ChatReadData{Receipt: receipt})
 		}
 	}
 	return receipt, nil
@@ -71,7 +71,7 @@ func (s *Service) SetTyping(ctx context.Context, userID, conversationID string, 
 		if err := s.cache.Delete(ctx, key); err != nil {
 			s.log.WarnContext(ctx, "chats: typing state unavailable", "err", err)
 		}
-		s.send(ctx, a.Other.UserID, model.EventTypingChanged, TypingEvent{ConversationID: conversationID, UserID: userID, IsTyping: false})
+		s.send(ctx, a.Other.UserID, model.EventTypingChanged, ChatTypingData{ConversationID: conversationID, UserID: userID, IsTyping: false})
 		return nil
 	}
 	// Throttle: the key holds when the last typing event went out; refreshes within half the TTL
@@ -88,7 +88,7 @@ func (s *Service) SetTyping(ctx context.Context, userID, conversationID string, 
 		s.log.WarnContext(ctx, "chats: typing state unavailable", "err", err)
 	}
 	if sendNow {
-		s.send(ctx, a.Other.UserID, model.EventTypingChanged, TypingEvent{ConversationID: conversationID, UserID: userID, IsTyping: true})
+		s.send(ctx, a.Other.UserID, model.EventTypingChanged, ChatTypingData{ConversationID: conversationID, UserID: userID, IsTyping: true})
 	}
 	return nil
 }

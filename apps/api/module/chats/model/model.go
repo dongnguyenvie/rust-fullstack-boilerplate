@@ -252,6 +252,5 @@ var (
 // RateLimited is RATE_LIMITED with the seconds until the window resets (retryAfterSeconds).
 func RateLimited(retryAfter time.Duration) *apperror.Error {
 	secs := max(int(retryAfter.Round(time.Second)/time.Second), 1)
-	return apperror.New(http.StatusTooManyRequests, apperror.CodeRateLimited, "").
-		WithDetails(apperror.FieldError{Location: "retryAfterSeconds", Value: secs})
+	return apperror.New(http.StatusTooManyRequests, apperror.CodeRateLimited, "").WithExtra("retryAfterSeconds", secs)
 }

@@ -9,8 +9,8 @@ import (
 	filesport "api/module/files/port"
 )
 
-// UploadSlot is a private presigned PUT for a chat photo or voice note.
-type UploadSlot struct {
+// ChatUploadSlot is a private presigned PUT for a chat photo or voice note.
+type ChatUploadSlot struct {
 	UploadID  string    `json:"uploadId" doc:"Pass to sendMessage as photoUploadId or voiceUploadId"`
 	UploadURL string    `json:"uploadUrl"`
 	ExpiresAt time.Time `json:"expiresAt"`
@@ -23,29 +23,29 @@ type Classifier interface {
 }
 
 // CreatePhotoUpload is CHA-7 step 1: a private presigned PUT for a chat photo.
-func (s *Service) CreatePhotoUpload(ctx context.Context, userID, contentType string, sizeBytes int) (UploadSlot, error) {
+func (s *Service) CreatePhotoUpload(ctx context.Context, userID, contentType string, sizeBytes int) (ChatUploadSlot, error) {
 	if !contains(model.PhotoTypes, contentType) || sizeBytes < 1 || sizeBytes > model.PhotoMaxBytes {
-		return UploadSlot{}, model.ErrPhotoUnsupported
+		return ChatUploadSlot{}, model.ErrPhotoUnsupported
 	}
 	return s.presign(ctx, userID, "chat", contentType, sizeBytes, enum.FileFeatureTypeChatPhoto)
 }
 
 // CreateVoiceUpload is CHA-82 step 1: a private presigned PUT for a voice note (CHA-81).
-func (s *Service) CreateVoiceUpload(ctx context.Context, userID, contentType string, sizeBytes int) (UploadSlot, error) {
+func (s *Service) CreateVoiceUpload(ctx context.Context, userID, contentType string, sizeBytes int) (ChatUploadSlot, error) {
 	if !contains(model.VoiceTypes, contentType) || sizeBytes < 1 || sizeBytes > model.VoiceMaxBytes {
-		return UploadSlot{}, model.ErrVoiceInvalid
+		return ChatUploadSlot{}, model.ErrVoiceInvalid
 	}
 	return s.presign(ctx, userID, "voice", contentType, sizeBytes, enum.FileFeatureTypeChatVoice)
 }
 
-func (s *Service) presign(ctx context.Context, userID, name, contentType string, size int, feature enum.FileFeatureType) (UploadSlot, error) {
+func (s *Service) presign(ctx context.Context, userID, name, contentType string, size int, feature enum.FileFeatureType) (ChatUploadSlot, error) {
 	up, err := s.files.Presign(ctx, userID, filesport.PresignInput{
 		Filename: name + "." + model.Extensions[contentType], ContentType: contentType, FileSize: size, FeatureType: feature,
 	})
 	if err != nil {
-		return UploadSlot{}, err
+		return ChatUploadSlot{}, err
 	}
-	return UploadSlot{UploadID: up.File.ID, UploadURL: up.UploadURL, ExpiresAt: up.ExpiresAt}, nil
+	return ChatUploadSlot{UploadID: up.File.ID, UploadURL: up.UploadURL, ExpiresAt: up.ExpiresAt}, nil
 }
 
 // confirmFile confirms an upload of the caller (the storage size and type check) and that it is a

@@ -11,31 +11,31 @@ import (
 // subscription; every event goes to the member's own connections only, the member's other devices
 // included, and the client filters by conversationId where it watches one conversation.
 
-// MessageEvent is messageAdded (CHA-13) and messageUnsent (CHA-92, the placeholder
+// ChatMessageData is messageAdded (CHA-13) and messageUnsent (CHA-92, the placeholder
 // replaces the message by id).
-type MessageEvent struct {
+type ChatMessageData struct {
 	Message ChatMessage `json:"message"`
 }
 
-// TypingEvent is typingChanged (CHA-19): the other member's typing state.
-type TypingEvent struct {
+// ChatTypingData is typingChanged (CHA-19): the other member's typing state.
+type ChatTypingData struct {
 	ConversationID string `json:"conversationId"`
 	UserID         string `json:"userId"`
 	IsTyping       bool   `json:"isTyping"`
 }
 
-// ReadEvent is conversationRead (CHA-17), the member's own receipts included.
-type ReadEvent struct {
-	Receipt ReadReceipt `json:"receipt"`
+// ChatReadData is conversationRead (CHA-17), the member's own receipts included.
+type ChatReadData struct {
+	Receipt ChatReadReceipt `json:"receipt"`
 }
 
-// CallChangedEvent is callChanged (CHA-118). Call is null on SETTINGS_CHANGED and when the
+// ChatCallChangedData is callChanged (CHA-118). Call is null on SETTINGS_CHANGED and when the
 // call is no longer visible; VideoCalls is set on SETTINGS_CHANGED.
-type CallChangedEvent struct {
-	Type           enum.CallEventType `json:"type" enum:"RINGING,ACCEPTED,DECLINED,CANCELLED,MISSED,ENDED,SETTINGS_CHANGED"`
-	ConversationID string             `json:"conversationId"`
-	Call           *Call              `json:"call"`
-	VideoCalls     *VideoCallSettings `json:"videoCalls"`
+type ChatCallChangedData struct {
+	Type           enum.CallEventType     `json:"type" enum:"RINGING,ACCEPTED,DECLINED,CANCELLED,MISSED,ENDED,SETTINGS_CHANGED"`
+	ConversationID string                 `json:"conversationId"`
+	Call           *ChatCall              `json:"call"`
+	VideoCalls     *ChatVideoCallSettings `json:"videoCalls"`
 }
 
 // messageEvent sends a message to each member as that member sees it, after checking on delivery
@@ -46,7 +46,7 @@ func (s *Service) messageEvent(ctx context.Context, typ string, m model.Message,
 		if err != nil {
 			continue
 		}
-		s.send(ctx, uid, typ, MessageEvent{Message: s.toChatMessage(ctx, m, uid, a.Other.LastReadMessageID)})
+		s.send(ctx, uid, typ, ChatMessageData{Message: s.toChatMessage(ctx, m, uid, a.Other.LastReadMessageID)})
 	}
 }
 
@@ -54,7 +54,7 @@ func (s *Service) messageEvent(ctx context.Context, typ string, m model.Message,
 // member sees them.
 func (s *Service) callEvent(ctx context.Context, userIDs []string, typ enum.CallEventType, conversationID string, call *model.CallSession) {
 	for _, uid := range userIDs {
-		ev := CallChangedEvent{Type: typ, ConversationID: conversationID}
+		ev := ChatCallChangedData{Type: typ, ConversationID: conversationID}
 		if call != nil && (call.CallerID == uid || call.CalleeID == uid) {
 			ev.Call = ptr(toCall(*call, uid))
 		}

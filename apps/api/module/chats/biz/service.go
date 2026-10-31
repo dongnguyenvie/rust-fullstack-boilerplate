@@ -20,6 +20,7 @@ import (
 	"api/component/ratelimit"
 	"api/component/realtime"
 	filesport "api/module/files/port"
+	profilesport "api/module/profiles/port"
 )
 
 // ErrDuplicate is returned by the store when a unique key (sender + clientMessageId, call id)
@@ -48,7 +49,7 @@ type BlockChecker interface {
 // Profiles returns the public profile cards of members as viewerID may see them; a member not
 // visible right now is missing from the map (provided by profiles, HF-3.1).
 type Profiles interface {
-	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]any, error)
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
 // Deps are what the service is built from.

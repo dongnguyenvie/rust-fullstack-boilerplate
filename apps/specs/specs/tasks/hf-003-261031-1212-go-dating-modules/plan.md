@@ -48,6 +48,7 @@ unchanged; the code follows the conventions of [HF-2](../hf-002-261031-1159-go-r
 | [HF-3.4](./phase-04-moderation-safety) | API Go: moderation and safety | api | sonnet | no | HF-2.1 |
 | [HF-3.5](./phase-05-subscriptions) | API Go: subscriptions and entitlements | api | opus | no | HF-2.1 |
 | [HF-3.6](./phase-06-tests-dating) | Tests: dating modules unit and HTTP tests | test | sonnet | no | HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-2.7 |
+| [HF-3.7](./phase-07-fix-spec-dis-38-still-describes) | Fix: Spec DIS-38 still describes Redis allowance windows and TEMPORARILY_UNAVAILABLE; Go counts allowances from swipes rows under the swiper lock | spec | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria

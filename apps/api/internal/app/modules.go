@@ -8,11 +8,18 @@ import (
 	"api/internal/platform"
 	"api/module/admin"
 	"api/module/appconfig"
+	"api/module/auth"
 	"api/module/chats"
+	"api/module/discovery"
 	"api/module/files"
+	"api/module/matches"
 	"api/module/notifications"
+	"api/module/photos"
+	"api/module/profiles"
 	"api/module/realtime"
 	"api/module/support"
+	"api/module/swipes"
+	"api/module/users"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -33,18 +40,41 @@ type GinModule interface {
 //
 //	auth.New(d),
 func modules(d platform.Deps) []Module {
-	_ = d
 	fl := files.New(d)
-	ch := chats.New(d, fl.Port(), noopBlocks{}, noopProfiles{})
+	ph := photos.New(d, photos.WithFiles(noopPhotoFiles{}), photos.WithMembers(noopOnboarding{}), photos.WithObjects(noopObjects{}))
+	ac := appconfig.New(d)
+	au := auth.New(d, auth.Providers{BanList: noopBanList{}, Appeals: noopSanctionAppeals{}, Legal: ac.Legal()})
+	us := users.New(d, users.Providers{
+		Accounts: au.Accounts(), BanList: noopBanList{}, Photos: noopPhotos{}, Entitlements: noopEntitlements{},
+		AdminIndex: noopAdminUserIndex{},
+	})
+	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(noopMembers{}), profiles.WithPassports(noopPassports{}),
+		profiles.WithBlocks(noopBlocks{}), profiles.WithEntitlements(noopEntitlements{}))
+	mt := matches.New(d, matches.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, ph.Port()))
+	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
+		swipes.WithProviders(pr.Port(), noopBlocks{}, noopEntitlements{}, noopBalances{}, noopSwipeGuard{}))
+	ch := chats.New(d, fl.Port(), noopBlocks{}, pr.Port())
 	return []Module{
-		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{}),
+		admin.New(d, admin.WithMetricSources(us.Metrics(), noopMetricSource{}), admin.WithUserDirectory(us.Directory()),
+			admin.WithUserDetailSections(us.DetailSections()...),
+			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
+			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
 			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail())),
 		fl,
-		appconfig.New(d),
+		ac,
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		// Before the modules that document realtime events on its operation (matches).
+		realtime.New(d, ch),
+		ph,
+		pr,
+		au,
+		us,
+		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
+			discovery.WithProviders(pr.Port(), noopEntitlements{}, noopBalances{}, ph.Port())),
+		sw,
+		mt,
 		ch,
-		realtime.New(d, ch, noopMatchEvents{}),
 	}
 }
 

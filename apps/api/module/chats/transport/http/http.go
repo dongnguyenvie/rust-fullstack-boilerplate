@@ -66,13 +66,13 @@ type ConversationsInput struct {
 
 // ConversationsOutput is the output of conversations.
 type ConversationsOutput struct {
-	Body paging.Page[biz.Conversation]
+	Body paging.Page[biz.ChatConversation]
 }
 
-// ConversationOutput is the output of conversation.
-type ConversationOutput struct {
+// ChatConversationOutput is the output of conversation.
+type ChatConversationOutput struct {
 	Body struct {
-		Conversation biz.Conversation `json:"conversation"`
+		Conversation biz.ChatConversation `json:"conversation"`
 	}
 }
 
@@ -91,7 +91,7 @@ type MessagesOutput struct {
 
 // UnreadSummaryOutput is the output of unreadSummary.
 type UnreadSummaryOutput struct {
-	Body biz.UnreadSummary
+	Body biz.ChatUnreadSummary
 }
 
 // IcebreakersInput is the input of icebreakers.
@@ -103,7 +103,7 @@ type IcebreakersInput struct {
 // IcebreakersOutput is the output of icebreakers.
 type IcebreakersOutput struct {
 	Body struct {
-		Icebreakers []biz.Icebreaker `json:"icebreakers"`
+		Icebreakers []biz.ChatIcebreaker `json:"icebreakers"`
 	}
 }
 
@@ -123,7 +123,7 @@ type SearchGifsInput struct {
 
 // GifsOutput is the output of trendingGifs and searchGifs.
 type GifsOutput struct {
-	Body paging.Page[biz.Gif]
+	Body paging.Page[biz.ChatGif]
 }
 
 // CreateChatUploadInput is the input of createChatPhotoUpload and createChatVoiceUpload.
@@ -136,7 +136,7 @@ type CreateChatUploadInput struct {
 
 // CreateChatUploadOutput is the output of createChatPhotoUpload and createChatVoiceUpload.
 type CreateChatUploadOutput struct {
-	Body biz.UploadSlot
+	Body biz.ChatUploadSlot
 }
 
 // SendMessageInput is the input of sendMessage.
@@ -154,8 +154,8 @@ type SendMessageInput struct {
 	}
 }
 
-// MessageOutput is the output of sendMessage and unsendMessage.
-type MessageOutput struct {
+// ChatMessageOutput is the output of sendMessage and unsendMessage.
+type ChatMessageOutput struct {
 	Body struct {
 		Message biz.ChatMessage `json:"message"`
 	}
@@ -177,7 +177,7 @@ type MarkConversationReadInput struct {
 // MarkConversationReadOutput is the output of markConversationRead.
 type MarkConversationReadOutput struct {
 	Body struct {
-		Receipt biz.ReadReceipt `json:"receipt"`
+		Receipt biz.ChatReadReceipt `json:"receipt"`
 	}
 }
 
@@ -197,8 +197,8 @@ type SetConversationViewingInput struct {
 	}
 }
 
-// OkOutput is the output of setTyping, setConversationViewing and keepCallAlive.
-type OkOutput struct {
+// ChatOkOutput is the output of setTyping, setConversationViewing and keepCallAlive.
+type ChatOkOutput struct {
 	Body struct {
 		Ok bool `json:"ok"`
 	}
@@ -215,59 +215,59 @@ type SetVideoCallsInput struct {
 // SetVideoCallsOutput is the output of setVideoCalls.
 type SetVideoCallsOutput struct {
 	Body struct {
-		VideoCalls biz.VideoCallSettings `json:"videoCalls"`
+		VideoCalls biz.ChatVideoCallSettings `json:"videoCalls"`
 	}
 }
 
-// CallOutput is the output of the call operations.
-type CallOutput struct {
+// ChatCallOutput is the output of the call operations.
+type ChatCallOutput struct {
 	Body struct {
-		Call biz.Call `json:"call"`
+		Call biz.ChatCall `json:"call"`
 	}
 }
 
-// ActiveCallOutput is the output of activeCall.
-type ActiveCallOutput struct {
+// ActiveChatCallOutput is the output of activeCall.
+type ActiveChatCallOutput struct {
 	Body struct {
-		Call *biz.Call `json:"call" doc:"Null when the member has no ringing or ongoing call"`
+		Call *biz.ChatCall `json:"call" doc:"Null when the member has no ringing or ongoing call"`
 	}
 }
 
 // MatchConversationInput is the input of matchConversation.
 type MatchConversationInput struct {
-	MatchID string `path:"matchId" format:"uuid"`
+	MatchID string `path:"id" format:"uuid"`
 }
 
 // MatchConversationOutput is the output of matchConversation.
 type MatchConversationOutput struct {
-	Body biz.MatchSummary
+	Body biz.ChatMatchSummary
 }
 
-func ok() *OkOutput {
-	out := &OkOutput{}
+func ok() *ChatOkOutput {
+	out := &ChatOkOutput{}
 	out.Body.Ok = true
 	return out
 }
 
-func message(m biz.ChatMessage, err error) (*MessageOutput, error) {
+func message(m biz.ChatMessage, err error) (*ChatMessageOutput, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &MessageOutput{}
+	out := &ChatMessageOutput{}
 	out.Body.Message = m
 	return out, nil
 }
 
-func call(c biz.Call, err error) (*CallOutput, error) {
+func call(c biz.ChatCall, err error) (*ChatCallOutput, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := &CallOutput{}
+	out := &ChatCallOutput{}
 	out.Body.Call = c
 	return out, nil
 }
 
-func upload(slot biz.UploadSlot, err error) (*CreateChatUploadOutput, error) {
+func upload(slot biz.ChatUploadSlot, err error) (*CreateChatUploadOutput, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -294,12 +294,12 @@ func (h *Handler) registerChats(api huma.API) {
 			return &UnreadSummaryOutput{Body: sum}, err
 		})
 	op(h, api, "conversation", get, "/conversations/{conversationId}", "One open conversation; NOT_FOUND when closed, foreign or blocked (CHA-29)",
-		func(ctx context.Context, userID string, in *ConversationPath) (*ConversationOutput, error) {
+		func(ctx context.Context, userID string, in *ConversationPath) (*ChatConversationOutput, error) {
 			c, err := h.Svc.Conversation(ctx, userID, in.ConversationID)
 			if err != nil {
 				return nil, err
 			}
-			out := &ConversationOutput{}
+			out := &ChatConversationOutput{}
 			out.Body.Conversation = c
 			return out, nil
 		})
@@ -318,7 +318,7 @@ func (h *Handler) registerChats(api huma.API) {
 			out.Body.Icebreakers = list
 			return out, nil
 		})
-	op(h, api, "matchConversation", get, "/matches/{matchId}/conversation", "MAT-21: the conversation, last message and unread count of a match",
+	op(h, api, "matchConversation", get, "/matches/{id}/conversation", "MAT-21: the conversation, last message and unread count of a match",
 		func(ctx context.Context, userID string, in *MatchConversationInput) (*MatchConversationOutput, error) {
 			sum, err := h.Svc.MatchSummary(ctx, userID, in.MatchID)
 			return &MatchConversationOutput{Body: sum}, err
@@ -343,7 +343,7 @@ func (h *Handler) registerChats(api huma.API) {
 		})
 	op(h, api, "sendMessage", post, "/conversations/{conversationId}/messages",
 		"CHA-5..9: text, photo, GIF or voice note; idempotent on clientMessageId; rate limited (CHA-30..32); CONFIRM_REQUIRED (CHA-60)",
-		func(ctx context.Context, userID string, in *SendMessageInput) (*MessageOutput, error) {
+		func(ctx context.Context, userID string, in *SendMessageInput) (*ChatMessageOutput, error) {
 			b := in.Body
 			return message(h.Svc.SendMessage(ctx, userID, biz.SendInput{
 				ConversationID: in.ConversationID, ClientMessageID: b.ClientMessageID, Text: b.Text, PhotoUploadID: b.PhotoUploadID,
@@ -352,7 +352,7 @@ func (h *Handler) registerChats(api huma.API) {
 			}))
 		})
 	op(h, api, "unsendMessage", post, "/messages/{messageId}/unsend", "CHA-90..92: own message, within 15 minutes; UNSEND_EXPIRED after",
-		func(ctx context.Context, userID string, in *UnsendMessageInput) (*MessageOutput, error) {
+		func(ctx context.Context, userID string, in *UnsendMessageInput) (*ChatMessageOutput, error) {
 			return message(h.Svc.UnsendMessage(ctx, userID, in.MessageID))
 		})
 	op(h, api, "markConversationRead", post, "/conversations/{conversationId}/read", "CHA-17: moves the read position forward only",
@@ -366,7 +366,7 @@ func (h *Handler) registerChats(api huma.API) {
 			return out, nil
 		})
 	op(h, api, "setTyping", post, "/conversations/{conversationId}/typing", "CHA-19: ephemeral, expires after 5 s without a refresh",
-		func(ctx context.Context, userID string, in *SetTypingInput) (*OkOutput, error) {
+		func(ctx context.Context, userID string, in *SetTypingInput) (*ChatOkOutput, error) {
 			if err := h.Svc.SetTyping(ctx, userID, in.ConversationID, in.Body.IsTyping); err != nil {
 				return nil, err
 			}
@@ -374,7 +374,7 @@ func (h *Handler) registerChats(api huma.API) {
 		})
 	op(h, api, "setConversationViewing", put, "/conversations/{conversationId}/viewing",
 		"NTF-2: the conversation is open on a device (refresh every 30 s); notifications skip its pushes",
-		func(ctx context.Context, userID string, in *SetConversationViewingInput) (*OkOutput, error) {
+		func(ctx context.Context, userID string, in *SetConversationViewingInput) (*ChatOkOutput, error) {
 			if err := h.Svc.SetViewing(ctx, userID, in.ConversationID, in.Body.Viewing); err != nil {
 				return nil, err
 			}
@@ -396,42 +396,42 @@ func (h *Handler) registerCalls(api huma.API) {
 			return out, nil
 		})
 	op(h, api, "startCall", post, "/conversations/{conversationId}/calls", "CHA-109: rings the other member; returns the caller's join",
-		func(ctx context.Context, userID string, in *ConversationPath) (*CallOutput, error) {
+		func(ctx context.Context, userID string, in *ConversationPath) (*ChatCallOutput, error) {
 			return call(h.Svc.StartCall(ctx, userID, in.ConversationID))
 		})
 	op(h, api, "activeCall", get, "/calls/active", "CHA-118: my ringing or ongoing call (app start, push tap, foreground)",
-		func(ctx context.Context, userID string, _ *struct{}) (*ActiveCallOutput, error) {
+		func(ctx context.Context, userID string, _ *struct{}) (*ActiveChatCallOutput, error) {
 			c, err := h.Svc.ActiveCall(ctx, userID)
 			if err != nil {
 				return nil, err
 			}
-			out := &ActiveCallOutput{}
+			out := &ActiveChatCallOutput{}
 			out.Body.Call = c
 			return out, nil
 		})
 	op(h, api, "answerCall", post, "/calls/{callId}/answer", "CHA-111: the callee's join while ringing; unchanged otherwise",
-		func(ctx context.Context, userID string, in *CallPath) (*CallOutput, error) {
+		func(ctx context.Context, userID string, in *CallPath) (*ChatCallOutput, error) {
 			return call(h.Svc.AnswerCall(ctx, userID, in.CallID))
 		})
 	op(h, api, "declineCall", post, "/calls/{callId}/decline", "CHA-111: decline a ringing call",
-		func(ctx context.Context, userID string, in *CallPath) (*CallOutput, error) {
+		func(ctx context.Context, userID string, in *CallPath) (*ChatCallOutput, error) {
 			return call(h.Svc.DeclineCall(ctx, userID, in.CallID))
 		})
 	op(h, api, "endCall", post, "/calls/{callId}/end", "CHA-112: cancel, decline or hang up, depending on who and when",
-		func(ctx context.Context, userID string, in *CallPath) (*CallOutput, error) {
+		func(ctx context.Context, userID string, in *CallPath) (*ChatCallOutput, error) {
 			return call(h.Svc.EndCall(ctx, userID, in.CallID))
 		})
 	op(h, api, "joinCall", post, "/calls/{callId}/join", "A fresh provider token, e.g. after the app restarted mid-call",
-		func(ctx context.Context, userID string, in *CallPath) (*CallOutput, error) {
+		func(ctx context.Context, userID string, in *CallPath) (*ChatCallOutput, error) {
 			return call(h.Svc.JoinCall(ctx, userID, in.CallID))
 		})
 	op(h, api, "keepCallAlive", post, "/calls/{callId}/keep-alive", "CHA-113: every 20 s while ongoing; ok is false once the call is final",
-		func(ctx context.Context, userID string, in *CallPath) (*OkOutput, error) {
+		func(ctx context.Context, userID string, in *CallPath) (*ChatOkOutput, error) {
 			alive, err := h.Svc.KeepCallAlive(ctx, userID, in.CallID)
 			if err != nil {
 				return nil, err
 			}
-			out := &OkOutput{}
+			out := &ChatOkOutput{}
 			out.Body.Ok = alive
 			return out, nil
 		})

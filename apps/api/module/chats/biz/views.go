@@ -6,12 +6,13 @@ import (
 
 	"api/internal/enum"
 	"api/module/chats/model"
+	profilesport "api/module/profiles/port"
 )
 
 // Views returned by the use cases, as clients see them (REST bodies and realtime payloads).
 
-// Gif is a provider GIF, in search results and on a GIF message (CHA-72, CHA-73).
-type Gif struct {
+// ChatGif is a provider GIF, in search results and on a GIF message (CHA-72, CHA-73).
+type ChatGif struct {
 	ID       string `json:"id" doc:"Provider id; pass to sendMessage as gifId"`
 	URL      string `json:"url" doc:"Animated GIF"`
 	StillURL string `json:"stillUrl"`
@@ -20,8 +21,8 @@ type Gif struct {
 	Title    string `json:"title"`
 }
 
-// CallLog is the call a CALL message logs (CHA-114).
-type CallLog struct {
+// ChatCallLog is the call a CALL message logs (CHA-114).
+type ChatCallLog struct {
 	ID        string          `json:"id"`
 	Status    enum.CallStatus `json:"status" enum:"RINGING,ONGOING,ENDED,DECLINED,CANCELLED,MISSED"`
 	DurationS *int            `json:"durationS"`
@@ -34,12 +35,12 @@ type ChatMessage struct {
 	SenderID        string              `json:"senderId"`
 	Kind            enum.MessageKind    `json:"kind" enum:"TEXT,PHOTO,GIF,VOICE,CALL"`
 	Text            *string             `json:"text" doc:"Null on other kinds and once unsent (CHA-91)"`
-	Gif             *Gif                `json:"gif" doc:"CHA-73, null once unsent"`
+	Gif             *ChatGif            `json:"gif" doc:"CHA-73, null once unsent"`
 	PhotoURL        *string             `json:"photoUrl" doc:"Short-lived signed URL of a photo message"`
 	VoiceURL        *string             `json:"voiceUrl" doc:"CHA-82: short-lived signed URL of a voice note"`
 	VoiceDurationMs *int                `json:"voiceDurationMs" doc:"CHA-80, null once unsent"`
 	VoiceWaveform   []int               `json:"voiceWaveform" doc:"CHA-83: amplitudes 0–100, empty once unsent"`
-	Call            *CallLog            `json:"call" doc:"CHA-114: set on CALL messages"`
+	Call            *ChatCallLog        `json:"call" doc:"CHA-114: set on CALL messages"`
 	UnsentAt        *time.Time          `json:"unsentAt" doc:"CHA-91: set when the sender unsent it; the content fields are then empty"`
 	UnsendableUntil *time.Time          `json:"unsendableUntil" doc:"CHA-90: own messages only, until when unsendMessage is accepted"`
 	Mine            bool                `json:"mine" doc:"True when the viewer sent it"`
@@ -48,57 +49,57 @@ type ChatMessage struct {
 	CreatedAt       time.Time           `json:"createdAt"`
 }
 
-// VideoCallSettings are the two video call switches of a conversation (CHA-101).
-type VideoCallSettings struct {
+// ChatVideoCallSettings are the two video call switches of a conversation (CHA-101).
+type ChatVideoCallSettings struct {
 	Mine     bool `json:"mine"`
 	Theirs   bool `json:"theirs"`
 	Unlocked bool `json:"unlocked" doc:"Both on: the call button shows (CHA-100)"`
 }
 
-func videoCallSettings(me, other model.Member) VideoCallSettings {
-	return VideoCallSettings{Mine: me.VideoCallsEnabled, Theirs: other.VideoCallsEnabled, Unlocked: me.VideoCallsEnabled && other.VideoCallsEnabled}
+func videoCallSettings(me, other model.Member) ChatVideoCallSettings {
+	return ChatVideoCallSettings{Mine: me.VideoCallsEnabled, Theirs: other.VideoCallsEnabled, Unlocked: me.VideoCallsEnabled && other.VideoCallsEnabled}
 }
 
-// Conversation is one conversation in the list or the chat header.
-type Conversation struct {
-	ID                     string            `json:"id"`
-	MatchID                string            `json:"matchId"`
-	OtherUserID            string            `json:"otherUserId"`
-	Other                  any               `json:"other" doc:"The other member's PublicProfile (profiles module); null when not visible right now (MAT-23)"`
-	LastMessage            *ChatMessage      `json:"lastMessage"`
-	LastMessageAt          *time.Time        `json:"lastMessageAt"`
-	UnreadCount            int               `json:"unreadCount" doc:"CHA-20"`
-	OtherLastReadMessageID *string           `json:"otherLastReadMessageId" doc:"The other member's read position, for read ticks (CHA-17)"`
-	VideoCalls             VideoCallSettings `json:"videoCalls"`
-	CreatedAt              time.Time         `json:"createdAt"`
+// ChatConversation is one conversation in the list or the chat header.
+type ChatConversation struct {
+	ID                     string                      `json:"id"`
+	MatchID                string                      `json:"matchId"`
+	OtherUserID            string                      `json:"otherUserId"`
+	Other                  *profilesport.PublicProfile `json:"other" doc:"Null when the other member is not visible right now (MAT-23)"`
+	LastMessage            *ChatMessage                `json:"lastMessage"`
+	LastMessageAt          *time.Time                  `json:"lastMessageAt"`
+	UnreadCount            int                         `json:"unreadCount" doc:"CHA-20"`
+	OtherLastReadMessageID *string                     `json:"otherLastReadMessageId" doc:"The other member's read position, for read ticks (CHA-17)"`
+	VideoCalls             ChatVideoCallSettings       `json:"videoCalls"`
+	CreatedAt              time.Time                   `json:"createdAt"`
 }
 
-// ReadReceipt is a member's read position (CHA-17).
-type ReadReceipt struct {
+// ChatReadReceipt is a member's read position (CHA-17).
+type ChatReadReceipt struct {
 	ConversationID    string     `json:"conversationId"`
 	UserID            string     `json:"userId"`
 	LastReadMessageID *string    `json:"lastReadMessageId"`
 	LastReadAt        *time.Time `json:"lastReadAt"`
 }
 
-func toReceipt(m model.Member) ReadReceipt {
-	return ReadReceipt{ConversationID: m.ConversationID, UserID: m.UserID, LastReadMessageID: m.LastReadMessageID, LastReadAt: m.LastReadAt}
+func toReceipt(m model.Member) ChatReadReceipt {
+	return ChatReadReceipt{ConversationID: m.ConversationID, UserID: m.UserID, LastReadMessageID: m.LastReadMessageID, LastReadAt: m.LastReadAt}
 }
 
-// Icebreaker is a suggested opener for an empty conversation (CHA-50).
-type Icebreaker struct {
+// ChatIcebreaker is a suggested opener for an empty conversation (CHA-50).
+type ChatIcebreaker struct {
 	Key  string `json:"key" doc:"Template key, e.g. interest.coffee, detail.job, generic.week"`
 	Text string `json:"text"`
 }
 
-// UnreadSummary is the tab badges (CHA-20).
-type UnreadSummary struct {
+// ChatUnreadSummary is the tab badges (CHA-20).
+type ChatUnreadSummary struct {
 	Conversations int `json:"conversations" doc:"Open conversations with at least one unread message"`
 	Messages      int `json:"messages" doc:"Unread messages across open conversations (the client shows 99+)"`
 }
 
-// MatchSummary is the conversation part of a match row (MAT-21).
-type MatchSummary struct {
+// ChatMatchSummary is the conversation part of a match row (MAT-21).
+type ChatMatchSummary struct {
 	ConversationID *string      `json:"conversationId" doc:"Null once the match has ended"`
 	LastMessage    *ChatMessage `json:"lastMessage" doc:"Null for a new match with no message yet (MAT-20)"`
 	UnreadCount    int          `json:"unreadCount"`
@@ -127,7 +128,7 @@ func (s *Service) toChatMessage(ctx context.Context, m model.Message, viewerID s
 		}
 	}
 	if m.CallID != nil && m.CallStatus != nil {
-		out.Call = &CallLog{ID: *m.CallID, Status: *m.CallStatus, DurationS: m.CallDurationS}
+		out.Call = &ChatCallLog{ID: *m.CallID, Status: *m.CallStatus, DurationS: m.CallDurationS}
 	}
 	if unsent {
 		// CHA-91: an unsent message keeps its kind and nothing else, for both members.
@@ -138,7 +139,7 @@ func (s *Service) toChatMessage(ctx context.Context, m model.Message, viewerID s
 		out.VoiceWaveform = []int(m.VoiceWaveform)
 	}
 	if m.GifID != nil && m.GifURL != nil && m.GifStillURL != nil {
-		g := Gif{ID: *m.GifID, URL: *m.GifURL, StillURL: *m.GifStillURL, Width: 200, Height: 200}
+		g := ChatGif{ID: *m.GifID, URL: *m.GifURL, StillURL: *m.GifStillURL, Width: 200, Height: 200}
 		if m.GifWidth != nil {
 			g.Width = *m.GifWidth
 		}

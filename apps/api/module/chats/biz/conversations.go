@@ -59,51 +59,51 @@ func pageSize(first, fallback int) int {
 }
 
 // Conversations is CHA-21..23: open conversations with at least one message, latest first.
-func (s *Service) Conversations(ctx context.Context, userID string, first int, after string) (paging.Page[Conversation], error) {
+func (s *Service) Conversations(ctx context.Context, userID string, first int, after string) (paging.Page[ChatConversation], error) {
 	size := pageSize(first, model.ConversationsPageSize)
 	var cur *ConversationCursor
 	if after != "" {
 		var c ConversationCursor
 		if err := paging.Decode(after, &c); err != nil || c.At.IsZero() || !ids.Valid(c.ID) {
-			return paging.Page[Conversation]{}, model.ErrNotFound
+			return paging.Page[ChatConversation]{}, model.ErrNotFound
 		}
 		cur = &c
 	}
 	rows, err := s.store.ListConversations(ctx, userID, cur, size+1)
 	if err != nil {
-		return paging.Page[Conversation]{}, err
+		return paging.Page[ChatConversation]{}, err
 	}
 	page, err := paging.Build(rows, paging.Input{First: size, After: after}, func(r ConversationRow) any {
 		return ConversationCursor{At: *r.Conversation.LastMessageAt, ID: r.Conversation.ID}
 	})
 	if err != nil {
-		return paging.Page[Conversation]{}, err
+		return paging.Page[ChatConversation]{}, err
 	}
 	data, err := s.toConversations(ctx, userID, page.Data)
 	if err != nil {
-		return paging.Page[Conversation]{}, err
+		return paging.Page[ChatConversation]{}, err
 	}
-	return paging.Page[Conversation]{Data: data, PageInfo: page.PageInfo}, nil
+	return paging.Page[ChatConversation]{Data: data, PageInfo: page.PageInfo}, nil
 }
 
 // Conversation is one conversation for the chat screen header.
-func (s *Service) Conversation(ctx context.Context, userID, conversationID string) (Conversation, error) {
+func (s *Service) Conversation(ctx context.Context, userID, conversationID string) (ChatConversation, error) {
 	if _, err := s.access(ctx, userID, conversationID); err != nil {
-		return Conversation{}, err
+		return ChatConversation{}, err
 	}
 	c, members, ok, err := s.store.Conversation(ctx, conversationID)
 	if err != nil {
-		return Conversation{}, err
+		return ChatConversation{}, err
 	}
 	if !ok {
-		return Conversation{}, model.ErrNotFound
+		return ChatConversation{}, model.ErrNotFound
 	}
 	out, err := s.toConversations(ctx, userID, []ConversationRow{{Conversation: c, Members: members}})
 	if err != nil {
-		return Conversation{}, err
+		return ChatConversation{}, err
 	}
 	if len(out) == 0 {
-		return Conversation{}, model.ErrNotFound
+		return ChatConversation{}, model.ErrNotFound
 	}
 	return out[0], nil
 }
@@ -142,16 +142,16 @@ func (s *Service) Messages(ctx context.Context, userID, conversationID string, f
 }
 
 // UnreadSummary is CHA-20: the tab badges.
-func (s *Service) UnreadSummary(ctx context.Context, userID string) (UnreadSummary, error) {
+func (s *Service) UnreadSummary(ctx context.Context, userID string) (ChatUnreadSummary, error) {
 	rows, err := s.store.UnreadRows(ctx, userID, nil)
 	if err != nil {
-		return UnreadSummary{}, err
+		return ChatUnreadSummary{}, err
 	}
 	rows, err = s.visibleUnread(ctx, userID, rows)
 	if err != nil {
-		return UnreadSummary{}, err
+		return ChatUnreadSummary{}, err
 	}
-	out := UnreadSummary{}
+	out := ChatUnreadSummary{}
 	seen := map[string]bool{}
 	for _, r := range rows {
 		out.Messages += r.Unread
@@ -165,12 +165,12 @@ func (s *Service) UnreadSummary(ctx context.Context, userID string) (UnreadSumma
 
 // MatchSummary is MAT-21: the conversation, last message and unread count of a match's
 // conversation as userID sees them.
-func (s *Service) MatchSummary(ctx context.Context, userID, matchID string) (MatchSummary, error) {
+func (s *Service) MatchSummary(ctx context.Context, userID, matchID string) (ChatMatchSummary, error) {
 	id, err := s.ConversationForMatch(ctx, userID, matchID)
 	if err != nil || id == nil {
-		return MatchSummary{}, err
+		return ChatMatchSummary{}, err
 	}
-	out := MatchSummary{ConversationID: id}
+	out := ChatMatchSummary{ConversationID: id}
 	c, members, ok, err := s.store.Conversation(ctx, *id)
 	if err != nil || !ok || c.LastMessageID == nil {
 		return out, err
@@ -193,9 +193,9 @@ func (s *Service) MatchSummary(ctx context.Context, userID, matchID string) (Mat
 	return out, nil
 }
 
-func (s *Service) toConversations(ctx context.Context, userID string, rows []ConversationRow) ([]Conversation, error) {
+func (s *Service) toConversations(ctx context.Context, userID string, rows []ConversationRow) ([]ChatConversation, error) {
 	if len(rows) == 0 {
-		return []Conversation{}, nil
+		return []ChatConversation{}, nil
 	}
 	type pairRow struct {
 		row       ConversationRow
@@ -245,16 +245,19 @@ func (s *Service) toConversations(ctx context.Context, userID string, rows []Con
 		unreadBy[u.ConversationID] += u.Unread
 	}
 
-	out := make([]Conversation, 0, len(pairs))
+	out := make([]ChatConversation, 0, len(pairs))
 	for _, p := range pairs {
 		c := p.row.Conversation
 		if ended[c.MatchID] || !open[p.other.UserID] || blocked[p.other.UserID] {
 			continue
 		}
-		conv := Conversation{
-			ID: c.ID, MatchID: c.MatchID, OtherUserID: p.other.UserID, Other: profiles[p.other.UserID],
+		conv := ChatConversation{
+			ID: c.ID, MatchID: c.MatchID, OtherUserID: p.other.UserID,
 			LastMessageAt: c.LastMessageAt, UnreadCount: unreadBy[c.ID], OtherLastReadMessageID: p.other.LastReadMessageID,
 			VideoCalls: videoCallSettings(p.me, p.other), CreatedAt: c.CreatedAt,
+		}
+		if card, ok := profiles[p.other.UserID]; ok {
+			conv.Other = &card
 		}
 		if c.LastMessageID != nil {
 			if m, ok := lasts[*c.LastMessageID]; ok {

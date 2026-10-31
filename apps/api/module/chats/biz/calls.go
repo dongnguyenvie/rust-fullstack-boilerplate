@@ -41,8 +41,8 @@ type callsStore interface {
 	FirstName(ctx context.Context, userID string) (string, error)
 }
 
-// CallJoin is what a client needs to connect to the provider room (CHA-104, CHA-105).
-type CallJoin struct {
+// ChatCallJoin is what a client needs to connect to the provider room (CHA-104, CHA-105).
+type ChatCallJoin struct {
 	Provider  string    `json:"provider" doc:"livekit or stub (CHA-106)"`
 	URL       *string   `json:"url" doc:"Provider server URL; null for the stub"`
 	Token     string    `json:"token"`
@@ -57,13 +57,13 @@ type VideoProvider interface {
 	// CreateRoom is best effort (CHA-105).
 	CreateRoom(ctx context.Context, room string)
 	// Join is a short-lived token for one member and one room (CHA-105).
-	Join(ctx context.Context, room, identity, displayName string) (CallJoin, error)
+	Join(ctx context.Context, room, identity, displayName string) (ChatCallJoin, error)
 	// CloseRoom disconnects everyone; best effort (CHA-112, CHA-115).
 	CloseRoom(ctx context.Context, room string)
 }
 
-// Call is a call as one member sees it.
-type Call struct {
+// ChatCall is a call as one member sees it.
+type ChatCall struct {
 	ID             string              `json:"id"`
 	ConversationID string              `json:"conversationId"`
 	CallerID       string              `json:"callerId"`
@@ -76,7 +76,7 @@ type Call struct {
 	AnsweredAt     *time.Time          `json:"answeredAt"`
 	EndedAt        *time.Time          `json:"endedAt"`
 	DurationS      *int                `json:"durationS" doc:"Talk time of an ENDED call that was answered"`
-	Join           *CallJoin           `json:"join" doc:"Only on startCall, answerCall and joinCall responses"`
+	Join           *ChatCallJoin       `json:"join" doc:"Only on startCall, answerCall and joinCall responses"`
 }
 
 func talkTime(c model.CallSession, endedAt *time.Time) *int {
@@ -86,8 +86,8 @@ func talkTime(c model.CallSession, endedAt *time.Time) *int {
 	return ptr(max(0, int(math.Round(endedAt.Sub(*c.AnsweredAt).Seconds()))))
 }
 
-func toCall(c model.CallSession, viewerID string) Call {
-	return Call{
+func toCall(c model.CallSession, viewerID string) ChatCall {
+	return ChatCall{
 		ID: c.ID, ConversationID: c.ConversationID, CallerID: c.CallerID, CalleeID: c.CalleeID, OtherUserID: c.Other(viewerID),
 		Status: c.Status, EndReason: c.EndReason, Outgoing: c.CallerID == viewerID, CreatedAt: c.CreatedAt,
 		AnsweredAt: c.AnsweredAt, EndedAt: c.EndedAt, DurationS: talkTime(c, c.EndedAt),
@@ -103,22 +103,22 @@ var finalEvent = map[enum.CallStatus]enum.CallEventType{
 }
 
 // SetVideoCalls is CHA-100..103: the member's switch; turning it off ends an active call.
-func (s *Service) SetVideoCalls(ctx context.Context, userID, conversationID string, enabled bool) (VideoCallSettings, error) {
+func (s *Service) SetVideoCalls(ctx context.Context, userID, conversationID string, enabled bool) (ChatVideoCallSettings, error) {
 	a, err := s.access(ctx, userID, conversationID)
 	if err != nil {
-		return VideoCallSettings{}, err
+		return ChatVideoCallSettings{}, err
 	}
 	if err := s.store.SetVideoCalls(ctx, conversationID, userID, enabled); err != nil {
-		return VideoCallSettings{}, err
+		return ChatVideoCallSettings{}, err
 	}
 	if !enabled {
 		active, err := s.store.ActiveCallsOfConversation(ctx, conversationID)
 		if err != nil {
-			return VideoCallSettings{}, err
+			return ChatVideoCallSettings{}, err
 		}
 		for _, c := range active {
 			if _, err := s.finish(ctx, c, enum.CallStatusEnded, ptr(enum.CallEndReasonLocked), s.clock.Now()); err != nil {
-				return VideoCallSettings{}, err
+				return ChatVideoCallSettings{}, err
 			}
 		}
 	}
@@ -129,7 +129,7 @@ func (s *Service) SetVideoCalls(ctx context.Context, userID, conversationID stri
 }
 
 // settings is CHA-101 for one member, read again when SETTINGS_CHANGED is delivered.
-func (s *Service) settings(ctx context.Context, userID, conversationID string) *VideoCallSettings {
+func (s *Service) settings(ctx context.Context, userID, conversationID string) *ChatVideoCallSettings {
 	members, err := s.store.Members(ctx, conversationID)
 	if err != nil {
 		return nil
@@ -142,20 +142,20 @@ func (s *Service) settings(ctx context.Context, userID, conversationID string) *
 }
 
 // StartCall is CHA-109: rings the other member; returns the caller's join.
-func (s *Service) StartCall(ctx context.Context, userID, conversationID string) (Call, error) {
+func (s *Service) StartCall(ctx context.Context, userID, conversationID string) (ChatCall, error) {
 	a, err := s.access(ctx, userID, conversationID)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if !a.Me.VideoCallsEnabled || !a.Other.VideoCallsEnabled {
-		return Call{}, model.ErrCallsLocked
+		return ChatCall{}, model.ErrCallsLocked
 	}
 	calleeID := a.Other.UserID
 	if err := s.sweep(ctx, []string{userID, calleeID}); err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if err := s.consumeCallStart(ctx, userID, conversationID); err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	now := s.clock.Now()
 	id := newID()
@@ -165,9 +165,9 @@ func (s *Service) StartCall(ctx context.Context, userID, conversationID string) 
 	}
 	if err := s.store.CreateCall(ctx, c); err != nil {
 		if errors.Is(err, ErrCallBusy) {
-			return Call{}, model.ErrCallBusy
+			return ChatCall{}, model.ErrCallBusy
 		}
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	s.video.CreateRoom(ctx, c.Room)
 	s.scheduleTimeout(ctx, id, model.CallTimeoutRing, model.CallRing)
@@ -178,24 +178,24 @@ func (s *Service) StartCall(ctx context.Context, userID, conversationID string) 
 
 // AnswerCall is CHA-111: the first device to answer wins; a call no longer ringing comes back
 // unchanged.
-func (s *Service) AnswerCall(ctx context.Context, userID, callID string) (Call, error) {
+func (s *Service) AnswerCall(ctx context.Context, userID, callID string) (ChatCall, error) {
 	c, err := s.participantCall(ctx, userID, callID, false)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if c.Status != enum.CallStatusRinging {
 		return toCall(c, userID), nil
 	}
 	if err := s.assertReachable(ctx, c, userID); err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	moved, err := s.store.AnswerCall(ctx, callID, s.clock.Now())
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	current, _, err := s.store.Call(ctx, callID)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if !moved {
 		return toCall(current, userID), nil
@@ -206,10 +206,10 @@ func (s *Service) AnswerCall(ctx context.Context, userID, callID string) (Call, 
 }
 
 // DeclineCall is CHA-111.
-func (s *Service) DeclineCall(ctx context.Context, userID, callID string) (Call, error) {
+func (s *Service) DeclineCall(ctx context.Context, userID, callID string) (ChatCall, error) {
 	c, err := s.participantCall(ctx, userID, callID, false)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if c.Status != enum.CallStatusRinging {
 		return toCall(c, userID), nil
@@ -219,10 +219,10 @@ func (s *Service) DeclineCall(ctx context.Context, userID, callID string) (Call,
 }
 
 // EndCall is CHA-112: cancel, decline or hang up, depending on who and when.
-func (s *Service) EndCall(ctx context.Context, userID, callID string) (Call, error) {
+func (s *Service) EndCall(ctx context.Context, userID, callID string) (ChatCall, error) {
 	c, err := s.participantCall(ctx, userID, callID, true)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	switch c.Status {
 	case enum.CallStatusRinging:
@@ -238,16 +238,16 @@ func (s *Service) EndCall(ctx context.Context, userID, callID string) (Call, err
 }
 
 // JoinCall is a fresh provider token: the caller while ringing, either member while ongoing.
-func (s *Service) JoinCall(ctx context.Context, userID, callID string) (Call, error) {
+func (s *Service) JoinCall(ctx context.Context, userID, callID string) (ChatCall, error) {
 	c, err := s.participantCall(ctx, userID, callID, true)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	if c.Status != enum.CallStatusOngoing && (c.Status != enum.CallStatusRinging || c.CallerID != userID) {
-		return Call{}, model.ErrNotFound
+		return ChatCall{}, model.ErrNotFound
 	}
 	if err := s.assertReachable(ctx, c, userID); err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	return s.withJoin(ctx, c, userID)
 }
@@ -270,7 +270,7 @@ func (s *Service) KeepCallAlive(ctx context.Context, userID, callID string) (boo
 
 // ActiveCall is CHA-118: the member's ringing or ongoing call (app start, push tap, foreground),
 // after the stale ones are settled.
-func (s *Service) ActiveCall(ctx context.Context, userID string) (*Call, error) {
+func (s *Service) ActiveCall(ctx context.Context, userID string) (*ChatCall, error) {
 	if err := s.sweep(ctx, []string{userID}); err != nil {
 		return nil, err
 	}
@@ -409,14 +409,14 @@ func (s *Service) assertReachable(ctx context.Context, c model.CallSession, user
 	return model.ErrNotFound
 }
 
-func (s *Service) withJoin(ctx context.Context, c model.CallSession, userID string) (Call, error) {
+func (s *Service) withJoin(ctx context.Context, c model.CallSession, userID string) (ChatCall, error) {
 	name, err := s.store.FirstName(ctx, userID)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	join, err := s.video.Join(ctx, c.Room, userID, name)
 	if err != nil {
-		return Call{}, err
+		return ChatCall{}, err
 	}
 	out := toCall(c, userID)
 	out.Join = &join

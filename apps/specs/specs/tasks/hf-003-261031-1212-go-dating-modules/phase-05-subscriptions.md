@@ -3,18 +3,19 @@ title: "HF-3.5 API Go: subscriptions and entitlements"
 id: HF-3.5
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-5
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 5
+started: "2026-10-31"
 ---
 
 # HF-3.5 API Go: subscriptions and entitlements
@@ -59,3 +60,5 @@ notifications, grants entitlements, tiers, consumables, promo codes and invites,
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-5)
