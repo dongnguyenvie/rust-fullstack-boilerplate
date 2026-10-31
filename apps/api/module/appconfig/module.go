@@ -30,7 +30,9 @@ func New(d platform.Deps) *Module {
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
 // Jobs has none.
-func (m *Module) Jobs(queue.Registry) {}
+func (m *Module) Jobs(r queue.Registry) {
+	// gen:jobs
+}
 
 // Gate is the maintenance and upgrade check to install on the /v1 group (APP-25, APP-26).
 func (m *Module) Gate(api huma.API) func(huma.Context, func(huma.Context)) {

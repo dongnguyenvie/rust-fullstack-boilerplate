@@ -94,6 +94,7 @@ func (m *Module) Jobs(r queue.Registry) {
 			m.d.Log.Error("chats: subscribing to events failed", "err", err)
 		}
 	}
+	// gen:jobs
 }
 
 // RealtimeEvents implements realtimeport.Source: the five realtime events of chats.

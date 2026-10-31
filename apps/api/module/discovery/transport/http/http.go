@@ -154,4 +154,6 @@ func (h *Handler) Register(api huma.API) {
 			}
 			return boost(h.Boosts.DismissSummary(ctx, id, in.Body.ID))
 		})
+
+	// gen:operations
 }

@@ -80,6 +80,7 @@ func (m *Module) Jobs(r queue.Registry) {
 		go m.listen(ctx, model.TopicUserPurged, m.onUserGone)
 		go m.listen(ctx, model.TopicMessageSent, m.onMessageSent)
 	}
+	// gen:jobs
 }
 
 // Matcher is match creation for the swipes module.

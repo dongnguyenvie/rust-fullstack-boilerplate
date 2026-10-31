@@ -85,4 +85,6 @@ func (h *Handler) Register(api huma.API) {
 			"401": {Description: "Unauthenticated", Content: problemRef},
 		},
 	})
+
+	// gen:operations
 }

@@ -83,6 +83,7 @@ func (m *Module) Jobs(r queue.Registry) {
 			m.log.Error("users: schedule not registered", "job", s, "err", err)
 		}
 	}
+	// gen:jobs
 }
 
 // Members is the member lookup other modules use.

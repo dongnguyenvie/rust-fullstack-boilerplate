@@ -127,6 +127,8 @@ func (h *Handler) Register(api huma.API) {
 	o = op("revokeSession", http.MethodDelete, "/auth/sessions/{id}", "Sign out one of my devices")
 	o.Middlewares, o.Security = h.member(api, true), middleware.MemberSecurity
 	huma.Register(api, o, h.revokeSession)
+
+	// gen:operations
 }
 
 // Shared bodies.

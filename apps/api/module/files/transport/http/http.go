@@ -149,6 +149,8 @@ func (h *Handler) Register(api huma.API) {
 		out.Body.File = h.ToFile(f)
 		return out, nil
 	})
+
+	// gen:operations
 }
 
 // ToUpload maps a presigned upload.

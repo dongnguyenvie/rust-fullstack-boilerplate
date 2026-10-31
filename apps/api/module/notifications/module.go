@@ -68,4 +68,5 @@ func (m *Module) Jobs(r queue.Registry) {
 			m.d.Log.Error("notifications: subscribing to events failed", "err", err)
 		}
 	}
+	// gen:jobs
 }

@@ -52,4 +52,6 @@ func (m *Module) Port() *port.Adapter { return m.port }
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
 // Jobs registers nothing: screening and the purge of rejected media are moderation's lane.
-func (m *Module) Jobs(queue.Registry) {}
+func (m *Module) Jobs(r queue.Registry) {
+	// gen:jobs
+}

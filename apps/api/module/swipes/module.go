@@ -64,6 +64,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	if _, ok := r.(queue.Queue); ok {
 		go m.listen(context.Background())
 	}
+	// gen:jobs
 }
 
 // Deck is the deck exclusion and boosts provider for discovery.
