@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components';
 import { ROUTES } from '~/core/navigation/routes';
 import { useAdminFormat } from '~/features/admin';
 import type { AdminUserDetail } from '~/features/admin-users';

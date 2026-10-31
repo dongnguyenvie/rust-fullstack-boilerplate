@@ -3,7 +3,7 @@ title: "HF-4.9 Fix: reports-tab.vue uses NuxtLink without an explicit import (ch
 id: HF-4.9
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: web
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 9
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.9 Fix: reports-tab.vue uses NuxtLink without an explicit import (check:web-structure R6), so web check-types fails
@@ -31,7 +32,7 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/web/app/views/admin/users/[id]/reports-tab.vue` (explicit `NuxtLink` import from `#components`, as the shell components do)
 
 ## Steps
 
@@ -40,10 +41,15 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 
 ## Gates
 
-- [ ] <!-- fast checks only (pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes); HF-4.6 reruns the tests -->
+- [x] `pnpm check:web-structure` (597 files, R6 clean)
+- [x] `pnpm --filter web check-types` (exit 0)
+- [x] `pnpm format` and `pnpm format:check` (exit 0)
+
+HF-4.6 reruns the tests.
 
 ## Notes
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-9)
+- 2026-10-31 in-progress → done (task/hf-4-9): Added explicit NuxtLink import from #components to admin reports-tab.vue; check:web-structure R6, web check-types and format:check pass.
