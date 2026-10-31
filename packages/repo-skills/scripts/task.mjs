@@ -192,7 +192,8 @@ function syncTable(plan) {
     return;
   }
   const cut = plan.raw.indexOf(PHASES_END);
-  const rows = new RegExp(`^\\| \\[${PREFIX}-\\d+\\.\\d+\\]\\(.*\\r?\\n`, 'gm');
+  // Only the rows right above the marker: a phase link in another table (Sizing, Design) stays.
+  const rows = new RegExp(`(?:(?<=^|\\n)\\| \\[${PREFIX}-\\d+\\.\\d+\\]\\(.*\\r?\\n)+$`);
   const head = plan.raw.slice(0, cut).replace(rows, '');
   const body = plan.phases.map((ph) => `${phaseRow(ph)}\n`).join('');
   plan.raw = head + body + plan.raw.slice(cut);
@@ -334,6 +335,8 @@ function cmdFix({ positional, flags }) {
 
   const blockedBy = [...new Set([...(testPhase.data.blocked_by ?? []), created.id])];
   updateFields(testPhase, { blocked_by: blockedBy });
+  // The test phase's row lists its blockers: rewrite the table with the new fix phase loaded.
+  if (testPhase.plan.raw.includes(PHASES_END)) syncTable(findTask(loadPlans().plans, testPhase.plan.id));
   const status = testPhase.data.status || 'todo';
   if (status === 'todo' || status === 'blocked') {
     updateFields(testPhase, { updated: today() });
