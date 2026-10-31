@@ -9,32 +9,64 @@ import (
 	"api/module/matches/model"
 	photosport "api/module/photos/port"
 	profilesport "api/module/profiles/port"
+	swipesport "api/module/swipes/port"
 )
 
-// LikesYouProfile is one liker, with LIKES_YOU.
-type LikesYouProfile struct {
-	Profile     profilesport.PublicProfile `json:"profile"`
-	IsSuperLike bool                       `json:"isSuperLike"`
-	LikedAt     time.Time                  `json:"likedAt"`
+// Entitlements are the plan values of a member (subscriptions).
+type Entitlements interface {
+	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
 }
 
-// LikesYouPage is MAT-25..28.
-type LikesYouPage struct {
-	Count    int                      `json:"count" doc:"Exact count; the client shows 99+ above 99 (MAT-26)"`
-	Previews []photosport.LikePreview `json:"previews" doc:"Up to 10 blurred tiles, or empty for the entitled view"`
-	Profiles []LikesYouProfile        `json:"profiles" doc:"Only with the LIKES_YOU entitlement; empty otherwise"`
-	PageInfo paging.PageInfo          `json:"pageInfo" doc:"Pages profiles; no next page without the entitlement"`
-	Unlocked bool                     `json:"unlocked" doc:"Whether profiles carries real data"`
+// LikePreviews are the blurred main photos (MAT-27, photos module), in the order of userIDs.
+type LikePreviews interface {
+	BlurPreviews(ctx context.Context, userIDs []string) []photosport.LikePreview
 }
 
+// Likers reads the members who liked the viewer (swipes module).
+type Likers interface {
+	// Likers lists the likers of viewerID the viewer has not swiped, outside exclude: super likes
+	// first, then priority likes (SUB-39), then newest; at most limit.
+	Likers(ctx context.Context, viewerID string, exclude []string, limit int) ([]swipesport.Liker, error)
+}
+
+// ActiveMembers reads which members are ACTIVE (users module).
+type ActiveMembers interface {
+	ActiveAmong(ctx context.Context, ids []string) (map[string]bool, error)
+}
+
+// LikesYouStore is what likes-you needs from storage.
+type LikesYouStore interface {
+	PartnersStore
+}
+
+// LikedYou is one liker, with LIKES_YOU.
+type LikedYou struct {
+	Profile     profilesport.PublicProfile
+	IsSuperLike bool
+	LikedAt     time.Time
+}
+
+// LikesYouView is MAT-25..28 as the viewer sees it.
+type LikesYouView struct {
+	// Count is exact; the client shows 99+ above 99 (MAT-26).
+	Count int
+	// Previews are up to 10 blurred tiles, or empty for the entitled view.
+	Previews []photosport.LikePreview
+	// Profiles are only filled with the LIKES_YOU entitlement.
+	Profiles []LikedYou
+	PageInfo paging.PageInfo
+	Unlocked bool
+}
+
+// likesCursor is the opaque keyset of likes-you (JSON in the cursor, not a wire schema).
 type likesCursor struct {
 	// S is the rank: 2 = super like, 1 = priority like (SUB-39), 0 = other.
-	S  int       `json:"s"`
-	T  time.Time `json:"t"`
-	ID string    `json:"id"`
+	S  int
+	T  time.Time
+	ID string
 }
 
-func likeRank(r LikerRow) int {
+func likeRank(r swipesport.Liker) int {
 	switch {
 	case r.IsSuper:
 		return 2
@@ -48,49 +80,32 @@ func likeRank(r LikerRow) int {
 // LikesYou is MAT-25..28: the count and blurred tiles for free members, real public profiles,
 // paged, with LIKES_YOU.
 type LikesYou struct {
-	store Store
+	store LikesYouStore
 	d     Deps
 }
 
-// NewLikesYou returns the likes-you reader.
-func NewLikesYou(store Store, d Deps) *LikesYou { return &LikesYou{store: store, d: d} }
+// NewLikesYou returns the use case.
+func NewLikesYou(store LikesYouStore, d Deps) *LikesYou { return &LikesYou{store: store, d: d} }
 
-// Page reads members who liked the viewer, still unswiped, active, not blocked, not matched
+// Run reads members who liked the viewer, still unswiped, active, not blocked, not matched
 // (MAT-25): super likes first, then Platinum likes (SUB-39), then newest.
-func (l *LikesYou) Page(ctx context.Context, viewerID string, first int, after string) (LikesYouPage, error) {
-	unlocked, err := l.d.Entitlements.Has(ctx, viewerID, enum.PaidFeatureLikesYou)
+func (u *LikesYou) Run(ctx context.Context, viewerID string, first int, after string) (LikesYouView, error) {
+	unlocked, err := u.d.Entitlements.Has(ctx, viewerID, enum.PaidFeatureLikesYou)
 	if err != nil {
-		return LikesYouPage{}, err
+		return LikesYouView{}, err
 	}
-	all, err := l.store.Likers(ctx, viewerID, model.LikersCap)
+	rows, err := u.likers(ctx, viewerID)
 	if err != nil {
-		return LikesYouPage{}, err
+		return LikesYouView{}, err
 	}
-	ids := make([]string, len(all))
-	for i, r := range all {
-		ids[i] = r.SwiperID
-	}
-	blocked, err := l.d.Blocks.BlockedAmong(ctx, viewerID, ids)
-	if err != nil {
-		return LikesYouPage{}, err
-	}
-	rows := all[:0:0]
-	for _, r := range all {
-		if !blocked[r.SwiperID] {
-			rows = append(rows, r)
-		}
-	}
-	out := LikesYouPage{Count: len(rows), Previews: []photosport.LikePreview{}, Profiles: []LikesYouProfile{}, Unlocked: unlocked}
-
+	out := LikesYouView{Count: len(rows), Previews: []photosport.LikePreview{}, Profiles: []LikedYou{}, Unlocked: unlocked}
 	if !unlocked {
 		tiles := rows[:min(len(rows), model.LikesYouPreviewCount)]
-		tileIDs := make([]string, len(tiles))
+		ids := make([]string, len(tiles))
 		for i, r := range tiles {
-			tileIDs[i] = r.SwiperID
+			ids[i] = r.SwiperID
 		}
-		for _, id := range tileIDs {
-			out.Previews = append(out.Previews, l.d.Previews.BlurPreview(ctx, id))
-		}
+		out.Previews = append(out.Previews, u.d.Previews.BlurPreviews(ctx, ids)...)
 		return out, nil
 	}
 
@@ -113,25 +128,56 @@ func (l *LikesYou) Page(ctx context.Context, viewerID string, first int, after s
 		rows = rows[start:]
 	}
 	rows = rows[:min(len(rows), size+1)]
-	page, err := paging.Build(rows, paging.Input{First: size, After: after}, func(r LikerRow) any {
+	page, err := paging.Build(rows, paging.Input{First: size, After: after}, func(r swipesport.Liker) any {
 		return likesCursor{S: likeRank(r), T: r.LikedAt, ID: r.SwiperID}
 	})
 	if err != nil {
-		return LikesYouPage{}, err
+		return LikesYouView{}, err
 	}
-	pageIDs := make([]string, len(page.Data))
+	ids := make([]string, len(page.Data))
 	for i, r := range page.Data {
-		pageIDs[i] = r.SwiperID
+		ids[i] = r.SwiperID
 	}
-	profiles, err := l.d.Profiles.PublicProfiles(ctx, viewerID, pageIDs)
+	profiles, err := u.d.Profiles.PublicProfiles(ctx, viewerID, ids)
 	if err != nil {
-		return LikesYouPage{}, err
+		return LikesYouView{}, err
 	}
 	for _, r := range page.Data {
 		if p, ok := profiles[r.SwiperID]; ok {
-			out.Profiles = append(out.Profiles, LikesYouProfile{Profile: p, IsSuperLike: r.IsSuper, LikedAt: r.LikedAt})
+			out.Profiles = append(out.Profiles, LikedYou{Profile: p, IsSuperLike: r.IsSuper, LikedAt: r.LikedAt})
 		}
 	}
 	out.PageInfo = page.PageInfo
 	return out, nil
+}
+
+// likers are the viewer's likers in rank order: not matched (MAT-6), active members, not blocked.
+func (u *LikesYou) likers(ctx context.Context, viewerID string) ([]swipesport.Liker, error) {
+	partners, err := u.store.Partners(ctx, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	all, err := u.d.Likers.Likers(ctx, viewerID, partners, model.LikersCap)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, len(all))
+	for i, r := range all {
+		ids[i] = r.SwiperID
+	}
+	active, err := u.d.ActiveMembers.ActiveAmong(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	blocked, err := u.d.Blocks.BlockedAmong(ctx, viewerID, ids)
+	if err != nil {
+		return nil, err
+	}
+	rows := all[:0:0]
+	for _, r := range all {
+		if active[r.SwiperID] && !blocked[r.SwiperID] {
+			rows = append(rows, r)
+		}
+	}
+	return rows, nil
 }

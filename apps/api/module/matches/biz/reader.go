@@ -4,39 +4,45 @@ import (
 	"context"
 	"time"
 
-	"api/common/paging"
 	"api/module/matches/model"
 	profilesport "api/module/profiles/port"
 )
 
-// MatchModel is the MAT-10 "It's a match" payload and one row of the match list.
-type MatchModel struct {
-	ID          string                     `json:"id"`
-	Other       profilesport.PublicProfile `json:"other"`
-	CreatedAt   time.Time                  `json:"createdAt"`
-	IsSuperLike bool                       `json:"isSuperLike" doc:"True if either swipe was a super like"`
-	IsNew       bool                       `json:"isNew" doc:"MAT-12: the viewer has not seen this match yet"`
-	ExpiresAt   *time.Time                 `json:"expiresAt" doc:"MAT-60: when the match ends unless someone writes; null = never expires"`
-	CanExtend   bool                       `json:"canExtend" doc:"MAT-64: extendMatch would succeed now"`
+// Profiles renders public cards (profiles module); hidden members are missing.
+type Profiles interface {
+	PublicProfiles(ctx context.Context, viewerID string, userIDs []string) (map[string]profilesport.PublicProfile, error)
 }
 
-type matchCursor struct {
-	T  time.Time `json:"t"`
-	ID string    `json:"id"`
+// ReaderStore is what the shared reader needs from storage.
+type ReaderStore interface {
+	// ActiveFor is an active match the viewer is in.
+	ActiveFor(ctx context.Context, viewerID, matchID string) (*model.Match, error)
 }
 
-// Reader is a member's matches as they read them: the MAT-10 payload, one active match (P3.4),
-// the unseen replay and the seen marker (MAT-12), and the paged list (MAT-20..24).
-type Reader struct {
-	store Store
+// MatchView is one match as its member sees it: the MAT-10 "It's a match" payload and one row of
+// the match list.
+type MatchView struct {
+	ID          string
+	Other       profilesport.PublicProfile
+	CreatedAt   time.Time
+	IsSuperLike bool
+	// IsNew is MAT-12: the viewer has not seen this match yet.
+	IsNew     bool
+	ExpiresAt *time.Time
+	CanExtend bool
+}
+
+// reader is shared by the use cases (ENG-481): one active match of the viewer (P3.4) and the
+// views of rows.
+type reader struct {
+	store ReaderStore
 	d     Deps
 }
 
-// NewReader returns the reader.
-func NewReader(store Store, d Deps) *Reader { return &Reader{store: store, d: d} }
+func newReader(store ReaderStore, d Deps) reader { return reader{store: store, d: d} }
 
-// Outputs are the payloads for viewerID; a match whose other member is hidden is left out.
-func (r *Reader) Outputs(ctx context.Context, viewerID string, rows []model.Match) ([]MatchModel, error) {
+// views are the rows as viewerID sees them; a match whose other member is hidden is left out.
+func (r reader) views(ctx context.Context, viewerID string, rows []model.Match) ([]MatchView, error) {
 	others := make([]string, len(rows))
 	for i, m := range rows {
 		others[i] = m.Other(viewerID)
@@ -46,22 +52,22 @@ func (r *Reader) Outputs(ctx context.Context, viewerID string, rows []model.Matc
 		return nil, err
 	}
 	now := r.d.Clock.Now()
-	items := []MatchModel{}
+	out := []MatchView{}
 	for _, m := range rows {
 		p, ok := profiles[m.Other(viewerID)]
 		if !ok {
 			continue
 		}
-		items = append(items, MatchModel{
+		out = append(out, MatchView{
 			ID: m.ID, Other: p, CreatedAt: m.CreatedAt, IsSuperLike: m.IsSuperLike,
 			IsNew: m.IsNewFor(viewerID), ExpiresAt: m.ExpiresAt, CanExtend: m.CanExtend(now),
 		})
 	}
-	return items, nil
+	return out, nil
 }
 
-// Active is a match the viewer is in and that is still active, or NOT_FOUND (P3.4).
-func (r *Reader) Active(ctx context.Context, viewerID, matchID string) (*model.Match, error) {
+// active is a match the viewer is in and that is still active, or NOT_FOUND (P3.4).
+func (r reader) active(ctx context.Context, viewerID, matchID string) (*model.Match, error) {
 	m, err := r.store.ActiveFor(ctx, viewerID, matchID)
 	if err != nil {
 		return nil, err
@@ -72,65 +78,19 @@ func (r *Reader) Active(ctx context.Context, viewerID, matchID string) (*model.M
 	return m, nil
 }
 
-// Match is MAT-10 / MAT-13: the "It's a match" screen for one match.
-func (r *Reader) Match(ctx context.Context, viewerID, matchID string) (MatchModel, error) {
-	m, err := r.Active(ctx, viewerID, matchID)
+// view is one active match of the viewer, or NOT_FOUND when it is not theirs or the other member
+// is hidden.
+func (r reader) view(ctx context.Context, viewerID, matchID string) (MatchView, error) {
+	m, err := r.active(ctx, viewerID, matchID)
 	if err != nil {
-		return MatchModel{}, err
+		return MatchView{}, err
 	}
-	out, err := r.Outputs(ctx, viewerID, []model.Match{*m})
+	out, err := r.views(ctx, viewerID, []model.Match{*m})
 	if err != nil {
-		return MatchModel{}, err
+		return MatchView{}, err
 	}
 	if len(out) == 0 {
-		return MatchModel{}, model.ErrNotFound
+		return MatchView{}, model.ErrNotFound
 	}
 	return out[0], nil
-}
-
-// Unseen is MAT-12: unseen active matches, newest first; the client replays the first 3.
-func (r *Reader) Unseen(ctx context.Context, viewerID string) ([]MatchModel, error) {
-	rows, err := r.store.Unseen(ctx, viewerID, model.UnseenMatchesMax)
-	if err != nil {
-		return nil, err
-	}
-	return r.Outputs(ctx, viewerID, rows)
-}
-
-// MarkSeen is MAT-12: idempotent; the first call sets the viewer's timestamp.
-func (r *Reader) MarkSeen(ctx context.Context, viewerID, matchID string) error {
-	m, err := r.Active(ctx, viewerID, matchID)
-	if err != nil {
-		return err
-	}
-	return r.store.MarkSeen(ctx, *m, viewerID, r.d.Clock.Now())
-}
-
-// List is MAT-20..24: active matches, newest first. Suspended or blocked members drop out.
-func (r *Reader) List(ctx context.Context, viewerID string, first int, after string) (paging.Page[MatchModel], error) {
-	size := first
-	if size <= 0 {
-		size = model.MatchesPageSize
-	}
-	size = min(size, model.MatchesPageMax)
-	var c matchCursor
-	// A malformed cursor restarts the list.
-	if after == "" || paging.Decode(after, &c) != nil {
-		c = matchCursor{}
-	}
-	rows, err := r.store.List(ctx, viewerID, c.T, c.ID, size+1)
-	if err != nil {
-		return paging.Page[MatchModel]{}, err
-	}
-	page, err := paging.Build(rows, paging.Input{First: size, After: after}, func(m model.Match) any {
-		return matchCursor{T: m.CreatedAt, ID: m.ID}
-	})
-	if err != nil {
-		return paging.Page[MatchModel]{}, err
-	}
-	items, err := r.Outputs(ctx, viewerID, page.Data)
-	if err != nil {
-		return paging.Page[MatchModel]{}, err
-	}
-	return paging.Page[MatchModel]{Data: items, PageInfo: page.PageInfo}, nil
 }

@@ -1,0 +1,5 @@
+# Tables of other modules module/notifications still maps or reads (ENG-480, ENG-567). Its module phase
+# turns each into a batch call through a port and deletes this file; HF-5.27 deletes the folder.
+admin_accounts
+photos
+users

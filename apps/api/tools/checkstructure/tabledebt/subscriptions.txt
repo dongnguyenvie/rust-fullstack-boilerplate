@@ -1,0 +1,4 @@
+# Tables of other modules module/subscriptions still maps or reads (ENG-480, ENG-567). Its module phase
+# turns each into a batch call through a port and deletes this file; HF-5.27 deletes the folder.
+sessions
+users
