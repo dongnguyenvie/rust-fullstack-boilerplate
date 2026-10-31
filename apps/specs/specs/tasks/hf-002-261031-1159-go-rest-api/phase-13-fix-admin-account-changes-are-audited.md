@@ -3,19 +3,20 @@ title: "HF-2.13 Fix: Admin account changes are audited after the change commits,
 id: HF-2.13
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-13
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 13
+started: "2026-10-31"
 ---
 
 # HF-2.13 Fix: Admin account changes are audited after the change commits, not in the same transaction (accounts.go record after store call): a failed audit write leaves an unaudited change
@@ -44,3 +45,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-13)
