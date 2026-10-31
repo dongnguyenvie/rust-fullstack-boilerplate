@@ -38,19 +38,19 @@ row was checked against the code, not the name.
 ### API modules (`apps/api/module`)
 
 `internal/app/modules.go` builds the modules in dependency order and hands each one the providers
-it consumes (`docs/api-architecture.md` *Consumer-declared interfaces*). The last column says what
+it consumes (`docs/api-architecture.md` *Consumer-declared interfaces and the wiring*). The last column says what
 else in `internal/app` reads the module.
 
 | Module | Decision | What it holds, what to cut, who reads it |
 |---|---|---|
 | `files` | Keep | Presign, confirm, attach, release, orphan cleanup. Trim `FileFeatureType` in `@repo/core` and `internal/enum/file_media.go` to the features left (`SUPPORT_SCREENSHOT` stays). Read by `photos`, `chats`, `support`, `moderation` through `filesport.Files` |
 | `appconfig` | Keep | Min app version, maintenance mode, legal documents. `auth` takes its `Legal()` |
-| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio, stub, or the `email` demo sandbox, ACC-155), device sessions, consent. Takes `auth.Providers{BanList, Appeals, Legal}`: the first two are answered by `moderation` through `banList` / `sanctionAppeals` in `internal/app/wiring.go` (pitfall 1) |
+| `auth` | Keep | Email OTP, Google / Apple / Facebook, phone OTP (Twilio, stub, or the `email` demo sandbox, ACC-155), device sessions, consent. Takes `auth.Providers{BanList, Appeals, Legal}`: the first two are answered by `moderation` through `authBans` / `authAppeals` in `internal/app/adapters_auth.go` (pitfall 1) |
 | `support` | Keep | Support requests, screenshots through `files`, admin queue, mails. Re-word `SupportCategory` |
-| `users` | Adapt | Keep account, identities, email / phone change, delete + purge, data export, locale, last-active, `registry.go`. Cut birthday, gender, `interestedIn`, location, underage block, passports, the dating onboarding steps. It takes `Photos`, `Entitlements`, `AdminIndex` and `ExportSources` providers (pitfall 3) |
-| `admin` | Adapt | Keep sign-in (password + TOTP), RBAC, admin accounts, audit log. Metrics and the member detail sections come from other modules as `WithMetricSources` / `WithUserDetailSections`: drop the ones of removed modules |
+| `users` | Adapt | Keep account, identities, email / phone change, delete + purge, data export, locale, last-active, `registry.go`. Cut birthday, gender, `interestedIn`, location, underage block, passports, the dating onboarding steps. It takes `Photos`, `Entitlements`, `AdminIndex` and `Exports` providers (`adapters_users.go`, pitfall 3) |
+| `admin` | Adapt | Keep sign-in (password + TOTP), RBAC, admin accounts, audit log. Metrics and the member detail sections come from other modules as `admin.Providers{Sources, Sections}`: drop the ones of removed modules |
 | `realtime` | Keep | `GET /v1/realtime`. `realtime.New(d, ch)` takes `chats` as an event source: with `chats` removed it is `realtime.New(d)` and the event `oneOf` of the operation holds only what is left |
-| `notifications` | Adapt | Keep push tokens, push delivery, marketing (consent, campaigns, unsubscribe, SES / SNS events). Cut the dating notification types and `pushGate` in `internal/app/push_gate.go` (it reads members, blocks, matches, chats, swipes, verifications) |
+| `notifications` | Adapt | Keep push tokens, push delivery, marketing (consent, campaigns, unsubscribe, SES / SNS events). Cut the dating notification types and the push gate's `notifications.Providers` fields `Blocks`, `Matches`, `Chats`, `Swipes`, `Verifications` (it reads those modules through their ports) |
 | `photos` | Borderline, **remove** | Profile photos, HEIC to JPEG, metadata strip, blur copies, profile video. Keep only for a user photo gallery; plain uploads use `files` |
 | `moderation` | Borderline, **remove** | Ban list, warn / suspend / ban / restore, appeals, photo and video screening, selfie verification. Keep a slim version (ban list, member actions, appeals) for a product with user content |
 | `safety` | Borderline, **remove** | Block, report with snapshots, contact blocking, user flags. A social product re-specs it |
@@ -58,9 +58,10 @@ else in `internal/app` reads the module.
 | `chats` | Borderline, **remove** | Conversations per match, messages, photos, voice, typing, read receipts, LiveKit calls, spam classifier |
 | `profiles`, `discovery`, `swipes`, `matches` | Remove | The dating core |
 
-Adapters in `internal/app` follow their modules: `wiring.go` (profiles, photos, safety, moderation
-glue), `safety.go`, `export.go` (the member data export over the other modules), `admin_index.go`,
-`push_gate.go`, `noop.go` (late bindings). Keep the ones whose provider and consumer both stay.
+Adapters in `internal/app` follow their modules: one `adapters_<consumer>.go` per consumer
+(`adapters_users.go` holds the member data export and the admin index, `adapters_auth.go` the ban
+list and appeals), each mapping types only, with the `<consumer>Late` holders where two modules
+need each other. Keep the ones whose provider and consumer both stay.
 
 ### Components, common, middleware
 
@@ -240,13 +241,11 @@ errors. Start with the modules nothing else consumes (`chats`, `matches`, `swipe
 `profiles`, then `moderation`, `safety`, `subscriptions`, `photos` as decided):
 
 1. Delete `module/<m>/` for every removed module (its `_test.go` files go with it).
-2. `internal/app/modules.go`: drop its `New` and the options of the consumers that took its port
-   (`WithProviders`, `WithMetricSources`, `WithUserDetailSections`, `ExportSources`, the `realtime.New`
-   sources). This is the one module list; `go build ./...` names every call site left.
-3. `internal/app/{wiring,safety,export,admin_index,push_gate}.go`: delete the adapters of removed
-   modules; adapt the ones whose consumer stays (`users` export, `notifications` push gate, `admin`
-   index). Bind the ports of kept consumers whose provider is gone to a no-op in `noop.go`
-   (pitfall 1).
+2. `internal/app/modules.go`: drop its `New` and the `Providers` fields of the consumers that took its port
+   (and the `admin.Providers` `Sources` / `Sections` and `realtime.Providers` `Sources` entries). This is the one module list; `go build ./...` names every call site left.
+3. `internal/app/adapters_<consumer>.go`: delete the adapters of removed modules; adapt the ones
+   whose consumer stays (`users` export and admin index in `adapters_users.go`). Bind the ports of
+   kept consumers whose provider is gone to a no-op in their `adapters_<consumer>.go` (pitfall 1).
 4. `module/users/registry.go`: drop the rows of the removed tables; `module/<kept>/model/jobs.go`
    and `Jobs` lose the listeners and schedules of removed topics.
 5. Components that served only removed modules (`imageproc`, `screening`, `faceverify`,
@@ -378,13 +377,13 @@ Gate: `pnpm lint:spec`, `pnpm check:docs`, `pnpm check:strip apps/specs docs`, t
 
 | # | Pitfall | Fix |
 |---|---|---|
-| 1 | A consumer interface whose provider module is gone still has a field in the module's options, and a nil field panics on the first call, not at build time. `auth.Providers{BanList, Appeals, Legal}` is the case: `moderation` answers the first two (`banList`, `sanctionAppeals` in `internal/app/wiring.go`); `users.Providers` has `Entitlements`, `Photos`, `AdminIndex` | Bind a no-op in `internal/app/noop.go` that answers the neutral value (not banned, no appeal offer, free tier, no photos) with a `// TODO(<task id>)`, or keep a slim `moderation` (ENG-570); boot the API and the worker in the test phase |
-| 2 | Consumers of `subscriptions.Entitlements()`: `profiles`, `discovery`, `swipes`, `matches`, `users` | Remove the option with them, or keep `subscriptions` |
-| 3 | `users` export sources (`memberExport` in `internal/app/export.go`), the admin member index and detail sections, and the `AdminMetric` sources read business tables of other modules | They fail to build once the module is gone; adapt user detail, the export and `AdminMetric` (keep the sources of kept modules only) |
+| 1 | A consumer interface whose provider module is gone still has a field in the module's `Providers`; `provide` stops the boot naming a nil field (and `cmd/openapi` with it), a no-op or the field's removal fixes it. `auth.Providers{BanList, Appeals, Legal}` is the case: `moderation` answers the first two (`authBans`, `authAppeals` in `internal/app/adapters_auth.go`); `users.Providers` has `Entitlements`, `Photos`, `AdminIndex` | Bind a no-op in the consumer's `internal/app/adapters_<consumer>.go` that answers the neutral value (not banned, no appeal offer, free tier, no photos) with a `// TODO(<task id>)`, or keep a slim `moderation` (ENG-570); boot the API and the worker in the test phase |
+| 2 | Consumers of `subscriptions.Entitlements()`: `profiles`, `discovery`, `swipes`, `matches`, `users` | Remove the `Providers` field with them, or keep `subscriptions` |
+| 3 | `users` export sources (`usersExports` in `internal/app/adapters_users.go`), the admin member index and detail sections, and the `AdminMetric` sources read business tables of other modules | They fail to build once the module is gone; adapt user detail, the export and `AdminMetric` (keep the sources of kept modules only) |
 | 4 | The mailer renders `packages/email` templates exported to `component/mailer/templates/gen` (gitignored): after deleting or renaming a template, a stale or empty `gen/` means a send fails with `ErrNotGenerated` (a 500) while `go build` still passes | `pnpm --filter @repo/email export:go` after every template change; `pnpm generate` runs it; a fresh worktree needs `pnpm generate` before any HTTP test |
 | 5 | `apps/api/scripts/test-stack.sh` starts `go-ts-test-postgres`, `-minio`, `-mailpit` on fixed host ports 55432, 59000/59001, 51025, 58025 and the API on 7101; `pnpm --filter api test:http` needs `HF_HTTP_TESTS=1` (the `test:http` script sets it) | Rename the containers and ports in the fork if two stacks run on one machine; the HTTP tests stay out of `typecheck:all` (ENG-441) |
 | 6 | huma panics when two Go types share an OpenAPI schema name (e.g. two modules each declaring `Item`): `pnpm --filter api openapi` and `check:openapi` fail with the two type names. Removing a module can free a name, adding a feature can reuse one. Orval also emits a duplicate when a query parameter and a schema property share an enum name (`legalDocument` `locale`, patched by `fixSpec` in `apps/web/orval.config.ts`) | Give one of the two types a distinct schema name; keep the `fixSpec` patch or fix the names |
-| 7 | `scripts/gen/check.mjs` uses the `matches` module and `chats` events for its samples | Point the samples at a kept module (`users`, `support`); keep the `// gen:operations` / `// gen:jobs` markers in any module you want to generate into (a hand-written module has none and the generator stops) |
+| 7 | `scripts/gen/check.mjs` uses the `matches` module and `chats` events for its samples | Point the samples at a kept module (`users`, `support`); keep the `// gen:store` / `// gen:operations` / `// gen:jobs` markers in any module you want to generate into (a module without them is not on the convention and the generator stops) |
 | 8 | `scripts/e2e-web/smoke.mjs` sets the member ACTIVE plus the deck basics and a location in SQL (`psql` on the PATH, the API env exported) | Write the new `users` columns |
 | 9 | Sign-in lands on `discover`: web `features/auth/auth-redirect.ts`, `pages/app/index.vue`, `shell/app-rail.vue`, `shell/app-tab-bar.vue`, `shell/public-header.vue`; mobile `src/core/navigation/links.ts`, `features/auth/screens/start-screen.tsx`, the onboarding location step | Generate the home page / tab first, then repoint |
 | 10 | Sign-up creates the member as `ONBOARDING` (`auth` biz); the clients route on it (web `features/auth/auth-redirect.ts`, mobile `features/auth/hooks/use-auth-route.ts`), marketing audiences filter on it, account restore falls back to it | Keep a minimal onboarding (name) that sets `ACTIVE`, or create members `ACTIVE` and drop the routing |
@@ -424,7 +423,7 @@ Write each phase's *Gates* from this table (the template only names the generic 
 The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose. Removing a
 module breaks the kept modules that read it (`notifications` imports `chats` and `matches`, `admin`
 reads their tables, `users` imports `photos`), so no slice of the strip passes the API gate alone;
-and the phase owns the shared wiring (`internal/app/modules.go` and `wiring.go`, `@repo/core`, the
+and the phase owns the shared wiring (`internal/app/modules.go` and the `adapters_<consumer>.go` files, `@repo/core`, the
 `users` registry) that parallel workers must not race on (ENG-537). A strip per vertical (one module across
 api, web and mobile per phase) would put every phase on that wiring, one after another. The price
 is the window of §3.6: from the API phase until web and mobile are merged, the client gates are

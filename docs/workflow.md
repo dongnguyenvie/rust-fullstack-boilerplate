@@ -106,11 +106,15 @@ Then the typecheck of each app you touched, and `pnpm typecheck:all` before you 
 
 | Touched | Command |
 |---|---|
-| `apps/api` | `pnpm check:go` (format, lint, typecheck, structure, openapi, enums, user-data, migrations) |
+| `apps/api` | `pnpm check:go` (format, lint, typecheck, structure incl. the transaction carrier and table ownership, openapi, enums, user-data, migrations); `pnpm gates:api` adds `lint:names` |
 | `apps/web` | `pnpm --filter web check-types` (runs `check:api:web` and `check:web-structure` first, ENG-386, ENG-463), `pnpm check:api:web` |
 | `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm check:api:mobile`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
 | `packages/email` | `pnpm --filter @repo/email check-types` |
 | everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:go`, `check:i18n`, both `check:api:*`, ENG-550..552) |
+
+A ticket's *Gates* line names one bundle per area, which is the whole gate, never a subset: `pnpm
+gates:api`, `gates:web`, `gates:mobile`, `gates:core`, `gates:email`, `gates:spec`, `gates:docs`
+(`check:docs` and `lint:spec`), `gates:infra` (`gen:check`, `lint:names`, `format:check`, `task check`).
 
 And when the change:
 

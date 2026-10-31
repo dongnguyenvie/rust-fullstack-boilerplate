@@ -24,10 +24,10 @@ dev commands are in [`README.md`](../README.md).
 `apps/api/module/<name>/` holds one domain module each: `admin`, `appconfig`, `auth`, `chats`,
 `discovery`, `files`, `matches`, `moderation`, `notifications`, `photos`, `profiles`, `realtime`,
 `safety`, `subscriptions`, `support`, `swipes`, `users` (ENG-350). Infrastructure is not a module:
-`component/<x>/` (cache, queue, pubsub, realtime hub, mailer, push, uploads, ...), `common/`,
+`component/<x>/` (cache, queue and pubsub with memory and Redis drivers, the events outbox, realtime hub, mailer, push, uploads, ...), `common/`,
 `middleware/` and `internal/{config,platform,enum}` never import a module (ENG-470).
 `internal/app/modules.go` is the one list that builds the modules and wires the interfaces they
-consume (ENG-473, ENG-571). Tables are in `apps/api/migrations/` (goose SQL), the entities in each
+consume (ENG-473, ENG-571); `DEPLOY_MODE` single or cluster picks one process or `cmd/api --worker=false` beside `cmd/worker` on Redis (ENG-488). Tables are in `apps/api/migrations/` (goose SQL), the entities in each
 module's `model/`.
 
 ## What to read for what
