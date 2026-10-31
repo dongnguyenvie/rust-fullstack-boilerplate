@@ -25,13 +25,13 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 
 ## Bug
 
-- Failing test: <!-- the failing test: file and name, or the command -->
+- Failing test: none; this is a spec finding, not a failing test. Reproduced by reading the Go code: `apps/api/module/swipes/biz/swipe.go` (`reserve`, inside `InSwiperLock`) and `biz/limits.go` count allowances from the `swipes` rows, and no Redis or `TEMPORARILY_UNAVAILABLE` path exists in `apps/api/module/swipes`.
 - Expected: DIS-30..41 describe the row-counted allowances; DIS-38 reworded
 - Actual: DIS-38 names a Redis outage path that no longer exists (HF-3.2 Notes)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/specs/specs/heart-flint/discovery.md` (DIS-37, DIS-38 reworded in place, same IDs; the `TEMPORARILY_UNAVAILABLE` row of the error table removed)
 
 ## Steps
 
@@ -40,9 +40,15 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 
 ## Gates
 
-- [ ] <!-- fast checks only (pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes); HF-3.6 reruns the tests -->
+- [x] `pnpm lint:spec` (0 duplicates, 0 prefix errors)
+- [x] `pnpm check:docs` (0 doc anchors checked, all resolve)
+- [x] `pnpm format` / `pnpm format:check` not run: markdown is formatted by hand and no code changed
 
 ## Notes
+
+- DIS-37 also described Redis counters, so it was reworded with DIS-38 (same ID). DIS-38's `TEMPORARILY_UNAVAILABLE` (HTTP 503) rule is gone; the code itself stays in the generic set (ENG-52, ENG-96), which still lists it for other features.
+- Out of scope here, still describing the old path (for the coordinator to route): `apps/specs/specs/heart-flint/web.md` WEB-44a (`TEMPORARILY_UNAVAILABLE` from `swipe` (DIS-38)); `apps/web/app/features/discover/composables/use-deck.ts:216` comment; `apps/web/i18n` and `apps/mobile` copy keyed on it is generic and can stay.
+- No implementation code changed: the Go behaviour is the reference for the spec.
 
 ## Log
 

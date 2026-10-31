@@ -77,8 +77,8 @@ from the swipes, matches and safety modules, which register a
 | DIS-34 | A like that creates a match counts against the limit like any other. |
 | DIS-35 | Rewinding a like (DIS-50) gives that like back. |
 | DIS-36 | `swipeLimits` query: `likesRemaining` (`null` = unlimited), `likesResetAt`, `superLikesRemaining` (`null` = unlimited), `superLikesResetAt` (always the next local midnight), `canRewind` (has the entitlement and DIS-52 / DIS-53 allow the last swipe to be undone). |
-| DIS-37 | Allowances are counted in Redis: likes in a rolling window per member (recorded for every tier, so a lapsed plan falls back with the last 12 h already counted), super likes per local day, and the DIS-33 anti-bot window. The allowance is reserved before the swipe is stored and given back if the insert fails. Losing Redis data only ever gives allowance back, never takes it. |
-| DIS-38 | Redis unreachable (error, or no answer within 2 s): a like or super like fails closed with `TEMPORARILY_UNAVAILABLE` (HTTP 503) and nothing is stored, so no allowance is ever skipped; the client keeps the card and shows "Something went wrong, try again". Reading `swipeLimits` returns the same code. A pass needs no allowance and keeps working: its response `limits`, like a rewind's, then read the Redis counts as nothing used instead of failing a swipe that is already stored. A refund that cannot reach Redis (rewind, failed insert) is dropped and logged; the rewind itself still succeeds and the window expiry returns the allowance later. Never a 500. |
+| DIS-37 | Allowances are counted from the stored swipes, not from a separate counter: likes sent in a rolling window per member (recorded for every tier, so a lapsed plan falls back with the last 12 h already counted), super likes sent per local day, and the DIS-33 anti-bot count. A like or super like takes its allowance inside the member's swipe lock, in the same transaction that stores the swipe, so two concurrent swipes cannot both take the last allowance, and a failed insert takes nothing. A rewound swipe is deleted, so its allowance comes back (DIS-35, DIS-54). |
+| DIS-38 | There is no allowance store outside the database, so there is no separate outage path: a like or super like that cannot be stored fails like any other failed write, with nothing stored and no allowance taken, and the client keeps the card. Reading `swipeLimits` never fails for allowance reasons. A pass needs no allowance and always works; its response `limits`, like a rewind's, are read from the stored swipes like any other. |
 
 ## Super likes
 
@@ -258,7 +258,6 @@ Themed decks: the normal deck with one extra filter. Free for every member.
 | `SUPER_LIKE_LIMIT_REACHED` | DIS-41 |
 | `ENTITLEMENT_REQUIRED` | DIS-51, DIS-85, DIS-90, DIS-111 |
 | `REWIND_NOT_ALLOWED` | DIS-53 |
-| `TEMPORARILY_UNAVAILABLE` | DIS-38 |
 | `BOOST_ACTIVE` | DIS-101 |
 | `NO_BOOSTS_LEFT` | DIS-101 |
 | `PLACE_NOT_FOUND` | DIS-111 |
