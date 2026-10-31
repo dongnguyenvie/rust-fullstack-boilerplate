@@ -3,7 +3,7 @@ import type { en } from './en';
 export const vi: typeof en = {
   welcome: {
     tagline: 'Tìm tia lửa của bạn.',
-    subtitle: 'Vuốt, ghép đôi và trò chuyện với những người gần bạn.',
+    subtitle: 'Đăng nhập hoặc tạo tài khoản để bắt đầu.',
     apple: 'Tiếp tục với Apple',
     google: 'Tiếp tục với Google',
     facebook: 'Tiếp tục với Facebook',
@@ -74,7 +74,7 @@ export const vi: typeof en = {
   },
   restore: {
     title: 'Khôi phục tài khoản?',
-    body: 'Tài khoản của bạn sẽ bị xoá vào ngày {{date}}. Khôi phục để giữ lại hồ sơ, ảnh và các ghép đôi còn mở.',
+    body: 'Tài khoản của bạn sẽ bị xoá vào ngày {{date}}. Khôi phục để giữ lại ảnh và các cuộc trò chuyện.',
     unavailable: 'Tài khoản này không thể khôi phục nữa. Hãy liên hệ hỗ trợ nếu bạn cần giúp đỡ.',
     submit: 'Khôi phục tài khoản',
   },

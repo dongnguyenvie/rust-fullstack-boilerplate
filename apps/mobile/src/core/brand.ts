@@ -4,9 +4,6 @@
  * `app.json` (`scheme`, `ios.bundleIdentifier`, `android.package`). The palette is `colors.ts`.
  */
 
-/** Deep-link scheme (`app.json` `scheme`): `boilerplate://chats/<id>`. */
-export const LINK_SCHEME = 'boilerplate';
-
 /** Bundle id, for the release name where the runtime reports none (Expo Go). */
 /** WebSocket subprotocol of the realtime endpoint (`GET /v1/realtime`). */
 export const REALTIME_PROTOCOL = 'app.realtime.v1';

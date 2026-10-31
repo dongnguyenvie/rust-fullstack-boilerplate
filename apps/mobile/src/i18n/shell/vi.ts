@@ -20,10 +20,10 @@ export const vi: typeof en = {
     sendCode: 'Gửi mã',
   },
   tabs: {
-    discover: 'Khám phá',
-    matches: 'Ghép đôi',
+    home: 'Trang chủ',
     chat: 'Trò chuyện',
-    profile: 'Hồ sơ',
+    gallery: 'Thư viện ảnh',
+    settings: 'Cài đặt',
   },
   errors: {
     NETWORK: 'Không thể kết nối máy chủ. Kiểm tra kết nối và thử lại.',
