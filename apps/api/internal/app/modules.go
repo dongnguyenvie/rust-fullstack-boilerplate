@@ -26,7 +26,6 @@ import (
 	"api/module/support"
 	"api/module/swipes"
 	"api/module/users"
-	usersbiz "api/module/users/biz"
 )
 
 // Module is what internal/app needs from module/<name>.
@@ -65,11 +64,11 @@ func modules(d platform.Deps) []Module {
 	w.revoke = au.Accounts().RevokeAllSessions
 	passports := &latePassports{}
 	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
-	exp := &memberExport{w: w, photos: ph, safety: sf, subscriptions: sb}
-	us := users.New(d, users.Providers{
-		Accounts: au.Accounts(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
-		AdminIndex: adminUserIndex{paid: sb.PaidUsers(), moderation: mod.Port()}, ExportSources: []usersbiz.ExportSource{exp},
-	})
+	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
+	us := users.New(d, provide("users", users.Providers{
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
+		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
+	}))
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()

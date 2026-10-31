@@ -3,7 +3,7 @@ title: HF-5.13 API module users to the convention
 id: HF-5.13
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 13
 started: "2026-10-31"
-started_at: "2026-10-31T14:26:26.986Z"
+finished: "2026-10-31"
+minutes: 15
 ---
 
 # HF-5.13 API module users to the convention
@@ -70,7 +71,13 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Notes
 
 - users' email-change / phone-link verify calls auth port VerifyOtp, which accepts either challenge kind (the pending change binds the id); when users moves to the convention, ask auth for the kind-checked verify (biz verifyOtp, ACC-152). (from HF-5.7)
+- Outside "Files owned", for the coordinator: `internal/app/wiring.go` `moderationAccounts.States` now takes one `MembersByID` batch (new on users `port.Members`) instead of `MemberByID` per id; `internal/app/admin_index.go` is gone (its adapter is `usersAdminIndex` in `adapters_users.go`); new provider files `auth/{port,biz,storage}/users_reads.go` + `auth/users_reads.go` (identities, sessions, consents), `subscriptions/.../users_reads.go` (`PaidAmong`), `moderation/.../users_reads.go` (`FlaggedAmong`, `OpenReportedAmong`), `chats_reads.go` of HF-5.17 ported to the use-case style.
+- For HF-5.23 / HF-5.25 / HF-5.27: nothing calls moderation's `FlaggedUserIDs`, `OpenReportedUserIDs` or subscriptions' `PaidUserIDs` / `PaidUsers()` any more; delete them with their module.
+- Not done (auth's port, not owned here): the kind-checked OTP verify for the email-change / phone-link confirm (HF-5.7 note): users still calls `Accounts.VerifyOtp`, which accepts either challenge kind; ask HF-5.26 / a follow-up to add `VerifyEmailOtp` / `VerifyPhoneOtp` on `authport.Accounts` and switch `confirm_email_change.go` / `confirm_phone_change.go`.
+- Behaviour notes: the admin member search now scans newest-first in batches and asks the owners per batch (a rare filter may read several batches); the data export JSON rows of matches / messages / swipes / blocks / reports list their keys alphabetically (the first-name field is added to the row in `biz/member_files.go`). Metrics: DAU per platform asks auth for sessions excluding the demo ids, sign-ups per platform ask auth for the first-session platform of the day's ids. The users `Identities` provider is `authport.UsersReads`; the identity unlink / email / phone change run in a users `InTx` with auth's advisory lock, joining the same dbtx.
+- Contract: `pnpm --filter api openapi` before and after are identical (D9.1).
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-13)
+- 2026-10-31 in-progress → done (task/hf-5-13) in 15m: users module to the convention: use-case structs, Providers + provide, routes/schemas/one file per operation, per-table storage, identities/sessions/consents through auth UsersReads, admin search by batch (subscriptions/moderation reads), data export rules in biz, States batch; debt file deleted, contract identical
