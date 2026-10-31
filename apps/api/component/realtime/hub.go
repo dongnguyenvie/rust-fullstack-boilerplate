@@ -92,7 +92,9 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthenticated", http.StatusUnauthorized)
 		return
 	}
-	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: h.origins})
+	// A browser offers Subprotocol with its token (ENG-37: never the query string); the server
+	// selects Subprotocol, so the token is not echoed back.
+	ws, err := websocket.Accept(w, r, &websocket.AcceptOptions{OriginPatterns: h.origins, Subprotocols: []string{Subprotocol}})
 	if err != nil {
 		h.log.WarnContext(r.Context(), "realtime: accept failed", "err", err)
 		return

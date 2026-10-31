@@ -36,8 +36,9 @@ func humaConfig() huma.Config {
 	return cfg
 }
 
-// NewHTTP builds the Gin engine and the huma API, registers /healthz, /v1/realtime and every module.
-func NewHTTP(d platform.Deps, hub http.Handler, mods []Module) (*gin.Engine, huma.API) {
+// NewHTTP builds the Gin engine and the huma API, registers /healthz and every module (the realtime
+// module mounts /v1/realtime).
+func NewHTTP(d platform.Deps, mods []Module) (*gin.Engine, huma.API) {
 	gin.SetMode(gin.ReleaseMode)
 	problem.Install(d.Log)
 
@@ -60,7 +61,6 @@ func NewHTTP(d platform.Deps, hub http.Handler, mods []Module) (*gin.Engine, hum
 
 	v1 := huma.NewGroup(api, BasePath)
 	ginV1 := r.Group(BasePath)
-	registerRealtime(api, ginV1, d, hub)
 	for _, m := range mods {
 		m.Register(v1)
 		if gm, ok := m.(GinModule); ok {
@@ -96,35 +96,6 @@ func OpenAPI(d platform.Deps) huma.API {
 	for _, m := range mods {
 		m.Jobs(noJobs{})
 	}
-	_, api := NewHTTP(d, nil, mods)
+	_, api := NewHTTP(d, mods)
 	return api
-}
-
-// registerRealtime mounts the WebSocket endpoint (a plain Gin route: huma cannot upgrade) and
-// documents it. The event payloads are added to its 101 response as the modules define them.
-func registerRealtime(api huma.API, r gin.IRouter, d platform.Deps, hub http.Handler) {
-	if hub != nil {
-		r.GET("/realtime", d.Guards.GinMemberAuthWS(), gin.WrapH(hub))
-	}
-	api.OpenAPI().AddOperation(&huma.Operation{
-		OperationID: "realtime",
-		Method:      http.MethodGet,
-		Path:        BasePath + "/realtime",
-		Summary:     "Realtime events (WebSocket)",
-		Description: "Upgrades to a WebSocket. Authenticate with the Authorization header or, from a " +
-			"browser, the `token` query parameter (member access token). Every frame is a JSON " +
-			"envelope `{ type, data }`.",
-		Tags:     []string{"realtime"},
-		Security: middleware.MemberSecurity,
-		Parameters: []*huma.Param{{
-			Name: "token", In: "query", Description: "Member access token, for clients that cannot set headers",
-			Schema: &huma.Schema{Type: huma.TypeString},
-		}},
-		Responses: map[string]*huma.Response{
-			"101": {Description: "Switching protocols"},
-			"401": {Description: "Unauthenticated", Content: map[string]*huma.MediaType{
-				problem.ContentType: {Schema: &huma.Schema{Ref: "#/components/schemas/Problem"}},
-			}},
-		},
-	})
 }

@@ -8,8 +8,10 @@ import (
 	"api/internal/platform"
 	"api/module/admin"
 	"api/module/appconfig"
+	"api/module/chats"
 	"api/module/files"
 	"api/module/notifications"
+	"api/module/realtime"
 	"api/module/support"
 )
 
@@ -33,12 +35,16 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	_ = d
 	fl := files.New(d)
+	ch := chats.New(d, fl.Port(), noopBlocks{}, noopProfiles{})
 	return []Module{
-		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{})),
+		admin.New(d, admin.WithMetricSources(noopMetricSource{}), admin.WithUserDirectory(noopUserDirectory{}),
+			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail())),
 		fl,
 		appconfig.New(d),
 		support.New(d, fl.Port()),
 		notifications.New(d, noopPushGate{}),
+		ch,
+		realtime.New(d, ch, noopMatchEvents{}),
 	}
 }
 

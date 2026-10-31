@@ -12,6 +12,7 @@ import (
 	adminport "api/module/admin/port"
 
 	notificationsport "api/module/notifications/port"
+	realtimeport "api/module/realtime/port"
 )
 
 // No-op adapters for providers that are not merged yet. Each has a TODO naming the phase that
@@ -77,3 +78,42 @@ func (noopPushGate) Allow(context.Context, notificationsport.PushJob) (notificat
 }
 
 func (noopPushGate) Badge(context.Context, string) (*int, error) { return nil, nil }
+
+// noopBlocks stands in for the blocked pairs the chats module checks (CHA-29): no pair is blocked.
+// TODO(HF-3.4): safety provides the block checker and replaces this.
+type noopBlocks struct{}
+
+func (noopBlocks) BlockedAmong(context.Context, string, []string) (map[string]bool, error) {
+	return map[string]bool{}, nil
+}
+
+// noopProfiles stands in for the public profile cards of the chats module: no card, so a
+// conversation's `other` is null.
+// TODO(HF-3.1): profiles provides the public profiles and replaces this.
+type noopProfiles struct{}
+
+func (noopProfiles) PublicProfiles(context.Context, string, []string) (map[string]any, error) {
+	return map[string]any{}, nil
+}
+
+// noopMatchEvents documents the two realtime events of the matches module (the former matchCreated
+// and matchRemoved subscriptions) until it declares them with their payload types.
+// TODO(HF-3.2): matches implements realtimeport.Source and replaces this in modules.go.
+type noopMatchEvents struct{}
+
+func (noopMatchEvents) RealtimeEvents() []realtimeport.Event {
+	return []realtimeport.Event{
+		{Type: "matchCreated", Name: "MatchCreatedEvent", Payload: noopMatchCreated{},
+			Summary: "The member who liked first sees \"It's a match\" in an open app."},
+		{Type: "matchRemoved", Name: "MatchRemovedEvent", Payload: noopMatchRemoved{},
+			Summary: "A match ended; no reason and no actor (MAT-31)."},
+	}
+}
+
+type noopMatchCreated struct {
+	Match map[string]any `json:"match" doc:"The Match of the matches module"`
+}
+
+type noopMatchRemoved struct {
+	MatchID string `json:"matchId"`
+}
