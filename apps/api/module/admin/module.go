@@ -4,7 +4,10 @@ package admin
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"log/slog"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -44,6 +47,8 @@ func WithUserDetailSections(s ...port.UserDetailSection) Option {
 type Module struct {
 	handler    *adminhttp.Handler
 	aggregator *biz.Aggregator
+	store      *storage.Store
+	log        *slog.Logger
 }
 
 // New builds the module and binds its token validator to the admin guard.
@@ -67,6 +72,8 @@ func New(d platform.Deps, opts ...Option) *Module {
 	}
 	return &Module{
 		aggregator: aggregator,
+		store:      store,
+		log:        d.Log,
 		handler: &adminhttp.Handler{
 			Auth:     auth,
 			Accounts: biz.NewAccounts(store, inviteMail{mails: templates.New(d.Mailer), webURL: d.Config.PublicWebURL}, bd),
@@ -91,6 +98,30 @@ func (m *Module) Jobs(r queue.Registry) {
 		return m.aggregator.Backfill(ctx, backfillDays(j.Payload))
 	})
 	_ = r.Schedule("admin-metrics-daily", model.CronMetricsDaily, model.JobMetricsDaily, nil)
+	// ADM-42: an empty daily_metrics at start-up queues one backfill. Only a registry that is a
+	// real queue enqueues (the OpenAPI export binds a no-op one and has no database).
+	if q, ok := r.(queue.Enqueuer); ok {
+		m.enqueueInitialBackfill(q)
+	}
+}
+
+// enqueueInitialBackfill queues the 90-day backfill once when no daily_metrics row exists; the
+// job id dedupes concurrent start-ups while the job waits.
+func (m *Module) enqueueInitialBackfill(q queue.Enqueuer) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	empty, err := m.store.MetricsEmpty(ctx)
+	if err != nil {
+		m.log.Warn("admin: metrics backfill check failed", "err", err)
+		return
+	}
+	if !empty {
+		return
+	}
+	payload, _ := json.Marshal(map[string]int{"days": model.MetricsBackfillDays})
+	if _, err := q.Enqueue(ctx, model.JobMetricsBackfill, payload, queue.WithID("admin-metrics-backfill-initial")); err != nil {
+		m.log.Warn("admin: metrics backfill enqueue failed", "err", err)
+	}
 }
 
 // inviteMail sends the admin invitation (template `admin-invite`).

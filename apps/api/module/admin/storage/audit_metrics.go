@@ -107,3 +107,10 @@ func (s *Store) ReplaceDay(ctx context.Context, date string, metrics []string, r
 		return tx.Create(&stored).Error
 	})
 }
+
+// MetricsEmpty reports that daily_metrics has no row at all (ADM-42 start-up backfill).
+func (s *Store) MetricsEmpty(ctx context.Context) (bool, error) {
+	var n int
+	err := s.db.WithContext(ctx).Raw("SELECT count(*) FROM (SELECT 1 FROM daily_metrics LIMIT 1) t").Scan(&n).Error
+	return n == 0, err
+}
