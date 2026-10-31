@@ -7,8 +7,8 @@ type AutoHiddenIDsStore interface {
 	AutoHiddenIDs(ctx context.Context) ([]string, error)
 }
 
-// AutoHiddenIDs lists the members with an open AUTO_HIDDEN flag, out of every deck even when
-// paused (SAF-37, SAF-40).
+// AutoHiddenIDs lists the members with an open AUTO_HIDDEN flag, out of the member directory
+// (SAF-37, SAF-40).
 type AutoHiddenIDs struct{ store AutoHiddenIDsStore }
 
 // NewAutoHiddenIDs returns the use case.

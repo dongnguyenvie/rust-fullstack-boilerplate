@@ -32,8 +32,8 @@ func (s *Store) BlockedIDs(ctx context.Context, userID string) ([]string, error)
 	return out, err
 }
 
-// IsBlockedEitherWay reports a block between a and b.
-func (s *Store) IsBlockedEitherWay(ctx context.Context, a, b string) (bool, error) {
+// IsBlocked reports a block between a and b, either way.
+func (s *Store) IsBlocked(ctx context.Context, a, b string) (bool, error) {
 	n, err := count(dbtx.Conn(ctx, s.db).Model(&model.Block{}).Where("(blocker_id = ? AND blocked_id = ?) OR (blocker_id = ? AND blocked_id = ?)", a, b, b, a))
 	return n > 0, err
 }

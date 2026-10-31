@@ -49,7 +49,7 @@ func (u *AutoHide) Run(ctx context.Context, r *model.Report, reason enum.ReportR
 }
 
 // hide is SAF-20 / SAF-23 / SAF-37: ACTIVE -> HIDDEN (a paused member stays paused; the open flag
-// keeps them out of decks), an urgent AUTO_HIDDEN flag and every open report raised.
+// keeps them out of the member directory), an urgent AUTO_HIDDEN flag and every open report raised.
 func (u *AutoHide) hide(ctx context.Context, userID, reason string) error {
 	return u.store.InTx(ctx, func(ctx context.Context) error {
 		already, err := u.store.HasOpenFlag(ctx, userID, enum.UserFlagTypeAutoHidden)

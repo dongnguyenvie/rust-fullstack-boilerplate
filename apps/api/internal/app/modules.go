@@ -79,8 +79,7 @@ func modules(d platform.Deps) []Module {
 	sfLate := &safetyLate{}
 	sfMembers := safetyMembers{members: us.Members(), reads: us.SafetyReads(), photos: ph.Port(), late: sfLate}
 	sf := safety.New(d, provide("safety", safety.Providers{
-		Members: sfMembers, MatchEnder: safetyNoMatches{}, EndedMatches: safetyNoMatches{}, Snapshots: sfMembers, Cards: sfMembers,
-		IdentitySource: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads}, Swipes: safetyNoSwipes{},
+		Members: sfMembers, Snapshots: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads},
 	}))
 	exports.safety, usLate.safety = sf, sf.Port()
 
