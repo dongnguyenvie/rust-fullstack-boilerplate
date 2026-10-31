@@ -18,7 +18,7 @@ type CompleteOnboardingStore interface {
 	CompleteOnboarding(ctx context.Context, id string, now time.Time) (bool, error)
 }
 
-// CompleteOnboarding is PRO-9: every step done plus the current consent → ACTIVE.
+// CompleteOnboarding is ACC-182: the name saved plus the current consent → ACTIVE.
 type CompleteOnboarding struct {
 	store CompleteOnboardingStore
 	d     Deps
@@ -66,12 +66,8 @@ func (u *CompleteOnboarding) Run(ctx context.Context, userID string) (Me, error)
 		return Me{}, err
 	}
 	if done {
-		photos, err := u.d.Photos.CountActive(ctx, userID)
-		if err != nil {
-			u.d.Log.WarnContext(ctx, "users: photo count for analytics", "err", err)
-		}
 		u.d.Analytics.Capture(userID, "onboarding_completed", map[string]any{
-			"photo_count": photos, "seconds_since_sign_up": max(0, int(math.Round(now.Sub(m.CreatedAt).Seconds()))),
+			"seconds_since_sign_up": max(0, int(math.Round(now.Sub(m.CreatedAt).Seconds()))),
 		})
 	}
 	return u.me.Run(ctx, userID)

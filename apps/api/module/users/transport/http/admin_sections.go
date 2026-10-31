@@ -20,23 +20,18 @@ type AdminAccountInfo struct {
 	Status         string              `json:"status"`
 	SuspendedUntil *time.Time          `json:"suspendedUntil"`
 	CreatedAt      time.Time           `json:"createdAt"`
-	LastActiveAt   *time.Time          `json:"lastActiveAt" doc:"The throttled activity stamp (DIS-80)"`
+	LastActiveAt   *time.Time          `json:"lastActiveAt"`
 	DeletedAt      *time.Time          `json:"deletedAt"`
 	PurgeAfter     *time.Time          `json:"purgeAfter"`
 	Email          *string             `json:"email"`
 	SignInMethods  []AdminSignInMethod `json:"signInMethods"`
 }
 
-// AdminMemberInfo is the `member` section: the onboarding basics of the users row (the profile
-// module adds bio, job title and interests in its own section).
+// AdminMemberInfo is the `member` section: the name and locale of the users row.
 type AdminMemberInfo struct {
-	FirstName    *string  `json:"firstName"`
-	Age          *int     `json:"age"`
-	Birthday     *string  `json:"birthday" doc:"user:read_private only"`
-	Gender       *string  `json:"gender"`
-	Locale       *string  `json:"locale"`
-	InterestedIn []string `json:"interestedIn"`
-	Paused       bool     `json:"paused"`
+	FirstName *string `json:"firstName"`
+	Locale    *string `json:"locale"`
+	Paused    bool    `json:"paused"`
 }
 
 // AdminSessionInfo is one active session (`sessions` section, user:read_private only).
@@ -63,8 +58,7 @@ func adminAccountOf(i *biz.AdminAccountInfo) AdminAccountInfo {
 
 func adminMemberOf(i *biz.AdminMemberInfo) AdminMemberInfo {
 	return AdminMemberInfo{
-		FirstName: i.FirstName, Age: i.Age, Birthday: i.Birthday, Gender: i.Gender, Locale: i.Locale,
-		InterestedIn: i.InterestedIn, Paused: i.Paused,
+		FirstName: i.FirstName, Locale: i.Locale, Paused: i.Paused,
 	}
 }
 
@@ -107,7 +101,7 @@ func DetailSections(store biz.Store, d biz.Deps) []adminport.UserDetailSection {
 			return adminAccountOf(i), nil
 		}},
 		section{name: "member", shape: AdminMemberInfo{}, load: func(ctx context.Context, id string, priv bool) (any, error) {
-			i, err := member.Run(ctx, id, priv)
+			i, err := member.Run(ctx, id)
 			if err != nil || i == nil {
 				return nil, err
 			}

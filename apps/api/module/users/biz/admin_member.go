@@ -12,16 +12,11 @@ type AdminMemberStore interface {
 	FindUser(ctx context.Context, id string) (*model.User, error)
 }
 
-// AdminMemberInfo is the `member` section: the onboarding basics of the users row (the profile
-// module adds bio, job title and interests in its own section).
+// AdminMemberInfo is the `member` section: the name and locale of the users row.
 type AdminMemberInfo struct {
-	FirstName    *string
-	Age          *int
-	Birthday     *string
-	Gender       *string
-	Locale       *string
-	InterestedIn []string
-	Paused       bool
+	FirstName *string
+	Locale    *string
+	Paused    bool
 }
 
 // AdminMember is the `member` section; empty for a deleted account (ADM-10).
@@ -36,25 +31,17 @@ func NewAdminMember(store AdminMemberStore, d Deps) *AdminMember {
 }
 
 // Run loads the section; nil when there is no such member.
-func (u *AdminMember) Run(ctx context.Context, userID string, canSeePrivate bool) (*AdminMemberInfo, error) {
+func (u *AdminMember) Run(ctx context.Context, userID string) (*AdminMemberInfo, error) {
 	m, err := u.store.FindUser(ctx, userID)
 	if err != nil || m == nil {
 		return nil, err
 	}
-	info := AdminMemberInfo{InterestedIn: []string{}}
+	info := AdminMemberInfo{}
 	if isDeleted(m) {
 		return &info, nil
 	}
 	locale := m.Locale
-	info.FirstName, info.Gender, info.Locale = m.FirstName, m.Gender, &locale
-	info.InterestedIn = append(info.InterestedIn, m.InterestedIn...)
+	info.FirstName, info.Locale = m.FirstName, &locale
 	info.Paused = m.Status == string(enum.MemberStatusPaused)
-	if m.Birthday != nil {
-		age := ageOn(*m.Birthday, u.d.Clock.Now())
-		info.Age = &age
-		if canSeePrivate {
-			info.Birthday = dateOnly(m.Birthday)
-		}
-	}
 	return &info, nil
 }
