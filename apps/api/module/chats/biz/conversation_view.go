@@ -9,12 +9,11 @@ import (
 )
 
 // MemberSummary is the other member of a conversation as the viewer sees it (chat.md API): id
-// and name from users.
-// The spec's photoUrl (chat.md API) needs a photos provider for chats (photos port FirstPhotos);
-// not wired yet, see the BP-1.13 notes.
+// and name from users, photoUrl from the first gallery photo (photos, PHO-12; null without one).
 type MemberSummary struct {
-	ID   string  `json:"id" format:"uuid"`
-	Name *string `json:"name"`
+	ID       string  `json:"id" format:"uuid"`
+	Name     *string `json:"name"`
+	PhotoURL *string `json:"photoUrl"`
 }
 
 // ConversationView is one conversation in the list or the chat header.
@@ -63,6 +62,10 @@ func (r reader) conversations(ctx context.Context, userID string, rows []Convers
 	if err != nil {
 		return nil, err
 	}
+	photos, err := r.d.Photos.FirstPhotos(ctx, otherIDs)
+	if err != nil {
+		return nil, err
+	}
 	lasts, err := r.store.MessagesByID(ctx, lastIDs)
 	if err != nil {
 		return nil, err
@@ -84,7 +87,7 @@ func (r reader) conversations(ctx context.Context, userID string, rows []Convers
 			continue
 		}
 		conv := ConversationView{
-			ID: c.ID, OtherUserID: p.other.UserID, Other: &MemberSummary{ID: p.other.UserID, Name: card.FirstName},
+			ID: c.ID, OtherUserID: p.other.UserID, Other: &MemberSummary{ID: p.other.UserID, Name: card.FirstName, PhotoURL: photoURL(photos, p.other.UserID)},
 			LastMessageAt: c.LastMessageAt, UnreadCount: unreadBy[c.ID], OtherLastReadMessageID: p.other.LastReadMessageID,
 			CreatedAt: c.CreatedAt,
 		}
@@ -96,4 +99,11 @@ func (r reader) conversations(ctx context.Context, userID string, rows []Convers
 		out = append(out, conv)
 	}
 	return out, nil
+}
+
+func photoURL(photos map[string]string, userID string) *string {
+	if u, ok := photos[userID]; ok {
+		return &u
+	}
+	return nil
 }
