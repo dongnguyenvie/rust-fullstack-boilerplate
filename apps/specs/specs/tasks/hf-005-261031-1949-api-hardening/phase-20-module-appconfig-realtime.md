@@ -3,7 +3,7 @@ title: HF-5.20 API modules appconfig and realtime to the convention
 id: HF-5.20
 kind: phase
 plan: HF-5
-status: in-progress
+status: blocked
 area: api
 model: haiku
 brainstorm: no
@@ -16,7 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 20
 started: "2026-10-31"
-started_at: "2026-10-31T14:57:43.714Z"
+minutes: 8
 ---
 
 # HF-5.20 API modules appconfig and realtime to the convention
@@ -65,6 +65,13 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Notes
 
+- Done: appconfig and realtime follow D7/D8. `appconfig.New(d)` (no providers); biz has one file per use case with its own store interface; `storage/store.go` has `InTx`; transport is `routes.go`, `schemas.go`, one file per operation, `gate.go`; `port.Adapter` implements `Legal`. `realtime.New(d, Providers{Sources})` is checked at boot by `provide` in `internal/app/modules.go`; biz has `CloseSessions` and `Catalog`. No local copy of `output` / `wrap` / `member` / `first` / `publish` in either module. OpenAPI contract identical before and after (199 operations).
+- Not done: "module order no longer matters". `matches` (HF-5.9, `module/matches/transport/http/realtime.go` `documentRealtime`) appends its two frames to the `/v1/realtime` 101 oneOf from its own `Register`. Realtime still has to be registered before matches in `modules.go`, and the realtime operation cannot merge them without an edit to matches' files, which this phase does not own. Needs a decision: either matches' port implements `RealtimeEvents()` and its `documentRealtime` call goes (matches phase or a follow-up), or the order stays as a recorded constraint.
+- `tools/checkstructure/tabledebt/appconfig.txt` and `realtime.txt` never existed, so nothing to delete.
+- realtime has no database, so it has no `storage/` package.
+- Gates: `pnpm gates:api` passes before and after merging `plan/hf-5`.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-20)
+- 2026-10-31 in-progress → blocked (task/hf-5-20): Module conversion done and gates pass; left: realtime must stay registered before matches because matches appends its frames to the realtime operation from its own file (outside this phase). Decision needed: matches port implements RealtimeEvents (a matches-side change) or keep the order as a recorded constraint.
