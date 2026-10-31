@@ -1,12 +1,9 @@
 import { getCurrentInstance, onScopeDispose } from 'vue';
 import type {
-  ChatCallChangedEvent,
   ChatConversationReadEvent,
   ChatMessageAddedEvent,
   ChatMessageUnsentEvent,
   ChatTypingChangedEvent,
-  MatchCreatedEvent,
-  MatchRemovedEvent,
 } from './__generated__/member/models';
 import { getAccessToken, refreshSession, signOut } from '~/core/session/session';
 
@@ -19,13 +16,7 @@ import { getAccessToken, refreshSession, signOut } from '~/core/session/session'
  */
 
 export type RealtimeEvent =
-  | ChatCallChangedEvent
-  | ChatConversationReadEvent
-  | ChatMessageAddedEvent
-  | ChatMessageUnsentEvent
-  | ChatTypingChangedEvent
-  | MatchCreatedEvent
-  | MatchRemovedEvent;
+  ChatConversationReadEvent | ChatMessageAddedEvent | ChatMessageUnsentEvent | ChatTypingChangedEvent;
 export type RealtimeEventType = RealtimeEvent['type'];
 export type RealtimeEventOf<T extends RealtimeEventType> = Extract<RealtimeEvent, { type: T }>;
 
