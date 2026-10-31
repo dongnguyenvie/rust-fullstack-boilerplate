@@ -3,7 +3,7 @@ title: "HF-5.9 API: one module convention: common helpers, generator, matches as
 id: HF-5.9
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 9
 started: "2026-10-31"
-started_at: "2026-10-31T13:48:20.246Z"
+finished: "2026-10-31"
+minutes: 24
 ---
 
 # HF-5.9 API: one module convention: common helpers, generator, matches as reference, table-ownership gate
@@ -98,3 +99,4 @@ ENG-350, ENG-352, ENG-355, ENG-480, ENG-512, ENG-517, ENG-567, ENG-571 as HF-5.1
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-9)
+- 2026-10-31 in-progress → done (task/hf-5-9) in 24m: common/httpx (Output, Wrap, MemberID); internal/app/providers.go provide() boot check; matches rewritten to D8 (use case per file, Providers, wire types + mappers in transport/http, no json tags in biz), its swipes/conversations/users reads moved to batch port calls (new *_reads.go in swipes, chats, users, photos BlurPreviews), contract unchanged; check:structure table-ownership gate with tabledebt/<module>.txt for 9 modules; api:module/api:operation/api:job/api:event write the matches shape, gen:check checks the file set (98/98)
