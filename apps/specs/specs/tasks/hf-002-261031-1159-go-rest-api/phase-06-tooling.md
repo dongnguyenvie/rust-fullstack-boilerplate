@@ -3,18 +3,19 @@ title: "HF-2.6 Tooling: Go check scripts"
 id: HF-2.6
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: infra
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-6
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 6
+started: "2026-10-31"
 ---
 
 # HF-2.6 Tooling: Go check scripts
@@ -71,3 +72,5 @@ The REST and Go rules are enforced by scripts, the way `check:dto`, `check:user-
 - From HF-2.1 / HF-2.2 (coordinator): add the transport codes `INTERNAL`, `INVALID_REQUEST`, `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHENTICATED`, `FORBIDDEN`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` to `packages/core/src/constants/error-code.ts` (ENG-51, ENG-52) so `check:enums` passes; this file is owned by this phase too. `scripts/lint-spec.mjs` should scan `.go` / `.sql` instead of `.prisma` / `.graphql` (ENG-93): owned by this phase too.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-6)
