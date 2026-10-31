@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"api/internal/enum"
+	adminport "api/module/admin/port"
 	profilesport "api/module/profiles/port"
 )
 
@@ -23,4 +24,22 @@ func (m *moderationProfiles) VerificationBadge(ctx context.Context, userID strin
 
 func (m *moderationProfiles) SetVerified(ctx context.Context, userID string, at time.Time, photoIDs []string) error {
 	return m.p.SetVerified(ctx, userID, at, photoIDs)
+}
+
+// moderationLate gives moderation the reads of modules built after it: the staff emails of admin
+// and the demo members of users. modules.go fills them once those are built; every call happens
+// after startup.
+type moderationLate struct {
+	staff adminport.ModerationReads
+	demo  interface {
+		DemoAmong(ctx context.Context, ids []string) (map[string]bool, error)
+	}
+}
+
+func (m *moderationLate) StaffEmails(ctx context.Context, ids []string) (map[string]string, error) {
+	return m.staff.StaffEmails(ctx, ids)
+}
+
+func (m *moderationLate) DemoAmong(ctx context.Context, ids []string) (map[string]bool, error) {
+	return m.demo.DemoAmong(ctx, ids)
 }

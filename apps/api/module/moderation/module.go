@@ -1,8 +1,10 @@
 // Package moderation is photo and video screening, the moderator queues, warn / suspend / ban /
 // restore, member notices, the ban list, appeals and selfie verification (moderation.md, MOD-*)
-// (plan HF-3.4). Screening (screening/) and selfie verification (verification/) are sub-folders
-// with their own layers (ENG-350); the queues, sanctions, ban list and appeals are biz/ until
-// HF-5.23. It binds auth's ban-list and appeal ports through Port().
+// (plan HF-3.4). The queues, sanctions, ban list and appeals are biz/; screening (screening/) and
+// selfie verification (verification/) are sub-folders with their own layers (ENG-350) that share
+// biz's claims and audit entry. It reads safety's reports and flags, admin's staff accounts and
+// users' demo members through their ports, and binds auth's ban-list and appeal ports through
+// Port().
 package moderation
 
 import (
@@ -45,6 +47,14 @@ type Providers struct {
 	Accounts biz.Accounts
 	// ProfileFields blanks a profile field for CLEAR_CONTENT (profiles).
 	ProfileFields biz.ProfileFields
+	// Reports are the reports and their evidence the queues read and close (safety).
+	Reports biz.Reports
+	// UserFlags are the automatic flags the flag queue reads and resolves (safety).
+	UserFlags biz.UserFlags
+	// Staff are the moderators' emails (admin).
+	Staff biz.Staff
+	// DemoMembers leaves demo members out of the REPORTS and BANS metrics (users).
+	DemoMembers biz.DemoMembers
 	// Badges are the verified badge of a profile (profiles).
 	Badges verificationbiz.Badges
 	// Flags raises the automatic-rejection flag (safety).
@@ -72,7 +82,8 @@ type Providers struct {
 // Module is the moderation module.
 type Module struct {
 	d            platform.Deps
-	svc          *biz.Service
+	store        *storage.Store
+	deps         biz.Deps
 	guards       *middleware.Guards
 	screenStore  *screeningstorage.Store
 	screening    screeningbiz.Deps
@@ -83,27 +94,30 @@ type Module struct {
 // New builds the module. In the OpenAPI dump (DB nil) no provider is dialled.
 func New(d platform.Deps, p Providers) *Module {
 	cfg := d.Config.Moderation
-	svc := biz.New(biz.Deps{
-		Store: storage.New(d.DB), Accounts: p.Accounts, Profiles: p.ProfileFields, Signer: d.Uploads, Mail: templates.New(d.Mailer),
-		Jobs: d.Jobs, Events: d.Events, Audit: d.Audit, Cache: d.Cache, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log,
-		Config: biz.Config{BanListSecret: cfg.BanListSecret, PublicWebURL: d.Config.PublicWebURL},
-	})
+	store := storage.New(d.DB)
+	deps := biz.Deps{
+		Clock: d.Clock, Log: d.Log, Events: d.Events, Jobs: d.Jobs, Audit: d.Audit, Cache: d.Cache, Limiter: d.RateLimit,
+		Signer: d.Uploads, Mail: templates.New(d.Mailer),
+		Config:   biz.Config{BanListSecret: cfg.BanListSecret, PublicWebURL: d.Config.PublicWebURL},
+		Accounts: p.Accounts, Profiles: p.ProfileFields, Reports: p.Reports, Flags: p.UserFlags, Staff: p.Staff, DemoMembers: p.DemoMembers,
+	}
+	claims, audit := biz.NewClaims(store, deps), biz.NewRecorder(deps)
 	photo, video, faces := providers(d)
 	return &Module{
-		d: d, svc: svc, guards: d.Guards,
+		d: d, store: store, deps: deps, guards: d.Guards,
 		screenStore: screeningstorage.New(d.DB),
 		screening: screeningbiz.Deps{
 			Clock: d.Clock, Log: d.Log, Events: d.Events, Jobs: d.Jobs, Images: d.Images, Photo: photo, Video: video,
 			Objects: d.Uploads, Signer: d.Uploads,
 			Config: screeningbiz.Config{RejectAt: cfg.PhotoScreeningRejectAt, ReviewAt: cfg.PhotoScreeningReviewAt, RejectLabels: cfg.PhotoScreeningRejectLabels},
-			Claims: svc, Audit: svc, Originals: p.Originals, PhotoRows: p.PhotoRows, MediaStatus: p.MediaStatus, ChatPhotos: p.ChatPhotos,
+			Claims: claims, Audit: audit, Originals: p.Originals, PhotoRows: p.PhotoRows, MediaStatus: p.MediaStatus, ChatPhotos: p.ChatPhotos,
 			Flags: p.Flags, PendingMedia: p.PendingMedia, ApprovedMedia: p.ApprovedMedia, Removals: p.Removals,
 		},
 		verifyStore: verificationstorage.New(d.DB),
 		verification: verificationbiz.Deps{
 			Clock: d.Clock, Log: d.Log, Events: d.Events, Images: d.Images, Faces: faces, Objects: d.Uploads, Signer: d.Uploads,
 			Config: verificationbiz.Config{AutoApprove: cfg.VerificationAutoApprove, AutoApproveAt: cfg.VerificationAutoApproveAt},
-			Claims: svc, Audit: svc, Members: p.Accounts, Photos: p.Photos, Badges: p.Badges, Files: p.Files,
+			Claims: claims, Audit: audit, Members: p.Accounts, Photos: p.Photos, Badges: p.Badges, Files: p.Files,
 		},
 	}
 }
@@ -145,13 +159,18 @@ func providers(d platform.Deps) (screening.Photo, screening.Video, faceverify.Ve
 
 // Port is what other modules receive.
 func (m *Module) Port() *port.Adapter {
-	return port.New(m.svc, screeningbiz.NewPhotoScreenings(m.screenStore), verificationbiz.NewVerificationOutcome(m.verifyStore))
+	return port.New(port.Cases{
+		FindBan: biz.NewFindBan(m.store, m.deps), Offers: biz.NewAppealOffers(m.store, m.deps),
+		EndSuspension: biz.NewEndSuspension(m.store, m.deps), DayCounts: biz.NewDayCounts(m.store, m.deps),
+		Outcome: verificationbiz.NewVerificationOutcome(m.verifyStore), Reports: m.deps.Reports,
+		Sections: moderationhttp.Sections(m.store, m.deps, screeningbiz.NewPhotoScreenings(m.screenStore)),
+	})
 }
 
 // Register adds the operations.
 func (m *Module) Register(api huma.API) {
 	(&moderationhttp.Handler{
-		Svc: m.svc, Guards: m.guards,
+		Store: m.store, Deps: m.deps, Guards: m.guards,
 		ScreeningStore: m.screenStore, ScreeningDeps: m.screening,
 		VerificationStore: m.verifyStore, VerificationDeps: m.verification,
 	}).Register(api)
@@ -168,11 +187,20 @@ func (m *Module) Jobs(r queue.Registry) {
 		}
 		return screen.Run(ctx, p, j.Attempt >= model.ScreenAttempts)
 	}, queue.WithAttempts(model.ScreenAttempts), queue.WithBackoff(5*time.Second), queue.WithTimeout(10*time.Minute))
-	r.Register(model.JobEndSuspension, m.svc.HandleEndSuspension)
+	ends := biz.NewEndSuspension(m.store, m.deps)
+	r.Register(model.JobEndSuspension, func(ctx context.Context, j queue.Job) error {
+		var p model.EndSuspensionJob
+		if err := json.Unmarshal(j.Payload, &p); err != nil {
+			return queue.Permanent(err)
+		}
+		_, err := ends.Run(ctx, p.UserID, p.ActionID)
+		return err
+	})
 	sweep := screeningbiz.NewSweepScreening(m.screenStore, m.screening)
 	r.Register(model.JobSweepScreening, func(ctx context.Context, _ queue.Job) error { return sweep.Run(ctx) })
-	r.Register(model.JobSweepSuspension, m.svc.HandleSweepSuspensions)
-	r.Register(model.JobSweepClaims, m.svc.HandleSweepClaims)
+	r.Register(model.JobSweepSuspension, func(ctx context.Context, _ queue.Job) error { return ends.Sweep(ctx) })
+	sweepClaims := biz.NewSweepClaims(m.store, m.deps)
+	r.Register(model.JobSweepClaims, func(ctx context.Context, _ queue.Job) error { return sweepClaims.Run(ctx) })
 	purgeRejected := screeningbiz.NewPurgeRejected(m.screenStore, m.screening)
 	r.Register(model.JobPurgeRejected, func(ctx context.Context, _ queue.Job) error { return purgeRejected.Run(ctx) })
 	purgeSelfies := verificationbiz.NewPurgeSelfies(m.verifyStore, m.verification)

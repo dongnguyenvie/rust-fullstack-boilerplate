@@ -3,7 +3,7 @@ title: "HF-5.23 API module moderation part 2: actions, queues, appeals, reports"
 id: HF-5.23
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 23
 started: "2026-10-31"
-started_at: "2026-10-31T14:50:43.958Z"
+finished: "2026-10-31"
+minutes: 22
 ---
 
 # HF-5.23 API module moderation part 2: actions, queues, appeals, reports
@@ -70,7 +71,39 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 - From HF-5.2: moderation Act still runs its audit and afterAction (session revocation, ended matches, event) on the request ctx after commit; register them with dbtx.AfterCommit (runs on WithoutCancel). (from HF-5.2)
 - From HF-5.13: nothing calls moderation FlaggedUserIDs / OpenReportedUserIDs any more (users uses the new users_reads FlaggedAmong / OpenReportedAmong); delete them. (from HF-5.13)
+- Shape: the parent `biz/` is one use case per file (`Act`, `ClaimItem`, `ReleaseItem`, `SweepClaims`,
+  `ModerationActions`, `Notices`, `AcknowledgeNotice`, `EndSuspension` (Run + Sweep), `FindBan`, `OnBanList`,
+  `BanEntries`, `AddBanEntry`, `RemoveBanEntry`, `AppealOffers` (ForUser / ForBan), `SubmitAppeal`, `AppealQueue`,
+  `DecideAppeal`, `ReportQueue`, `ReportCase`, `ResolveReport`, `QueueCounts`, `FlagQueue`, `DismissFlag`,
+  `DayCounts`, `ReportsSection`), `deps.go` with `Store` (`// gen:store`) / `Deps`, shared steps as helpers
+  (`reportItems`, `appealItems`, `flagItems`, `liftAutoHide`, `banHash`, `stillApplies`, tokens) and the shared
+  kernel `Claims` and `Recorder` (the sub-folders' `Claims` / `Auditor`). `Service` and the 85-method `Store` are
+  gone; `storage/` is `store.go` + one file per table (`moderation_claims`, `moderation_actions`, `ban_entries`,
+  `ban_appeals`) + `queue_totals.go`. biz has no json tags (cursors and the appeal-token payload are untagged;
+  JSON decoding is case-insensitive, so cursors issued before still decode).
+- Transport: one file per operation (18 new) + `routes.go`, every wire struct in `transport/http` with its mapper
+  (`schemas.go`: `Claim`, `Action`, `ReportItem`, `FlagItem`, `AppealReport`, `AppealItem`, `BanEntry`). The admin
+  member-page sections (`sanctions`, `reports`, `banList`, `photoScreenings`) are built in
+  `transport/http/sections.go` and handed to `port.New(port.Cases{…, Sections})`, so `PhotoScreening` left `port`.
+  `diff` of the contract is empty (before and after `git merge plan/hf-5`).
+- Table debt: `tabledebt/moderation.txt` is deleted. reports, report_snapshots, user_flags go through new
+  `safety/{biz,port,storage}/moderation_reads.go` + `safety/moderation_reads.go` (one adapter fills
+  `Providers.Reports` and `Providers.UserFlags`; writes join the sanction's transaction); admin_accounts through
+  new `admin/{biz,port,storage}/moderation_reads.go` + `admin/moderation_reads.go` (`StaffEmails`); users through
+  the existing `us.MatchesReads()` `DemoAmong` (the REPORTS / BANS metric now filters the day's reporter and banned
+  ids instead of a `users` subquery). admin and users are built after moderation: `moderationLate` in
+  `adapters_moderation.go`, filled by `mdLate.demo = …` after users and `mdLate.staff = ad.ModerationReads()`; for
+  that the admin module in `modules.go` is built into `ad :=` before the module list (its Providers unchanged).
+  moderation's `port.UsersReads` (users' admin search) now reads safety's `FlaggedAmong` / `OpenReportedAmong`.
+- Findings: `Act` is validate (`newAction`, `target`) / `apply` + `transition` in the transaction / `entry` +
+  `afterCommit`, the audit and the follow-ups registered with `dbtx.AfterCommit` (HF-5.2 note); the appeal queue
+  reads a page in 6 batched queries instead of 4 per row (an appeal whose action row is missing is skipped instead
+  of emptying the page); `queues.go` split into the queue use cases; `CLEAR_CONTENT` is gated by `content:clear`;
+  no `Save` left in moderation storage; `FlaggedUserIDs` / `OpenReportedUserIDs` deleted (HF-5.13 note).
+- Spec: MOD-34 in `moderation.md` (not owned) lists only `user:*` for sanctions; admin.md already has
+  `content:clear`. HF-5.28 or the spec owner may add "`content:clear` for CLEAR_CONTENT" to MOD-34.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-23)
+- 2026-10-31 in-progress → done (task/hf-5-23) in 22m: moderation queues, sanctions, ban list and appeals to the convention: use-case structs, one op per file, wire structs in transport/http; reports/flags/snapshots via safety moderation_reads, staff emails via admin moderation_reads, demo via users DemoAmong; debt file deleted; Act audit/after on AfterCommit, appeals batched, CLEAR_CONTENT uses content:clear; contract identical, gates:api green

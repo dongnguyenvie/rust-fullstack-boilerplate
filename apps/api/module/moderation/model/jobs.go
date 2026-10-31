@@ -36,3 +36,10 @@ const ScreenAttempts = 3
 type ScreenJob struct {
 	ReviewID string `json:"reviewId"`
 }
+
+// EndSuspensionJob is the payload of JobEndSuspension, enqueued under id
+// "suspension-end:<action id>" at the end of a suspension (MOD-32).
+type EndSuspensionJob struct {
+	UserID   string `json:"userId"`
+	ActionID string `json:"actionId"`
+}

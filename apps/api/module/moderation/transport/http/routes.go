@@ -1,7 +1,8 @@
 // Package http is the REST surface of the moderation module: the member's notices and selfie
-// verification, the public appeal, and the moderator queues and actions of the admin console. The
-// screening and verification operations have one file each (ENG-355) and build their use case
-// from the sub-folder's store and deps; the others move to that shape in HF-5.23.
+// verification, the public appeal, and the moderator queues and actions of the admin console, one
+// file per operation (ENG-355), and the sections of the admin member page (sections.go). Each
+// operation builds its use case from the module's store and deps, or from the screening and
+// verification sub-folders' ones.
 package http
 
 import (
@@ -24,20 +25,16 @@ const (
 	adminTag = "admin-moderation"
 )
 
-// Handler holds what the operations build their use cases from: the moderation service (queues,
-// sanctions, ban list, appeals) and the screening and verification stores and deps.
+// Handler holds what the operations build their use cases from: the module's store and deps
+// (queues, sanctions, ban list, appeals) and the screening and verification ones.
 type Handler struct {
-	Svc               *biz.Service
+	Store             biz.Store
+	Deps              biz.Deps
 	ScreeningStore    screeningbiz.Store
 	ScreeningDeps     screeningbiz.Deps
 	VerificationStore verificationbiz.Store
 	VerificationDeps  verificationbiz.Deps
 	Guards            *middleware.Guards
-}
-
-// ModerationOKOutput is the body of operations that answer {ok}.
-type ModerationOKOutput struct {
-	OK bool `json:"ok"`
 }
 
 func adminID(ctx context.Context) (string, error) {
@@ -88,12 +85,26 @@ var (
 
 // Register adds the operations.
 func (h *Handler) Register(api huma.API) {
-	h.registerMember(api)
-	h.registerAppeals(api)
-	h.registerQueues(api)
+	h.registerMyModerationNotices(api)
+	h.registerAcknowledgeModerationNotice(api)
+	h.registerSubmitBanAppeal(api)
+	h.registerAdminClaimQueueItem(api)
+	h.registerAdminReleaseQueueItem(api)
+	h.registerAdminReportQueue(api)
+	h.registerAdminModerationQueueCounts(api)
+	h.registerAdminReport(api)
+	h.registerAdminResolveReport(api)
+	h.registerAdminFlagQueue(api)
+	h.registerAdminDismissFlag(api)
 	h.registerAdminPhotoQueue(api)
 	h.registerAdminReviewPhoto(api)
-	h.registerActions(api)
+	h.registerAdminModerateUser(api)
+	h.registerAdminModerationActions(api)
+	h.registerAdminBanEntries(api)
+	h.registerAdminAddBanEntry(api)
+	h.registerAdminRemoveBanEntry(api)
+	h.registerAdminAppealQueue(api)
+	h.registerAdminDecideBanAppeal(api)
 	h.registerAdminVerificationQueue(api)
 	h.registerAdminReviewVerification(api)
 	h.registerMyVerification(api)
