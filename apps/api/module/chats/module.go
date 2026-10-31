@@ -31,6 +31,8 @@ type Providers struct {
 	Blocks biz.Blocks
 	// Members are the status, first name, locale and demo flag of members (users).
 	Members biz.Members
+	// Photos are the first gallery photos of members (photos).
+	Photos biz.Photos
 	// Gate decides whether two members may open a conversation (CHA-123); the product's rule,
 	// internal/app/adapters_chats.go binds the default.
 	Gate biz.ConversationGate
@@ -51,7 +53,7 @@ func New(d platform.Deps, p Providers) *Module {
 		deps: biz.Deps{
 			Clock: d.Clock, Log: d.Log, Events: d.Events, Jobs: d.Jobs, Analytics: d.Analytics,
 			Cache: d.Cache, RateLimit: d.RateLimit, Announce: chatshttp.NewAnnouncer(d.Realtime, d.Log),
-			Files: p.Files, Blocks: p.Blocks, Members: p.Members, Gate: p.Gate,
+			Files: p.Files, Blocks: p.Blocks, Members: p.Members, Photos: p.Photos, Gate: p.Gate,
 		},
 	}
 }

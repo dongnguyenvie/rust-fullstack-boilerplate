@@ -115,7 +115,7 @@ function onSent() {
       </CardHeader>
       <CardContent class="flex flex-col">
         <Button as-child variant="primary" size="lg">
-          <NuxtLink :to="ROUTES.app.discover">{{ $t('auth.openApp') }}</NuxtLink>
+          <NuxtLink :to="ROUTES.app.home">{{ $t('auth.openApp') }}</NuxtLink>
         </Button>
       </CardContent>
     </template>

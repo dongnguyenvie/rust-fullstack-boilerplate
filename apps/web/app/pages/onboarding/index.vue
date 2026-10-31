@@ -2,7 +2,7 @@
 import View from '~/views/onboarding/index/view.vue';
 import { definePageMeta } from '#imports';
 
-/** PRO-1: the six steps, resumed at the server's next step (PRO-2). */
+/** ACC-180: the name step, then onboarding is complete. */
 definePageMeta({ layout: 'auth' });
 </script>
 

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import View from '~/views/app/settings/subscription/view.vue';
 import { definePageMeta } from '#imports';
+import View from '~/views/app/home/view.vue';
 
-/** Settings → Subscription: plan status and where to manage it (WEB-16). */
+/** Home (TODO: spec reference). */
 definePageMeta({ layout: 'app' });
 </script>
 

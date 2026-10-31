@@ -63,5 +63,6 @@ type Deps struct {
 	Files   Files
 	Blocks  Blocks
 	Members Members
+	Photos  Photos
 	Gate    ConversationGate
 }
