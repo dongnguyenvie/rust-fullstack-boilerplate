@@ -1,3 +1,5 @@
+// Package model holds the discovery module's entities (Boost, TopPick), errors, events, jobs and
+// constants.
 package model
 
 import (

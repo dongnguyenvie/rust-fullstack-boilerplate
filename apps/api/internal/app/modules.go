@@ -13,6 +13,7 @@ import (
 	"api/module/auth"
 	"api/module/chats"
 	"api/module/discovery"
+	discoveryport "api/module/discovery/port"
 	"api/module/files"
 	"api/module/matches"
 	matchesmodel "api/module/matches/model"
@@ -107,8 +108,11 @@ func modules(d platform.Deps) []Module {
 		pr,
 		au,
 		us,
-		discovery.New(d, discovery.WithExclusions(sw.Deck(), mt.Deck()),
-			discovery.WithProviders(pr.Port(), sb.Entitlements(), sb.Balances(), ph.Port())),
+		discovery.New(d, provide("discovery", discovery.Providers{
+			Members: us.DiscoveryReads(), Profiles: pr.Port(), CandidateProfiles: pr.DiscoveryReads(), Photos: ph.DiscoveryReads(),
+			Entitlements: sb.Entitlements(), Holders: sb.DiscoveryReads(), Balances: sb.Balances(), Previews: ph.Port(),
+			Likes: sw.DiscoveryReads(), Exclusions: []discoveryport.ExclusionProvider{sw.Deck(), mt.Deck()}, Likers: sw.DeckLikers(),
+		})),
 		sw,
 		mt,
 		ch,
