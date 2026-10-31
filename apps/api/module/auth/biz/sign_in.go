@@ -169,7 +169,11 @@ func (s *Service) signIn(ctx context.Context, v verifiedSignIn, sc SignInContext
 	}
 	if isNew {
 		method := strings.ToLower(string(v.provider))
-		s.publish(ctx, model.TopicSignedUp, model.SignedUpEvent{UserID: member.ID, Method: method})
+		// The member and the session exist: a lost auth.signedUp (analytics only) must not fail
+		// the sign-in. TODO(HF-5.12): publish it in the transaction that creates the member.
+		if err := s.Events.Publish(ctx, model.TopicSignedUp, model.SignedUpEvent{UserID: member.ID, Method: method}); err != nil {
+			s.Log.ErrorContext(ctx, "auth: auth.signedUp not stored", "userId", member.ID, "err", err)
+		}
 		s.Analytics.Capture(member.ID, "signed_up", map[string]any{"method": method})
 	}
 	needsConsent := false

@@ -26,6 +26,11 @@ var (
 // New returns a store on db.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
 
+// InTx implements biz.Store.
+func (s *Store) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return dbtx.Run(ctx, s.db, fn)
+}
+
 // LockPair implements biz.Store.
 func (s *Store) LockPair(ctx context.Context, low, high string) error {
 	return dbtx.Conn(ctx, s.db).Exec(`SELECT pg_advisory_xact_lock(hashtextextended(?, 0))`, "match:"+low+":"+high).Error

@@ -152,6 +152,9 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 		Audit: auditpostgres.New(db), Analytics: analytics, Guards: middleware.NewGuards(),
 		Realtime: rt.Hub, Images: goimage.New(), Stores: newStores(cfg, log),
 	}
+	if err := withEvents(rt, db, log); err != nil {
+		return fail(err)
+	}
 	return rt, nil
 }
 

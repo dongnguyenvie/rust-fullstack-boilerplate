@@ -9,6 +9,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/component/events"
 	"api/component/faceverify"
 	faceawsrek "api/component/faceverify/rekognition"
 	facestub "api/component/faceverify/stub"
@@ -18,11 +19,15 @@ import (
 	screenrek "api/component/screening/rekognition"
 	screenstub "api/component/screening/stub"
 	"api/internal/platform"
+	chatsport "api/module/chats/port"
 	"api/module/moderation/biz"
 	"api/module/moderation/model"
 	"api/module/moderation/port"
 	"api/module/moderation/storage"
 	moderationhttp "api/module/moderation/transport/http"
+	photosport "api/module/photos/port"
+	safetyport "api/module/safety/port"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -58,7 +63,7 @@ type Module struct {
 func New(d platform.Deps, opts ...Option) *Module {
 	cfg := d.Config.Moderation
 	bd := biz.Deps{
-		Store: storage.New(d.DB), Signer: d.Uploads, Images: d.Images, Jobs: d.Jobs, PubSub: d.PubSub, Audit: d.Audit,
+		Store: storage.New(d.DB), Signer: d.Uploads, Images: d.Images, Jobs: d.Jobs, Events: d.Events, Audit: d.Audit,
 		Cache: d.Cache, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log, Mail: templates.New(d.Mailer),
 		Config: biz.Config{
 			BanListSecret: cfg.BanListSecret, RejectAt: cfg.PhotoScreeningRejectAt, ReviewAt: cfg.PhotoScreeningReviewAt,
@@ -115,7 +120,7 @@ func (m *Module) Port() *port.Adapter { return m.port }
 // Register adds the operations.
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
-// Jobs binds the screening, suspension and purge jobs and starts the event listeners.
+// Jobs binds the screening, suspension and purge jobs and the event listeners (ENG-474).
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(model.JobScreen, m.svc.HandleScreen, queue.WithAttempts(biz.ScreenAttempts), queue.WithBackoff(5*time.Second), queue.WithTimeout(10*time.Minute))
 	r.Register(model.JobEndSuspension, m.svc.HandleEndSuspension)
@@ -135,11 +140,10 @@ func (m *Module) Jobs(r queue.Registry) {
 			m.d.Log.Error("moderation: scheduling a job failed", "job", s.job, "err", err)
 		}
 	}
-	// The OpenAPI dump has no database and must not subscribe.
-	if m.d.DB != nil {
-		if err := m.svc.Listen(context.Background()); err != nil {
-			m.d.Log.Error("moderation: subscribing to events failed", "err", err)
-		}
-	}
+	events.Listen(r, model.Lane, photosport.TopicPhotoUploaded, m.svc.OnPhotoUploaded)
+	events.Listen(r, model.Lane, photosport.TopicVideoUploaded, m.svc.OnVideoUploaded)
+	events.Listen(r, model.Lane, chatsport.TopicPhotoPending, m.svc.OnChatPhoto)
+	events.Listen(r, model.Lane, safetyport.TopicReported, m.svc.OnReported)
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.svc.OnPurged)
 	// gen:jobs
 }

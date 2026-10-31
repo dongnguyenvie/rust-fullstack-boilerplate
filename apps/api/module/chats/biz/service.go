@@ -7,15 +7,14 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 
 	"api/common/clock"
 	"api/common/ids"
 	"api/component/cache"
+	"api/component/events"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/ratelimit"
 	"api/component/realtime"
@@ -29,6 +28,9 @@ var ErrDuplicate = errors.New("chats: duplicate")
 
 // Store is what the use cases need from the database.
 type Store interface {
+	// InTx runs fn in a transaction (a savepoint inside one), so a change and its event commit
+	// together (ENG-489).
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 	accessStore
 	conversationsStore
 	lifecycleStore
@@ -64,7 +66,7 @@ type Deps struct {
 	Classifier Classifier
 	Cache      cache.Cache
 	RateLimit  ratelimit.Limiter
-	PubSub     pubsub.PubSub
+	Events     events.Publisher
 	Realtime   realtime.Sender
 	Jobs       queue.Enqueuer
 	Analytics  observability.Analytics
@@ -83,7 +85,7 @@ type Service struct {
 	classifier Classifier
 	cache      cache.Cache
 	limiter    ratelimit.Limiter
-	pubsub     pubsub.PubSub
+	events     events.Publisher
 	realtime   realtime.Sender
 	jobs       queue.Enqueuer
 	analytics  observability.Analytics
@@ -95,20 +97,8 @@ type Service struct {
 func New(d Deps) *Service {
 	return &Service{
 		store: d.Store, files: d.Files, blocks: d.Blocks, profiles: d.Profiles, gifs: d.Gifs, video: d.Video,
-		classifier: d.Classifier, cache: d.Cache, limiter: d.RateLimit, pubsub: d.PubSub, realtime: d.Realtime,
+		classifier: d.Classifier, cache: d.Cache, limiter: d.RateLimit, events: d.Events, realtime: d.Realtime,
 		jobs: d.Jobs, analytics: d.Analytics, clock: d.Clock, log: d.Log,
-	}
-}
-
-// publish sends a domain event after commit; a failure is logged, never returned (listeners are
-// best effort).
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = s.pubsub.Publish(context.WithoutCancel(ctx), topic, raw)
-	}
-	if err != nil {
-		s.log.WarnContext(ctx, "chats: publish failed", "topic", topic, "err", err)
 	}
 }
 

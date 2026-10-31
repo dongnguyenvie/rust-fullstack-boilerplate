@@ -64,15 +64,21 @@ const (
 	SentLikesCap = 500
 )
 
-// Domain events, published after commit (swipes.events.ts). Passes are never published (DIS-29).
+// Domain events (ENG-91), published in the swipe's transaction. Passes are never published (DIS-29).
 const (
 	TopicLiked      = "swipes.liked"
 	TopicSuperLiked = "swipes.superLiked"
 	// TopicRewound is DIS-50: a like or super like was undone (DIS-54: a push already sent stays).
 	TopicRewound = "swipes.rewound"
-	// TopicUserPurged is the users module's purge (ACC-61).
-	TopicUserPurged = "users.purged"
 )
+
+// Lane is the queue lane of this module's listeners (ENG-476).
+const Lane = "swipes"
+
+// UserPurgedEvent is the part of users.purged this module reads.
+type UserPurgedEvent struct {
+	UserID string `json:"userId"`
+}
 
 // SwipeEvent is the payload of the swipe topics.
 type SwipeEvent struct {

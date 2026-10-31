@@ -4,13 +4,12 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
-	"api/component/pubsub"
+	"api/component/events"
 	"api/internal/enum"
 	profilesport "api/module/profiles/port"
 	"api/module/swipes/model"
@@ -102,7 +101,7 @@ type Store interface {
 type Deps struct {
 	Clock        clock.Clock
 	Log          *slog.Logger
-	PubSub       pubsub.PubSub
+	Events       events.Publisher
 	Profiles     Profiles
 	Blocks       Blocks
 	Entitlements Entitlements
@@ -117,16 +116,11 @@ func isPositive(a string) bool {
 	return a == string(enum.SwipeActionLike) || a == string(enum.SwipeActionSuperLike)
 }
 
-func publish(ctx context.Context, d Deps, topic string, s *model.Swipe, matchID *string) {
-	raw, err := json.Marshal(model.SwipeEvent{
+// swipeEvent is the payload of swipes.liked, swipes.superLiked and swipes.rewound.
+func swipeEvent(s *model.Swipe, matchID *string) model.SwipeEvent {
+	return model.SwipeEvent{
 		SwipeID: s.ID, SwiperID: s.SwiperID, TargetID: s.TargetID, Action: enum.SwipeAction(s.Action),
 		MatchID: matchID, CreatedAt: s.CreatedAt,
-	})
-	if err == nil {
-		err = d.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		d.Log.WarnContext(ctx, "swipe event not published", "topic", topic, "err", err)
 	}
 }
 

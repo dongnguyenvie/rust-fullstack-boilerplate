@@ -41,10 +41,17 @@ func (s *Service) RunPurge(ctx context.Context, payload []byte) error {
 	if err := s.deleteExportFiles(ctx, u.ID); err != nil {
 		return err
 	}
-	if err := s.Store.PurgeUser(ctx, u.ID); err != nil {
+	// ACC-61: users.purged commits with the purge, so a crash never leaves the other modules'
+	// rows behind (the purge is idempotent and a retry finds the member already purged).
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.PurgeUser(ctx, u.ID); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicPurged, model.LifecycleEvent{UserID: u.ID})
+	})
+	if err != nil {
 		return err
 	}
-	s.publish(ctx, model.TopicPurged, model.LifecycleEvent{UserID: u.ID})
 	s.Log.InfoContext(ctx, "account_purged", "userId", u.ID)
 	return nil
 }

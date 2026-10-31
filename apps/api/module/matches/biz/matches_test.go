@@ -15,7 +15,6 @@ import (
 	"api/common/apperror"
 	"api/common/clock"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/realtime"
 	"api/internal/enum"
@@ -45,7 +44,8 @@ func newStore() *fakeStore {
 func (f *fakeStore) like(a, b string, super bool) { f.likes[a+">"+b] = true; f.super[a+">"+b] = super }
 
 // LockPair serialises like the advisory lock; it is released with the "transaction" via release().
-func (f *fakeStore) LockPair(context.Context, string, string) error { return nil }
+func (f *fakeStore) InTx(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
+func (f *fakeStore) LockPair(context.Context, string, string) error                 { return nil }
 
 func (f *fakeStore) ReverseLike(_ context.Context, s, t string) (bool, bool, error) {
 	f.mu.Lock()
@@ -223,14 +223,12 @@ type bus struct {
 	topics []string
 }
 
-func (b *bus) Publish(_ context.Context, topic string, _ []byte) error {
+func (b *bus) Publish(_ context.Context, topic string, _ any) error {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	b.topics = append(b.topics, topic)
 	return nil
 }
-func (b *bus) Subscribe(context.Context, string) (pubsub.Subscription, error) { return nil, nil }
-func (b *bus) Close() error                                                   { return nil }
 func (b *bus) count(topic string) int {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -330,7 +328,7 @@ func newRig() *rig {
 	r := &rig{st: newStore(), clk: clock.NewFixed(time.Date(2026, 10, 31, 12, 0, 0, 0, time.UTC)),
 		bus: &bus{}, rt: &rt{sent: map[string][]string{}}, job: &jobs{},
 		blk: blocks{blocked: map[string]bool{}}, pro: profiles{hidden: map[string]bool{}}}
-	d := biz.Deps{Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), PubSub: r.bus, Realtime: r.rt, Jobs: r.job,
+	d := biz.Deps{Clock: r.clk, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Events: r.bus, Realtime: r.rt, Jobs: r.job,
 		Analytics: observability.NoopAnalytics{}, Profiles: r.pro, Blocks: r.blk, Entitlements: ent{}, Previews: previews{}}
 	r.rd = biz.NewReader(r.st, d)
 	r.m = biz.NewMatches(r.st, r.rd, d)

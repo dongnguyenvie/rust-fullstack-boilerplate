@@ -6,10 +6,11 @@ package discovery
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"api/component/pubsub"
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/discovery/biz"
@@ -17,6 +18,7 @@ import (
 	"api/module/discovery/port"
 	"api/module/discovery/storage"
 	discoveryhttp "api/module/discovery/transport/http"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -39,7 +41,6 @@ type Module struct {
 	handler  *discoveryhttp.Handler
 	topPicks *biz.TopPicks
 	boosts   *biz.Boosts
-	pubsub   pubsub.PubSub
 	d        biz.Deps
 }
 
@@ -57,7 +58,6 @@ func New(d platform.Deps, opts ...Option) *Module {
 	m := &Module{
 		topPicks: biz.NewTopPicks(store, viewers, exclusions, bd),
 		boosts:   biz.NewBoosts(store, bd),
-		pubsub:   d.PubSub,
 		d:        bd,
 	}
 	m.handler = &discoveryhttp.Handler{
@@ -85,31 +85,15 @@ func (m *Module) Jobs(r queue.Registry) {
 		return nil
 	})
 	_ = r.Schedule("discovery-top-picks-daily", model.CronTopPicks, model.JobTopPicks, nil)
-	if _, ok := r.(queue.Queue); ok {
-		go m.listen(context.Background())
-	}
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.onUserPurged)
 	// gen:jobs
 }
 
-// listen removes a purged member's Boosts and Top Picks (ACC-61).
-func (m *Module) listen(ctx context.Context) {
-	sub, err := m.pubsub.Subscribe(ctx, model.TopicUserPurged)
-	if err != nil {
-		m.d.Log.Error("discovery: subscribe failed", "topic", model.TopicUserPurged, "err", err)
-		return
+// onUserPurged removes a purged member's Boosts and Top Picks (ACC-61); a failure retries both,
+// which are idempotent deletes.
+func (m *Module) onUserPurged(ctx context.Context, e model.UserPurgedEvent) error {
+	if e.UserID == "" {
+		return nil
 	}
-	for msg := range sub.C() {
-		var e struct {
-			UserID string `json:"userId"`
-		}
-		if json.Unmarshal(msg.Payload, &e) != nil || e.UserID == "" {
-			continue
-		}
-		if err := m.boosts.Purge(ctx, e.UserID); err != nil {
-			m.d.Log.Warn("boost purge failed", "user", e.UserID, "err", err)
-		}
-		if err := m.topPicks.Purge(ctx, e.UserID); err != nil {
-			m.d.Log.Error("top picks purge failed", "user", e.UserID, "err", err)
-		}
-	}
+	return errors.Join(m.boosts.Purge(ctx, e.UserID), m.topPicks.Purge(ctx, e.UserID))
 }

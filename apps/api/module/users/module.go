@@ -58,7 +58,7 @@ func New(d platform.Deps, p Providers) *Module {
 			LocationMinInterval: interval, BanListSecret: d.Config.Moderation.BanListSecret, PublicWebURL: d.Config.PublicWebURL,
 		},
 		Store: storage.New(d.DB), Log: d.Log.With("module", "users"), Clock: d.Clock, Cache: d.Cache,
-		Limiter: d.RateLimit, PubSub: d.PubSub, Jobs: d.Jobs, Uploads: d.Uploads, Audit: d.Audit, Analytics: d.Analytics,
+		Limiter: d.RateLimit, Events: d.Events, Jobs: d.Jobs, Uploads: d.Uploads, Audit: d.Audit, Analytics: d.Analytics,
 		Accounts: p.Accounts, BanList: p.BanList, Photos: p.Photos, Entitlements: p.Entitlements,
 		Mail: templates.New(d.Mailer), Geocoding: geocoding.New(), ExportSources: p.ExportSources, AdminIndex: p.AdminIndex,
 	})

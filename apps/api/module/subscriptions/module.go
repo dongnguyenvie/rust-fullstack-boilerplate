@@ -7,11 +7,11 @@ package subscriptions
 
 import (
 	"context"
-	"encoding/json"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
+	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
 	adminport "api/module/admin/port"
@@ -19,6 +19,7 @@ import (
 	"api/module/subscriptions/model"
 	"api/module/subscriptions/storage"
 	subscriptionshttp "api/module/subscriptions/transport/http"
+	usersport "api/module/users/port"
 )
 
 // Option wires what other modules provide.
@@ -41,7 +42,7 @@ type Module struct {
 // New builds the module.
 func New(d platform.Deps, opts ...Option) *Module {
 	bd := biz.Deps{
-		Clock: d.Clock, Log: d.Log, Cache: d.Cache, PubSub: d.PubSub, Analytics: d.Analytics, Stores: d.Stores,
+		Clock: d.Clock, Log: d.Log, Cache: d.Cache, Events: d.Events, Analytics: d.Analytics, Stores: d.Stores,
 		PublicWebURL: d.Config.PublicWebURL,
 	}
 	for _, opt := range opts {
@@ -68,7 +69,7 @@ func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 func (m *Module) RegisterGin(r gin.IRouter) { m.handler.RegisterWebhooks(r) }
 
 // Jobs registers the expiry sweep (SUB-15), the reconciliation (SUB-14) and the referral
-// settlement (SUB-33), and starts the purge listener (ACC-61).
+// settlement (SUB-33), and the purge listener (ACC-61).
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(model.JobExpirySweep, func(ctx context.Context, _ queue.Job) error {
 		_, err := m.subs.SweepExpired(ctx)
@@ -85,30 +86,16 @@ func (m *Module) Jobs(r queue.Registry) {
 	_ = r.Schedule("subscriptions-expiry-sweep", model.CronExpirySweep, model.JobExpirySweep, nil)
 	_ = r.Schedule("subscriptions-reconcile", model.CronReconcile, model.JobReconcile, nil)
 	_ = r.Schedule("subscriptions-referrals-settle", model.CronReferralsSettle, model.JobReferralsSettle, nil)
-	if _, ok := r.(queue.Queue); ok {
-		go m.listen(context.Background())
-	}
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.onUserPurged)
 	// gen:jobs
 }
 
-// listen removes a purged member's subscription data (ACC-61).
-func (m *Module) listen(ctx context.Context) {
-	sub, err := m.d.PubSub.Subscribe(ctx, model.TopicUserPurged)
-	if err != nil {
-		m.d.Log.Error("subscriptions: subscribe failed", "topic", model.TopicUserPurged, "err", err)
-		return
+// onUserPurged removes a purged member's subscription data (ACC-61).
+func (m *Module) onUserPurged(ctx context.Context, e model.UserPurgedEvent) error {
+	if e.UserID == "" {
+		return nil
 	}
-	for msg := range sub.C() {
-		var e struct {
-			UserID string `json:"userId"`
-		}
-		if json.Unmarshal(msg.Payload, &e) != nil || e.UserID == "" {
-			continue
-		}
-		if err := biz.Purge(ctx, m.store, m.ent, e.UserID); err != nil {
-			m.d.Log.Error("subscriptions: purge failed", "user", e.UserID, "err", err)
-		}
-	}
+	return biz.Purge(ctx, m.store, m.ent, e.UserID)
 }
 
 // Entitlements is the plan provider of every module (Has, Quota, PlanOf).

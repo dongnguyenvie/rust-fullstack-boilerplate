@@ -117,18 +117,18 @@ func (p *PromoCodes) redeemOnce(ctx context.Context, userID, code string) error 
 		if err != nil {
 			return err
 		}
-		return p.store.CreateRedemption(ctx, &model.PromoRedemption{
+		err = p.store.CreateRedemption(ctx, &model.PromoRedemption{
 			ID: ids.New(), PromoCodeID: promo.ID, UserID: userID, EntitlementID: entitlementID, RedeemedAt: now, CreatedAt: now,
 		})
+		if err != nil {
+			return err
+		}
+		return p.ent.afterChange(ctx, userID, before, nil, nil)
 	})
 	if errors.Is(err, ErrDuplicate) {
 		return model.ErrPromoCodeAlreadyRedeemed
 	}
-	if err != nil {
-		return err
-	}
-	p.ent.afterChange(ctx, userID, before, nil, nil)
-	return nil
+	return err
 }
 
 // List is the newest codes for the console.

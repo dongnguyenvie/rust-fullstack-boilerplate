@@ -5,15 +5,14 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
 	"api/component/cache"
+	"api/component/events"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/storeverify"
 	"api/internal/enum"
 	"api/module/subscriptions/model"
@@ -144,7 +143,7 @@ type Deps struct {
 	Clock     clock.Clock
 	Log       *slog.Logger
 	Cache     cache.Cache
-	PubSub    pubsub.PubSub
+	Events    events.Publisher
 	Analytics observability.Analytics
 	Stores    storeverify.Stores
 	Passports Passports
@@ -161,16 +160,6 @@ func storeErr(err error) error {
 		return model.ErrStoreUnavailable.Wrap(err)
 	}
 	return err
-}
-
-func publish(ctx context.Context, d Deps, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = d.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		d.Log.WarnContext(ctx, "subscriptions: event not published", "topic", topic, "err", err)
-	}
 }
 
 func ptr[T any](v T) *T { return &v }

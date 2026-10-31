@@ -239,12 +239,18 @@ func (s *Service) CompleteOnboarding(ctx context.Context, userID string) (MyAcco
 		return MyAccount{}, model.ErrOnboardingIncomplete.WithExtra("consentRequired", true)
 	}
 	now := s.Clock.Now()
-	done, err := s.Store.CompleteOnboarding(ctx, userID, now)
+	var done bool
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		var err error
+		if done, err = s.Store.CompleteOnboarding(ctx, userID, now); err != nil || !done {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicOnboarded, model.LifecycleEvent{UserID: userID})
+	})
 	if err != nil {
 		return MyAccount{}, err
 	}
 	if done {
-		s.publish(ctx, model.TopicOnboarded, model.LifecycleEvent{UserID: userID})
 		photos, err := s.Photos.CountActive(ctx, userID)
 		if err != nil {
 			s.Log.WarnContext(ctx, "users: photo count for analytics", "err", err)

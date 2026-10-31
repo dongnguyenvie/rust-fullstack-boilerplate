@@ -11,7 +11,6 @@ import (
 	"api/common/clock"
 	"api/component/cache"
 	"api/component/crypto"
-	"api/component/pubsub"
 	"api/internal/enum"
 	"api/module/photos/port"
 	"api/module/profiles/model"
@@ -127,7 +126,6 @@ type Deps struct {
 	Spotify      SpotifyAPI
 	Cache        cache.Cache
 	Cipher       crypto.Cipher
-	PubSub       pubsub.PubSub
 	Clock        clock.Clock
 	Log          *slog.Logger
 	// SpotifyRedirectURI is SPOTIFY_REDIRECT_URI; PublicWebURL is where the web app lives.

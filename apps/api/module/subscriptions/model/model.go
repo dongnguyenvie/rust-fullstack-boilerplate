@@ -33,9 +33,15 @@ const (
 	// TopicEnded is a member's last paid plan ending (expiry, refund or revoke); users sends a
 	// passporting member home (DIS-115).
 	TopicEnded = "subscriptions.ended"
-	// TopicUserPurged is the users module's purge (ACC-61).
-	TopicUserPurged = "users.purged"
 )
+
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "subscriptions"
+
+// UserPurgedEvent is the part of users.purged this module reads.
+type UserPurgedEvent struct {
+	UserID string `json:"userId"`
+}
 
 // SubscriptionEvent is the payload of TopicStarted and TopicEnded.
 type SubscriptionEvent struct {

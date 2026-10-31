@@ -27,6 +27,11 @@ var _ biz.Store = (*Store)(nil)
 // New returns a store on db.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
 
+// InTx implements biz.Store.
+func (s *Store) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return dbtx.Run(ctx, s.db, fn)
+}
+
 func isDuplicate(err error) bool {
 	var pg *pgconn.PgError
 	return errors.Is(err, gorm.ErrDuplicatedKey) || (errors.As(err, &pg) && pg.Code == "23505")

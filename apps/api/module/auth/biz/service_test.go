@@ -16,9 +16,9 @@ import (
 	"api/common/clock"
 	"api/component/cache"
 	"api/component/cache/memory"
+	eventsmem "api/component/events/memory"
 	"api/component/mailer/templates"
 	"api/component/observability"
-	pubmem "api/component/pubsub/memory"
 	"api/component/ratelimit"
 	"api/component/tokenprovider"
 	"api/internal/enum"
@@ -304,8 +304,7 @@ func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
 	t.Helper()
 	c := memory.New(time.Minute)
 	t.Cleanup(func() { _ = c.Close() })
-	ps := pubmem.New(8)
-	t.Cleanup(func() { _ = ps.Close() })
+	ps := eventsmem.New(nil)
 	h := &harness{store: newStore(), mail: &mailbox{}, clk: clock.NewFixed(time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)), ban: &noBan{}, cache: c}
 	d := biz.Deps{
 		Settings:  biz.Settings{OTPSecret: "test-secret", AccessTTL: 15 * time.Minute, RefreshTTL: 30 * 24 * time.Hour, MaxSessions: 5},
@@ -315,7 +314,7 @@ func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
 		Cache:     c,
 		Limiter:   ratelimit.NewFixedWindow(c, "rl:"),
 		Tokens:    fakeTokens{},
-		PubSub:    ps,
+		Events:    ps,
 		Analytics: observability.NoopAnalytics{},
 		Mail:      h.mail,
 		BanList:   h.ban,

@@ -47,7 +47,7 @@ func New(d platform.Deps, p Providers) *Module {
 	}
 	svc := biz.New(biz.Deps{
 		Settings: settings, Store: storage.New(d.DB), Log: d.Log.With("module", "auth"), Clock: d.Clock,
-		Cache: d.Cache, Limiter: d.RateLimit, Tokens: d.Tokens, PubSub: d.PubSub, Analytics: d.Analytics,
+		Cache: d.Cache, Limiter: d.RateLimit, Tokens: d.Tokens, Events: d.Events, Analytics: d.Analytics,
 		SMS: d.SMS, Mail: templates.New(d.Mailer), Verifier: idp.NewVerifier(),
 		Grants: &idp.AppleGrants{
 			TeamID: cfg.AppleTeamID, KeyID: cfg.AppleKeyID, PrivateKey: cfg.ApplePrivateKey, Cipher: d.Cipher, Log: d.Log,

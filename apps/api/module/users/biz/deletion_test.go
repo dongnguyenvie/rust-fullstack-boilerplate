@@ -12,8 +12,8 @@ import (
 
 	"api/common/apperror"
 	"api/common/clock"
+	eventsmem "api/component/events/memory"
 	"api/component/observability"
-	pubmem "api/component/pubsub/memory"
 	"api/component/queue"
 	"api/component/uploadprovider"
 	"api/internal/enum"
@@ -41,6 +41,8 @@ func (s *store) FindUser(_ context.Context, id string) (*model.User, error) {
 	}
 	return nil, nil
 }
+
+func (s *store) InTx(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
 
 func (s *store) MarkDeleted(_ context.Context, id string, now, purgeAfter time.Time, reason *string) (bool, error) {
 	s.mu.Lock()
@@ -167,7 +169,7 @@ type rig struct {
 	jobs *jobs
 	up   *uploads
 	clk  *clock.Fixed
-	ps   *pubmem.PubSub
+	ps   *eventsmem.Outbox
 }
 
 func newRig(t *testing.T) *rig {
@@ -178,11 +180,10 @@ func newRig(t *testing.T) *rig {
 		jobs: &jobs{},
 		up:   &uploads{},
 		clk:  clock.NewFixed(time.Date(2026, 3, 1, 9, 0, 0, 0, time.UTC)),
-		ps:   pubmem.New(16),
+		ps:   eventsmem.New(nil),
 	}
-	t.Cleanup(func() { _ = r.ps.Close() })
 	r.svc = biz.New(biz.Deps{
-		Store: r.st, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Clock: r.clk, PubSub: r.ps,
+		Store: r.st, Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Clock: r.clk, Events: r.ps,
 		Jobs: r.jobs, Uploads: r.up, Analytics: observability.NoopAnalytics{}, Accounts: r.acc,
 	})
 	return r
@@ -207,7 +208,6 @@ func TestDeleteAccount(t *testing.T) {
 	t.Run("marks deleted, ends sessions, schedules the purge 30 days out, publishes", func(t *testing.T) {
 		r := newRig(t)
 		r.add("u1", "ACTIVE")
-		sub, _ := r.ps.Subscribe(t.Context(), model.TopicDeleted)
 		reason := "  leaving  "
 		d, err := r.svc.DeleteAccount(t.Context(), "u1", &reason)
 		if err != nil {
@@ -226,15 +226,14 @@ func TestDeleteAccount(t *testing.T) {
 		if len(r.jobs.enqueued) != 1 || r.jobs.enqueued[0].name != model.JobPurgeAccount || r.jobs.enqueued[0].delay != 30*24*time.Hour {
 			t.Fatalf("jobs %+v", r.jobs.enqueued)
 		}
-		select {
-		case m := <-sub.C():
-			var ev model.LifecycleEvent
-			_ = json.Unmarshal(m.Payload, &ev)
-			if ev.UserID != "u1" {
-				t.Fatalf("event %+v", ev)
-			}
-		case <-time.After(time.Second):
+		published := r.ps.Published(model.TopicDeleted)
+		if len(published) != 1 {
 			t.Fatal("users.deleted not published")
+		}
+		var ev model.LifecycleEvent
+		_ = json.Unmarshal(published[0].Payload, &ev)
+		if ev.UserID != "u1" {
+			t.Fatalf("event %+v", ev)
 		}
 	})
 	t.Run("deleting twice or an unknown member is not found", func(t *testing.T) {
@@ -352,16 +351,13 @@ func TestPurge(t *testing.T) {
 		u.PurgeAfter = &due
 		key := "exports/u1.zip"
 		r.st.exports = []model.DataExport{{StorageKey: &key}}
-		sub, _ := r.ps.Subscribe(t.Context(), model.TopicPurged)
 		if err := r.svc.RunPurge(t.Context(), purgePayload("u1")); err != nil {
 			t.Fatal(err)
 		}
 		if len(r.st.purged) != 1 || len(r.up.deleted) != 1 || r.up.deleted[0] != key {
 			t.Fatalf("purged %v deleted %v", r.st.purged, r.up.deleted)
 		}
-		select {
-		case <-sub.C():
-		case <-time.After(time.Second):
+		if len(r.ps.Published(model.TopicPurged)) != 1 {
 			t.Fatal("users.purged not published")
 		}
 		// idempotent

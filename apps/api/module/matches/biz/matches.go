@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	"api/common/dbtx"
 	"api/component/queue"
 	"api/internal/enum"
 	"api/module/matches/model"
@@ -81,6 +82,17 @@ func (m *Matches) OnPositiveSwipe(ctx context.Context, s swipesport.Swipe) (*swi
 	if match == nil || match.UnmatchedAt != nil {
 		return nil, nil
 	}
+	if created {
+		// MAT-5: matches.created commits with the swipe that created the match (ENG-91).
+		err := m.d.Events.Publish(ctx, model.TopicCreated, model.CreatedEvent{
+			MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID,
+			FirstSwiperID: s.TargetID, SecondSwiperID: s.SwiperID, IsSuperLike: match.IsSuperLike,
+			CreatedAt: match.CreatedAt, ExpiresAt: match.ExpiresAt,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
 	ref := refOf(*match, s.SwiperID, now)
 	ref.Created = created
 	return &ref, nil
@@ -97,19 +109,14 @@ func (m *Matches) MatchBetween(ctx context.Context, viewerID, otherID string) (*
 	return &ref, nil
 }
 
-// AfterCommit implements swipes port.Matcher (MAT-5): matches.created once per match, the
-// analytics event, the realtime event to the member who liked first, and the expiry job.
+// AfterCommit implements swipes port.Matcher (MAT-5): the analytics event, the realtime event to
+// the member who liked first, and the expiry job (matches.created committed with the swipe).
 func (m *Matches) AfterCommit(ctx context.Context, swiperID string, ref swipesport.MatchRef) error {
 	match, err := m.store.Find(ctx, ref.MatchID)
 	if err != nil || match == nil {
 		return err
 	}
 	first := match.Other(swiperID)
-	publish(ctx, m.d, model.TopicCreated, model.CreatedEvent{
-		MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID,
-		FirstSwiperID: first, SecondSwiperID: swiperID, IsSuperLike: match.IsSuperLike,
-		CreatedAt: match.CreatedAt, ExpiresAt: match.ExpiresAt,
-	})
 	// ENG-15: once per match, for both members.
 	for _, id := range []string{match.UserLowID, match.UserHighID} {
 		m.d.Analytics.Capture(id, "match_created", map[string]any{"is_super_like": match.IsSuperLike})
@@ -167,20 +174,26 @@ func (m *Matches) EndBetween(ctx context.Context, a, b string, reason model.Ende
 }
 
 // End is conditional on the match still being active (and due when dueBy is set, MAT-62), so two
-// racing ends publish one event.
+// racing ends publish one event; the end and matches.unmatched commit together.
 func (m *Matches) End(ctx context.Context, match model.Match, reason model.EndedReason, endedBy *string, dueBy *time.Time) (bool, error) {
-	ok, err := m.store.End(ctx, match.ID, reason, endedBy, m.d.Clock.Now(), dueBy)
-	if err != nil || !ok {
-		return false, err
-	}
-	publish(ctx, m.d, model.TopicUnmatched, model.UnmatchedEvent{
-		MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID, EndedBy: endedBy, Reason: reason,
+	var ended bool
+	err := m.store.InTx(ctx, func(ctx context.Context) error {
+		ok, err := m.store.End(ctx, match.ID, reason, endedBy, m.d.Clock.Now(), dueBy)
+		if err != nil || !ok {
+			return err
+		}
+		ended = true
+		// Both members' open apps drop it; the event names neither reason nor actor (MAT-31).
+		dbtx.AfterCommit(ctx, func(ctx context.Context) {
+			for _, id := range []string{match.UserLowID, match.UserHighID} {
+				send(ctx, m.d, id, model.RealtimeRemoved, MatchRemovedRealtime{MatchID: match.ID})
+			}
+		})
+		return m.d.Events.Publish(ctx, model.TopicUnmatched, model.UnmatchedEvent{
+			MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID, EndedBy: endedBy, Reason: reason,
+		})
 	})
-	// Both members' open apps drop it; the event names neither reason nor actor (MAT-31).
-	for _, id := range []string{match.UserLowID, match.UserHighID} {
-		send(ctx, m.d, id, model.RealtimeRemoved, MatchRemovedRealtime{MatchID: match.ID})
-	}
-	return true, nil
+	return ended && err == nil, err
 }
 
 // Extend is MAT-64: +24 h, once per match, either member, before it is due.
@@ -194,16 +207,21 @@ func (m *Matches) Extend(ctx context.Context, viewerID, matchID string) (MatchMo
 		return MatchModel{}, model.ErrExtendNotAllowed
 	}
 	expires := match.ExpiresAt.Add(model.ExtendBy)
-	ok, err := m.store.Extend(ctx, match.ID, viewerID, expires, now)
+	err = m.store.InTx(ctx, func(ctx context.Context) error {
+		ok, err := m.store.Extend(ctx, match.ID, viewerID, expires, now)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return model.ErrExtendNotAllowed
+		}
+		return m.d.Events.Publish(ctx, model.TopicExtended, model.ExtendedEvent{
+			MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID, ExtendedBy: viewerID, ExpiresAt: expires,
+		})
+	})
 	if err != nil {
 		return MatchModel{}, err
 	}
-	if !ok {
-		return MatchModel{}, model.ErrExtendNotAllowed
-	}
-	publish(ctx, m.d, model.TopicExtended, model.ExtendedEvent{
-		MatchID: match.ID, UserLowID: match.UserLowID, UserHighID: match.UserHighID, ExtendedBy: viewerID, ExpiresAt: expires,
-	})
 	m.schedule(ctx, match.ID, expires)
 	return m.reader.Match(ctx, viewerID, match.ID)
 }

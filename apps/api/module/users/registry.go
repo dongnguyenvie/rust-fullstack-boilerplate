@@ -96,4 +96,8 @@ var Registry = []DataFate{
 	{Table: "daily_metrics", None: true},
 	{Table: "app_configs", None: true},
 	{Table: "legal_documents", None: true},
+
+	// component/events: the outbox; payloads name members but no column is a member id, and
+	// relayed rows are swept after 7 days (ENG-91).
+	{Table: "outbox_events", None: true},
 }

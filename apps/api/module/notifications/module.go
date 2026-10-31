@@ -4,19 +4,27 @@
 package notifications
 
 import (
-	"context"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
 
+	"api/component/events"
 	"api/component/mailer/templates"
 	"api/component/queue"
+	"api/internal/enum"
 	"api/internal/platform"
+	authport "api/module/auth/port"
+	chatsport "api/module/chats/port"
+	matchesport "api/module/matches/port"
+	moderationport "api/module/moderation/port"
 	"api/module/notifications/biz"
+	"api/module/notifications/model"
 	"api/module/notifications/port"
 	"api/module/notifications/storage"
 	notifhttp "api/module/notifications/transport/http"
+	swipesport "api/module/swipes/port"
+	usersport "api/module/users/port"
 )
 
 // Module is the notifications module.
@@ -29,7 +37,7 @@ type Module struct {
 // New builds the module; gate applies the quiet rules of a push over the data other modules own.
 func New(d platform.Deps, gate port.PushGate) *Module {
 	svc := biz.New(biz.Deps{
-		Store: storage.New(d.DB), Gate: gate, Jobs: d.Jobs, Push: d.Push, Cache: d.Cache, PubSub: d.PubSub,
+		Store: storage.New(d.DB), Gate: gate, Jobs: d.Jobs, Push: d.Push, Cache: d.Cache,
 		Mail: templates.New(d.Mailer), Audit: d.Audit, Clock: d.Clock, Log: d.Log,
 		Config: biz.Config{
 			UnsubscribeSecret: d.Config.Auth.MarketingUnsubKey,
@@ -52,7 +60,7 @@ func (m *Module) Register(api huma.API) {
 // RegisterGin mounts the email webhooks.
 func (m *Module) RegisterGin(r gin.IRouter) { m.handler.RegisterWebhooks(r) }
 
-// Jobs binds the push, receipt, token purge and campaign jobs, and starts the event listeners.
+// Jobs binds the push, receipt, token purge and campaign jobs, and the event listeners (ENG-474).
 func (m *Module) Jobs(r queue.Registry) {
 	r.Register(biz.JobPush, m.svc.HandlePush, queue.WithAttempts(5), queue.WithBackoff(10*time.Second))
 	r.Register(biz.JobReceipts, m.svc.HandleReceipts)
@@ -62,11 +70,16 @@ func (m *Module) Jobs(r queue.Registry) {
 	if err := r.Schedule("notifications-purge-stale-tokens", "30 3 * * *", biz.JobPurgeTokens, nil); err != nil {
 		m.d.Log.Error("schedule token purge", "err", err)
 	}
-	// The OpenAPI dump has no database and must not subscribe.
-	if m.d.DB != nil {
-		if err := m.svc.Listen(context.Background()); err != nil {
-			m.d.Log.Error("notifications: subscribing to events failed", "err", err)
-		}
-	}
+	events.Listen(r, model.Lane, authport.TopicSignedOut, m.svc.OnSignedOut)
+	events.Listen(r, model.Lane, authport.TopicSignedOutEverywhere, m.svc.OnUserGone)
+	events.Listen(r, model.Lane, usersport.TopicDeleted, m.svc.OnUserGone)
+	events.Listen(r, model.Lane, usersport.TopicPurged, m.svc.OnUserPurged)
+	events.Listen(r, model.Lane, matchesport.TopicCreated, m.svc.OnMatchCreated)
+	events.Listen(r, model.Lane, matchesport.TopicExtended, m.svc.OnMatchExtended)
+	events.Listen(r, model.Lane, chatsport.TopicMessageSent, m.svc.OnMessageSent)
+	events.Listen(r, model.Lane, chatsport.TopicCallRinging, m.svc.OnCall(enum.NotificationTypeIncomingCall, "call"))
+	events.Listen(r, model.Lane, chatsport.TopicCallMissed, m.svc.OnCall(enum.NotificationTypeMissedCall, "missed-call"))
+	events.Listen(r, model.Lane, swipesport.TopicSuperLiked, m.svc.OnSuperLiked)
+	events.Listen(r, model.Lane, moderationport.TopicVerificationDecided, m.svc.OnVerificationDecided)
 	// gen:jobs
 }

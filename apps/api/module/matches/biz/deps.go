@@ -5,13 +5,12 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 
 	"api/common/clock"
+	"api/component/events"
 	"api/component/observability"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/realtime"
 	"api/internal/enum"
@@ -50,6 +49,9 @@ type LikerRow struct {
 
 // Store persists matches. Calls join the transaction ctx carries (common/dbtx).
 type Store interface {
+	// InTx runs fn in a transaction (a savepoint inside one), so a change and its event commit
+	// together (ENG-489).
+	InTx(ctx context.Context, fn func(ctx context.Context) error) error
 	// LockPair takes the pair advisory lock until the transaction ends (MAT-3).
 	LockPair(ctx context.Context, low, high string) error
 	// ReverseLike reports a like or super like of swiperID on targetID.
@@ -83,7 +85,7 @@ type Store interface {
 type Deps struct {
 	Clock        clock.Clock
 	Log          *slog.Logger
-	PubSub       pubsub.PubSub
+	Events       events.Publisher
 	Realtime     realtime.Sender
 	Jobs         queue.Enqueuer
 	Analytics    observability.Analytics
@@ -91,16 +93,6 @@ type Deps struct {
 	Blocks       Blocks
 	Entitlements Entitlements
 	Previews     LikePreviews
-}
-
-func publish(ctx context.Context, d Deps, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = d.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		d.Log.WarnContext(ctx, "match event not published", "topic", topic, "err", err)
-	}
 }
 
 func send(ctx context.Context, d Deps, userID, typ string, data any) {

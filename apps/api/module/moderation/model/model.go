@@ -260,17 +260,16 @@ const (
 	JobPurgeSelfies    = "moderation-purge-selfies"
 )
 
-// Topics: those the module publishes (ENG-91) and those it consumes.
+// Topics the module publishes (ENG-91); those it consumes are the publishers' port constants.
 const (
 	TopicPhotoDecided          = "moderation.photoDecided"
 	TopicActionTaken           = "moderation.actionTaken"
 	TopicVerificationSubmitted = "moderation.verificationSubmitted"
 	TopicVerificationDecided   = "moderation.verificationDecided"
-
-	TopicChatPhotoPending = "chats.photoPending"
-	TopicReported         = "safety.reported"
-	TopicUserPurged       = "users.purged"
 )
+
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "moderation"
 
 // PhotoDecided is the payload of TopicPhotoDecided.
 type PhotoDecided struct {
@@ -300,7 +299,7 @@ type VerificationDecided struct {
 	Approved  bool   `json:"approved"`
 }
 
-// ChatPhotoPending is the payload of TopicChatPhotoPending (chats, HF-3.3).
+// ChatPhotoPending is the payload of chats.photoPending (chats, HF-3.3).
 type ChatPhotoPending struct {
 	MessageID  string `json:"messageId"`
 	SenderID   string `json:"senderId"`
@@ -308,7 +307,7 @@ type ChatPhotoPending struct {
 	Bucket     string `json:"bucket"`
 }
 
-// Reported is the payload of TopicReported (safety).
+// Reported is the payload of safety.reported.
 type Reported struct {
 	ReportID   string   `json:"reportId"`
 	ReporterID string   `json:"reporterId"`
@@ -316,7 +315,7 @@ type Reported struct {
 	Reasons    []string `json:"reasons"`
 }
 
-// UserEvent is the payload of TopicUserPurged.
+// UserEvent is the payload of users.purged.
 type UserEvent struct {
 	UserID string `json:"userId"`
 }

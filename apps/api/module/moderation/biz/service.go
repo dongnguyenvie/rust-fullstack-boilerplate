@@ -4,7 +4,6 @@ package biz
 
 import (
 	"context"
-	"encoding/json"
 	"log/slog"
 	"time"
 
@@ -12,10 +11,10 @@ import (
 	"api/common/reqctx"
 	"api/component/audit"
 	"api/component/cache"
+	"api/component/events"
 	"api/component/faceverify"
 	"api/component/imageproc"
 	"api/component/mailer/templates"
-	"api/component/pubsub"
 	"api/component/queue"
 	"api/component/ratelimit"
 	"api/component/screening"
@@ -304,7 +303,7 @@ type Deps struct {
 	Video    screening.Video
 	Faces    faceverify.Verifier
 	Jobs     queue.Enqueuer
-	PubSub   pubsub.PubSub
+	Events   events.Publisher
 	Audit    audit.Writer
 	Cache    cache.Cache
 	Limiter  ratelimit.Limiter
@@ -318,17 +317,6 @@ type Service struct{ Deps }
 
 // New returns the service.
 func New(d Deps) *Service { return &Service{Deps: d} }
-
-// publish sends a domain event after commit (ENG-91); a failure is logged.
-func (s *Service) publish(ctx context.Context, topic string, payload any) {
-	raw, err := json.Marshal(payload)
-	if err == nil {
-		err = s.PubSub.Publish(ctx, topic, raw)
-	}
-	if err != nil {
-		s.Log.WarnContext(ctx, "moderation: publishing an event failed", "topic", topic, "err", err)
-	}
-}
 
 // Audit entity types and actions of this module (the admin audit vocabulary).
 const (

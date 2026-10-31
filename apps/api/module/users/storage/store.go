@@ -31,6 +31,11 @@ var _ biz.Store = (*Store)(nil)
 // New returns the store.
 func New(db *gorm.DB) *Store { return &Store{db: db} }
 
+// InTx implements biz.Store.
+func (s *Store) InTx(ctx context.Context, fn func(ctx context.Context) error) error {
+	return dbtx.Run(ctx, s.db, fn)
+}
+
 func conflict(err error) error {
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {

@@ -79,11 +79,13 @@ const (
 	CronTopPicks = "0 21 * * *"
 )
 
-// Topics of other modules this module listens to.
-const (
-	// TopicUserPurged is the users module's purge (ACC-61).
-	TopicUserPurged = "users.purged"
-)
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "discovery"
+
+// UserPurgedEvent is the part of users.purged this module reads.
+type UserPurgedEvent struct {
+	UserID string `json:"userId"`
+}
 
 // ServedKey is the cache key of the ids served to a viewer in the current pass (DIS-11).
 func ServedKey(viewerID string) string { return "discovery:served:" + viewerID }

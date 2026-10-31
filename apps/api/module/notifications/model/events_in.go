@@ -2,21 +2,12 @@ package model
 
 import "time"
 
-// Topics this module consumes on the pubsub component. The publishing modules (auth, users, chats, matches, ...) send
-// JSON with camelCase fields and RFC 3339 times; the names are mirrored here, not imported (ENG-91).
-const (
-	TopicSignedOut           = "auth.signedOut"
-	TopicSignedOutEverywhere = "auth.signedOutEverywhere"
-	TopicUserDeleted         = "users.deleted"
-	TopicUserPurged          = "users.purged"
-	TopicMatchCreated        = "matches.created"
-	TopicMatchExtended       = "matches.extended"
-	TopicMessageSent         = "chats.messageSent"
-	TopicCallRinging         = "chats.callRinging"
-	TopicCallMissed          = "chats.callMissed"
-	TopicSuperLiked          = "swipes.superLiked"
-	TopicVerificationDecided = "moderation.verificationDecided"
-)
+// Payloads of the events this module listens to. The topics are the publishers' port constants
+// (ENG-91, registered in module.go); the publishers send JSON with camelCase fields and RFC 3339
+// times, and each struct below is the part this module reads.
+
+// Lane is the queue lane of this module's jobs and listeners (ENG-476).
+const Lane = "notifications"
 
 // SignedOutEvent is: one device signed out or was revoked.
 type SignedOutEvent struct {

@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	"api/module/chats/model"
 )
@@ -161,7 +162,29 @@ func (s *Service) SendMessage(ctx context.Context, userID string, in SendInput) 
 	}
 	visible := m.PhotoStatus == nil
 
-	if err := s.store.CreateMessage(ctx, m, visible); err != nil {
+	// The message and its events commit together (ENG-91).
+	err = s.store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.store.CreateMessage(ctx, m, visible); err != nil {
+			return err
+		}
+		if visible {
+			if err := s.delivered(ctx, m, a); err != nil {
+				return err
+			}
+		} else if m.PhotoKey != nil && m.PhotoBucket != nil {
+			err := s.events.Publish(ctx, model.TopicPhotoPending, model.PhotoPendingEvent{
+				MessageID: m.ID, SenderID: userID, StorageKey: *m.PhotoKey, Bucket: *m.PhotoBucket,
+			})
+			if err != nil {
+				return err
+			}
+		}
+		if risky {
+			return s.events.Publish(ctx, model.TopicSentAnyway, model.SentAnywayEvent{UserID: userID, ConversationID: a.ConversationID, MessageID: m.ID})
+		}
+		return nil
+	})
+	if err != nil {
 		if attached != "" {
 			_ = s.files.Release(ctx, attached)
 		}
@@ -174,17 +197,6 @@ func (s *Service) SendMessage(ctx context.Context, userID string, in SendInput) 
 			return ChatMessage{}, err
 		}
 		return s.replay(ctx, winner, a)
-	}
-
-	if visible {
-		s.delivered(ctx, m, a)
-	} else if m.PhotoKey != nil && m.PhotoBucket != nil {
-		s.publish(ctx, model.TopicPhotoPending, model.PhotoPendingEvent{
-			MessageID: m.ID, SenderID: userID, StorageKey: *m.PhotoKey, Bucket: *m.PhotoBucket,
-		})
-	}
-	if risky {
-		s.publish(ctx, model.TopicSentAnyway, model.SentAnywayEvent{UserID: userID, ConversationID: a.ConversationID, MessageID: m.ID})
 	}
 	return s.toChatMessage(ctx, m, userID, a.Other.LastReadMessageID), nil
 }
@@ -222,14 +234,25 @@ func (s *Service) replay(ctx context.Context, m model.Message, a Access) (ChatMe
 	return s.toChatMessage(ctx, m, a.Me.UserID, a.Other.LastReadMessageID), nil
 }
 
-// delivered runs after commit: realtime to both members and chats.messageSent for notifications,
-// matches and analytics.
-func (s *Service) delivered(ctx context.Context, m model.Message, a Access) {
+// delivered runs in the transaction that makes the message visible: chats.messageSent for
+// notifications, matches and analytics commits with it; the realtime event to both members and
+// the analytics event follow the commit.
+func (s *Service) delivered(ctx context.Context, m model.Message, a Access) error {
 	recipient := a.Other.UserID
 	if a.Me.UserID != m.SenderID {
 		recipient = a.Me.UserID
 	}
-	s.messageEvent(ctx, model.EventMessageAdded, m, []string{m.SenderID, recipient})
+	first := a.LastMessageID == nil
+	dbtx.AfterCommit(ctx, func(ctx context.Context) {
+		s.messageEvent(ctx, model.EventMessageAdded, m, []string{m.SenderID, recipient})
+		if first {
+			typ := "text"
+			if m.Kind == enum.MessageKindPhoto {
+				typ = "photo"
+			}
+			s.analytics.Capture(m.SenderID, "first_message_sent", map[string]any{"type": typ})
+		}
+	})
 	var preview *string
 	if m.Text != nil {
 		r := []rune(*m.Text)
@@ -238,18 +261,10 @@ func (s *Service) delivered(ctx context.Context, m model.Message, a Access) {
 		}
 		preview = ptr(string(r))
 	}
-	first := a.LastMessageID == nil
-	s.publish(ctx, model.TopicMessageSent, model.MessageSentEvent{
+	return s.events.Publish(ctx, model.TopicMessageSent, model.MessageSentEvent{
 		MessageID: m.ID, ConversationID: m.ConversationID, MatchID: a.MatchID, SenderID: m.SenderID,
 		RecipientID: recipient, Kind: m.Kind, Text: preview, First: first, CreatedAt: m.CreatedAt,
 	})
-	if first {
-		typ := "text"
-		if m.Kind == enum.MessageKindPhoto {
-			typ = "photo"
-		}
-		s.analytics.Capture(m.SenderID, "first_message_sent", map[string]any{"type": typ})
-	}
 }
 
 // ResolvePhoto is CHA-8: the screening result of a chat photo, called by moderation. An approved
@@ -276,21 +291,22 @@ func (s *Service) ResolvePhoto(ctx context.Context, messageID string, approved b
 		}
 		return nil
 	}
-	updated, err := s.store.ApprovePhoto(ctx, messageID)
-	if err != nil {
-		return err
-	}
-	c, members, ok, err := s.store.Conversation(ctx, m.ConversationID)
-	if err != nil {
-		return err
-	}
-	me, other, paired := pair(members, m.SenderID)
-	if !ok || c.ClosedAt != nil || !paired {
-		return nil
-	}
-	// Not the first message of the conversation for analytics: a photo approved late is not.
-	s.delivered(ctx, updated, Access{ConversationID: c.ID, MatchID: c.MatchID, Me: me, Other: other, LastMessageID: ptr(updated.ID)})
-	return nil
+	return s.store.InTx(ctx, func(ctx context.Context) error {
+		updated, err := s.store.ApprovePhoto(ctx, messageID)
+		if err != nil {
+			return err
+		}
+		c, members, ok, err := s.store.Conversation(ctx, m.ConversationID)
+		if err != nil {
+			return err
+		}
+		me, other, paired := pair(members, m.SenderID)
+		if !ok || c.ClosedAt != nil || !paired {
+			return nil
+		}
+		// Not the first message of the conversation for analytics: a photo approved late is not.
+		return s.delivered(ctx, updated, Access{ConversationID: c.ID, MatchID: c.MatchID, Me: me, Other: other, LastMessageID: ptr(updated.ID)})
+	})
 }
 
 // UnsendMessage is CHA-90..92: hides the content of the caller's own message for both members

@@ -31,10 +31,15 @@ func (s *Service) raise(ctx context.Context, userID string, typ enum.UserFlagTyp
 			return false, err
 		}
 	}
-	if err := s.Store.CreateFlag(ctx, f); err != nil {
+	err = s.Store.InTx(ctx, func(ctx context.Context) error {
+		if err := s.Store.CreateFlag(ctx, f); err != nil {
+			return err
+		}
+		return s.Events.Publish(ctx, model.TopicFlagged, model.Flagged{FlagID: f.ID, UserID: userID, Type: typ})
+	})
+	if err != nil {
 		return false, err
 	}
-	s.publish(ctx, model.TopicFlagged, model.Flagged{FlagID: f.ID, UserID: userID, Type: typ})
 	return true, nil
 }
 
