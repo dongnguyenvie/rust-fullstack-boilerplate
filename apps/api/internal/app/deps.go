@@ -105,7 +105,10 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 		return sqlDB.Close()
 	})
 
-	c, ps, q := memoryDrivers(log)
+	c, ps, q, err := buildDrivers(ctx, cfg, log)
+	if err != nil {
+		return fail(err)
+	}
 	rt.Queue = q
 	rt.onClose(func(context.Context) error { return c.Close() })
 	rt.onClose(func(context.Context) error { return ps.Close() })

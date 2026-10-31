@@ -3,18 +3,21 @@ title: "HF-5.4 API: Redis drivers for cache and pub/sub"
 id: HF-5.4
 kind: phase
 plan: HF-5
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-4
+branch: plan/hf-5
 blocked_by: [HF-5.1]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 4
+started: "2026-10-31"
+finished: "2026-10-31"
+minutes: 4
 ---
 
 # HF-5.4 API: Redis drivers for cache and pub/sub
@@ -63,4 +66,12 @@ ENG-569, D3, D4.
 
 ## Notes
 
+- `pnpm gen api:component` was not used: its output (a `Ping` driver and a `<name>test` suite) is wrong for existing components whose interface and suite (`internal/testutil/contract`) already exist; the generator is unchanged. Drivers written by hand to the same layout.
+- `Redis` config moved from `config.go` to `internal/config/redis.go`: `REDIS_URL` replaces `REDIS_HOST/PORT/PASSWORD/DB`; `REDIS_KEY_PREFIX` defaults to `hf:`; `REDIS_QUEUE_DB` kept for HF-5.5. HF-5.5 should extend `config.validate` (queue `redis` still refused) and `buildDrivers` in `internal/app/drivers.go`.
+- Contract hookup: `contract.RedisURL(t)` / `RedisPrefix()` (unique key prefix per instance); the driver tests skip without `REDIS_URL`. Verified by hand against a throwaway redis:7 (`go test -race` of both drivers, 28 subtests passed; container removed).
+- Specs not edited (HF-5.1 owns engineering.md); ENG-569 may want `REDIS_URL` named.
+
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-4)
+- 2026-10-31 in-progress → done (task/hf-5-4) in 4m: Redis cache and pub/sub drivers, REDIS_URL config, buildDrivers, contract hookup; verified on throwaway Redis
