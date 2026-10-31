@@ -192,7 +192,8 @@ function syncTable(plan) {
     return;
   }
   const cut = plan.raw.indexOf(PHASES_END);
-  const rows = new RegExp(`^\\| \\[${PREFIX}-\\d+\\.\\d+\\]\\(.*\\r?\\n`, 'gm');
+  // Only the rows right above the marker: a phase link in another table (Sizing, Design) stays.
+  const rows = new RegExp(`(?:(?<=^|\\n)\\| \\[${PREFIX}-\\d+\\.\\d+\\]\\(.*\\r?\\n)+$`);
   const head = plan.raw.slice(0, cut).replace(rows, '');
   const body = plan.phases.map((ph) => `${phaseRow(ph)}\n`).join('');
   plan.raw = head + body + plan.raw.slice(cut);
@@ -274,7 +275,7 @@ function createPhase(plans, plan, title, flags, template = 'phase.md', extra = {
   // The plan's phase list is written once per phase, by whoever plans; statuses stay in the phases.
   const row = `| [${id}](./${file.replace(/\.md$/, '')}) | ${title} | ${flags.area} | ${model} | ${brainstorm} | ${blockedBy.join(', ') || '—'} |`;
   if (plan.raw.includes(PHASES_END)) {
-    plan.raw = plan.raw.replace(PHASES_END, `${row}\n${PHASES_END}`);
+    plan.raw = plan.raw.replace(PHASES_END, () => `${row}\n${PHASES_END}`);
     writeFileSync(plan.path, plan.raw);
   } else {
     console.warn(`warn: ${plan.rel} has no ${PHASES_END}; add the row by hand:\n  ${row}`);
@@ -311,7 +312,7 @@ function cmdFix({ positional, flags }) {
   const what = words.join(' ').trim();
   if (!testIdText || !what || !flags.area) {
     throw new TaskError(
-      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model haiku|sonnet|opus] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
+      `usage: pnpm task fix ${PREFIX}-12.5 "<wrong behaviour>" --area <area> [--title "<short>"] [--model ${MODELS.join('|')}] [--test "<failing test>"] [--expected "…"] [--actual "…"]`,
     );
   }
   const { plans } = loadPlans();
@@ -321,7 +322,8 @@ function cmdFix({ positional, flags }) {
   if (testPhase.data.area !== 'test') console.warn(`warn: ${testPhase.id} is not an area: test phase`);
   const short = flags.title ? cleanTitle(flags.title) : what;
   const title = /^fix\b/i.test(short) ? short : `Fix: ${short}`;
-  const actual = flags.actual ?? (flags.title ? what : undefined);
+  // With --title the bug text is not in the title, so it leads *Actual* (before --actual).
+  const actual = flags.title ? [what, flags.actual].filter(Boolean).join(': ') : flags.actual;
   const fixFlags = { ...flags, model: flags.model ?? FIX_MODEL, 'blocked-by': undefined };
   const created = createPhase(plans, testPhase.plan, title, fixFlags, 'fix.md', {
     fixes: testPhase.id,
@@ -334,6 +336,8 @@ function cmdFix({ positional, flags }) {
 
   const blockedBy = [...new Set([...(testPhase.data.blocked_by ?? []), created.id])];
   updateFields(testPhase, { blocked_by: blockedBy });
+  // The test phase's row lists its blockers: rewrite the table with the new fix phase loaded.
+  if (testPhase.plan.raw.includes(PHASES_END)) syncTable(findTask(loadPlans().plans, testPhase.plan.id));
   const status = testPhase.data.status || 'todo';
   if (status === 'todo' || status === 'blocked') {
     updateFields(testPhase, { updated: today() });
@@ -599,9 +603,9 @@ function cmdDone({ positional, flags }) {
   const task = movable(findTask(loadPlans().plans, positional[0] ?? ''));
   let tokens;
   if (flags.tokens !== undefined) {
-    tokens = Number(String(flags.tokens).replace(/[_,]/g, ''));
-    if (!Number.isFinite(tokens) || tokens < 0)
-      throw new TaskError(`--tokens must be a number (got "${flags.tokens}")`);
+    const digits = String(flags.tokens).replace(/[_,]/g, '');
+    tokens = Number(digits);
+    if (!/^\d+$/.test(digits)) throw new TaskError(`--tokens must be a whole number (got "${flags.tokens}")`);
   }
   setStatus(task, 'done', flags.note, { tokens });
 }
@@ -646,7 +650,8 @@ function cmdSet({ positional }) {
     if (task.kind === 'phase' && PLAN_ONLY.has(key))
       throw new TaskError(`${key} is set on the plan (${task.plan.id}), not on a phase`);
     if (key === 'title') {
-      retitled = SETTABLE.title(value);
+      // `title=HF-12.1 New` and `title=New` mean the same: the id is added once.
+      retitled = SETTABLE.title(value).replace(new RegExp(`^${task.id.replace('.', '\\.')} `), '');
       if (!retitled) throw new TaskError('title cannot be empty');
       fields.title = `${task.id} ${retitled}`;
     } else {
@@ -658,7 +663,8 @@ function cmdSet({ positional }) {
     // The body heading repeats the title.
     const heading = new RegExp(`^# ${task.id.replace('.', '\\.')} .*$`, 'm');
     if (heading.test(task.raw)) {
-      task.raw = task.raw.replace(heading, `# ${task.id} ${retitled}`);
+      // A function, so a `$&` in the title is not a replacement pattern.
+      task.raw = task.raw.replace(heading, () => `# ${task.id} ${retitled}`);
       writeFileSync(task.path, task.raw);
     }
   }
@@ -712,13 +718,16 @@ function cmdDecide({ positional }) {
   if (open.length)
     console.log(
       `\ntell the workers of: ${open.map((ph) => `${ph.id} (${ph.data.status || 'todo'})`).join(', ')}\n` +
-        `commit plan.md on ${planBranchOf(plan)}; running workers: git merge ${planBranchOf(plan)} and re-read *Decisions*`,
+        (plan.data.mode === 'solo'
+          ? 'commit plan.md and sync; running workers: sync and re-read *Decisions*'
+          : `commit plan.md on ${planBranchOf(plan)}; running workers: git merge ${planBranchOf(plan)} and re-read *Decisions*`),
     );
 }
 
 /**
  * Time and tokens per model, area and plan from the closed phases (`done` records minutes, and
- * tokens when given), plus how many fix phases each model's work needed: data for sizing phases.
+ * tokens when given), plus the fix phases in each group and the test phases that found the most:
+ * data for sizing phases.
  */
 function cmdStats({ flags }) {
   const { plans } = loadPlans();
@@ -857,6 +866,9 @@ function cmdCheck({ flags }) {
         } else if (plan.phases.length === 0 && d.status && !STATUSES.includes(d.status)) {
           errors.push(`${t.rel}: status "${d.status}"`);
         }
+        // An unknown mode would brief workers as coordinated without saying so.
+        if (t.kind === 'plan' && d.mode && !MODES.includes(d.mode))
+          errors.push(`${t.rel}: mode "${d.mode}" (${MODES.join(', ')})`);
       }
     }
   }
@@ -1141,7 +1153,7 @@ function cmdPrompt({ positional, flags }) {
   }
   if (isTest) {
     step(
-      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --title "<short>" --area <area> [--model sonnet|opus when the fix needs design] --test "<file › name>" --expected "…" --actual "…". A failure from a missing generated file or a service that is not running is environment, not a bug: rebuild it (setup, generate) and rerun before filing anything.`,
+      `A wrong test: fix the test. A bug in implementation code: do not fix it; per bug run pnpm task fix ${id} "<wrong behaviour>" --title "<short>" --area <area> [--model ${MODELS.filter((m) => m !== FIX_MODEL).join('|')} when the fix needs design] --test "<file › name>" --expected "…" --actual "…". A failure from a missing generated file or a service that is not running is environment, not a bug: rebuild it (setup, generate) and rerun before filing anything.`,
     );
   } else if (gate) {
     step(

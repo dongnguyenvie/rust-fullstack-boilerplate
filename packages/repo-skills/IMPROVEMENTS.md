@@ -10,13 +10,13 @@ list when the run ends (owner request, 2026-10-31).
 |---|---|
 | 1, 3, 4, 6, 7, 19, 23, 26, 28, 32, 33, 34–41 | `task-plan`: scope line confirmed first, *Sizing* before phases (no fixed phase count), one unit per phase, guard rails (generators, checks) in the first phase, wiring owner, early integration phase, frozen old contract, no growing phases through Notes, small fixes without a plan on the cheapest model |
 | 2, 18, 21, 25 | `pnpm task decide` (plan *Decisions*, lists the open phases to tell), `pnpm task note --from`; `task-coordinate` rules |
-| 5, 41 | `pnpm task stats` (phases, fix phases, minutes, tokens by model / area / plan); `done` records minutes since start and `--tokens` |
+| 41 | `pnpm task stats` (phases, fix phases, minutes, tokens by model / area / plan); `done` records minutes since start and `--tokens` |
 | 8, 10, 11 | plan frontmatter `planBranch` and `mode`; `next --plan A,B` |
 | 9, 20 | `set title=…` (heading and table follow), table rows follow `set`, `pnpm task table`; `fix --title`, fix model defaults to `fixModel` |
 | 12, 13, 30, 31 | config `toolchain`, `gates` (one command per area, root `pnpm gates:<area>`), `worktreeSetup` per area; brief names the whole gate command and the environment-vs-bug rule |
 | 14 | `pnpm task check` warns when two phases that can run together own the same file |
 | 15, 16, 17, 22, 24, 27, 29 | `task-coordinate` (wait loop, scope change, after-merge rebuild of generated state, lockfile recipe, merge plan branch before done); 22 and 24 are stack conventions for the boilerplate's own docs |
-| Open | a CLI `rm` for a phase; a generated wait-loop script for Orca; constants sync (22) in the stack |
+| Open | item 5 (which model's work needed the fixes: a fix phase does not record the phase that caused the bug, so `stats` cannot attribute it); a CLI `rm` for a phase; a `|` in a title breaks the phase table row; a generated wait-loop script for Orca; constants sync (22) in the stack |
 
 ## Run 2026-10-31: Go REST backend (HF-2, HF-3, HF-4), Orca workers
 
