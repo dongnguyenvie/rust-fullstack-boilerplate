@@ -113,6 +113,10 @@ func (h *Handler) registerConsole(api huma.API) {
 func (h *Handler) userDetailResponses(api huma.API) map[string]*huma.Response {
 	reg := api.OpenAPI().Components.Schemas
 	sections := &huma.Schema{Type: huma.TypeObject, Properties: map[string]*huma.Schema{}, AdditionalProperties: false}
+	named := func(name string, s *huma.Schema) *huma.Schema {
+		reg.Map()[name] = s
+		return &huma.Schema{Ref: "#/components/schemas/" + name}
+	}
 	for _, sec := range h.Users.SectionShapes() {
 		sections.Properties[sec.Name] = reg.Schema(reflect.TypeOf(sec.Shape), true, "")
 		sections.Required = append(sections.Required, sec.Name)
@@ -121,12 +125,12 @@ func (h *Handler) userDetailResponses(api huma.API) map[string]*huma.Response {
 		Type: huma.TypeObject, AdditionalProperties: false, Required: []string{"id", "sections"},
 		Properties: map[string]*huma.Schema{
 			"id":       {Type: huma.TypeString, Format: "uuid"},
-			"sections": sections,
+			"sections": named("AdminUserSections", sections),
 		},
 	}
 	return map[string]*huma.Response{"200": {
 		Description: "Member detail",
-		Content:     map[string]*huma.MediaType{"application/json": {Schema: body}},
+		Content:     map[string]*huma.MediaType{"application/json": {Schema: named("AdminUserDetail", body)}},
 	}}
 }
 
