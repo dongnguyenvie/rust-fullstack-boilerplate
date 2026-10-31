@@ -25,7 +25,8 @@ payment-processor code.
 | `packages/repo-skills` | `pnpm task` CLI, task templates, agent skills `task-plan` / `task-run` / `task-coordinate` (ENG-538, ENG-539) | `packages/repo-skills/README.md` |
 
 How to work, step by step: `docs/workflow.md`. Where to find what: `docs/codebase-summary.md`.
-Starting a new project from this repo: `docs/new-project.md`.
+Starting a new project from this repo: `docs/new-project.md`; an agent asks its §0 intake questions
+(product, foundation, how the work is split) before it clones or plans anything.
 
 ## Rules that apply everywhere
 

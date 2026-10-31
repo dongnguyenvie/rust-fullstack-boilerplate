@@ -8,6 +8,61 @@ commands are the ones in `package.json` files and `scripts/` (ENG-536).
 Examples use `acme` (kebab-case name), `Acme` (display name) and `ACM` (task prefix). Replace all
 three with the new project's names.
 
+## 0. Intake: the agent asks first
+
+An agent that starts a new project from this repo asks before it clones, renames, strips or plans
+anything: a wrong name, a module kept by mistake or a plan cut the wrong way costs every worker of
+the run. It asks only what the code, the spec and this guide cannot answer, in short rounds of at
+most four questions (a question tool with 2–4 options and the recommended one first, when the agent
+has one), each option saying what it changes. It never starts §3.1 on an answer it guessed.
+
+**Round 1: the product.** Answers go into `SUMMARY.md` (§3.3, then §5) and the spec `_index.md`.
+
+| Ask | Why | Default when the owner has no view |
+|---|---|---|
+| Names: kebab name, display name, task prefix (`acme`, `Acme`, `ACM`) | §3.2, §3.3 | none, always asked |
+| What the product is, in one or two lines, and who uses it (members, staff, both) | `CLAUDE.md`, `SUMMARY.md` | none, always asked |
+| Platforms: web app, iOS / Android app, admin console | which of `apps/web`, `apps/mobile` stay whole | all three |
+| MVP: the 3–7 features of the first release, and what is explicitly out | the business plans of §5 | none, always asked |
+| Money: nothing paid, or paid through the app stores only (SUMMARY.md principle 7) | `subscriptions` store plumbing, §2 | nothing paid |
+| Markets: locales (EN / VI today), the product time zone (ENG-89) | i18n keys, `PRODUCT_TIME_ZONE` | EN default, VI, `Asia/Ho_Chi_Minh` |
+
+**Round 2: the foundation.** Answers are the borderline decisions of §2; they go into the strip
+plan's *Decisions* (§4) and `scripts/strip-terms.mjs` (§3.5).
+
+| Ask | Why | Default |
+|---|---|---|
+| Sign-in methods: email OTP, phone SMS, Google, Apple, Facebook | `auth` keeps them all; unused providers lose their config, buttons and copy | email OTP, Google, Apple |
+| Which borderline modules stay: `photos`, `moderation` (slim or full), `safety`, `subscriptions`, `chats` (messages only, or calls too) | §2 *API modules*, and their web / mobile features | the bold default of §2 (remove) |
+| History: a fresh repo, or keep this repo as `upstream` to cherry-pick foundation fixes | §3.1 | fresh |
+| Deploy: one process (`DEPLOY_MODE=single`, memory drivers) or several replicas on Redis (`cluster`, `cmd/worker` beside the API) | ENG-488, ENG-569 | `single` until the first real load |
+| Accounts that already exist: Sentry, PostHog, S3 bucket, SMTP / SES, Twilio, OAuth clients, store accounts | §3.3 *Accounts*; a missing one stays a stub (dev) or blocks production (ENG-576) | none yet: dev stubs |
+
+**Round 3: how the work is split and run.** Answers go into the plans (`task-plan`) and the run
+(`task-coordinate`).
+
+| Ask | Why | Default |
+|---|---|---|
+| Plans: the strip first (ACM-1, §4), then one plan per business area or feature; or one plan for the whole MVP | the order of §4 and §5 | the strip, then one plan per area |
+| Runner: Orca workers, subagents, or one agent phase by phase (`task-run`) | `task-coordinate` *Runner* | Orca workers when the owner runs Orca |
+| Parallel workers at once | a wave is 3–4; more workers finish sooner and merge with more conflicts on shared wiring | 4 |
+| Models: opus for spec, design, wiring and concurrency, sonnet for modules and screens, haiku for exact fixes and copy | each phase's `model` (ENG-538) | as listed |
+| Tests: fast gates while implementing and one test phase at the end, or tests per phase | ENG-441 | one test phase at the end |
+| Merge: one pull request per plan, merged by the owner, or merged by the agent once every gate passes | the end of `task-coordinate` | merged by the owner |
+| Language the agent replies in, and the language of the spec | chat vs files | the owner's language in chat, English in files |
+
+Then the agent writes the answers back as one short brief (product line, MVP, modules kept, sign-in
+methods, deploy mode, how the plans are cut and run) and asks for a yes. That brief becomes the
+first line of `CLAUDE.md` and the product paragraph of `SUMMARY.md` (§3.3), the *Decisions* of
+ACM-1 (§4) and the scope of the first business plan (§5). An answer that changes later is recorded
+with `pnpm task decide <plan> "…"`, never only in chat.
+
+Before the first business plan (§5) the agent asks a second, deeper round per area, again only what
+the owner has not written down: the main entities and their states, the flows a member goes
+through, roles and permissions of staff, what is notified (push, email, realtime), limits and
+quotas, and what the admin console must show. The answers become spec rules first (ENG-531), then
+the plan.
+
 ## 1. Outcome
 
 - A new repo (`acme-platform`, default branch `master`, remote `origin`) with the same stack, layout,
@@ -229,7 +284,7 @@ Commit (`chore: rename to Acme`) and push. Every later failure is then the strip
 
 ### 3.5 Plan the strip
 
-Write the borderline decisions (§2) into the plan, then create the phases: §4. Edit
+Write the borderline decisions (§2), as the owner answered them in §0 round 2, into the plan, then create the phases: §4. Edit
 `scripts/strip-terms.mjs` to the same decisions (drop the terms and rule prefixes of every module
 you keep) and run `pnpm check:strip` once: the hit count per group is the strip's baseline
 (ENG-561). Commit the plan and the term list alone and push them before any code (ENG-539).
@@ -397,7 +452,7 @@ After §3.5, in the new repo (prefix `ACM`, empty board, so the plan is `ACM-1`)
 
 ```sh
 pnpm task new "Strip Heart Flint to the foundation" --slug foundation-strip --priority P0
-# edit plan.md: the borderline decisions of §2 and a link to docs/new-project.md
+# edit plan.md: the §0 brief, the borderline decisions of §2 (§0 round 2) and a link to docs/new-project.md
 pnpm task phase ACM-1 "Spec: foundation spec, business specs out" --area spec --model opus --brainstorm no
 pnpm task phase ACM-1 "API: strip to the foundation, new baseline" --area api --model opus --brainstorm no
 pnpm task phase ACM-1 "Web: business out, home page, admin trimmed" --area web --model sonnet --brainstorm no --blocked-by ACM-1.2
@@ -444,12 +499,15 @@ Run the plan with the `task-coordinate` skill ("run ACM-1"), in the coordinated 
 
 ## 5. Then the new business
 
+0. **Ask**: the second intake round of §0 for the area (entities, flows, roles, notifications,
+   limits, admin); nothing is specified on a guess.
 1. **Product**: write `SUMMARY.md` (what, MVP features, decisions) and the spec in
    `apps/specs/specs/acme/`: product, glossary, principles, one file per area that declares its rule
    prefix and what it covers in its front-matter (`prefixes`, `covers`), which is its spec-map row,
    so parallel spec phases never edit a shared table (ENG-531, ENG-92, ENG-541).
 2. **Plan**: the `task-plan` skill per feature or area ("plan <feature>"): a plan, worker-sized
-   phases with `area`, `model`, `brainstorm`, one test phase last (ENG-538, ENG-539, ENG-441).
+   phases with `area`, `model`, `brainstorm`, one test phase last (ENG-538, ENG-539, ENG-441), cut
+   and run the way the owner chose in §0 round 3.
 3. **Build**: every module, operation, job, event, port, page, feature, screen, document and core
    enum starts from `pnpm gen <target>` (ENG-510); `pnpm gen --help` lists them.
 4. **Run**: the `task-run` skill for one phase, `task-coordinate` for a whole plan; one integration
