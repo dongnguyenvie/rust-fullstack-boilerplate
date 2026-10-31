@@ -145,7 +145,7 @@ func TestDeckExclusions(t *testing.T) {
 	}
 }
 
-// DIS-2, DIS-6: distance filter, the candidate's own range, and a Passport traveller (DIS-114).
+// DIS-2, DIS-4: distance filter, the candidate's own range, and a Passport traveller (DIS-114).
 func TestDeckDistanceAndPassport(t *testing.T) {
 	h := start(t)
 	lat, lng := corner()
@@ -403,5 +403,53 @@ func TestTopPicks(t *testing.T) {
 	}
 	if contains(cardIDs(get()), first) {
 		t.Error("a swiped pick is still in Top Picks")
+	}
+}
+
+// DIS-3 (HF-5.33): a member with more than 5000 swipes never gets a swiped card back, in the deck
+// or in Top Picks, however old the swipe.
+func TestDeckExclusionsBeyond5000Swipes(t *testing.T) {
+	h := start(t)
+	lat, lng := corner()
+	me := h.activeMember(t, "Swi", "WOMAN", "MAN")
+	var swiped, fresh []member
+	for i := range 4 {
+		swiped = append(swiped, h.activeMember(t, fmt.Sprintf("Old%d", i), "MAN", "WOMAN"))
+		fresh = append(fresh, h.activeMember(t, fmt.Sprintf("New%d", i), "MAN", "WOMAN"))
+	}
+	h.placeAt(t, lat, lng, append(append([]member{me}, swiped...), fresh...)...)
+	// the oldest swipes are on the real candidates, then 5200 newer ones on other ids
+	for i, m := range swiped {
+		mustExec(t, h, `INSERT INTO swipes (id, swiper_id, target_id, action, created_at) VALUES (gen_random_uuid(), ?, ?, 'PASS', now() - make_interval(days => 300 - ?))`, me.UserID, m.UserID, i)
+	}
+	mustExec(t, h, `INSERT INTO swipes (id, swiper_id, target_id, action, created_at)
+		SELECT gen_random_uuid(), ?, gen_random_uuid(), 'PASS', now() - make_interval(secs => g) FROM generate_series(1, 5200) g`, me.UserID)
+	mustExec(t, h, `INSERT INTO entitlements (id, user_id, plan, source, starts_at, expires_at, status, created_at, updated_at)
+		VALUES (gen_random_uuid(), ?, 'GOLD', 'STORE', now() - interval '1 day', now() + interval '30 days', 'ACTIVE', now(), now())`, me.UserID)
+	h.dropPlanCache(t, me.UserID)
+
+	deck := cardIDs(h.deck(t, me, "?first=40"))
+	for _, m := range swiped {
+		if contains(deck, m.UserID) {
+			t.Errorf("a member swiped 300 days and 5200 swipes ago is back in the deck")
+		}
+	}
+	for _, m := range fresh {
+		if !contains(deck, m.UserID) {
+			t.Errorf("an unswiped candidate is missing from the deck: %v", deck)
+		}
+	}
+	r := h.c.Get(t, "/v1/discovery/top-picks", me.Access)
+	if r.Status != 200 {
+		t.Fatalf("top picks: %d %s", r.Status, r.Body)
+	}
+	picks := cardIDs(r.Map(t))
+	for _, m := range swiped {
+		if contains(picks, m.UserID) {
+			t.Errorf("a swiped member is in Top Picks")
+		}
+	}
+	if len(picks) == 0 {
+		t.Log("no Top Picks generated for this viewer")
 	}
 }

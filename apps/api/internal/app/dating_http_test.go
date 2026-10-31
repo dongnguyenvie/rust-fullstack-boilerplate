@@ -511,6 +511,9 @@ func TestDeckShowsEligibleCandidatesOnly(t *testing.T) {
 	far := h.activeMember(t, "Far", "MAN", "WOMAN")
 	mustExec(t, h, `UPDATE users SET lat=48.85, lng=2.35 WHERE id=?`, far.UserID)
 	paused := h.activeMember(t, "Pau", "MAN", "WOMAN")
+	// its own corner, so members of other tests and earlier runs never push Ben off the page
+	lat, lng := corner()
+	h.placeAt(t, lat, lng, ana, ben, wrongGender, notInterested, noPhotos, paused)
 	h.c.Post(t, "/v1/profile/pause", paused.Access, nil)
 	got := deckIDs(t, h, ana)
 	if !contains(got, ben.UserID) {

@@ -312,6 +312,7 @@ type harness struct {
 	clk   *clock.Fixed
 	ban   *noBan
 	cache cache.Cache
+	deps  biz.Deps
 }
 
 func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
@@ -339,6 +340,7 @@ func newHarness(t *testing.T, mut ...func(*biz.Deps)) *harness {
 		m(&d)
 	}
 	h.svc = newService(h.store, d)
+	h.deps = d
 	return h
 }
 
@@ -450,6 +452,16 @@ func TestVerifyOtp(t *testing.T) {
 		}
 		if _, err := h.svc.VerifyOtp(t.Context(), ch.ChallengeID, h.mail.last()); code(t, err) != apperror.CodeOtpExpired {
 			t.Fatalf("a code is single use: %v", err)
+		}
+	})
+	t.Run("a challenge of the other kind is unknown (ACC-152)", func(t *testing.T) {
+		h := newHarness(t)
+		ch, _ := h.svc.RequestEmailOtp(t.Context(), "a@b.co", enum.LocaleEn, "1.1.1.1")
+		if _, err := h.svc.verifyOtp.Phone(t.Context(), ch.ChallengeID, h.mail.last()); code(t, err) != apperror.CodeOtpExpired {
+			t.Fatalf("an email code verified as a phone: %v", err)
+		}
+		if _, err := h.svc.VerifyOtp(t.Context(), ch.ChallengeID, h.mail.last()); err != nil {
+			t.Fatalf("the email challenge still verifies by email: %v", err)
 		}
 	})
 	t.Run("unknown challenge is expired", func(t *testing.T) {
@@ -708,8 +720,9 @@ func (s *service) VerifyEmailOtp(ctx context.Context, challengeID, code string, 
 	return s.verifyEmailOtp.Run(ctx, challengeID, code, sc)
 }
 
+// VerifyOtp checks an email challenge (the kind every test here requests).
 func (s *service) VerifyOtp(ctx context.Context, challengeID, code string) (string, error) {
-	return s.verifyOtp.Run(ctx, challengeID, code)
+	return s.verifyOtp.Email(ctx, challengeID, code)
 }
 
 func (s *service) RefreshSession(ctx context.Context, refreshToken, deviceID string, meta port.ClientMeta) (port.AuthPayload, error) {
@@ -746,4 +759,51 @@ func (s *service) HasCurrentConsent(ctx context.Context, userID string) (bool, e
 
 func (s *service) AcceptConsent(ctx context.Context, userID string, c biz.ConsentVersions, meta port.ClientMeta) error {
 	return s.acceptConsent.Run(ctx, userID, c, meta)
+}
+
+// fbVerifier answers every Facebook token with one identity.
+type fbVerifier struct{ v port.VerifiedIdentity }
+
+func (fbVerifier) Google(context.Context, string, []string) (port.VerifiedIdentity, error) {
+	return port.VerifiedIdentity{}, errors.New("not google")
+}
+
+func (fbVerifier) Apple(context.Context, string, string, []string) (port.VerifiedIdentity, error) {
+	return port.VerifiedIdentity{}, errors.New("not apple")
+}
+
+func (f fbVerifier) FacebookLimited(context.Context, string, string, string) (port.VerifiedIdentity, error) {
+	return f.v, nil
+}
+
+func (f fbVerifier) FacebookAccessToken(context.Context, string, string, string) (port.VerifiedIdentity, error) {
+	return f.v, nil
+}
+
+// ACC-174: a Facebook email never links: an unknown Facebook id whose email belongs to a member is
+// IDENTITY_IN_USE and creates nothing; an unused email creates a member.
+func TestFacebookEmailOfAnExistingMemberIsIdentityInUse(t *testing.T) {
+	email := "fb@b.co"
+	var verifier fbVerifier
+	h := newHarness(t, func(d *biz.Deps) {
+		d.Settings.FacebookAppID, d.Settings.FacebookSecret = "app", "secret"
+		d.Verifier = &verifier
+	})
+	owner := h.signIn(t, email)
+	signInFB := func(subject, mail string) (port.AuthPayload, error) {
+		verifier.v = port.VerifiedIdentity{Subject: subject, Email: &mail, EmailVerified: true}
+		uc := biz.NewSignInWithFacebook(h.store, h.deps)
+		return uc.Run(t.Context(), "token", enum.FacebookTokenKindAccessToken, "", sc())
+	}
+	before := len(h.store.members)
+	if _, err := signInFB("fb-1", email); code(t, err) != apperror.CodeIdentityInUse {
+		t.Fatalf("a Facebook email of a member linked or signed in: %v", err)
+	}
+	if len(h.store.members) != before {
+		t.Fatal("a member was created")
+	}
+	p, err := signInFB("fb-2", "fresh@b.co")
+	if err != nil || !p.IsNewUser || p.User.ID == owner.User.ID {
+		t.Fatalf("an unused Facebook email creates a member: %+v %v", p, err)
+	}
 }

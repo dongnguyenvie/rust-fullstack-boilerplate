@@ -335,9 +335,17 @@ func TestSignInPasswordAndTotp(t *testing.T) {
 		if err != nil || in.TotpSetupRequired || !in.TotpRequired {
 			t.Fatalf("%+v %v", in, err)
 		}
+		// The enrolment spent this step's code (ACC-82): it cannot sign in again.
+		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now())); codeOf(t, err) != apperror.CodeInvalidTotp {
+			t.Fatalf("the enrolment code replayed: %v", err)
+		}
+		r.clk.Advance(30 * time.Second)
 		sess, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now()))
 		if err != nil || sess.AccessToken == "" || len(sess.RecoveryCodes) != 0 {
 			t.Fatalf("%+v %v", sess, err)
+		}
+		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now())); codeOf(t, err) != apperror.CodeInvalidTotp {
+			t.Fatalf("a TOTP step is single-use (ACC-82): %v", err)
 		}
 		if _, err := r.auth.VerifyTotp(t.Context(), in.ChallengeID, totpNow(t, secret, r.clk.Now().Add(30*time.Second))); err != nil {
 			t.Fatalf("one step of drift is allowed: %v", err)
