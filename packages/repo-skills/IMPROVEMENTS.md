@@ -135,3 +135,8 @@ list when the run ends (owner request, 2026-10-31).
     format:check, missing `check:web-structure` R6). Fix: one gate command per area
     (`pnpm gates:web`, `pnpm gates:api`, …) that the brief names, so "the gates" cannot be a
     partial list; the coordinator runs the same command after merge.
+32. **Generators came after the code they should have produced.** The Go generators (HF-4.4)
+    assume conventions (`http.go`, `m.svc`, a `listen` helper, gen markers) that the hand-written
+    modules did not follow, so HF-4.10 had to retrofit markers and rename files, and `api:job` /
+    `api:event --listen` still need a hand fix in four modules. Same root cause as item 6: build
+    the generators in the skeleton phase and generate every module from them.
