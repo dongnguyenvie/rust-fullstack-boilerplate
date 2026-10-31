@@ -77,12 +77,12 @@ func (s *Store) LastSwipe(ctx context.Context, swiperID string) (*model.Swipe, e
 	return dbtx.First[model.Swipe](dbtx.Conn(ctx, s.db).Where("swiper_id = ?", swiperID).Order("created_at desc, id desc"))
 }
 
-// Swiped implements biz.DeckStore: the most recent model.DeckExcludeCap targets, a bounded window
-// instead of the member's whole history.
-func (s *Store) Swiped(ctx context.Context, viewerID string) ([]string, error) {
+// SwipedAmong implements biz.DeckStore: the targets among candidateIDs the viewer swiped, one
+// indexed query for the page.
+func (s *Store) SwipedAmong(ctx context.Context, viewerID string, candidateIDs []string) ([]string, error) {
 	var out []string
-	err := dbtx.Conn(ctx, s.db).Model(&model.Swipe{}).Where("swiper_id = ?", viewerID).
-		Order("created_at DESC").Limit(model.DeckExcludeCap).Pluck("target_id", &out).Error
+	err := dbtx.Conn(ctx, s.db).Model(&model.Swipe{}).Where("swiper_id = ? AND target_id IN ?", viewerID, candidateIDs).
+		Pluck("target_id", &out).Error
 	return out, err
 }
 

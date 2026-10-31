@@ -3,7 +3,7 @@ title: "HF-5.33 API: exact deck exclusions per candidate page (DIS-3) instead of
 id: HF-5.33
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 33
 started: "2026-10-31"
-started_at: "2026-10-31T14:59:12.338Z"
+finished: "2026-10-31"
+minutes: 3
 ---
 
 # HF-5.33 API: exact deck exclusions per candidate page (DIS-3) instead of the 5000-swipe window
@@ -66,6 +67,10 @@ DIS-3 (exclusions: any swipe, a block, a past match), DIS-50 (a rewound swipe is
 
 ## Notes
 
+- Exclusions now run in `candidateReader.keep` (every scanned/by-id page, one `ExcludedAmong` call per provider); `CandidateQuery.Exclude` keeps only the bounded served ids and Top Picks likers. matches reuses `WithPartners`; `Partners` store method stays for likes-you.
+- After `git merge plan/hf-5`, `go build` fails in `module/photos/biz/swipes_reads.go` (`undefined: Service`): the plan branch itself, not this phase (HF-5.34 covers it). `pnpm gates:api` passed before the merge.
+
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-33)
+- 2026-10-31 in-progress → done (task/hf-5-33) in 3m: ExclusionProvider.ExcludedAmong per candidate page (swipes IN query, matches WithPartners), applied in candidateReader.keep and Top Picks; DeckExcludeCap deleted

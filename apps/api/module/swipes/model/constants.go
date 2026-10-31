@@ -13,7 +13,3 @@ const (
 	// SentLikesCap bounds one sent-likes read.
 	SentLikesCap = 500
 )
-
-// DeckExcludeCap bounds the swiped set discovery excludes from the deck (DIS-3): the most recent
-// swipes, so the query never loads a member's whole history into an array.
-const DeckExcludeCap = 5000
