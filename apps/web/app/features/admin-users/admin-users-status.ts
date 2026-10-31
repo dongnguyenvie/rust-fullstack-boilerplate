@@ -1,5 +1,5 @@
 import type { SoftBadge } from '~/shared/ui/badge';
-import { MemberStatus } from '~/graphql';
+import { MemberStatus } from '@repo/core';
 
 /** Pill per member status (ACC status table): sanctions read as danger, inactive states as muted. */
 export const MEMBER_STATUS_BADGE: Record<MemberStatus, SoftBadge> = {

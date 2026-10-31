@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PermissionKey } from '@repo/core';
 import { ShieldAlert } from 'lucide-vue-next';
-import { UserFlagType } from '~/graphql';
+import { UserFlagType } from '@repo/core';
 import { useAdminErrorMessage, useAdminPermissions } from '~/features/admin';
 import { useFlagQueue, type FlagQueueRow } from '~/features/admin-queues';
 import DismissDialog from './dismiss-dialog.vue';

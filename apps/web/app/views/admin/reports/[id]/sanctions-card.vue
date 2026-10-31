@@ -26,7 +26,7 @@ const { formatDateTime, formatEnum } = useAdminFormat();
         </TableRow>
       </TableHeader>
       <TableBody>
-        <TableRow v-if="report.targetActions.length === 0">
+        <TableRow v-if="(report.targetActions ?? []).length === 0">
           <TableCell colspan="4" class="text-center text-muted-foreground">{{
             $t('admin.detail.none')
           }}</TableCell>

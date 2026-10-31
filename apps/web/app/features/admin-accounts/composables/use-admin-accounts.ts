@@ -1,18 +1,18 @@
+import type { Account } from '~/core/api/__generated__/admin/models';
 import {
-  AdminAccountsDocument,
-  AdminCreateAccountDocument,
-  AdminDisableAccountDocument,
-  AdminEnableAccountDocument,
-  AdminResetTotpDocument,
-  AdminSetAccountRoleDocument,
-  type AdminAccountFieldsFragment,
-  type RoleName,
-} from '~/graphql';
-import type { ActionResult, ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest } from '~/features/admin';
+  adminAccounts,
+  adminCreateAccount,
+  adminDisableAccount,
+  adminEnableAccount,
+  adminResetTotp,
+  adminSetAccountRole,
+} from '~/core/api/__generated__/admin/admin-accounts/admin-accounts';
+import type { RoleName } from '@repo/core';
+import type { ActionResult, ApiFailure } from '~/core/api/api-errors';
+import { adminCall } from '~/features/admin';
 import { ref } from 'vue';
 
-export type AdminAccountRow = AdminAccountFieldsFragment;
+export type AdminAccountRow = Account;
 
 export interface AdminInvite {
   temporaryPassword: string;
@@ -28,10 +28,10 @@ export function useAdminAccounts() {
   const pending = ref<string | null>(null);
 
   async function refresh() {
-    const result = await adminRequest(AdminAccountsDocument, {});
+    const result = await adminCall(() => adminAccounts());
     loading.value = false;
     failure.value = result.failure;
-    if (!result.failure) accounts.value = result.data.adminAccounts.accounts;
+    if (!result.failure) accounts.value = result.data.accounts ?? [];
   }
 
   function replace(account: AdminAccountRow) {
@@ -51,34 +51,19 @@ export function useAdminAccounts() {
   }
 
   const setRole = (adminId: string, role: RoleName) =>
-    change(adminId, async () => {
-      const result = await adminRequest(AdminSetAccountRoleDocument, { input: { adminId, role } });
-      return result.failure ? result : { data: result.data.adminSetAccountRole.account, failure: null };
-    });
+    change(adminId, () => adminCall(() => adminSetAccountRole(adminId, { role })));
 
-  const disable = (adminId: string) =>
-    change(adminId, async () => {
-      const result = await adminRequest(AdminDisableAccountDocument, { input: { adminId } });
-      return result.failure ? result : { data: result.data.adminDisableAccount.account, failure: null };
-    });
+  const disable = (adminId: string) => change(adminId, () => adminCall(() => adminDisableAccount(adminId)));
 
-  const enable = (adminId: string) =>
-    change(adminId, async () => {
-      const result = await adminRequest(AdminEnableAccountDocument, { input: { adminId } });
-      return result.failure ? result : { data: result.data.adminEnableAccount.account, failure: null };
-    });
+  const enable = (adminId: string) => change(adminId, () => adminCall(() => adminEnableAccount(adminId)));
 
-  const resetTotp = (adminId: string) =>
-    change(adminId, async () => {
-      const result = await adminRequest(AdminResetTotpDocument, { input: { adminId } });
-      return result.failure ? result : { data: result.data.adminResetTotp.account, failure: null };
-    });
+  const resetTotp = (adminId: string) => change(adminId, () => adminCall(() => adminResetTotp(adminId)));
 
   /** Returns the one-time temporary password and whether the invite email was queued (ADM-21), or the failure. */
   async function invite(email: string, role: RoleName): Promise<ActionResult<AdminInvite>> {
-    const result = await adminRequest(AdminCreateAccountDocument, { input: { email, role } });
+    const result = await adminCall(() => adminCreateAccount({ email, role }));
     if (result.failure) return result;
-    const { account, temporaryPassword, inviteEmailQueued } = result.data.adminCreateAccount;
+    const { account, temporaryPassword, inviteEmailQueued } = result.data;
     accounts.value = [...accounts.value, account];
     return { data: { temporaryPassword, inviteEmailQueued }, failure: null };
   }

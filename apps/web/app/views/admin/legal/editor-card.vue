@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { LegalDocumentType, Locale } from '~/graphql';
+import { LegalDocumentType, Locale } from '@repo/core';
 import { useAdminFormat } from '~/features/admin';
 import {
   type useLegalDocuments,

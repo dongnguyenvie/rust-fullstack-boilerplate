@@ -1,5 +1,5 @@
 import { ignoreError } from '~/core/analytics/report-error';
-import { fetchStatus } from '~/core/graphql/graphql-errors';
+import { fetchStatus } from '~/core/api/api-errors';
 import { useAdminSessionStore } from './admin-session-store';
 import type {
   AdminChallengeBody,

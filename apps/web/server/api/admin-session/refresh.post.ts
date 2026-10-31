@@ -1,12 +1,12 @@
 import { defineEventHandler } from 'h3';
-import { AdminRefreshDocument } from '~/graphql';
-import { fetchStatus, HttpErrorCode } from '~/core/graphql/graphql-errors';
+import { fetchStatus, HttpErrorCode } from '~/core/api/api-errors';
+import type { Session } from '~/core/api/__generated__/admin/models';
 import {
   clearAdminRefreshCookie,
   issueAdminSession,
   readAdminRefreshToken,
 } from '~/features/admin/session/server/admin-session-api';
-import { callApi, routeError } from '~/core/session/server/session-api';
+import { callRest, routeError } from '~/core/session/server/session-api';
 import { useRuntimeConfig } from '#imports';
 
 /**
@@ -21,10 +21,16 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const result = await callApi(event, useRuntimeConfig(event), AdminRefreshDocument, {
-      input: { refreshToken },
-    });
-    return issueAdminSession(event, result.adminRefresh.session);
+    const session = await callRest<Session>(
+      event,
+      useRuntimeConfig(event),
+      'POST',
+      '/v1/admin/auth/refresh',
+      {
+        refreshToken,
+      },
+    );
+    return issueAdminSession(event, session);
   } catch (error) {
     if (fetchStatus(error) === 401) clearAdminRefreshCookie(event);
     throw error;

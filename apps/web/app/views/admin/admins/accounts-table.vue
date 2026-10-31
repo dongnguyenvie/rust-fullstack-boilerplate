@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MoreHorizontal } from 'lucide-vue-next';
-import { RoleName, AdminStatus } from '~/graphql';
+import { RoleName, AdminStatus } from '@repo/core';
 import { useAdminFormat } from '~/features/admin';
 import type { AdminAccountRow } from '~/features/admin-accounts';
 import SharedSpinner from '~/shared/components/spinner.vue';

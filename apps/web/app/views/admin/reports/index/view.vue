@@ -2,7 +2,7 @@
 import type { ColDef, RowClickedEvent } from 'ag-grid-community';
 import { Flag } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ReportReason, ReportStatus, ModerationPriority } from '~/graphql';
+import { ReportReason, ReportStatus, ModerationPriority } from '@repo/core';
 import { useAdminErrorMessage } from '~/features/admin';
 import AdminDataGrid from '~/features/admin/components/data-grid.vue';
 import { useReportQueue, type ReportQueueRow, useQueueAge } from '~/features/admin-queues';
@@ -65,7 +65,7 @@ const columnDefs = computed<ColDef<ReportQueueRow>[]>(() => [
   },
   {
     headerName: t('admin.queues.report.columns.reasons'),
-    valueGetter: ({ data }) => data?.reasons.map((key) => t(`safety.reasons.${key}`)).join(', ') ?? '',
+    valueGetter: ({ data }) => data?.reasons?.map((key) => t(`safety.reasons.${key}`)).join(', ') ?? '',
     flex: 1.6,
     minWidth: 200,
   },

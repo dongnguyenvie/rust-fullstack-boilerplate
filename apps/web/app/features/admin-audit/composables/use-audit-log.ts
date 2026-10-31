@@ -1,9 +1,10 @@
-import { AdminAuditLogDocument, type AdminAuditLogInput, type AdminAuditLogQuery } from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest, useCursorPages } from '~/features/admin';
+import type { AdminAuditLogParams, AuditEntry } from '~/core/api/__generated__/admin/models';
+import { adminAuditLog } from '~/core/api/__generated__/admin/admin-audit/admin-audit';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { adminCall, useCursorPages } from '~/features/admin';
 import { reactive, ref } from 'vue';
 
-export type AuditLogRow = AdminAuditLogQuery['adminAuditLog']['data'][number];
+export type AuditLogRow = AuditEntry;
 
 const PAGE_SIZE = 50;
 
@@ -42,16 +43,16 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
 
   async function load() {
     busy.value = true;
-    const input: AdminAuditLogInput = {
+    const params: AdminAuditLogParams = {
       first: PAGE_SIZE,
-      after: pages.after.value,
-      actorId: filters.actorId.trim() || null,
-      targetUserId: filters.targetUserId.trim() || null,
-      action: filters.action,
-      from: startOfDay(filters.from),
-      to: endOfDay(filters.to),
+      after: pages.after.value ?? undefined,
+      actorId: filters.actorId.trim() || undefined,
+      targetUserId: filters.targetUserId.trim() || undefined,
+      action: filters.action ?? undefined,
+      from: startOfDay(filters.from) ?? undefined,
+      to: endOfDay(filters.to) ?? undefined,
     };
-    const result = await adminRequest(AdminAuditLogDocument, { input });
+    const result = await adminCall(() => adminAuditLog(params));
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -59,8 +60,8 @@ export function useAuditLog(initial: Partial<AuditLogFilters> = {}) {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminAuditLog.data;
-    pages.received(result.data.adminAuditLog.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   function search() {

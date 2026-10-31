@@ -1,19 +1,29 @@
 import {
   addCalendarDays,
+  AdminMetric,
   calendarDaysBetween,
+  type DevicePlatform,
   PermissionKey,
   PRODUCT_TIME_ZONE,
   todayInTimeZone,
 } from '@repo/core';
-import { AdminMetric, AdminMetricsDocument, type AdminMetricsQuery, type DevicePlatform } from '~/graphql';
-import { adminRequest, useAdminPermissions } from '~/features/admin';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
+import { adminMetrics } from '~/core/api/__generated__/admin/admin-metrics/admin-metrics';
+import type {
+  MetricResult as ApiMetricResult,
+  MetricSeries as ApiMetricSeries,
+  MetricsReport,
+} from '~/core/api/__generated__/admin/models';
+import { adminCall, useAdminPermissions } from '~/features/admin';
+import type { ApiFailure } from '~/core/api/api-errors';
 import type { RangePreset } from '../metrics-range';
 import { computed, ref } from 'vue';
 
-export type AdminMetricsData = AdminMetricsQuery['adminMetrics'];
-export type MetricResult = AdminMetricsData['metrics'][number];
-export type MetricSeries = MetricResult['series'][number];
+export type AdminMetricsData = Omit<MetricsReport, 'metrics'> & { metrics: MetricResult[] };
+export type MetricResult = Omit<ApiMetricResult, 'series' | 'metric'> & {
+  metric: AdminMetric;
+  series: MetricSeries[];
+};
+export type MetricSeries = Omit<ApiMetricSeries, 'points'> & { points: ApiMetricSeries['points'] & {} };
 
 const MAX_RANGE_DAYS = 366;
 
@@ -34,7 +44,7 @@ const METRICS: AdminMetric[] = [
   AdminMetric.REVENUE,
 ];
 
-/** Metrics dashboard (ADM-44..48): range, platform filter and the `adminMetrics` answer. */
+/** Metrics dashboard (ADM-44..48): range, platform filter and the metrics report. */
 export function useAdminMetrics() {
   const { can } = useAdminPermissions();
   const yesterday = addCalendarDays(todayInTimeZone(PRODUCT_TIME_ZONE), -1);
@@ -70,13 +80,27 @@ export function useAdminMetrics() {
   async function refresh() {
     if (!rangeValid.value) return;
     busy.value = true;
-    const result = await adminRequest(AdminMetricsDocument, {
-      input: { from: from.value, to: to.value, metrics: metrics.value, platform: platform.value },
-    });
+    const result = await adminCall(() =>
+      adminMetrics({
+        from: from.value,
+        to: to.value,
+        metrics: metrics.value,
+        ...(platform.value ? { platform: platform.value } : {}),
+      }),
+    );
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
-    data.value = result.failure ? null : result.data.adminMetrics;
+    data.value = result.failure
+      ? null
+      : {
+          ...result.data,
+          metrics: (result.data.metrics ?? []).map((metric) => ({
+            ...metric,
+            metric: metric.metric as AdminMetric,
+            series: (metric.series ?? []).map((series) => ({ ...series, points: series.points ?? [] })),
+          })),
+        };
   }
 
   return {

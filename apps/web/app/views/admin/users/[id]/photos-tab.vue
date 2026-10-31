@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ImageOff } from 'lucide-vue-next';
-import { PhotoModerationStatus } from '~/graphql';
+import { PhotoModerationStatus } from '@repo/core';
 import { useAdminFormat } from '~/features/admin';
 import type { AdminUserDetail } from '~/features/admin-users';
 import { Badge } from '~/shared/ui/badge';

@@ -1,15 +1,11 @@
-import {
-  AdminUsersDocument,
-  type AdminUsersInput,
-  type AdminUsersQuery,
-  type MemberStatus,
-  type SubscriptionTier,
-} from '~/graphql';
-import type { ApiFailure } from '~/core/graphql/graphql-errors';
-import { adminRequest, useCursorPages } from '~/features/admin';
+import type { MemberStatus, SubscriptionTier } from '@repo/core';
+import type { AdminUsersParams, UserListItem } from '~/core/api/__generated__/admin/models';
+import { adminUsers } from '~/core/api/__generated__/admin/admin-users/admin-users';
+import type { ApiFailure } from '~/core/api/api-errors';
+import { adminCall, useCursorPages } from '~/features/admin';
 import { reactive, ref } from 'vue';
 
-export type AdminUserRow = AdminUsersQuery['adminUsers']['data'][number];
+export type AdminUserRow = UserListItem;
 
 /** ADM-10: 25 per page, newest first. */
 const PAGE_SIZE = 25;
@@ -42,16 +38,16 @@ export function useAdminUsers() {
 
   async function load() {
     busy.value = true;
-    const input: AdminUsersInput = {
+    const params: AdminUsersParams = {
       first: PAGE_SIZE,
-      after: pages.after.value,
-      query: filters.query.trim() || null,
-      status: filters.status,
-      tier: filters.tier,
-      flagged: filters.flagged || null,
-      hasOpenReport: filters.hasOpenReport || null,
+      after: pages.after.value ?? undefined,
+      query: filters.query.trim() || undefined,
+      status: filters.status ?? undefined,
+      tier: filters.tier ?? undefined,
+      flagged: filters.flagged ? 'true' : undefined,
+      hasOpenReport: filters.hasOpenReport ? 'true' : undefined,
     };
-    const result = await adminRequest(AdminUsersDocument, { input });
+    const result = await adminCall(() => adminUsers(params));
     busy.value = false;
     loading.value = false;
     failure.value = result.failure;
@@ -59,8 +55,8 @@ export function useAdminUsers() {
       rows.value = [];
       return;
     }
-    rows.value = result.data.adminUsers.data;
-    pages.received(result.data.adminUsers.pageInfo);
+    rows.value = result.data.data ?? [];
+    pages.received(result.data.pageInfo);
   }
 
   /** New filters start again from page 1. */

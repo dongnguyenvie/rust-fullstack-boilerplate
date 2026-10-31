@@ -2,7 +2,7 @@
 import { PermissionKey } from '@repo/core';
 import { ArrowLeft } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '~/graphql';
+import { MemberStatus, ModerationActionType, QueueItemType, ReportReason, ReportStatus } from '@repo/core';
 import {
   useAdminErrorMessage,
   useAdminFormat,
@@ -67,7 +67,7 @@ const actions = computed(() =>
   targetStatus.value
     ? availableActions(targetStatus.value)
         .filter((action) => action !== ModerationActionType.RESTORE)
-        .filter((action) => can(ACTION_PERMISSION[action]))
+        .filter((action) => can(ACTION_PERMISSION[action] ?? null))
     : [],
 );
 
@@ -80,8 +80,8 @@ const dismissOpen = ref(false);
 const actionOpen = ref(false);
 const action = ref<ModerationActionType | null>(null);
 const presetReason = computed(() => {
-  const first = report.value?.reasons[0];
-  return first ? REPORT_REASON_SANCTION[first] : null;
+  const first = report.value?.reasons?.[0];
+  return first ? REPORT_REASON_SANCTION[first as ReportReason] : null;
 });
 function takeAction(type: ModerationActionType) {
   action.value = type;

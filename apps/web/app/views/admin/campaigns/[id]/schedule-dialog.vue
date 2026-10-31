@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CampaignSegment } from '~/graphql';
+import type { CampaignSegment } from '@repo/core';
 import { ref } from 'vue';
 import SharedSpinner from '~/shared/components/spinner.vue';
 import { Button } from '~/shared/ui/button';
