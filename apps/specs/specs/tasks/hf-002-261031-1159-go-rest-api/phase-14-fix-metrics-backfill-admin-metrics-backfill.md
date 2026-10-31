@@ -3,19 +3,20 @@ title: "HF-2.14 Fix: Metrics backfill (admin.metrics.backfill, ADM-42) is never 
 id: HF-2.14
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-14
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 14
+started: "2026-10-31"
 ---
 
 # HF-2.14 Fix: Metrics backfill (admin.metrics.backfill, ADM-42) is never enqueued when daily_metrics is empty at start-up
@@ -44,3 +45,5 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-14)
