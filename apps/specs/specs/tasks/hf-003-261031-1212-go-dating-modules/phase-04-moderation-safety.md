@@ -3,7 +3,7 @@ title: "HF-3.4 API Go: moderation and safety"
 id: HF-3.4
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 4
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.4 API Go: moderation and safety
@@ -71,3 +72,4 @@ user flags, and replace auth's ban-list and appeals no-ops.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-4)
+- 2026-10-31 in-progress → done (task/hf-3-4): safety (block, report with evidence, auto-hide, flags, contact blocks) and moderation (screening, queues, sanctions, ban list, appeals, selfie verification) with Rekognition and stub providers; no-op adapters for users, matches, chats, swipes, files until merged
