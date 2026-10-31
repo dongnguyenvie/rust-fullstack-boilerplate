@@ -43,6 +43,11 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 
 ## Notes
 
+- Also (coordinator, after HF-3.2): one error-extra convention: swipes / discovery / matches put
+  REF's extras (`resetsAt`, `retryAfterSeconds`, `action`, `entitlement`) in problem `details`
+  entries; switch them to `apperror.WithExtra` like auth / users. PushGate: implement the swipes /
+  matches parts (match ended, super like rewound) from `matches.unmatched_at` and the swipes rows.
+
 - Scope (coordinator): this is the integration wiring pass after every API module is merged. Replace
   every no-op in `internal/app/noop.go` whose provider now exists with an adapter onto that
   module's `port` (photos, files, users, profiles, swipes, matches, chats, moderation, safety,
