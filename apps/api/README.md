@@ -84,7 +84,24 @@ pnpm --filter api format:check
 pnpm --filter api lint
 pnpm --filter api typecheck
 pnpm --filter api check:structure
+pnpm --filter api check:openapi
+pnpm --filter api check:enums
+pnpm --filter api check:user-data
+pnpm --filter api check:migrations
 pnpm lint:names
 ```
 
 `pnpm --filter api format` rewrites the Go files (gofmt, goimports).
+
+## Checks
+
+Go programs in `tools/<name>/` (shared helpers in `tools/internal/`); each prints its findings and
+exits 1 on any.
+
+| Command | Enforces | Rule |
+|---|---|---|
+| `check:structure` | layers (`biz` / `storage` / `transport` / `port`), module layout, directory names | ENG-471, ENG-480 |
+| `check:openapi` | on the document `cmd/openapi` builds: camelCase unique `operationId`, one tag, `admin` operations under `/v1/admin` with `admin-<module>` tags and no others there, no inline object body schemas, a problem+json error on every operation, kebab-case path segments | ENG-58, ENG-62, ENG-573 |
+| `check:enums` | each `internal/enum` file mirroring a `packages/core` enums file has the same enums and values; every code of `common/apperror/codes.go` is in core `ErrorCode` | ENG-104, ENG-52, ENG-574 |
+| `check:user-data` | a table of `migrations/` with a member-reference column is in `module/users/registry.go` (`Table: "<name>"`), and every listed table exists; warns and passes while the registry is absent | ENG-129 |
+| `check:migrations` | `<YYYYMMDDHHMMSS>_<module>_<what>.sql`, `Up` and `Down` markers, unique timestamps, baseline first, no change to a migration already on `origin/master` | ENG-400, ENG-550 |

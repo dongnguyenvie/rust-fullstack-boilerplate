@@ -6,6 +6,18 @@
  * Existing wire values are kept as they are, since clients already map them.
  */
 export const ErrorCode = {
+  // Transport: produced by the HTTP layer itself (ENG-51, ENG-52).
+  INTERNAL: 'INTERNAL',
+  INVALID_REQUEST: 'INVALID_REQUEST',
+  VALIDATION_FAILED: 'VALIDATION_FAILED',
+  BAD_REQUEST: 'BAD_REQUEST',
+  UNAUTHENTICATED: 'UNAUTHENTICATED',
+  FORBIDDEN: 'FORBIDDEN',
+  METHOD_NOT_ALLOWED: 'METHOD_NOT_ALLOWED',
+  NOT_ACCEPTABLE: 'NOT_ACCEPTABLE',
+  PAYLOAD_TOO_LARGE: 'PAYLOAD_TOO_LARGE',
+  UNSUPPORTED_MEDIA_TYPE: 'UNSUPPORTED_MEDIA_TYPE',
+
   // Generic: any module may refuse with these.
   NOT_FOUND: 'NOT_FOUND',
   RATE_LIMITED: 'RATE_LIMITED',

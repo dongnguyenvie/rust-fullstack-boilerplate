@@ -1,6 +1,6 @@
 ---
 title: Chat
-description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over GraphQL subscriptions, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
+description: One conversation per match — text, photo, GIF and voice messages, unsend, opt-in video calls, realtime delivery over WebSocket, read receipts, typing indicator, unread counts, ordering, closing rules and rate limits.
 order: 20
 prefixes: [CHA]
 covers: 'Conversations, text and photo messages, realtime, read receipts, typing, unread, closing, icebreakers, "Are you sure?", GIFs, voice notes, unsend, video call, rate limits'
@@ -36,7 +36,7 @@ document. Phase: 🟢 MVP.
 
 | Rule | Value |
 |---|---|
-| CHA-12 | Transport: GraphQL subscriptions over WebSocket (`graphql-ws`), authenticated with the same JWT as HTTP. Mutations and queries stay on HTTP. |
+| CHA-12 | Transport: realtime events over the one WebSocket `/v1/realtime` (ENG-36..38), authenticated with the same JWT as HTTP. Reads and writes stay on HTTP. |
 | CHA-13 | Subscriptions: `messageAdded(input: { conversationId? })` (the member's own sends included, for their other devices), `typingChanged(input: { conversationId })`, `conversationRead(input: { conversationId })` (read receipts of both members). A client with no `input.conversationId` receives messages for all its conversations. A closed conversation is announced by the matches module's `matchRemoved`. Every event checks membership again on delivery; subscribing to a conversation the member cannot reach is `NOT_FOUND`. |
 | CHA-14 | Events fan out through Redis pub/sub so any API instance can serve any socket. |
 | CHA-15 | On reconnect the client refetches messages with `after: <last known message id>`; no event is assumed to be delivered. The server never relies on the socket for correctness. |

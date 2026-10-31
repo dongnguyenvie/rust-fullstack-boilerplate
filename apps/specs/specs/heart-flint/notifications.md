@@ -30,7 +30,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 
 | Rule | Value |
 |---|---|
-| NTF-1 | Delivered through the Expo push service; one BullMQ job per notification, retried up to 3 times with backoff. |
+| NTF-1 | Delivered through the Expo push service; one queue job per notification, retried up to 3 times with backoff. |
 | NTF-2 | `new_message` is sent only if the recipient has no live chat subscription for that conversation. |
 | NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{firstName} sent 3 messages") using a collapse id. |
 | NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day (the receiver's local day, ENG-89); extra Super Likes still arrive in-app. |
@@ -80,7 +80,7 @@ suppressed (principle 3).
 
 ## API
 
-GraphQL, member-guarded. Code: `apps/api/src/modules/notifications`, worker in `jobs/notifications.processor.ts`.
+Member operations (`MemberAuth`). Code: `apps/api/module/notifications`, jobs on its `notifications` lane.
 
 | Operation | Behaviour |
 |---|---|
@@ -142,7 +142,7 @@ them at `/admin/campaigns`.
 | MKT-9 | Eligible: opted in (MKT-1), status `ONBOARDING`, `ACTIVE`, `PAUSED` or `HIDDEN` (never suspended, banned or deleted), a real address (not `.invalid`), address not suppressed, not a demo account. Checked when the campaign is dispatched **and** again for each email when it is sent. |
 | MKT-10 | Frequency cap: at most **1 marketing email per member per 7 days** across all campaigns. A member over the cap is skipped for that campaign (not delayed) and counted as skipped. |
 | MKT-11 | States: `DRAFT` → `SCHEDULED` → `SENDING` → `SENT`. Only a draft can be edited. Cancel on a scheduled campaign takes it back to `DRAFT` (to edit or reschedule); cancel on a draft ends it as `CANCELLED`. A campaign that started sending cannot be cancelled. Scheduling needs a time from now to 30 days ahead; "send now" is a schedule for now. |
-| MKT-12 | Sending: a delayed BullMQ job (`marketing` queue) fires at the scheduled time, builds the recipient list once (one delivery row per member, so a retry never mails twice) and queues one send job per member, throttled to 10 emails per second. Each email is in the member's app language. |
+| MKT-12 | Sending: a delayed job (`marketing` lane) fires at the scheduled time, builds the recipient list once (one delivery row per member, so a retry never mails twice) and queues one send job per member, throttled to 10 emails per second. Each email is in the member's app language. |
 | MKT-13 | Test send: renders the campaign in EN or VI and mails it to the signed-in admin's own address, subject prefixed `[TEST]`, with a working but inert unsubscribe link (it changes nothing). It does not count toward caps or stats. Preview shows the same rendering in the page. |
 
 ### Unsubscribe and provider
@@ -160,7 +160,7 @@ them at `/admin/campaigns`.
 ### API
 
 Every operation takes one `input` and returns a named payload (ENG-58..61).
-Member (GraphQL, member-guarded): `marketingEmailConsent` → `{ consent { optIn, changedAt, source } }`;
+Member (`MemberAuth`): `marketingEmailConsent` → `{ consent { optIn, changedAt, source } }`;
 `setMarketingEmailOptIn(input: { optIn, source: SETTINGS | ONBOARDING })` → `{ consent }`. Public:
 `unsubscribeMarketingEmail(input: { token })` → `{ ok }` (`INVALID_UNSUBSCRIBE_TOKEN` otherwise).
 Admin (`campaign:write`): `adminCampaigns(input: { first = 25, after })` → `{ data, pageInfo }`,
@@ -171,7 +171,7 @@ sends the whole content again), `adminCampaignPreview(input: { id, locale })` �
 and `adminCancelCampaign(input: { id })` → `{ campaign }`. `locale` is the shared `Locale` enum. Errors:
 `CAMPAIGN_NOT_FOUND`, `CAMPAIGN_NOT_EDITABLE`, `INVALID_SCHEDULE`.
 
-Code: `apps/api/src/modules/notifications/marketing/`, worker `../jobs/marketing.processor.ts`, template
+Code: `apps/api/module/notifications/marketing/`, jobs on the `marketing` lane, template
 `marketing-campaign` in `packages/email`.
 
 ## Acceptance

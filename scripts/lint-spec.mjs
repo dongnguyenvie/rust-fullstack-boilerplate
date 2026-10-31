@@ -36,7 +36,7 @@ const ALLOW = new Set([
   'FNV-1',
   'RFC-3339',
 ]);
-const CODE_EXT = /\.(ts|tsx|vue|prisma|graphql|js|mjs)$/;
+const CODE_EXT = /\.(ts|tsx|vue|go|sql|js|mjs)$/;
 const SKIP_DIR = /^(node_modules|dist|\.nuxt|\.output|\.expo|\.turbo|\.git)$|generated/;
 const SKIP_FILE = /\.generated\.|\/graphql\/(graphql|gql)\.ts$/; // codegen output
 

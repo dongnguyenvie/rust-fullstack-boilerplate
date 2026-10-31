@@ -35,7 +35,7 @@ file records how the shell implements them. Phase: 🟢 MVP.
 ## Access rules
 
 Member routes: `middleware/member-auth.global.ts`, reading `useSession()` state
-after the graphql plugin restored the session. Same order as mobile (ACC-123).
+after the API plugin restored the session. Same order as mobile (ACC-123).
 
 | ID | Rule |
 |---|---|

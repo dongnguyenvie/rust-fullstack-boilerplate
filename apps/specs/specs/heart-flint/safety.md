@@ -113,7 +113,7 @@ This spec adds only the moderation side:
 
 ## API
 
-Module `safety`. Schema `safety.prisma`: `blocks`, `contact_blocks`, `contact_identity_hashes`, `contact_index_states`, `reports`, `report_snapshots`, `user_flags`, `offensive_send_confirmations` (CHA-65).
+Module `safety`. Tables: `blocks`, `contact_blocks`, `contact_identity_hashes`, `contact_index_states`, `reports`, `report_snapshots`, `user_flags`, `offensive_send_confirmations` (CHA-65).
 
 | Operation | Notes |
 |---|---|

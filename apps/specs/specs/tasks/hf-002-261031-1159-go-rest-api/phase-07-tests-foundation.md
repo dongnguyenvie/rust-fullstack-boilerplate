@@ -10,10 +10,10 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6]
+blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6, HF-2.8]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 7
 ---
 
@@ -62,4 +62,11 @@ dating modules are tested in HF-3.6).
 
 ## Notes
 
+- From HF-2.5 (coordinator), check and turn into fix phases if they differ from REF: audit rows are
+  written after the change commits, not in the same transaction (`audit.Writer` has no tx);
+  `permission_denied` is not audited by `middleware.RequirePermission`; the metrics backfill
+  (`admin.metrics.backfill`) is never enqueued on an empty table.
+
 ## Log
+
+- 2026-10-31 waiting for HF-2.8 too

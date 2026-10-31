@@ -67,4 +67,6 @@ HF-2.2 rules (ENG-510 generators, ENG-532 gates, ENG-545 generated code).
 
 ## Notes
 
+- From HF-2.1 / HF-2.2 (coordinator): `scripts/worker-sync.sh` still runs the Prisma `check:migrations` (ENG-550); web builds need `openapi.yaml`, so a clean-checkout host (Cloudflare Pages) needs Go or a prebuilt contract (ENG-545); `scripts/codegen-core-enums.mjs` reads `schema.gql`; `scripts/setup.mjs`, `check-strip`, `e2e-web`, the API image workflow, Dockerfile and compose still point at NestJS (HF-2.1 Notes).
+
 ## Log
