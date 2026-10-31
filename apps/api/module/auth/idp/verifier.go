@@ -102,9 +102,9 @@ func (v *Verifier) FacebookLimited(ctx context.Context, token, appID, nonce stri
 	if got, _ := claims["nonce"].(string); sub == "" || got != nonce {
 		return port.VerifiedIdentity{}, errors.New("facebook: bad nonce")
 	}
-	email := lowerEmail(claims["email"])
-	// ACC-174: Facebook only returns a confirmed email.
-	return port.VerifiedIdentity{Subject: sub, Email: email, EmailVerified: email != nil, Name: str(claims["given_name"])}, nil
+	// ACC-174: Facebook does not guarantee the member proved the email, so it is never verified and
+	// never links to an existing account.
+	return port.VerifiedIdentity{Subject: sub, Email: lowerEmail(claims["email"]), Name: str(claims["given_name"])}, nil
 }
 
 // FacebookAccessToken checks a Graph access token with debug_token, then reads /me (ACC-171).
@@ -138,8 +138,8 @@ func (v *Verifier) FacebookAccessToken(ctx context.Context, token, appID, appSec
 	if me.ID != d.UserID {
 		return port.VerifiedIdentity{}, errors.New("facebook: subject mismatch")
 	}
-	email := lowerEmail(me.Email)
-	out := port.VerifiedIdentity{Subject: me.ID, Email: email, EmailVerified: email != nil}
+	// ACC-174: an unverified email, as in FacebookLimited.
+	out := port.VerifiedIdentity{Subject: me.ID, Email: lowerEmail(me.Email)}
 	if me.FirstName != "" {
 		out.Name = &me.FirstName
 	}

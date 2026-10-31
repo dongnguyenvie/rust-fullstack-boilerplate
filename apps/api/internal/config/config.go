@@ -289,6 +289,7 @@ func (c *Config) validate() error {
 			errs = append(errs, fmt.Errorf("config: SMS_PROVIDER=%s is refused in production", c.SMS.Provider))
 		}
 	}
+	errs = append(errs, c.checkJWTKeys()...)
 	errs = append(errs, c.validateRuntime()...)
 	for name, driver := range map[string]string{
 		"CACHE_DRIVER":  c.CacheDriver,

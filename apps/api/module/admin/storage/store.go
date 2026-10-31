@@ -91,12 +91,39 @@ func (s *Store) UseRecoveryCode(ctx context.Context, adminID, codeHash string, a
 	return res.RowsAffected == 1, res.Error
 }
 
-// SaveFailures implements biz.AuthStore.
-func (s *Store) SaveFailures(ctx context.Context, id string, attempts int, windowStart, lockedUntil *time.Time) error {
+// CountFailure implements biz.AuthStore: one UPDATE counts and reads (ADM-15), so concurrent
+// wrong attempts never all see a count below the limit. SET reads the old row, so both CASEs test
+// the window as it was.
+func (s *Store) CountFailure(ctx context.Context, id string, now, windowFloor time.Time) (int, error) {
+	var out struct{ FailedAttempts int }
+	res := dbtx.Conn(ctx, s.db).Raw(`UPDATE admin_accounts SET
+		failed_attempts = CASE WHEN failed_window_start > ? THEN failed_attempts + 1 ELSE 1 END,
+		failed_window_start = CASE WHEN failed_window_start > ? THEN failed_window_start ELSE ? END,
+		updated_at = ?
+		WHERE id = ? RETURNING failed_attempts`, windowFloor, windowFloor, now, now, id).Scan(&out)
+	if res.Error != nil {
+		return 0, res.Error
+	}
+	if res.RowsAffected == 0 {
+		return 0, gorm.ErrRecordNotFound
+	}
+	return out.FailedAttempts, nil
+}
+
+// Lock implements biz.AuthStore.
+func (s *Store) Lock(ctx context.Context, id string, until, at time.Time) error {
 	return dbtx.Conn(ctx, s.db).Model(&model.Account{}).Where("id = ?", id).Updates(map[string]any{
-		"failed_attempts": attempts, "failed_window_start": windowStart, "locked_until": lockedUntil,
-		"updated_at": time.Now().UTC(),
+		"failed_attempts": 0, "failed_window_start": nil, "locked_until": until, "updated_at": at,
 	}).Error
+}
+
+// ClaimTotpStep implements biz.AuthStore: the update only matches a later step, so of two requests
+// with one code exactly one claims it (ACC-82).
+func (s *Store) ClaimTotpStep(ctx context.Context, id string, step int64) (bool, error) {
+	res := dbtx.Conn(ctx, s.db).Model(&model.Account{}).
+		Where("id = ? AND (totp_last_step IS NULL OR totp_last_step < ?)", id, step).
+		Update("totp_last_step", step)
+	return res.RowsAffected == 1, res.Error
 }
 
 // CreateSession implements biz.AuthStore.
@@ -247,7 +274,7 @@ func (s *Store) Enable(ctx context.Context, id string, at time.Time) (*model.Acc
 // ResetTotp implements biz.AccountsStore.
 func (s *Store) ResetTotp(ctx context.Context, id string, at time.Time) (*model.Account, error) {
 	return s.update(ctx, id, at,
-		map[string]any{"totp_secret_enc": nil, "totp_pending_enc": nil, "totp_enabled_at": nil},
+		map[string]any{"totp_secret_enc": nil, "totp_pending_enc": nil, "totp_enabled_at": nil, "totp_last_step": nil},
 		func(tx *gorm.DB) error {
 			if err := tx.Where("admin_id = ?", id).Delete(&model.RecoveryCode{}).Error; err != nil {
 				return err

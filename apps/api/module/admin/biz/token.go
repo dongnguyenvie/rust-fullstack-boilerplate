@@ -3,6 +3,7 @@ package biz
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/hex"
 	"regexp"
@@ -27,7 +28,7 @@ func newSecret(email string) (secret, uri string, err error) {
 		Issuer:      model.TotpIssuer,
 		AccountName: email,
 		Period:      30,
-		SecretSize:  10,
+		SecretSize:  20, // 160 bits, RFC 4226's recommended length (ACC-82)
 		Digits:      otp.DigitsSix,
 		Algorithm:   otp.AlgorithmSHA1,
 	})
@@ -37,16 +38,25 @@ func newSecret(email string) (secret, uri string, err error) {
 	return key.Secret(), key.URL(), nil
 }
 
-// verifyCode checks a code with a ±1 step tolerance.
-func verifyCode(secret, code string, now time.Time) bool {
+// totpPeriod is the TOTP time step (ACC-82).
+const totpPeriod = 30
+
+// verifyCode checks a code with a ±1 step tolerance and returns the time step it matched, which
+// the caller claims once (ClaimTotpStep, ACC-82) so the code cannot be replayed.
+func verifyCode(secret, code string, now time.Time) (int64, bool) {
 	code = strings.TrimSpace(code)
 	if !digits6.MatchString(code) {
-		return false
+		return 0, false
 	}
-	ok, err := totp.ValidateCustom(code, secret, now, totp.ValidateOpts{
-		Period: 30, Skew: 1, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1,
-	})
-	return err == nil && ok
+	opts := totp.ValidateOpts{Period: totpPeriod, Digits: otp.DigitsSix, Algorithm: otp.AlgorithmSHA1}
+	step := now.Unix() / totpPeriod
+	for _, s := range []int64{step, step - 1, step + 1} {
+		want, err := totp.GenerateCodeCustom(secret, time.Unix(s*totpPeriod, 0), opts)
+		if err == nil && subtle.ConstantTimeCompare([]byte(want), []byte(code)) == 1 {
+			return s, true
+		}
+	}
+	return 0, false
 }
 
 func randomToken() (string, error) {

@@ -161,6 +161,7 @@ must land before 14 module phases; inside each wave the phases own disjoint file
   one pull request to `master` at the end. The coordinator logs repo-skills issues in
   `packages/repo-skills/IMPROVEMENTS.md`.
 - 2026-10-31 ENG-575 request deadline skips /v1/realtime, /v1/webhooks/* and the email provider webhooks /v1/email/events* (mounted outside /webhooks/); /readyz is a plain Gin route outside the OpenAPI contract. HF-5.28 widens ENG-575's webhook wording and documents /readyz.
+- 2026-10-31 HF-5.7: outside production, JWT_PRIVATE_KEY and JWT_PUBLIC_KEY both empty make a throwaway RSA pair at boot (internal/config/security.go), so a fresh clone boots with the empty .env.example (ENG-75, ENG-576); access tokens end at restart and processes that must share tokens set a pair. HF-5.28 writes it into ENG-576.
 
 ## Phases
 
