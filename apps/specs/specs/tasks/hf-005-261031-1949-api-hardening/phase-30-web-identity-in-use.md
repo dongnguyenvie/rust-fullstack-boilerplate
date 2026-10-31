@@ -3,7 +3,7 @@ title: "HF-5.30 Web: sign-in copy for IDENTITY_IN_USE"
 id: HF-5.30
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: web
 model: haiku
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 30
 started: "2026-10-31"
-started_at: "2026-10-31T13:33:57.822Z"
+finished: "2026-10-31"
+minutes: 2
 ---
 
 # HF-5.30 Web: sign-in copy for IDENTITY_IN_USE
@@ -59,3 +60,4 @@ HF-5.7 implemented it in the API.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-30)
+- 2026-10-31 in-progress → done (task/hf-5-30) in 2m: Added IDENTITY_IN_USE to auth.errors in EN and VI (the social buttons already render through useAuthFailureMessage, so no code change); web gates pass
