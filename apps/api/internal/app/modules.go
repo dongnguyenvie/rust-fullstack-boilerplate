@@ -78,7 +78,10 @@ func modules(d platform.Deps) []Module {
 	}))
 	sw := swipes.New(d, swipes.WithMatcher(mt.Matcher()),
 		swipes.WithProviders(pr.Port(), sf.Port(), sb.Entitlements(), sb.Balances(), swipeGuard{check: sf.Port().SwipeCheck}))
-	ch := chats.New(d, fl.Port(), sf.Port(), pr.Port())
+	ch := chats.New(d, provide("chats", chats.Providers{
+		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
+		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
+	}))
 	mtLate.swipes, mtLate.chats = sw.MatchesReads(), ch.MatchesReads()
 	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
 	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
@@ -93,7 +96,7 @@ func modules(d platform.Deps) []Module {
 			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
 			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
 			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
-			admin.WithMetricSources(ch.Metrics()), admin.WithUserDetailSections(ch.UserDetail()),
+			admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
 			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
 		fl,
 		ac,

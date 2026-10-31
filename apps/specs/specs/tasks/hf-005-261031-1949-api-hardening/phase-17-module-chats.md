@@ -55,19 +55,46 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 ## Acceptance
 
-- [ ] Constructor `New(d, Providers{…})` (or `New(d)`), D8 shape, one operation per file,
+- [x] Constructor `New(d, Providers{…})` (or `New(d)`), D8 shape, one operation per file,
       `routes.go`, wire structs only in `transport/http`.
-- [ ] No local copy of `output` / `wrap` / `member` / `first` / `publish`.
-- [ ] `tools/checkstructure/tabledebt/<module>.txt` of this module is deleted.
-- [ ] `diff` of the contract before / after is empty (D9.1).
+- [x] No local copy of `output` / `wrap` / `member` / `first` / `publish`.
+- [x] `tools/checkstructure/tabledebt/<module>.txt` of this module is deleted.
+- [x] `diff` of the contract before / after is empty (D9.1).
 
 ## Gates
 
-- [ ] `pnpm gates:api`; no tests. Before done: `git merge plan/hf-5`, run it again.
+- [x] `pnpm gates:api`; no tests. Before done: `git merge plan/hf-5`, run it again.
 
 ## Notes
 
 - From HF-5.6: listeners have no order: chats OnMatchCreated may run after the match's unmatched job; check the match is still active before opening the conversation. (from HF-5.6)
+  Done: `biz/open_conversation.go` reads the match (matches `ChatsReads`) before opening and again
+  after, closing a conversation whose match ended in between.
+- HF-5.17: vendor drivers moved from `chats/provider/` to `chats/gifs`, `chats/video`,
+  `chats/classifier` (`module/<m>/<role>/`); recorded with `pnpm task decide` in the plan's
+  Decisions, committed on `task/hf-5-17` (the coordinator takes it to `plan/hf-5`).
+- HF-5.17: table debt gone: `files` (the key and bucket now come from `Files.Confirm`), `users`
+  (`users/{port,biz}/chats_reads.go` `ChatMembers`: status for CHA-28, first name, locale, demo
+  flag; unread rows filter senders in biz instead of a SQL join), `profiles`
+  (`profiles/{port,biz}/chats_reads.go` `ChatsProfiles` for the icebreakers), `matches`
+  (`matches/{port,biz,storage}/chats_reads.go` `MatchesByID`, `PairMatch`). Each provider got a
+  module-root `chats_reads.go`; no adapter file in `internal/app` was needed (the ports satisfy the
+  chats interfaces). The MESSAGES / FIRST_MESSAGES metrics count per sender in SQL and drop demo
+  senders in biz.
+- HF-5.17: stuck calls: the sweep exists (CHA-110, CHA-113, `biz/calls.go` `sweep`) but runs only
+  when a member starts or reads a call, besides the two delayed `chats.call-timeout` jobs (unique
+  ids). A call whose jobs were lost and whose members never come back stays RINGING / ONGOING. A
+  periodic backstop like `matches.expiry-sweep` would change CHA-113 ("checked when either member
+  starts or reads a call"), so it is left for a spec decision; not done here.
+- HF-5.17: cursors and the GIF cache now encode untagged fields (`At`, `ID`, `Offset`); old
+  cursors and cache entries still decode (Go JSON matches field names case-insensitively).
+- HF-5.17: `port.Chats.MatchSummary` has no consumer outside chats (the `matchConversation`
+  operation serves MAT-21); kept, a later cleanup can drop it.
+- HF-5.17 for HF-5.28: `phase-06-events-outbox.md` Notes still name `chats/provider/video.go`
+  (history only).
+- repo-skills: `pnpm task decide` prints "commit plan.md on plan/hf-5", but a coordinated worker
+  never commits to the plan branch; it should say to commit it on the task branch and tell the
+  coordinator.
 
 ## Log
 

@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"api/internal/enum"
@@ -9,50 +10,70 @@ import (
 	filesport "api/module/files/port"
 )
 
-// ChatUploadSlot is a private presigned PUT for a chat photo or voice note.
-type ChatUploadSlot struct {
-	UploadID  string    `json:"uploadId" doc:"Pass to sendMessage as photoUploadId or voiceUploadId"`
-	UploadURL string    `json:"uploadUrl"`
-	ExpiresAt time.Time `json:"expiresAt"`
+// Files is the private media of chat photos and voice notes (files module).
+type Files interface {
+	// Presign makes a private upload slot for the user.
+	Presign(ctx context.Context, userID string, in filesport.PresignInput) (filesport.Upload, error)
+	// Confirm confirms an upload of the user (the storage size and type check).
+	Confirm(ctx context.Context, id, userID string) (filesport.File, error)
+	// Attach claims a confirmed upload of the user; false when it is not theirs or not UPLOADED.
+	Attach(ctx context.Context, id, userID string) (bool, error)
+	// Release hands an attached file back to the orphan cleanup.
+	Release(ctx context.Context, id string) error
+	// ReadURL is a signed GET URL valid for ttl; "" when the file no longer exists.
+	ReadURL(ctx context.Context, id string, ttl time.Duration) (string, error)
 }
 
-// Classifier is the CHA-60 "Are you sure?" check: true when the text should get the prompt.
-// It never fails (a provider error falls back to the word list).
-type Classifier interface {
-	IsRisky(ctx context.Context, text string) bool
+// UploadSlot is a private presigned PUT for a chat photo or voice note.
+type UploadSlot struct {
+	UploadID  string
+	UploadURL string
+	ExpiresAt time.Time
 }
 
-// CreatePhotoUpload is CHA-7 step 1: a private presigned PUT for a chat photo.
-func (s *Service) CreatePhotoUpload(ctx context.Context, userID, contentType string, sizeBytes int) (ChatUploadSlot, error) {
-	if !contains(model.PhotoTypes, contentType) || sizeBytes < 1 || sizeBytes > model.PhotoMaxBytes {
-		return ChatUploadSlot{}, model.ErrPhotoUnsupported
+// mediaURL signs a private chat file for a few minutes; only members reach a message (CHA-2).
+func mediaURL(ctx context.Context, d Deps, fileID *string) *string {
+	if fileID == nil {
+		return nil
 	}
-	return s.presign(ctx, userID, "chat", contentType, sizeBytes, enum.FileFeatureTypeChatPhoto)
-}
-
-// CreateVoiceUpload is CHA-82 step 1: a private presigned PUT for a voice note (CHA-81).
-func (s *Service) CreateVoiceUpload(ctx context.Context, userID, contentType string, sizeBytes int) (ChatUploadSlot, error) {
-	if !contains(model.VoiceTypes, contentType) || sizeBytes < 1 || sizeBytes > model.VoiceMaxBytes {
-		return ChatUploadSlot{}, model.ErrVoiceInvalid
+	u, err := d.Files.ReadURL(ctx, *fileID, model.MediaURLTTL)
+	if err != nil {
+		d.Log.WarnContext(ctx, "chats: signing a media URL failed", "file", *fileID, "err", err)
+		return nil
 	}
-	return s.presign(ctx, userID, "voice", contentType, sizeBytes, enum.FileFeatureTypeChatVoice)
+	if u == "" {
+		return nil
+	}
+	return &u
 }
 
-func (s *Service) presign(ctx context.Context, userID, name, contentType string, size int, feature enum.FileFeatureType) (ChatUploadSlot, error) {
-	up, err := s.files.Presign(ctx, userID, filesport.PresignInput{
+// presign is step 1 of a chat photo (CHA-7) or voice note (CHA-82): a private presigned PUT of a
+// content type among types, at most maxBytes; anything else is refusal.
+func presign(ctx context.Context, d Deps, userID, name, contentType string, size int, types []string, maxBytes int, feature enum.FileFeatureType, refusal error) (UploadSlot, error) {
+	if !slices.Contains(types, contentType) || size < 1 || size > maxBytes {
+		return UploadSlot{}, refusal
+	}
+	up, err := d.Files.Presign(ctx, userID, filesport.PresignInput{
 		Filename: name + "." + model.Extensions[contentType], ContentType: contentType, FileSize: size, FeatureType: feature,
 	})
 	if err != nil {
-		return ChatUploadSlot{}, err
+		return UploadSlot{}, err
 	}
-	return ChatUploadSlot{UploadID: up.File.ID, UploadURL: up.UploadURL, ExpiresAt: up.ExpiresAt}, nil
+	return UploadSlot{UploadID: up.File.ID, UploadURL: up.UploadURL, ExpiresAt: up.ExpiresAt}, nil
 }
 
-// confirmFile confirms an upload of the caller (the storage size and type check) and that it is a
-// chat file of feature; anything else is refusal.
-func (s *Service) confirmFile(ctx context.Context, userID, uploadID string, feature enum.FileFeatureType, refusal error) (filesport.File, error) {
-	f, err := s.files.Confirm(ctx, uploadID, userID)
+// attachFile confirms the caller's upload, checks it is a chat file of feature and claims it for
+// the message; anything else is refusal.
+func attachFile(ctx context.Context, d Deps, userID, uploadID string, feature enum.FileFeatureType, refusal error) (filesport.File, error) {
+	f, err := d.Files.Confirm(ctx, uploadID, userID)
 	if err != nil || f.FeatureType != feature {
+		return filesport.File{}, refusal
+	}
+	ok, err := d.Files.Attach(ctx, f.ID, userID)
+	if err != nil {
+		return filesport.File{}, err
+	}
+	if !ok {
 		return filesport.File{}, refusal
 	}
 	return f, nil
