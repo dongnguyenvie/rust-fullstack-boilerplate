@@ -65,17 +65,21 @@ func (s *Service) ValidateMemberToken(ctx context.Context, token string) (reqctx
 	return reqctx.Member{UserID: member.ID, SessionID: claims.SessionID, Status: member.Status}, nil
 }
 
-// touchLastActive stamps users.last_active_at at most once per LastActiveThrottle (DIS-80). It
-// runs in the background and never delays or fails the request.
+// touchLastActive stamps users.last_active_at at most once per LastActiveThrottle per member
+// (DIS-80), in the request path: the first request of a throttle window claims it in the cache and
+// runs one UPDATE (bounded by the request deadline and statement_timeout, ENG-575). It never fails
+// the request: a cache error skips the stamp, a failed UPDATE releases the claim so the next
+// request retries.
 func (s *Service) touchLastActive(ctx context.Context, userID string) {
-	bg := context.WithoutCancel(ctx)
-	go func() {
-		n, err := s.Cache.Incr(bg, "last-active:"+userID, model.LastActiveThrottle)
-		if err != nil || n != 1 {
-			return
+	key := "last-active:" + userID
+	n, err := s.Cache.Incr(ctx, key, model.LastActiveThrottle)
+	if err != nil || n != 1 {
+		return // claimed already in this window, or the cache is down: skip the stamp
+	}
+	if err := s.Store.TouchLastActive(ctx, userID, s.Clock.Now()); err != nil {
+		s.Log.WarnContext(ctx, "auth: last active not stored", "userId", userID, "err", err)
+		if err := s.Cache.Delete(ctx, key); err != nil {
+			s.Log.WarnContext(ctx, "auth: last active claim not released", "userId", userID, "err", err)
 		}
-		if err := s.Store.TouchLastActive(bg, userID, s.Clock.Now()); err != nil {
-			s.Log.WarnContext(bg, "auth: last active not stored", "userId", userID, "err", err)
-		}
-	}()
+	}
 }

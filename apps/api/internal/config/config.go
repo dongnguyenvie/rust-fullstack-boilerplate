@@ -27,9 +27,14 @@ type Config struct {
 	PublicAPIURL      string   `env:"PUBLIC_API_URL" envDefault:"http://localhost:7001"`
 	TrustProxyHops    int      `env:"TRUST_PROXY_HOPS" envDefault:"1"`
 	ShutdownTimeoutMS int      `env:"SHUTDOWN_TIMEOUT_MS" envDefault:"15000"`
-	SupportInboxEmail string   `env:"SUPPORT_INBOX_EMAIL"`
+	// ShutdownDrainMS: after SIGTERM /readyz answers 503 and the process keeps serving this long (ENG-575).
+	ShutdownDrainMS int `env:"SHUTDOWN_DRAIN_MS" envDefault:"5000"`
+	// RequestTimeoutMS is the deadline of every operation's ctx (ENG-575).
+	RequestTimeoutMS  int    `env:"REQUEST_TIMEOUT_MS" envDefault:"15000"`
+	SupportInboxEmail string `env:"SUPPORT_INBOX_EMAIL"`
 
 	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgresql://user:password@localhost:5432/heart_flint?sslmode=disable"`
+	DB          DB
 
 	CacheDriver  string `env:"CACHE_DRIVER" envDefault:"memory"`
 	PubSubDriver string `env:"PUBSUB_DRIVER" envDefault:"memory"`
@@ -53,6 +58,15 @@ type Config struct {
 	Chat       Chat
 	Users      Users
 	Seed       Seed
+}
+
+// DB bounds the database: per-statement time and the connection pool (ENG-575).
+type DB struct {
+	// StatementTimeoutMS is Postgres statement_timeout on every connection, below REQUEST_TIMEOUT_MS.
+	StatementTimeoutMS int `env:"DB_STATEMENT_TIMEOUT_MS" envDefault:"10000"`
+	MaxOpenConns       int `env:"DB_MAX_OPEN_CONNS" envDefault:"20"`
+	MaxIdleConns       int `env:"DB_MAX_IDLE_CONNS" envDefault:"10"`
+	ConnMaxLifetimeS   int `env:"DB_CONN_MAX_LIFETIME_S" envDefault:"1800"`
 }
 
 // Auth holds token keys, lifetimes and the social sign-in audiences.
@@ -231,6 +245,26 @@ func (c *Config) ShutdownTimeout() time.Duration {
 	return time.Duration(c.ShutdownTimeoutMS) * time.Millisecond
 }
 
+// ShutdownDrain is SHUTDOWN_DRAIN_MS as a duration.
+func (c *Config) ShutdownDrain() time.Duration {
+	return time.Duration(c.ShutdownDrainMS) * time.Millisecond
+}
+
+// RequestTimeout is REQUEST_TIMEOUT_MS as a duration.
+func (c *Config) RequestTimeout() time.Duration {
+	return time.Duration(c.RequestTimeoutMS) * time.Millisecond
+}
+
+// StatementTimeout is DB_STATEMENT_TIMEOUT_MS as a duration.
+func (d DB) StatementTimeout() time.Duration {
+	return time.Duration(d.StatementTimeoutMS) * time.Millisecond
+}
+
+// ConnMaxLifetime is DB_CONN_MAX_LIFETIME_S as a duration.
+func (d DB) ConnMaxLifetime() time.Duration {
+	return time.Duration(d.ConnMaxLifetimeS) * time.Second
+}
+
 // WorkersEnabled reports JOBS_WORKERS=on.
 func (c *Config) WorkersEnabled() bool { return !strings.EqualFold(c.JobsWorkers, "off") }
 
@@ -255,6 +289,7 @@ func (c *Config) validate() error {
 			errs = append(errs, fmt.Errorf("config: SMS_PROVIDER=%s is refused in production", c.SMS.Provider))
 		}
 	}
+	errs = append(errs, c.validateRuntime()...)
 	for name, driver := range map[string]string{
 		"CACHE_DRIVER":  c.CacheDriver,
 		"PUBSUB_DRIVER": c.PubSubDriver,
@@ -268,4 +303,34 @@ func (c *Config) validate() error {
 	}
 	errs = append(errs, c.validateRedis()...)
 	return errors.Join(errs...)
+}
+
+// validateRuntime checks the bounds of ENG-575: every limit positive, the statement timeout below
+// the request deadline, the drain inside the shutdown budget, idle connections within the pool.
+func (c *Config) validateRuntime() []error {
+	var errs []error
+	for _, v := range []struct {
+		name  string
+		value int
+	}{
+		{"SHUTDOWN_TIMEOUT_MS", c.ShutdownTimeoutMS},
+		{"REQUEST_TIMEOUT_MS", c.RequestTimeoutMS},
+		{"DB_STATEMENT_TIMEOUT_MS", c.DB.StatementTimeoutMS},
+		{"DB_MAX_OPEN_CONNS", c.DB.MaxOpenConns},
+		{"DB_CONN_MAX_LIFETIME_S", c.DB.ConnMaxLifetimeS},
+	} {
+		if v.value <= 0 {
+			errs = append(errs, fmt.Errorf("config: %s must be positive (got %d)", v.name, v.value))
+		}
+	}
+	if c.ShutdownDrainMS < 0 || c.ShutdownDrainMS >= c.ShutdownTimeoutMS {
+		errs = append(errs, fmt.Errorf("config: SHUTDOWN_DRAIN_MS must be 0 or more and below SHUTDOWN_TIMEOUT_MS (got %d)", c.ShutdownDrainMS))
+	}
+	if c.DB.StatementTimeoutMS >= c.RequestTimeoutMS {
+		errs = append(errs, fmt.Errorf("config: DB_STATEMENT_TIMEOUT_MS (%d) must be below REQUEST_TIMEOUT_MS (%d)", c.DB.StatementTimeoutMS, c.RequestTimeoutMS))
+	}
+	if c.DB.MaxIdleConns < 0 || c.DB.MaxIdleConns > c.DB.MaxOpenConns {
+		errs = append(errs, fmt.Errorf("config: DB_MAX_IDLE_CONNS must be between 0 and DB_MAX_OPEN_CONNS (got %d)", c.DB.MaxIdleConns))
+	}
+	return errs
 }
