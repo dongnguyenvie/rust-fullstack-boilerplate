@@ -37,10 +37,11 @@ import (
 	"api/component/sms/stub"
 	"api/component/sms/twilio"
 	"api/component/storeverify"
+	"api/component/storeverify/appstore"
+	"api/component/storeverify/googleplay"
 	"api/component/tokenprovider/jwt"
 	"api/component/uploadprovider/s3"
 	"api/internal/config"
-	"api/internal/enum"
 	"api/internal/platform"
 	"api/middleware"
 )
@@ -144,7 +145,7 @@ func Build(ctx context.Context, cfg *config.Config, log *slog.Logger) (*Runtime,
 		Tokens: tokens, Hasher: argon2id.New(argon2id.DefaultParams), Cipher: cipher,
 		Uploads: uploads, Mailer: mail, SMS: sender, Push: expo.New(cfg.Expo.AccessToken),
 		Audit: auditpostgres.New(db), Analytics: analytics, Guards: middleware.NewGuards(),
-		Realtime: rt.Hub, Images: goimage.New(), Stores: noopStores(),
+		Realtime: rt.Hub, Images: goimage.New(), Stores: newStores(cfg, log),
 	}
 	return rt, nil
 }
@@ -165,7 +166,7 @@ func Offline(cfg *config.Config, log *slog.Logger) *Runtime {
 			Hasher: argon2id.New(argon2id.DefaultParams), Cipher: cipher,
 			Mailer: mail, SMS: stub.New(log), Push: expo.New(""), Audit: a,
 			Analytics: observability.NoopAnalytics{}, Guards: middleware.NewGuards(),
-			Realtime: hub, Images: goimage.New(), Stores: noopStores(),
+			Realtime: hub, Images: goimage.New(), Stores: newStores(cfg, log),
 		},
 		close: []func(context.Context) error{
 			func(context.Context) error { return c.Close() },
@@ -175,10 +176,19 @@ func Offline(cfg *config.Config, log *slog.Logger) *Runtime {
 	}
 }
 
-func noopStores() map[enum.SubscriptionStore]storeverify.Verifier {
-	return map[enum.SubscriptionStore]storeverify.Verifier{
-		enum.SubscriptionStoreAppStore:  noopStore{},
-		enum.SubscriptionStorePlayStore: noopStore{},
+// newStores builds the store drivers; without credentials they answer STORE_UNAVAILABLE.
+func newStores(cfg *config.Config, log *slog.Logger) storeverify.Stores {
+	st := cfg.Stores
+	return storeverify.Stores{
+		AppStore: appstore.New(appstore.Config{
+			BundleID: st.AppStoreBundleID, IssuerID: st.AppStoreIssuerID, KeyID: st.AppStoreKeyID,
+			PrivateKey: st.AppStorePrivateKey, Environment: st.AppStoreEnvironment, AppAppleID: st.AppStoreAppAppleID,
+			RootCerts: st.AppStoreRootCerts,
+		}, log),
+		GooglePlay: googleplay.New(googleplay.Config{
+			PackageName: st.GooglePlayPackageName, ServiceAccount: st.GooglePlayServiceAccount,
+			PubSubAudience: st.GooglePlayPubSubAudience, PubSubServiceEmail: st.GooglePlayPubSubServiceEmail,
+		}, log),
 	}
 }
 

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"time"
 
-	"api/component/storeverify"
 	"api/internal/enum"
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
@@ -14,6 +13,7 @@ import (
 	photosbiz "api/module/photos/biz"
 	profilesbiz "api/module/profiles/biz"
 	safetybiz "api/module/safety/biz"
+	usersport "api/module/users/port"
 )
 
 // No-op adapters for providers that are not merged yet. Each has a TODO naming the phase that
@@ -21,18 +21,6 @@ import (
 
 // errNotImplemented is returned by every no-op adapter.
 var errNotImplemented = errors.New("not implemented yet")
-
-// noopStore stands in for the App Store and Google Play verifiers.
-// TODO(HF-3.5): the subscriptions phase adds the real verifiers.
-type noopStore struct{}
-
-func (noopStore) Verify(context.Context, storeverify.Purchase) (storeverify.Transaction, error) {
-	return storeverify.Transaction{}, errNotImplemented
-}
-
-func (noopStore) DecodeNotification(context.Context, []byte) (storeverify.Notification, error) {
-	return storeverify.Notification{}, errNotImplemented
-}
 
 // noopMetricSource stands in for the modules that count the dashboard metrics: it measures
 // nothing, so the nightly job writes no row for it.
@@ -123,9 +111,6 @@ func (noopPassports) Applied(context.Context, []string, string) (map[string]prof
 	return map[string]profilesbiz.AppliedPassport{}, nil
 }
 
-// noopEntitlements stands in for the subscriptions module: everyone is on the free tier.
-// TODO(HF-3.5): the subscriptions module's port answers from the entitlements.
-
 // noopBanList stands in for the ban list of moderation: nobody is banned.
 // TODO(HF-3.4): the moderation phase provides the ban-list checker.
 type noopBanList struct{}
@@ -152,24 +137,10 @@ type noopPhotos struct{}
 func (noopPhotos) CountUsable(context.Context, string) (int, error) { return 0, nil }
 func (noopPhotos) CountActive(context.Context, string) (int, error) { return 0, nil }
 
-// noopEntitlements stands in for the plan features: no member has one (passport refused).
-// TODO(HF-3.5): the subscriptions phase provides the entitlements.
-type noopEntitlements struct{}
-
-func (noopEntitlements) Has(context.Context, string, enum.PaidFeature) (bool, error) {
-	return false, nil
-}
-
-// Quota is the free tier of SUB-1: 50 likes per 12 h, 1 super like a day, no Boost.
-func (noopEntitlements) Quota(_ context.Context, _ string, kind enum.QuotaKind) (*int, error) {
-	free := map[enum.QuotaKind]int{enum.QuotaKindLikes: 50, enum.QuotaKindSuperLikes: 1, enum.QuotaKindBoosts: 0}
-	n := free[kind]
-	return &n, nil
-}
-
 // noopAdminUserIndex stands in for the member search filters other modules own (report id, tier,
 // flagged, open report): no member matches them.
-// TODO(HF-3.4, HF-3.5): moderation, safety and subscriptions provide the index.
+// TODO(HF-3.4): moderation and safety provide the report, flag and open-report filters
+// (subscriptions answers the tier filter through adminUserIndex).
 type noopAdminUserIndex struct{}
 
 func (noopAdminUserIndex) ReportedUserOf(context.Context, string) (string, bool, error) {
@@ -192,17 +163,14 @@ func (noopSwipeGuard) Consume(context.Context, string, time.Time) (*time.Time, e
 	return nil, nil
 }
 
-// noopBalances stands in for the purchased consumables (SUB-43): none to spend.
-// TODO(HF-3.5): the subscriptions module provides the balances (joining discoveryport.TxFrom).
-type noopBalances struct{}
-
-func (noopBalances) Balance(context.Context, string, enum.ConsumableKind) (int, error) { return 0, nil }
-
-func (noopBalances) Spend(context.Context, string, enum.ConsumableKind, string) (bool, error) {
-	return false, nil
+// adminUserIndex is the member search index of users: subscriptions answers the tier filter, the
+// rest stands in for moderation and safety (noopAdminUserIndex).
+type adminUserIndex struct {
+	noopAdminUserIndex
+	paid interface {
+		PaidUserIDs(ctx context.Context, tier enum.SubscriptionTier) ([]string, error)
+	}
 }
-
-func (noopBalances) Restore(context.Context, string, enum.ConsumableKind, string) error { return nil }
 
 // noopSafetyMembers stands in for the users and profiles modules in safety: no member exists, so
 // no one can be blocked or reported yet.
@@ -317,3 +285,18 @@ func (noopVerificationFiles) Confirm(context.Context, string, string) (moderatio
 func (noopVerificationFiles) Attach(context.Context, string, string) (bool, error) { return false, nil }
 
 func (noopVerificationFiles) Release(context.Context, string) error { return nil }
+
+func (a adminUserIndex) PaidUserIDs(ctx context.Context, tier enum.SubscriptionTier) ([]string, error) {
+	return a.paid.PaidUserIDs(ctx, tier)
+}
+
+// latePassports hands the users module's passports to subscriptions, which is built first because
+// users needs its entitlements (DIS-115).
+type latePassports struct{ p usersport.Passports }
+
+func (l *latePassports) ClearPassport(ctx context.Context, userID string) error {
+	if l.p == nil {
+		return nil
+	}
+	return l.p.ClearPassport(ctx, userID)
+}

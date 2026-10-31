@@ -25,7 +25,6 @@ import (
 	"api/component/tokenprovider"
 	"api/component/uploadprovider"
 	"api/internal/config"
-	"api/internal/enum"
 	"api/middleware"
 )
 
@@ -51,8 +50,8 @@ type Deps struct {
 	Analytics observability.Analytics
 	Realtime  realtime.Sender
 	Images    imageproc.Processor
-	// Stores verifies purchases, by store.
-	Stores map[enum.SubscriptionStore]storeverify.Verifier
+	// Stores are the App Store and Google Play drivers (in-app purchases).
+	Stores storeverify.Stores
 	// Guards protect operations; the auth and admin modules bind their token validators.
 	Guards *middleware.Guards
 }
