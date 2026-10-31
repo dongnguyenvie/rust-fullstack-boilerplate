@@ -3,19 +3,20 @@ title: "HF-3.8 Fix: Spec chat.md still describes GraphQL subscriptions; the new 
 id: HF-3.8
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: spec
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-8
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-3.6
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 8
+started: "2026-10-31"
 ---
 
 # HF-3.8 Fix: Spec chat.md still describes GraphQL subscriptions; the new operations setConversationViewing and matchConversation have no rule
@@ -49,3 +50,5 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
   `pnpm check:docs`.
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-8)
