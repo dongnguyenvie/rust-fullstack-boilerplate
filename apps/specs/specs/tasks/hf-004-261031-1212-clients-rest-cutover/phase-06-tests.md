@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5]
+blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5, HF-4.7, HF-4.8]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
@@ -63,3 +63,6 @@ The whole spec.
   phases reuse them. Stop the stack at the end (`down`), volumes included.
 
 ## Log
+
+- 2026-10-31 waiting for HF-4.7 too
+- 2026-10-31 waiting for HF-4.8 too
