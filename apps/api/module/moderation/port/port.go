@@ -27,19 +27,6 @@ const (
 	TopicActionTaken = model.TopicActionTaken
 )
 
-// VerificationOutcome and TopicVerificationDecided are kept only so notifications still builds:
-// selfie verification is gone, so nothing publishes the topic and no outcome exists.
-// TODO(BP-1.11): notifications drops its verification push (NTF-27); then delete both, the
-// VerificationOutcome method of the Adapter and the Verifications provider (BP-1.13 wiring).
-type VerificationOutcome struct {
-	UserID   string
-	Decided  bool
-	Approved bool
-}
-
-// TopicVerificationDecided is never published (see VerificationOutcome).
-const TopicVerificationDecided = "moderation.verificationDecided"
-
 // ReportIndex is the report id search of the admin member search (ADM-8).
 type ReportIndex interface {
 	ReportedUserOf(ctx context.Context, reportID string) (string, bool, error)
@@ -92,11 +79,6 @@ func (a *Adapter) EndSuspension(ctx context.Context, userID string) (bool, error
 // Sections are the blocks of a member's detail page that moderation owns: the sanctions, the
 // reports and flags, and the ban list.
 func (a *Adapter) Sections() []adminport.UserDetailSection { return a.c.Sections }
-
-// VerificationOutcome finds no request: selfie verification is gone (see the type).
-func (a *Adapter) VerificationOutcome(context.Context, string) (VerificationOutcome, bool, error) {
-	return VerificationOutcome{}, false, nil
-}
 
 // ReportedUserOf is the reported member of a report id (the admin member search by report id).
 func (a *Adapter) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {

@@ -34,6 +34,8 @@ type PresignInput struct {
 type Upload struct {
 	File      File
 	UploadURL string
+	// Headers are the headers the PUT must send (PHO-3).
+	Headers   map[string]string
 	ExpiresIn int
 	ExpiresAt time.Time
 }
@@ -87,7 +89,7 @@ func (a *Adapter) Presign(ctx context.Context, userID string, in PresignInput) (
 	if err != nil {
 		return Upload{}, err
 	}
-	return Upload{File: view(r.File), UploadURL: r.UploadURL, ExpiresIn: r.ExpiresIn, ExpiresAt: r.ExpiresAt}, nil
+	return Upload{File: view(r.File), UploadURL: r.UploadURL, Headers: r.Headers, ExpiresIn: r.ExpiresIn, ExpiresAt: r.ExpiresAt}, nil
 }
 
 // Confirm implements Files.
