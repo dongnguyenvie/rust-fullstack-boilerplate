@@ -48,6 +48,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	if err := r.Schedule("files-cleanup-orphans", "0 * * * *", jobCleanupOrphans, nil); err != nil {
 		m.d.Log.Error("schedule files cleanup", "err", err)
 	}
+	// gen:jobs
 }
 
 // Port is the files module for other modules.

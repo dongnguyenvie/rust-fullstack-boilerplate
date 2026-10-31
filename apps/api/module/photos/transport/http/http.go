@@ -55,6 +55,8 @@ func (h *Handler) op(api huma.API, id, method, path, summary string) huma.Operat
 func (h *Handler) Register(api huma.API) {
 	h.registerPhotos(api)
 	h.registerVideo(api)
+
+	// gen:operations
 }
 
 var (

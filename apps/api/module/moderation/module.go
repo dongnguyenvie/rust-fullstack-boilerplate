@@ -141,4 +141,5 @@ func (m *Module) Jobs(r queue.Registry) {
 			m.d.Log.Error("moderation: subscribing to events failed", "err", err)
 		}
 	}
+	// gen:jobs
 }

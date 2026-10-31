@@ -103,6 +103,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	if q, ok := r.(queue.Enqueuer); ok {
 		m.enqueueInitialBackfill(q)
 	}
+	// gen:jobs
 }
 
 // enqueueInitialBackfill queues the 90-day backfill once when no daily_metrics row exists; the

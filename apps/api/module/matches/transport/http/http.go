@@ -167,6 +167,8 @@ func (h *Handler) Register(api huma.API) {
 		})
 
 	documentRealtime(api, MatchCreatedEvent{}, MatchRemovedEvent{})
+
+	// gen:operations
 }
 
 // documentRealtime adds the event schemas to the oneOf of GET /v1/realtime's 101 response.

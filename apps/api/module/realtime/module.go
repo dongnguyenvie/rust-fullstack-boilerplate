@@ -31,4 +31,6 @@ func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 func (m *Module) RegisterGin(r gin.IRouter) { m.handler.RegisterGin(r) }
 
 // Jobs has none.
-func (m *Module) Jobs(queue.Registry) {}
+func (m *Module) Jobs(r queue.Registry) {
+	// gen:jobs
+}

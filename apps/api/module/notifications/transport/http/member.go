@@ -242,4 +242,6 @@ func (h *Handler) Register(api huma.API) {
 		}
 		return ok(), nil
 	})
+
+	// gen:operations
 }

@@ -113,4 +113,6 @@ func (h *Handler) Register(api huma.API) {
 			l, err := h.Limits.Get(ctx, id)
 			return wrap(SwipeLimitsBody{Limits: l}, err)
 		})
+
+	// gen:operations
 }

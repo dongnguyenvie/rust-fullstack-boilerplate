@@ -107,6 +107,8 @@ func (h *Handler) Register(api huma.API) {
 	huma.Register(api, h.member(api, "myPassport", http.MethodGet, "/me/passport", "My passport", true), h.myPassport)
 	huma.Register(api, h.member(api, "setPassportLocation", http.MethodPut, "/me/passport", "Swipe from a catalog city", true), h.setPassport)
 	huma.Register(api, h.member(api, "clearPassport", http.MethodDelete, "/me/passport", "Back to my real location", true), h.clearPassport)
+
+	// gen:operations
 }
 
 // OkOutput is a plain acknowledgement.

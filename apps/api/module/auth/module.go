@@ -75,4 +75,6 @@ func (m *Module) Accounts() port.Accounts { return m.svc }
 func (m *Module) Register(api huma.API) { m.http.Register(api) }
 
 // Jobs binds no job: OTP, sessions and consent need none.
-func (m *Module) Jobs(queue.Registry) {}
+func (m *Module) Jobs(r queue.Registry) {
+	// gen:jobs
+}

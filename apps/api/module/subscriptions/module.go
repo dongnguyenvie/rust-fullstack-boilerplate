@@ -88,6 +88,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	if _, ok := r.(queue.Queue); ok {
 		go m.listen(context.Background())
 	}
+	// gen:jobs
 }
 
 // listen removes a purged member's subscription data (ACC-61).

@@ -51,6 +51,8 @@ func (h *Handler) op(api huma.API, id, method, path, summary string) huma.Operat
 func (h *Handler) Register(api huma.API) {
 	h.registerProfile(api)
 	h.registerSpotify(api)
+
+	// gen:operations
 }
 
 // present lists the top-level keys of a JSON object body, so a partial update can tell an

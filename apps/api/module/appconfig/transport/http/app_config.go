@@ -280,6 +280,8 @@ func (h *Handler) Register(api huma.API) {
 		out.Body.Document = toLegal(d)
 		return out, nil
 	})
+
+	// gen:operations
 }
 
 // exempt are the operations that stay open during maintenance and for outdated builds (the app

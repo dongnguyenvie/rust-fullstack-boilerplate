@@ -298,4 +298,6 @@ func (h *Handler) Register(api huma.API) {
 		out.Body.Request = toRequest(r)
 		return out, nil
 	})
+
+	// gen:operations
 }

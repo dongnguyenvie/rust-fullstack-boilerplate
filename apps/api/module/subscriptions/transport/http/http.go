@@ -266,6 +266,8 @@ func (h *Handler) Register(api huma.API) {
 		})
 
 	h.registerAdmin(api)
+
+	// gen:operations
 }
 
 func (h *Handler) registerAdmin(api huma.API) {

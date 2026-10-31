@@ -69,6 +69,7 @@ func (m *Module) Jobs(r queue.Registry) {
 	_ = r.Schedule(model.ScheduleNightlyLikeRatio, model.CronNightlyLikeRatio, model.JobNightlyLikeRatio, nil)
 	_ = r.Schedule(model.SchedulePurgeSentAnyway, model.CronPurgeSentAnyway, model.JobPurgeSentAnyway, nil)
 
+	// gen:jobs
 	sub, err := m.svc.PubSub.Subscribe(context.Background(), model.TopicUserPurged)
 	if err != nil {
 		m.svc.Log.Error("safety: listener not started", "err", err)

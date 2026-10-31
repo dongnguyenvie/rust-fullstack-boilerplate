@@ -81,4 +81,5 @@ func (m *Module) Jobs(r queue.Registry) {
 	if err := m.svc.Listen(context.Background()); err != nil {
 		m.svc.Log.Error("profiles: listeners not started", "err", err)
 	}
+	// gen:jobs
 }

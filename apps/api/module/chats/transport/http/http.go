@@ -277,6 +277,8 @@ func upload(slot biz.ChatUploadSlot, err error) (*CreateChatUploadOutput, error)
 func (h *Handler) Register(api huma.API) {
 	h.registerChats(api)
 	h.registerCalls(api)
+
+	// gen:operations
 }
 
 func (h *Handler) registerChats(api huma.API) {

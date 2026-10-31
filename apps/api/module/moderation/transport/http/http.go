@@ -101,4 +101,6 @@ func (h *Handler) Register(api huma.API) {
 	h.registerQueues(api)
 	h.registerActions(api)
 	h.registerVerification(api)
+
+	// gen:operations
 }

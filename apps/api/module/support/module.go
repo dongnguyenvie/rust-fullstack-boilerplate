@@ -33,4 +33,7 @@ func New(d platform.Deps, files filesport.Files) *Module {
 func (m *Module) Register(api huma.API) { m.handler.Register(api) }
 
 // Jobs binds the mail job.
-func (m *Module) Jobs(r queue.Registry) { r.Register(biz.JobMail, m.mails.Handle) }
+func (m *Module) Jobs(r queue.Registry) {
+	r.Register(biz.JobMail, m.mails.Handle)
+	// gen:jobs
+}

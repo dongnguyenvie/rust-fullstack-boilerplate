@@ -168,4 +168,6 @@ func (h *Handler) Register(api huma.API) {
 			}
 			return wrap(SafetyOKOutput{OK: true}, h.Svc.RemoveAllContactBlocks(ctx, userID))
 		})
+
+	// gen:operations
 }
