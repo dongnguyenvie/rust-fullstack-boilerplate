@@ -3,7 +3,7 @@ title: "HF-5.23 API module moderation part 2: actions, queues, appeals, reports"
 id: HF-5.23
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 23
 started: "2026-10-31"
-started_at: "2026-10-31T14:50:43.958Z"
+finished: "2026-10-31"
+minutes: 22
 ---
 
 # HF-5.23 API module moderation part 2: actions, queues, appeals, reports
@@ -70,7 +71,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 
 - From HF-5.2: moderation Act still runs its audit and afterAction (session revocation, ended matches, event) on the request ctx after commit; register them with dbtx.AfterCommit (runs on WithoutCancel). (from HF-5.2)
 - From HF-5.13: nothing calls moderation FlaggedUserIDs / OpenReportedUserIDs any more (users uses the new users_reads FlaggedAmong / OpenReportedAmong); delete them. (from HF-5.13)
-
 - Shape: the parent `biz/` is one use case per file (`Act`, `ClaimItem`, `ReleaseItem`, `SweepClaims`,
   `ModerationActions`, `Notices`, `AcknowledgeNotice`, `EndSuspension` (Run + Sweep), `FindBan`, `OnBanList`,
   `BanEntries`, `AddBanEntry`, `RemoveBanEntry`, `AppealOffers` (ForUser / ForBan), `SubmitAppeal`, `AppealQueue`,
@@ -106,3 +106,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-23)
+- 2026-10-31 in-progress → done (task/hf-5-23) in 22m: moderation queues, sanctions, ban list and appeals to the convention: use-case structs, one op per file, wire structs in transport/http; reports/flags/snapshots via safety moderation_reads, staff emails via admin moderation_reads, demo via users DemoAmong; debt file deleted; Act audit/after on AfterCommit, appeals batched, CLEAR_CONTENT uses content:clear; contract identical, gates:api green
