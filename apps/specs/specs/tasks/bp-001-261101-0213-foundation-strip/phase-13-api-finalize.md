@@ -57,5 +57,6 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 ## Notes
 
 - From BP-1.3: packages/core leftovers listed in BP-1.3 Notes (phase-03-spec-kept.md). (from BP-1.3)
+- From BP-1.6: go mod tidy (rekognition likely unused); enums FileFeatureTypeVerificationSelfie, ReportResolutionClearContent, ModerationPriority, PermissionKeyContentClear/PhotoReview, NotificationTypeVerificationDecided + core mirrors; dead code ph.ModerationReads(), ChatPhotos port methods, platform.Deps image/upload use (see BP-1.6 Notes). (from BP-1.6)
 
 ## Log
