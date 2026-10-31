@@ -151,6 +151,9 @@ pnpm lint:names                       # ls-lint, with the apps/api block
 | [HF-2.9](./phase-09-fix-openapi-dump-panics-duplicate-schema) | Fix: OpenAPI dump panics: duplicate schema name Place (users biz.Place and profiles biz.Place) | api | sonnet | no | — |
 | [HF-2.10](./phase-10-fix-api-wiring-pass-2-pushgate) | Fix: API wiring pass 2: PushGate, safety members / matches / conversations / swipes / snapshot, admin user index report / flag filters and users ExportSources are still no-ops | api | opus | no | — |
 | [HF-2.11](./phase-11-fix-adminsetaccountrole-put-v1-admin-accounts) | Fix: adminSetAccountRole PUT /v1/admin/accounts/{id}/role does not declare its id path parameter, so openapi.yaml is invalid | api | sonnet | no | — |
+| [HF-2.12](./phase-12-fix-a-denied-admin-permission-is) | Fix: A denied admin permission is not written to the audit log as permission_denied (ADM-6, ADM-15): middleware.RequirePermission only returns PERMISSION_REQUIRED | api | sonnet | no | — |
+| [HF-2.13](./phase-13-fix-admin-account-changes-are-audited) | Fix: Admin account changes are audited after the change commits, not in the same transaction (accounts.go record after store call): a failed audit write leaves an unaudited change | api | sonnet | no | — |
+| [HF-2.14](./phase-14-fix-metrics-backfill-admin-metrics-backfill) | Fix: Metrics backfill (admin.metrics.backfill, ADM-42) is never enqueued when daily_metrics is empty at start-up | api | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

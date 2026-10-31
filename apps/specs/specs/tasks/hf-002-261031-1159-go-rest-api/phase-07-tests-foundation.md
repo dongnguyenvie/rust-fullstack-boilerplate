@@ -3,19 +3,20 @@ title: "HF-2.7 Tests: Go API foundation unit and HTTP tests, boots"
 id: HF-2.7
 kind: phase
 plan: HF-2
-status: in-progress
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
 owner: task/hf-2-7
 branch: plan/hf-2
-blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6, HF-2.8, HF-2.9, HF-2.10, HF-2.11]
+blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6, HF-2.8, HF-2.9, HF-2.10, HF-2.11, HF-2.12, HF-2.13, HF-2.14]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 7
 started: "2026-10-31"
+rerun: yes
 ---
 
 # HF-2.7 Tests: Go API foundation unit and HTTP tests, boots
@@ -82,3 +83,6 @@ dating modules are tested in HF-3.6).
 - 2026-10-31 waiting for HF-2.10 too
 - 2026-10-31 waiting for HF-2.11 too
 - 2026-10-31 todo → in-progress (task/hf-2-7)
+- 2026-10-31 in-progress → blocked (task/hf-2-7): waiting for HF-2.12
+- 2026-10-31 waiting for HF-2.13 too
+- 2026-10-31 waiting for HF-2.14 too
