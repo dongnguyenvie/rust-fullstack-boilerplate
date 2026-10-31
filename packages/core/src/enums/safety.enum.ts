@@ -15,12 +15,10 @@ export enum ReportReason {
   OTHER = 'OTHER',
 }
 
-/** SAF-9: where the report was filed from. `PAST_CONTACT` is Settings → Past matches (SAF-13). */
+/** SAF-9: where the report was filed from. */
 export enum ReportContext {
   PROFILE = 'PROFILE',
   CHAT = 'CHAT',
-  MATCH = 'MATCH',
-  PAST_CONTACT = 'PAST_CONTACT',
 }
 
 export enum ReportStatus {
@@ -48,22 +46,12 @@ export enum ModerationPriority {
 }
 
 /**
- * Automatic flags for moderators. `LIKE_EVERYONE` is the SAF-26 "suspected bot",
- * `RATE_LIMITED` a member who hit a daily hard cap or the CHA-32 spam check,
+ * Automatic flags for moderators. `RATE_LIMITED` a member who hit a hard cap (the report limit),
  * `AUTO_HIDDEN` SAF-18 / SAF-16.
  */
 export enum UserFlagType {
-  LIKE_EVERYONE = 'LIKE_EVERYONE',
   RATE_LIMITED = 'RATE_LIMITED',
   AUTO_HIDDEN = 'AUTO_HIDDEN',
   /** MOD-9: three automatic photo rejections in 24 h; raised by moderation. */
   PHOTO_REJECTIONS = 'PHOTO_REJECTIONS',
-  /** CHA-66: repeated "Send anyway" on the chat "Are you sure?" prompt. */
-  OFFENSIVE_MESSAGES = 'OFFENSIVE_MESSAGES',
-}
-
-/** SAF-47..57: block contacts. */
-export enum ContactKind {
-  PHONE = 'PHONE',
-  EMAIL = 'EMAIL',
 }

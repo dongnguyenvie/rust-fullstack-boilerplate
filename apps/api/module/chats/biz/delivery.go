@@ -9,7 +9,7 @@ import (
 )
 
 // delivered runs in the transaction that makes a message visible (a send, or a photo approved):
-// chats.messageSent for notifications, matches and analytics commits with it; the realtime event
+// chats.messageSent for notifications and analytics commits with it; the realtime event
 // to both members and the analytics event follow the commit.
 func delivered(ctx context.Context, r reader, m model.Message, a Access) error {
 	recipient := a.Other.UserID
@@ -36,7 +36,7 @@ func delivered(ctx context.Context, r reader, m model.Message, a Access) error {
 		preview = ptr(string(runes))
 	}
 	return r.d.Events.Publish(ctx, model.TopicMessageSent, model.MessageSentEvent{
-		MessageID: m.ID, ConversationID: m.ConversationID, MatchID: a.MatchID, SenderID: m.SenderID,
+		MessageID: m.ID, ConversationID: m.ConversationID, SenderID: m.SenderID,
 		RecipientID: recipient, Kind: m.Kind, Text: preview, First: first, CreatedAt: m.CreatedAt,
 	})
 }

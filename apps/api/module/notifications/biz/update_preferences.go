@@ -14,7 +14,7 @@ type UpdatePreferencesStore interface {
 
 // PreferencesPatch changes only the given toggles (NTF-13).
 type PreferencesPatch struct {
-	NewMatch, NewMessage, SuperLike, AccountUpdates *bool
+	NewMessage *bool
 }
 
 // UpdatePreferences changes the given toggles (NTF-13).
@@ -28,9 +28,7 @@ func NewUpdatePreferences(store UpdatePreferencesStore, _ Deps) *UpdatePreferenc
 // Run changes the given toggles.
 func (u *UpdatePreferences) Run(ctx context.Context, userID string, in PreferencesPatch) (model.Preferences, error) {
 	changes := map[string]any{}
-	for col, v := range map[string]*bool{
-		"new_match": in.NewMatch, "new_message": in.NewMessage, "super_like": in.SuperLike, "account_updates": in.AccountUpdates,
-	} {
+	for col, v := range map[string]*bool{"new_message": in.NewMessage} {
 		if v != nil {
 			changes[col] = *v
 		}

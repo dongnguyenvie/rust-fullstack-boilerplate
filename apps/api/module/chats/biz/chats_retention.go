@@ -15,9 +15,9 @@ type ChatsRetentionStore interface {
 	ScrubMessages(ctx context.Context, ids []string, at time.Time) error
 	// ClosedBefore returns up to limit conversations closed before cutoff.
 	ClosedBefore(ctx context.Context, cutoff time.Time, limit int) ([]string, error)
-	// MessageFiles returns the photo and voice file ids of the conversations' messages.
+	// MessageFiles returns the photo file ids of the conversations' messages.
 	MessageFiles(ctx context.Context, conversationIDs []string) ([]string, error)
-	// DeleteConversations hard-deletes conversations (members, messages and calls cascade).
+	// DeleteConversations hard-deletes conversations (members and messages cascade).
 	DeleteConversations(ctx context.Context, ids []string) error
 }
 
@@ -60,11 +60,9 @@ func (u *ChatsRetention) scrubUnsent(ctx context.Context) (int, error) {
 	ids := make([]string, len(rows))
 	for i, m := range rows {
 		ids[i] = m.ID
-		for _, f := range []*string{m.PhotoFileID, m.VoiceFileID} {
-			if f != nil {
-				if err := u.d.Files.Release(ctx, *f); err != nil {
-					return 0, err
-				}
+		if m.PhotoFileID != nil {
+			if err := u.d.Files.Release(ctx, *m.PhotoFileID); err != nil {
+				return 0, err
 			}
 		}
 	}
@@ -72,7 +70,7 @@ func (u *ChatsRetention) scrubUnsent(ctx context.Context) (int, error) {
 }
 
 // purgeClosed is CHA-27: hard-deletes conversations closed more than 180 days ago, and releases
-// their photo and voice files.
+// their photo files.
 func (u *ChatsRetention) purgeClosed(ctx context.Context) (int, error) {
 	ids, err := u.store.ClosedBefore(ctx, u.d.Clock.Now().Add(-model.Retention), model.RetentionBatch)
 	if err != nil || len(ids) == 0 {

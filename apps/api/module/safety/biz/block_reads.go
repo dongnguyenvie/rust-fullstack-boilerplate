@@ -6,7 +6,7 @@ import "context"
 type BlockReadsStore interface {
 	BlockedAmong(ctx context.Context, viewerID string, ids []string) ([]string, error)
 	BlockedIDs(ctx context.Context, userID string) ([]string, error)
-	IsBlockedEitherWay(ctx context.Context, a, b string) (bool, error)
+	IsBlocked(ctx context.Context, a, b string) (bool, error)
 }
 
 // BlockReads answers the other modules' block checks (SAF-40): a block counts either way.
@@ -33,7 +33,7 @@ func (u *BlockReads) BlockedIDs(ctx context.Context, userID string) ([]string, e
 	return u.store.BlockedIDs(ctx, userID)
 }
 
-// IsBlockedEitherWay reports a block between a and b.
-func (u *BlockReads) IsBlockedEitherWay(ctx context.Context, a, b string) (bool, error) {
-	return u.store.IsBlockedEitherWay(ctx, a, b)
+// IsBlocked reports a block between a and b, either way.
+func (u *BlockReads) IsBlocked(ctx context.Context, a, b string) (bool, error) {
+	return u.store.IsBlocked(ctx, a, b)
 }

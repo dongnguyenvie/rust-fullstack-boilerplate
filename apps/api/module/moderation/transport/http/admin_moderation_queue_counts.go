@@ -13,16 +13,12 @@ import (
 
 // QueueCounts are the numbers of MOD-92.
 type QueueCounts struct {
-	ReportsByStatus             []StatusCount `json:"reportsByStatus"`
-	AutoHidden                  int           `json:"autoHidden"`
-	PendingPhotos               int           `json:"pendingPhotos"`
-	OldestOpenReportAt          *time.Time    `json:"oldestOpenReportAt"`
-	OldestPendingPhotoAt        *time.Time    `json:"oldestPendingPhotoAt"`
-	MyClaims                    int           `json:"myClaims"`
-	OpenFlags                   int           `json:"openFlags"`
-	PendingVerifications        int           `json:"pendingVerifications"`
-	OldestPendingVerificationAt *time.Time    `json:"oldestPendingVerificationAt"`
-	PendingAppeals              int           `json:"pendingAppeals"`
+	ReportsByStatus    []StatusCount `json:"reportsByStatus"`
+	AutoHidden         int           `json:"autoHidden"`
+	OldestOpenReportAt *time.Time    `json:"oldestOpenReportAt"`
+	MyClaims           int           `json:"myClaims"`
+	OpenFlags          int           `json:"openFlags"`
+	PendingAppeals     int           `json:"pendingAppeals"`
 }
 
 // StatusCount is a report count per status.
@@ -37,8 +33,8 @@ type CountsOutput struct {
 }
 
 func queueCountsOf(c biz.QueueCountsView) QueueCounts {
-	out := QueueCounts{AutoHidden: c.AutoHidden, PendingPhotos: c.PendingPhotos, OldestOpenReportAt: c.OldestOpenReportAt, OldestPendingPhotoAt: c.OldestPendingPhotoAt,
-		MyClaims: c.MyClaims, OpenFlags: c.OpenFlags, PendingVerifications: c.PendingVerifications, OldestPendingVerificationAt: c.OldestPendingVerificationAt,
+	out := QueueCounts{AutoHidden: c.AutoHidden, OldestOpenReportAt: c.OldestOpenReportAt,
+		MyClaims: c.MyClaims, OpenFlags: c.OpenFlags,
 		PendingAppeals: c.PendingAppeals}
 	for _, s := range c.ReportsByStatus {
 		out.ReportsByStatus = append(out.ReportsByStatus, StatusCount{Status: s.Status, Count: s.Count})

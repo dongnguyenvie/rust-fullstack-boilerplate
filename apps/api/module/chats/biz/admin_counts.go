@@ -12,8 +12,6 @@ type ChatStats struct {
 	MessagesSent        int
 	OpenConversations   int
 	ClosedConversations int
-	CallsMade           int
-	CallsReceived       int
 }
 
 // AdminCountsStore is what the admin counts need from storage.

@@ -1,6 +1,6 @@
-// Package users is the member's own account: onboarding steps, locale, location, passport,
-// identities and contact changes, deletion / restore / purge, the data export, and the member
-// data of the admin console (directory, detail sections, metrics).
+// Package users is the member's own account: the onboarding name, locale, identities and contact
+// changes, deletion / restore / purge, the data export, the member directory, and the member data
+// of the admin console (directory, detail sections, metrics).
 package users
 
 import (
@@ -16,7 +16,6 @@ import (
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
 	"api/module/users/biz"
-	"api/module/users/geocoding"
 	"api/module/users/model"
 	"api/module/users/port"
 	"api/module/users/storage"
@@ -32,10 +31,10 @@ type Providers struct {
 	Identities authport.UsersReads
 	// BanList answers the ban list (moderation).
 	BanList biz.BanList
-	// Photos counts the member's photos (photos).
+	// Photos gives the first photo of a directory member (photos).
 	Photos biz.Photos
-	// Entitlements are the plan values (subscriptions).
-	Entitlements biz.Entitlements
+	// Blocks are the members in a block with the viewer (safety, users ↔ safety).
+	Blocks biz.Blocks
 	// AdminIndex answers the member search filters and marks (subscriptions, moderation).
 	AdminIndex biz.AdminUserIndex
 	// Exports are the files of the other modules in the data export.
@@ -62,14 +61,13 @@ func New(d platform.Deps, p Providers) *Module {
 		guards: d.Guards,
 		deps: biz.Deps{
 			Settings: biz.Settings{
-				LocationMinInterval: time.Duration(d.Config.Users.LocationMinIntervalS) * time.Second,
-				BanListSecret:       d.Config.Moderation.BanListSecret, PublicWebURL: d.Config.PublicWebURL,
+				BanListSecret: d.Config.Moderation.BanListSecret, PublicWebURL: d.Config.PublicWebURL,
 			},
 			Log: d.Log.With("module", "users"), Clock: d.Clock, Cache: d.Cache, Limiter: d.RateLimit, Events: d.Events,
 			Jobs: d.Jobs, Uploads: d.Uploads, Audit: d.Audit, Analytics: d.Analytics,
-			Mail: templates.New(d.Mailer), Geocoding: geocoding.New(),
+			Mail:     templates.New(d.Mailer),
 			Accounts: p.Accounts, Identities: p.Identities, BanList: p.BanList, Photos: p.Photos,
-			Entitlements: p.Entitlements, AdminIndex: p.AdminIndex, Exports: p.Exports,
+			Blocks: p.Blocks, AdminIndex: p.AdminIndex, Exports: p.Exports,
 		},
 	}
 }
@@ -104,9 +102,6 @@ func (m *Module) Jobs(r queue.Registry) {
 
 // Members is the member lookup other modules use.
 func (m *Module) Members() port.Members { return biz.NewMembers(m.store, m.deps) }
-
-// Passports is the passport cities other modules show.
-func (m *Module) Passports() port.Passports { return biz.NewPassports(m.store, m.deps) }
 
 // Directory is the admin member search (admin.WithUserDirectory).
 func (m *Module) Directory() adminport.UserDirectory { return biz.NewAdminDirectory(m.store, m.deps) }

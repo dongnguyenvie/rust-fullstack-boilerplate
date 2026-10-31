@@ -9,11 +9,6 @@ import (
 	usersport "api/module/users/port"
 )
 
-// LivePhotos counts the photos of members (photos).
-type LivePhotos interface {
-	LivePhotoCounts(ctx context.Context, userIDs []string) (map[string]int, error)
-}
-
 // audienceStore is what the audience needs from storage: the consent and suppression rows.
 type audienceStore interface {
 	// OptedIn are the members among userIDs whose consent is on.
@@ -24,7 +19,7 @@ type audienceStore interface {
 
 // audience is MKT-9 + MKT-8, the step the audience count and the dispatch share: the members of a
 // segment who may get marketing mail right now, before the frequency cap. The account side (users)
-// and the photo count (photos) come from the providers one page at a time; consent and suppression
+// comes from the provider one page at a time; consent and suppression
 // are this module's tables.
 type audience struct {
 	store audienceStore
@@ -40,8 +35,8 @@ func (a audience) query(segment enum.CampaignSegment, now time.Time) usersport.M
 	case enum.CampaignSegmentInactive30Days:
 		t := now.AddDate(0, 0, -30)
 		return usersport.MailAudienceQuery{InactiveBefore: &t}
-	case enum.CampaignSegmentNoPhotos:
-		t := now.Add(-model.NoPhotosAfterHours * time.Hour)
+	case enum.CampaignSegmentOnboardingUnfinished:
+		t := now.Add(-model.UnfinishedAfterHours * time.Hour)
 		return usersport.MailAudienceQuery{OnboardingCreatedBefore: &t}
 	}
 	return usersport.MailAudienceQuery{}
@@ -62,7 +57,7 @@ func (a audience) page(ctx context.Context, segment enum.CampaignSegment, afterI
 			break
 		}
 		cursor = scanned[len(scanned)-1].ID
-		kept, err := a.eligible(ctx, segment, scanned)
+		kept, err := a.eligible(ctx, scanned)
 		if err != nil {
 			return nil, err
 		}
@@ -93,9 +88,8 @@ func (a audience) count(ctx context.Context, segment enum.CampaignSegment) (int,
 	}
 }
 
-// eligible keeps the scanned members who opted in, whose address is not suppressed and, for
-// NO_PHOTOS, who have fewer than MinPhotos live photos.
-func (a audience) eligible(ctx context.Context, segment enum.CampaignSegment, scanned []usersport.MailAudienceMember) ([]usersport.MailAudienceMember, error) {
+// eligible keeps the scanned members who opted in, whose address is not suppressed.
+func (a audience) eligible(ctx context.Context, scanned []usersport.MailAudienceMember) ([]usersport.MailAudienceMember, error) {
 	ids := make([]string, len(scanned))
 	hashes := make([]string, len(scanned))
 	for i, m := range scanned {
@@ -109,18 +103,9 @@ func (a audience) eligible(ctx context.Context, segment enum.CampaignSegment, sc
 	if err != nil {
 		return nil, err
 	}
-	var photos map[string]int
-	if segment == enum.CampaignSegmentNoPhotos {
-		if photos, err = a.d.Photos.LivePhotoCounts(ctx, ids); err != nil {
-			return nil, err
-		}
-	}
 	var out []usersport.MailAudienceMember
 	for i, m := range scanned {
 		if !opted[m.ID] || suppressed[hashes[i]] {
-			continue
-		}
-		if segment == enum.CampaignSegmentNoPhotos && photos[m.ID] >= model.MinPhotos {
 			continue
 		}
 		out = append(out, m)

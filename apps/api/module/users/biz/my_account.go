@@ -14,34 +14,26 @@ type MyAccountStore interface {
 	FindUser(ctx context.Context, id string) (*model.User, error)
 }
 
-// OnboardingStatus is PRO-2: the first step that is not complete, DONE once every step is.
+// OnboardingStatus is ACC-180: NAME until the first name is saved, DONE after.
 type OnboardingStatus struct {
 	Completed bool
 	NextStep  enum.OnboardingStep
 }
 
-// Me is the signed-in member's own account. Coordinates are the member's own and never shown to
-// others (PRO-11).
+// Me is the signed-in member's own account.
 type Me struct {
 	ID                    string
 	Email                 *string
 	Phone                 *string
 	Status                enum.MemberStatus
 	FirstName             *string
-	Birthday              *string
-	BirthdayConfirmedAt   *time.Time
-	Gender                *enum.Gender
-	InterestedIn          []enum.Gender
-	Lat                   *float64
-	Lng                   *float64
-	LocationUpdatedAt     *time.Time
 	TimeZone              string
 	Locale                enum.Locale
 	OnboardingCompletedAt *time.Time
 	Onboarding            OnboardingStatus
 }
 
-// MyAccount returns the member with its onboarding status (PRO-2). The onboarding use cases share
+// MyAccount returns the member with its onboarding status (ACC-180). The onboarding use cases share
 // it to answer with the saved account.
 type MyAccount struct {
 	store MyAccountStore
@@ -77,51 +69,22 @@ func (u *MyAccount) Member(ctx context.Context, userID string) (*model.User, err
 }
 
 // Status is the onboarding status of the row.
-func (u *MyAccount) Status(ctx context.Context, m *model.User) (OnboardingStatus, error) {
-	next, err := u.nextStep(ctx, m)
-	return OnboardingStatus{Completed: m.OnboardingCompletedAt != nil, NextStep: next}, err
+func (u *MyAccount) Status(_ context.Context, m *model.User) (OnboardingStatus, error) {
+	return OnboardingStatus{Completed: m.OnboardingCompletedAt != nil, NextStep: nextStep(m)}, nil
 }
 
-// nextStep is PRO-1: name, birthday, gender, interested in, photos, location.
-func (u *MyAccount) nextStep(ctx context.Context, m *model.User) (enum.OnboardingStep, error) {
-	switch {
-	case m.FirstName == nil || *m.FirstName == "":
-		return enum.OnboardingStepName, nil
-	case m.BirthdayConfirmedAt == nil:
-		return enum.OnboardingStepBirthday, nil
-	case m.Gender == nil:
-		return enum.OnboardingStepGender, nil
-	case len(m.InterestedIn) == 0:
-		return enum.OnboardingStepInterestedIn, nil
+// nextStep is ACC-180: the name, then DONE.
+func nextStep(m *model.User) enum.OnboardingStep {
+	if m.FirstName == nil || *m.FirstName == "" {
+		return enum.OnboardingStepName
 	}
-	usable, err := u.d.Photos.CountUsable(ctx, m.ID)
-	if err != nil {
-		return "", err
-	}
-	if usable < model.PhotosMin {
-		return enum.OnboardingStepPhotos, nil
-	}
-	if m.Lat == nil || m.Lng == nil {
-		return enum.OnboardingStepLocation, nil
-	}
-	return enum.OnboardingStepDone, nil
+	return enum.OnboardingStepDone
 }
 
 func toMe(m *model.User, status OnboardingStatus) Me {
-	interested := make([]enum.Gender, 0, len(m.InterestedIn))
-	for _, g := range m.InterestedIn {
-		interested = append(interested, enum.Gender(g))
-	}
-	var gender *enum.Gender
-	if m.Gender != nil {
-		g := enum.Gender(*m.Gender)
-		gender = &g
-	}
 	return Me{
 		ID: m.ID, Email: contactEmailOf(m), Phone: m.Phone, Status: enum.MemberStatus(m.Status), FirstName: m.FirstName,
-		Birthday: dateOnly(m.Birthday), BirthdayConfirmedAt: m.BirthdayConfirmedAt, Gender: gender, InterestedIn: interested,
-		Lat: m.Lat, Lng: m.Lng, LocationUpdatedAt: m.LocationUpdatedAt, TimeZone: m.TimeZone, Locale: localeOf(m.Locale),
-		OnboardingCompletedAt: m.OnboardingCompletedAt, Onboarding: status,
+		TimeZone: m.TimeZone, Locale: localeOf(m.Locale), OnboardingCompletedAt: m.OnboardingCompletedAt, Onboarding: status,
 	}
 }
 
@@ -133,21 +96,4 @@ func contactEmailOf(m *model.User) *string {
 	}
 	e := m.Email
 	return &e
-}
-
-func dateOnly(t *time.Time) *string {
-	if t == nil {
-		return nil
-	}
-	s := t.UTC().Format(time.DateOnly)
-	return &s
-}
-
-// ageOn is the age in whole years at now, in UTC.
-func ageOn(birthday, now time.Time) int {
-	age := now.Year() - birthday.Year()
-	if now.Month() < birthday.Month() || (now.Month() == birthday.Month() && now.Day() < birthday.Day()) {
-		age--
-	}
-	return age
 }

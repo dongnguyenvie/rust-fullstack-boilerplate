@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.5, BP-1.6, BP-1.7, BP-1.8, BP-1.9, BP-1.10, BP-1.11, BP-1.12]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 13
 ---
 
@@ -55,5 +55,9 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 - [ ] `pnpm gates:api`, `pnpm gates:core`, `pnpm format:check`. Client gates stay red (ENG-564).
 
 ## Notes
+
+- From BP-1.3: packages/core leftovers listed in BP-1.3 Notes (phase-03-spec-kept.md). (from BP-1.3)
+- From BP-1.6: go mod tidy (rekognition likely unused); enums FileFeatureTypeVerificationSelfie, ReportResolutionClearContent, ModerationPriority, PermissionKeyContentClear/PhotoReview, NotificationTypeVerificationDecided + core mirrors; dead code ph.ModerationReads(), ChatPhotos port methods, platform.Deps image/upload use (see BP-1.6 Notes). (from BP-1.6)
+- Leftover TODO(BP-1.11) shims now unused by notifications: chats/port/port.go (lines ~21, ~58), chats/port/events.go (~10), moderation/port/port.go VerificationOutcome + TopicVerificationDecided: delete them if nothing references them (grep TODO(BP-1. after all merges; none may remain). (from BP-1.11)
 
 ## Log

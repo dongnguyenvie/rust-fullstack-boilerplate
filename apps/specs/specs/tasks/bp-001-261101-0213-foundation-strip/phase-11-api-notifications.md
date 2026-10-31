@@ -3,18 +3,21 @@ title: "BP-1.11 API: notifications adapted"
 id: BP-1.11
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-11
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 11
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 10
 ---
 
 # BP-1.11 API: notifications adapted
@@ -54,4 +57,19 @@ Always: commit on `task/bp-1-11` as you go (`<area>: <what>`, last line `BP-1.11
 
 ## Notes
 
+Shipped: `NotificationType` is `new_message` only (Go enum and `packages/core` enum); push gate keeps Accounts, Blocks, Chats (`Conversation`, `IsViewing`, `UnreadMessages`); Matches, Swipes, Verifications, Photos providers, call/match/super-like/verification listeners, `internal/app/adapters_notifications.go` removed; `modules.go` New(...) call trimmed. Preferences are `newMessage` only (NTF-13). Campaign segment `NO_PHOTOS` renamed `ONBOARDING_UNFINISHED` (MKT-8; Go + core marketing enum, http enum tags). No TODO(BP-1.11) left.
+
+For BP-1.13:
+- `notification_preferences`: drop columns `new_match`, `super_like`, `account_updates` (keep `new_message`) in the new baseline.
+- Regenerate openapi (preferences schema, segment enum); web/mobile clients follow.
+- Not touched, other owners: `module/photos/notifications_reads.go` + `LivePhotoCounts` (BP-1.9, now unused by notifications); chats `TopicCallRinging/TopicCallMissed` and port `CallRinging` (BP-1.5); moderation `TopicVerificationDecided` / `VerificationOutcome` (BP-1.6); `module/chats/port` `Conversation.MatchID` unused here.
+- Error codes / registry: no notifications-specific rows to drop.
+- Types "moderation notices" and "account" named in the spec have no trigger yet; add with a toggle when a module needs them.
+- Local note: on Windows run pnpm with `npm_config_script_shell` set to Git bash, else `format:check` (`test -z`) fails.
+
+Tests needed: unit PushGate.Allow (blocked, conversation closed, viewing, hidden/banned); unit PushTextFor collapse; unit Preferences.Enabled; http PATCH /v1/notification-preferences with `newMessage`; integration audience `ONBOARDING_UNFINISHED` segment.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 10m: notifications trimmed to new_message push, tokens, marketing; dating types/providers/listeners out

@@ -8,7 +8,7 @@ import (
 	"api/module/chats/model"
 )
 
-// Members implements biz.CallsStore.
+// Members implements biz.ReaderStore.
 func (s *Store) Members(ctx context.Context, conversationID string) ([]model.Member, error) {
 	var out []model.Member
 	err := dbtx.Conn(ctx, s.db).Where("conversation_id = ?", conversationID).Find(&out).Error
@@ -26,10 +26,4 @@ func (s *Store) AdvanceRead(ctx context.Context, conversationID, userID, message
 		Where("conversation_id = ? AND user_id = ? AND (last_read_message_id IS NULL OR last_read_message_id < ?)", conversationID, userID, messageID).
 		Updates(map[string]any{"last_read_message_id": messageID, "last_read_at": at})
 	return res.RowsAffected > 0, res.Error
-}
-
-// SetVideoCalls implements biz.SetVideoCallsStore.
-func (s *Store) SetVideoCalls(ctx context.Context, conversationID, userID string, enabled bool) error {
-	return dbtx.Conn(ctx, s.db).Model(&model.Member{}).Where("conversation_id = ? AND user_id = ?", conversationID, userID).
-		Update("video_calls_enabled", enabled).Error
 }

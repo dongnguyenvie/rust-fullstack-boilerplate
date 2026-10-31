@@ -54,5 +54,6 @@ Always: commit on `task/bp-1-14` as you go (`<area>: <what>`, last line `BP-1.14
 ## Notes
 
 - web.md swipe/matches/likes sections (~64 hits) are yours to withdraw/rewrite with the web strip (spec file apps/specs/specs/boilerplate/web.md, web-shell.md 6). (from BP-1.2)
+- From BP-1.3: web.md WEB-67/70/71 still use match wording: rewrite or withdraw with the web strip. (from BP-1.3)
 
 ## Log

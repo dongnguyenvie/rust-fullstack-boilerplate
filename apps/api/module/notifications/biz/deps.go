@@ -64,15 +64,11 @@ type Deps struct {
 	Audit  audit.Writer
 	Config Config
 
-	Accounts      Accounts
-	Blocks        Blocks
-	Matches       Matches
-	Chats         Chats
-	Swipes        Swipes
-	Verifications Verifications
-	MailMembers   MailMembers
-	Photos        LivePhotos
-	Admins        Admins
+	Accounts    Accounts
+	Blocks      Blocks
+	Chats       Chats
+	MailMembers MailMembers
+	Admins      Admins
 }
 
 // Meta is the client of a request, for the audit log and the consent history.

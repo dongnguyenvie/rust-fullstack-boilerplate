@@ -7,7 +7,6 @@ import (
 	"api/internal/enum"
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
-	filesport "api/module/files/port"
 	moderationbiz "api/module/moderation/biz"
 	usersport "api/module/users/port"
 )
@@ -64,10 +63,6 @@ func (m moderationAccounts) RevokeSessions(ctx context.Context, userID string) e
 	return m.sessions.RevokeAllSessions(ctx, userID)
 }
 
-// EndMatches is a no-op: the matches module is gone.
-// TODO(BP-1.6): Accounts.EndMatches goes out.
-func (m moderationAccounts) EndMatches(context.Context, string) error { return nil }
-
 func (m moderationAccounts) IdentityValues(ctx context.Context, userID string) ([]moderationbiz.IdentityValue, error) {
 	rows, err := m.members.IdentityValues(ctx, userID)
 	out := make([]moderationbiz.IdentityValue, len(rows))
@@ -79,44 +74,4 @@ func (m moderationAccounts) IdentityValues(ctx context.Context, userID string) (
 
 func (m moderationAccounts) ExpiredSuspensions(ctx context.Context, now time.Time, limit int) ([]string, error) {
 	return m.members.ExpiredSuspensions(ctx, now, limit)
-}
-
-// moderationFiles gives moderation the files module for the selfie of a verification.
-type moderationFiles struct{ f filesport.Files }
-
-func (v moderationFiles) Presign(ctx context.Context, userID, contentType string, size int) (moderationbiz.UploadSlot, error) {
-	up, err := v.f.Presign(ctx, userID, filesport.PresignInput{
-		Filename: "selfie", ContentType: contentType, FileSize: size, FeatureType: enum.FileFeatureTypeVerificationSelfie,
-	})
-	return moderationbiz.UploadSlot{FileID: up.File.ID, URL: up.UploadURL, ExpiresAt: up.ExpiresAt}, err
-}
-
-func (v moderationFiles) Confirm(ctx context.Context, fileID, userID string) (moderationbiz.UploadedFile, error) {
-	f, err := v.f.Confirm(ctx, fileID, userID)
-	return moderationbiz.UploadedFile{ID: f.ID, Key: f.StorageKey, Bucket: f.Bucket}, err
-}
-
-func (v moderationFiles) Attach(ctx context.Context, fileID, userID string) (bool, error) {
-	return v.f.Attach(ctx, fileID, userID)
-}
-
-func (v moderationFiles) Release(ctx context.Context, fileID string) error {
-	return v.f.Release(ctx, fileID)
-}
-
-// moderationNoProfiles answers moderation's profile fields and verified badge with none: the
-// profiles module is gone.
-// TODO(BP-1.6): CLEAR_CONTENT of profile fields and selfie verification go out.
-type moderationNoProfiles struct{}
-
-func (moderationNoProfiles) ClearField(context.Context, string, enum.ClearableField) (*string, error) {
-	return nil, nil
-}
-
-func (moderationNoProfiles) VerificationBadge(context.Context, string) (*time.Time, []string, error) {
-	return nil, nil, nil
-}
-
-func (moderationNoProfiles) SetVerified(context.Context, string, time.Time, []string) error {
-	return nil
 }

@@ -11,15 +11,13 @@ import (
 )
 
 var claimPermission = map[enum.QueueItemType]enum.PermissionKey{
-	enum.QueueItemTypePhoto:        enum.PermissionKeyPhotoReview,
-	enum.QueueItemTypeReport:       enum.PermissionKeyReportResolve,
-	enum.QueueItemTypeVerification: enum.PermissionKeyPhotoReview,
+	enum.QueueItemTypeReport: enum.PermissionKeyReportResolve,
 }
 
 // ClaimInput is the body of adminClaimQueueItem and adminReleaseQueueItem (MOD-12).
 type ClaimInput struct {
 	Body struct {
-		Type enum.QueueItemType `json:"type" enum:"PHOTO,REPORT,VERIFICATION"`
+		Type enum.QueueItemType `json:"type" enum:"REPORT"`
 		ID   string             `json:"id" format:"uuid"`
 	}
 }
