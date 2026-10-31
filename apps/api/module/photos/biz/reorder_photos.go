@@ -2,15 +2,38 @@ package biz
 
 import (
 	"context"
+	"time"
 
 	"api/module/photos/model"
 )
 
+// ReorderPhotosStore is what reordering needs from storage.
+type ReorderPhotosStore interface {
+	TxStore
+	ActivePhotos(ctx context.Context, userID string) ([]model.Photo, error)
+	SetPosition(ctx context.Context, photoID string, position int, at time.Time) error
+}
+
 // ReorderPhotos takes the complete ordered list of the member's photo ids (PRO-22).
-func (s *Service) ReorderPhotos(ctx context.Context, userID string, photoIDs []string) ([]Photo, error) {
+type ReorderPhotos struct {
+	store ReorderPhotosStore
+	d     Deps
+	urls  urls
+}
+
+// NewReorderPhotos returns the use case.
+func NewReorderPhotos(store ReorderPhotosStore, d Deps) *ReorderPhotos {
+	return &ReorderPhotos{store: store, d: d, urls: newURLs(d)}
+}
+
+// Run rewrites the positions and returns the photos in the new order.
+func (u *ReorderPhotos) Run(ctx context.Context, userID string, photoIDs []string) ([]Photo, error) {
 	var rows []model.Photo
-	err := s.Store.Locked(ctx, photoLock(userID), func(tx Store) error {
-		current, err := tx.ActivePhotos(ctx, userID)
+	err := u.store.InTx(ctx, func(ctx context.Context) error {
+		if err := u.store.Lock(ctx, photoLock(userID)); err != nil {
+			return err
+		}
+		current, err := u.store.ActivePhotos(ctx, userID)
 		if err != nil {
 			return err
 		}
@@ -29,41 +52,17 @@ func (s *Service) ReorderPhotos(ctx context.Context, userID string, photoIDs []s
 			seen[id] = true
 		}
 		// No unique index on position, so rows can be rewritten in place.
-		now := s.Clock.Now()
+		now := u.d.Clock.Now()
 		for position, id := range photoIDs {
-			if err := tx.SetPosition(ctx, id, position, now); err != nil {
+			if err := u.store.SetPosition(ctx, id, position, now); err != nil {
 				return err
 			}
 		}
-		rows, err = tx.ActivePhotos(ctx, userID)
+		rows, err = u.store.ActivePhotos(ctx, userID)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	return s.photoDTOs(ctx, rows)
-}
-
-// compactPositions rewrites positions 0..n-1 in the current order (inside a Locked tx).
-func (s *Service) compactPositions(ctx context.Context, tx Store, userID string) error {
-	rows, err := tx.ActivePhotos(ctx, userID)
-	if err != nil {
-		return err
-	}
-	now := s.Clock.Now()
-	for position, row := range rows {
-		if row.Position != position {
-			if err := tx.SetPosition(ctx, row.ID, position, now); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
-}
-
-// CompactPositions closes the gaps of a member's photo set (moderation, after it removes a photo).
-func (s *Service) CompactPositions(ctx context.Context, userID string) error {
-	return s.Store.Locked(ctx, photoLock(userID), func(tx Store) error {
-		return s.compactPositions(ctx, tx, userID)
-	})
+	return u.urls.photos(ctx, rows)
 }

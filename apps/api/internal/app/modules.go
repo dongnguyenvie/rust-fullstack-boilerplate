@@ -50,7 +50,7 @@ type GinModule interface {
 func modules(d platform.Deps) []Module {
 	w := &wiring{}
 	fl := files.New(d)
-	ph := photos.New(d, photos.WithFiles(photosFiles{fl.Port()}), photos.WithMembers(onboarding{w}), photos.WithObjects(d.Uploads))
+	ph := photos.New(d, provide("photos", photos.Providers{Files: photosFiles{fl.Port()}, Members: onboarding{w}, Objects: photosObjects{d.Uploads}}))
 	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
 	sf := safety.New(d, provide("safety", safety.Providers{
 		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
@@ -68,8 +68,11 @@ func modules(d platform.Deps) []Module {
 	auLate := &authLate{}
 	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
 	w.revoke = au.Accounts().RevokeAllSessions
-	passports := &latePassports{}
-	sb := subscriptions.New(d, subscriptions.WithPassports(passports))
+	sbLate := &subscriptionsLate{}
+	sbUsers := subscriptionsUsers{sbLate}
+	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
+		Passports: sbUsers, Accounts: sbUsers, DemoMembers: sbUsers, Devices: au.SubscriptionsReads(),
+	}))
 	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
 		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
@@ -77,7 +80,7 @@ func modules(d platform.Deps) []Module {
 	}))
 	w.users, w.passports = us.Members(), us.Passports()
 	auLate.members = us.AuthReads()
-	passports.p = us.Passports()
+	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
 	pr := profiles.New(d, provide("profiles", profiles.Providers{
 		Members: profileMembers{w}, Passports: profilePassports{w}, Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
 	}))

@@ -10,8 +10,6 @@ import (
 	"api/module/photos/biz"
 )
 
-var _ biz.DiscoveryReadStore = (*Store)(nil)
-
 // ApprovedPhotoCounts implements biz.DiscoveryReadStore.
 func (s *Store) ApprovedPhotoCounts(ctx context.Context, userIDs []string) (map[string]biz.ApprovedPhotos, error) {
 	var rows []struct {
