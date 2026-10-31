@@ -3,7 +3,7 @@ title: "HF-3.6 Tests: dating modules unit and HTTP tests"
 id: HF-3.6
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-10-31"
 order: 6
 started: "2026-10-31"
 rerun: yes
+finished: "2026-10-31"
 ---
 
 # HF-3.6 Tests: dating modules unit and HTTP tests
@@ -78,3 +79,4 @@ The dating modules have tests for their rules and main flows; every bug found is
 - 2026-10-31 in-progress → blocked (task/hf-3-6): waiting for HF-3.9
 - 2026-10-31 tests written: swipes, matches, subscriptions, classifier, profile text (unit); dating, moderation HTTP (apps/api/internal/app). Verified against spec, no fix needed: no OCSP check (neither spec nor NestJS has one), Platinum above Gold in ACTIVE_SUBSCRIPTIONS (SUB-5), promo create / toggle audited in the transaction. Failing: HF-3.9 (deck). Also failing, not from this phase: module/admin/biz TestAccountChangeFailsWhenAuditCannotBeWritten (HF-2).
 - 2026-10-31 blocked → in-progress (task/hf-3-6)
+- 2026-10-31 in-progress → done (task/hf-3-6): Rerun green: deck HTTP tests (eligibility, age, widening, exclusions, distance, passport, inactive, paging and cursors, super like lead, explore themes, top picks) plus swipes, matches, subscriptions, classifier, profile text, moderation; go test -race ./... and test:http pass
