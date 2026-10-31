@@ -3,7 +3,7 @@ title: "BP-1.6 API: moderation slim"
 id: BP-1.6
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 6
 started: "2026-11-01"
-started_at: "2026-10-31T19:36:32.595Z"
+finished: "2026-11-01"
+minutes: 6
 ---
 
 # BP-1.6 API: moderation slim
@@ -56,6 +57,31 @@ Always: commit on `task/bp-1-6` as you go (`<area>: <what>`, last line `BP-1.6`)
 
 ## Notes
 
+Shipped: moderation keeps ban list, member actions (warn / suspend / ban / restore), appeals, reports claim and queue counts (appeals only). Photo screening, selfie verification, `component/screening`, `component/faceverify`, the CLEAR_CONTENT action and the `Field` input are out. No `TODO(BP-1.6)` left. Gates: `pnpm gates:api`, `pnpm format:check` green after merging `origin/plan/bp-1`.
+
+For BP-1.13 (shared files, not edited here):
+
+- Tables unused: `photo_reviews`, `verification_requests`, column `moderation_actions.field`.
+- Registry: drop the `verification_requests` row (`Purge: "moderation"`) in `module/users/registry.go`.
+- Error codes to drop: FIELD_REQUIRED, ALREADY_VERIFIED, ALREADY_PENDING, NO_APPROVED_PHOTO, TOO_MANY_ATTEMPTS, UPLOAD_MISSING (and `ErrNotEligible` only if appeals stop using it; it is still used by `biz/submit_appeal.go`).
+- Enums elsewhere: `FileFeatureTypeVerificationSelfie` (files), `ReportResolutionClearContent` (safety), `ModerationPriority`, `PermissionKeyContentClear`, `PermissionKeyPhotoReview` (admin permissions), `NotificationTypeVerificationDecided` (notifications); mirror in `packages/core`.
+- `go.mod`: `aws-sdk-go-v2/service/rekognition` is probably unused, run `go mod tidy`.
+- `internal/app/modules.go`: `notifications.Providers.Verifications: mod.Port()` goes with BP-1.11.
+
+For BP-1.11 (notifications): `module/moderation/port` keeps a no-op compat shim (`VerificationOutcome`, `TopicVerificationDecided`, `Adapter.VerificationOutcome` returning `false`), marked `TODO(BP-1.11)`; notifications `push_gate.go` and `module.go` use it. Remove with the shim.
+
+Dead code in other modules (BP-1.7 / BP-1.10): `ph.ModerationReads()`, `sf.Port()` / `ch.Port()` ChatPhotos methods, the `platform.Deps` image and upload use that moderation no longer needs. `ContactBlockPepper` config field stays for safety (BP-1.10).
+
+Clients: web and mobile still use the removed core enums (admin photo and verification queues, verification flows); client gates stay red until those tickets merge (ENG-564). Specs: MOD rules on screening and verification are withdrawn by BP-1.3 / BP-1.13.
+
+Tests needed:
+
+- unit: act transitions (warn, suspend, ban, restore); suspension end and sweep jobs; claim item for a REPORT only; queue counts with appeals only.
+- integration: appeals (submit, decide, uphold, overturn); ban-list hit on sign-in.
+- http: `internal/app/moderation_http_test.go` still applies; admin queue counts, my notices.
+- config: production refusals for the SMS provider.
+
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 6m: moderation slim: ban list, warn/suspend/ban/restore, appeals; screening and selfie verification out
