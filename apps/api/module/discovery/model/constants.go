@@ -66,6 +66,10 @@ const (
 	TopPicksTimeZone      = "Asia/Ho_Chi_Minh"
 	TopPickCompletePhotos = 4
 	TopPicksBatchSize     = 100
+	// TopPicksOnDemandSlots sets computed inside requests at once; TopPicksOnDemandPages scan pages
+	// (nearest first) an on-demand set reads. The daily batch reads every page.
+	TopPicksOnDemandSlots = 2
+	TopPicksOnDemandPages = 5
 	TopPicksActiveDays    = 7
 	TopPicksEmptyTTL      = time.Hour
 

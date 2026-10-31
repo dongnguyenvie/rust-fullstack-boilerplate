@@ -3,7 +3,7 @@ title: "HF-5.38 Fix: Bound the Top Picks compute"
 id: HF-5.38
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 38
 started: "2026-10-31"
-started_at: "2026-10-31T16:33:26.347Z"
+finished: "2026-10-31"
+minutes: 2
 ---
 
 # HF-5.38 Fix: Bound the Top Picks compute
@@ -50,3 +51,4 @@ Plan: [HF-5](./plan) · found by [HF-5.29](./phase-29-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-38)
+- 2026-10-31 in-progress → done (task/hf-5-38) in 2m: On-demand Top Picks bounded: 2 in-request slots per process, nearest 5 pages (5k) scanned, busy callers get empty set + one-viewer batch job; daily batch unchanged; DIS-123 updated. Load rerun left to HF-5.29.

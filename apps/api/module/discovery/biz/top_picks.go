@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"api/internal/enum"
@@ -43,11 +44,13 @@ type TopPicks struct {
 	store TopPicksStore
 	d     Deps
 	maker topPicksMaker
+	// gate bounds the sets computed inside requests at once.
+	gate chan struct{}
 }
 
 // NewTopPicks returns the use case.
 func NewTopPicks(store TopPicksStore, d Deps) *TopPicks {
-	return &TopPicks{store: store, d: d, maker: newTopPicksMaker(store, d)}
+	return &TopPicks{store: store, d: d, maker: newTopPicksMaker(store, d), gate: make(chan struct{}, model.TopPicksOnDemandSlots)}
 }
 
 // Run is today's page.
@@ -112,7 +115,23 @@ func (u *TopPicks) livePicks(ctx context.Context, viewerID string, now time.Time
 	if _, empty, err := u.d.Cache.Get(ctx, model.TopPicksEmptyKey(viewerID)); err == nil && empty {
 		return picks, nil
 	}
-	if _, err := u.maker.compute(ctx, viewerID); err != nil {
+	// A burst of first calls must not each scan the members: only TopPicksOnDemandSlots sets are
+	// computed in requests at once, over the nearest TopPicksOnDemandPages pages; the rest answer an
+	// empty set now and get theirs from a background batch job.
+	select {
+	case u.gate <- struct{}{}:
+		defer func() { <-u.gate }()
+	default:
+		payload, err := json.Marshal(model.TopPicksBatchJob{ViewerIDs: []string{viewerID}})
+		if err == nil {
+			_, err = u.d.Jobs.Enqueue(ctx, model.JobTopPicksBatch, payload)
+		}
+		if err != nil {
+			u.d.Log.WarnContext(ctx, "top picks job not queued", "viewer", viewerID, "err", err)
+		}
+		return nil, nil
+	}
+	if _, err := u.maker.computeCapped(ctx, viewerID, model.TopPicksOnDemandPages); err != nil {
 		return nil, err
 	}
 	return u.store.LiveTopPicks(ctx, viewerID, now)
