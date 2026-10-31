@@ -3,18 +3,19 @@ title: "HF-3.6 Tests: dating modules unit and HTTP tests"
 id: HF-3.6
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-6
+branch: plan/hf-2
 blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-3.7, HF-3.8]
 specs: []
 created: 2026-10-31
 updated: "2026-10-31"
 order: 6
+started: "2026-10-31"
 ---
 
 # HF-3.6 Tests: dating modules unit and HTTP tests
@@ -72,3 +73,4 @@ The dating modules have tests for their rules and main flows; every bug found is
 
 - 2026-10-31 waiting for HF-3.7 too
 - 2026-10-31 waiting for HF-3.8 too
+- 2026-10-31 todo → in-progress (task/hf-3-6)
