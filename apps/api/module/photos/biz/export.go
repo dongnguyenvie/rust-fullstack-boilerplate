@@ -48,24 +48,27 @@ type ExportStore interface {
 	ExportPhotos(ctx context.Context, userID string) ([]ExportPhoto, *ExportVideo, error)
 }
 
-// Export reads the photos and video and fetches each photo original; without object access the
-// originals are left out.
-func (s *Service) Export(ctx context.Context, userID string) (Export, error) {
+// PhotosExport reads the photos and video and fetches each photo original.
+type PhotosExport struct {
+	store ExportStore
+	d     Deps
+}
+
+// NewPhotosExport returns the use case.
+func NewPhotosExport(store ExportStore, d Deps) *PhotosExport {
+	return &PhotosExport{store: store, d: d}
+}
+
+// Run is the member's photos export.
+func (u *PhotosExport) Run(ctx context.Context, userID string) (Export, error) {
 	out := Export{Photos: []ExportPhoto{}}
-	st, ok := s.Store.(ExportStore)
-	if !ok {
-		return out, nil
-	}
-	photos, video, err := st.ExportPhotos(ctx, userID)
+	photos, video, err := u.store.ExportPhotos(ctx, userID)
 	if err != nil {
 		return out, err
 	}
 	out.Photos, out.Video = append(out.Photos, photos...), video
-	if s.Objects == nil {
-		return out, nil
-	}
 	for _, p := range photos {
-		body, err := s.Objects.Get(ctx, p.Key)
+		body, err := u.d.Objects.Get(ctx, p.Key)
 		if err != nil {
 			return out, err
 		}

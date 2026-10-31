@@ -11,6 +11,22 @@ import (
 	"api/module/subscriptions/model"
 )
 
+// PlanRow is one current (ACTIVE / GRACE, not ended) entitlement.
+type PlanRow struct {
+	Plan      enum.SubscriptionTier
+	ExpiresAt time.Time
+}
+
+// EntitlementsStore is what the entitlements need from storage.
+type EntitlementsStore interface {
+	txStore
+	CurrentPlans(ctx context.Context, userID string, now time.Time) ([]PlanRow, error)
+	// RunningGrant is the ACTIVE grant of source and plan with the latest end, or nil.
+	RunningGrant(ctx context.Context, userID string, source enum.EntitlementSource, plan enum.SubscriptionTier, now time.Time) (*model.Entitlement, error)
+	CreateEntitlement(ctx context.Context, e *model.Entitlement) error
+	ExtendEntitlement(ctx context.Context, id string, expiresAt, now time.Time) error
+}
+
 type cachedPlan struct {
 	Plan enum.SubscriptionTier `json:"plan"`
 	// Until is the soonest end of a current row: the cached plan may be stale after it.
@@ -20,13 +36,13 @@ type cachedPlan struct {
 // Entitlements is SUB-4: what a member's plan grants, computed server-side (P7.3). The highest
 // ACTIVE / GRACE plan that has not ended wins. It is the provider of every module's Entitlements.
 type Entitlements struct {
-	store Store
+	store EntitlementsStore
 	d     Deps
 	cache cache.Typed[cachedPlan]
 }
 
 // NewEntitlements builds the service.
-func NewEntitlements(store Store, d Deps) *Entitlements {
+func NewEntitlements(store EntitlementsStore, d Deps) *Entitlements {
 	return &Entitlements{store: store, d: d, cache: cache.NewTyped[cachedPlan](d.Cache, model.EntitlementCachePrefix)}
 }
 

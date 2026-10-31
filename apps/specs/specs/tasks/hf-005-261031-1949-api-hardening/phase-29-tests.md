@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32]
+blocked_by: [HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31, HF-5.32, HF-5.33, HF-5.34]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
@@ -69,5 +69,8 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 - TOTP steps are single-use (ACC-82, HF-5.7): a test that signs an admin in twice, or enrols and verifies, inside one 30 s step gets INVALID_TOTP; use a code of a later step (advance the clock or wait) — ENG-457's HTTP flow and module/admin/biz/auth_test.go included. Also cover: banned / suspended member token refused (ACC-36), an email challenge refused by verifyPhoneOtp (ACC-152), Facebook email of an existing member → IDENTITY_IN_USE (ACC-174), sample JWT key refused in production (ENG-576). (from HF-5.7)
 - From HF-5.15: Top Picks compute is now ~0.4 s per viewer (was 87 ms; exact, daily batch) on 20k demo members; measure it in the load rerun and decide whether it needs a bound (fix phase if so). Deck query went 74 ms -> 9-10 ms. (from HF-5.15)
 - From HF-5.32: auth biz VerifyOtp.Run (kind-less) stays only because auth/biz/service_test.go calls it; move that test to the Email/Phone verify and delete the kind-less Run. (from HF-5.32)
+- Test DIS-3 with a member who has more than 5000 swipes (HF-5.33): no swiped card returns to the deck or Top Picks. (from HF-5.16)
 
 ## Log
+
+- 2026-10-31 waiting for HF-5.34 too

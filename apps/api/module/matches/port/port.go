@@ -92,9 +92,9 @@ func NewDeck(p *biz.Partners) *Deck { return &Deck{partners: p} }
 
 var _ discoveryport.ExclusionProvider = (*Deck)(nil)
 
-// ExcludedUserIDs implements discovery port.ExclusionProvider.
-func (d *Deck) ExcludedUserIDs(ctx context.Context, viewerID string) ([]string, error) {
-	return d.partners.Run(ctx, viewerID)
+// ExcludedAmong implements discovery port.ExclusionProvider.
+func (d *Deck) ExcludedAmong(ctx context.Context, viewerID string, candidateIDs []string) (map[string]bool, error) {
+	return d.partners.Run(ctx, viewerID, candidateIDs)
 }
 
 // Metrics is the admin MetricSource of MATCHES (ADM-40).

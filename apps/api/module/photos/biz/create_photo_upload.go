@@ -7,13 +7,29 @@ import (
 	"api/module/photos/model"
 )
 
+// CreatePhotoUploadStore is what step 1 of a photo upload needs from storage.
+type CreatePhotoUploadStore interface {
+	CountActive(ctx context.Context, userID string) (int, error)
+}
+
 // CreatePhotoUpload is step 1 of a photo upload: a presigned PUT URL (PRO-20, PRO-21).
-func (s *Service) CreatePhotoUpload(ctx context.Context, userID, contentType string, sizeBytes int) (MediaUpload, error) {
+type CreatePhotoUpload struct {
+	store CreatePhotoUploadStore
+	d     Deps
+}
+
+// NewCreatePhotoUpload returns the use case.
+func NewCreatePhotoUpload(store CreatePhotoUploadStore, d Deps) *CreatePhotoUpload {
+	return &CreatePhotoUpload{store: store, d: d}
+}
+
+// Run checks the type, size and room, then asks files for a private slot.
+func (u *CreatePhotoUpload) Run(ctx context.Context, userID, contentType string, sizeBytes int) (MediaUpload, error) {
 	ext, ok := model.PhotoContentTypes[contentType]
 	if !ok || sizeBytes < 1 || sizeBytes > model.PhotoMaxBytes {
 		return MediaUpload{}, model.ErrPhotoInvalid
 	}
-	count, err := s.Store.CountActive(ctx, userID)
+	count, err := u.store.CountActive(ctx, userID)
 	if err != nil {
 		return MediaUpload{}, err
 	}
@@ -21,7 +37,7 @@ func (s *Service) CreatePhotoUpload(ctx context.Context, userID, contentType str
 		return MediaUpload{}, model.ErrPhotosMax
 	}
 	// MOD-1: originals are never publicly readable (the files module makes private slots).
-	slot, err := s.Files.Presign(ctx, userID, UploadRequest{
+	slot, err := u.d.Files.Presign(ctx, userID, UploadRequest{
 		Filename: model.PhotoUploadName + "." + ext, ContentType: contentType, Size: sizeBytes,
 		FeatureType: enum.FileFeatureTypeProfilePhoto,
 	})

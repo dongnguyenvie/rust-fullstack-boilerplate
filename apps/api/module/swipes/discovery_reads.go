@@ -10,4 +10,4 @@ import (
 func (m *Module) DiscoveryReads() *port.DiscoveryReads { return port.NewDiscoveryReads(m.store) }
 
 // DeckLikers are the viewer's unswiped likers and super likers that order the deck (DIS-10, DIS-42).
-func (m *Module) DeckLikers() discoveryport.LikerProvider { return biz.NewDeck(m.store) }
+func (m *Module) DeckLikers() discoveryport.LikerProvider { return biz.NewDeck(m.store, m.deps) }

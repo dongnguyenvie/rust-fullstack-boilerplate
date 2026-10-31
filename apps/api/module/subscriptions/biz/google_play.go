@@ -29,14 +29,11 @@ const (
 	voidedOneTime      = 2
 )
 
-// PubSubPush is the Pub/Sub push envelope of a Real-time Developer Notification.
-type PubSubPush struct {
-	Message *struct {
-		Data        string `json:"data"`
-		MessageID   string `json:"messageId"`
-		PublishTime string `json:"publishTime,omitempty"`
-	} `json:"message"`
-	Subscription string `json:"subscription,omitempty"`
+// PlayPush is the message of a Pub/Sub push of a Real-time Developer Notification: the id the
+// notification is deduplicated by and its base64 data.
+type PlayPush struct {
+	MessageID string
+	Data      string
 }
 
 type developerNotification struct {
@@ -124,11 +121,11 @@ func (s *Subscriptions) endLinked(ctx context.Context, userID, linkedToken strin
 // HandlePlayPush is SUB-12: one Pub/Sub push whose JWT the caller verified. Idempotent on
 // messageId; the notification only names the token, the state is re-read from Play (SUB-13).
 // A malformed message is INVALID_PURCHASE.
-func (s *Subscriptions) HandlePlayPush(ctx context.Context, body PubSubPush) error {
-	if body.Message == nil || body.Message.MessageID == "" || body.Message.Data == "" {
+func (s *Subscriptions) HandlePlayPush(ctx context.Context, push PlayPush) error {
+	if push.MessageID == "" || push.Data == "" {
 		return model.ErrInvalidPurchase
 	}
-	raw, err := base64.StdEncoding.DecodeString(body.Message.Data)
+	raw, err := base64.StdEncoding.DecodeString(push.Data)
 	if err != nil {
 		return model.ErrInvalidPurchase
 	}
@@ -152,7 +149,7 @@ func (s *Subscriptions) HandlePlayPush(ctx context.Context, body PubSubPush) err
 	}
 	now := s.d.Clock.Now()
 	row := &model.StoreNotification{
-		ID: ids.New(), Store: string(enum.SubscriptionStorePlayStore), NotificationID: body.Message.MessageID, Type: typ,
+		ID: ids.New(), Store: string(enum.SubscriptionStorePlayStore), NotificationID: push.MessageID, Type: typ,
 		Payload: raw, ReceivedAt: now, CreatedAt: now,
 	}
 	ok, err := s.claimNotification(ctx, row)
@@ -178,10 +175,10 @@ func (s *Subscriptions) HandlePlayPush(ctx context.Context, body PubSubPush) err
 			if ae.Status >= 500 {
 				return err
 			}
-			s.d.Log.WarnContext(ctx, "subscriptions: play notification dropped", "message", body.Message.MessageID, "type", typ, "code", ae.Code)
+			s.d.Log.WarnContext(ctx, "subscriptions: play notification dropped", "message", push.MessageID, "type", typ, "code", ae.Code)
 		}
 	case ev.PackageName != "":
-		s.d.Log.WarnContext(ctx, "subscriptions: play notification for another package ignored", "message", body.Message.MessageID, "package", ev.PackageName)
+		s.d.Log.WarnContext(ctx, "subscriptions: play notification for another package ignored", "message", push.MessageID, "package", ev.PackageName)
 	}
 	return s.store.MarkNotificationProcessed(ctx, row.ID, s.d.Clock.Now())
 }

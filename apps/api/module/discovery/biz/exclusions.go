@@ -12,17 +12,25 @@ type likerSet struct {
 // viewer's likers, shared by the decks and Top Picks.
 type exclusionReader struct{ d Deps }
 
-// excluded is every id a provider excludes, deduplicated.
-func (e exclusionReader) excluded(ctx context.Context, viewerID string) ([]string, error) {
-	var lists [][]string
+// excludedAmong is the ids among candidateIDs a provider excludes (DIS-3): one call per provider
+// for the whole page.
+func (e exclusionReader) excludedAmong(ctx context.Context, viewerID string, candidateIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(candidateIDs) == 0 {
+		return out, nil
+	}
 	for _, p := range e.d.Exclusions {
-		ids, err := p.ExcludedUserIDs(ctx, viewerID)
+		found, err := p.ExcludedAmong(ctx, viewerID, candidateIDs)
 		if err != nil {
 			return nil, err
 		}
-		lists = append(lists, ids)
+		for id, ok := range found {
+			if ok {
+				out[id] = true
+			}
+		}
 	}
-	return unique(lists...), nil
+	return out, nil
 }
 
 // likers reads the likers and the super likers.

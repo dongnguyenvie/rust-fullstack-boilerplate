@@ -3,37 +3,10 @@ package biz
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
-	"strings"
 
-	"api/component/mailer/templates"
 	"api/component/queue"
 	"api/module/support/model"
 )
-
-// JobMail is the queue job that sends one support mail.
-const JobMail = "support.mail"
-
-type mailJob struct {
-	Template string         `json:"template"`
-	To       string         `json:"to"`
-	Data     map[string]any `json:"data"`
-}
-
-// Mails queues the mails of support requests: every method enqueues and returns, so a request
-// never waits on SMTP and a queue hiccup is logged rather than failing a saved request.
-type Mails struct {
-	jobs     queue.Enqueuer
-	mail     *templates.Mailer
-	inbox    string
-	adminURL string
-	log      *slog.Logger
-}
-
-// NewMails returns the mail producer and consumer (SUPPORT_INBOX_EMAIL, PUBLIC_WEB_URL).
-func NewMails(jobs queue.Enqueuer, mail *templates.Mailer, inbox, webURL string, log *slog.Logger) *Mails {
-	return &Mails{jobs: jobs, mail: mail, inbox: inbox, adminURL: strings.TrimRight(webURL, "/") + "/admin/support", log: log}
-}
 
 func locale(v *string) string {
 	if v != nil && *v == "vi" {
@@ -49,46 +22,56 @@ func str(v *string) string {
 	return *v
 }
 
-// RequestReceived queues the inbox copy for staff and the acknowledgement for the requester.
-func (m *Mails) RequestReceived(ctx context.Context, r model.Request, requesterEmail string) {
-	if m.inbox != "" {
-		m.enqueue(ctx, mailJob{Template: "support-request-received", To: m.inbox, Data: map[string]any{
+// mails queues the mails of support requests: every method enqueues and returns, so a request
+// never waits on SMTP and a queue hiccup is logged rather than failing a saved request.
+type mails struct{ d Deps }
+
+// requestReceived queues the inbox copy for staff and the acknowledgement for the requester.
+func (m mails) requestReceived(ctx context.Context, r model.Request, requesterEmail string) {
+	if m.d.InboxEmail != "" {
+		m.enqueue(ctx, model.MailJob{Template: "support-request-received", To: m.d.InboxEmail, Data: map[string]any{
 			"audience": "inbox", "category": string(r.Category), "message": r.Message,
 			"appVersion": str(r.AppVersion), "platform": str(r.Platform), "requestLocale": str(r.Locale),
-			"requesterEmail": requesterEmail, "adminUrl": m.adminURL,
+			"requesterEmail": requesterEmail, "adminUrl": m.d.AdminURL,
 		}})
 	} else {
-		m.log.Warn("SUPPORT_INBOX_EMAIL is not set; support request not mailed to the inbox")
+		m.d.Log.Warn("SUPPORT_INBOX_EMAIL is not set; support request not mailed to the inbox")
 	}
 	if requesterEmail != "" {
-		m.enqueue(ctx, mailJob{Template: "support-request-received", To: requesterEmail, Data: map[string]any{
+		m.enqueue(ctx, model.MailJob{Template: "support-request-received", To: requesterEmail, Data: map[string]any{
 			"audience": "member", "category": string(r.Category), "message": r.Message, "locale": locale(r.Locale),
 		}})
 	}
 }
 
-// Reply queues the admin's note to the requester in their language.
-func (m *Mails) Reply(ctx context.Context, to, note, original string, loc *string) {
-	m.enqueue(ctx, mailJob{Template: "support-request-reply", To: to, Data: map[string]any{
+// reply queues the admin's note to the requester in their language.
+func (m mails) reply(ctx context.Context, to, note, original string, loc *string) {
+	m.enqueue(ctx, model.MailJob{Template: "support-request-reply", To: to, Data: map[string]any{
 		"note": note, "originalMessage": original, "locale": locale(loc),
 	}})
 }
 
-func (m *Mails) enqueue(ctx context.Context, j mailJob) {
+func (m mails) enqueue(ctx context.Context, j model.MailJob) {
 	payload, err := json.Marshal(j)
 	if err == nil {
-		_, err = m.jobs.Enqueue(ctx, JobMail, payload)
+		_, err = m.d.Jobs.Enqueue(ctx, model.JobMail, payload)
 	}
 	if err != nil {
-		m.log.ErrorContext(ctx, "could not queue support mail", "template", j.Template, "err", err)
+		m.d.Log.ErrorContext(ctx, "could not queue support mail", "template", j.Template, "err", err)
 	}
 }
 
-// Handle is the JobMail handler.
-func (m *Mails) Handle(ctx context.Context, job queue.Job) error {
-	var j mailJob
+// SendMail is the JobMail handler.
+type SendMail struct{ d Deps }
+
+// NewSendMail returns the use case.
+func NewSendMail(d Deps) *SendMail { return &SendMail{d: d} }
+
+// Run sends the mail of one job.
+func (u *SendMail) Run(ctx context.Context, job queue.Job) error {
+	var j model.MailJob
 	if err := json.Unmarshal(job.Payload, &j); err != nil {
 		return queue.Permanent(err)
 	}
-	return m.mail.Send(ctx, j.Template, j.To, j.Data)
+	return u.d.Mail.Send(ctx, j.Template, j.To, j.Data)
 }

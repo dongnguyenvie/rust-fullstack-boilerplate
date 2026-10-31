@@ -3,7 +3,7 @@ title: HF-5.18 API module photos to the convention
 id: HF-5.18
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 18
 started: "2026-10-31"
-started_at: "2026-10-31T14:46:46.751Z"
+finished: "2026-10-31"
+minutes: 10
 ---
 
 # HF-5.18 API module photos to the convention
@@ -69,3 +70,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-18)
+- 2026-10-31 in-progress → done (task/hf-5-18) in 10m: photos on the convention: Providers + provide(), use-case structs with Store per use case, routes.go/schemas.go + one file per operation, InTx/Lock on dbtx with photoUploaded/videoUploaded published inside the transaction, blurrer shared by BlurPreview/BlurPreviews, Module.store replaces the type assertions, adapters_photos.go (photosObjects), contract diff empty, gates:api green. Deviation: Photo/ProfileVideo/LikePreview/AdminPhoto keep json tags in biz (HF-5.14 twin pattern not applied) because internal/app/wiring.go (not owned) names photosbiz.Photo. photos had no tabledebt file. wiring.go photosFiles/onboarding/safetyMembers stay for HF-5.27.

@@ -6,6 +6,9 @@ import (
 	"strings"
 )
 
+// SemverPattern is `major.minor.patch`.
+var SemverPattern = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
 var versionPrefix = regexp.MustCompile(`^(\d+)\.(\d+)\.(\d+)`)
 
 func parseVersion(v string) ([3]int, bool) {

@@ -3,18 +3,21 @@ title: HF-5.24 API module notifications to the convention
 id: HF-5.24
 kind: phase
 plan: HF-5
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-24
+branch: plan/hf-5
 blocked_by: [HF-5.9]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 24
+started: "2026-10-31"
+finished: "2026-10-31"
+minutes: 14
 ---
 
 # HF-5.24 API module notifications to the convention
@@ -68,3 +71,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 - From HF-5.6: notifications OnSuperLiked counts the pair in the cache before enqueueing, so a retry after a failed enqueue skips the push: count after a successful enqueue (or make it idempotent). (from HF-5.6)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-24)
+- 2026-10-31 in-progress → done (task/hf-5-24) in 14m: notifications to the convention: use-case biz, Providers, one op per file, push gate moved to biz, tabledebt deleted (users/photos/admin notifications_reads), campaign sends paced via delayed jobs, super-like counted after enqueue; contract unchanged

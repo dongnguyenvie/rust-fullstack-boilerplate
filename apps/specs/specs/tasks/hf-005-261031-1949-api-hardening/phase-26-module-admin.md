@@ -3,18 +3,21 @@ title: HF-5.26 API module admin to the convention
 id: HF-5.26
 kind: phase
 plan: HF-5
-status: todo
+status: done
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-26
+branch: plan/hf-5
 blocked_by: [HF-5.9, HF-5.7]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 26
+started: "2026-10-31"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.26 API module admin to the convention
@@ -63,3 +66,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-26)
+- 2026-10-31 in-progress → done (task/hf-5-26) in 9m: admin to the convention: Providers, use-case structs, one file per operation, wire types in transport/http, storage split; contract identical

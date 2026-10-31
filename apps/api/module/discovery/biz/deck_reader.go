@@ -136,16 +136,14 @@ func (k deckReader) start(ctx context.Context, p *deckPass, after, servedKey str
 	return nil
 }
 
-// prepare reads the exclusions and the likers, and the Boost share of the page (DIS-103).
+// prepare reads the likers and the Boost share of the page (DIS-103); the exclusions (DIS-3) are
+// applied to each scanned page.
 func (k deckReader) prepare(ctx context.Context, p *deckPass, served []string) error {
-	excluded, err := k.exclusions.excluded(ctx, p.vc.Viewer.ID)
-	if err != nil {
-		return err
-	}
+	var err error
 	if p.likers, err = k.exclusions.likers(ctx, p.vc.Viewer.ID); err != nil {
 		return err
 	}
-	p.skip = setOf(append(excluded, served...))
+	p.skip = setOf(served)
 	p.boostLeft = max(1, int(math.Floor(float64(p.size)*model.BoostPageShare)))
 	return nil
 }

@@ -16,22 +16,30 @@ import (
 	rthttp "api/module/realtime/transport/http"
 )
 
+// Providers are the modules that push realtime events (ENG-571); internal/app checks at boot that
+// no entry is nil. Their event types are documented on GET /v1/realtime.
+type Providers struct {
+	// Sources are the modules that push events (chats, matches).
+	Sources []port.Source
+}
+
 // Module is the realtime module.
 type Module struct {
 	handler *rthttp.Handler
-	d       platform.Deps
-	closer  componentrealtime.Closer
+	close   *biz.CloseSessions
 }
 
-// New builds the module; sources are the modules that push events.
-func New(d platform.Deps, sources ...port.Source) *Module {
+// New builds the module.
+func New(d platform.Deps, p Providers) *Module {
 	hub, _ := d.Realtime.(nethttp.Handler)
-	m := &Module{d: d, handler: &rthttp.Handler{Hub: hub, Guards: d.Guards, Events: biz.Catalog(sources)}}
+	m := &Module{handler: &rthttp.Handler{Hub: hub, Guards: d.Guards, Events: biz.Catalog(p.Sources)}}
+	deps := biz.Deps{}
 	if h, ok := d.Realtime.(*componentrealtime.Hub); ok {
-		m.closer = h
+		deps.Closer = h
 		h.SetMaxSocketsPerMember(d.Config.Realtime.MaxSocketsPerMember)
 		h.SetRecheck(rthttp.Recheck(d.Guards))
 	}
+	m.close = biz.NewCloseSessions(deps)
 	return m
 }
 

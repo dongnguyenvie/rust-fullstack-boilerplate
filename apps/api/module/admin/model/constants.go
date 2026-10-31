@@ -47,10 +47,3 @@ const (
 	// MetricsBackfillDays is the default length of the backfill job.
 	MetricsBackfillDays = 90
 )
-
-// Job names and the cron of the nightly aggregation (00:10 in UTC+7).
-const (
-	JobMetricsDaily    = "admin.metrics.daily"
-	JobMetricsBackfill = "admin.metrics.backfill"
-	CronMetricsDaily   = "10 17 * * *"
-)
