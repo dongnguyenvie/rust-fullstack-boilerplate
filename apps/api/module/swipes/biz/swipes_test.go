@@ -157,7 +157,7 @@ func (f *fakeStore) Rewind(_ context.Context, s *model.Swipe, at time.Time) erro
 	return nil
 }
 
-func (f *fakeStore) Swiped(context.Context, string) ([]string, error) { return nil, nil }
+func (f *fakeStore) SwipedAmong(context.Context, string, []string) ([]string, error) { return nil, nil }
 func (f *fakeStore) UnswipedSenders(context.Context, string, []string) ([]string, error) {
 	return nil, nil
 }

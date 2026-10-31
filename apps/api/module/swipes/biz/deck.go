@@ -8,8 +8,9 @@ import (
 
 // DeckStore is what the deck providers need from storage.
 type DeckStore interface {
-	// Swiped is the targets the viewer swiped most recently, at most model.DeckExcludeCap (DIS-3).
-	Swiped(ctx context.Context, viewerID string) ([]string, error)
+	// SwipedAmong is the targets among candidateIDs the viewer swiped (DIS-3): one query on
+	// (swiper_id, target_id).
+	SwipedAmong(ctx context.Context, viewerID string, candidateIDs []string) ([]string, error)
 	// UnswipedSenders are members who sent actions to the viewer and are still unswiped, newest first.
 	UnswipedSenders(ctx context.Context, viewerID string, actions []string) ([]string, error)
 }
@@ -23,9 +24,17 @@ type Deck struct{ store DeckStore }
 // NewDeck returns the deck provider.
 func NewDeck(store DeckStore, _ Deps) *Deck { return &Deck{store: store} }
 
-// ExcludedUserIDs implements discovery port.ExclusionProvider.
-func (d *Deck) ExcludedUserIDs(ctx context.Context, viewerID string) ([]string, error) {
-	return d.store.Swiped(ctx, viewerID)
+// ExcludedAmong implements discovery port.ExclusionProvider: the candidates the viewer swiped.
+func (d *Deck) ExcludedAmong(ctx context.Context, viewerID string, candidateIDs []string) (map[string]bool, error) {
+	out := map[string]bool{}
+	if len(candidateIDs) == 0 {
+		return out, nil
+	}
+	swiped, err := d.store.SwipedAmong(ctx, viewerID, candidateIDs)
+	for _, id := range swiped {
+		out[id] = true
+	}
+	return out, err
 }
 
 // LikedViewerIDs implements discovery port.LikerProvider.
