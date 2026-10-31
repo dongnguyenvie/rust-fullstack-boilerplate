@@ -52,10 +52,10 @@ translations change together.
 Add further templates here as they're needed, registering each in
 `src/index.ts`'s `EmailTemplates`/`registry`.
 
-Template names are a **wire value**: a job enqueued before a deploy has to still
-resolve after it, so renaming a key is a breaking change even though the type
-system will not say so. Use `isEmailTemplateName()` to validate a name coming off
-a queue before handing it to `renderEmail`.
+Template names are a **wire value**: the Go API names a template by string when it enqueues a
+mail, and a job enqueued before a deploy has to still resolve after it, so renaming a key is a
+breaking change even though the type system will not say so (the mailer answers
+`ErrUnknownTemplate`).
 
 ## Conventions worth knowing
 
@@ -71,13 +71,11 @@ a queue before handing it to `renderEmail`.
 
 ## Wiring into apps/api
 
-`apps/api` is CommonJS with `moduleResolution: Node10` and no `jsx` setting, so
-it cannot compile this package's TSX source directly (`ERR_MODULE_NOT_FOUND` on
-a plain `require`). Instead this package ships a prebuilt `dist/` via
-[tsup](https://tsup.egoist.dev) — `pnpm --filter @repo/email build` emits
-`dist/index.{cjs,js,d.ts,d.cts}` — and `apps/api` depends on
-`"@repo/email": "workspace:*"`, importing only `renderEmail` and the
-`EmailTemplateName`/`EmailTemplates` types from the package root. `react` and
-`react-dom` are external to the tsup build, resolved from the consumer's own
-`node_modules`. Build order matters: `@repo/email` must build before `api`
-(see `apps/api/Dockerfile` and the root `turbo.json` pipeline).
+`apps/api` is Go, so it never imports this package. `pnpm --filter @repo/email build` (tsup) emits
+`dist/`, and `pnpm --filter @repo/email export:go` (`scripts/export-go-templates.mjs`) renders every
+template and locale to HTML, text and subject files with Go `text/template` placeholders in
+`apps/api/component/mailer/templates/gen` (gitignored, ENG-545). `component/mailer/templates`
+embeds that folder and sends with `Mailer.Send(ctx, template, to, data)`; until it is exported a
+send fails with `ErrNotGenerated`. A new or changed template therefore needs an entry in
+`TEMPLATES` of the export script and a rerun of `export:go`; `pnpm generate` does both builds
+and the API image build runs them in its `email` stage (`apps/api/Dockerfile`).
