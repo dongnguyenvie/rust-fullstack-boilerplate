@@ -3,7 +3,7 @@ title: "HF-4.4 Cutover: gates, generators, containers without NestJS"
 id: HF-4.4
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: infra
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 4
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.4 Cutover: gates, generators, containers without NestJS
@@ -73,8 +74,10 @@ HF-2.2 rules (ENG-510 generators, ENG-532 gates, ENG-545 generated code).
 - Left for HF-4.5 (docs) and owners, the Acceptance grep still hits: `README.md`, `CLAUDE.md` (rule 4 `pnpm check:dto`, "codegen documents"), `SUMMARY.md`, `docs/*.md` (`check:dto`, `check:boot`, `check:graphql`, `web:graphql`, Prisma), `packages/core/README.md` and `packages/core/src/**` comments, `packages/repo-skills/IMPROVEMENTS.md` (history), `packages/eslint-config/nest.js` + its `./nest-js` export and README line, `packages/jest-config/src/nest.ts` (dead NestJS configs), Go comments in `apps/api/**` that cite the NestJS behaviour reference (module code is HF-4.7 / module owners), `apps/api/migrations/20261031120000_baseline.sql` header (applied: never edit, ENG-400).
 - `.env.deploy.example` keeps `DATABASE_URL=…?schema=public`: goose (compose `migrate` service) passes the URL to pgx as is; drop the `?schema=` there (not owned).
 - Docs to rewrite for the new generators (HF-4.5): Go targets `api:module|operation|job|event|component|migration` with the `// gen:operations` / `// gen:jobs` markers; `api:service`, `api:port`, `web:graphql`, `mobile:graphql` are gone; `web:composable` / `mobile:hook --operation <operationId>` read `apps/api/openapi.yaml` and add the tag to `orval.config.ts`; `core:enum` writes the Go mirror in `internal/enum`. Root scripts: `check:go` (all Go gates), `check:api:mobile`, `check:migrations` now the Go one; `check:graphql`, `check:dto` gone.
+- Merged plan/hf-2 (HF-2.7, HF-3.9, HF-4.8): HF-4.8 left `admin.users.detail.onBanList` twice in both web locale files (the first one shadowed); removed the dead copy so the generators' locale edits (and `gen:check`) work.
 - `pnpm e2e:web` (HF-4.6) now needs `psql` on the PATH and the API env exported (the Go API reads no `.env`); TOTP is computed in the script.
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-4)
+- 2026-10-31 in-progress → done (task/hf-4-4): Root scripts on Go + Orval (generate, check:go, check:api:mobile, typecheck:all, test:api), Go generators api:module|operation|job|event|component|migration, client hooks over openapi.yaml, gen:check green; Go Dockerfile, compose migrate/api/worker, image workflow, setup on goose + Go seed, e2e smoke on problem+json/psql; Prisma/GraphQL scripts removed
