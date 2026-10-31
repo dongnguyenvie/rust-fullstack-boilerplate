@@ -3,7 +3,7 @@ title: HF-5.17 API module chats to the convention
 id: HF-5.17
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 17
 started: "2026-10-31"
-started_at: "2026-10-31T14:15:18.616Z"
+finished: "2026-10-31"
+minutes: 24
 ---
 
 # HF-5.17 API module chats to the convention
@@ -99,3 +100,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-17)
+- 2026-10-31 in-progress → done (task/hf-5-17) in 24m: chats on the convention: New(d, Providers{Files, Blocks, Profiles, ProfileDetails, Members, Matches}), one use case per biz file (shared reader/calls helpers), 23 operation files + routes/schemas/realtime in transport/http, vendor drivers in chats/{gifs,video,classifier}, table debt removed via new users/profiles/matches chats_reads.go, OnMatchCreated checks the match is active; contract identical
