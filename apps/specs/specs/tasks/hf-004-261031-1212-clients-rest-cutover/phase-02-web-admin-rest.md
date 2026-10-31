@@ -3,18 +3,19 @@ title: "HF-4.2 Web admin console: GraphQL to REST (Orval)"
 id: HF-4.2
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: web
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-2
+branch: plan/hf-2
 blocked_by: [HF-4.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 2
+started: "2026-10-31"
 ---
 
 # HF-4.2 Web admin console: GraphQL to REST (Orval)
@@ -54,3 +55,5 @@ generated layer; villus, graphql, graphql-ws and every `.graphql` document are g
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-2)
