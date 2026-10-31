@@ -4,7 +4,7 @@ import "api/common/paging"
 
 // offsetCursor is the cursor of the queues that sort on several columns (MOD-13): the row offset.
 type offsetCursor struct {
-	O int `json:"o"`
+	O int
 }
 
 // OffsetOf reads the offset of a page input.

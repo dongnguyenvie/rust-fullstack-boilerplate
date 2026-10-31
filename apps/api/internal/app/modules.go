@@ -56,9 +56,10 @@ func modules(d platform.Deps) []Module {
 		IdentitySource: sfMembers, Conversations: safetyConversations{w}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{w},
 	}))
 	w.blocks = sf.Port()
-	mdProfiles, mdPhotos := &moderationProfiles{}, ph.ModerationReads()
+	mdProfiles, mdPhotos, mdSafety, mdLate := &moderationProfiles{}, ph.ModerationReads(), sf.ModerationReads(), &moderationLate{}
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
 		Accounts: moderationAccounts{w}, ProfileFields: mdProfiles, Badges: mdProfiles, Flags: sf.Port(), ChatPhotos: moderationChats{w},
+		Reports: mdSafety, UserFlags: mdSafety, Staff: mdLate, DemoMembers: mdLate,
 		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
 		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: verificationFiles{fl.Port()},
 	}))
@@ -75,6 +76,7 @@ func modules(d platform.Deps) []Module {
 		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
 	}))
 	w.users, w.passports = us.Members(), us.Passports()
+	mdLate.demo = us.MatchesReads()
 	auLate.members = us.AuthReads()
 	passports.p = us.Passports()
 	pr := profiles.New(d, profiles.WithPhotos(ph.Port()), profiles.WithMembers(profileMembers{w}), profiles.WithPassports(profilePassports{w}),
@@ -100,14 +102,16 @@ func modules(d platform.Deps) []Module {
 		return err
 	}
 	w.resolve = ch.Port().ResolvePhoto
+	ad := admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
+		admin.WithUserDetailSections(us.DetailSections()...),
+		admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
+		admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
+		admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
+		admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
+		admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection()))
+	mdLate.staff = ad.ModerationReads()
 	return []Module{
-		admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
-			admin.WithUserDetailSections(us.DetailSections()...),
-			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
-			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
-			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
-			admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
-			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
+		ad,
 		fl,
 		ac,
 		support.New(d, fl.Port()),

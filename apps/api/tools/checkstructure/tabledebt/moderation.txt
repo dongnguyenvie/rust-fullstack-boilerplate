@@ -1,9 +1,0 @@
-# Tables of other modules module/moderation still maps or reads (ENG-480, ENG-567). Its module phase
-# turns each into a batch call through a port and deletes this file; HF-5.27 deletes the folder.
-# HF-5.22 moved screening and verification behind the photos and profiles ports (photos,
-# profile_videos, profiles, profile_prompts); what is left is the queues' and sanctions' (HF-5.23).
-admin_accounts
-report_snapshots
-reports
-user_flags
-users
