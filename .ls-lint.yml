@@ -25,7 +25,6 @@ ls:
     .ts: kebab-case
     .vue: kebab-case | regex:^\[.*\]$
     .css: kebab-case
-    .graphql: kebab-case
 
   apps/web/server:
     .dir: kebab-case
@@ -68,7 +67,6 @@ ignore:
   - .worktrees
   - apps/mobile/.expo
   - apps/mobile/src/core/api/__generated__
-  - apps/web/app/graphql/__generated__
   - apps/web/app/core/api/__generated__
   # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)
   - apps/web/app/shared/ui

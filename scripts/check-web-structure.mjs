@@ -5,7 +5,8 @@
  *
  * R1  every `app/pages/<X>.vue` has `app/views/<X>/view.vue`; a page imports only `#imports`, `#app`,
  *     `vue`, `ROUTES` (for `definePageMeta`) and its own view; a `view.vue` with no page is an orphan (see ORPHAN_VIEWS).
- * R2  a view folder (dir holding `view.vue`) imports no other view folder and no `*Document` from `~/graphql`.
+ * R2  a view folder (dir holding `view.vue`) imports no other view folder and no generated service
+ *     (`~/core/api/__generated__/<app>/<tag>/<tag>`; types from `…/models` are fine): features call the API.
  * R4  outside `features/<x>/` only the barrel `~/features/<x>` may be imported (see ALLOW_DEEP); inside a
  *     feature use relative imports; a relative import never escapes into another feature.
  * R5  `shared/` and `core/` import no `features/`, `views/` or `shell/`; `features/` imports no `views/` or
@@ -221,15 +222,11 @@ for (const f of appFiles.filter((a) => a.rel.startsWith('views/'))) {
           `imports another view '${i.spec}' (app/${other}); move shared parts to a feature or shared`,
         );
     }
-    if (
-      i.to !== null &&
-      (i.to === 'graphql' || i.to.startsWith('graphql/')) &&
-      /\b[A-Za-z0-9_]+Document\b/.test(i.clause)
-    )
+    if (i.to !== null && /^core\/api\/__generated__\/[^/]+\/([^/]+)\/\1$/.test(i.to))
       report(
         f.shown,
         'R2',
-        `imports ${i.clause.match(/\b[A-Za-z0-9_]+Document\b/)[0]} from '${i.spec}'; views do not call GraphQL`,
+        `imports the generated service '${i.spec}'; views call the API through a feature`,
       );
   }
 }

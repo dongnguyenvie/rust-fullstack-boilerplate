@@ -4,17 +4,17 @@
  *
  *   pnpm gen <target> <args…> [flags]     pnpm gen --help     pnpm gen <target> --help
  *
- * Plain Node ESM, no dependencies of its own (GraphQL documents read apps/api's `graphql`).
- * Every target writes files that already pass the structure gates; `pnpm gen:check` proves it.
+ * Plain Node ESM, no dependencies of its own (the client targets read apps/api/openapi.yaml; Go files
+ * go through gofmt). Every target writes files that already pass the gates; `pnpm gen:check` proves it.
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Plan } from './lib/plan.mjs';
 import { GenError } from './lib/names.mjs';
-import { apiEvent, apiJob, apiModule, apiOperation, apiPort, apiService } from './targets/api.mjs';
+import { apiComponent, apiEvent, apiJob, apiMigration, apiModule, apiOperation } from './targets/api.mjs';
 import { coreEnum } from './targets/core.mjs';
-import { mobileFeature, mobileGraphql, mobileHook, mobileScreen } from './targets/mobile.mjs';
-import { webAdminPage, webComposable, webFeature, webGraphql, webPage } from './targets/web.mjs';
+import { mobileFeature, mobileHook, mobileScreen } from './targets/mobile.mjs';
+import { webAdminPage, webComposable, webFeature, webPage } from './targets/web.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -24,7 +24,6 @@ const BOOLEAN = new Set([
   'dry-run',
   'help',
   'mutation',
-  'query',
   'admin',
   'paged',
   'no-input',
@@ -37,84 +36,70 @@ const BOOLEAN = new Set([
 export const TARGETS = {
   'api:module': {
     run: apiModule,
-    usage: 'api:module <name> [--model <Model> | --no-model] [--layer <module> | --before <module>]',
+    usage: 'api:module <name> [--no-model] [--model <Model>] [--table <table>]',
     example: 'pnpm gen api:module badges',
     what: [
-      'A domain module (ENG-350): <name>.module.ts, .service.ts, .resolver.ts, dtos/, index.ts barrel (ENG-475),',
-      'registered in FEATURE_MODULES (src/feature-modules.ts: the API and the worker boot it) and given a',
-      'MODULE_LAYER in <name>.module.ts (ENG-471, read by check-structure.ts): a new layer',
-      'below `admin` by default, --layer <m> joins the layer of <m>, --before <m> adds a layer below <m>.',
-      'With a model (default: the singular of <name>, --model to name it, --no-model to skip):',
-      'prisma/schema/<name>.prisma (ENG-120..129), dtos/<model>.dto.ts (`<Model>Model`, ENG-59) and a',
-      '`none` entry in users/user-data.registry.ts. Then: db:migrate (ENG-400) and prisma:generate.',
-      'Always: <name>.errors.ts (STATUS record + <Singular>Error extends DomainError, ENG-51..53) and its',
-      'code group <Singular>ErrorCode = errorCodes(E.NOT_FOUND) in @repo/core error-code.constant.ts (ENG-52).',
+      'A Go module (apps/api/README.md *Add a module*): module/<name>/module.go (New, Register, Jobs with the',
+      '`// gen:jobs` marker), model/model.go (ErrNotFound), biz/service.go (Service, Store), storage/gorm.go and',
+      'transport/http/http.go (Handler, Register with the `// gen:operations` marker), one line in',
+      'internal/app/modules.go. The name is a Go package: lowercase letters and digits.',
+      'With a model (default: the singular of <name>, --model to name it, --no-model to skip): the entity in',
+      'model/model.go, its goose migration migrations/<ts>_<name>_create_<table>.sql (ENG-400) and a `None`',
+      'entry in module/users/registry.go (ENG-129).',
     ],
   },
   'api:operation': {
     run: apiOperation,
     usage:
-      'api:operation <module> <fooBar> [--mutation | --query] [--admin] [--paged] [--no-input] [--service <use-case>] [--entity <Class>] [--permission <KEY>] [--resolver <stem>]',
+      'api:operation <module> <fooBar> [--mutation] [--paged] [--no-input] [--admin --permission <KEY>] [--path </p>]',
     example: 'pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ',
     what: [
-      'A root operation (ENG-58..66): dtos/<foo-bar>.input.ts + .output.ts, the resolver method and the service',
-      'method. Query by default. Output: a page { data, pageInfo } with --paged (paginate(), cursors from',
-      '@shared/pagination, ENG-61), { <entity> } for a query when the module has an entity DTO, else { ok }.',
-      'Member operations get @MemberGuard() in <module>.resolver.ts; --admin (name must start with `admin`,',
-      'ENG-62) gets @PoliciesGuard in <module>-admin.resolver.ts (created and registered when missing, ENG-355).',
-      'The service method goes to <Module>Service, or with --service <use-case> to services/<use-case>.service.ts',
-      '(created when missing, ENG-481); the resolver injects that service directly.',
-      '--no-input (ENG-58, ENG-555) makes a query that takes no argument: no input file or @InputType (an empty one',
-      'breaks the schema build), the resolver and service methods take no `input`; not with --paged.',
-    ],
-  },
-  'api:service': {
-    run: apiService,
-    usage: 'api:service <module> <use-case> [--export]',
-    example: 'pnpm gen api:service badges badge-awards',
-    what: [
-      'A use-case service (ENG-481): services/<use-case>.service.ts (`<UseCase>Service`), provided by the module;',
-      '--export also exports it from the module and the barrel for other modules. Split a service past ~300 lines',
-      'this way; resolvers, job handlers and listeners inject the use-case service, shared pure helpers go in',
-      'utils/<name>.util.ts. Fill it with api:operation / api:job --service <use-case>.',
+      'A use case and its operation (ENG-58..66): biz/<foo_bar>.go (the method on Service with its input and',
+      'result) and transport/http/<foo_bar>.go (input, output, huma.Register) called from Register. GET by',
+      'default (with an {id} path parameter; --no-input: none), --mutation is a POST with a JSON body, --paged',
+      'a GET page { data, pageInfo } on first / after (paging, ENG-61). Tag: the module; a staff operation',
+      '(name starts with admin, ENG-62) lives under /v1/admin/<module>/ with the admin-<module> tag, AdminAuth',
+      'and RequirePermission(enum.PermissionKey<KEY>). --path overrides the path (kebab-case, under /v1).',
     ],
   },
   'api:job': {
     run: apiJob,
-    usage:
-      'api:job <lane> <job> --service <service-file-stem> [--module <domain-module>] [--cron "<pattern>"]',
-    example: 'pnpm gen api:job matches remind --service match-expiry',
+    usage: 'api:job <module> <job-name> [--cron "<5-field spec>"]',
+    example: 'pnpm gen api:job badges send-digest',
     what: [
-      'A BullMQ job on a lane of the central @jobs module (ENG-482..485). The lane (kebab; key camelCase) is',
-      'created when QUEUES lacks it: its <Lane>Producer (producers/, in PRODUCERS) and <Lane>Processor',
-      '(processors/<lane>/, extends LaneProcessor, routes by dispatch(), provided by ProcessorsModule).',
-      'The job: QUEUES.<lane>.jobs.<jobCamel> = "<lane>.<job>", a <Job>Job payload in payloads.ts joined to the',
-      'lane union, <Lane>Producer.enqueue<Job>(id) through addUnique() and jobId(), a <Job>Handler in',
-      '<lane>.handlers.ts and its processor entry. The handler calls <Service>.<jobCamel>() of the module',
-      '--module names (default: the lane), services/<stem>.service.ts or the main service: created when missing,',
-      'given a TODO method, exported by the module and its barrel; the module is imported by ProcessorsModule.',
-      '--cron "<pattern>" (UTC) adds a SCHEDULES entry { queue, schedulerId: "<lane>-<job>", job, pattern }',
-      'instead of a payload and a producer method (ENG-486).',
+      'A queue job (ENG-482..486): Job<Name> = "<module>.<job-name>" and its payload in model/jobs.go,',
+      'biz/<job_name>_job.go (Enqueue<Name> with a dedupe id, Service.Run<Name>), the handler bound at the',
+      '`// gen:jobs` marker of module.go. --cron adds Schedule<Name> / Cron<Name> (UTC) and r.Schedule',
+      'instead of a payload and an enqueue helper.',
     ],
   },
   'api:event': {
     run: apiEvent,
-    usage: 'api:event <module> <pastTenseCamel> [--listen <module>] [--group <X_EVENTS>]',
-    example: 'pnpm gen api:event badges awarded --listen badges',
+    usage: 'api:event <module> <pastTenseCamel> [--listen <module>]',
+    example: 'pnpm gen api:event badges awarded --listen notifications',
     what: [
-      'A domain event (ENG-91): <X>_EVENTS.<name> = "<module>.<name>" and its payload interface in',
-      '<module>.events.ts, re-exported by the barrel. --listen <m> adds an @OnEvent handler in',
-      '<m>/<m>-<module>.listener.ts (or <module>-events.listener.ts in the same module, ENG-474, ENG-479).',
+      'A domain event (ENG-91): Topic<Event> = "<module>.<name>" and <Event>Event in model/events.go,',
+      'biz.Publish<Event> (pubsub). --listen <m> adds Service.On<Event> to module/<m>/biz and starts its',
+      'listener at the `// gen:jobs` marker (worker role); another module mirrors the topic in its own model.',
     ],
   },
-  'api:port': {
-    run: apiPort,
-    usage: 'api:port <name> [--area <core-area>] [--bind <module>]',
-    example: 'pnpm gen api:port badge-checker --area badges --bind badges',
+  'api:component': {
+    run: apiComponent,
+    usage: 'api:component <name> <driver>',
+    example: 'pnpm gen api:component search memory',
     what: [
-      'A port (ENG-473): interface + Symbol token in @core/<area>/<name>.port.ts (area defaults to the first',
-      'word). --bind <m> writes the implementation in <m>/services/<m>-<name>.<role>.ts and binds it in',
-      '<m>.module.ts ({ provide, useExisting }, exported, @Global()).',
+      'A component with a driver (apps/api/README.md *Add a driver*): component/<name>/<name>.go (the',
+      'interface), component/<name>/<driver>/ (the implementation and its test) and component/<name>/<name>test/',
+      '(the suite every driver passes). An existing component gets only the new driver.',
+    ],
+  },
+  'api:migration': {
+    run: apiMigration,
+    usage: 'api:migration <module> <what_snake>',
+    example: 'pnpm gen api:migration badges add_badge_level',
+    what: [
+      'A goose migration (ENG-400, check:migrations): migrations/<YYYYMMDDHHMMSS>_<module>_<what>.sql with Up and',
+      'Down sections and a timestamp no other file uses.',
     ],
   },
   'web:page': {
@@ -144,27 +129,17 @@ export const TARGETS = {
       'admin.<area>.title, nav label nav.admin.<key> and an ADMIN_NAV entry guarded by --permission.',
     ],
   },
-  'web:graphql': {
-    run: webGraphql,
-    usage: 'web:graphql <operation> [--module <api-module>]',
-    example: 'pnpm gen web:graphql submitSupportRequest',
-    what: [
-      'A document for an existing API operation, built from apps/api/schema.gql, appended to',
-      'app/graphql/<api-module>/{queries,mutations,subscriptions}.graphql; the module is the one whose',
-      'resolver declares the field (ENG-131). Then: pnpm --filter web codegen.',
-    ],
-  },
   'web:composable': {
     run: webComposable,
-    usage: 'web:composable <feature> <use-name> [--operation <OperationName>] [--get] [--export]',
-    example: 'pnpm gen web:composable matches use-match --operation Match',
+    usage: 'web:composable <feature> <use-name> [--operation <operationId>] [--get] [--export]',
+    example: 'pnpm gen web:composable matches use-match --operation match',
     what: [
-      'app/features/<feature>/composables/use-<name>.ts (ENG-381, ENG-383). With --operation it imports',
-      '<Name>Document from ~/graphql (a document web:graphql wrote) and runs it: villus in a member feature',
-      '(no cachePolicy; a query fills state with refresh(), a page uses fetchOnMount: false with refresh() and',
-      'loadMore(), --get makes a query a one-shot get(); a mutation returns its failure, ENG-433), adminRequest',
-      'in a console area features/admin-* (ENG-384). Without it, a minimal composable. --export adds it to the',
-      'barrel (only what other folders use, ENG-458).',
+      'app/features/<feature>/composables/use-<name>.ts (ENG-381, ENG-383). With --operation it calls the',
+      'generated service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to',
+      'orval.config.ts when missing): a GET fills state on mount with refresh() (--get: a one-shot get()), a GET',
+      'with first / after is a page with loadMore(), any other method an action returning its failure (ENG-433);',
+      'a console area features/admin-* runs admin operations through adminCall (ENG-384). Without it, a minimal',
+      'composable. --export adds it to the barrel (only what other folders use, ENG-458).',
     ],
   },
   'mobile:feature': {
@@ -186,27 +161,16 @@ export const TARGETS = {
       'and a routes entry in src/core/navigation/routes.ts (ENG-108). The feature defaults to the first route segment.',
     ],
   },
-  'mobile:graphql': {
-    run: mobileGraphql,
-    usage: 'mobile:graphql <operation> [--module <api-module>]',
-    example: 'pnpm gen mobile:graphql submitSupportRequest',
-    what: [
-      'A document for an existing API operation, built from apps/api/schema.gql, appended to',
-      'src/graphql/<api-module>/{queries,mutations,subscriptions}.graphql; the module is the one whose',
-      'resolver declares the field (ENG-496). Then: pnpm --filter mobile codegen.',
-    ],
-  },
   'mobile:hook': {
     run: mobileHook,
-    usage: 'mobile:hook <feature> <use-name> [--operation <OperationName>] [--export]',
-    example: 'pnpm gen mobile:hook matches use-match-detail --operation Match',
+    usage: 'mobile:hook <feature> <use-name> [--operation <operationId>] [--export]',
+    example: 'pnpm gen mobile:hook matches use-match-detail --operation match',
     what: [
-      'src/features/<feature>/hooks/use-<name>.ts (ENG-376, ENG-392). With --operation it imports',
-      '<Name>Document from @/graphql (a document mobile:graphql wrote) in the one urql style (ENG-370, ENG-371):',
-      'a query is useQuery with a requestPolicy returning its value, loading, error, reload; a page is',
-      'client.query with refresh / loadMore and their errors; a mutation is client.mutation in usePending',
-      'returning a Result and pending (ENG-372); a subscription goes through useSubscriptionEvent. Without it,',
-      'a minimal hook. --export lists it in the barrel, only for a hook other features use (ENG-393).',
+      'src/features/<feature>/hooks/use-<name>.ts (ENG-376, ENG-392). With --operation it calls the generated',
+      'service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to orval.config.ts',
+      'when missing): a GET through its React Query hook (data, loading, error, reload), a GET with first / after',
+      'as a page (refresh / loadMore), any other method as an action in usePending returning a Result (ENG-370..372).',
+      'Without it, a minimal hook. --export lists it in the barrel, only for a hook other features use (ENG-393).',
     ],
   },
   'core:enum': {
@@ -214,8 +178,8 @@ export const TARGETS = {
     usage: 'core:enum <Name> [--values A,B,C] [--area <file>] [--description "…"]',
     example: 'pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge',
     what: [
-      'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts),',
-      'The API registers it for GraphQL (ENG-546) and both codegens map it to the core enum (ENG-547) by themselves.',
+      'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts)',
+      'and its Go mirror with the same strings in apps/api/internal/enum/<area>.go (check:enums, ENG-574).',
     ],
   },
 };
@@ -260,7 +224,7 @@ Targets:`);
 Aliases: pnpm gen:page = gen web:page, pnpm gen:feature = gen web:feature.
 Self-check: pnpm gen:check generates one sample of every target in a throwaway worktree, runs the
 gates and removes it (minutes; run it after changing a template or a structure rule, not in typecheck:all).
-Each target prints its follow-up steps (migration, codegen, spec lines) under "next:".`);
+Each target prints its follow-up steps (migration, openapi, api:generate, spec lines) under "next:".`);
 }
 
 export function run(argv, { root = REPO_ROOT } = {}) {

@@ -3,8 +3,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path';
 import { GenError } from './names.mjs';
 
-/** Prettier does not parse these; everything else the generators write goes through it. */
-const UNFORMATTED = /\.(prisma|md|gitkeep)$|\/\.gitkeep$/;
+/** Prettier does not parse these (Go goes through gofmt); everything else goes through Prettier. */
+const UNFORMATTED = /\.(go|sql|md|gitkeep)$|\/\.gitkeep$/;
 
 /**
  * Every change of one `pnpm gen` run, held in memory until `commit()`: a dry run (`--dry`) prints
@@ -98,7 +98,10 @@ export class Plan {
       mkdirSync(dirname(this.abs(rel)), { recursive: true });
       writeFileSync(this.abs(rel), content);
     }
-    if (!this.dry && this.format) this.prettier([...created, ...modified]);
+    if (!this.dry && this.format) {
+      this.prettier([...created, ...modified]);
+      this.gofmt([...created, ...modified]);
+    }
     const tag = this.dry ? ' (dry run)' : '';
     for (const f of created) console.log(`created${tag}:  ${f}`);
     for (const f of modified) console.log(`modified${tag}: ${f}`);
@@ -109,6 +112,22 @@ export class Plan {
       for (const n of this.notes) console.log(`  - ${n}`);
     }
     return { created, modified };
+  }
+
+  /** `gofmt -w` on the Go files (alignment, import order inside each group). */
+  gofmt(files) {
+    const targets = files.filter((f) => f.endsWith('.go'));
+    if (!targets.length) return;
+    const res = spawnSync('gofmt', ['-w', ...targets], {
+      cwd: this.root,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      encoding: 'utf8',
+    });
+    if (res.error) this.warnings.push('gofmt not found: run `pnpm --filter api format` before committing');
+    else if (res.status !== 0)
+      this.warnings.push(
+        `gofmt failed (${res.stderr.trim().split('\n')[0]}); the generated Go does not parse`,
+      );
   }
 
   prettier(files) {

@@ -131,7 +131,7 @@ for (const file of files) {
   const historical = new Set(
     lines
       .filter((line) => line.includes(HISTORICAL_MARKER))
-      .flatMap((line) => [...line.matchAll(/`?([\w.-]+\.(?:ts|tsx|mjs|js|vue|prisma))/g)].map((m) => m[1])),
+      .flatMap((line) => [...line.matchAll(/`?([\w.-]+\.(?:ts|tsx|mjs|js|vue))/g)].map((m) => m[1])),
   );
 
   for (const [index, line] of lines.entries()) {

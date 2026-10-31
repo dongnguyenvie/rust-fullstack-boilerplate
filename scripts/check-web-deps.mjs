@@ -27,8 +27,8 @@ const SKIP_DIRS = new Set([
   'locales',
 ]);
 const SOURCE = /\.(ts|vue|js|mjs|css|json)$/;
-/** Used without being named in a file: codegen's `preset: 'client'` and the `vue-tsc` behind `nuxt typecheck`. */
-const TOOLS = new Set(['@graphql-codegen/client-preset', 'vue-tsc', 'typescript']);
+/** Used without being named in a file: the `vue-tsc` behind `nuxt typecheck`. */
+const TOOLS = new Set(['vue-tsc', 'typescript']);
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

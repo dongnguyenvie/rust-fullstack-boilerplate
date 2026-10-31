@@ -1,15 +1,8 @@
 /**
- * Web targets (docs/web-architecture.md, ENG-380..386, ENG-460, ENG-131). Paths are under
+ * Web targets (docs/web-architecture.md, ENG-380..386, ENG-460). Paths are under
  * `apps/web`: pages → views → features → shared → core, every file imports what it uses.
  */
-import { addGraphqlDocument } from '../lib/graphql-doc.mjs';
-import {
-  hasGeneratedDocument,
-  operationParams,
-  payloadValue,
-  readClientOperation,
-  typeSuffix,
-} from '../lib/client-op.mjs';
+import { readOperation } from '../lib/openapi-op.mjs';
 import { addJsonKeys, appendLine, insertInBlock, viPlaceholder } from '../lib/edit.mjs';
 import { GenError, KEBAB, assertName, camel, capitalize, pascal } from '../lib/names.mjs';
 
@@ -236,75 +229,72 @@ export function webAdminPage(plan, [name], flags) {
     );
 }
 
-// ---------------------------------------------------------------- graphql
-
-/**
- * A document for an existing API operation, appended to `app/graphql/<api-module>/<kind>.graphql`
- * (ENG-131): the module is the one whose resolver declares the root field, `--module` overrides it.
- */
-export function webGraphql(plan, [operation], flags) {
-  const { name } = addGraphqlDocument(plan, { dir: `${APP}/graphql`, operation, module: flags.module });
-  plan.next(
-    `pnpm --filter web codegen, then run ${name}Document from a feature composable (pnpm check:graphql fails on an unused document)`,
-  );
-  plan.next(`pnpm gen web:composable <feature> <use-name> --operation ${name}   (ENG-386, ENG-433)`);
-}
-
 // ------------------------------------------------------------- composable
 
-const GENERATED = `${APP}/graphql/__generated__/graphql.ts`;
-const ERRORS_IMPORT = '~/core/graphql/graphql-errors';
+/** The generated tag module of an operation (Orval, `orval.config.ts`): member app or admin console. */
+const serviceModule = (op) => `~/core/api/__generated__/${op.admin ? 'admin' : 'member'}/${op.tag}/${op.tag}`;
+const apiName = (op) => `api${pascal(op.id)}`;
+const serviceImport = (op) => `import { ${op.id} as ${apiName(op)} } from '${serviceModule(op)}';`;
+/** `try { … } catch → errorFailure` of a member feature; a console area goes through `adminCall`. */
+const attemptCall = (op, call) =>
+  op.admin
+    ? `return adminCall(() => ${call});`
+    : `try {
+      return { data: await ${call}, failure: null };
+    } catch (error) {
+      return { data: null, failure: errorFailure(error) };
+    }`;
+const errorsImport = (op, names) =>
+  [
+    `import { ${names.join(', ')} } from '~/core/api/api-errors';`,
+    ...(op.admin ? ["import { adminCall } from '~/features/admin';"] : []),
+  ].join('\n');
 
-/** `import { A, type B } from '~/graphql';` for a document and its codegen types. */
-const graphqlImport = (op, types) =>
-  `import { ${[`${op.name}Document`, ...types.map((t) => `type ${t}`)].join(', ')} } from '~/graphql';`;
-
-/** `T` of the value an action or `get()` hands back: the single payload field, else the payload. */
-function valueType(op) {
-  const { key, whole } = payloadValue(op);
-  const T = `${op.name}${typeSuffix(op.kind)}`;
-  return { T, type: `${T}['${op.field}']${whole ? '' : `['${key}']`}` };
-}
-
-/** A member read that fills screen state on mount (ENG-386, ENG-433): villus `useQuery`, `refresh()`. */
+/** A read that fills screen state on mount (ENG-386): `data`, `loading`, `failure`, `refresh()`. */
 function webQueryComposable(op, use) {
-  const { param, value, types } = operationParams(op, { getter: true });
-  const { key, path } = payloadValue(op);
-  return `import { useQuery } from 'villus';
-${graphqlImport(op, types)}
-import { operationFailure } from '${ERRORS_IMPORT}';
-import { computed } from 'vue';
+  const api = apiName(op);
+  return `${serviceImport(op)}
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+import { onMounted, ref, shallowRef } from 'vue';
+
+type Data = Awaited<ReturnType<typeof ${api}>>;
 
 /** TODO: what ${use} reads (spec reference). */
-export function ${use}(${param}) {
-  const query = useQuery({ query: ${op.name}Document${value ? `, variables: ${value}` : ''} });
-  return {
-    ${key}: computed(() => query.data.value?.${path} ?? null),
-    loading: query.isFetching,
-    failure: computed(() => (query.error.value ? operationFailure(query.error.value) : null)),
-    refresh: () => query.execute(),
-  };
+export function ${use}(...args: Parameters<typeof ${api}>) {
+  const data = shallowRef<Data | null>(null);
+  const loading = ref(false);
+  const failure = ref<ApiFailure | null>(null);
+
+  async function refresh() {
+    loading.value = true;
+    try {
+      data.value = await ${api}(...args);
+      failure.value = null;
+    } catch (error) {
+      failure.value = errorFailure(error);
+    } finally {
+      loading.value = false;
+    }
+  }
+
+  onMounted(refresh);
+  return { data, loading, failure, refresh };
 }
 `;
 }
 
-/** A one-shot member read run on demand (ENG-433): `fetchOnMount: false`, `get()` hands the value back. */
+/** A one-shot read run on demand (ENG-433): \`get()\` hands the value back or its failure. */
 function webGetComposable(op, use) {
-  const { param, value, types } = operationParams(op);
-  const { path } = payloadValue(op);
-  const { T, type } = valueType(op);
-  return `import { useQuery } from 'villus';
-${graphqlImport(op, [...types, T])}
-import { operationFailure, type ActionResult } from '${ERRORS_IMPORT}';
+  const api = apiName(op);
+  return `${serviceImport(op)}
+${errorsImport(op, op.admin ? ['type ActionResult'] : ['errorFailure', 'type ActionResult'])}
 
-/** TODO: what ${use} reads (spec reference). Call \`get()\` from a handler; it needs a component setup. */
+type Data = Awaited<ReturnType<typeof ${api}>>;
+
+/** TODO: what ${use} reads (spec reference). Call \`get()\` from a handler. */
 export function ${use}() {
-  const query = useQuery({ query: ${op.name}Document, fetchOnMount: false });
-
-  async function get(${param}): Promise<ActionResult<${type}>> {
-    const { data, error } = await query.execute(${value ? `{ variables: ${value} }` : ''});
-    if (error || !data) return { data: null, failure: operationFailure(error) };
-    return { data: data.${path}, failure: null };
+  async function get(...args: Parameters<typeof ${api}>): Promise<ActionResult<Data>> {
+    ${attemptCall(op, `${api}(...args)`)}
   }
 
   return { get };
@@ -312,191 +302,75 @@ export function ${use}() {
 `;
 }
 
-/** A member page list (ENG-100, ENG-433): `fetchOnMount: false`, `refresh()` on mount, `loadMore()`. */
+/** A page \`{ data, pageInfo }\` with \`first\` / \`after\` (ENG-61): \`rows\`, \`refresh()\`, \`loadMore()\`. */
 function webPagedComposable(op, use) {
-  const Q = `${op.name}Query`;
-  const input = op.variables.length === 1 && op.variables[0] === 'input';
-  const vars = (after) => (input ? `{ input: { first: PAGE_SIZE, after: ${after} } }` : '{}');
-  return `import { useQuery } from 'villus';
-${graphqlImport(op, [Q])}
-import { operationFailure, type ApiFailure } from '${ERRORS_IMPORT}';
-import { computed, onMounted, ref } from 'vue';
+  const api = apiName(op);
+  const pathArgs = op.pathParams.map((p) => camel(p));
+  const params = [...pathArgs.map((p) => `${p}: string`), 'params: Params = {}'];
+  return `${serviceImport(op)}
+import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
+import { onMounted, ref, shallowRef } from 'vue';
 
-type Row = ${Q}['${op.field}']['data'][number];
+type Page = Awaited<ReturnType<typeof ${api}>>;
+type Row = NonNullable<Page['data']>[number];
+type Params = Omit<NonNullable<Parameters<typeof ${api}>[${pathArgs.length}]>, 'first' | 'after'>;
 
 /** TODO: page size (spec reference). */
 const PAGE_SIZE = 20;
 
 /** TODO: what ${use} lists (spec reference). */
-export function ${use}() {
-  const rows = ref<Row[]>([]);
+export function ${use}(${params.join(', ')}) {
+  const rows = shallowRef<Row[]>([]);
   const cursor = ref<string | null>(null);
-  const status = ref<'loading' | 'ready' | 'error'>('loading');
-  const loadingMore = ref(false);
-  /** ENG-100: a failed page or refetch keeps the rows on screen and says so. */
-  const refreshError = ref<ApiFailure | null>(null);
-  const loadMoreError = ref<ApiFailure | null>(null);
-  const query = useQuery({
-    query: ${op.name}Document,
-    variables: ${input ? '{ input: { first: PAGE_SIZE, after: null as string | null } }' : '{}'},
-    fetchOnMount: false,
-  });
+  const loading = ref(false);
+  const failure = ref<ApiFailure | null>(null);
 
-  async function refresh() {
-    if (!rows.value.length) status.value = 'loading';
-    const { data, error } = await query.execute({ variables: ${vars('null')} });
-    if (error || !data) {
-      if (!rows.value.length) status.value = 'error';
-      else refreshError.value = operationFailure(error);
-      return;
+  async function load(after: string | null) {
+    loading.value = true;
+    try {
+      const page = await ${api}(${[...pathArgs, '{ ...params, first: PAGE_SIZE, ...(after ? { after } : {}) }'].join(', ')});
+      rows.value = after ? [...rows.value, ...(page.data ?? [])] : (page.data ?? []);
+      cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
+      failure.value = null;
+    } catch (error) {
+      failure.value = errorFailure(error);
+    } finally {
+      loading.value = false;
     }
-    refreshError.value = null;
-    const page = data.${op.field};
-    rows.value = page.data;
-    cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-    status.value = 'ready';
   }
 
-  async function loadMore() {
-    if (!cursor.value || loadingMore.value) return;
-    loadingMore.value = true;
-    loadMoreError.value = null;
-    const { data, error } = await query.execute({ variables: ${vars('cursor.value')} });
-    loadingMore.value = false;
-    if (!data) {
-      loadMoreError.value = operationFailure(error);
-      return;
-    }
-    const page = data.${op.field};
-    rows.value = [...rows.value, ...page.data];
-    cursor.value = page.pageInfo.hasNextPage ? (page.pageInfo.endCursor ?? null) : null;
-  }
+  const refresh = () => load(null);
+  const loadMore = () => (cursor.value && !loading.value ? load(cursor.value) : Promise.resolve());
 
   onMounted(refresh);
-
-  return {
-    rows,
-    status,
-    hasMore: computed(() => !!cursor.value),
-    loadingMore,
-    refreshError,
-    loadMoreError,
-    refresh,
-    loadMore,
-  };
+  return { rows, cursor, loading, failure, refresh, loadMore };
 }
 `;
 }
 
-/** A member mutation (ENG-386): villus `useMutation`, the action returns its failure or value. */
+/** A write (ENG-433): the action returns its value or its failure, \`pending\` while it runs. */
 function webMutationComposable(op, use) {
-  const { param, value, types } = operationParams(op);
-  const okOnly = op.payload.length === 1 && op.payload[0] === 'ok';
-  const { path } = payloadValue(op);
-  const { T, type } = valueType(op);
-  const result = okOnly ? 'ApiFailure | null' : `ActionResult<${type}>`;
-  const failure = okOnly ? 'operationFailure(error)' : '{ data: null, failure: operationFailure(error) }';
-  return `import { useMutation } from 'villus';
-${graphqlImport(op, okOnly ? types : [...types, T])}
-import { operationFailure, type ${okOnly ? 'ApiFailure' : 'ActionResult'} } from '${ERRORS_IMPORT}';
-
-/** TODO: what ${op.field} does (spec reference). */
-export function ${use}() {
-  const mutation = useMutation(${op.name}Document);
-
-  async function ${op.field}(${param}): Promise<${result}> {
-    const { data, error } = await mutation.execute(${value ?? '{}'});
-    if (error || !data) return ${failure};
-    return ${okOnly ? 'null' : `{ data: data.${path}, failure: null }`};
-  }
-
-  return { ${op.field}, pending: mutation.isFetching };
-}
-`;
-}
-
-/** A member subscription (ENG-386): villus `useSubscription`, each event handed to the caller. */
-function webSubscriptionComposable(op, use) {
-  const { param, value, types } = operationParams(op, { getter: true });
-  const S = `${op.name}Subscription`;
-  const params = [...(param ? [param] : []), `onEvent: (event: ${S}['${op.field}']) => void`];
-  return `import { useSubscription } from 'villus';
-${graphqlImport(op, [...types, S])}
-
-/** TODO: what ${use} listens to (spec reference). A listener component mounts it (ENG-386). */
-export function ${use}(${params.join(', ')}) {
-  useSubscription<${S}, ${S} | null>({ query: ${op.name}Document${value ? `, variables: ${value}` : ''} }, ({ data }) => {
-    if (data) onEvent(data.${op.field});
-    return data ?? null;
-  });
-}
-`;
-}
-
-/** A console read or write (ENG-384, ENG-431): \`adminRequest\`, the result as an \`ActionResult\`. */
-function webAdminComposable(op, use) {
-  const { param, value, types } = operationParams(op);
-  if (op.paged) {
-    const Q = `${op.name}Query`;
-    const input = op.variables.length === 1 && op.variables[0] === 'input';
-    return `${graphqlImport(op, [Q])}
-import { adminRequest, useCursorPages } from '~/features/admin';
-import type { ApiFailure } from '${ERRORS_IMPORT}';
+  const api = apiName(op);
+  return `${serviceImport(op)}
+${errorsImport(op, op.admin ? ['type ActionResult'] : ['errorFailure', 'type ActionResult'])}
 import { ref } from 'vue';
 
-type Row = ${Q}['${op.field}']['data'][number];
+type Data = Awaited<ReturnType<typeof ${api}>>;
 
-/** TODO: page size (spec reference). */
-const PAGE_SIZE = 25;
-
-/** TODO: what ${use} lists (spec reference). Page numbers over the cursor (useCursorPages). */
-export function ${use}() {
-  const rows = ref<Row[]>([]);
-  const loading = ref(true);
-  const failure = ref<ApiFailure | null>(null);
-  const pages = useCursorPages();
-
-  async function refresh() {
-    const result = await adminRequest(${op.name}Document, ${input ? '{ input: { first: PAGE_SIZE, after: pages.after.value } }' : '{}'});
-    loading.value = false;
-    failure.value = result.failure;
-    if (result.failure) {
-      rows.value = [];
-      return;
-    }
-    rows.value = result.data.${op.field}.data;
-    pages.received(result.data.${op.field}.pageInfo);
-  }
-
-  function goTo(page: number) {
-    pages.page.value = page;
-    return refresh();
-  }
-
-  return { rows, loading, failure, pages, refresh, goTo };
-}
-`;
-  }
-  const { path } = payloadValue(op);
-  const { T, type } = valueType(op);
-  const action = op.kind === 'query' ? 'get' : op.field;
-  return `${graphqlImport(op, [...types, T])}
-import { adminRequest } from '~/features/admin';
-import type { ActionResult } from '${ERRORS_IMPORT}';
-import { ref } from 'vue';
-
-/** TODO: what ${use} ${op.kind === 'query' ? 'reads' : 'does'} (spec reference). */
+/** TODO: what ${use} changes (spec reference). */
 export function ${use}() {
   const pending = ref(false);
 
-  async function ${action}(${param}): Promise<ActionResult<${type}>> {
+  async function ${op.id}(...args: Parameters<typeof ${api}>): Promise<ActionResult<Data>> {
     pending.value = true;
-    const result = await adminRequest(${op.name}Document${value ? `, ${value}` : ''});
-    pending.value = false;
-    return result.failure ? result : { data: result.data.${path}, failure: null };
+    try {
+      ${attemptCall(op, `${api}(...args)`).replace(/\n/g, '\n  ')}
+    } finally {
+      pending.value = false;
+    }
   }
 
-  return { ${action}, pending };
+  return { ${op.id}, pending };
 }
 `;
 }
@@ -512,11 +386,26 @@ export function ${use}() {
 `;
 }
 
+/** Adds the operation's tag to MEMBER_TAGS / ADMIN_TAGS of `orval.config.ts` when it is not there. */
+function addOrvalTag(plan, op) {
+  const rel = `${WEB}/orval.config.ts`;
+  if (!plan.exists(rel)) return plan.warn(`${rel} not found: generate the ${op.tag} tag yourself`);
+  const list = op.admin ? 'ADMIN_TAGS' : 'MEMBER_TAGS';
+  const changed = plan.edit(rel, (text) =>
+    insertInBlock(text, new RegExp(`const ${list} = \\[`), `'${op.tag}',`, (block) =>
+      block.includes(`'${op.tag}'`),
+    ),
+  );
+  if (changed) plan.next(`pnpm --filter web api:generate   (the ${op.tag} tag is new in ${list})`);
+}
+
 /**
- * \`web:composable <feature> <use-name> [--operation <Name>] [--get] [--export]\`: one
- * \`composables/use-<name>.ts\` (ENG-381, ENG-383). With \`--operation\` it runs \`<Name>Document\` from
- * \`~/graphql\`: villus for member features (no \`cachePolicy\`, ENG-433), \`adminRequest\` in a
- * console area (ENG-384). \`--get\` makes a query a one-shot \`get()\`; \`--export\` adds it to the barrel.
+ * \`web:composable <feature> <use-name> [--operation <operationId>] [--get] [--export]\`: one
+ * \`composables/use-<name>.ts\` (ENG-381, ENG-383). With \`--operation\` it calls the generated service of
+ * that operation (\`apps/api/openapi.yaml\`, Orval tag module): a member feature catches into
+ * \`errorFailure\`, a console area (features/admin-*) goes through \`adminCall\` (ENG-384). A GET fills
+ * state on mount (\`--get\`: a one-shot \`get()\`), a GET with \`first\` / \`after\` is a page, any other
+ * method an action. \`--export\` adds it to the barrel.
  */
 export function webComposable(plan, [feature, rawName], flags) {
   assertName('feature', feature, KEBAB, 'matches');
@@ -528,28 +417,26 @@ export function webComposable(plan, [feature, rawName], flags) {
   const use = `use${pascal(stem)}`;
   let source = webPlainComposable(use);
   if (flags.operation) {
-    const op = readClientOperation(plan, `${APP}/graphql`, flags.operation, { generator: 'web:graphql' });
+    const op = readOperation(plan, flags.operation);
+    if (op.tag === 'realtime')
+      throw new GenError('realtime events come through ~/core/api/realtime, not a generated service');
     const staff = feature.startsWith('admin-');
-    if (/^admin[A-Z]/.test(op.field) !== staff)
+    if (op.admin !== staff)
       throw new GenError(
         staff
-          ? `${op.name} is a member operation: a console area (features/admin-*) runs admin operations`
-          : `${op.name} is a staff operation: generate it in a console area, features/admin-<area> (ENG-384)`,
+          ? `${op.id} is a member operation: a console area (features/admin-*) runs admin operations`
+          : `${op.id} is a staff operation: generate it in a console area, features/admin-<area> (ENG-384)`,
       );
-    if (flags.get && op.kind !== 'query') throw new GenError('--get is for a query');
-    source = staff
-      ? webAdminComposable(op, use)
-      : op.kind === 'mutation'
+    if (flags.get && op.kind !== 'query') throw new GenError('--get is for a GET operation');
+    source =
+      op.kind === 'mutation'
         ? webMutationComposable(op, use)
-        : op.kind === 'subscription'
-          ? webSubscriptionComposable(op, use)
-          : op.paged
-            ? webPagedComposable(op, use)
-            : flags.get
-              ? webGetComposable(op, use)
-              : webQueryComposable(op, use);
-    if (!hasGeneratedDocument(plan, GENERATED, op.name))
-      plan.next(`pnpm --filter web codegen   (${op.name}Document is not generated yet)`);
+        : op.paged
+          ? webPagedComposable(op, use)
+          : flags.get || op.admin
+            ? webGetComposable(op, use)
+            : webQueryComposable(op, use);
+    addOrvalTag(plan, op);
   }
   plan.createNew(`${dir}/composables/use-${stem}.ts`, source);
   plan.remove(`${dir}/composables/.gitkeep`);
@@ -558,6 +445,6 @@ export function webComposable(plan, [feature, rawName], flags) {
       appendLine(text, `export { ${use} } from './composables/use-${stem}';`),
     );
   plan.next(
-    `call ${use} from a view or component${flags.export ? ` (other features: ~/features/${feature})` : ' of the feature'}; pages and components never import a *Document (ENG-386)`,
+    `call ${use} from a view or component${flags.export ? ` (other features: ~/features/${feature})` : ' of the feature'}; views never import a generated service (ENG-386)`,
   );
 }

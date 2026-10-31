@@ -77,7 +77,7 @@ for (const file of walk(WEB)) {
   const text = readFileSync(file, 'utf8');
   const lineOf = (index) => text.slice(0, index).split('\n').length;
 
-  if (rel !== WEB_CODES_FILE && rel !== 'app/core/graphql/graphql-errors.ts') {
+  if (rel !== WEB_CODES_FILE) {
     for (const match of text.matchAll(/(['"])([A-Z][A-Z0-9_]*)\1/g)) {
       if (codes.has(match[2]))
         findings.push(`${rel}:${lineOf(match.index)}  code '${match[2]}' as a string (ENG-300)`);

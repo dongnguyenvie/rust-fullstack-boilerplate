@@ -69,6 +69,11 @@ HF-2.2 rules (ENG-510 generators, ENG-532 gates, ENG-545 generated code).
 ## Notes
 
 - From HF-2.1 / HF-2.2 (coordinator): `scripts/worker-sync.sh` still runs the Prisma `check:migrations` (ENG-550); web builds need `openapi.yaml`, so a clean-checkout host (Cloudflare Pages) needs Go or a prebuilt contract (ENG-545); `scripts/codegen-core-enums.mjs` reads `schema.gql`; `scripts/setup.mjs`, `check-strip`, `e2e-web`, the API image workflow, Dockerfile and compose still point at NestJS (HF-2.1 Notes).
+- HF-4.4 (worker): root dotfiles outside the owned list were edited too, being the same tooling: `.npmrc` (Prisma hoist out), `.gitattributes`, `.prettierignore` (Orval output paths), `pnpm-workspace.yaml` (`@prisma/engines`, `prisma`, `@apollo/protobufjs` out of the build lists; `check:lockfile` still passes).
+- Left for HF-4.5 (docs) and owners, the Acceptance grep still hits: `README.md`, `CLAUDE.md` (rule 4 `pnpm check:dto`, "codegen documents"), `SUMMARY.md`, `docs/*.md` (`check:dto`, `check:boot`, `check:graphql`, `web:graphql`, Prisma), `packages/core/README.md` and `packages/core/src/**` comments, `packages/repo-skills/IMPROVEMENTS.md` (history), `packages/eslint-config/nest.js` + its `./nest-js` export and README line, `packages/jest-config/src/nest.ts` (dead NestJS configs), Go comments in `apps/api/**` that cite the NestJS behaviour reference (module code is HF-4.7 / module owners), `apps/api/migrations/20261031120000_baseline.sql` header (applied: never edit, ENG-400).
+- `.env.deploy.example` keeps `DATABASE_URL=…?schema=public`: goose (compose `migrate` service) passes the URL to pgx as is; drop the `?schema=` there (not owned).
+- Docs to rewrite for the new generators (HF-4.5): Go targets `api:module|operation|job|event|component|migration` with the `// gen:operations` / `// gen:jobs` markers; `api:service`, `api:port`, `web:graphql`, `mobile:graphql` are gone; `web:composable` / `mobile:hook --operation <operationId>` read `apps/api/openapi.yaml` and add the tag to `orval.config.ts`; `core:enum` writes the Go mirror in `internal/enum`. Root scripts: `check:go` (all Go gates), `check:api:mobile`, `check:migrations` now the Go one; `check:graphql`, `check:dto` gone.
+- `pnpm e2e:web` (HF-4.6) now needs `psql` on the PATH and the API env exported (the Go API reads no `.env`); TOTP is computed in the script.
 
 ## Log
 
