@@ -60,4 +60,8 @@ Orval-generated service layer and the realtime client; the shared `core/api` exi
 
 ## Notes
 
+- From HF-3.7 (coordinator): `TEMPORARILY_UNAVAILABLE` on the deck no longer exists (allowances are
+  counted from rows, DIS-37/38); drop that path in `features/discover/composables/use-deck.ts`
+  (comment at :216) and reword WEB-44a in `web.md` in the same commit.
+
 ## Log
