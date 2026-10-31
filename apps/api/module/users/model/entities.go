@@ -1,4 +1,4 @@
-// Package model holds the users entities (the member row, identities, data exports, passports,
+// Package model holds the users entities (the member row, data exports, passports,
 // underage blocks), errors, events and constants.
 package model
 
@@ -40,52 +40,6 @@ type User struct {
 
 // TableName is the users table.
 func (User) TableName() string { return "users" }
-
-// Identity is one sign-in method of a member (ACC-20).
-type Identity struct {
-	ID              string `gorm:"primaryKey"`
-	UserID          string
-	Provider        string
-	ProviderUserID  string
-	Email           *string
-	EmailVerified   bool
-	RefreshTokenEnc *string
-	ClientID        *string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-}
-
-// TableName is the identities table.
-func (Identity) TableName() string { return "identities" }
-
-// Session is the part of a device session the admin detail shows.
-type Session struct {
-	ID         string `gorm:"primaryKey"`
-	UserID     string
-	DeviceName *string
-	Platform   string
-	AppVersion *string
-	IP         *string `gorm:"column:ip"`
-	LastUsedAt time.Time
-	CreatedAt  time.Time
-}
-
-// TableName is the sessions table.
-func (Session) TableName() string { return "sessions" }
-
-// Consent is an accepted document version, for the data export.
-type Consent struct {
-	ID         string `gorm:"primaryKey"`
-	UserID     string
-	Document   string
-	Version    string
-	AcceptedAt time.Time
-	Platform   *string
-	AppVersion *string
-}
-
-// TableName is the consents table.
-func (Consent) TableName() string { return "consents" }
 
 // DataExport is a personal data export request (ACC-140..145).
 type DataExport struct {

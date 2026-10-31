@@ -6,6 +6,4 @@ import (
 )
 
 // AuthReads are the member reads and writes of the auth module (sign-in, the member token check).
-func (m *Module) AuthReads() port.AuthReads {
-	return biz.NewAuthReads(m.svc.Store.(biz.AuthReadsStore))
-}
+func (m *Module) AuthReads() port.AuthReads { return biz.NewAuthReads(m.store) }
