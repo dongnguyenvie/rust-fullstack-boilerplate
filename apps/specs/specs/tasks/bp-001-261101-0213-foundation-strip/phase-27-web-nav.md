@@ -3,18 +3,20 @@ title: "BP-1.27 Web: Members and Gallery in the app nav"
 id: BP-1.27
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: web
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-27
 blocked_by: [BP-1.15, BP-1.16]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 27
+started: "2026-11-01"
+started_at: "2026-10-31T20:36:16.014Z"
 ---
 
 # BP-1.27 Web: Members and Gallery in the app nav
@@ -51,3 +53,5 @@ Always: commit on `task/bp-1-27` (`web: <what>`, last line `BP-1.27`), merge `or
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
