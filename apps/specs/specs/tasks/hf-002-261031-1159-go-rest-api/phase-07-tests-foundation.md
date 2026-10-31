@@ -1,6 +1,6 @@
 ---
-title: "HF-2.6 Tests: Go API unit and HTTP tests, boots"
-id: HF-2.6
+title: "HF-2.7 Tests: Go API foundation unit and HTTP tests, boots"
+id: HF-2.7
 kind: phase
 plan: HF-2
 status: todo
@@ -10,14 +10,14 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5]
+blocked_by: [HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6]
 specs: []
 created: 2026-10-31
 updated: 2026-10-31
-order: 6
+order: 7
 ---
 
-# HF-2.6 Tests: Go API unit and HTTP tests, boots
+# HF-2.7 Tests: Go API foundation unit and HTTP tests, boots
 
 Plan: [HF-2](./plan)
 
@@ -28,13 +28,14 @@ bug found is a fix phase.
 
 ## Spec
 
-Rules of `accounts.md`, `admin.md`, `app-settings.md`, `notifications.md` covered below.
+Rules of `accounts.md`, `admin.md`, `app-settings.md`, `notifications.md` covered below (the
+dating modules are tested in HF-3.6).
 
 ## Files owned
 
-- Create: `apps/api-go/**/*_test.go`, `apps/api-go/internal/testutil/**`.
-- Modify: `apps/api-go/package.json` (`test`, `test:http` scripts). Implementation code: never;
-  each bug becomes `pnpm task fix HF-2.6 "<wrong behaviour>" --area api --test "<command>"`.
+- Create: `apps/api/**/*_test.go`, `apps/api/internal/testutil/**`.
+- Modify: `apps/api/package.json` (`test`, `test:http` scripts). Implementation code: never;
+  each bug becomes `pnpm task fix HF-2.7 "<wrong behaviour>" --area api --test "<command>"`.
 
 ## Steps
 
@@ -45,9 +46,9 @@ Rules of `accounts.md`, `admin.md`, `app-settings.md`, `notifications.md` covere
 2. Biz unit tests with fakes for auth (OTP request / verify / rate limit, refresh rotation, max
    sessions), users (delete + restore + purge), admin (password + TOTP, permission denied).
 3. HTTP tests on the huma API with a real Postgres (`docker compose -f docker-compose.dev.yml up -d`,
-   `pnpm --filter api-go db:migrate`, `pnpm --filter api-go seed`): sign-in by email OTP with the
+   `pnpm --filter api db:migrate`, `pnpm --filter api seed`): sign-in by email OTP with the
    stub mail, `/v1/me`, admin sign-in, support request, presign upload (MinIO).
-4. Boot: `pnpm --filter api-go dev`, `curl /healthz`, `/openapi.yaml`; stop it.
+4. Boot: `pnpm --filter api dev`, `curl /healthz`, `/openapi.yaml`; stop it.
 5. `go test -race ./...`.
 
 ## Acceptance
@@ -56,7 +57,8 @@ Rules of `accounts.md`, `admin.md`, `app-settings.md`, `notifications.md` covere
 
 ## Gates
 
-- [ ] The five commands in [HF-2](./plan) *Gates of every API phase*, then `go test -race ./...`.
+- [ ] The gates in [HF-2](./plan) *Gates of every API phase* (with the HF-2.6 checks), then
+      `go test -race ./...`.
 
 ## Notes
 

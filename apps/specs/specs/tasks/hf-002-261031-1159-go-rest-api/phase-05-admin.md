@@ -23,20 +23,21 @@ Plan: [HF-2](./plan)
 
 ## Goal
 
-Module `admin` in `apps/api-go` serves staff sign-in (password + TOTP), admin sessions, RBAC,
+Module `admin` in `apps/api` serves staff sign-in (password + TOTP), admin sessions, RBAC,
 admin accounts, the audit log and the dashboard metrics of `admin.md` over REST.
 
 ## Spec
 
-`admin.md` (kept rules). Reference: `apps/api/src/modules/admin/**` (cut `admin-users` reads of
-report, profile, photo, entitlement, swipe, match, message; `AdminMetric` keeps only kept data).
+`admin.md` Reference: `REF/src/modules/admin/**`. Staff operations over another module's data
+(reports, photos, appeals, promo codes, …) live in that module's `transport/http` (HF-2.3, HF-2.4,
+HF-3.x); this phase owns the admin core.
 
 ## Files owned
 
-- Create: `apps/api-go/module/admin/**`, `migrations/<ts>_admin_*.sql` only if the baseline lacks
-  something, `apps/api-go/cmd/seed/` (first admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, legal v1,
-  app config defaults, as `apps/api/prisma/seed.ts` and `seed/admin.ts`; no demo members).
-- Modify: `apps/api-go/internal/app/modules.go` (append), `apps/api-go/package.json` (`seed` script),
+- Create: `apps/api/module/admin/**`, `migrations/<ts>_admin_*.sql` only if the baseline lacks
+  something, `apps/api/cmd/seed/` (first admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD`, legal v1,
+  app config defaults, as `REF/prisma/seed.ts` and `REF/prisma/seed/admin.ts`; plus `seed-demo` for the demo members of `REF/prisma/seed/demo-members.ts` (`SEED_DEMO*`)).
+- Modify: `apps/api/internal/app/modules.go` (append), `apps/api/package.json` (`seed` script),
   `common/apperror/codes.go`, `internal/enum` (add only).
 
 ## Steps
@@ -49,14 +50,15 @@ report, profile, photo, entitlement, swipe, match, message; `AdminMetric` keeps 
    the NestJS module had it.
 3. Admin accounts: invite (mail `admin-invite`), list, change role, disable, reset TOTP.
 4. Audit log: implement `component/audit.Writer` storage; list / filter operation.
-5. Metrics: counts of kept data only; read other modules through their `port` (`module/users/port`
-   from HF-2.3: if it is not merged yet, declare the interface you need in `admin/biz` and leave a
-   Note for the coordinator to wire it).
+5. Metrics (every `AdminMetric`, swipes / matches / messages / revenue included): `admin/biz`
+   declares one `MetricSource` interface; each module provides its counts later; wire no-op sources
+   in `internal/app/noop.go` for modules not merged yet. Admin user detail: the same pattern
+   (`UserDetailSection` providers).
 6. Append to `internal/app/modules.go`.
 
 ## Acceptance
 
-- [ ] Each kept admin GraphQL operation of this module has a REST operation under `/v1/admin`.
+- [ ] Each admin GraphQL operation of the admin module has a REST operation under `/v1/admin`.
 - [ ] Every staff operation declares its permission.
 
 ## Gates

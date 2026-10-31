@@ -1,70 +1,69 @@
 ---
-title: "HF-2.2 Spec: foundation only, Go and REST rules"
+title: "HF-2.2 Spec: Go and REST engineering rules"
 id: HF-2.2
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: spec
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-2
+branch: plan/hf-2
 blocked_by: []
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 2
+started: "2026-10-31"
 ---
 
-# HF-2.2 Spec: foundation only, Go and REST rules
+# HF-2.2 Spec: Go and REST engineering rules
 
 Plan: [HF-2](./plan)
 
 ## Goal
 
-The spec describes the foundation only and an API in Go with REST + OpenAPI: business spec files
-are gone, kept files withdraw their business rules, and `engineering.md` states the Go and REST
-rules of the [HF-2](./plan) *Design* instead of the NestJS and GraphQL ones.
+`engineering.md` states the Go and REST rules of the [HF-2](./plan) *Design* instead of the NestJS,
+Prisma, BullMQ and GraphQL ones, precisely enough that a later product forked from this repo follows
+them alone. Business rules do not change.
 
 ## Spec
 
-`docs/new-project.md` §3.11 (spec part) and pitfall 12; `_index.md` *Spec conventions* (withdrawn
-stubs, ENG-540, ENG-562).
+`apps/specs/specs/heart-flint/engineering.md`, `_index.md` *Spec conventions* (stubs, ENG-540).
 
 ## Files owned
 
-- Modify / delete: `apps/specs/specs/heart-flint/*.md` (not `tasks/`), `scripts/strip-terms.mjs`
-  only if a kept term must move to `ALLOW`.
+- Modify: `apps/specs/specs/heart-flint/engineering.md`; in the other spec files only wording that
+  names GraphQL / NestJS mechanics (an operation stays the same name, now a REST `operationId`).
 
 ## Steps
 
-1. Delete `profile.md`, `discovery.md`, `matching.md`, `chat.md`, `safety.md`, `moderation.md`,
-   `subscriptions.md`.
-2. In `accounts.md`, `admin.md`, `notifications.md`, `web.md`, `web-shell.md`, `app-settings.md`:
-   withdraw the rules of removed features as `| ID | (withdrawn) |` stubs; keep IDs of kept rules.
-   Onboarding: the minimal name step of the plan *Decisions*.
-3. `engineering.md`: rewrite the API rules. GraphQL rules (ENG-58..66 and others naming GraphQL,
-   Apollo, resolvers, DTO names, `check:dto`) become REST + OpenAPI rules (operation ids, paths,
-   problem+json errors, pages, admin prefix, clients use only the generated OpenAPI client).
-   NestJS rules (modules, providers, `MODULE_LAYER` / ENG-471, BullMQ lanes ENG-482..488, Prisma
-   ENG-400/401/129, generators ENG-510 for the API) become the Go rules of the plan (layers,
-   components with drivers, goose migrations, `internal/app/modules.go`, `check:structure`, gates).
-   Reword a rule in place when its intent stays (same ID); withdraw it when it no longer applies;
-   new rules take the next free number.
-4. `_index.md`: product line says "foundation boilerplate"; module map and glossary without the
-   dating modules; keep *Spec conventions*.
+1. List every ENG rule naming GraphQL, Apollo, resolvers, DTO names, `check:dto`, NestJS modules /
+   providers / DI, `MODULE_LAYER` (ENG-471), BullMQ lanes (ENG-482..488), Prisma (ENG-400, 401,
+   129), `pnpm gen` API targets (ENG-510), ENG-58..66.
+2. Reword in place (same ID) when the intent stays: e.g. ENG-58..66 become the REST contract
+   (operationId camelCase = old operation name, one tag per module, `admin` prefix and `/v1/admin`,
+   named request / response schemas, `{ data, pageInfo }`, problem+json with `code`, clients send
+   only Orval-generated calls); ENG-400 goose migrations; ENG-129 the member-data registry in
+   `module/users/registry.go`; ENG-471 the layer rules of `check:structure`; ENG-482..488 the
+   `queue` component and its job naming; ENG-510 the Go generators (built in HF-4.4).
+3. Withdraw (`| ID | (withdrawn) |`) what no longer applies; new rules (components and drivers,
+   consumer-declared interfaces, `internal/app/noop.go`, realtime envelope, check scripts of
+   HF-2.6) take the next free numbers.
+4. Each rule names the command that enforces it, when there is one.
 
 ## Acceptance
 
-- [ ] No spec file mentions GraphQL, NestJS, Prisma or BullMQ except in withdrawn context.
-- [ ] Every kept rule keeps its ID; every removed rule is a stub.
+- [ ] `engineering.md` mentions NestJS, Prisma, BullMQ or GraphQL only inside withdrawn stubs.
+- [ ] Every kept rule keeps its ID.
 
 ## Gates
 
-- [ ] `pnpm lint:spec` (0 duplicates; undefined IDs cited from `apps/api` are expected until HF-3.5)
-- [ ] `pnpm check:strip apps/specs`
+- [ ] `pnpm lint:spec` (0 duplicates), `pnpm check:docs`.
 
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-2)

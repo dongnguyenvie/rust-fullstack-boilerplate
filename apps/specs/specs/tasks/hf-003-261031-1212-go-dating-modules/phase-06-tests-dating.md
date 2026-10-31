@@ -1,0 +1,58 @@
+---
+title: "HF-3.6 Tests: dating modules unit and HTTP tests"
+id: HF-3.6
+kind: phase
+plan: HF-3
+status: todo
+area: test
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5, HF-2.7]
+specs: []
+created: 2026-10-31
+updated: 2026-10-31
+order: 6
+---
+
+# HF-3.6 Tests: dating modules unit and HTTP tests
+
+Plan: [HF-3](./plan)
+
+## Goal
+
+The dating modules have tests for their rules and main flows; every bug found is a fix phase.
+
+## Spec
+
+`profile.md`, `discovery.md`, `matching.md`, `chat.md`, `safety.md`, `moderation.md`,
+`subscriptions.md`.
+
+## Files owned
+
+- Create: `apps/api/module/{profiles,photos,discovery,swipes,matches,chats,realtime,moderation,safety,subscriptions}/**/*_test.go`.
+  Implementation code: never; each bug becomes
+  `pnpm task fix HF-3.6 "<wrong behaviour>" --area api --test "<command>"`.
+
+## Steps
+
+1. Biz unit tests with fakes: deck filters and cursors, swipe quotas and rewind, mutual like →
+   match exactly once under concurrency, unmatch effects, chat block effects, classifier,
+   ban / appeal flow, store notification idempotency, entitlement expiry.
+2. HTTP tests against the dev Postgres (as HF-2.7): two members match and exchange a message;
+   the realtime socket receives the match and message events.
+3. `go test -race ./...`.
+
+## Acceptance
+
+- [ ] `go test -race ./...` passes, or every failure has a fix phase.
+
+## Gates
+
+- [ ] The gates of HF-2, then `go test -race ./...`.
+
+## Notes
+
+## Log

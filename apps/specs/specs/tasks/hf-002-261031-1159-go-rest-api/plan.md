@@ -13,21 +13,23 @@ order: 2
 
 ## Overview
 
-The NestJS + GraphQL API is replaced by a Go REST API (OpenAPI 3.1), so this repo becomes a
-boilerplate whose backend is Go. Only the foundation of `docs/new-project.md` §2 (rows *Keep* and
-*Adapt*) is ported; the dating modules are not. Infrastructure sits behind interfaces with in-memory
+Heart Flint stays the same dating product; its NestJS + GraphQL API is replaced by a Go REST API
+(OpenAPI 3.1), written to a standard good enough to be the boilerplate of later products (they fork
+it and strip the dating modules with `docs/new-project.md`). HF-2 builds the skeleton and the
+foundation modules (`docs/new-project.md` §2 *Keep* / *Adapt* rows, with nothing cut); HF-3 ports
+the dating modules; HF-4 moves the clients and deletes NestJS. Infrastructure sits behind interfaces with in-memory
 implementations first (cache, pub/sub, queue, rate limit); Redis or another backend is added later
-as one more implementation selected by config. The Go API is built in `apps/api-go` beside the
-NestJS `apps/api`; HF-3 moves the clients to REST, deletes NestJS and renames `apps/api-go` to
-`apps/api`.
+as one more implementation selected by config. The Go API is written directly in `apps/api` (package
+`api`); HF-2.1 deletes the NestJS code. The NestJS source stays readable, read-only, as the behaviour
+reference at `/Users/nolan/Desktop/project-all/01-work/freelancer/heart-flint-workspace/heart-flint-platform/apps/api`
+(`REF` below). Client GraphQL codegen and client gates may be red until HF-4 moves them to REST.
 
 ## Spec
 
-Behaviour comes from the spec files of the kept areas in `apps/specs/specs/heart-flint/`
-(`accounts.md`, `admin.md`, `app-settings.md`, `notifications.md`, `web.md`, `web-shell.md`) and
-from the NestJS code in `apps/api/src/modules/<module>` (read it for behaviour, never copy its
-structure). HF-2.2 rewrites the engineering rules (`engineering.md`) for Go and REST and drops the
-business spec files. The *Design* below is binding for every phase until HF-2.2 lands.
+Behaviour comes from the whole spec in `apps/specs/specs/heart-flint/` (business rules do not
+change) and from the NestJS code in `REF/src/modules/<module>` (read it for behaviour, never
+copy its structure). HF-2.2 rewrites the engineering rules (`engineering.md`) for Go and REST. The
+*Design* below is binding for every phase of HF-2, HF-3 and HF-4 until HF-2.2 lands.
 
 ## Design
 
@@ -35,34 +37,34 @@ business spec files. The *Design* below is binding for every phase until HF-2.2 
 
 | Topic | Decision |
 |---|---|
-| Scope | Ported: `auth` (email OTP, Google / Apple / Facebook, phone OTP with `SMS_PROVIDER` stub / `email` sandbox / twilio, device sessions, consent), `users` (adapted, §2), `files`, `app-config` (min version, maintenance, legal), `support`, `notifications` (push tokens and delivery, marketing consent / campaigns / unsubscribe, SES/SNS events), `admin` (password + TOTP, RBAC, admin accounts, audit log), email. Not ported: `photos`, `moderation`, `safety`, `subscriptions`, `chats`, `profiles`, `discovery`, `swipes`, `matches`, `@core/entitlements` |
-| Onboarding | Minimal: a member signs up `ONBOARDING`, the `name` step sets `ACTIVE` (pitfall 10 of new-project.md) |
-| Ban list / appeals ports of auth | Not ported (no moderation) |
+| Scope | Every module and behaviour of the NestJS API, nothing cut. HF-2: skeleton, `auth`, `users` (all of it: passport, location, birthday, underage, onboarding steps), `files`, `appconfig`, `support`, `notifications`, `admin`, email, check scripts. HF-3: `profiles`, `photos`, `discovery`, `swipes`, `matches`, `chats` (+ calls), `moderation`, `safety`, `subscriptions` (+ entitlements) |
+| Cross-module calls | The consumer declares the interface it needs in its own `biz` (Go idiom); `internal/app` wires the provider. A provider not merged yet is wired to a no-op adapter in `internal/app/noop.go` with a `// TODO(HF-x.y)` and a *Notes* line (e.g. auth's ban-list checker until HF-3.4) |
+| Events between modules | Domain events on the `pubsub` component (`module/<x>/model/events.go`: topic names + payload structs); listeners in the consuming module |
 | HTTP | Gin (latest) + huma v2 (`humagin` adapter): typed operations, OpenAPI 3.1 at `/openapi.yaml` and `/openapi.json`, docs at `/docs`. Base path `/v1`, port `7001` (`PORT`) |
-| Contract for clients | `pnpm --filter api-go openapi` writes `apps/api-go/openapi.yaml` (OpenAPI 3.1, YAML) without a database (generated, gitignored, ENG-545). Web and mobile generate their service layer from it with Orval (HF-3), the REST counterpart of today's GraphQL codegen. Every operation has exactly one tag (its module, admin ones `admin-<module>`), so a client selects what it uses by tag |
-| Database | Postgres (the existing dev container), GORM latest with `gorm.io/driver/postgres` (pgx). Tables and columns keep the names of the current Prisma schema for the kept models |
-| Migrations | goose v3 SQL files in `apps/api-go/migrations`, `YYYYMMDDHHMMSS_<module>_<what>.sql`. HF-2.1 writes one baseline for every kept table (from `prisma migrate diff --from-empty --to-schema <trimmed copy>`, plus the hand-written CHECKs of kept tables); later phases add new files only |
-| Realtime | None in the foundation (only `matches` and `chats` had subscriptions). The `pubsub` component exists for a later SSE / WebSocket transport |
-| Jobs | `queue` component replaces BullMQ: named jobs, retries with backoff, delay, cron schedules; memory driver runs in the API process. `cmd/api --worker=false` and `cmd/worker` exist for the Redis driver later |
+| Contract for clients | `pnpm --filter api openapi` writes `apps/api/openapi.yaml` (OpenAPI 3.1, YAML) without a database (generated, gitignored, ENG-545). Web and mobile generate their service layer from it with Orval (HF-3), the REST counterpart of today's GraphQL codegen. Every operation has exactly one tag (its module, admin ones `admin-<module>`), so a client selects what it uses by tag |
+| Database | Postgres (the existing dev container), GORM latest with `gorm.io/driver/postgres` (pgx). Tables and columns keep the names of the current Prisma schema for every model |
+| Migrations | goose v3 SQL files in `apps/api/migrations`, `YYYYMMDDHHMMSS_<module>_<what>.sql`. HF-2.1 writes one baseline for every table (from `prisma migrate diff --from-empty --to-schema REF/prisma/schema`, plus every hand-written CHECK of the current baseline, ENG-401); later phases add new files only |
+| Realtime | The 7 GraphQL subscriptions become one WebSocket endpoint `GET /v1/realtime` (`component/realtime`, coder/websocket): member-authenticated, envelope `{ type, data }`, fan-out through `pubsub` so a Redis driver scales it. Event payloads are OpenAPI components (the operation's documented response is a `oneOf` of them) so clients get generated types |
+| Jobs | `queue` component replaces BullMQ (every lane of `@jobs`): named jobs, retries with backoff, delay, cron schedules; memory driver runs in the API process. `cmd/api --worker=false` and `cmd/worker` exist for the Redis driver later |
 | Shared enums and error codes | `packages/core` stays the source for clients. Go mirrors the values it needs in `internal/enum` and `common/apperror/codes.go` with the same strings |
 
-### Layout (`apps/api-go`)
+### Layout (`apps/api`)
 
 Template: `/Users/nolan/Desktop/project-all/01-work/freelancer/heart-flint-workspace/ref-sources/g05-food-delivery-feature-section-15-distributed-tracing`.
 Keep its idea (`component/<x>` = interface + one sub-package per implementation; `module/<x>` split
 in layers; interfaces declared where they are consumed), rewrite the code.
 
 ```
-apps/api-go/
+apps/api/
   go.mod                  module api, go 1.27, tools: goose, golangci-lint
-  package.json            name "api-go": dev, typecheck, lint, format, check:structure, openapi, db:migrate, db:new
+  package.json            name "api": dev, typecheck, lint, format, check:structure, openapi, db:migrate, db:new
   .golangci.yml
   cmd/api/main.go         HTTP server (+ in-process worker for the memory queue)
   cmd/worker/main.go      worker only (for a shared queue driver)
   cmd/openapi/main.go     writes openapi.yaml, no DB
   migrations/             goose SQL
   tools/checkstructure/   the structure check (Go)
-  internal/config/        typed env (caarlos0/env v11), same names as apps/api/.env.example for kept features
+  internal/config/        typed env (caarlos0/env v11), same names as REF/.env.example
   internal/platform/      Deps: the components a module receives (no service locator)
   internal/app/           builds Deps from config, module list (modules.go), router, graceful shutdown
   internal/enum/          enums mirrored from packages/core
@@ -81,6 +83,8 @@ apps/api-go/
     sms/          Sender ; stub/, email/ (ACC-155 sandbox), twilio/
     push/         Sender ; expo/
     audit/        Writer (admin audit log rows)
+    realtime/     WebSocket hub over pubsub (connections per member, send to member / room)
+    imageproc/    Processor interface (HEIC→JPEG, metadata strip, resize, blur); driver chosen in HF-3.1
     observability/ slog setup, OpenTelemetry tracing (OTLP, off without endpoint), sentry-go, posthog-go
   module/<name>/
     module.go     package <name>: New(platform.Deps) *Module, Register(huma.API), Jobs(queue.Registry)
@@ -108,7 +112,7 @@ apps/api-go/
   `auth` module do today. Admin auth is separate (own token audience).
 - **Wiring**: `internal/app/modules.go` is the one list of modules; each phase appends its line.
 - **Files**: Go conventions: package directories lowercase without separators, files snake_case
-  (`request_email_otp.go`), tests `_test.go`. ls-lint gets an `apps/api-go` block (HF-2.1).
+  (`request_email_otp.go`), tests `_test.go`. ls-lint gets an `apps/api` block (HF-2.1).
 - **Libraries**: latest stable at the time (`go get <module>@latest`); exact versions in `go.mod`.
   Never from the template: `dgrijalva/jwt-go`, `go.opencensus.io`, `aws-sdk-go` v1, md5 passwords,
   `googollee/go-socket.io`, `btcutil`, `db.Debug()`, panics for control flow, `interface{}` caches.
@@ -121,12 +125,15 @@ apps/api-go/
 
 ### Gates of every API phase (from the repo root; no tests, no DB, no server)
 
+The check scripts of HF-2.6 join this list once merged (`check:openapi`, `check:enums`,
+`check:user-data`, `check:migrations`).
+
 ```sh
-pnpm --filter api-go format:check     # gofmt / goimports, no diff
-pnpm --filter api-go lint             # go tool golangci-lint run ./...
-pnpm --filter api-go typecheck        # go build ./... && go vet ./...
-pnpm --filter api-go check:structure  # go run ./tools/checkstructure
-pnpm lint:names                       # ls-lint, with the apps/api-go block
+pnpm --filter api format:check     # gofmt / goimports, no diff
+pnpm --filter api lint             # go tool golangci-lint run ./...
+pnpm --filter api typecheck        # go build ./... && go vet ./...
+pnpm --filter api check:structure  # go run ./tools/checkstructure
+pnpm lint:names                       # ls-lint, with the apps/api block
 ```
 
 ## Phases
@@ -134,26 +141,27 @@ pnpm lint:names                       # ls-lint, with the apps/api-go block
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
 | [HF-2.1](./phase-01-api-go-skeleton) | API Go: skeleton, components, conventions | api | opus | no | — |
-| [HF-2.2](./phase-02-spec-go-rest) | Spec: foundation only, Go and REST rules | spec | opus | no | — |
+| [HF-2.2](./phase-02-spec-go-rest) | Spec: Go and REST engineering rules | spec | opus | no | — |
 | [HF-2.3](./phase-03-auth-users) | API Go: auth and users | api | opus | no | HF-2.1 |
 | [HF-2.4](./phase-04-platform) | API Go: files, app-config, support, notifications, email | api | sonnet | no | HF-2.1 |
 | [HF-2.5](./phase-05-admin) | API Go: admin console backend | api | sonnet | no | HF-2.1 |
-| [HF-2.6](./phase-06-tests) | Tests: Go API unit and HTTP tests, boots | test | sonnet | no | HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5 |
+| [HF-2.6](./phase-06-tooling) | Tooling: Go check scripts | infra | sonnet | no | HF-2.1 |
+| [HF-2.7](./phase-07-tests-foundation) | Tests: Go API foundation unit and HTTP tests, boots | test | sonnet | no | HF-2.1, HF-2.2, HF-2.3, HF-2.4, HF-2.5, HF-2.6 |
 <!-- phases:end -->
 
 ## Success criteria
 
-- [ ] `apps/api-go` builds, lints and passes `check:structure`; `openapi.yaml` lists every kept
-      operation of `accounts.md`, `admin.md`, `app-settings.md`, `notifications.md`.
+- [ ] `apps/api` builds, lints and passes every check script; `openapi.yaml` lists every
+      operation of the foundation spec files (HF-2) and of the dating ones (HF-3).
 - [ ] Cache, pub/sub, queue and rate limit run on the memory drivers; a Redis driver needs only a new
       sub-package and a config value.
-- [ ] The engineering rules describe Go and REST; business spec files are gone (HF-2.2).
+- [ ] The engineering rules describe Go and REST (HF-2.2); business rules are unchanged.
 - [ ] The test phase boots the API against the dev Postgres and the HTTP tests pass.
 
 ## Out of scope
 
-- Clients on REST, NestJS removal, rename to `apps/api`, tooling cutover: HF-3.
-- Redis drivers; realtime transport; the product rename of new-project.md §3.3.
+- Dating modules (HF-3); clients on REST, NestJS removal, rename to `apps/api`, docs standard (HF-4).
+- Redis drivers (the interfaces and the shared test suites make them a later, small ticket).
 
 ## Open questions
 

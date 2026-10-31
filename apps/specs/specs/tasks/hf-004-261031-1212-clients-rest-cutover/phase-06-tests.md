@@ -1,0 +1,58 @@
+---
+title: "HF-4.6 Tests: full gates, e2e web smoke, API and worker boot"
+id: HF-4.6
+kind: phase
+plan: HF-4
+status: todo
+area: test
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5]
+specs: []
+created: 2026-10-31
+updated: "2026-10-31"
+order: 6
+---
+
+# HF-4.6 Tests: full gates, e2e web smoke, API and worker boot
+
+Plan: [HF-4](./plan)
+
+## Goal
+
+The whole repo passes its full gates, the API and worker boot, and the web smoke runs end to end
+against the Go API; every bug found is a fix phase.
+
+## Spec
+
+The whole spec.
+
+## Files owned
+
+- Modify: `scripts/e2e-web/**`, test files only. Implementation code: never; each bug becomes
+  `pnpm task fix HF-4.6 "<wrong behaviour>" --area <area> --test "<command>"`.
+
+## Steps
+
+1. `pnpm install && pnpm generate && pnpm typecheck:all && pnpm gen:check`.
+2. Dev stack up, `pnpm --filter api db:migrate`, `pnpm --filter api seed` (and `seed:demo`),
+   `pnpm test:api`.
+3. Boot `pnpm --filter api dev` and the worker; `pnpm --filter web dev`; `pnpm e2e:web` (email OTP
+   through Mailpit, onboarding, discover, like a demo member that likes back, match, chat message
+   in realtime, settings, support, admin sign-in with TOTP, admin users, reports queue).
+4. Mobile: typecheck only; note the dev client rebuild.
+
+## Acceptance
+
+- [ ] Every command passes, or each failure has a fix phase.
+
+## Gates
+
+- [ ] The commands of *Steps*.
+
+## Notes
+
+## Log
