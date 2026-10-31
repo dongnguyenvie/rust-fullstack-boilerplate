@@ -130,6 +130,7 @@
     },
     "errors": {
       "NETWORK": "Không kết nối được tới Heart Flint. Kiểm tra mạng và thử lại.",
+      "IDENTITY_IN_USE": "Email này đã thuộc về một tài khoản. Hãy đăng nhập bằng cách bạn đã dùng trước đó, rồi liên kết Facebook trong Cài đặt.",
       "OTP_EXPIRED": "Mã đã hết hạn. Hãy yêu cầu mã mới.",
       "OTP_INVALID": "Mã không đúng. Còn {attemptsLeft} lần thử.",
       "OTP_LOCKED": "Nhập sai quá nhiều lần. Hãy yêu cầu mã mới.",
