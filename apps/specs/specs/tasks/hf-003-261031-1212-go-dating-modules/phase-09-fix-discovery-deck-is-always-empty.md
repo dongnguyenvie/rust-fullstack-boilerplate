@@ -3,19 +3,20 @@ title: "HF-3.9 Fix: Discovery deck is always empty: Viewer scans to_json arrays 
 id: HF-3.9
 kind: phase
 plan: HF-3
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-3-9
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-3.6
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 9
+started: "2026-10-31"
 ---
 
 # HF-3.9 Fix: Discovery deck is always empty: Viewer scans to_json arrays into jsonStrings, which gorm cannot parse (store.go:90 'unsupported data type: &[]'), so every member sees no cards
@@ -44,3 +45,5 @@ Plan: [HF-3](./plan) · found by [HF-3.6](./phase-06-tests-dating)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-3-9)
