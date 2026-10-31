@@ -2,7 +2,7 @@ package model
 
 import "time"
 
-// Conversation is the one conversation of a pair of members (table conversations, P4.1): the
+// Conversation is the one conversation of a pair of members (table conversations, CHA-124): the
 // lower and the higher member id, unique together.
 type Conversation struct {
 	ID            string `gorm:"primaryKey"`

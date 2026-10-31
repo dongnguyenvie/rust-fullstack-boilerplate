@@ -19,20 +19,14 @@ type Members interface {
 	ChatMembers(ctx context.Context, ids []string) (map[string]usersport.ChatMember, error)
 }
 
-// ConversationGate decides whether one member may message another (P4.1, P4.2): it opens a
-// conversation and lets a message through. The consumer declares it (ENG-473); internal/app binds
-// it (by default AnyMember).
+// ConversationGate is CHA-123 (P4.1): whether one member may open a conversation with another,
+// asked on every createConversation and not on sends (CHA-125). The consumer declares it
+// (ENG-473); internal/app/adapters_chats.go binds the default (allowed unless either member
+// blocked the other), and a product replaces that binding with its own relation (a match, a
+// follow, an order).
 type ConversationGate interface {
 	CanMessage(ctx context.Context, from, to string) (bool, error)
 }
-
-// AnyMember is the default ConversationGate: any two members may talk. Blocks and member status
-// are checked by chats itself (P4.4), so a product only swaps the gate to add its own rule (a
-// match, a follow, a purchase).
-type AnyMember struct{}
-
-// CanMessage implements ConversationGate.
-func (AnyMember) CanMessage(context.Context, string, string) (bool, error) { return true, nil }
 
 // ConversationRow is a conversation with its members.
 type ConversationRow struct {
@@ -89,7 +83,7 @@ func pair(members []model.Member, userID string) (me, other model.Member, ok boo
 }
 
 // access is CHA-29: the caller is a member of an open conversation, both members are reachable
-// and the pair is not blocked (P4.3). Every refusal is NOT_FOUND, whatever the
+// and the pair is not blocked (CHA-25, CHA-29). Every refusal is NOT_FOUND, whatever the
 // cause.
 func (r reader) access(ctx context.Context, userID, conversationID string) (Access, error) {
 	row, err := r.store.Conversation(ctx, conversationID)

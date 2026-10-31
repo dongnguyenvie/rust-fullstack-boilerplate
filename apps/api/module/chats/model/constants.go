@@ -38,6 +38,9 @@ const (
 	MessagesPerConversationMinute = 20
 	MessagesPerDay                = 1000
 	PhotosPerHour                 = 10
+	// ConversationsPerHour is CHA-126: createConversation calls per member, an existing
+	// conversation returned included.
+	ConversationsPerHour = 30
 )
 
 // PhotoTypes are CHA-7: JPEG, PNG, HEIC.
@@ -49,5 +52,5 @@ var Extensions = map[string]string{
 }
 
 // OpenStatuses are CHA-28: hidden and paused members keep their chats; suspended ones are out of
-// sight until restored (P4.4).
+// sight until restored (CHA-25).
 var OpenStatuses = []enum.MemberStatus{enum.MemberStatusActive, enum.MemberStatusPaused, enum.MemberStatusHidden}

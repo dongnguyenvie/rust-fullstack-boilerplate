@@ -53,7 +53,7 @@ type ChatMessageOutputBody struct {
 type ChatConversation struct {
 	ID                     string             `json:"id"`
 	OtherUserID            string             `json:"otherUserId"`
-	Other                  *biz.PublicProfile `json:"other" doc:"Null when the other member is not visible right now (P4.4)"`
+	Other                  *biz.MemberSummary `json:"other" doc:"Null when the other member is not visible right now (CHA-25)"`
 	LastMessage            *ChatMessage       `json:"lastMessage"`
 	LastMessageAt          *time.Time         `json:"lastMessageAt"`
 	UnreadCount            int                `json:"unreadCount" doc:"CHA-20"`

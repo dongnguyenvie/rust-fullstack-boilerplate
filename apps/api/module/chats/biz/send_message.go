@@ -35,7 +35,7 @@ type SendInput struct {
 	PhotoUploadID   string
 }
 
-// SendMessage is CHA-5..9, CHA-30, CHA-31, P4.2: a text or a photo.
+// SendMessage is CHA-5..9, CHA-30, CHA-31: a text or a photo.
 // Idempotent on clientMessageId.
 type SendMessage struct {
 	store  SendMessageStore
@@ -53,12 +53,6 @@ func (u *SendMessage) Run(ctx context.Context, userID string, in SendInput) (Mes
 	a, err := u.reader.access(ctx, userID, in.ConversationID)
 	if err != nil {
 		return MessageView{}, err
-	}
-	// P4.2: a message needs an open gate too; a closed one reads as NOT_FOUND.
-	if allowed, err := u.d.Gate.CanMessage(ctx, userID, a.Other.UserID); err != nil {
-		return MessageView{}, err
-	} else if !allowed {
-		return MessageView{}, model.ErrNotFound
 	}
 	if prev, err := u.store.MessageByClientID(ctx, userID, in.ClientMessageID); err != nil {
 		return MessageView{}, err

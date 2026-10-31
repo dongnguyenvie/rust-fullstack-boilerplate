@@ -22,7 +22,7 @@ type Handler struct {
 // Register adds the operations to api (the /v1 group).
 func (h *Handler) Register(api huma.API) {
 	h.registerConversations(api)
-	h.registerOpenConversation(api)
+	h.registerCreateConversation(api)
 	h.registerUnreadSummary(api)
 	h.registerConversation(api)
 	h.registerMessages(api)

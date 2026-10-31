@@ -43,3 +43,8 @@ func consumeMessage(ctx context.Context, d Deps, userID, conversationID string, 
 	}
 	return consume(ctx, d, ws...)
 }
+
+// consumeConversation is CHA-126: one createConversation call of userID.
+func consumeConversation(ctx context.Context, d Deps, userID string) error {
+	return consume(ctx, d, window{"chats:rl:open:" + userID, ratelimit.Rule{Limit: model.ConversationsPerHour, Window: time.Hour}})
+}

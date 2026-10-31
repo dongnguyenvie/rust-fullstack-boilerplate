@@ -16,7 +16,9 @@ var (
 	ErrMessageTooLong   = apperror.BadRequest(apperror.CodeMessageTooLong, "")
 	ErrPhotoUnsupported = apperror.BadRequest(apperror.CodePhotoUnsupported, "")
 	ErrUnsendExpired    = apperror.BadRequest(apperror.CodeUnsendExpired, "")
-	// ErrNotAllowed is P4.1: the ConversationGate refuses the pair.
+	// ErrInvalidTarget is CHA-124: a conversation with oneself.
+	ErrInvalidTarget = apperror.BadRequest(apperror.CodeInvalidTarget, "")
+	// ErrNotAllowed is CHA-123, CHA-125: the ConversationGate refuses the pair.
 	// TODO(BP-1.13): CodeChatNotAllowed in common/apperror/codes.go and ChatErrorCode.
 	ErrNotAllowed = apperror.Forbidden("CHAT_NOT_ALLOWED", "")
 )

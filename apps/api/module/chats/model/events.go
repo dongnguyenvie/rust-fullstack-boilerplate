@@ -46,3 +46,16 @@ const (
 	EventTypingChanged    = "typingChanged"
 	EventConversationRead = "conversationRead"
 )
+
+// TopicChatConversationOpened is published by the chats module, in the transaction of the change,
+// when createConversation opens a new conversation (CHA-124); returning an existing one publishes
+// nothing.
+const TopicChatConversationOpened = "chats.conversationOpened"
+
+// ChatConversationOpenedEvent is the payload of TopicChatConversationOpened: ids only (ENG-91).
+type ChatConversationOpenedEvent struct {
+	ConversationID string `json:"conversationId"`
+	// OpenedBy is the member who called createConversation; MemberID is the other member.
+	OpenedBy string `json:"openedBy"`
+	MemberID string `json:"memberId"`
+}

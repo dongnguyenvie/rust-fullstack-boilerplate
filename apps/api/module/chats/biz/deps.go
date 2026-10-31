@@ -1,5 +1,5 @@
 // Package biz is the chats module's use cases, one file each: the conversation of a pair opened
-// through the ConversationGate (P4.1), the reads (CHA-15, CHA-20..23), messages, photos and unsend
+// through the ConversationGate (CHA-123..126), the reads (CHA-15, CHA-20..23), messages, photos and unsend
 // (CHA-5..9, CHA-90..93), read receipts, typing and viewing presence (CHA-16..19, NTF-2) and
 // retention (CHA-27, CHA-93). Every member call checks reachability first (CHA-29, reader.go).
 package biz
@@ -23,7 +23,7 @@ type Store interface {
 	ConversationStore
 	MessagesStore
 	UnreadSummaryStore
-	OpenConversationStore
+	CreateConversationStore
 	SendMessageStore
 	ResolvePhotoStore
 	UnsendMessageStore

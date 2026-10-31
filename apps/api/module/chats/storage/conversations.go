@@ -75,16 +75,19 @@ func (s *Store) ConversationIDOfPair(ctx context.Context, lowID, highID string) 
 	return c.ID, nil
 }
 
-// OpenForPair implements biz.OpenConversationStore.
-func (s *Store) OpenForPair(ctx context.Context, conversationID, lowID, highID string, now time.Time) (string, error) {
+// OpenForPair implements biz.CreateConversationStore.
+func (s *Store) OpenForPair(ctx context.Context, conversationID, lowID, highID string, now time.Time) (string, bool, error) {
 	var id string
+	var created bool
 	err := dbtx.Run(ctx, s.db, func(ctx context.Context) error {
 		db := dbtx.Conn(ctx, s.db)
 		c := model.Conversation{ID: conversationID, UserLowID: lowID, UserHighID: highID, CreatedAt: now, UpdatedAt: now}
 		pairKey := []clause.Column{{Name: "user_low_id"}, {Name: "user_high_id"}}
-		if err := db.Clauses(clause.OnConflict{Columns: pairKey, DoNothing: true}).Create(&c).Error; err != nil {
-			return err
+		res := db.Clauses(clause.OnConflict{Columns: pairKey, DoNothing: true}).Create(&c)
+		if res.Error != nil {
+			return res.Error
 		}
+		created = res.RowsAffected == 1
 		var ids []string
 		if err := db.Model(&model.Conversation{}).Where("user_low_id = ? AND user_high_id = ?", lowID, highID).Pluck("id", &ids).Error; err != nil {
 			return err
@@ -96,5 +99,5 @@ func (s *Store) OpenForPair(ctx context.Context, conversationID, lowID, highID s
 		members := []model.Member{{ConversationID: id, UserID: lowID, CreatedAt: now}, {ConversationID: id, UserID: highID, CreatedAt: now}}
 		return db.Clauses(clause.OnConflict{DoNothing: true}).Create(&members).Error
 	})
-	return id, err
+	return id, created, err
 }

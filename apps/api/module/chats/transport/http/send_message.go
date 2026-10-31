@@ -25,7 +25,7 @@ func (h *Handler) registerSendMessage(api huma.API) {
 	uc := biz.NewSendMessage(h.Store, h.Deps)
 	huma.Register(api, huma.Operation{
 		OperationID: "sendMessage", Method: http.MethodPost, Path: "/conversations/{conversationId}/messages",
-		Summary: "CHA-5..9: text or photo; idempotent on clientMessageId; rate limited (CHA-30, CHA-31); NOT_FOUND when the conversation gate is closed (P4.2)", Tags: []string{tag},
+		Summary: "CHA-5..9: text or photo; idempotent on clientMessageId; rate limited (CHA-30, CHA-31); NOT_FOUND outside an open conversation of the caller (CHA-29)", Tags: []string{tag},
 		Security: middleware.MemberSecurity, Middlewares: huma.Middlewares{h.Guards.MemberAuth(api)},
 	}, func(ctx context.Context, in *SendMessageInput) (*httpx.Output[ChatMessageOutputBody], error) {
 		id, err := httpx.MemberID(ctx)

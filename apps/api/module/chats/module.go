@@ -1,6 +1,6 @@
 // Package chats is 1-1 conversations between members, messages (text, photo), unsend, read
 // receipts, typing and unread counts (chat.md), with their events on GET /v1/realtime. A
-// conversation opens only when the ConversationGate allows the pair (P4.1, P4.2); its `chats`
+// conversation opens only when the ConversationGate allows the pair (CHA-123); its `chats`
 // lane runs the retention.
 package chats
 
@@ -31,13 +31,10 @@ type Providers struct {
 	Blocks biz.Blocks
 	// Members are the status, first name, locale and demo flag of members (users).
 	Members biz.Members
-	// Gate decides whether two members may open and use a conversation (P4.1, P4.2); the
-	// product's rule, internal/app wires the default.
+	// Gate decides whether two members may open a conversation (CHA-123); the product's rule,
+	// internal/app/adapters_chats.go binds the default.
 	Gate biz.ConversationGate
 }
-
-// AnyMember is the default Gate: any two members may talk (blocks and status are still checked).
-type AnyMember = biz.AnyMember
 
 // Module is the chats module.
 type Module struct {

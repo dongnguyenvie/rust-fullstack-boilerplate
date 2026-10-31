@@ -11,3 +11,9 @@ const (
 	TopicCallRinging = "chats.callRinging"
 	TopicCallMissed  = "chats.callMissed"
 )
+
+// TopicChatConversationOpened is model.TopicChatConversationOpened, for the modules that listen to it.
+const TopicChatConversationOpened = model.TopicChatConversationOpened
+
+// ChatConversationOpenedEvent is the payload of TopicChatConversationOpened.
+type ChatConversationOpenedEvent = model.ChatConversationOpenedEvent

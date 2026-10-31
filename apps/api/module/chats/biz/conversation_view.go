@@ -8,11 +8,12 @@ import (
 	"api/module/chats/model"
 )
 
-// PublicProfile is the other member of a conversation as the viewer sees it: the member card
-// of users (id and first name).
-type PublicProfile struct {
-	UserID    string  `json:"userId" format:"uuid"`
-	FirstName *string `json:"firstName"`
+// MemberSummary is the other member of a conversation as the viewer sees it (chat.md API): id
+// and name from users.
+// TODO(BP-1.13): photoUrl once chats has a photos provider (the member's main photo).
+type MemberSummary struct {
+	ID   string  `json:"id" format:"uuid"`
+	Name *string `json:"name"`
 }
 
 // ConversationView is one conversation in the list or the chat header.
@@ -20,7 +21,7 @@ type ConversationView struct {
 	ID          string
 	OtherUserID string
 	// Other is the other member's card.
-	Other         *PublicProfile
+	Other         *MemberSummary
 	LastMessage   *MessageView
 	LastMessageAt *time.Time
 	UnreadCount   int
@@ -30,7 +31,7 @@ type ConversationView struct {
 }
 
 // conversations are the rows as userID sees them; a conversation whose other member is not open
-// or is blocked is left out (P4.3).
+// or is blocked is left out (CHA-25).
 func (r reader) conversations(ctx context.Context, userID string, rows []ConversationRow) ([]ConversationView, error) {
 	if len(rows) == 0 {
 		return []ConversationView{}, nil
@@ -82,7 +83,7 @@ func (r reader) conversations(ctx context.Context, userID string, rows []Convers
 			continue
 		}
 		conv := ConversationView{
-			ID: c.ID, OtherUserID: p.other.UserID, Other: &PublicProfile{UserID: p.other.UserID, FirstName: card.FirstName},
+			ID: c.ID, OtherUserID: p.other.UserID, Other: &MemberSummary{ID: p.other.UserID, Name: card.FirstName},
 			LastMessageAt: c.LastMessageAt, UnreadCount: unreadBy[c.ID], OtherLastReadMessageID: p.other.LastReadMessageID,
 			CreatedAt: c.CreatedAt,
 		}
