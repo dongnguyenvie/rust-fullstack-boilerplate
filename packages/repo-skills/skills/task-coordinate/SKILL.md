@@ -28,9 +28,11 @@ You coordinate; workers implement. `ABC` is the project prefix (`pnpm task --hel
 - Do not re-plan mid-run. **Add no phases while a test worker is out** (phase numbers would
   collide).
 
-## Mode (once per run)
+## Runner (once per run)
 
-| Mode | Use when | How one phase runs |
+How workers run; not the plan's `mode` (coordinated or solo), which says where work is merged.
+
+| Runner | Use when | How one phase runs |
 |---|---|---|
 | `subagent` | Default in Claude Code | Agent tool, `model` = the phase's model, prompt = the brief; a wave's agents in parallel, in the background |
 | `orca` | The user wants Orca | `orca orchestration worker-start --spec "<brief>" --worktree path:<dir> --agent claude --model <model>`; wait with the `orchestration` skill |
