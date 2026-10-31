@@ -3,19 +3,20 @@ title: "HF-4.10 Fix: pnpm gen api:operation / api:job / api:event cannot extend 
 id: HF-4.10
 kind: phase
 plan: HF-4
-status: todo
+status: in-progress
 area: infra
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-4-10
+branch: plan/hf-2
 blocked_by: []
 fixes: HF-4.6
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 10
+started: "2026-10-31"
 ---
 
 # HF-4.10 Fix: pnpm gen api:operation / api:job / api:event cannot extend the 17 hand-written modules (no gen markers), and dead NestJS configs remain in packages/eslint-config (nest.js, ./nest-js) and packages/jest-config (src/nest.ts, ./nest)
@@ -44,3 +45,5 @@ Plan: [HF-4](./plan) · found by [HF-4.6](./phase-06-tests)
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-4-10)
