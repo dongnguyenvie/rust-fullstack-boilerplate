@@ -3,18 +3,19 @@ title: "HF-2.3 API Go: auth and users"
 id: HF-2.3
 kind: phase
 plan: HF-2
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-2-3
+branch: plan/hf-2
 blocked_by: [HF-2.1]
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 3
+started: "2026-10-31"
 ---
 
 # HF-2.3 API Go: auth and users
@@ -78,3 +79,5 @@ onboarding step). Photos are HF-3.1: users declares the interface it needs in it
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-2-3)
