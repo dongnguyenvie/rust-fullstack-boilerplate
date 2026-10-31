@@ -3,7 +3,7 @@ title: "HF-4.5 Docs: the Go boilerplate standard"
 id: HF-4.5
 kind: phase
 plan: HF-4
-status: in-progress
+status: done
 area: docs
 model: sonnet
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 5
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-4.5 Docs: the Go boilerplate standard
@@ -72,3 +73,4 @@ ENG-536; HF-2.2 rules.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-4-5)
+- 2026-10-31 in-progress → done (task/hf-4-5): Docs rewritten for the Go stack: CLAUDE.md rules, apps/api/CLAUDE.md, README, SUMMARY, docs/* (api-architecture with Redis driver walkthrough, new-project keep/adapt/remove by Go module, web/mobile data layer = Orval), package READMEs and comment-only cleanups; check:docs, lint:spec, format:check, check:go green
