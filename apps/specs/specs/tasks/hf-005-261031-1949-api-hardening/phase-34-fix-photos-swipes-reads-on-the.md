@@ -3,7 +3,7 @@ title: "HF-5.34 Fix: photos swipes_reads on the use-case style"
 id: HF-5.34
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 34
 started: "2026-10-31"
-started_at: "2026-10-31T15:01:32.237Z"
+finished: "2026-10-31"
+minutes: 3
 ---
 
 # HF-5.34 Fix: photos swipes_reads on the use-case style
@@ -54,3 +55,4 @@ Plan: [HF-5](./plan) · found by [HF-5.29](./phase-29-tests)
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-34)
+- 2026-10-31 in-progress → done (task/hf-5-34) in 3m: photos swipes_reads on the use-case style (ApprovedCounts), adapter field in port.go; gates:api green
