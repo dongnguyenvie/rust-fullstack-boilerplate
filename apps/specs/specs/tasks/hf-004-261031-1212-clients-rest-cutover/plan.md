@@ -54,6 +54,7 @@ The whole spec (business rules unchanged) and the Go / REST engineering rules of
 | [HF-4.6](./phase-06-tests) | Tests: full gates, e2e web smoke, API and worker boot | test | sonnet | no | HF-2.7, HF-3.6, HF-4.1, HF-4.2, HF-4.3, HF-4.4, HF-4.5, HF-4.7, HF-4.8 |
 | [HF-4.7](./phase-07-fix-admin-api-gaps-no-admin) | Fix: Admin API gaps: no admin read of legal documents; adminUser detail sections are untyped in OpenAPI and miss onBanList, reports made by the member and per-photo screening | api | sonnet | no | — |
 | [HF-4.8](./phase-08-fix-web-admin-uses-the-member) | Fix: Web admin uses the member legal service and dropped the member detail bits (ban list, reports made, photo screening) for lack of typed API | web | sonnet | no | HF-4.7 |
+| [HF-4.9](./phase-09-fix-reports-tab-vue-uses-nuxtlink) | Fix: reports-tab.vue uses NuxtLink without an explicit import (check:web-structure R6), so web check-types fails | web | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria
