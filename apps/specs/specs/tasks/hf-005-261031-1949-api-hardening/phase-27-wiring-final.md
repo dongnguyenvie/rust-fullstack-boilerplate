@@ -3,7 +3,7 @@ title: "HF-5.27 API: wiring cleanup and the table-ownership gate without debt"
 id: HF-5.27
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 27
 started: "2026-10-31"
-started_at: "2026-10-31T15:14:11.707Z"
+finished: "2026-10-31"
+minutes: 17
 ---
 
 # HF-5.27 API: wiring cleanup and the table-ownership gate without debt
@@ -101,3 +102,4 @@ ENG-480, ENG-567, ENG-570, ENG-571 as HF-5.1 wrote them; D7, D9.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-27)
+- 2026-10-31 in-progress → done (task/hf-5-27) in 17m: internal/app top-down: providers before consumers, <consumer>Late holders only on real cycles, adapters_<consumer>.go mapping only (rules moved to users/chats *_reads.go); wiring.go gone; tabledebt and allowlist deleted, layer rules in module sub-folders; matches a realtime Source; contract identical
