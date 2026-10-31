@@ -37,6 +37,11 @@ type scoredPick struct {
 
 // compute replaces the viewer's set; it returns how many picks were stored.
 func (t topPicksMaker) compute(ctx context.Context, viewerID string) (int, error) {
+	return t.computeCapped(ctx, viewerID, 0)
+}
+
+// computeCapped is compute reading at most maxPages scan pages (nearest first); 0 reads them all.
+func (t topPicksMaker) computeCapped(ctx context.Context, viewerID string, maxPages int) (int, error) {
 	now := t.d.Clock.Now()
 	vc, err := t.viewers.context(ctx, viewerID)
 	if err != nil {
@@ -50,7 +55,7 @@ func (t topPicksMaker) compute(ctx context.Context, viewerID string) (int, error
 		return 0, err
 	}
 	q := CandidateQuery{Viewer: vc, Filters: vc.Filters, Exclude: l.liked, LikedYou: l.isLiked}
-	best, err := t.best(ctx, q, Day(now, Zone(model.TopPicksTimeZone)), now)
+	best, err := t.best(ctx, q, Day(now, Zone(model.TopPicksTimeZone)), now, maxPages)
 	if err != nil {
 		return 0, err
 	}
@@ -72,8 +77,9 @@ func (t topPicksMaker) compute(ctx context.Context, viewerID string) (int, error
 
 // best scores every candidate of the rung, page by page, keeping the TopPicksDailySize best (score,
 // then the day's jitter, then id).
-func (t topPicksMaker) best(ctx context.Context, q CandidateQuery, day string, now time.Time) ([]scoredPick, error) {
+func (t topPicksMaker) best(ctx context.Context, q CandidateQuery, day string, now time.Time, maxPages int) ([]scoredPick, error) {
 	var best []scoredPick
+	pages := 0
 	var after *usersport.DiscoveryCursor
 	for {
 		page, err := t.candidates.scan(ctx, q, t.candidates.window(), nil, after, model.TopPicksScanPage)
@@ -90,7 +96,8 @@ func (t topPicksMaker) best(ctx context.Context, q CandidateQuery, day string, n
 			return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.jitter, b.jitter), cmp.Compare(a.id, b.id))
 		})
 		best = best[:min(len(best), model.TopPicksDailySize)]
-		if page.next == nil {
+		pages++
+		if page.next == nil || (maxPages > 0 && pages >= maxPages) {
 			return best, nil
 		}
 		after = page.next
