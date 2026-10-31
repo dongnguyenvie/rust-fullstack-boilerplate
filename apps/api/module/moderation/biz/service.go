@@ -1,5 +1,7 @@
-// Package biz holds the moderation use cases: photo and video screening, the moderator queues,
-// sanctions, the ban list, appeals and selfie verification (moderation.md).
+// Package biz holds the moderation use cases the screening and verification sub-folders share
+// (claims, the audit entry, offset pages) and, until HF-5.23 splits them, the moderator queues,
+// sanctions, the ban list and appeals (moderation.md). The sub-folders import it; it never
+// imports them.
 package biz
 
 import (
@@ -12,15 +14,11 @@ import (
 	"api/component/audit"
 	"api/component/cache"
 	"api/component/events"
-	"api/component/faceverify"
-	"api/component/imageproc"
 	"api/component/mailer/templates"
 	"api/component/queue"
 	"api/component/ratelimit"
-	"api/component/screening"
 	"api/internal/enum"
 	"api/module/moderation/model"
-	photosport "api/module/photos/port"
 )
 
 // Store is the moderation storage. InTx runs fn in one transaction (common/dbtx): every Store call, and
@@ -51,8 +49,6 @@ type Store interface {
 	LatestSuspension(ctx context.Context, userID string) (*model.Action, error)
 	// ResolveAutoHide closes the member's open AUTO_HIDDEN flag with the resolution.
 	ResolveAutoHide(ctx context.Context, userID, resolution string, at time.Time) error
-	// ClearField blanks a profile text field (or all prompt answers) and returns the old value.
-	ClearField(ctx context.Context, userID string, field enum.ClearableField) (*string, error)
 	CountActionsBetween(ctx context.Context, typ enum.ModerationActionType, start, end time.Time) (int, error)
 	CountReportsBetween(ctx context.Context, start, end time.Time) (int, error)
 	FlagsOf(ctx context.Context, userID string, limit int) ([]model.Flag, error)
@@ -77,8 +73,6 @@ type Store interface {
 	ReportsAbout(ctx context.Context, userID string, limit int) ([]model.Report, error)
 	// ReportsBy are the reports a member filed, newest first.
 	ReportsBy(ctx context.Context, userID string, limit int) ([]model.Report, error)
-	// PhotoReviewsOf are the screenings of a member's profile photos, newest first.
-	PhotoReviewsOf(ctx context.Context, userID string) ([]model.PhotoReview, error)
 	EvidenceCounts(ctx context.Context, reportIDs []string) (map[string]int, error)
 
 	// Reports and flags queues (written by safety).
@@ -97,48 +91,6 @@ type Store interface {
 	Flags(ctx context.Context, typ enum.UserFlagType, offset, limit int) ([]model.Flag, error)
 	FlagByID(ctx context.Context, id string) (*model.Flag, error)
 	ResolveFlag(ctx context.Context, id, resolution string, at time.Time) error
-
-	// Photo reviews (MOD-3..11).
-	CreateReview(ctx context.Context, r *model.PhotoReview) error
-	ReviewByID(ctx context.Context, id string) (*model.PhotoReview, error)
-	UpdateReview(ctx context.Context, r *model.PhotoReview) error
-	NeedsReview(ctx context.Context, offset, limit int) ([]model.PhotoReview, error)
-	RejectedCountByOwner(ctx context.Context, ownerIDs []string) (map[string]int, error)
-	RejectedHashes(ctx context.Context, userID, exceptID string, limit int) ([]string, error)
-	AutoRejectionsSince(ctx context.Context, userID string, since time.Time) (int, error)
-	StuckScreenings(ctx context.Context, before time.Time, limit int) ([]model.PhotoReview, error)
-	PendingWithoutReview(ctx context.Context, before time.Time, limit int) ([]UnscreenedMedia, error)
-	ApprovedMedia(ctx context.Context, userID string) ([]UnscreenedMedia, error)
-	RejectedDue(ctx context.Context, before time.Time, limit int) ([]model.PhotoReview, error)
-	// MainPhoto reports a live photo at position 0.
-	IsMainPhoto(ctx context.Context, photoID string) (bool, error)
-	// SetMediaStatus sets the moderation status of a live photo or video.
-	SetMediaStatus(ctx context.Context, rev *model.PhotoReview, status enum.PhotoModerationStatus, reason *string, at time.Time) (previous string, err error)
-	// RewriteOriginal updates the type, size and dimensions of a photo after its original was rewritten.
-	RewriteOriginal(ctx context.Context, photoID, key, contentType string, size, width, height int) error
-
-	// Verification (MOD-60..69).
-	CreateVerification(ctx context.Context, v *model.Verification) error
-	VerificationByID(ctx context.Context, id string) (*model.Verification, error)
-	OwnedVerification(ctx context.Context, userID, id string) (*model.Verification, error)
-	UpdateVerification(ctx context.Context, v *model.Verification) error
-	DeleteStartedVerifications(ctx context.Context, userID string, before *time.Time) error
-	PendingVerification(ctx context.Context, userID string) (*model.Verification, error)
-	LatestVerification(ctx context.Context, userID string) (*model.Verification, error)
-	RejectedVerificationsSince(ctx context.Context, userID string, since time.Time) (int, error)
-	RejectedVerifications(ctx context.Context, userIDs []string) (map[string]int, error)
-	PendingVerifications(ctx context.Context, offset, limit int) ([]model.Verification, error)
-	// DecideVerification moves a PENDING request to APPROVED / REJECTED; false when decided first.
-	DecideVerification(ctx context.Context, v *model.Verification, approve bool, at time.Time) (bool, error)
-	SelfiesDue(ctx context.Context, before time.Time, limit int) ([]model.Verification, error)
-	VerificationsOf(ctx context.Context, userID string) ([]model.Verification, error)
-	DeleteVerificationsOf(ctx context.Context, userID string) error
-	ProfileBadge(ctx context.Context, userID string) (verifiedAt *time.Time, photoIDs []string, err error)
-	// ApprovedPhotos are the member's live APPROVED photos by id, in position order.
-	ApprovedPhotos(ctx context.Context, ids []string) ([]MediaRef, error)
-	ApprovedPhotosOf(ctx context.Context, userID string) ([]MediaRef, error)
-	MainApprovedPhoto(ctx context.Context, userID string) (string, error)
-	SetVerified(ctx context.Context, userID string, at time.Time, photoIDs []string) error
 }
 
 // TargetStat is what the report queue shows of a reported member.
@@ -158,26 +110,6 @@ type Counts struct {
 	PendingVerifications        int
 	OldestPendingVerificationAt *time.Time
 	PendingAppeals              int
-}
-
-// MediaRef is a stored image of a member.
-type MediaRef struct {
-	ID       string
-	Key      string
-	Bucket   string
-	Position int
-}
-
-// UnscreenedMedia is a photo or video to hand to a screening.
-type UnscreenedMedia struct {
-	Kind   enum.PhotoReviewKind
-	UserID string
-	Photo  string
-	Video  string
-	// Message is the chat message of a chat photo.
-	Message string
-	Key     string
-	Bucket  string
 }
 
 // AccountState is what moderation reads of a member account.
@@ -213,36 +145,10 @@ type Accounts interface {
 	ExpiredSuspensions(ctx context.Context, now time.Time, limit int) ([]string, error)
 }
 
-// Chats is what moderation asks of the chats module.
-type Chats interface {
-	// ResolvePhoto shows (approved) or removes a chat photo after screening (MOD-11).
-	ResolvePhoto(ctx context.Context, messageID string, approved bool) error
-}
-
-// Objects reads, writes and copies whole objects of the bucket.
-type Objects interface {
-	Get(ctx context.Context, key string) ([]byte, error)
-	Put(ctx context.Context, key string, data []byte, contentType string) error
-	Copy(ctx context.Context, srcKey, dstKey string) error
-}
-
 // Signer is the part of the upload provider moderation uses.
 type Signer interface {
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)
 	Delete(ctx context.Context, key string) error
-}
-
-// Photos is the photos module (its port Adapter).
-type Photos interface {
-	NormalizeOriginal(ctx context.Context, data []byte) (photosport.NormalizedImage, error)
-	RemoveRejected(ctx context.Context, photoID string) (bool, error)
-	RemoveRejectedVideo(ctx context.Context, videoID string) (bool, error)
-	CompactPositions(ctx context.Context, userID string) error
-}
-
-// Flags raises a user flag (the safety module's port).
-type Flags interface {
-	RaiseFlag(ctx context.Context, userID string, typ enum.UserFlagType, p enum.ModerationPriority, details map[string]any) error
 }
 
 // Mailer sends a templated mail.
@@ -264,26 +170,15 @@ type UploadedFile struct {
 	Bucket string
 }
 
-// Files is what moderation asks of the files module for the selfie of a verification.
-type Files interface {
-	// Presign makes a private VERIFICATION_SELFIE slot.
-	Presign(ctx context.Context, userID, contentType string, size int) (UploadSlot, error)
-	Confirm(ctx context.Context, fileID, userID string) (UploadedFile, error)
-	// Attach claims a confirmed upload; false when it is not the member's or not UPLOADED.
-	Attach(ctx context.Context, fileID, userID string) (bool, error)
-	// Release hands an attached file back to the orphan cleanup, which deletes the object.
-	Release(ctx context.Context, fileID string) error
+// ProfileFields blanks a profile text field or every prompt answer (the profiles port, MOD-19).
+type ProfileFields interface {
+	ClearField(ctx context.Context, userID string, field enum.ClearableField) (*string, error)
 }
 
 // Config is the moderation part of the environment.
 type Config struct {
 	// BanListSecret is the HMAC key of the ban list (BAN_LIST_SECRET), never changed.
 	BanListSecret string
-	RejectAt      float64
-	ReviewAt      float64
-	RejectLabels  []string
-	AutoApprove   bool
-	AutoApproveAt float64
 	PublicWebURL  string
 }
 
@@ -291,17 +186,9 @@ type Config struct {
 type Deps struct {
 	Store    Store
 	Accounts Accounts
-	Chats    Chats
-	Objects  Objects
+	Profiles ProfileFields
 	Signer   Signer
-	Photos   Photos
-	Flags    Flags
-	Files    Files
 	Mail     Mailer
-	Images   imageproc.Processor
-	Photo    screening.Photo
-	Video    screening.Video
-	Faces    faceverify.Verifier
 	Jobs     queue.Enqueuer
 	Events   events.Publisher
 	Audit    audit.Writer
@@ -318,27 +205,21 @@ type Service struct{ Deps }
 // New returns the service.
 func New(d Deps) *Service { return &Service{Deps: d} }
 
-// Audit entity types and actions of this module (the admin audit vocabulary).
+// The audit vocabulary of the sanctions, queues, ban list and appeals (model/constants.go).
 const (
-	entityUser         = "User"
-	entityReport       = "Report"
-	entityUserFlag     = "UserFlag"
-	entityPhoto        = "Photo"
-	entityVerification = "Verification"
-	entityBanEntry     = "BanEntry"
-	entityAppeal       = "Appeal"
+	entityUser     = model.AuditEntityUser
+	entityReport   = model.AuditEntityReport
+	entityUserFlag = model.AuditEntityUserFlag
+	entityBanEntry = model.AuditEntityBanEntry
+	entityAppeal   = model.AuditEntityAppeal
 
-	actionReportResolve  = "report.resolve"
-	actionFlagDismiss    = "flag.dismiss"
-	actionPhotoApprove   = "photo.approve"
-	actionPhotoReject    = "photo.reject"
-	actionVerifyApprove  = "verification.approve"
-	actionVerifyReject   = "verification.reject"
-	actionEvidenceView   = "evidence.view"
-	actionBanListAdd     = "ban_list.add"
-	actionBanListRemove  = "ban_list.remove"
-	actionAppealUphold   = "appeal.uphold"
-	actionAppealOverturn = "appeal.overturn"
+	actionReportResolve  = model.AuditReportResolve
+	actionFlagDismiss    = model.AuditFlagDismiss
+	actionEvidenceView   = model.AuditEvidenceView
+	actionBanListAdd     = model.AuditBanListAdd
+	actionBanListRemove  = model.AuditBanListRemove
+	actionAppealUphold   = model.AuditAppealUphold
+	actionAppealOverturn = model.AuditAppealOverturn
 )
 
 var actionAudit = map[enum.ModerationActionType]string{
@@ -349,15 +230,13 @@ var actionAudit = map[enum.ModerationActionType]string{
 	enum.ModerationActionTypeClearContent: "user.clear_content",
 }
 
-// auditEvent is one admin audit entry; ActorID empty is the system (MOD-32).
-type auditEvent struct {
-	Actor, Action, Entity, EntityID, Target string
-	Before, After                           any
-}
+// auditEvent is one admin audit entry; Actor empty is the system (MOD-32).
+type auditEvent = model.AuditEntry
 
-// record writes the audit entry of a decision. The entry is appended after the decision
-// committed (the audit writer owns its connection); a failure is logged and returned.
-func (s *Service) record(ctx context.Context, e auditEvent) error {
+// Record writes the audit entry of a decision (the screening and verification sub-folders call it
+// too). The entry is appended after the decision committed (the audit writer owns its
+// connection); a failure is logged and returned.
+func (s *Service) Record(ctx context.Context, e model.AuditEntry) error {
 	c := reqctx.ClientFrom(ctx)
 	err := s.Audit.Write(ctx, audit.Event{
 		ActorID: e.Actor, Action: e.Action, EntityType: e.Entity, EntityID: e.EntityID, TargetUserID: e.Target,
@@ -369,3 +248,5 @@ func (s *Service) record(ctx context.Context, e auditEvent) error {
 	}
 	return err
 }
+
+func (s *Service) record(ctx context.Context, e auditEvent) error { return s.Record(ctx, e) }

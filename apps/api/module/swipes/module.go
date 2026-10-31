@@ -11,7 +11,7 @@ import (
 	"api/component/events"
 	"api/component/queue"
 	"api/internal/platform"
-	adminport "api/module/admin/port"
+	"api/middleware"
 	discoveryport "api/module/discovery/port"
 	"api/module/swipes/biz"
 	"api/module/swipes/model"
@@ -21,67 +21,72 @@ import (
 	usersport "api/module/users/port"
 )
 
-// Option wires what other modules provide.
-type Option func(*biz.Deps)
-
-// WithProviders sets the providers of other modules (profiles, safety, subscriptions).
-func WithProviders(p biz.Profiles, b biz.Blocks, e biz.Entitlements, bal biz.Balances, g biz.SwipeGuard) Option {
-	return func(d *biz.Deps) { d.Profiles, d.Blocks, d.Entitlements, d.Balances, d.Guard = p, b, e, bal, g }
+// Providers are what other modules provide (ENG-473, ENG-571); internal/app checks at boot that
+// none is nil.
+type Providers struct {
+	// Profiles renders public cards (profiles).
+	Profiles biz.Profiles
+	// Blocks reports blocked pairs (safety).
+	Blocks biz.Blocks
+	// Entitlements are the plan values (subscriptions).
+	Entitlements biz.Entitlements
+	// Balances are the purchased super likes (subscriptions).
+	Balances biz.Balances
+	// Guard is the hard swipe rate limit (safety).
+	Guard biz.SwipeGuard
+	// Matcher creates matches in the swipe transaction (matches).
+	Matcher biz.Matcher
+	// Members reads a swiper or a target and who is ACTIVE (users).
+	Members biz.Members
+	// DemoMembers leaves demo members out of the SWIPES metric (users).
+	DemoMembers biz.DemoMembers
+	// Photos counts a target's approved photos (photos).
+	Photos biz.Photos
+	// Matches tells which sent likes already matched (matches).
+	Matches biz.PairMatches
 }
-
-// WithMatcher sets match creation (the matches module).
-func WithMatcher(m port.Matcher) Option { return func(d *biz.Deps) { d.Matcher = m } }
 
 // Module is the swipes module.
 type Module struct {
-	handler *swipeshttp.Handler
-	store   *storage.Store
-	d       biz.Deps
+	store  *storage.Store
+	deps   biz.Deps
+	guards *middleware.Guards
 }
 
 // New builds the module.
-func New(d platform.Deps, opts ...Option) *Module {
-	bd := biz.Deps{Clock: d.Clock, Log: d.Log, Events: d.Events}
-	for _, opt := range opts {
-		opt(&bd)
-	}
-	store := storage.New(d.DB)
-	limits := biz.NewLimits(store, bd)
+func New(d platform.Deps, p Providers) *Module {
 	return &Module{
-		store: store,
-		d:     bd,
-		handler: &swipeshttp.Handler{
-			Swipes: biz.NewSwipes(store, limits, bd), Rewinds: biz.NewRewinds(store, limits, bd),
-			SentLikes: biz.NewSentLikes(store, bd), Limits: limits, Guards: d.Guards,
+		store:  storage.New(d.DB),
+		guards: d.Guards,
+		deps: biz.Deps{
+			Clock: d.Clock, Log: d.Log, Events: d.Events,
+			Profiles: p.Profiles, Blocks: p.Blocks, Entitlements: p.Entitlements, Balances: p.Balances,
+			Guard: p.Guard, Matcher: p.Matcher, Members: p.Members, DemoMembers: p.DemoMembers,
+			Photos: p.Photos, Matches: p.Matches,
 		},
 	}
 }
 
 // Register adds the operations under /v1/swipes.
-func (m *Module) Register(api huma.API) { m.handler.Register(api) }
+func (m *Module) Register(api huma.API) {
+	(&swipeshttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
+}
 
 // Jobs registers the purge listener (ACC-61); swipes has no job of its own.
 func (m *Module) Jobs(r queue.Registry) {
-	events.Listen(r, model.Lane, usersport.TopicPurged, m.onUserPurged)
+	events.Listen(r, model.Lane, usersport.TopicPurged, biz.NewOnUserPurged(m.store, m.deps).Run)
 	// gen:jobs
 }
 
 // Deck is the deck exclusion and boosts provider for discovery.
-func (m *Module) Deck() discoveryport.ExclusionProvider { return biz.NewDeck(m.store) }
+func (m *Module) Deck() discoveryport.ExclusionProvider {
+	return biz.NewDeck(m.store, m.deps)
+}
 
 // Reads are the swipe reads of safety and the notifications push gate.
 func (m *Module) Reads() *port.Reads { return port.NewReads(m.store) }
 
-// MetricSource is the SWIPES metric of the admin dashboard.
-func (m *Module) MetricSource() adminport.MetricSource { return biz.NewMetrics(m.store) }
-
-// UserDetailSection is the "swipes" section of the admin member page.
-func (m *Module) UserDetailSection() adminport.UserDetailSection { return biz.NewSection(m.store) }
-
-// onUserPurged removes a purged member's swipes, sent and received (ACC-61).
-func (m *Module) onUserPurged(ctx context.Context, e model.UserPurgedEvent) error {
-	if e.UserID == "" {
-		return nil
-	}
-	return m.store.Purge(ctx, e.UserID)
+// Export is the swipes part of the member's data export (ACC-141).
+func (m *Module) Export(ctx context.Context, userID string) ([]biz.ExportSwipe, error) {
+	return biz.NewExport(m.store, m.deps).Run(ctx, userID)
 }
