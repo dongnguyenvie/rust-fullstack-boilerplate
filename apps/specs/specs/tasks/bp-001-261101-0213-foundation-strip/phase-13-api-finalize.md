@@ -3,18 +3,20 @@ title: "BP-1.13 API: new baseline, error codes, enums, registry, contract"
 id: BP-1.13
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-13
 blocked_by: [BP-1.5, BP-1.6, BP-1.7, BP-1.8, BP-1.9, BP-1.10, BP-1.11, BP-1.12]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 13
+started: "2026-11-01"
+started_at: "2026-10-31T20:04:58.465Z"
 ---
 
 # BP-1.13 API: new baseline, error codes, enums, registry, contract
@@ -62,3 +64,5 @@ Always: commit on `task/bp-1-13` as you go (`<area>: <what>`, last line `BP-1.13
 - Coordinator: plan/bp-1 now holds 8 parallel API merges that were gated separately. FIRST run pnpm gates:api on the merged state and fix any cross-merge breakage. Then: every 'For BP-1.13' list in the Notes of phases 1.4-1.12 (read them all), grep 'TODO(BP-1.' must end at 0, go mod tidy. The test stack (apps/api/scripts/test-stack.sh up / down) may run on this machine for the empty-DB migrate + seed check; stop it at the end.
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
