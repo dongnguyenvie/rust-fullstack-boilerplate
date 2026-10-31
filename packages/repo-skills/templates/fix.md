@@ -36,6 +36,8 @@ Plan: [{{plan}}](./plan) · found by [{{fixes}}]({{fixesLink}})
 
 1. Reproduce from the failing test above (read it; run only that test if it is quick).
 2. Fix the implementation code, never the test; a wrong test goes in *Notes* for {{fixes}}.
+3. A failure caused by the environment (a missing generated file, a service not running) is not this
+   bug: rebuild it and say so in *Notes*.
 
 ## Gates
 

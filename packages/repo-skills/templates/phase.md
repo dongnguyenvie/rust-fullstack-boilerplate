@@ -36,7 +36,8 @@ Plan: [{{plan}}](./plan)
 
 ## Files owned
 
-<!-- Only these change; shared wiring stays minimal and additive. -->
+<!-- Only these change. Shared wiring: per-owner files (one registration file per module) rather than
+     one list two phases append to; a shared root file (package.json scripts, lockfile) names its owner. -->
 
 - Create:
 - Modify:
@@ -51,7 +52,8 @@ Plan: [{{plan}}](./plan)
 
 ## Gates
 
-- [ ] <!-- fast checks only ({{fastChecks}}); no tests -->
+- [ ] <!-- fast checks only: {{fastChecks}}; no tests. Before done: merge the plan branch and run
+     them again. Work left: `pnpm task status <id> blocked`, never done. -->
 
 ## Notes
 

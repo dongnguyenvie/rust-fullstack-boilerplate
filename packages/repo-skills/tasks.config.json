@@ -4,10 +4,26 @@
   "areas": ["api", "web", "mobile", "core", "email", "spec", "docs", "infra", "test"],
   "models": ["opus", "sonnet", "haiku"],
   "defaultModel": "sonnet",
+  "fixModel": "haiku",
   "defaultBranch": "master",
   "agentGuide": "CLAUDE.md",
   "commitFormat": "<area>: <what>",
-  "fastChecks": "pnpm format, pnpm format:check (code only: markdown is formatted by hand), the gates of the app touched: api `pnpm check:go` (pnpm --filter api format:check, lint, typecheck, check:structure, check:openapi, check:enums, check:user-data, check:migrations), web `pnpm --filter web check-types` and `pnpm check:api:web`, mobile `pnpm --filter mobile typecheck` and `pnpm check:api:mobile`; pnpm lint:spec for spec changes, pnpm check:docs for doc changes",
+  "fastChecks": "the gate command of the area (pnpm gates:<area>); pnpm format:check (markdown is formatted by hand)",
+  "gates": {
+    "api": "pnpm gates:api",
+    "web": "pnpm gates:web",
+    "mobile": "pnpm gates:mobile",
+    "core": "pnpm gates:core",
+    "email": "pnpm gates:email",
+    "spec": "pnpm gates:spec",
+    "docs": "pnpm gates:docs",
+    "infra": "pnpm gates:infra"
+  },
+  "toolchain": [
+    "Node 24.22 from .nvmrc (`nvm use`, or put its bin first on PATH), pnpm 10",
+    "Go 1.27 (apps/api/go.mod) for apps/api",
+    "after a pull or a fresh worktree: pnpm install && pnpm generate (no DB needed)"
+  ],
   "syncCommand": "scripts/worker-sync.sh",
   "worktreeDir": ".worktrees",
   "worktreeSetup": ["pnpm install --prefer-offline", "pnpm generate"]
