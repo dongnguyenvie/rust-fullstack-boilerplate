@@ -3,7 +3,7 @@ title: HF-5.26 API module admin to the convention
 id: HF-5.26
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 26
 started: "2026-10-31"
-started_at: "2026-10-31T14:58:26.593Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.26 API module admin to the convention
@@ -67,3 +68,4 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-26)
+- 2026-10-31 in-progress → done (task/hf-5-26) in 9m: admin to the convention: Providers, use-case structs, one file per operation, wire types in transport/http, storage split; contract identical
