@@ -89,15 +89,52 @@ The *Design* of [HF-2](./plan) (binding). Env names: `apps/api/.env.example`. Er
 
 ## Acceptance
 
-- [ ] `go run ./cmd/openapi` prints a valid OpenAPI 3.1 YAML document with `/healthz`; operation ids and tags follow the plan (one tag per operation).
-- [ ] Every component has an interface and a memory (or real) implementation; Deps carries them.
-- [ ] `check:structure` fails when a `biz` file imports gorm (try once, revert).
+- [x] `go run ./cmd/openapi` prints a valid OpenAPI 3.1 YAML document with `/healthz`; operation ids and tags follow the plan (one tag per operation).
+- [x] Every component has an interface and a memory (or real) implementation; Deps carries them.
+- [x] `check:structure` fails when a `biz` file imports gorm (try once, revert).
 
 ## Gates
 
-- [ ] The five commands in [HF-2](./plan) *Gates of every API phase*. No tests, DB or server.
+- [x] The five commands in [HF-2](./plan) *Gates of every API phase*. No tests, DB or server.
 
 ## Notes
+
+- Scope changed during the run (coordinator): full dating scope, Go written directly in `apps/api`
+  (package `api`), NestJS `apps/api` deleted here; huma stays (code-first). Paths of this ticket
+  that say `apps/api-go` / `--filter api-go` were done as `apps/api` / `--filter api`.
+- Baseline `migrations/20261031120000_baseline.sql`: all 61 Prisma models (identical to the
+  generated part of the Prisma baseline) plus its 5 hand-written CHECKs (ENG-401).
+- `internal/enum` (one file per `packages/core` enums file) and `common/apperror/codes.go` (all 133
+  `ErrorCode` strings) were generated once from the TypeScript sources; keep them in sync by hand
+  until HF-2.6 adds `check:enums`. `codes.go` also has transport codes the HTTP layer needs that
+  `packages/core` lacks: `INTERNAL`, `VALIDATION_FAILED`, `BAD_REQUEST`, `UNAUTHENTICATED`,
+  `FORBIDDEN`, `METHOD_NOT_ALLOWED`, `NOT_ACCEPTABLE`, `PAYLOAD_TOO_LARGE`,
+  `UNSUPPORTED_MEDIA_TYPE` (add them to `ErrorCode` with the client cutover, HF-4).
+- `internal/config` reads every variable of `.env.example` except Prisma's `SHADOW_DATABASE_URL`
+  (removed). New: `CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER` (memory), `LOG_LEVEL`,
+  `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`. Old names read "for one release" by NestJS
+  (`JWT_EXPIRES_IN`, `SMTP_PASS`, `VERIFICATION_MODE`, `CONTACT_BLOCK_PEPPER_V1`) are not read.
+  `DATABASE_URL` example is a plain URL (goose); a Prisma `?schema=` is mapped to `search_path`.
+  `SPOTIFY_REDIRECT_URI` example now points at `/v1/oauth/spotify/callback`.
+- Components added on request: `component/realtime` (coder/websocket hub over pubsub,
+  `GET /v1/realtime`, auth by header or `token` query param, rooms via join / leave frames),
+  `component/imageproc` and `component/storeverify` (interfaces only; no-op adapters in
+  `internal/app/noop.go`, TODO HF-3.1 / HF-3.5). All are in `platform.Deps`.
+- Member / admin auth: `middleware.Guards` in Deps; the auth module calls
+  `d.Guards.BindMember(validator)`, admin `BindAdmin`. Paged inputs are `first` + `after`.
+- Root files changed (outside *Files owned*, on the coordinator's instruction): `package.json`
+  (`generate` runs `pnpm --filter api openapi` instead of `schema:generate`; `typecheck:all` drops
+  `check:migrations`, `api check:boot`, `api check:dto` and runs the four Go gates; `check:dto`
+  removed; `test:api` = `pnpm --filter api test` = `go test ./...`), `.ls-lint.yml` (Go block on
+  `apps/api`, NestJS ignores removed), `.gitignore`, `.prettierignore`,
+  `packages/repo-skills/tasks.config.json` (no `prisma:generate`), `pnpm-lock.yaml` (NestJS
+  dependencies pruned).
+- Left broken for later phases (still point at NestJS): `scripts/gen` api targets,
+  `scripts/check-migrations.mjs`, `scripts/codegen-core-enums.mjs` (reads `schema.gql`, so web and
+  mobile GraphQL codegen in `pnpm generate` fail until HF-4), `scripts/setup.mjs`,
+  `scripts/check-strip.mjs` / `strip-terms.mjs`, `scripts/e2e-web`, `.github/workflows/api-image.yml`
+  and the NestJS `Dockerfile` (deleted; a Go image is not written), `docker-compose.*`, root
+  `CLAUDE.md` and `docs/*` (still describe NestJS; `apps/api/CLAUDE.md` is rewritten for Go).
 
 ## Log
 

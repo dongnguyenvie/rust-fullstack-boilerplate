@@ -22,7 +22,7 @@
     "skills:link": "node packages/repo-skills/scripts/link-skills.mjs",
     "format:check": "prettier --check .",
     "setup": "node scripts/setup.mjs",
-    "generate": "pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api schema:generate && pnpm --filter web exec graphql-codegen --config codegen.ts && pnpm --filter mobile exec graphql-codegen",
+    "generate": "pnpm --filter @repo/core build && pnpm --filter @repo/email build && pnpm --filter api openapi && pnpm --filter web exec graphql-codegen --config codegen.ts && pnpm --filter mobile exec graphql-codegen",
     "check:generated": "node scripts/check-generated.mjs",
     "check:docs": "node scripts/check-doc-anchors.mjs",
     "check:i18n": "node scripts/check-web-i18n.mjs && pnpm --filter mobile lint:i18n",
@@ -34,11 +34,10 @@
     "check:errors": "node scripts/check-web-errors.mjs",
     "check:strip": "node scripts/check-strip.mjs",
     "lint:spec": "node scripts/lint-spec.mjs",
-    "check:dto": "pnpm --filter api schema:generate && pnpm --filter api check:dto",
     "test:api": "pnpm --filter api test",
     "e2e:web": "node scripts/e2e-web/smoke.mjs",
     "verify": "pnpm typecheck:all && pnpm test:api",
-    "typecheck:all": "pnpm check:lockfile && pnpm check:migrations && pnpm generate && pnpm check:generated && pnpm check:i18n && pnpm check:graphql && pnpm check:deps && pnpm check:errors && pnpm --filter api typecheck && pnpm --filter api check:structure && pnpm --filter api check:boot && pnpm --filter api check:dto && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
+    "typecheck:all": "pnpm check:lockfile && pnpm generate && pnpm check:generated && pnpm check:i18n && pnpm check:graphql && pnpm check:deps && pnpm check:errors && pnpm --filter api format:check && pnpm --filter api lint && pnpm --filter api typecheck && pnpm --filter api check:structure && pnpm --filter web check-types && pnpm --filter mobile check:structure && pnpm --filter mobile lint:unused && pnpm --filter mobile typecheck && pnpm --filter @repo/email check-types"
   },
   "devDependencies": {
     "@ls-lint/ls-lint": "^2.3.1",
