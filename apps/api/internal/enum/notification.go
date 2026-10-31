@@ -9,14 +9,8 @@ type NotificationType string
 
 // NotificationType values.
 const (
-	NotificationTypeNewMatch            NotificationType = "new_match"
-	NotificationTypeNewMessage          NotificationType = "new_message"
-	NotificationTypeSuperLike           NotificationType = "super_like"
-	NotificationTypeMatchExpiring       NotificationType = "match_expiring"
-	NotificationTypeIncomingCall        NotificationType = "incoming_call"
-	NotificationTypeMissedCall          NotificationType = "missed_call"
-	NotificationTypeVerificationDecided NotificationType = "verification_decided"
+	NotificationTypeNewMessage NotificationType = "new_message"
 )
 
 // NotificationTypeValues lists every NotificationType.
-var NotificationTypeValues = []NotificationType{NotificationTypeNewMatch, NotificationTypeNewMessage, NotificationTypeSuperLike, NotificationTypeMatchExpiring, NotificationTypeIncomingCall, NotificationTypeMissedCall, NotificationTypeVerificationDecided}
+var NotificationTypeValues = []NotificationType{NotificationTypeNewMessage}

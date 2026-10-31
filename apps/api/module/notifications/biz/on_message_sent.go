@@ -21,7 +21,7 @@ func (u *OnMessageSent) Run(ctx context.Context, e model.MessageSentEvent) error
 	}
 	return u.q.enqueue(ctx, model.PushJob{
 		Type: enum.NotificationTypeNewMessage, RecipientID: e.RecipientID, ActorID: e.SenderID,
-		MatchID: e.MatchID, ConversationID: e.ConversationID, Text: text,
+		ConversationID: e.ConversationID, Text: text,
 	}, "message-"+e.MessageID, 0)
 }
 

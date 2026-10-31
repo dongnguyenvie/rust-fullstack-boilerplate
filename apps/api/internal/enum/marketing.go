@@ -27,14 +27,14 @@ type CampaignSegment string
 
 // CampaignSegment values.
 const (
-	CampaignSegmentAllOptedIn     CampaignSegment = "ALL_OPTED_IN"
-	CampaignSegmentInactive14Days CampaignSegment = "INACTIVE_14_DAYS"
-	CampaignSegmentInactive30Days CampaignSegment = "INACTIVE_30_DAYS"
-	CampaignSegmentNoPhotos       CampaignSegment = "NO_PHOTOS"
+	CampaignSegmentAllOptedIn           CampaignSegment = "ALL_OPTED_IN"
+	CampaignSegmentInactive14Days       CampaignSegment = "INACTIVE_14_DAYS"
+	CampaignSegmentInactive30Days       CampaignSegment = "INACTIVE_30_DAYS"
+	CampaignSegmentOnboardingUnfinished CampaignSegment = "ONBOARDING_UNFINISHED"
 )
 
 // CampaignSegmentValues lists every CampaignSegment.
-var CampaignSegmentValues = []CampaignSegment{CampaignSegmentAllOptedIn, CampaignSegmentInactive14Days, CampaignSegmentInactive30Days, CampaignSegmentNoPhotos}
+var CampaignSegmentValues = []CampaignSegment{CampaignSegmentAllOptedIn, CampaignSegmentInactive14Days, CampaignSegmentInactive30Days, CampaignSegmentOnboardingUnfinished}
 
 // CampaignStatus mirrors CampaignStatus (packages/core enums/marketing.enum.ts).
 //
