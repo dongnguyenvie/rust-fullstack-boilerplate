@@ -35,7 +35,7 @@ type Entitlements interface {
 }
 
 // Balances are the purchased consumables (SUB-43..45, subscriptions). Spend and Restore join the
-// transaction ctx carries (discovery port.TxFrom); ref is the target member.
+// transaction ctx carries (common/dbtx); ref is the target member.
 type Balances interface {
 	Balance(ctx context.Context, userID string, kind enum.ConsumableKind) (int, error)
 	Spend(ctx context.Context, userID string, kind enum.ConsumableKind, ref string) (bool, error)

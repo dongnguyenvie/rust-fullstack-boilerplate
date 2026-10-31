@@ -376,8 +376,8 @@ func (s *Service) DecideAppeal(ctx context.Context, actorID, appealID string, de
 	if decision == enum.AppealDecisionOverturn {
 		status = enum.AppealStatusOverturned
 	}
-	closeAppeal := func(tx Store) error {
-		won, err := tx.DecideAppeal(ctx, appeal.ID, status, note, actorID, s.Clock.Now())
+	closeAppeal := func(ctx context.Context) error {
+		won, err := s.Store.DecideAppeal(ctx, appeal.ID, status, note, actorID, s.Clock.Now())
 		if err != nil {
 			return err
 		}
@@ -394,9 +394,9 @@ func (s *Service) DecideAppeal(ctx context.Context, actorID, appealID string, de
 	}
 	if restored { // MOD-86: the restore and the appeal commit together
 		_, err = s.Act(ctx, actorID, ActInput{UserID: appeal.UserID, Type: enum.ModerationActionTypeRestore, Reason: model.AppealOverturnedReason, Note: note},
-			func(tx Store, _ model.Action) error { return closeAppeal(tx) })
+			func(ctx context.Context, _ model.Action) error { return closeAppeal(ctx) })
 	} else {
-		err = s.Store.Tx(ctx, closeAppeal)
+		err = s.Store.InTx(ctx, closeAppeal)
 	}
 	if err != nil {
 		return AppealItem{}, err

@@ -6,6 +6,7 @@ import (
 	"math"
 	"time"
 
+	"api/common/dbtx"
 	"api/internal/enum"
 	discoveryport "api/module/discovery/port"
 	profilesport "api/module/profiles/port"
@@ -107,6 +108,16 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 				return err
 			}
 			match = m
+			if m != nil && m.Created {
+				// MAT-5: announced once the swipe commits, on a context the client cannot cancel
+				// (ENG-489); a rollback drops it.
+				ref := *m
+				dbtx.AfterCommit(ctx, func(ctx context.Context) {
+					if err := w.d.Matcher.AfterCommit(ctx, userID, ref); err != nil {
+						w.d.Log.WarnContext(ctx, "match announce failed", "match", ref.MatchID, "err", err)
+					}
+				})
+			}
 		}
 		return nil
 	})
@@ -125,11 +136,6 @@ func (w *Swipes) Swipe(ctx context.Context, userID, targetID string, action enum
 	var matchID *string
 	if match != nil {
 		matchID = &match.MatchID
-		if match.Created {
-			if err := w.d.Matcher.AfterCommit(ctx, userID, *match); err != nil {
-				w.d.Log.WarnContext(ctx, "match announce failed", "match", match.MatchID, "err", err)
-			}
-		}
 	}
 	switch action {
 	case enum.SwipeActionLike:

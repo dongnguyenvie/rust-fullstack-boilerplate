@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 
+	"api/common/dbtx"
 	"api/module/photos/biz"
 	"api/module/photos/model"
 )
@@ -11,7 +12,7 @@ var _ biz.ExportStore = (*Store)(nil)
 
 // ExportPhotos implements biz.ExportStore.
 func (s *Store) ExportPhotos(ctx context.Context, userID string) ([]biz.ExportPhoto, *biz.ExportVideo, error) {
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	var rows []model.Photo
 	if err := db.Where("user_id = ? AND deleted_at IS NULL", userID).Order("position ASC").Find(&rows).Error; err != nil {
 		return nil, nil, err

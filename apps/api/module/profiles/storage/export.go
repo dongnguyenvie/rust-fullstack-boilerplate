@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
+	"api/common/dbtx"
 	"api/module/profiles/biz"
 	"api/module/profiles/model"
 )
@@ -17,7 +18,7 @@ func rawOrNull(r json.RawMessage) json.RawMessage {
 
 // Export reads the profile part of the member's data export.
 func (s *Store) Export(ctx context.Context, userID string) (biz.Export, error) {
-	db := s.db.WithContext(ctx)
+	db := dbtx.Conn(ctx, s.db)
 	out := biz.Export{Prompts: []biz.ExportPrompt{}, ConnectedAccounts: []biz.ExportConnected{}}
 	var profiles []model.Profile
 	if err := db.Where("user_id = ?", userID).Limit(1).Find(&profiles).Error; err != nil {
