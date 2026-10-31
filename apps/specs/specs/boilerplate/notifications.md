@@ -1,30 +1,25 @@
 ---
 title: Notifications
-description: Push notifications for new match, new message and Super Like received — Expo push tokens per device, deep links, per-type settings and the quiet rules — plus opt-in marketing email with one-click unsubscribe.
+description: Push notifications for new chat messages — Expo push tokens per device, deep links, per-type settings and the quiet rules — plus opt-in marketing email with one-click unsubscribe.
 order: 21
 prefixes: [NTF, MKT]
-covers: '`NTF`: push for match / message / super like, Expo tokens, deep links, per-type settings, quiet rules. `MKT`: marketing email (consent, campaigns, unsubscribe)'
+covers: '`NTF`: push for chat messages, Expo tokens, deep links, per-type settings, quiet rules. `MKT`: marketing email (consent, campaigns, unsubscribe)'
 ---
 
 # Notifications
 
 Phase: 🟢 MVP; [Marketing email](#marketing-email) is post-MVP. In-app, the badge counts
-and match/chat lists are the source of truth; push is a nudge.
+and the chat list are the source of truth; push is a nudge. A new type is a row in
+[Types](#types) with its own toggle (NTF-13).
 
 ## Types
 
 | Type key | Trigger | Recipient | Title / body (EN) | Deep link |
 |---|---|---|---|---|
-| `new_match` | A match is created | **Both** members | "It's a match!" / "You and {firstName} liked each other." | `boilerplate://matches/{matchId}` |
-| `new_message` | A message is stored in an open conversation | The other member | "{firstName}" / text preview (first 80 chars) or "📷 Photo" | `boilerplate://chats/{conversationId}` |
-| `match_expiring` | 3 h before a match without messages expires (MAT-65) | **Both** members | "Your match is expiring" / "Say hi to {firstName} before your match ends." | `boilerplate://matches/{matchId}` |
-| `super_like` | Someone Super Likes me | Receiver | "Someone super liked you!" / "Open Boilerplate to see." | `boilerplate://discover` (the sender is first in the deck, DIS-42) |
-| `incoming_call` | A video call starts ringing ([Chat](/specs/boilerplate/chat#video-call) CHA-116) | The callee | "{firstName}" / "Incoming video call" (high priority, expires after 30 s, channel `calls`) | `boilerplate://calls/{callId}` |
-| `missed_call` | A video call ends unanswered (CHA-117) | The callee | "{firstName}" / "Missed video call" | `boilerplate://chats/{conversationId}` |
-| `verification_decided` | A moderator or the automatic check decided the member's selfie verification (MOD-65, MOD-68; NTF-27) | The member | Approved: "You're verified!" / "Your profile now shows the verified badge." Rejected: "We couldn't verify you" / "Open Boilerplate to see why and try again." | `boilerplate://verification` |
+| `new_message` | A message is stored in an open conversation ([Chat](/specs/boilerplate/chat)) | The other member | "{name}" / text preview (first 80 chars) or "📷 Photo" | `boilerplate://chats/{conversationId}` |
 
 Texts exist in EN and VI, chosen by the receiver's app language
-([App settings](/specs/boilerplate/app-settings)). The `super_like` push never carries a name or photo, for any plan (DIS-42).
+([App settings](/specs/boilerplate/app-settings)).
 
 ## Delivery rules
 
@@ -32,10 +27,10 @@ Texts exist in EN and VI, chosen by the receiver's app language
 |---|---|
 | NTF-1 | Delivered through the Expo push service; one queue job per notification, retried up to 3 times with backoff. |
 | NTF-2 | `new_message` is sent only if the recipient is not viewing that conversation (`setConversationViewing`, CHA-121). |
-| NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{firstName} sent 3 messages") using a collapse id. |
-| NTF-4 | At most 1 `super_like` push per sender-receiver pair and at most 10 per receiver per day (the receiver's local day, ENG-89); extra Super Likes still arrive in-app. |
+| NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{name} sent 3 messages") using a collapse id. |
+| NTF-4 | (withdrawn) |
 | NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/boilerplate/chat) CHA-20), set in every push and cleared by the app when it reads them. |
-| NTF-6 | Push content never contains a phone number, email or exact location. |
+| NTF-6 | Push content never contains a phone number, email or location. |
 
 ## Devices and tokens
 
@@ -52,7 +47,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 
 | Rule | Value |
 |---|---|
-| NTF-13 | Per-type toggles `newMatch`, `newMessage`, `superLike`, `accountUpdates`; all default **on**. `match_expiring` follows `newMatch`; `incoming_call` and `missed_call` follow `newMessage`; `verification_decided` follows `accountUpdates`. Stored server-side per member, so they apply to every device. |
+| NTF-13 | Per-type toggles, one per type of [Types](#types): `newMessage`, default **on**. A new type adds its own toggle, default on. Stored server-side per member, so they apply to every device. |
 | NTF-14 | The server checks the toggle at send time; a type switched off sends nothing. In-app badges and lists are unaffected. |
 | NTF-15 | There is no per-conversation mute in the MVP (⏳ Later). |
 
@@ -61,8 +56,8 @@ Texts exist in EN and VI, chosen by the receiver's app language
 No push is sent when any of these is true (checked at send time, not enqueue time):
 
 1. The two members have a block between them in either direction (principle 2).
-2. The match was unmatched, or the conversation is `closed`.
-3. The sender or the recipient is suspended, banned or deleted (hidden and paused members keep their chats, so their message pushes still go out).
+2. The conversation is `closed`.
+3. The sender or the recipient is suspended, banned or deleted (hidden members keep their chats, so their message pushes still go out).
 4. The recipient switched that type off (NTF-14).
 5. The recipient has no token.
 
@@ -73,10 +68,10 @@ suppressed (principle 3).
 
 | Rule | Value |
 |---|---|
-| NTF-16 | Tapping a push opens the target from a cold start, background or foreground. If the target is no longer valid (unmatched, blocked), the app opens the matching list screen and shows nothing about why (P3.1). |
+| NTF-16 | Tapping a push opens the target from a cold start, background or foreground. If the target is no longer valid (conversation closed, blocked), the app opens the chat list and shows nothing about why (P3.1). |
 | NTF-17 | A link requires a signed-in session; otherwise the app signs in first and then continues to the target. |
-| NTF-18 | Web uses the same targets as paths: `/app/matches/{id}`, `/app/chats/{id}`, `/app/discover`. |
-| NTF-27 | `verification_decided` is about the member themself: one push per request (job id `notifications:push:verification-{requestId}`, ENG-102), sent after the decision commits. At send time the request must still belong to the member and be `APPROVED` or `REJECTED`; quiet rules 3, 4 and 5 apply, block and match rules do not. The rejection reason is never in the push; the app shows it on the verification screen (MOD-63). The app opens `boilerplate://verification` as the verification status screen. |
+| NTF-18 | Web uses the same targets as paths: `/app/chats/{id}`. |
+| NTF-27 | (withdrawn) |
 
 ## API
 
@@ -86,32 +81,31 @@ Member operations (`MemberAuth`). Code: `apps/api/module/notifications`, jobs on
 |---|---|
 | `registerPushToken(input: { token, deviceId, platform })` → `{ ok }` | Upsert on (member, deviceId). The token must be an Expo push token (`INVALID_PUSH_TOKEN` otherwise). A token already held by another member or device is moved to this one. Stores the member's language for the row and clears `disabledAt`. |
 | `unregisterPushToken(input: { token })` → `{ ok }` | Deletes the member's row for that token. |
-| `notificationPreferences` / `updateNotificationPreferences(input)` → `{ preferences }` | Reads / changes `newMatch`, `newMessage`, `superLike`, `accountUpdates`; a member with no row has all four on. |
+| `notificationPreferences` / `updateNotificationPreferences(input)` → `{ preferences }` | Reads / changes the NTF-13 toggles (`newMessage`); a member with no row has all on. |
 
 Implementation choices (not spelled out above):
 
-- Triggers are `matches.created` (one job per member, plus the delayed `match_expiring` reminder per member when the match has `expiresAt`), `matches.extended` (a new reminder for the new time; the job id carries the expiry time), `chats.messageSent`, `swipes.superLiked` and `moderation.verificationDecided`. A Super Like that completed a match sends only `new_match`.
-- The NTF-4 caps are applied when the Super Like is queued (cache); every quiet rule is applied when the job runs. Block checks go through the `BlockChecker` of ENG-473.
-- `data` is `{ type, matchId?, conversationId?, verificationRequestId?, url }`; `url` is the deep link of the Types table. Android channel ids: `matches` (match, super like) and `messages`.
-- Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{firstName} sent {n} messages".
+- The trigger is `chats.messageSent`. Every quiet rule is applied when the job runs. Block checks go through the `BlockChecker` of ENG-473.
+- `data` is `{ type, conversationId?, url }`; `url` is the deep link of the Types table. Android channel id: `messages`.
+- Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{name} sent {n} messages".
 - Sign-out, revoking one session, sign-out everywhere, account deletion and purge delete tokens (auth emits `auth.signedOut` / `auth.signedOutEverywhere`). `DeviceNotRegistered` (ticket or receipt, receipts read 15 minutes after sending) sets `disabledAt`, which stops sends until the app registers again; a daily job deletes rows not seen for 90 days.
 - Failed sends are retried by the queue (3 attempts, exponential backoff).
 
 ## Mobile app
 
 Code: `apps/mobile/src/features/notifications`, settings screen `app/settings/notifications.tsx`
-(Profile → Settings → Notifications), link rewriting `app/+native-intent.tsx`.
+(Settings → Notifications), link rewriting `app/+native-intent.tsx`.
 
 | Rule | Value |
 |---|---|
-| NTF-19 | Pre-prompt (NTF-11): a full-screen explainer shown once per install, the first time a member who finished onboarding lands on Discover while the OS has not been asked. "Turn on notifications" opens the OS prompt; "Not now" closes it. Each outcome sends `push_permission_result` (`granted`, `denied`, `skipped`). |
+| NTF-19 | Pre-prompt (NTF-11): a full-screen explainer shown once per install, the first time a member who finished onboarding lands on the signed-in home (the Members screen, ACC-195) while the OS has not been asked. "Turn on notifications" opens the OS prompt; "Not now" closes it. Each outcome sends `push_permission_result` (`granted`, `denied`, `skipped`). |
 | NTF-20 | Registration (NTF-7): with the permission granted, the app sends `getExpoPushTokenAsync({ projectId })` (EAS project id from `extra.eas.projectId`, env `EAS_PROJECT_ID`) with its device id on start, on sign-in, on a token change and when it returns to the foreground (which also refreshes `lastSeenAt`). Simulators and builds without a project id skip push. |
 | NTF-21 | Sign-out on this device calls `unregisterPushToken` before the session is revoked, clears the badge and dismisses delivered notifications. |
-| NTF-22 | Android channels `matches` and `messages` (high importance, names in the app language) are created at start, before any prompt. |
+| NTF-22 | Android channel `messages` (high importance, name in the app language) is created at start, before any prompt. |
 | NTF-23 | In the foreground a push is shown as a banner, except a message push for the conversation on screen, which shows nothing (NTF-2 is the server side of this). |
-| NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to Discover); a `boilerplate://` link opened from another app goes to the same targets. `matches/<id>` opens the match profile, `chats/<id>` the conversation, `discover` the Discover tab. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
+| NTF-24 | Tapping a push opens `data.url` (falling back to the ids, then to the chat list); a `boilerplate://` link opened from another app goes to the same targets. `chats/<id>` opens the conversation. Signed out, in consent or in onboarding, the target is kept and opened once the member reaches the tabs (NTF-17). |
 | NTF-25 | The badge is cleared when the Chat tab is shown. |
-| NTF-26 | Settings shows the four toggles (NTF-13, "Account updates" last), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
+| NTF-26 | Settings shows one toggle per type (NTF-13), saved at once and switched back if the save fails. When the OS permission is denied a banner offers "Open settings"; when it was never asked, "Turn on". |
 
 ## Marketing email
 
@@ -138,8 +132,8 @@ them at `/admin/campaigns`.
 | Rule | Value |
 |---|---|
 | MKT-7 | Fields: internal name; subject, preview line and body for **EN and VI** (both required); optional button label (EN / VI) + URL (http(s)); segment; scheduled time. The body is plain text, blank line = new paragraph; no HTML, no images, no merge fields except `{firstName}` (falls back to "there" / "bạn"). |
-| MKT-8 | Segments: `ALL_OPTED_IN`; `INACTIVE_14_DAYS` / `INACTIVE_30_DAYS` (onboarded, last active, or onboarding finish when never seen, longer ago than that); `NO_PHOTOS` (still in onboarding, signed up more than 24 h ago, fewer than 2 photos). Every segment is intersected with the eligible audience (MKT-9). The admin page shows the current audience size. |
-| MKT-9 | Eligible: opted in (MKT-1), status `ONBOARDING`, `ACTIVE`, `PAUSED` or `HIDDEN` (never suspended, banned or deleted), a real address (not `.invalid`), address not suppressed, not a demo account. Checked when the campaign is dispatched **and** again for each email when it is sent. |
+| MKT-8 | Segments: `ALL_OPTED_IN`; `INACTIVE_14_DAYS` / `INACTIVE_30_DAYS` (onboarded, last active, or onboarding finish when never seen, longer ago than that); `ONBOARDING_UNFINISHED` (still in onboarding, signed up more than 24 h ago). Every segment is intersected with the eligible audience (MKT-9). The admin page shows the current audience size. |
+| MKT-9 | Eligible: opted in (MKT-1), status `ONBOARDING`, `ACTIVE` or `HIDDEN` (never suspended, banned or deleted), a real address (not `.invalid`), address not suppressed, not a demo account. Checked when the campaign is dispatched **and** again for each email when it is sent. |
 | MKT-10 | Frequency cap: at most **1 marketing email per member per 7 days** across all campaigns. A member over the cap is skipped for that campaign (not delayed) and counted as skipped. |
 | MKT-11 | States: `DRAFT` → `SCHEDULED` → `SENDING` → `SENT`. Only a draft can be edited. Cancel on a scheduled campaign takes it back to `DRAFT` (to edit or reschedule); cancel on a draft ends it as `CANCELLED`. A campaign that started sending cannot be cancelled. Scheduling needs a time from now to 30 days ahead; "send now" is a schedule for now. |
 | MKT-12 | Sending: a delayed job (`marketing` lane) fires at the scheduled time, builds the recipient list once (one delivery row per member, so a retry never mails twice) and queues one send job per member, throttled to 10 emails per second. Each email is in the member's app language. |
@@ -176,7 +170,7 @@ Code: `apps/api/module/notifications/biz/campaigns.go` and `campaign_send.go`, j
 
 ## Acceptance
 
-1. A mutual like sends `new_match` to both members exactly once each (P5.4); with `newMatch` off for one, only the other receives it.
+1. A message sends `new_message` to the other member exactly once; with `newMessage` off for them, nothing is sent.
 2. A message to a blocked member sends no push.
 3. Three messages in 30 s produce one collapsed notification.
 4. A push for a conversation the recipient is actively viewing is not sent.
