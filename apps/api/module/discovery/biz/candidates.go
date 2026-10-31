@@ -61,9 +61,10 @@ type CandidateQuery struct {
 // before.
 type scanWindow struct{ from, before time.Time }
 
-// scanPage is one page of a nearest-first scan: the candidates that passed, in distance order of
-// the account scan, and where the next page starts (nil once the rung ran dry). Every candidate
-// not read yet is at least next.NearestKm away.
+// scanPage is one page of a scan: the candidates that passed, in the scan's order (nearest first,
+// or by blurred nearest distance), and where the next page starts (nil once the rung ran dry).
+// Every candidate not read yet comes after next: its order key is at least next.OrderKm, and its
+// id is greater when the keys are equal.
 type scanPage struct {
 	candidates []Candidate
 	next       *usersport.DiscoveryCursor
@@ -89,10 +90,11 @@ func (r candidateReader) window() scanWindow {
 	return scanWindow{from: r.d.Clock.Now().AddDate(0, 0, -model.ActiveWithinDays)}
 }
 
-// scan reads one page of at most limit account rows after `after` and keeps the candidates.
-func (r candidateReader) scan(ctx context.Context, q CandidateQuery, w scanWindow, after *usersport.DiscoveryCursor, limit int) (scanPage, error) {
+// scan reads one page of at most limit account rows after `after` and keeps the candidates; blur
+// nil scans nearest first.
+func (r candidateReader) scan(ctx context.Context, q CandidateQuery, w scanWindow, blur *usersport.DiscoveryBlur, after *usersport.DiscoveryCursor, limit int) (scanPage, error) {
 	uq := r.query(q, w)
-	uq.After, uq.Limit = after, limit
+	uq.Blur, uq.After, uq.Limit = blur, after, limit
 	rows, err := r.d.Members.DiscoveryCandidates(ctx, uq)
 	if err != nil {
 		return scanPage{}, err
@@ -100,7 +102,7 @@ func (r candidateReader) scan(ctx context.Context, q CandidateQuery, w scanWindo
 	var page scanPage
 	if len(rows) == limit {
 		last := rows[len(rows)-1]
-		page.next = &usersport.DiscoveryCursor{NearestKm: last.NearestKm, ID: last.ID}
+		page.next = &usersport.DiscoveryCursor{OrderKm: last.OrderKm, ID: last.ID}
 	}
 	page.candidates, err = r.keep(ctx, q, rows)
 	return page, err

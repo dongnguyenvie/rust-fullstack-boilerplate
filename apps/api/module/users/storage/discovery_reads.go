@@ -55,13 +55,14 @@ const haversine = `?::float8 * 2 * asin(least(1, sqrt(
   power(sin(radians(%[1]s.lat - ?::float8) / 2), 2) +
   cos(radians(?::float8)) * cos(radians(%[1]s.lat)) * power(sin(radians(%[1]s.lng - ?::float8) / 2), 2))))`
 
-// DiscoveryCandidates implements port.DiscoveryReadStore: rows come nearest first, so a caller
-// reads only as many as it ranks (DIS-2..5, DIS-114). A scan has two branches so each can use its
-// lat / lng index: the home in the bounding box, or the passport city in it with the home outside
-// (no member twice); haversine trims the box to the radius. A list of ids is read by key.
+// DiscoveryCandidates implements port.DiscoveryReadStore: rows come nearest first (or by the
+// blurred nearest distance with q.Blur), so a caller reads only as many as it ranks (DIS-2..5,
+// DIS-10, DIS-114). A scan has two branches so each can use its lat / lng index: the home in the
+// bounding box, or the passport city in it with the home outside (no member twice); haversine
+// trims the box to the radius. A list of ids is read by key.
 func (s *Store) DiscoveryCandidates(ctx context.Context, q port.DiscoveryCandidateQuery) ([]port.DiscoveryCandidate, error) {
+	order, args := scanOrder(q.Blur)
 	var branches []string
-	var args []any
 	add := func(area string, areaArgs ...any) {
 		sql, a := candidateBranch(q, area, areaArgs)
 		branches, args = append(branches, sql), append(args, a...)
@@ -75,22 +76,27 @@ func (s *Store) DiscoveryCandidates(ctx context.Context, q port.DiscoveryCandida
 			append(b.args(), b.args()...)...)
 	}
 	sql := `
-    SELECT c.id, c.home_km, c.passport_km, c.nearest_km, c.active_at
-    FROM (` + strings.Join(branches, `
-      UNION ALL`) + `
-    ) c
-    WHERE c.nearest_km <= ? AND c.active_at >= ?`
+    SELECT o.id, o.home_km, o.passport_km, o.nearest_km, o.order_km, o.active_at
+    FROM (
+      SELECT c.*, ` + order + ` AS order_km
+      FROM (` + strings.Join(branches, `
+        UNION ALL`) + `
+      ) c
+      WHERE c.nearest_km <= ? AND c.active_at >= ?`
 	args = append(args, q.MaxDistanceKm, q.ActiveFrom)
 	if !q.ActiveBefore.IsZero() {
 		sql += ` AND c.active_at < ?`
 		args = append(args, q.ActiveBefore)
 	}
+	sql += `
+    ) o`
 	if q.After != nil {
-		sql += ` AND (c.nearest_km, c.id) > (?::float8, ?::uuid)`
-		args = append(args, q.After.NearestKm, q.After.ID)
+		sql += `
+    WHERE (o.order_km, o.id) > (?::float8, ?::uuid)`
+		args = append(args, q.After.OrderKm, q.After.ID)
 	}
 	sql += `
-    ORDER BY c.nearest_km, c.id`
+    ORDER BY o.order_km, o.id`
 	if q.Limit > 0 {
 		sql += ` LIMIT ?`
 		args = append(args, q.Limit)
@@ -98,6 +104,17 @@ func (s *Store) DiscoveryCandidates(ctx context.Context, q port.DiscoveryCandida
 	var rows []port.DiscoveryCandidate
 	err := dbtx.Conn(ctx, s.db).Raw(sql, args...).Scan(&rows).Error
 	return rows, err
+}
+
+// scanOrder is the order key of a scan over alias c and its arguments: nearest_km, or with blur
+// nearest_km × (Low + Jitter × u), u from md5(Seed || id) as port.DiscoveryBlur defines it. Each
+// float8 step rounds once, as the caller's Go does.
+func scanOrder(blur *port.DiscoveryBlur) (string, []any) {
+	if blur == nil {
+		return `c.nearest_km`, nil
+	}
+	u := `(('x' || substr(md5(?::text || c.id::text), 1, 8))::bit(32)::bigint::float8 / 4294967296::float8)`
+	return `c.nearest_km * (?::float8 + ?::float8 * ` + u + `)`, []any{blur.Low, blur.Jitter, blur.Seed}
 }
 
 // candidateBranch is the account side of a scan over the members area selects: ACTIVE, onboarded,
