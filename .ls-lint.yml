@@ -1,22 +1,10 @@
 ls:
-  apps/api/src:
-    .dir: kebab-case | regex:^@[a-z][a-z0-9-]*$
-    .ts: kebab-case
-    .module.ts: kebab-case
-    .service.ts: kebab-case
-    .controller.ts: kebab-case
-    .resolver.ts: kebab-case
-    .guard.ts: kebab-case
-    .decorator.ts: kebab-case
-    .interceptor.ts: kebab-case
-    .filter.ts: kebab-case
-    .pipe.ts: kebab-case
-    .strategy.ts: kebab-case
-    .dto.ts: kebab-case
-    .enum.ts: kebab-case
-    .input.ts: kebab-case
-    .model.ts: kebab-case
-    .output.ts: kebab-case
+  apps/api:
+    # Go conventions (plan HF-2): package directories lowercase without separators, files
+    # snake_case, goose migrations <YYYYMMDDHHMMSS>_<what>.sql.
+    .dir: lowercase
+    .go: snakecase
+    .sql: regex:^[0-9]{14}_[a-z0-9_]+$
 
   apps/mobile/src:
     .dir: kebab-case
@@ -72,18 +60,15 @@ ls:
 ignore:
   - node_modules
   - dist
-  - apps/api/dist-worker
   - .next
   - .turbo
   - .claude
   - .opencode
   - .git
   - .worktrees
-  - apps/api/src/@generated-dto
-  - apps/api/src/modules/@core/prisma/generated
   - apps/mobile/.expo
   - apps/mobile/src/graphql/__generated__
   - apps/web/app/graphql/__generated__
   # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)
   - apps/web/app/shared/ui
-  - apps/api/prisma/migrations
+  - apps/api/bin

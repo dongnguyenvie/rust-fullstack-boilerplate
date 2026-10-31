@@ -48,8 +48,7 @@ playwright-report/
 .turbo
 
 # Generated code, rebuilt by `pnpm generate` and never committed (ENG-545; `pnpm check:generated`)
-apps/api/schema.gql
-apps/api/src/@generated-dto/
+apps/api/openapi.yaml
 apps/web/app/graphql/__generated__/
 apps/mobile/src/graphql/__generated__/
 # Compiler output a stray emit leaves next to the documents
@@ -64,7 +63,7 @@ build/
 dist/
 packages/*/dist/
 apps/*/dist/
-apps/api/dist-worker/
+apps/api/bin/
 
 # TypeScript
 *.tsbuildinfo

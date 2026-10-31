@@ -1,9 +1,0 @@
-{
-  // `pnpm --filter api dev:worker` only (ENG-488): the worker's watch build writes to its own
-  // folder, so it can run beside `dev`, whose `deleteOutDir` would otherwise wipe the other's dist/.
-  // `start:worker` runs dist/worker from the normal `nest build`.
-  "extends": "./tsconfig.build.json",
-  "compilerOptions": {
-    "outDir": "./dist-worker"
-  }
-}
