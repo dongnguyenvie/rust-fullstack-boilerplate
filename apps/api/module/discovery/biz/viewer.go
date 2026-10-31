@@ -6,40 +6,33 @@ import (
 
 	"api/internal/enum"
 	"api/module/discovery/model"
+	usersport "api/module/users/port"
 )
 
-// ViewerRow is what the store reads about a viewer: the user row, the discovery preferences (nil
-// fields without a row), the profile and a stored passport.
-type ViewerRow struct {
-	Status       enum.MemberStatus
-	Lat, Lng     *float64
-	Gender       *string
-	InterestedIn []string
-	Birthday     *time.Time
-	TimeZone     string
-	// Preferences; nil without a discovery_preferences row (PRO-53 defaults then apply).
-	MaxDistanceKm  *int
-	AgeMin, AgeMax *int
-	WidenWhenEmpty *bool
-	Interests      []string
-	LookingFor     *string
-	// A stored passport (DIS-110), applied only while the member holds PASSPORT.
-	PassportLat, PassportLng *float64
+// Members are the account reads of discovery (users module): the viewer or a Boost owner, the
+// nearest-first candidate scan, who is still listed and the recently active viewers.
+type Members interface {
+	// DiscoveryMember returns nil for an unknown member.
+	DiscoveryMember(ctx context.Context, id string) (*usersport.DiscoveryMember, error)
+	DiscoveryCandidates(ctx context.Context, q usersport.DiscoveryCandidateQuery) ([]usersport.DiscoveryCandidate, error)
+	ListedAmong(ctx context.Context, ids []string) (map[string]bool, error)
+	RecentlyActive(ctx context.Context, since time.Time, after string, limit int) ([]string, error)
 }
 
-// ViewerStore reads the viewer.
-type ViewerStore interface {
-	// Viewer returns nil for an unknown member.
-	Viewer(ctx context.Context, userID string) (*ViewerRow, error)
+// Entitlements are the plan values of one member (subscriptions). Quota nil = unlimited.
+type Entitlements interface {
+	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
+	Quota(ctx context.Context, userID string, kind enum.QuotaKind) (*int, error)
 }
 
-// DeckViewer is the viewer side of a candidate query.
+// DeckViewer is the viewer side of a candidate scan.
 type DeckViewer struct {
 	ID           string
 	Lat, Lng     float64
 	Gender       string
 	InterestedIn []string
-	Birthday     time.Time
+	// Age on today's date, matched against the candidates' own age range (DIS-4).
+	Age int
 }
 
 // DeckFilters is one rung of the widen ladder: the viewer's own side of the filters (DIS-4).
@@ -59,54 +52,53 @@ type ViewerContext struct {
 	Location *time.Location
 }
 
-// Viewers builds the viewer context.
-type Viewers struct {
-	store ViewerStore
-	d     Deps
-}
+// viewerReader builds the viewer context, shared by the decks and Top Picks.
+type viewerReader struct{ d Deps }
 
-// NewViewers returns the viewer reader.
-func NewViewers(store ViewerStore, d Deps) *Viewers { return &Viewers{store: store, d: d} }
-
-// Context is the viewer context, or nil for a paused member (empty deck, PRO-61).
-func (v *Viewers) Context(ctx context.Context, viewerID string) (*ViewerContext, error) {
-	row, err := v.store.Viewer(ctx, viewerID)
+// context is the viewer context, or nil for a paused member (empty deck, PRO-61).
+func (v viewerReader) context(ctx context.Context, viewerID string) (*ViewerContext, error) {
+	m, err := v.d.Members.DiscoveryMember(ctx, viewerID)
 	if err != nil {
 		return nil, err
 	}
-	if row == nil || row.Status == enum.MemberStatusOnboarding {
+	if m == nil || m.Status == string(enum.MemberStatusOnboarding) {
 		return nil, model.ErrOnboardingRequired
 	}
-	if row.Status == enum.MemberStatusPaused {
+	if m.Status == string(enum.MemberStatusPaused) {
 		return nil, nil
 	}
-	if row.Lat == nil || row.Lng == nil {
+	if m.Lat == nil || m.Lng == nil {
 		return nil, model.ErrLocationRequired
 	}
-	if row.Gender == nil || row.Birthday == nil {
+	if m.Gender == nil || m.Birthday == nil {
 		return nil, model.ErrOnboardingRequired
 	}
-	lat, lng := *row.Lat, *row.Lng
+	settings, err := v.d.CandidateProfiles.DiscoveryViewer(ctx, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	lat, lng := *m.Lat, *m.Lng
 	// DIS-113: while a passport applies, the viewer is at the passport city.
-	if row.PassportLat != nil && row.PassportLng != nil {
+	if m.PassportLat != nil && m.PassportLng != nil {
 		ok, err := v.d.Entitlements.Has(ctx, viewerID, enum.PaidFeaturePassport)
 		if err != nil {
 			return nil, err
 		}
 		if ok {
-			lat, lng = *row.PassportLat, *row.PassportLng
+			lat, lng = *m.PassportLat, *m.PassportLng
 		}
 	}
+	now := v.d.Clock.Now()
 	return &ViewerContext{
 		Viewer: DeckViewer{
-			ID: viewerID, Lat: lat, Lng: lng, Gender: *row.Gender,
-			InterestedIn: row.InterestedIn, Birthday: *row.Birthday,
+			ID: viewerID, Lat: lat, Lng: lng, Gender: *m.Gender,
+			InterestedIn: m.InterestedIn, Age: AgeOn(*m.Birthday, now),
 		},
-		Filters:        filtersOf(row, v.d.Clock.Now()),
-		WidenWhenEmpty: row.WidenWhenEmpty == nil || *row.WidenWhenEmpty,
-		Interests:      row.Interests,
-		LookingFor:     row.LookingFor,
-		Location:       Zone(row.TimeZone),
+		Filters:        filtersOf(settings.MaxDistanceKm, settings.AgeMin, settings.AgeMax, *m.Birthday, now),
+		WidenWhenEmpty: settings.WidenWhenEmpty == nil || *settings.WidenWhenEmpty,
+		Interests:      settings.Interests,
+		LookingFor:     settings.LookingFor,
+		Location:       Zone(m.TimeZone),
 	}, nil
 }
 
@@ -116,15 +108,15 @@ const (
 	defaultAgeSpread  = 5
 )
 
-func filtersOf(row *ViewerRow, now time.Time) DeckFilters {
+func filtersOf(maxKm, ageMin, ageMax *int, birthday, now time.Time) DeckFilters {
 	f := DeckFilters{MaxDistanceKm: defaultDistanceKm, AgeMin: model.AgeFloor, AgeMax: model.AgeOpenEnded}
-	if row.MaxDistanceKm != nil {
-		f.MaxDistanceKm = *row.MaxDistanceKm
+	if maxKm != nil {
+		f.MaxDistanceKm = *maxKm
 	}
-	if row.AgeMin != nil && row.AgeMax != nil {
-		f.AgeMin, f.AgeMax = *row.AgeMin, *row.AgeMax
-	} else if row.Birthday != nil {
-		age := AgeOn(*row.Birthday, now)
+	if ageMin != nil && ageMax != nil {
+		f.AgeMin, f.AgeMax = *ageMin, *ageMax
+	} else {
+		age := AgeOn(birthday, now)
 		f.AgeMin = min(model.AgeOpenEnded, max(model.AgeFloor, age-defaultAgeSpread))
 		f.AgeMax = min(model.AgeOpenEnded, max(model.AgeFloor, age+defaultAgeSpread))
 	}

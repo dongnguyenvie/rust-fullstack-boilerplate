@@ -22,22 +22,7 @@ func (s *Service) HandleSweepSuspensions(ctx context.Context, _ queue.Job) error
 	return s.SweepSuspensions(ctx)
 }
 
-// HandleSweepScreening is the 10-minute sweep of lost screening jobs.
-func (s *Service) HandleSweepScreening(ctx context.Context, _ queue.Job) error {
-	return s.SweepScreening(ctx)
-}
-
 // HandleSweepClaims deletes expired claims.
 func (s *Service) HandleSweepClaims(ctx context.Context, _ queue.Job) error {
 	return s.SweepClaims(ctx)
-}
-
-// HandlePurgeRejected is the daily 03:00 purge of rejected images (MOD-7).
-func (s *Service) HandlePurgeRejected(ctx context.Context, _ queue.Job) error {
-	return s.PurgeRejected(ctx)
-}
-
-// HandlePurgeSelfies is the daily 03:30 purge of selfies (MOD-67).
-func (s *Service) HandlePurgeSelfies(ctx context.Context, _ queue.Job) error {
-	return s.PurgeSelfies(ctx)
 }

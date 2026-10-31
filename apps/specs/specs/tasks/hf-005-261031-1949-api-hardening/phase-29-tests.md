@@ -67,5 +67,7 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 ## Notes
 
 - TOTP steps are single-use (ACC-82, HF-5.7): a test that signs an admin in twice, or enrols and verifies, inside one 30 s step gets INVALID_TOTP; use a code of a later step (advance the clock or wait) — ENG-457's HTTP flow and module/admin/biz/auth_test.go included. Also cover: banned / suspended member token refused (ACC-36), an email challenge refused by verifyPhoneOtp (ACC-152), Facebook email of an existing member → IDENTITY_IN_USE (ACC-174), sample JWT key refused in production (ENG-576). (from HF-5.7)
+- From HF-5.15: Top Picks compute is now ~0.4 s per viewer (was 87 ms; exact, daily batch) on 20k demo members; measure it in the load rerun and decide whether it needs a bound (fix phase if so). Deck query went 74 ms -> 9-10 ms. (from HF-5.15)
+- From HF-5.32: auth biz VerifyOtp.Run (kind-less) stays only because auth/biz/service_test.go calls it; move that test to the Email/Phone verify and delete the kind-less Run. (from HF-5.32)
 
 ## Log
