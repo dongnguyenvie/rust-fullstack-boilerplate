@@ -10,11 +10,11 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: []
+blocked_by: [HF-2.3, HF-2.4, HF-2.5, HF-3.1, HF-3.2, HF-3.3, HF-3.4, HF-3.5]
 fixes: HF-2.7
 specs: []
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 8
 ---
 
@@ -42,6 +42,14 @@ Plan: [HF-2](./plan) · found by [HF-2.7](./phase-07-tests-foundation)
 - [ ] <!-- fast checks only (pnpm format, pnpm format:check (code only: markdown is formatted by hand), the typecheck of the app touched; pnpm lint:spec for spec changes, pnpm check:docs for doc changes); HF-2.7 reruns the tests -->
 
 ## Notes
+
+- Scope (coordinator): this is the integration wiring pass after every API module is merged. Replace
+  every no-op in `internal/app/noop.go` whose provider now exists with an adapter onto that
+  module's `port` (photos, files, users, profiles, swipes, matches, chats, moderation, safety,
+  subscriptions, notifications PushGate, admin MetricSource / UserDetailSection, users ExportSources);
+  keep only the no-ops whose provider is truly absent and list them. Owned: `internal/app/**`,
+  additive changes to any `module/*/port`, `component/uploadprovider/**`, `component/push/**`,
+  `module/admin/module.go` (invite template), `module/appconfig` gate install.
 
 - Also (coordinator, after HF-2.3): users is merged, so wire it where no-ops stand in for it:
   photos `noopOnboarding`, profiles `noopMembers` and `noopPassports`, users' `noopPhotos` (photos
