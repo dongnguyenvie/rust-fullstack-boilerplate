@@ -3,18 +3,20 @@ title: HF-5.17 API module chats to the convention
 id: HF-5.17
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: api
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-17
+branch: plan/hf-5
 blocked_by: [HF-5.9]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
 updated: "2026-10-31"
 order: 17
+started: "2026-10-31"
+started_at: "2026-10-31T14:15:18.616Z"
 ---
 
 # HF-5.17 API module chats to the convention
@@ -68,3 +70,5 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 - From HF-5.6: listeners have no order: chats OnMatchCreated may run after the match's unmatched job; check the match is still active before opening the conversation. (from HF-5.6)
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-17)
