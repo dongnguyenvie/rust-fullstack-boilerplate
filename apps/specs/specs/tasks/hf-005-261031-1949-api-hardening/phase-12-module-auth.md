@@ -67,5 +67,6 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Notes
 
 - From HF-5.3: add the SQL guard to module/auth/storage/store.go TouchLastActive: UPDATE … WHERE last_active_at < now() - interval (the throttle window), so replicas without a shared cache still write at most once per window (ENG-575). (from HF-5.3)
+- From HF-5.6: auth store has no InTx, so auth.signedOut / signedOutEverywhere / signedUp publish right after the change. Add InTx (dbtx.Run) and publish them inside the transaction (ENG-489, D5); signedUp may stay logged-not-returned so sign-in never fails on it. (from HF-5.6)
 
 ## Log
