@@ -3,18 +3,20 @@ title: "HF-5.4 API: Redis drivers for cache and pub/sub"
 id: HF-5.4
 kind: phase
 plan: HF-5
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: task/hf-5-4
+branch: plan/hf-5
 blocked_by: [HF-5.1]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 4
+started: "2026-10-31"
+started_at: "2026-10-31T13:08:31.735Z"
 ---
 
 # HF-5.4 API: Redis drivers for cache and pub/sub
@@ -64,3 +66,5 @@ ENG-569, D3, D4.
 ## Notes
 
 ## Log
+
+- 2026-10-31 todo → in-progress (task/hf-5-4)
