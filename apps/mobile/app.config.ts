@@ -4,22 +4,11 @@ import permissions from './src/i18n/native/en.json';
 type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
 
 /** OS permission texts, one EN source per permission (ENG-114); `locales` below gives iOS the VI versions. */
-const PERMISSION_OPTIONS: Record<string, Record<string, string>> = {
-  'expo-contacts': { contactsPermission: permissions.NSContactsUsageDescription },
+const PERMISSION_OPTIONS: Record<string, Record<string, string | false>> = {
   'expo-image-picker': {
     photosPermission: permissions.NSPhotoLibraryUsageDescription,
     cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
-  },
-  'expo-location': { locationWhenInUsePermission: permissions.NSLocationWhenInUseUsageDescription },
-  'expo-camera': {
-    cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
-  },
-  'expo-audio': { microphonePermission: permissions.NSMicrophoneUsageDescription },
-  '@config-plugins/react-native-webrtc': {
-    cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
+    microphonePermission: false,
   },
 };
 

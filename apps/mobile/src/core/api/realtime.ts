@@ -5,25 +5,16 @@ import { WS_URL } from '@/core/config';
 import { sessionStore } from '@/core/session';
 import { createEmitter } from '@/core/store';
 import type {
-  ChatCallChangedEvent,
   ChatConversationReadEvent,
   ChatMessageAddedEvent,
   ChatMessageUnsentEvent,
   ChatTypingChangedEvent,
-  MatchCreatedEvent,
-  MatchRemovedEvent,
 } from './__generated__/models';
 import { refreshSession } from './refresh';
 
 /** Every frame of `GET /v1/realtime` (the oneOf documented on that operation): `{ type, data }`. */
 export type RealtimeEvent =
-  | ChatCallChangedEvent
-  | ChatConversationReadEvent
-  | ChatMessageAddedEvent
-  | ChatMessageUnsentEvent
-  | ChatTypingChangedEvent
-  | MatchCreatedEvent
-  | MatchRemovedEvent;
+  ChatConversationReadEvent | ChatMessageAddedEvent | ChatMessageUnsentEvent | ChatTypingChangedEvent;
 
 export type RealtimeEventType = RealtimeEvent['type'];
 type EventOf<T extends RealtimeEventType> = Extract<RealtimeEvent, { type: T }>;

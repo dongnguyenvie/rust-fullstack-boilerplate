@@ -96,8 +96,6 @@ export function SettingsScreen() {
           onPress={() => router.push(routes.subscription)}
         />
         <Separator />
-        <SettingsRow label={t('subscriptions.invite.title')} onPress={() => router.push(routes.invite)} />
-        <Separator />
         <SettingsRow
           label={t('notifications.settings.title')}
           onPress={() => router.push(routes.notificationSettings)}

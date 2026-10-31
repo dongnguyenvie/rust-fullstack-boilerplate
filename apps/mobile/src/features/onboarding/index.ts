@@ -1,12 +1,2 @@
-export { ChoiceRow } from './components/choice-row';
-export { GENDERS } from './genders';
 export { useMe } from './hooks/use-me';
-export { useUpdateLocation } from './hooks/use-update-location';
-export { OnboardingEntryScreen } from './screens/onboarding-entry-screen';
-export { NameStepScreen } from './screens/name-step-screen';
-export { BirthdayStepScreen } from './screens/birthday-step-screen';
-export { GenderStepScreen } from './screens/gender-step-screen';
-export { InterestedInStepScreen } from './screens/interested-in-step-screen';
-export { LocationStepScreen } from './screens/location-step-screen';
-export { PhotosStepScreen } from './screens/photos-step-screen';
-export { UnderageScreen } from './screens/underage-screen';
+export { OnboardingScreen } from './screens/onboarding-screen';

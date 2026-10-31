@@ -3,18 +3,20 @@ title: "BP-1.18 Mobile: dating out, home tab, onboarding and native plugins trim
 id: BP-1.18
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-18
 blocked_by: [BP-1.13]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 18
+started: "2026-11-01"
+started_at: "2026-10-31T20:25:27.178Z"
 ---
 
 # BP-1.18 Mobile: dating out, home tab, onboarding and native plugins trimmed
@@ -54,3 +56,5 @@ Always: commit on `task/bp-1-18` as you go (`<area>: <what>`, last line `BP-1.18
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

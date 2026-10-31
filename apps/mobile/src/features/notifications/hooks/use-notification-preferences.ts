@@ -12,10 +12,7 @@ export function useNotificationPreferences() {
   const [local, setLocal] = useState<Partial<Preferences>>({});
   const server = query.data?.preferences;
   const preferences: Preferences = {
-    newMatch: local.newMatch ?? server?.newMatch ?? true,
     newMessage: local.newMessage ?? server?.newMessage ?? true,
-    superLike: local.superLike ?? server?.superLike ?? true,
-    accountUpdates: local.accountUpdates ?? server?.accountUpdates ?? true,
   };
 
   // Optimistic: the switch moves at once and goes back if the API refuses.

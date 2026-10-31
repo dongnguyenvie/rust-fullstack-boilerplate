@@ -16,4 +16,5 @@ export const en = {
     PHOTO_INVALID: 'This photo is too small or not supported.',
     INVALID_ORDER: 'Could not save the new order. Please try again.',
   },
+  gallery: { title: 'Gallery' },
 };
