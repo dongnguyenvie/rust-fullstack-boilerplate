@@ -60,5 +60,6 @@ ENG-536 and every rule HF-5.1 changed.
 ## Notes
 
 - From HF-5.2: docs/api-architecture.md must describe the transaction carrier (dbtx.Conn / dbtx.Run / InTx / dbtx.AfterCommit, savepoints, the check:structure rule ENG-489). (from HF-5.2)
+- From HF-5.8: document PUBLIC_API_DOCS, APP_STORE_ACCEPT_SANDBOX, REALTIME_MAX_SOCKETS_PER_MEMBER (per process), the 30 s per-ping token recheck and the close codes in docs/api-architecture.md realtime and the web/mobile architecture docs. (from HF-5.8)
 
 ## Log
