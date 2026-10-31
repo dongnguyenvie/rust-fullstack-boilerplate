@@ -3,7 +3,7 @@ title: "HF-5.2 API: one transaction key (common/dbtx) in every store, after-comm
 id: HF-5.2
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 2
 started: "2026-10-31"
-started_at: "2026-10-31T13:07:14.730Z"
+finished: "2026-10-31"
+minutes: 9
 ---
 
 # HF-5.2 API: one transaction key (common/dbtx) in every store, after-commit without cancel, gate
@@ -98,3 +99,4 @@ The *Transactions* rule HF-5.1 added; ENG-480; D2.
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-2)
+- 2026-10-31 in-progress → done (task/hf-5-2) in 9m: one transaction carrier: every store on dbtx.Conn/dbtx.Run, safety+moderation InTx, WithTx/TxFrom deleted, dbtx.AfterCommit (WithoutCancel) for the match announce, dbtx.First, check:structure carrier rule
