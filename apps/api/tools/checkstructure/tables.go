@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -14,11 +13,6 @@ import (
 	"strconv"
 	"strings"
 )
-
-// debtDir holds the temporary table debt (ENG-480): tabledebt/<module>.txt lists, one per line,
-// the tables of other modules that module still reads or maps. Each module phase deletes its own
-// file; HF-5.27 deletes the folder. Blank lines and lines starting with # are ignored.
-const debtDir = "tools/checkstructure/tabledebt"
 
 // sqlTable is a table named by raw SQL: an upper-case FROM, JOIN, INTO or UPDATE and the name
 // after it. Prose in log messages is lower case, so it does not match.
@@ -33,61 +27,27 @@ type tableRef struct {
 
 // tables is the table-ownership check (ENG-121, ENG-480, ENG-567): every TableName() of
 // module/<m>/model belongs to <m> and no two modules map one table; a storage file of <m> that
-// names another module's table (raw SQL, Table("t"), Model(&x) of another module's entity) fails,
-// unless the table is listed in tabledebt/<m>.txt. A debt line nothing needs any more fails too,
-// so the list only shrinks.
+// names another module's table (raw SQL, Table("t"), Model(&x) of another module's entity) fails.
+// There is no allowlist: another module's data is read through its port.
 func (c *checker) tables() {
 	owners, entities := c.tableOwners()
-	debt := c.tableDebt()
-	used := map[string]map[string]bool{}
-	excuse := func(m, t string) bool {
-		if !debt[m][t] {
-			return false
-		}
-		if used[m] == nil {
-			used[m] = map[string]bool{}
-		}
-		used[m][t] = true
-		return true
-	}
 
-	// One owner per table: every mapper but one lists the table as debt.
 	for _, t := range slices.Sorted(maps.Keys(owners)) {
-		ms := owners[t]
-		if len(ms) < 2 {
-			continue
-		}
-		var unexcused []string
-		for _, m := range ms {
-			if !excuse(m, t) {
-				unexcused = append(unexcused, m)
-			}
-		}
-		if len(unexcused) > 1 {
-			c.fail("table %s is mapped by module/%s: one module owns a table (ENG-121, ENG-480); the others read it through its port, or list it in %s/<module>.txt until their phase",
-				t, strings.Join(unexcused, ", module/"), debtDir)
+		if ms := owners[t]; len(ms) > 1 {
+			c.fail("table %s is mapped by module/%s: one module owns a table (ENG-121, ENG-480); the others read it through its port",
+				t, strings.Join(ms, ", module/"))
 		}
 	}
 
-	// Reads of another module's table from storage.
 	storage := c.moduleStorage()
 	for _, m := range slices.Sorted(maps.Keys(storage)) {
 		for _, ref := range c.storageTables(m, storage[m], entities) {
 			ms := owners[ref.table]
-			if len(ms) == 0 || slices.Contains(ms, m) || excuse(m, ref.table) {
+			if len(ms) == 0 || slices.Contains(ms, m) {
 				continue
 			}
 			c.fail("%s:%d: module/%s reads table %s of module/%s: ask through an interface its biz declares, answered by that module's port (ENG-473, ENG-567)",
 				ref.file, ref.line, m, ref.table, strings.Join(ms, ", module/"))
-		}
-	}
-
-	// Stale debt.
-	for _, m := range slices.Sorted(maps.Keys(debt)) {
-		for _, t := range slices.Sorted(maps.Keys(debt[m])) {
-			if !used[m][t] {
-				c.fail("%s/%s.txt lists %s, which module/%s no longer reads or maps: delete the line (and the file once it is empty)", debtDir, m, t, m)
-			}
 		}
 	}
 }
@@ -277,50 +237,4 @@ func entityArg(arg ast.Expr, imports map[string]string) (module, typ string, ok 
 	}
 	module, ok = imports[pkg.Name]
 	return module, sel.Sel.Name, ok
-}
-
-// tableDebt reads tabledebt/<module>.txt: module → tables.
-func (c *checker) tableDebt() map[string]map[string]bool {
-	out := map[string]map[string]bool{}
-	dir := filepath.Join(c.root, filepath.FromSlash(debtDir))
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		if !os.IsNotExist(err) {
-			c.fail("%s: %v", debtDir, err)
-		}
-		return out
-	}
-	for _, e := range entries {
-		m, ok := strings.CutSuffix(e.Name(), ".txt")
-		if e.IsDir() || !ok {
-			c.fail("%s/%s: only <module>.txt files", debtDir, e.Name())
-			continue
-		}
-		if _, err := os.Stat(filepath.Join(c.root, "module", m, "module.go")); err != nil {
-			c.fail("%s/%s: no module/%s", debtDir, e.Name(), m)
-			continue
-		}
-		file, err := os.Open(filepath.Join(dir, e.Name())) //nolint:gosec // a repo-local check reads fixed paths
-		if err != nil {
-			c.fail("%s/%s: %v", debtDir, e.Name(), err)
-			continue
-		}
-		out[m] = map[string]bool{}
-		sc := bufio.NewScanner(file)
-		for sc.Scan() {
-			line := strings.TrimSpace(sc.Text())
-			if line == "" || strings.HasPrefix(line, "#") {
-				continue
-			}
-			out[m][line] = true
-		}
-		if err := sc.Err(); err != nil {
-			c.fail("%s/%s: %v", debtDir, e.Name(), err)
-		}
-		_ = file.Close()
-		if len(out[m]) == 0 {
-			c.fail("%s/%s lists no table: delete the file", debtDir, e.Name())
-		}
-	}
-	return out
 }

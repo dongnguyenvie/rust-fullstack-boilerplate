@@ -6,8 +6,8 @@ import (
 	"api/module/matches/model"
 )
 
-// ExportMatch is one match of the export file (model.ExportMatch; internal/app/export.go names it
-// here).
+// ExportMatch is one match of the export file (model.ExportMatch;
+// internal/app/adapters_users.go names it here).
 type ExportMatch = model.ExportMatch
 
 // ExportStore is what the export needs from storage.

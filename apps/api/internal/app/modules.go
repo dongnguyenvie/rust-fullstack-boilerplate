@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -18,7 +17,6 @@ import (
 	discoveryport "api/module/discovery/port"
 	"api/module/files"
 	"api/module/matches"
-	matchesmodel "api/module/matches/model"
 	"api/module/moderation"
 	"api/module/notifications"
 	"api/module/photos"
@@ -46,74 +44,91 @@ type GinModule interface {
 	RegisterGin(r gin.IRouter)
 }
 
-// modules is the one list of modules. Each module phase appends one line, e.g.
-//
-//	auth.New(d),
+// modules builds every module and returns the one list of them (ENG-571). Providers are built
+// before their consumers, each New(d, provide("x", x.Providers{…})) with named fields; where two
+// modules need each other the one built first takes a <consumer>Late holder of
+// adapters_<consumer>.go, and the line after the provider is built fills it (the field comment
+// names the cycle). pnpm gen api:module appends a new module to the returned list.
 func modules(d platform.Deps) []Module {
-	w := &wiring{}
 	fl := files.New(d)
-	ph := photos.New(d, provide("photos", photos.Providers{Files: photosFiles{fl.Port()}, Members: onboarding{w}, Objects: photosObjects{d.Uploads}}))
-	sfMembers, sfMatches := safetyMembers{w: w, photos: ph.Port()}, safetyMatches{w}
-	sf := safety.New(d, provide("safety", safety.Providers{
-		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
-		IdentitySource: sfMembers, Conversations: safetyConversations{w}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{w},
-	}))
-	w.blocks = sf.Port()
-	mdProfiles, mdPhotos, mdSafety, mdLate := &moderationProfiles{}, ph.ModerationReads(), sf.ModerationReads(), &moderationLate{}
-	mod := moderation.New(d, provide("moderation", moderation.Providers{
-		Accounts: moderationAccounts{w}, ProfileFields: mdProfiles, Badges: mdProfiles, Flags: sf.Port(), ChatPhotos: moderationChats{w},
-		Reports: mdSafety, UserFlags: mdSafety, Staff: mdLate, DemoMembers: mdLate,
-		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
-		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: verificationFiles{fl.Port()},
-	}))
-	w.moderation = mod.Port()
 	ac := appconfig.New(d)
+
 	auLate := &authLate{}
-	au := auth.New(d, provide("auth", auth.Providers{Members: authMembers{auLate}, BanList: banList{w}, Appeals: sanctionAppeals{w}, Legal: ac.Legal()}))
-	w.revoke = au.Accounts().RevokeAllSessions
+	au := auth.New(d, provide("auth", auth.Providers{
+		Members: authMembers{auLate}, BanList: authBans{auLate}, Appeals: authAppeals{auLate}, Legal: ac.Legal(),
+	}))
+
 	sbLate := &subscriptionsLate{}
 	sbUsers := subscriptionsUsers{sbLate}
 	sb := subscriptions.New(d, provide("subscriptions", subscriptions.Providers{
 		Passports: sbUsers, Accounts: sbUsers, DemoMembers: sbUsers, Devices: au.SubscriptionsReads(),
 	}))
-	exp := &usersExports{photos: ph, safety: sf, subscriptions: sb}
+
+	phLate := &photosLate{}
+	ph := photos.New(d, provide("photos", photos.Providers{
+		Files: photosFiles{fl.Port()}, Members: photosMembers{phLate}, Objects: photosObjects{d.Uploads},
+	}))
+
+	usLate := &usersLate{}
+	exports := &usersExports{photos: ph, subscriptions: sb}
 	us := users.New(d, provide("users", users.Providers{
-		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: banList{w}, Photos: ph.Port(), Entitlements: sb.Entitlements(),
-		AdminIndex: usersAdminIndex{paid: sb.UsersReads(), moderation: usersModeration{mod.Port(), mod.UsersReads()}}, Exports: exp,
+		Accounts: au.Accounts(), Identities: au.UsersReads(), BanList: usersBans{usLate}, Photos: ph.Port(),
+		Entitlements: sb.Entitlements(), AdminIndex: usersAdminIndex{paid: sb.UsersReads(), late: usLate}, Exports: exports,
 	}))
-	w.users, w.passports = us.Members(), us.Passports()
-	mdLate.demo = us.MatchesReads()
-	sp := support.New(d, provide("support", support.Providers{Files: fl.Port(), Members: us.SupportReads()}))
-	auLate.members = us.AuthReads()
+	auLate.users = us.AuthReads()
 	sbLate.reads, sbLate.passports = us.SubscriptionsReads(), us.Passports()
-	pr := profiles.New(d, provide("profiles", profiles.Providers{
-		Members: profileMembers{w}, Passports: profilePassports{w}, Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
+	phLate.users = us.Members()
+
+	sp := support.New(d, provide("support", support.Providers{Files: fl.Port(), Members: us.SupportReads()}))
+
+	sfLate := &safetyLate{}
+	sfMembers := safetyMembers{members: us.Members(), reads: us.SafetyReads(), photos: ph.Port(), late: sfLate}
+	sfMatches := safetyMatches{sfLate}
+	sf := safety.New(d, provide("safety", safety.Providers{
+		Members: sfMembers, MatchEnder: sfMatches, EndedMatches: sfMatches, Snapshots: sfMembers, Cards: sfMembers,
+		IdentitySource: sfMembers, Conversations: safetyConversations{sfLate}, Objects: safetyObjects{d.Uploads}, Swipes: safetySwipes{sfLate},
 	}))
-	mdProfiles.p = pr.ModerationReads()
+	exports.safety = sf
+
+	pr := profiles.New(d, provide("profiles", profiles.Providers{
+		Members: profilesMembers{members: us.Members(), reads: us.ProfilesReads()}, Passports: profilesPassports{us.Passports()},
+		Blocks: sf.Port(), Entitlements: sb.Entitlements(), Photos: ph.Port(),
+	}))
+	sfLate.profiles, exports.profiles = pr.Port(), pr
+
 	mtLate := &matchesLate{}
 	mt := matches.New(d, provide("matches", matches.Providers{
 		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Previews: ph.Port(),
 		Likes: matchesSwipes{mtLate}, Likers: matchesSwipes{mtLate}, Conversations: matchesChats{mtLate},
 		ActiveMembers: us.MatchesReads(), DemoMembers: us.MatchesReads(),
 	}))
+	sfLate.matches, exports.matches = mt.Port(), mt
+
 	sw := swipes.New(d, provide("swipes", swipes.Providers{
 		Profiles: pr.Port(), Blocks: sf.Port(), Entitlements: sb.Entitlements(), Balances: sb.Balances(),
-		Guard: swipeGuard{check: sf.Port().SwipeCheck}, Matcher: mt.Matcher(), Members: us.SwipesReads(),
+		Guard: swipesGuard{check: sf.Port().SwipeCheck}, Matcher: mt.Matcher(), Members: us.SwipesReads(),
 		DemoMembers: us.SwipesReads(), Photos: ph.Port(), Matches: mt.SwipesReads(),
 	}))
+	sfLate.swipes, mtLate.swipes, exports.swipes = sw.Reads(), sw.MatchesReads(), sw
+
 	ch := chats.New(d, provide("chats", chats.Providers{
 		Files: fl.Port(), Blocks: sf.Port(), Profiles: pr.Port(), ProfileDetails: pr.ChatsReads(),
 		Members: us.ChatsReads(), Matches: mt.ChatsReads(),
 	}))
-	mtLate.swipes, mtLate.chats = sw.MatchesReads(), ch.MatchesReads()
-	w.profiles, w.matches, w.chats, w.swipes = pr.Port(), mt.Port(), ch.Port(), sw.Reads()
-	exp.profiles, exp.matches, exp.swipes, exp.chats = pr, mt, sw, ch
-	w.endMatches = func(ctx context.Context, userID string) error {
-		_, err := mt.Ender().EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
-		return err
-	}
-	w.resolve = ch.Port().ResolvePhoto
-	ntLate := &notificationsLate{}
+	sfLate.chats, mtLate.chats, exports.chats = ch.SafetyReads(), ch.MatchesReads(), ch
+
+	mdLate := &moderationLate{}
+	mdPhotos, mdSafety := ph.ModerationReads(), sf.ModerationReads()
+	mod := moderation.New(d, provide("moderation", moderation.Providers{
+		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts(), matches: mt.Ender()},
+		ProfileFields: pr.ModerationReads(), Badges: pr.ModerationReads(), Flags: sf.Port(), ChatPhotos: ch.Port(),
+		Reports: mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
+		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
+		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: moderationFiles{fl.Port()},
+	}))
+	auLate.moderation = mod.Port()
+	usLate.moderation, usLate.moderationReads = mod.Port(), mod.UsersReads()
+
 	ad := admin.New(d, provide("admin", admin.Providers{
 		Sources: []adminport.MetricSource{
 			us.Metrics(), mod.Port().Metrics(), sw.MetricSource(), mt.MetricSource(), ch.MetricSource(), sb.MetricSource(),
@@ -124,35 +139,33 @@ func modules(d platform.Deps) []Module {
 				ch.UserDetailSection(), sb.UserDetailSection()}),
 	}))
 	mdLate.staff = ad.ModerationReads()
-	ms := []Module{
-		ad,
+
+	return []Module{
 		fl,
 		ac,
+		au,
+		sb,
+		ph,
+		us,
 		sp,
+		sf,
+		pr,
+		mt,
+		sw,
+		ch,
+		mod,
+		ad,
 		notifications.New(d, provide("notifications", notifications.Providers{
 			Accounts: us.Members(), Blocks: sf.Port(), Matches: mt.Port(), Chats: ch.Port(), Swipes: sw.Reads(), Verifications: mod.Port(),
-			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: notificationsAdmins{ntLate},
+			MailMembers: us.NotificationsReads(), Photos: ph.NotificationsReads(), Admins: ad.NotificationsReads(),
 		})),
-		// Before the modules that document realtime events on its operation (matches).
-		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch}})),
-		ph,
-		pr,
-		au,
-		us,
+		realtime.New(d, provide("realtime", realtime.Providers{Sources: []realtimeport.Source{ch, mt}})),
 		discovery.New(d, provide("discovery", discovery.Providers{
 			Members: us.DiscoveryReads(), Profiles: pr.Port(), CandidateProfiles: pr.DiscoveryReads(), Photos: ph.DiscoveryReads(),
 			Entitlements: sb.Entitlements(), Holders: sb.DiscoveryReads(), Balances: sb.Balances(), Previews: ph.Port(),
 			Likes: sw.DiscoveryReads(), Exclusions: []discoveryport.ExclusionProvider{sw.Deck(), mt.Deck()}, Likers: sw.DeckLikers(),
 		})),
-		sw,
-		mt,
-		ch,
-		sf,
-		mod,
-		sb,
 	}
-	ntLate.bind(ms)
-	return ms
 }
 
 // noJobs ignores registrations (the OpenAPI dump runs no job).

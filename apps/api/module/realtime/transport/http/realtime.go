@@ -45,6 +45,10 @@ func (h *Handler) registerRealtime(api huma.API) {
 	reg := oas.Components.Schemas
 	refs := make([]*huma.Schema, 0, len(h.Events))
 	for _, e := range h.Events {
+		if e.Envelope != nil {
+			refs = append(refs, reg.Schema(reflect.TypeOf(e.Envelope), true, e.Name))
+			continue
+		}
 		data := reg.Schema(reflect.TypeOf(e.Payload), true, e.Name+"Data")
 		reg.Map()[e.Name] = &huma.Schema{
 			Type:        huma.TypeObject,
@@ -77,7 +81,6 @@ func (h *Handler) registerRealtime(api huma.API) {
 		Tags:     []string{"realtime"},
 		Security: middleware.MemberSecurity,
 		Responses: map[string]*huma.Response{
-			// An inline oneOf, so modules registered later (matches) can append their envelopes.
 			"101": {Description: "Switching protocols; then one of these frames at a time", Content: map[string]*huma.MediaType{
 				"application/json": {Schema: &huma.Schema{OneOf: refs}},
 			}},

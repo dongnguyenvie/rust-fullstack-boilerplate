@@ -17,8 +17,8 @@ type Card struct {
 
 // Cards is what safety asks of the profiles and photos modules for past contacts.
 type Cards interface {
-	// Cards are the cards of the members the viewer may see (suspended, banned, deleted and
-	// blocked members are absent), by user id.
+	// Cards are the cards of the members still shown (suspended, banned and deleted members are
+	// absent), by user id; ReportableContacts drops the blocked pairs itself.
 	Cards(ctx context.Context, viewerID string, userIDs []string) (map[string]Card, error)
 }
 

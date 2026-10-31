@@ -18,7 +18,7 @@ type Handler struct {
 	Guards *middleware.Guards
 }
 
-// Register adds the operations to api (the /v1 group) and documents the realtime events.
+// Register adds the operations to api (the /v1 group).
 func (h *Handler) Register(api huma.API) {
 	h.registerMatches(api)
 	h.registerUnseenMatches(api)
@@ -27,6 +27,5 @@ func (h *Handler) Register(api huma.API) {
 	h.registerUnmatch(api)
 	h.registerExtendMatch(api)
 	h.registerLikesYou(api)
-	documentRealtime(api, MatchCreatedEvent{}, MatchRemovedEvent{})
 	// gen:operations
 }

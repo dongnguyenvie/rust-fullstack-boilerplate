@@ -14,10 +14,16 @@ schema*, *Migrations and seed*, *API tests*).
    only through `module/<other>/port` (ENG-475); `component/*`, `common/*`, `middleware/` and
    `internal/{config,platform,enum}` never import `module/*`.
 2. A consumer declares the interface it needs in its own `biz` file (ENG-473); `internal/app`
-   (`modules.go`, `wiring.go`) hands it the provider's port adapter. A provider that is not built
-   yet is a no-op in `internal/app/noop.go` with a `// TODO(<task id>)` (ENG-570). A module reads
-   another module's data only through its port, never its tables (ENG-567).
-3. `internal/app/modules.go` is the one module list; `pnpm gen api:module <name>` appends the line.
+   hands it the provider's port: `modules.go` builds providers before consumers, and an adapter
+   that only maps types lives in `adapters_<consumer>.go` (no rule logic in `internal/app`; a rule
+   goes in the provider's `<consumer>_reads.go` or the consumer's `biz`). Where two modules need
+   each other, the one built first takes a `<consumer>Late` holder that `modules.go` fills once the
+   provider is built, its field comment naming the cycle. A provider that is not merged yet is a
+   no-op in `internal/app/noop.go` with a `// TODO(<task id>)` (ENG-570). A module reads another
+   module's data only through its port, never its tables (ENG-567); `check:structure` fails on any
+   cross-module table read, with no allowlist (ENG-480).
+3. `internal/app/modules.go` is the one module list; `pnpm gen api:module <name>` appends the line
+   (a `New(d, provide("<name>", <name>.Providers{…}))`, its Providers checked at boot, ENG-571).
 4. Operations (`pnpm --filter api check:openapi`, ENG-58..66, ENG-573): camelCase `operationId`,
    one tag (the module), kebab-case paths under `/v1`; staff operations start with `admin`, live
    under `/v1/admin/` with an `admin-<module>` tag (checked at registration). Wire structs are named

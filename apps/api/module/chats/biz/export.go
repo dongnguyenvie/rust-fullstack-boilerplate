@@ -6,8 +6,8 @@ import (
 	"api/module/chats/model"
 )
 
-// ExportMessage is one message of the export file (model.ExportMessage; internal/app/export.go
-// names it here).
+// ExportMessage is one message of the export file (model.ExportMessage;
+// internal/app/adapters_users.go names it here).
 type ExportMessage = model.ExportMessage
 
 // ExportStore is what the export needs from storage.

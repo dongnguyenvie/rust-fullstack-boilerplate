@@ -3,13 +3,11 @@ package http
 import (
 	"context"
 	"log/slog"
-	"reflect"
-
-	"github.com/danielgtaylor/huma/v2"
 
 	"api/component/realtime"
 	"api/module/matches/biz"
 	"api/module/matches/model"
+	realtimeport "api/module/realtime/port"
 )
 
 // MatchCreatedRealtime is the data of the match.created realtime event: the member who liked
@@ -70,26 +68,10 @@ func (a *Announcer) send(ctx context.Context, userID, typ string, data any) {
 	}
 }
 
-// documentRealtime adds the event schemas to the oneOf of GET /v1/realtime's 101 response.
-func documentRealtime(api huma.API, events ...any) {
-	doc := api.OpenAPI()
-	item := doc.Paths["/v1/realtime"]
-	if item == nil || item.Get == nil {
-		return
-	}
-	resp := item.Get.Responses["101"]
-	if resp == nil {
-		return
-	}
-	if resp.Content == nil {
-		resp.Content = map[string]*huma.MediaType{}
-	}
-	media := resp.Content["application/json"]
-	if media == nil {
-		media = &huma.MediaType{Schema: &huma.Schema{}}
-		resp.Content["application/json"] = media
-	}
-	for _, e := range events {
-		media.Schema.OneOf = append(media.Schema.OneOf, doc.Components.Schemas.Schema(reflect.TypeOf(e), true, ""))
+// RealtimeEvents are the frames of matches documented on GET /v1/realtime (realtime's Source).
+func RealtimeEvents() []realtimeport.Event {
+	return []realtimeport.Event{
+		{Type: model.RealtimeCreated, Name: "MatchCreatedEvent", Envelope: MatchCreatedEvent{}},
+		{Type: model.RealtimeRemoved, Name: "MatchRemovedEvent", Envelope: MatchRemovedEvent{}},
 	}
 }

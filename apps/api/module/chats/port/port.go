@@ -1,8 +1,9 @@
 // Package port is what other modules may use of the chats module (ENG-475): moderation resolves
 // chat photos (CHA-8), the notifications push gate reads conversations, viewing presence, unread
-// counts and call state (NTF-1, NTF-2, NTF-5), safety reads the conversation of a reported pair and
-// its last messages (SAF-34), matches reads which matches have a message (MAT-61) and the admin
-// console counts messages (ADM-40). internal/app hands these adapters to the consumers' interfaces.
+// counts and call state (NTF-1, NTF-2, NTF-5), safety reads the conversation of a reported pair
+// and its last messages (SAF-34, SafetyReads), matches reads which matches have a message
+// (MAT-61) and the admin console counts messages (ADM-40). internal/app hands these adapters to
+// the consumers' interfaces.
 package port
 
 import (
@@ -62,10 +63,6 @@ type EvidenceMessage struct {
 type Chats interface {
 	// Conversation reads one conversation; ok false when it is gone.
 	Conversation(ctx context.Context, conversationID string) (c Conversation, ok bool, err error)
-	// OfPair is the conversation of the pair's match, "" when there is none (SAF-34).
-	OfPair(ctx context.Context, a, b string) (string, error)
-	// LastMessages is the last limit messages of the conversation, oldest first (SAF-34).
-	LastMessages(ctx context.Context, conversationID string, limit int) ([]EvidenceMessage, error)
 	// ResolvePhoto is CHA-8: the screening result of a chat photo message.
 	ResolvePhoto(ctx context.Context, messageID string, approved bool) error
 	// IsViewing is NTF-2: whether the member has the conversation open right now.
@@ -109,30 +106,6 @@ func (a *Adapter) Conversation(ctx context.Context, conversationID string) (Conv
 		out.MemberIDs[i] = m.UserID
 	}
 	return out, true, nil
-}
-
-// OfPair implements Chats.
-func (a *Adapter) OfPair(ctx context.Context, userA, userB string) (string, error) {
-	return a.state.OfPair(ctx, userA, userB)
-}
-
-// LastMessages implements Chats.
-func (a *Adapter) LastMessages(ctx context.Context, conversationID string, limit int) ([]EvidenceMessage, error) {
-	rows, err := a.state.LastMessages(ctx, conversationID, limit)
-	out := make([]EvidenceMessage, len(rows))
-	for i, m := range rows {
-		e := EvidenceMessage{
-			ID: m.ID, SenderID: m.SenderID, Kind: string(m.Kind), Text: m.Text, CreatedAt: m.CreatedAt,
-			PhotoKey: m.PhotoKey, PhotoBucket: m.PhotoBucket, GifURL: m.GifURL,
-			VoiceKey: m.VoiceKey, VoiceBucket: m.VoiceBucket, VoiceDurationMs: m.VoiceDurationMs, UnsentAt: m.UnsentAt,
-		}
-		if m.PhotoStatus != nil {
-			st := string(*m.PhotoStatus)
-			e.PhotoStatus = &st
-		}
-		out[i] = e
-	}
-	return out, err
 }
 
 // ResolvePhoto implements Chats.

@@ -1,7 +1,8 @@
 // Command checkstructure enforces the layout and layer rules of apps/api-go (plan HF-2
 // *Conventions*). It parses imports with go/parser and exits 1 on any violation:
 //
-//   - biz never imports gin, huma, gorm or a transport package;
+//   - biz never imports gin, huma, gorm or a transport package (the layer rules apply inside a
+//     module sub-folder too: module/<m>/<sub>/biz);
 //   - storage never imports transport; transport never imports storage;
 //   - a module imports another module only through module/<other>/port;
 //   - component/* never imports module/*;
@@ -10,8 +11,7 @@
 //   - in module/*/storage no query or transaction starts from a struct's *gorm.DB field
 //     (.WithContext( or .Transaction( on it): dbtx.Conn / dbtx.Run carry the transaction
 //     (ENG-480, ENG-489);
-//   - a module maps or reads only its own tables (tables.go, ENG-480, ENG-567), apart from the
-//     temporary tabledebt/<module>.txt.
+//   - a module maps or reads only its own tables (tables.go, ENG-480, ENG-567), with no allowlist.
 package main
 
 import (
@@ -96,16 +96,27 @@ func (c *checker) walk() {
 	}
 }
 
-// layer is the module and layer of a file or import path below module/: ("auth", "biz").
+// layers are the folders whose import rules the check applies, also inside a module sub-folder
+// (module/moderation/screening/biz is biz of moderation, ENG-350).
+var layers = []string{"biz", "model", "port", "storage", "transport"}
+
+// layer is the module and layer of a file or import path below module/: ("auth", "biz"); the
+// layer is the first layer folder below the module folder, "" for a file outside every layer
+// (module.go, a vendor driver package).
 func layer(rel string) (module, part string, ok bool) {
 	parts := strings.Split(rel, "/")
 	if len(parts) < 2 || parts[0] != "module" {
 		return "", "", false
 	}
-	if len(parts) == 2 || strings.HasSuffix(parts[2], ".go") {
-		return parts[1], "", true
+	for _, seg := range parts[2:] {
+		if strings.HasSuffix(seg, ".go") {
+			break
+		}
+		if slices.Contains(layers, seg) {
+			return parts[1], seg, true
+		}
 	}
-	return parts[1], parts[2], true
+	return parts[1], "", true
 }
 
 func (c *checker) file(path, rel string) {
