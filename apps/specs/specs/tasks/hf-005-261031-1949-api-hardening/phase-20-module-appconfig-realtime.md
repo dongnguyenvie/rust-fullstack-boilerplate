@@ -34,7 +34,7 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 ## Files owned
 
 - Modify: `module/appconfig/**`, `module/realtime/**`; its own line(s) in `internal/app/modules.go` (shared list, minimal edit, D10); its adapter file
-  `internal/app/adapters_<this module>.go`; its debt file `apps/api/tools/checkstructure/table_debt/<module>.txt` (delete it).
+  `internal/app/adapters_<this module>.go`; its debt file `apps/api/tools/checkstructure/tabledebt/<module>.txt` (delete it).
 - Create: new `*_reads.go` / `*_writes.go` files in provider modules for the reads this module stops
   doing on their tables (D9.4); existing files of other modules are not edited.
 
@@ -54,7 +54,7 @@ HF-5.1 wrote them; the module's product rules stay as they are.
 - [ ] Constructor `New(d, Providers{…})` (or `New(d)`), D8 shape, one operation per file,
       `routes.go`, wire structs only in `transport/http`.
 - [ ] No local copy of `output` / `wrap` / `member` / `first` / `publish`.
-- [ ] `tools/checkstructure/table_debt/<module>.txt` of this module is deleted.
+- [ ] `tools/checkstructure/tabledebt/<module>.txt` of this module is deleted.
 - [ ] `diff` of the contract before / after is empty (D9.1).
 
 ## Gates
