@@ -1,4 +1,6 @@
-package storage
+// Package spotify is the Spotify Web API of the profiles module behind biz.SpotifyAPI (PRO-160..167):
+// the Authorization Code with PKCE client, and the stub for dev without a client id (ENG-350).
+package spotify
 
 import (
 	"context"
@@ -23,29 +25,29 @@ const (
 	spotifyTimeout  = 5 * time.Second
 )
 
-// SpotifyWeb is the Spotify Web API, Authorization Code with PKCE (PRO-160): a public client, or
+// Web is the Spotify Web API, Authorization Code with PKCE (PRO-160): a public client, or
 // a confidential one (Basic auth) when a client secret is set. Fixed provider endpoints (ENG-568).
-type SpotifyWeb struct {
+type Web struct {
 	clientID, clientSecret string
 	http                   *http.Client
 }
 
-// NewSpotifyWeb returns the client.
-func NewSpotifyWeb(clientID, clientSecret string) *SpotifyWeb {
-	return &SpotifyWeb{clientID: clientID, clientSecret: clientSecret, http: &http.Client{Timeout: spotifyTimeout}}
+// NewWeb returns the client.
+func NewWeb(clientID, clientSecret string) *Web {
+	return &Web{clientID: clientID, clientSecret: clientSecret, http: &http.Client{Timeout: spotifyTimeout}}
 }
 
-var _ biz.SpotifyAPI = (*SpotifyWeb)(nil)
+var _ biz.SpotifyAPI = (*Web)(nil)
 
-type spotifyStatusError struct{ status int }
+type statusError struct{ status int }
 
 // Error implements biz.SpotifyAPI.
-func (e spotifyStatusError) Error() string {
+func (e statusError) Error() string {
 	return "spotify request failed with HTTP " + strconv.Itoa(e.status)
 }
 
 // AuthorizeURL implements biz.SpotifyAPI.
-func (w *SpotifyWeb) AuthorizeURL(state, codeChallenge, redirectURI string) string {
+func (w *Web) AuthorizeURL(state, codeChallenge, redirectURI string) string {
 	q := url.Values{
 		"response_type": {"code"}, "client_id": {w.clientID}, "scope": {strings.Join(model.SpotifyScopes, " ")},
 		"redirect_uri": {redirectURI}, "state": {state}, "code_challenge_method": {"S256"}, "code_challenge": {codeChallenge},
@@ -54,19 +56,19 @@ func (w *SpotifyWeb) AuthorizeURL(state, codeChallenge, redirectURI string) stri
 }
 
 // ExchangeCode implements biz.SpotifyAPI.
-func (w *SpotifyWeb) ExchangeCode(ctx context.Context, code, codeVerifier, redirectURI string) (biz.SpotifyTokens, error) {
+func (w *Web) ExchangeCode(ctx context.Context, code, codeVerifier, redirectURI string) (biz.SpotifyTokens, error) {
 	return w.token(ctx, url.Values{
 		"grant_type": {"authorization_code"}, "code": {code}, "redirect_uri": {redirectURI}, "code_verifier": {codeVerifier},
 	})
 }
 
 // Refresh implements biz.SpotifyAPI.
-func (w *SpotifyWeb) Refresh(ctx context.Context, refreshToken string) (biz.SpotifyTokens, error) {
+func (w *Web) Refresh(ctx context.Context, refreshToken string) (biz.SpotifyTokens, error) {
 	return w.token(ctx, url.Values{"grant_type": {"refresh_token"}, "refresh_token": {refreshToken}})
 }
 
 // Me implements biz.SpotifyAPI.
-func (w *SpotifyWeb) Me(ctx context.Context, accessToken string) (biz.SpotifyMe, error) {
+func (w *Web) Me(ctx context.Context, accessToken string) (biz.SpotifyMe, error) {
 	var body struct {
 		ID          string  `json:"id"`
 		DisplayName *string `json:"display_name"`
@@ -124,7 +126,7 @@ func toTrack(t apiTrack) model.SpotifyTrack {
 }
 
 // TopArtists implements biz.SpotifyAPI.
-func (w *SpotifyWeb) TopArtists(ctx context.Context, accessToken string, limit int) ([]model.SpotifyArtist, error) {
+func (w *Web) TopArtists(ctx context.Context, accessToken string, limit int) ([]model.SpotifyArtist, error) {
 	var body struct {
 		Items []struct {
 			ID     string     `json:"id"`
@@ -143,7 +145,7 @@ func (w *SpotifyWeb) TopArtists(ctx context.Context, accessToken string, limit i
 }
 
 // TopTracks implements biz.SpotifyAPI.
-func (w *SpotifyWeb) TopTracks(ctx context.Context, accessToken string, limit int) ([]model.SpotifyTrack, error) {
+func (w *Web) TopTracks(ctx context.Context, accessToken string, limit int) ([]model.SpotifyTrack, error) {
 	var body struct {
 		Items []apiTrack `json:"items"`
 	}
@@ -158,7 +160,7 @@ func (w *SpotifyWeb) TopTracks(ctx context.Context, accessToken string, limit in
 }
 
 // SearchTracks implements biz.SpotifyAPI.
-func (w *SpotifyWeb) SearchTracks(ctx context.Context, accessToken, query string, limit int) ([]model.SpotifyTrack, error) {
+func (w *Web) SearchTracks(ctx context.Context, accessToken, query string, limit int) ([]model.SpotifyTrack, error) {
 	var body struct {
 		Tracks struct {
 			Items []apiTrack `json:"items"`
@@ -176,10 +178,10 @@ func (w *SpotifyWeb) SearchTracks(ctx context.Context, accessToken, query string
 }
 
 // Track implements biz.SpotifyAPI.
-func (w *SpotifyWeb) Track(ctx context.Context, accessToken, id string) (*model.SpotifyTrack, error) {
+func (w *Web) Track(ctx context.Context, accessToken, id string) (*model.SpotifyTrack, error) {
 	var body apiTrack
 	err := w.get(ctx, accessToken, "/tracks/"+url.PathEscape(id), &body)
-	var se spotifyStatusError
+	var se statusError
 	if errors.As(err, &se) && (se.status == http.StatusNotFound || se.status == http.StatusBadRequest) {
 		return nil, nil
 	}
@@ -190,7 +192,7 @@ func (w *SpotifyWeb) Track(ctx context.Context, accessToken, id string) (*model.
 	return &t, nil
 }
 
-func (w *SpotifyWeb) token(ctx context.Context, form url.Values) (biz.SpotifyTokens, error) {
+func (w *Web) token(ctx context.Context, form url.Values) (biz.SpotifyTokens, error) {
 	form.Set("client_id", w.clientID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, spotifyAccounts+"/api/token", strings.NewReader(form.Encode()))
 	if err != nil {
@@ -229,7 +231,7 @@ func (w *SpotifyWeb) token(ctx context.Context, form url.Values) (biz.SpotifyTok
 	}, nil
 }
 
-func (w *SpotifyWeb) get(ctx context.Context, accessToken, path string, dst any) error {
+func (w *Web) get(ctx context.Context, accessToken, path string, dst any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, spotifyAPI+path, nil)
 	if err != nil {
 		return err
@@ -241,7 +243,7 @@ func (w *SpotifyWeb) get(ctx context.Context, accessToken, path string, dst any)
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return spotifyStatusError{status: res.StatusCode}
+		return statusError{status: res.StatusCode}
 	}
 	return json.NewDecoder(res.Body).Decode(dst)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/lib/pq"
 
@@ -44,15 +45,35 @@ type UpdateProfileInput struct {
 	Prompts                        Optional[[]PromptInput]
 }
 
+// UpdateProfileStore is what the profile update needs from storage.
+type UpdateProfileStore interface {
+	MyProfileStore
+	// SaveProfile upserts the given columns of the member's profile and, when prompts is not nil,
+	// replaces the prompts with it, in one transaction.
+	SaveProfile(ctx context.Context, userID string, cols map[string]any, prompts *[]model.ProfilePrompt, now time.Time) error
+}
+
 // UpdateProfile saves the given fields (PRO-30..37, PRO-80..83, PRO-140..142, DIS-82..90).
-// Nothing is stored when any field breaks a rule (PRO-74).
-func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdateProfileInput) (MyProfile, error) {
-	if _, err := s.member(ctx, userID); err != nil {
-		return MyProfile{}, err
+type UpdateProfile struct {
+	store UpdateProfileStore
+	d     Deps
+	view  *MyProfile
+}
+
+// NewUpdateProfile returns the use case.
+func NewUpdateProfile(store UpdateProfileStore, d Deps) *UpdateProfile {
+	return &UpdateProfile{store: store, d: d, view: NewMyProfile(store, d)}
+}
+
+// Run saves the given fields and returns the profile. Nothing is stored when any field breaks a
+// rule (PRO-74).
+func (u *UpdateProfile) Run(ctx context.Context, userID string, in UpdateProfileInput) (MyProfileView, error) {
+	if _, err := memberOf(ctx, u.d.Members, userID); err != nil {
+		return MyProfileView{}, err
 	}
-	stored, err := s.Store.Profile(ctx, userID)
+	stored, err := u.store.Profile(ctx, userID)
 	if err != nil {
-		return MyProfile{}, err
+		return MyProfileView{}, err
 	}
 	cols := map[string]any{}
 
@@ -73,10 +94,10 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 		value := cleanText(t.v.Value)
 		if value != nil {
 			if runeLen(*value) > t.max {
-				return MyProfile{}, model.InvalidField(t.field, t.max)
+				return MyProfileView{}, model.InvalidField(t.field, t.max)
 			}
 			if rule := findContactInfo(*value); rule != "" {
-				return MyProfile{}, model.TextContactInfo(t.field, rule)
+				return MyProfileView{}, model.TextContactInfo(t.field, rule)
 			}
 		}
 		cols[t.column] = value
@@ -84,7 +105,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 
 	if in.HeightCm.Set {
 		if h := in.HeightCm.Value; h != nil && (*h < model.HeightMinCm || *h > model.HeightMaxCm) {
-			return MyProfile{}, model.InvalidField("heightCm", 0)
+			return MyProfileView{}, model.InvalidField("heightCm", 0)
 		}
 		cols["height_cm"] = in.HeightCm.Value
 	}
@@ -100,8 +121,8 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 	turnsOn := (in.HideAge != nil && *in.HideAge && (stored == nil || !stored.HideAge)) ||
 		(in.HideDistance != nil && *in.HideDistance && (stored == nil || !stored.HideDistance))
 	if turnsOn {
-		if err := s.require(ctx, userID, enum.PaidFeatureHideAgeDistance); err != nil {
-			return MyProfile{}, err
+		if err := u.require(ctx, userID, enum.PaidFeatureHideAgeDistance); err != nil {
+			return MyProfileView{}, err
 		}
 	}
 	if in.HideAge != nil {
@@ -112,8 +133,8 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 	}
 	// DIS-90: same rule for incognito.
 	if in.Incognito != nil && *in.Incognito && (stored == nil || !stored.Incognito) {
-		if err := s.require(ctx, userID, enum.PaidFeatureIncognito); err != nil {
-			return MyProfile{}, err
+		if err := u.require(ctx, userID, enum.PaidFeatureIncognito); err != nil {
+			return MyProfileView{}, err
 		}
 	}
 	if in.Incognito != nil {
@@ -132,7 +153,7 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 	if in.Interests.Set {
 		keys, err := checkInterests(in.Interests.Value)
 		if err != nil {
-			return MyProfile{}, err
+			return MyProfileView{}, err
 		}
 		cols["interests"] = pq.StringArray(keys)
 	}
@@ -143,23 +164,23 @@ func (s *Service) UpdateProfile(ctx context.Context, userID string, in UpdatePro
 		if in.Prompts.Value != nil {
 			list = *in.Prompts.Value
 		}
-		rows, err := s.checkPrompts(ctx, userID, list)
+		rows, err := u.checkPrompts(ctx, userID, list)
 		if err != nil {
-			return MyProfile{}, err
+			return MyProfileView{}, err
 		}
 		prompts = &rows
 	}
 
 	if len(cols) > 0 || prompts != nil {
-		if err := s.Store.SaveProfile(ctx, userID, cols, prompts, s.Clock.Now()); err != nil {
-			return MyProfile{}, err
+		if err := u.store.SaveProfile(ctx, userID, cols, prompts, u.d.Clock.Now()); err != nil {
+			return MyProfileView{}, err
 		}
 	}
-	return s.MyProfile(ctx, userID)
+	return u.view.Run(ctx, userID)
 }
 
-func (s *Service) require(ctx context.Context, userID string, feature enum.PaidFeature) error {
-	ok, err := s.Entitlements.Has(ctx, userID, feature)
+func (u *UpdateProfile) require(ctx context.Context, userID string, feature enum.PaidFeature) error {
+	ok, err := u.d.Entitlements.Has(ctx, userID, feature)
 	if err != nil {
 		return err
 	}
@@ -208,11 +229,11 @@ func checkInterests(in *[]string) ([]string, error) {
 
 // checkPrompts is PRO-141, PRO-142: up to 3 distinct catalog keys, 1–150 characters each, the
 // text rules applied. A retired key may stay on a profile that already answered it (PRO-140).
-func (s *Service) checkPrompts(ctx context.Context, userID string, in []PromptInput) ([]model.ProfilePrompt, error) {
+func (u *UpdateProfile) checkPrompts(ctx context.Context, userID string, in []PromptInput) ([]model.ProfilePrompt, error) {
 	if len(in) > model.PromptAnswersMax {
 		return nil, model.InvalidPrompt("")
 	}
-	current, err := s.Store.Prompts(ctx, []string{userID})
+	current, err := u.store.Prompts(ctx, []string{userID})
 	if err != nil {
 		return nil, err
 	}
@@ -221,7 +242,7 @@ func (s *Service) checkPrompts(ctx context.Context, userID string, in []PromptIn
 		stored[p.PromptKey] = true
 	}
 	seen := map[string]bool{}
-	now := s.Clock.Now()
+	now := u.d.Clock.Now()
 	out := make([]model.ProfilePrompt, 0, len(in))
 	for i, item := range in {
 		key := strings.TrimSpace(item.Key)
