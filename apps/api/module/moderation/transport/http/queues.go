@@ -5,6 +5,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"api/common/httpx"
 	"api/common/paging"
 	"api/internal/enum"
 	"api/module/moderation/biz"
@@ -95,29 +96,9 @@ type FlagOutput struct {
 	Flag biz.FlagItem `json:"flag"`
 }
 
-// PhotoQueueInput pages the photo queue.
-type PhotoQueueInput struct{ paging.Input }
-
-// PhotoQueueOutput is the body of adminPhotoQueue.
-type PhotoQueueOutput = paging.Page[biz.PhotoItem]
-
-// ReviewPhotoInput decides a queued screening (MOD-15).
-type ReviewPhotoInput struct {
-	ID   string `path:"id" format:"uuid"`
-	Body struct {
-		Decision enum.ModerationDecision `json:"decision" enum:"APPROVE,REJECT"`
-		Reason   string                  `json:"reason,omitempty" maxLength:"64" doc:"Required to reject"`
-	}
-}
-
-// PhotoItemOutput is the body of adminReviewPhoto.
-type PhotoItemOutput struct {
-	Item biz.PhotoItem `json:"item"`
-}
-
 func (h *Handler) registerQueues(api huma.API) {
 	huma.Register(api, h.adminOp(api, "adminClaimQueueItem", post, "/admin/moderation/claims", "Takes or refreshes a 30-minute claim on a queue item (MOD-12)"),
-		func(ctx context.Context, in *ClaimInput) (*output[ClaimOutput], error) {
+		func(ctx context.Context, in *ClaimInput) (*httpx.Output[ClaimOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
@@ -126,46 +107,46 @@ func (h *Handler) registerQueues(api huma.API) {
 				return nil, err
 			}
 			c, err := h.Svc.ClaimItem(ctx, id, in.Body.Type, in.Body.ID)
-			return wrap(ClaimOutput{Claim: c}, err)
+			return httpx.Wrap(ClaimOutput{Claim: c}, err)
 		})
 
 	huma.Register(api, h.adminOp(api, "adminReleaseQueueItem", post, "/admin/moderation/claims/release", "Drops the caller's own claim"),
-		func(ctx context.Context, in *ClaimInput) (*output[ModerationOKOutput], error) {
+		func(ctx context.Context, in *ClaimInput) (*httpx.Output[ModerationOKOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
 			}
-			return wrap(ModerationOKOutput{OK: true}, h.Svc.ReleaseItem(ctx, id, in.Body.Type, in.Body.ID))
+			return httpx.Wrap(ModerationOKOutput{OK: true}, h.Svc.ReleaseItem(ctx, id, in.Body.Type, in.Body.ID))
 		})
 
 	huma.Register(api, h.adminOp(api, "adminReportQueue", get, "/admin/moderation/reports", "Reports by priority, target auto-hide and open-report count (MOD-31)", enum.PermissionKeyReportRead),
-		func(ctx context.Context, in *ReportQueueInput) (*output[ReportQueueOutput], error) {
-			return wrap(h.Svc.ReportQueue(ctx, in.Status, string(in.Reason), in.Input))
+		func(ctx context.Context, in *ReportQueueInput) (*httpx.Output[ReportQueueOutput], error) {
+			return httpx.Wrap(h.Svc.ReportQueue(ctx, in.Status, string(in.Reason), in.Input))
 		})
 
 	huma.Register(api, h.adminOp(api, "adminModerationQueueCounts", get, "/admin/moderation/counts", "Queue counts for the admin home (MOD-92); any admin"),
-		func(ctx context.Context, _ *struct{}) (*output[CountsOutput], error) {
+		func(ctx context.Context, _ *struct{}) (*httpx.Output[CountsOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
 			}
 			c, err := h.Svc.QueueCounts(ctx, id)
-			return wrap(CountsOutput{Counts: c}, err)
+			return httpx.Wrap(CountsOutput{Counts: c}, err)
 		})
 
 	huma.Register(api, h.adminOp(api, "adminReport", get, "/admin/moderation/reports/{id}", "A report with its evidence; logs evidence.view (MOD-14, MOD-27)", enum.PermissionKeyReportRead),
-		func(ctx context.Context, in *idPath) (*output[ReportOutput], error) {
+		func(ctx context.Context, in *idPath) (*httpx.Output[ReportOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
 			}
 			canEvidence := grants(ctx, enum.PermissionKeyEvidenceRead) == nil
 			r, err := h.Svc.Report(ctx, id, in.ID, canEvidence)
-			return wrap(ReportOutput{Report: r}, err)
+			return httpx.Wrap(ReportOutput{Report: r}, err)
 		})
 
 	huma.Register(api, h.adminOp(api, "adminResolveReport", post, "/admin/moderation/reports/{id}/resolve", "Dismisses a report, or takes a sanction and closes every open report on the target (MOD-15, MOD-31)", enum.PermissionKeyReportResolve),
-		func(ctx context.Context, in *ResolveReportInput) (*output[ReportItemOutput], error) {
+		func(ctx context.Context, in *ResolveReportInput) (*httpx.Output[ReportItemOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
@@ -179,36 +160,22 @@ func (h *Handler) registerQueues(api huma.API) {
 				r.Action = &biz.ActInput{Type: a.Type, Reason: a.Reason, Days: a.Days, Field: a.Field}
 			}
 			item, err := h.Svc.ResolveReport(ctx, id, r)
-			return wrap(ReportItemOutput{Report: item}, err)
+			return httpx.Wrap(ReportItemOutput{Report: item}, err)
 		})
 
 	huma.Register(api, h.adminOp(api, "adminFlagQueue", get, "/admin/moderation/flags", "Unresolved automatic flags, urgent first (MOD-39)", enum.PermissionKeyFlagReview),
-		func(ctx context.Context, in *FlagQueueInput) (*output[FlagQueueOutput], error) {
-			return wrap(h.Svc.FlagQueue(ctx, in.Type, in.Input))
+		func(ctx context.Context, in *FlagQueueInput) (*httpx.Output[FlagQueueOutput], error) {
+			return httpx.Wrap(h.Svc.FlagQueue(ctx, in.Type, in.Input))
 		})
 
 	huma.Register(api, h.adminOp(api, "adminDismissFlag", post, "/admin/moderation/flags/{id}/dismiss", "Closes one open flag; dismissing AUTO_HIDDEN lifts the hide (MOD-39)", enum.PermissionKeyFlagReview),
-		func(ctx context.Context, in *idPath) (*output[FlagOutput], error) {
+		func(ctx context.Context, in *idPath) (*httpx.Output[FlagOutput], error) {
 			id, err := adminID(ctx)
 			if err != nil {
 				return nil, err
 			}
 			f, err := h.Svc.DismissFlag(ctx, id, in.ID)
-			return wrap(FlagOutput{Flag: f}, err)
+			return httpx.Wrap(FlagOutput{Flag: f}, err)
 		})
 
-	huma.Register(api, h.adminOp(api, "adminPhotoQueue", get, "/admin/moderation/photos", "Screenings that need a moderator: urgent first, then oldest (MOD-13, MOD-74)", enum.PermissionKeyPhotoReview),
-		func(ctx context.Context, in *PhotoQueueInput) (*output[PhotoQueueOutput], error) {
-			return wrap(h.Svc.PhotoQueue(ctx, in.Input))
-		})
-
-	huma.Register(api, h.adminOp(api, "adminReviewPhoto", post, "/admin/moderation/photos/{id}/review", "Approves or rejects a queued photo or video (MOD-15)", enum.PermissionKeyPhotoReview),
-		func(ctx context.Context, in *ReviewPhotoInput) (*output[PhotoItemOutput], error) {
-			id, err := adminID(ctx)
-			if err != nil {
-				return nil, err
-			}
-			item, err := h.Svc.ReviewPhoto(ctx, id, in.ID, in.Body.Decision, in.Body.Reason)
-			return wrap(PhotoItemOutput{Item: item}, err)
-		})
 }

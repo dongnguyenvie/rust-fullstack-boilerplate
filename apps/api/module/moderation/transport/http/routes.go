@@ -1,5 +1,7 @@
 // Package http is the REST surface of the moderation module: the member's notices and selfie
-// verification, the public appeal, and the moderator queues and actions of the admin console.
+// verification, the public appeal, and the moderator queues and actions of the admin console. The
+// screening and verification operations have one file each (ENG-355) and build their use case
+// from the sub-folder's store and deps; the others move to that shape in HF-5.23.
 package http
 
 import (
@@ -13,6 +15,8 @@ import (
 	"api/internal/enum"
 	"api/middleware"
 	"api/module/moderation/biz"
+	screeningbiz "api/module/moderation/screening/biz"
+	verificationbiz "api/module/moderation/verification/biz"
 )
 
 const (
@@ -20,32 +24,20 @@ const (
 	adminTag = "admin-moderation"
 )
 
-// Handler holds the use cases the operations call.
+// Handler holds what the operations build their use cases from: the moderation service (queues,
+// sanctions, ban list, appeals) and the screening and verification stores and deps.
 type Handler struct {
-	Svc    *biz.Service
-	Guards *middleware.Guards
-}
-
-type output[T any] struct{ Body T }
-
-func wrap[T any](v T, err error) (*output[T], error) {
-	if err != nil {
-		return nil, err
-	}
-	return &output[T]{Body: v}, nil
+	Svc               *biz.Service
+	ScreeningStore    screeningbiz.Store
+	ScreeningDeps     screeningbiz.Deps
+	VerificationStore verificationbiz.Store
+	VerificationDeps  verificationbiz.Deps
+	Guards            *middleware.Guards
 }
 
 // ModerationOKOutput is the body of operations that answer {ok}.
 type ModerationOKOutput struct {
 	OK bool `json:"ok"`
-}
-
-func member(ctx context.Context) (string, error) {
-	m, found := reqctx.MemberFrom(ctx)
-	if !found {
-		return "", apperror.Unauthenticated("sign-in required")
-	}
-	return m.UserID, nil
 }
 
 func adminID(ctx context.Context) (string, error) {
@@ -99,8 +91,14 @@ func (h *Handler) Register(api huma.API) {
 	h.registerMember(api)
 	h.registerAppeals(api)
 	h.registerQueues(api)
+	h.registerAdminPhotoQueue(api)
+	h.registerAdminReviewPhoto(api)
 	h.registerActions(api)
-	h.registerVerification(api)
-
+	h.registerAdminVerificationQueue(api)
+	h.registerAdminReviewVerification(api)
+	h.registerMyVerification(api)
+	h.registerStartVerification(api)
+	h.registerCreateVerificationUpload(api)
+	h.registerSubmitVerification(api)
 	// gen:operations
 }

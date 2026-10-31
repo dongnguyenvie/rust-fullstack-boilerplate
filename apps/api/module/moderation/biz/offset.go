@@ -7,8 +7,8 @@ type offsetCursor struct {
 	O int `json:"o"`
 }
 
-// offsetOf reads the offset of a page input.
-func offsetOf(in paging.Input) (int, error) {
+// OffsetOf reads the offset of a page input.
+func OffsetOf(in paging.Input) (int, error) {
 	if in.After == "" {
 		return 0, nil
 	}
@@ -19,8 +19,8 @@ func offsetOf(in paging.Input) (int, error) {
 	return max(c.O, 0), nil
 }
 
-// offsetPage makes a page from rows fetched with limit size+1 at offset.
-func offsetPage[T any](rows []T, in paging.Input, offset int) (paging.Page[T], error) {
+// OffsetPage makes a page from rows fetched with limit size+1 at offset.
+func OffsetPage[T any](rows []T, in paging.Input, offset int) (paging.Page[T], error) {
 	size := in.Size()
 	hasNext := len(rows) > size
 	if hasNext {

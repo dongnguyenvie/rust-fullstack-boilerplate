@@ -6,11 +6,15 @@ package port
 
 import (
 	"context"
+	"encoding/json"
+	"time"
 
 	"api/internal/enum"
 	adminport "api/module/admin/port"
 	"api/module/moderation/biz"
 	"api/module/moderation/model"
+	screeningbiz "api/module/moderation/screening/biz"
+	verificationbiz "api/module/moderation/verification/biz"
 )
 
 // BanQuery is the identity of a sign-in the ban list is asked about.
@@ -31,10 +35,16 @@ const (
 )
 
 // Adapter answers other modules from the moderation use cases.
-type Adapter struct{ svc *biz.Service }
+type Adapter struct {
+	svc        *biz.Service
+	screenings *screeningbiz.PhotoScreenings
+	outcome    *verificationbiz.VerificationOutcome
+}
 
-// New wraps the service.
-func New(svc *biz.Service) *Adapter { return &Adapter{svc: svc} }
+// New wraps the service and the screening and verification use cases other modules read.
+func New(svc *biz.Service, screenings *screeningbiz.PhotoScreenings, outcome *verificationbiz.VerificationOutcome) *Adapter {
+	return &Adapter{svc: svc, screenings: screenings, outcome: outcome}
+}
 
 // FindBan answers a sign-in: the oldest listed entry matching the email, subject or phone, nil
 // when none (ACC-71).
@@ -92,17 +102,17 @@ func (m Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) (
 // reports and flags against the member.
 func (a *Adapter) Sections() []adminport.UserDetailSection {
 	return []adminport.UserDetailSection{
-		section{name: "sanctions", shape: []biz.Action{}, svc: a.svc},
-		section{name: "reports", shape: biz.ReportsSectionData{}, svc: a.svc},
-		section{name: "banList", shape: biz.OnBanListSection{}, svc: a.svc},
-		section{name: "photoScreenings", shape: []biz.PhotoScreening{}, svc: a.svc},
+		section{name: "sanctions", shape: []biz.Action{}, a: a},
+		section{name: "reports", shape: biz.ReportsSectionData{}, a: a},
+		section{name: "banList", shape: biz.OnBanListSection{}, a: a},
+		section{name: "photoScreenings", shape: []PhotoScreening{}, a: a},
 	}
 }
 
 type section struct {
 	name  string
 	shape any
-	svc   *biz.Service
+	a     *Adapter
 }
 
 // Shape is the type of the section.
@@ -115,21 +125,42 @@ func (s section) Name() string { return s.name }
 func (s section) Load(ctx context.Context, userID string, _ bool) (any, error) {
 	switch s.name {
 	case "sanctions":
-		return s.svc.ModerationActions(ctx, userID)
+		return s.a.svc.ModerationActions(ctx, userID)
 	case "banList":
-		return s.svc.OnBanList(ctx, userID)
+		return s.a.svc.OnBanList(ctx, userID)
 	case "photoScreenings":
-		return s.svc.PhotoScreenings(ctx, userID)
+		return s.a.photoScreenings(ctx, userID)
 	}
-	return s.svc.ReportsSection(ctx, userID)
+	return s.a.svc.ReportsSection(ctx, userID)
+}
+
+// PhotoScreening is the newest screening of one profile photo (the "photoScreenings" section).
+type PhotoScreening struct {
+	PhotoID       string                 `json:"photoId"`
+	Status        enum.PhotoReviewStatus `json:"status" enum:"SCREENING,NEEDS_REVIEW,APPROVED,REJECTED"`
+	Labels        json.RawMessage        `json:"labels" type:"array" nullable:"true" doc:"Labels with confidence, as stored by the screening step"`
+	TopConfidence *float64               `json:"topConfidence"`
+	Reason        *string                `json:"reason"`
+	ReviewedAt    *time.Time             `json:"reviewedAt"`
+	CreatedAt     time.Time              `json:"createdAt"`
+}
+
+func (a *Adapter) photoScreenings(ctx context.Context, userID string) ([]PhotoScreening, error) {
+	rows, err := a.screenings.Run(ctx, userID)
+	out := make([]PhotoScreening, len(rows))
+	for i, r := range rows {
+		out[i] = PhotoScreening{PhotoID: r.PhotoID, Status: r.Status, Labels: r.Labels, TopConfidence: r.TopConfidence,
+			Reason: r.Reason, ReviewedAt: r.ReviewedAt, CreatedAt: r.CreatedAt}
+	}
+	return out, err
 }
 
 // VerificationOutcome is the decision of a verification request (the push of NTF-27).
-type VerificationOutcome = biz.VerificationOutcome
+type VerificationOutcome = verificationbiz.Outcome
 
 // VerificationOutcome reads one verification request; ok false when there is none.
 func (a *Adapter) VerificationOutcome(ctx context.Context, id string) (VerificationOutcome, bool, error) {
-	return a.svc.VerificationOutcome(ctx, id)
+	return a.outcome.Run(ctx, id)
 }
 
 // ReportedUserOf is the reported member of a report id (the admin member search by report id).
