@@ -53,13 +53,17 @@ export const ROUTES = {
   app: {
     /** Where sign-in lands: welcome and links to the demo screens. */
     home: page('/app/home'),
+    /** My photos and the members list (photos module). */
+    gallery: page('/app/gallery'),
+    galleryMember: pageWith('/app/gallery/:id()'),
     chats: page('/app/chats'),
     chatDetail: pageWith('/app/chats/:id()'),
     settings: page('/app/settings'),
     /** Download my data; the export-ready email links here (ACC-142). */
     settingsData: page('/app/settings/data'),
-    /** Safety center: report a past match, guidelines (SAF-13, WEB-70). */
+    /** Safety center: block and report, guidelines. */
     safety: page('/app/safety'),
+    members: page('/app/members'),
   },
   /** Admin console — needs a session with an admin role. */
   admin: {
@@ -70,8 +74,6 @@ export const ROUTES = {
     dashboard: page('/admin'),
     reports: page('/admin/reports'),
     reportDetail: pageWith('/admin/reports/:id()'),
-    photos: page('/admin/photos'),
-    verifications: page('/admin/verifications'),
     /** Ban and suspension appeals (MOD-84). */
     appeals: page('/admin/appeals'),
     flags: page('/admin/flags'),
@@ -118,7 +120,9 @@ export const PUBLIC_FOOTER_LINKS = [
  */
 export const APP_NAV = [
   { labelKey: 'nav.app.home', to: ROUTES.app.home, icon: 'House' },
+  { labelKey: 'nav.app.members', to: ROUTES.app.members, icon: 'Users' },
   { labelKey: 'nav.app.chats', to: ROUTES.app.chats, icon: 'MessageCircle' },
+  { labelKey: 'nav.app.gallery', to: ROUTES.app.gallery, icon: 'Images' },
   { labelKey: 'nav.app.settings', to: ROUTES.app.settings, icon: 'Settings' },
 ] as const;
 

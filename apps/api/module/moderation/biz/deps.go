@@ -119,9 +119,8 @@ type Deps struct {
 	Mail    Mailer
 	Config  Config
 
-	Accounts    Accounts
-	Reports     Reports
-	Flags       UserFlags
-	Staff       Staff
-	DemoMembers DemoMembers
+	Accounts Accounts
+	Reports  Reports
+	Flags    UserFlags
+	Staff    Staff
 }

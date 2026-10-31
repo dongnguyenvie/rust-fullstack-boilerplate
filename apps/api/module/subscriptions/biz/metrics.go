@@ -2,15 +2,11 @@ package biz
 
 import (
 	"context"
-	"slices"
 	"time"
 
 	"api/internal/enum"
 	adminport "api/module/admin/port"
 )
-
-// demoBatch is how many member ids one demo-member read takes.
-const demoBatch = 1000
 
 // PlanCount is ACTIVE_SUBSCRIPTIONS for one plan.
 type PlanCount struct {
@@ -26,15 +22,10 @@ type RevenueRow struct {
 	Count    int
 }
 
-// MetricsStore is what the admin metrics need from storage. The aggregates leave out the members
-// in exclude (demo members, ADM-40), which the users module names.
+// MetricsStore is what the admin metrics need from storage.
 type MetricsStore interface {
-	// SubscriberIDs are the members covered by a non-revoked entitlement at dayEnd.
-	SubscriberIDs(ctx context.Context, dayEnd time.Time) ([]string, error)
-	ActiveSubscriptions(ctx context.Context, dayEnd time.Time, exclude []string) ([]PlanCount, error)
-	// RevenueUserIDs are the members with a production transaction purchased in [start, end).
-	RevenueUserIDs(ctx context.Context, start, end time.Time) ([]string, error)
-	Revenue(ctx context.Context, start, end time.Time, exclude []string) ([]RevenueRow, error)
+	ActiveSubscriptions(ctx context.Context, dayEnd time.Time) ([]PlanCount, error)
+	Revenue(ctx context.Context, start, end time.Time) ([]RevenueRow, error)
 }
 
 // Metrics is the ACTIVE_SUBSCRIPTIONS and REVENUE source of the admin dashboard.
@@ -53,34 +44,11 @@ func (m *Metrics) Metrics() []enum.AdminMetric {
 	return []enum.AdminMetric{enum.AdminMetricActiveSubscriptions, enum.AdminMetricRevenue}
 }
 
-// demoAmong are the demo members among ids, asked of the users module in batches.
-func (m *Metrics) demoAmong(ctx context.Context, ids []string) ([]string, error) {
-	var out []string
-	for chunk := range slices.Chunk(ids, demoBatch) {
-		found, err := m.d.DemoMembers.DemoAmong(ctx, chunk)
-		if err != nil {
-			return nil, err
-		}
-		for id := range found {
-			out = append(out, id)
-		}
-	}
-	return out, nil
-}
-
 // Compute implements admin port.MetricSource: members covered at the end of the day once each on
 // their highest plan (SUB-4), and the gross revenue estimate per store and currency (no total
 // row: currencies never add up).
 func (m *Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) ([]adminport.MetricValue, error) {
-	subscribers, err := m.store.SubscriberIDs(ctx, day.End)
-	if err != nil {
-		return nil, err
-	}
-	demo, err := m.demoAmong(ctx, subscribers)
-	if err != nil {
-		return nil, err
-	}
-	plans, err := m.store.ActiveSubscriptions(ctx, day.End, demo)
+	plans, err := m.store.ActiveSubscriptions(ctx, day.End)
 	if err != nil {
 		return nil, err
 	}
@@ -95,15 +63,7 @@ func (m *Metrics) Compute(ctx context.Context, day adminport.MetricDay, _ bool) 
 	out = append([]adminport.MetricValue{{
 		Metric: enum.AdminMetricActiveSubscriptions, Dimensions: map[string]string{}, Value: float64(total),
 	}}, out...)
-	payers, err := m.store.RevenueUserIDs(ctx, day.Start, day.End)
-	if err != nil {
-		return nil, err
-	}
-	demo, err = m.demoAmong(ctx, payers)
-	if err != nil {
-		return nil, err
-	}
-	revenue, err := m.store.Revenue(ctx, day.Start, day.End, demo)
+	revenue, err := m.store.Revenue(ctx, day.Start, day.End)
 	if err != nil {
 		return nil, err
 	}

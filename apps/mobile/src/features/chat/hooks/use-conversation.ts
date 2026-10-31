@@ -11,7 +11,6 @@ import {
   readApiError,
   useRealtimeEvent,
   type ApiError,
-  type ChatCallLog,
   type ChatMessageKind,
   type Result,
 } from '@/core/api';
@@ -19,7 +18,6 @@ import { IMAGE_CONTENT_TYPE, type LocalImage } from '@/shared/utils/image';
 import { putMedia } from '@/core/upload';
 import {
   createChatPhotoUpload,
-  createChatVoiceUpload,
   markConversationRead,
   messages as fetchMessages,
   sendMessage,
@@ -39,8 +37,6 @@ import {
 } from '../conversations-store';
 import type { ChatMessage } from '../types';
 import { prepareChatPhoto } from '../photo';
-import type { RecordedVoice } from './use-voice-recorder';
-import type { Gif } from '../types';
 
 /** CHA-23: messages per page. */
 const PAGE_SIZE = 50;
@@ -50,12 +46,8 @@ const TYPING_THROTTLE_MS = 3000;
 const TYPING_SHOW_MS = 6000;
 /** Catch-up pages after a reconnect before giving up and reloading (CHA-15). */
 const CATCH_UP_PAGES = 5;
-/** CHA-81: AAC in MP4 (.m4a). */
-const VOICE_TYPE = 'audio/mp4';
 /** NTF-2: the server forgets an open conversation after this long without a refresh. */
 const VIEWING_REFRESH_MS = 30_000;
-/** Photo and voice URLs are signed for 5 minutes (CHA-82); older than this, refetch before playing. */
-const SIGNED_URL_FRESH_MS = 4 * 60 * 1000;
 
 /** A send not yet acknowledged by the API (optimistic bubble). */
 type Pending = {
@@ -63,20 +55,13 @@ type Pending = {
   kind: ChatMessageKind;
   text: string | null;
   image: LocalImage | null;
-  gif: Gif | null;
-  voice: RecordedVoice | null;
-  /** Kept once the photo or voice note is uploaded, so a retry only resends the message. */
+  /** Kept once the photo is uploaded, so a retry only resends the message. */
   uploadId: string | null;
   /** 0–1 of the photo PUT while it uploads; null otherwise. */
   progress: number | null;
   createdAt: string;
   failed: boolean;
-  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
-  confirmed: boolean;
 };
-
-/** CHA-61: a text the server wants confirmed before it is sent. */
-export type ConfirmRequest = { clientMessageId: string; text: string };
 
 type BubbleState = 'pending' | 'failed' | 'sending' | 'sent' | 'read' | null;
 
@@ -90,13 +75,6 @@ export type ChatItem = {
   photoUrl: string | null;
   /** CHA-7: 0–1 while my photo uploads; null otherwise. */
   uploadProgress: number | null;
-  gif: Gif | null;
-  /** Signed URL from the API, or the local file while a voice note is pending. */
-  voiceUrl: string | null;
-  voiceDurationMs: number | null;
-  voiceWaveform: number[];
-  /** CHA-114: the call a `CALL` message logs. */
-  call: { status: ChatCallLog['status']; durationS: number | null } | null;
   /** CHA-91: shown as the "Message unsent" placeholder on both sides. */
   unsent: boolean;
   /** CHA-94: own messages only; Unsend is offered while now is before it. */
@@ -114,11 +92,6 @@ function fromMessage(m: ChatMessage): ChatItem {
     text: m.text ?? null,
     photoUrl: m.photoUrl ?? null,
     uploadProgress: null,
-    gif: m.gif ?? null,
-    voiceUrl: m.voiceUrl ?? null,
-    voiceDurationMs: m.voiceDurationMs ?? null,
-    voiceWaveform: m.voiceWaveform ?? [],
-    call: m.call ? { status: m.call.status, durationS: m.call.durationS ?? null } : null,
     unsent: !!m.unsentAt,
     unsendableUntil: m.unsendableUntil ?? null,
     createdAt: m.createdAt,
@@ -142,11 +115,6 @@ function fromPending(p: Pending): ChatItem {
     text: p.text,
     photoUrl: p.image?.uri ?? null,
     uploadProgress: p.progress,
-    gif: p.gif,
-    voiceUrl: p.voice?.uri ?? null,
-    voiceDurationMs: p.voice?.durationMs ?? null,
-    voiceWaveform: p.voice?.waveform ?? [],
-    call: null,
     unsent: false,
     unsendableUntil: null,
     createdAt: p.createdAt,
@@ -184,15 +152,12 @@ export function useConversation(conversationId: string) {
   const [otherTyping, setOtherTyping] = useState(false);
   const [otherReadId, setOtherReadId] = useState<string | null>(null);
   const [appActive, setAppActive] = useState(AppState.currentState === 'active');
-  const [confirming, setConfirming] = useState<ConfirmRequest | null>(null);
 
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
   const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingSentAt = useRef(0);
   const lastMarked = useRef<string | null>(null);
-  /** When each message (and so its signed URLs) was last fetched. */
-  const fetchedAt = useRef(new Map<string, number>());
 
   const closedCodes = (code: string) => {
     if (code !== 'NOT_FOUND') return false;
@@ -202,8 +167,6 @@ export function useConversation(conversationId: string) {
 
   const receive = useCallback((incoming: ChatMessage[]) => {
     if (incoming.length === 0) return;
-    const now = Date.now();
-    incoming.forEach((m) => fetchedAt.current.set(m.id, now));
     setMessages((current) => mergeMessages(current, incoming));
     const landed = new Set(incoming.filter((m) => m.mine).map((m) => m.clientMessageId));
     if (landed.size) setPending((current) => current.filter((p) => !landed.has(p.clientMessageId)));
@@ -283,10 +246,10 @@ export function useConversation(conversationId: string) {
 
   useEffect(
     () =>
-      onConversationClosed((closedId, matchId) => {
-        if (closedId === conversationId || (matchId && matchId === conversation?.matchId)) setClosed(true);
+      onConversationClosed((closedId) => {
+        if (closedId === conversationId) setClosed(true);
       }),
-    [conversationId, conversation?.matchId],
+    [conversationId],
   );
 
   // While the app is in front the server counts the conversation as viewed and skips its push (CHA-16, NTF-2).
@@ -397,15 +360,6 @@ export function useConversation(conversationId: string) {
         if (!closedCodes(error.code)) patchPending(p.clientMessageId, { failed: true, progress: null });
         return fail(error);
       };
-      const rejected = (error: ApiError): Result => {
-        if (error.code === 'CONFIRM_REQUIRED' && p.text) {
-          // CHA-61: nothing was sent and nothing failed; the bubble goes and the dialog decides.
-          setPending((current) => current.filter((x) => x.clientMessageId !== p.clientMessageId));
-          setConfirming({ clientMessageId: p.clientMessageId, text: p.text });
-          return ok();
-        }
-        return failed(error);
-      };
       try {
         let uploadId = p.uploadId;
         if (p.kind === MessageKind.PHOTO && !uploadId && p.image) {
@@ -427,55 +381,34 @@ export function useConversation(conversationId: string) {
           uploadId = put.value.uploadId;
           patchPending(p.clientMessageId, { uploadId, progress: null });
         }
-        if (p.kind === MessageKind.VOICE && !uploadId && p.voice) {
-          const put = await putMedia({
-            file: { uri: p.voice.uri, contentType: VOICE_TYPE },
-            create: (sizeBytes) =>
-              attempt(() => createChatVoiceUpload({ contentType: VOICE_TYPE, sizeBytes })),
-          });
-          if (!put.ok) return failed(put.error);
-          uploadId = put.value.uploadId;
-          patchPending(p.clientMessageId, { uploadId });
-        }
         const sent = await attempt(() =>
           sendMessage(conversationId, {
             clientMessageId: p.clientMessageId,
             text: p.text ?? undefined,
             photoUploadId: p.kind === MessageKind.PHOTO ? (uploadId ?? undefined) : undefined,
-            gifId: p.gif?.id,
-            voiceUploadId: p.kind === MessageKind.VOICE ? (uploadId ?? undefined) : undefined,
-            voiceDurationMs: p.voice?.durationMs,
-            voiceWaveform: p.voice?.waveform,
-            confirmed: p.confirmed || undefined,
           }),
         );
-        if (!sent.ok) return rejected(sent.error);
+        if (!sent.ok) return failed(sent.error);
         receive([sent.value.message]);
         applyMessage(sent.value.message);
         return ok();
       } catch (error) {
-        return rejected(readApiError(error));
+        return failed(readApiError(error));
       }
     },
     [conversationId, receive],
   );
 
-  const enqueue = (
-    p: Pick<Pending, 'kind'> & Partial<Pick<Pending, 'text' | 'image' | 'gif' | 'voice'>>,
-    confirm?: ConfirmRequest,
-  ): Promise<Result> => {
+  const enqueue = (p: Pick<Pending, 'kind'> & Partial<Pick<Pending, 'text' | 'image'>>): Promise<Result> => {
     const item: Pending = {
       text: null,
       image: null,
-      gif: null,
-      voice: null,
       ...p,
-      clientMessageId: confirm?.clientMessageId ?? Crypto.randomUUID(),
+      clientMessageId: Crypto.randomUUID(),
       createdAt: new Date().toISOString(),
       failed: false,
       uploadId: null,
       progress: null,
-      confirmed: !!confirm,
     };
     setPending((current) => [item, ...current]);
     return deliver(item);
@@ -488,12 +421,6 @@ export function useConversation(conversationId: string) {
   };
 
   const sendPhoto = (image: LocalImage) => enqueue({ kind: MessageKind.PHOTO, image });
-
-  /** CHA-73: a tap in the picker sends at once. */
-  const sendGif = (gif: Gif) => enqueue({ kind: MessageKind.GIF, gif });
-
-  /** CHA-80..82: a finished recording (already 1–60 s). */
-  const sendVoice = (voice: RecordedVoice) => enqueue({ kind: MessageKind.VOICE, voice });
 
   /** CHA-90: unsend my message; the placeholder replaces it here and in the list preview. */
   const unsend = async (messageId: string): Promise<Result> => {
@@ -508,49 +435,10 @@ export function useConversation(conversationId: string) {
     return fail({ code: code === 'UNSEND_EXPIRED' ? code : 'UNSEND_FAILED' });
   };
 
-  /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
-  const sendAnyway = (): Promise<Result> => {
-    if (!confirming) return Promise.resolve(ok());
-    setConfirming(null);
-    return enqueue({ kind: MessageKind.TEXT, text: confirming.text }, confirming);
-  };
-
-  /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
-  const editConfirming = (): string | null => {
-    const text = confirming?.text ?? null;
-    setConfirming(null);
-    return text;
-  };
-
   const retry = (key: string): Promise<Result> => {
     const p = pending.find((x) => x.clientMessageId === key);
     return p?.failed ? deliver(p) : Promise.resolve(ok());
   };
-
-  /**
-   * NOL-78: the URL to play a voice note with. A signed URL older than its 5 minutes is
-   * refetched first (the message alone: one message just older than its newer neighbour).
-   * A pending note plays its local file.
-   */
-  const voiceUrl = useCallback(
-    async (key: string): Promise<string | null> => {
-      const pendingVoice = pending.find((p) => p.clientMessageId === key)?.voice;
-      if (pendingVoice) return pendingVoice.uri;
-      const list = messagesRef.current;
-      const index = list.findIndex((m) => fromMessage(m).key === key);
-      const message = list[index];
-      if (!message) return null;
-      if (Date.now() - (fetchedAt.current.get(message.id) ?? 0) < SIGNED_URL_FRESH_MS)
-        return message.voiceUrl ?? null;
-      const newer = list[index - 1];
-      const result = await attempt(() => fetchMessages(conversationId, { first: 1, before: newer?.id }));
-      const fresh = result.ok ? result.value.data?.find((m) => m.id === message.id) : undefined;
-      if (!fresh) return message.voiceUrl ?? null;
-      receive([fresh]);
-      return fresh.voiceUrl ?? null;
-    },
-    [conversationId, pending, receive],
-  );
 
   const items = useMemo(
     () => [...pending.map(fromPending), ...messages.map(fromMessage)],
@@ -560,9 +448,7 @@ export function useConversation(conversationId: string) {
   /** "Seen" sits under my newest sent message once the other member read it. */
   const seenKey = useMemo(() => {
     if (pending.length) return null;
-    const mine = messages.find(
-      (m) => m.mine && m.kind !== MessageKind.CALL && m.status !== MessageStatus.SENDING,
-    );
+    const mine = messages.find((m) => m.mine && m.status !== MessageStatus.SENDING);
     if (!mine) return null;
     const read = mine.status === MessageStatus.READ || (otherReadId != null && otherReadId >= mine.id);
     return read ? fromMessage(mine).key : null;
@@ -582,13 +468,7 @@ export function useConversation(conversationId: string) {
     notifyTyping,
     sendText,
     sendPhoto,
-    sendGif,
-    sendVoice,
-    voiceUrl,
     unsend,
     retry,
-    confirming,
-    sendAnyway,
-    editConfirming,
   };
 }

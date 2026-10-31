@@ -34,6 +34,7 @@ export const routes = {
   paywall: '/paywall',
 
   // Root stacks
+  members: '/members',
   legal: (document: string): Href => ({ pathname: '/legal/[document]', params: { document } }),
   support: (category?: string): Href =>
     category ? { pathname: '/support', params: { category } } : '/support',

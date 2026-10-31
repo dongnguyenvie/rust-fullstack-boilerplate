@@ -6,5 +6,4 @@
 export { default as SafetyActionsMenu } from './components/actions-menu.vue';
 export { default as SafetyHost } from './components/host.vue';
 export { default as SafetyModerationNotice } from './components/moderation-notice.vue';
-export { useReportableContacts } from './composables/use-reportable-contacts';
 export { useSafety } from './composables/use-safety';

@@ -13,7 +13,7 @@ import (
 	"api/module/users/model"
 )
 
-// AdminUserQuery is the member search; empty fields do not filter. Demo members never match.
+// AdminUserQuery is the member search; empty fields do not filter.
 type AdminUserQuery struct {
 	// Email is an exact contact address.
 	Email string
@@ -232,11 +232,11 @@ func (u *AdminDirectory) item(m *model.User, canSeePrivate bool, marks batchMark
 	return item
 }
 
-// Exists implements adminport.UserDirectory: a real (non-demo) member.
+// Exists implements adminport.UserDirectory: a member.
 func (u *AdminDirectory) Exists(ctx context.Context, userID string) (bool, error) {
 	if !ids.Valid(userID) {
 		return false, nil
 	}
 	m, err := u.store.FindUser(ctx, userID)
-	return err == nil && m != nil && !m.IsDemo, err
+	return err == nil && m != nil, err
 }

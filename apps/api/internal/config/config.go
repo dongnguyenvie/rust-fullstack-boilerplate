@@ -62,7 +62,6 @@ type Config struct {
 	Realtime   Realtime
 	Stores     Stores
 	Moderation Moderation
-	Seed       Seed
 }
 
 // DB bounds the database: per-statement time and the connection pool (ENG-575).
@@ -183,15 +182,6 @@ type Stores struct {
 type Moderation struct {
 	// BanListSecret is the HMAC key of the ban list (ACC-70); never change it.
 	BanListSecret string `env:"BAN_LIST_SECRET"`
-}
-
-// Seed is read by the seed command only (first admin, demo members), never by the running API.
-type Seed struct {
-	Demo        bool   `env:"SEED_DEMO" envDefault:"false"`
-	DemoCount   int    `env:"SEED_DEMO_COUNT" envDefault:"200"`
-	DemoCentres string `env:"SEED_DEMO_CENTRES"`
-	DemoRadiusK int    `env:"SEED_DEMO_RADIUS_KM" envDefault:"15"`
-	DevEmail    string `env:"SEED_DEV_EMAIL"`
 }
 
 // Load parses the environment and checks what must hold before boot.

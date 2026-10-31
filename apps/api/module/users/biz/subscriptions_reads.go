@@ -34,18 +34,3 @@ func (r *SubscriptionsReads) Account(ctx context.Context, userID string) (*port.
 		OnboardingCompletedAt: u.OnboardingCompletedAt,
 	}, nil
 }
-
-// DemoAmong implements port.SubscriptionsReads.
-func (r *SubscriptionsReads) DemoAmong(ctx context.Context, ids []string) (map[string]bool, error) {
-	out := map[string]bool{}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	rows, err := r.store.FindUsers(ctx, ids)
-	for i := range rows {
-		if rows[i].IsDemo {
-			out[rows[i].ID] = true
-		}
-	}
-	return out, err
-}

@@ -7,12 +7,11 @@ import (
 )
 
 // ChatMember is what the chats module reads of a member's account: the status that keeps a chat
-// open (CHA-28), the first name and locale shown in a chat and the demo flag the chat metrics leave out (ADM-40).
+// open (CHA-28), the first name and locale shown in a chat.
 type ChatMember struct {
 	Status    enum.MemberStatus
 	FirstName *string
 	Locale    string
-	IsDemo    bool
 }
 
 // ChatsReads answers the chats module's member reads, one query per call.

@@ -23,10 +23,7 @@ import { type MaybeRefOrGetter, ref, toValue, watch } from 'vue';
  * they are read once into `AdminUserDetail`, the shape the detail tabs show.
  */
 
-export interface AdminUserPhoto extends AdminPhoto {
-  screeningStatus: string | null;
-  screeningLabels: unknown;
-}
+export type AdminUserPhoto = AdminPhoto;
 
 export type AdminUserReport = AppealReport;
 export type AdminUserReportMade = ReportMade;
@@ -42,13 +39,7 @@ export interface AdminUserDetail {
   };
   profile: {
     firstName: string | null;
-    age: number | null;
-    birthday: string | null;
-    gender: string | null;
     locale: string | null;
-    bio: string | null;
-    jobTitle: string | null;
-    interests: string[];
   };
   onBanList: boolean;
   photos: AdminUserPhoto[];
@@ -64,8 +55,7 @@ export interface AdminUserDetail {
 }
 
 function toDetail(id: string, sections: AdminUserSections, history: AuditEntry[]): AdminUserDetail {
-  const { account, member, profile, reports, swipes, matches, chat } = sections;
-  const screenings = new Map((sections.photoScreenings ?? []).map((row) => [row.photoId, row]));
+  const { account, member, reports, chat } = sections;
   const reportsReceived = reports.reports ?? [];
   return {
     id,
@@ -76,28 +66,12 @@ function toDetail(id: string, sections: AdminUserSections, history: AuditEntry[]
     },
     profile: {
       firstName: member.firstName,
-      age: member.age,
-      birthday: member.birthday,
-      gender: member.gender,
       locale: member.locale,
-      bio: profile.bio,
-      jobTitle: profile.jobTitle,
-      interests: profile.interests ?? [],
     },
     onBanList: sections.banList.onBanList,
-    photos: (sections.photos ?? []).map((photo) => {
-      const screening = screenings.get(photo.id);
-      return {
-        ...photo,
-        screeningStatus: screening?.status ?? null,
-        screeningLabels: screening?.labels ?? null,
-      };
-    }),
+    photos: sections.photos ?? [],
     subscription: sections.subscription,
     counts: {
-      swipes: swipes.swipes,
-      likes: swipes.likes,
-      matches: matches.matches,
       messagesSent: chat.messagesSent,
       reportsReceived: reportsReceived.length,
     },

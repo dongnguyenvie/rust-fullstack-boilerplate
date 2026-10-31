@@ -12,6 +12,7 @@ import { vi as legal } from '@/features/legal/i18n/vi';
 import { vi as support } from '@/features/support/i18n/vi';
 import { vi as safety } from '@/features/safety/i18n/vi';
 import { vi as home } from '@/features/home/i18n/vi';
+import { vi as members } from '@/features/members/i18n/vi';
 
 /** Every VI message, in the shape of `en` (ENG-493). */
 export const vi: Resources = {
@@ -28,4 +29,5 @@ export const vi: Resources = {
   support,
   safety,
   home,
+  members,
 };

@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { MessageCircle } from 'lucide-react-native';
+import { MessageCircle, UserPlus } from 'lucide-react-native';
 import { useCallback } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { InlineError, LoadError } from '@/shared/components/load-error';
@@ -27,8 +27,16 @@ export function ConversationsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-background" edges={['top']}>
-      <View className="px-[18px] py-2">
+      <View className="flex-row items-center justify-between px-[18px] py-2">
         <Text className="text-2xl font-bold">{t('chat.title')}</Text>
+        <Pressable
+          className="size-10 items-center justify-center"
+          onPress={() => router.push(routes.members)}
+          hitSlop={6}
+          aria-label={t('chat.newMessage')}
+        >
+          <UserPlus size={22} color={palette.accent} />
+        </Pressable>
       </View>
       {conversations.status === 'loading' ? (
         <View>
