@@ -26,15 +26,15 @@ type OnboardingInput struct {
 }
 
 // UpdateOnboarding saves the given steps; also how they are edited later.
-func (s *Service) UpdateOnboarding(ctx context.Context, userID string, in OnboardingInput) (Me, error) {
+func (s *Service) UpdateOnboarding(ctx context.Context, userID string, in OnboardingInput) (MyAccount, error) {
 	if _, err := s.member(ctx, userID); err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	fields := map[string]any{}
 	if in.FirstName != nil {
 		name, err := cleanFirstName(*in.FirstName)
 		if err != nil {
-			return Me{}, err
+			return MyAccount{}, err
 		}
 		fields["first_name"] = name
 	}
@@ -52,10 +52,10 @@ func (s *Service) UpdateOnboarding(ctx context.Context, userID string, in Onboar
 	}
 	if len(fields) > 0 {
 		if err := s.Store.UpdateUser(ctx, userID, fields); err != nil {
-			return Me{}, err
+			return MyAccount{}, err
 		}
 	}
-	return s.Me(ctx, userID)
+	return s.MyAccount(ctx, userID)
 }
 
 // TextArray is a Postgres text[] value; storage turns it into the driver type.
@@ -120,46 +120,46 @@ func ageOn(birthday, now time.Time) int {
 
 // ConfirmBirthday is PRO-4 / P1: one-time. Under 18 (or an identity still blocked) deletes the
 // account at once and blocks its identities for 365 days.
-func (s *Service) ConfirmBirthday(ctx context.Context, userID, birthday string) (Me, error) {
+func (s *Service) ConfirmBirthday(ctx context.Context, userID, birthday string) (MyAccount, error) {
 	u, err := s.member(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if u.BirthdayConfirmedAt != nil {
-		return Me{}, model.ErrBirthdayLocked
+		return MyAccount{}, model.ErrBirthdayLocked
 	}
 	day, err := time.Parse(time.DateOnly, birthday)
 	if err != nil {
-		return Me{}, model.ErrInvalidBirthday
+		return MyAccount{}, model.ErrInvalidBirthday
 	}
 	now := s.Clock.Now()
 	age := ageOn(day, now)
 	if age < 0 || age > model.MaxMemberAge {
-		return Me{}, model.ErrInvalidBirthday
+		return MyAccount{}, model.ErrInvalidBirthday
 	}
 	identities, err := s.Store.ListIdentities(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	blocked, err := s.isUnderageBlocked(ctx, identities)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if age < model.MinMemberAge || blocked {
 		if err := s.deleteUnderage(ctx, userID, identities); err != nil {
-			return Me{}, err
+			return MyAccount{}, err
 		}
-		return Me{}, model.ErrUnderage
+		return MyAccount{}, model.ErrUnderage
 	}
 	// The condition makes a concurrent second confirm a no-op instead of a change.
 	ok, err := s.Store.ConfirmBirthday(ctx, userID, day, now)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if !ok {
-		return Me{}, model.ErrBirthdayLocked
+		return MyAccount{}, model.ErrBirthdayLocked
 	}
-	return s.Me(ctx, userID)
+	return s.MyAccount(ctx, userID)
 }
 
 // LocationInput is the device position and its IANA zone (PRO-8, PRO-12).
@@ -179,9 +179,9 @@ func isTimeZone(tz string) bool {
 
 // UpdateLocation stores the coordinates as given (PRO-8, PRO-10). Updates closer together than
 // USERS_LOCATION_MIN_INTERVAL_S are ignored unless the member moved more than 1 km.
-func (s *Service) UpdateLocation(ctx context.Context, userID string, in LocationInput) (Me, error) {
+func (s *Service) UpdateLocation(ctx context.Context, userID string, in LocationInput) (MyAccount, error) {
 	if math.IsNaN(in.Lat) || math.IsNaN(in.Lng) || in.Lat < -90 || in.Lat > 90 || in.Lng < -180 || in.Lng > 180 {
-		return Me{}, model.ErrInvalidLocation
+		return MyAccount{}, model.ErrInvalidLocation
 	}
 	tz := ""
 	if isTimeZone(in.TimeZone) {
@@ -189,7 +189,7 @@ func (s *Service) UpdateLocation(ctx context.Context, userID string, in Location
 	}
 	u, err := s.member(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	now := s.Clock.Now()
 	interval := s.Settings.LocationMinInterval
@@ -209,39 +209,39 @@ func (s *Service) UpdateLocation(ctx context.Context, userID string, in Location
 	}
 	if len(fields) > 0 {
 		if err := s.Store.UpdateUser(ctx, userID, fields); err != nil {
-			return Me{}, err
+			return MyAccount{}, err
 		}
 	}
-	return s.Me(ctx, userID)
+	return s.MyAccount(ctx, userID)
 }
 
 // CompleteOnboarding is PRO-9: every step done plus the current consent → ACTIVE.
-func (s *Service) CompleteOnboarding(ctx context.Context, userID string) (Me, error) {
+func (s *Service) CompleteOnboarding(ctx context.Context, userID string) (MyAccount, error) {
 	u, err := s.member(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if u.OnboardingCompletedAt != nil {
-		return s.Me(ctx, userID)
+		return s.MyAccount(ctx, userID)
 	}
 	status, err := s.onboardingStatus(ctx, u)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if status.NextStep != enum.OnboardingStepDone {
-		return Me{}, model.ErrOnboardingIncomplete.WithExtra("nextStep", status.NextStep)
+		return MyAccount{}, model.ErrOnboardingIncomplete.WithExtra("nextStep", status.NextStep)
 	}
 	has, err := s.Accounts.HasCurrentConsent(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if !has {
-		return Me{}, model.ErrOnboardingIncomplete.WithExtra("consentRequired", true)
+		return MyAccount{}, model.ErrOnboardingIncomplete.WithExtra("consentRequired", true)
 	}
 	now := s.Clock.Now()
 	done, err := s.Store.CompleteOnboarding(ctx, userID, now)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if done {
 		s.publish(ctx, model.TopicOnboarded, model.LifecycleEvent{UserID: userID})
@@ -253,16 +253,16 @@ func (s *Service) CompleteOnboarding(ctx context.Context, userID string) (Me, er
 			"photo_count": photos, "seconds_since_sign_up": max(0, int(math.Round(now.Sub(u.CreatedAt).Seconds()))),
 		})
 	}
-	return s.Me(ctx, userID)
+	return s.MyAccount(ctx, userID)
 }
 
 // UpdateLocale sets the UI and email language.
-func (s *Service) UpdateLocale(ctx context.Context, userID string, locale enum.Locale) (Me, error) {
+func (s *Service) UpdateLocale(ctx context.Context, userID string, locale enum.Locale) (MyAccount, error) {
 	if _, err := s.member(ctx, userID); err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	if err := s.Store.UpdateUser(ctx, userID, map[string]any{"locale": string(locale)}); err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
-	return s.Me(ctx, userID)
+	return s.MyAccount(ctx, userID)
 }

@@ -44,7 +44,9 @@ func canonicalPhone(raw string) string {
 	}, raw)
 }
 
-func providerSubject(provider, subject string) string { return strings.ToLower(provider) + ":" + subject }
+func providerSubject(provider, subject string) string {
+	return strings.ToLower(provider) + ":" + subject
+}
 
 // IdentityValues are the canonical strings shared by the ban list (moderation) and the underage
 // block, so a value blocked by one hashes the same in the other. Placeholder addresses

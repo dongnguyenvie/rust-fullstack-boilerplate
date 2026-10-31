@@ -1,6 +1,5 @@
 // Package port is what other modules may import from users: member lookups (support,
-// notifications, admin), the passport cities other modules show (profiles, discovery), and the
-// admin member detail that HF-3 modules fill section by section.
+// notifications, admin) and the passport cities other modules show (profiles, discovery).
 package port
 
 import (

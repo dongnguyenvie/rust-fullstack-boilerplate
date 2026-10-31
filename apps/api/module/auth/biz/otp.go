@@ -29,12 +29,12 @@ func sha256Hex(s string) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func otpChallengeKey(id string) string     { return "otp:ch:" + id }
-func otpAttemptsKey(id string) string      { return "otp:att:" + id }
-func otpBurnKey(id string) string          { return "otp:burn:" + id }
-func otpActiveKey(subject string) string   { return "otp:active:" + sha256Hex(subject) }
+func otpChallengeKey(id string) string      { return "otp:ch:" + id }
+func otpAttemptsKey(id string) string       { return "otp:att:" + id }
+func otpBurnKey(id string) string           { return "otp:burn:" + id }
+func otpActiveKey(subject string) string    { return "otp:active:" + sha256Hex(subject) }
 func otpCooldownGate(subject string) string { return "otp:cd:" + sha256Hex(subject) }
-func otpCooldownAt(subject string) string  { return "otp:cdat:" + sha256Hex(subject) }
+func otpCooldownAt(subject string) string   { return "otp:cdat:" + sha256Hex(subject) }
 
 // OtpLimit is one rate limit an OTP request consumes. AlertAt logs `sms_spike` once when the
 // counter reaches it (ACC-154).

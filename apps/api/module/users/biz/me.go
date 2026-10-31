@@ -28,9 +28,9 @@ type OnboardingStatus struct {
 	NextStep  enum.OnboardingStep `json:"nextStep"`
 }
 
-// Me is the signed-in member's own account. Coordinates are the member's own and never shown to
+// MyAccount is the signed-in member's own account. Coordinates are the member's own and never shown to
 // others (PRO-11).
-type Me struct {
+type MyAccount struct {
 	ID                    string            `json:"id"`
 	Email                 *string           `json:"email" doc:"Null for a member who signed up with a phone number only (ACC-152)"`
 	Phone                 *string           `json:"phone"`
@@ -67,20 +67,20 @@ func dateOnly(t *time.Time) *string {
 	return &s
 }
 
-// Me returns the member with its onboarding status (PRO-2).
-func (s *Service) Me(ctx context.Context, userID string) (Me, error) {
+// MyAccount returns the member with its onboarding status (PRO-2).
+func (s *Service) MyAccount(ctx context.Context, userID string) (MyAccount, error) {
 	u, err := s.member(ctx, userID)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	status, err := s.onboardingStatus(ctx, u)
 	if err != nil {
-		return Me{}, err
+		return MyAccount{}, err
 	}
 	return toMe(u, status), nil
 }
 
-func toMe(u *model.User, status OnboardingStatus) Me {
+func toMe(u *model.User, status OnboardingStatus) MyAccount {
 	interested := make([]enum.Gender, 0, len(u.InterestedIn))
 	for _, g := range u.InterestedIn {
 		interested = append(interested, enum.Gender(g))
@@ -90,7 +90,7 @@ func toMe(u *model.User, status OnboardingStatus) Me {
 		g := enum.Gender(*u.Gender)
 		gender = &g
 	}
-	return Me{
+	return MyAccount{
 		ID: u.ID, Email: contactEmailOf(u), Phone: u.Phone, Status: enum.MemberStatus(u.Status), FirstName: u.FirstName,
 		Birthday: dateOnly(u.Birthday), BirthdayConfirmedAt: u.BirthdayConfirmedAt, Gender: gender, InterestedIn: interested,
 		Lat: u.Lat, Lng: u.Lng, LocationUpdatedAt: u.LocationUpdatedAt, TimeZone: u.TimeZone, Locale: localeOf(u.Locale),

@@ -12,6 +12,7 @@ import (
 	"api/common/clock"
 	"api/component/audit"
 	"api/component/cache"
+	"api/component/mailer/templates"
 	"api/component/observability"
 	"api/component/pubsub"
 	"api/component/queue"
@@ -57,9 +58,9 @@ type Entitlements interface {
 	Has(ctx context.Context, userID string, feature enum.PaidFeature) (bool, error)
 }
 
-// Mailer sends a templated mail of packages/email by name.
+// Mailer sends a templated mail of packages/email by name (component/mailer/templates).
 type Mailer interface {
-	Send(ctx context.Context, template, to string, data map[string]any) error
+	Send(ctx context.Context, template, to string, data templates.Data, opts ...templates.Option) error
 }
 
 // Settings are the config values the module reads.
@@ -90,9 +91,8 @@ type Deps struct {
 	Geocoding    Geocoding
 	// ExportSources add the files of other modules to the data export (profiles, photos, ...).
 	ExportSources []ExportSource
-	// AdminSections and AdminIndex are the admin member data other modules own.
-	AdminSections []AdminUserSection
-	AdminIndex    AdminUserIndex
+	// AdminIndex answers the member search filters other modules own.
+	AdminIndex AdminUserIndex
 }
 
 // Store is the persistence of the users module (storage implements it).

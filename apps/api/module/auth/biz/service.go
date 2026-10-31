@@ -10,6 +10,7 @@ import (
 
 	"api/common/clock"
 	"api/component/cache"
+	"api/component/mailer/templates"
 	"api/component/observability"
 	"api/component/pubsub"
 	"api/component/ratelimit"
@@ -27,9 +28,9 @@ type Store interface {
 	AppleGrantStore
 }
 
-// Mailer sends a templated mail of packages/email by name.
+// Mailer sends a templated mail of packages/email by name (component/mailer/templates).
 type Mailer interface {
-	Send(ctx context.Context, template, to string, data map[string]any) error
+	Send(ctx context.Context, template, to string, data templates.Data, opts ...templates.Option) error
 }
 
 // Settings are the config values the module reads.
