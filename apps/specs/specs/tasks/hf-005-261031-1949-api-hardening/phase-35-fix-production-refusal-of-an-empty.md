@@ -3,7 +3,7 @@ title: "HF-5.35 Fix: Production refusal of an empty SMTP_HOST"
 id: HF-5.35
 kind: phase
 plan: HF-5
-status: in-progress
+status: done
 area: api
 model: haiku
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 35
 started: "2026-10-31"
-started_at: "2026-10-31T16:22:06.541Z"
+finished: "2026-10-31"
+minutes: 2
 ---
 
 # HF-5.35 Fix: Production refusal of an empty SMTP_HOST
@@ -32,7 +33,7 @@ Plan: [HF-5](./plan) · found by [HF-5.29](./phase-29-tests)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: apps/api/internal/config/config.go (SMTP_HOST has no envDefault; Load sets localhost only when SMTP_HOST is unset, via os.LookupEnv)
 
 ## Steps
 
@@ -43,10 +44,14 @@ Plan: [HF-5](./plan) · found by [HF-5.29](./phase-29-tests)
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:api`); HF-5.29 reruns the tests -->
+- [x] `pnpm gates:api` passes; `go test ./internal/config/` passes, including TestProductionRefusesStubsAndTheLogMailer (HF-5.29 reruns the tests)
 
 ## Notes
+
+- The failing subtest was correct: SMTP_HOST= in production must be refused. The cause was the envDefault, which caarlos0/env applies to an empty value. Fixed in the implementation; the test is unchanged.
+- Outside production an explicit `SMTP_HOST=` still selects the log mailer (ENG-576); an unset SMTP_HOST still defaults to localhost (Mailpit).
 
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-5-35)
+- 2026-10-31 in-progress → done (task/hf-5-35) in 2m: Empty SMTP_HOST reaches the config: envDefault removed from SMTP_HOST, Load defaults it to localhost only when unset; production refuses an empty value again (ENG-576). Config tests and pnpm gates:api pass.

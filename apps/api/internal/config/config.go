@@ -5,11 +5,15 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
 	"github.com/caarlos0/env/v11"
 )
+
+// defaultSMTPHost is the catch-all Mailpit host of the dev stack, used when SMTP_HOST is unset.
+const defaultSMTPHost = "localhost"
 
 // Drivers of the infrastructure components (internal/app picks the implementation).
 const (
@@ -125,9 +129,12 @@ type S3 struct {
 	PhotoCDNURL string `env:"PHOTO_CDN_URL"`
 }
 
-// Mail is the outgoing SMTP server. An empty SMTP_HOST logs mails instead of sending them.
+// Mail is the outgoing SMTP server. An empty SMTP_HOST logs mails instead of sending them. The
+// envDefault is not on SMTP_HOST: the library replaces an empty value with its default, so an
+// explicit SMTP_HOST= would never reach the production refusal. Load applies the localhost
+// (Mailpit) default only when the variable is unset.
 type Mail struct {
-	SMTPHost          string `env:"SMTP_HOST" envDefault:"localhost"`
+	SMTPHost          string `env:"SMTP_HOST"`
 	SMTPPort          int    `env:"SMTP_PORT" envDefault:"1025"`
 	SMTPUser          string `env:"SMTP_USER"`
 	SMTPPassword      string `env:"SMTP_PASSWORD"`
@@ -235,6 +242,9 @@ func Load() (*Config, error) {
 	}
 	if cfg.AppEnv == "" {
 		cfg.AppEnv = cfg.NodeEnv
+	}
+	if _, set := os.LookupEnv("SMTP_HOST"); !set {
+		cfg.Mail.SMTPHost = defaultSMTPHost
 	}
 	if err := cfg.validate(); err != nil {
 		return nil, err
