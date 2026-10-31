@@ -1245,11 +1245,9 @@
     "gridLabel": "Your photos",
     "photoLabel": "Photo {position}. Drag, or press Alt and an arrow key, to move it.",
     "main": "Main",
-    "underReview": "Under review",
-    "rejected": "Removed: breaks the Community Guidelines",
     "delete": "Delete photo",
     "add": "Add a photo",
-    "hint": "Add 2 to 9 photos. Drop files here or click an empty slot. Drag to reorder; the first photo is your main one.",
+    "hint": "Add up to 9 photos. Drop files here or click an empty slot. Drag to reorder; the first photo is shown first.",
     "errors": {
       "UPLOAD_FAILED": "Upload failed. Try again.",
       "PHOTO_UNREADABLE": "We can't read this file. Use a JPEG, PNG or WebP photo.",
@@ -1260,6 +1258,24 @@
       "PHOTOS_MIN": "Keep at least 2 photos on your profile.",
       "INVALID_ORDER": "Your photos changed. Reload and try again.",
       "NOT_FOUND": "This photo no longer exists."
+    }
+  },
+  "gallery": {
+    "title": "Gallery",
+    "mine": {
+      "title": "My photos",
+      "body": "Upload, reorder and delete your photos."
+    },
+    "members": {
+      "title": "Members",
+      "body": "Open a member's gallery, or block or report them.",
+      "search": "Search by name",
+      "empty": "No members found.",
+      "more": "Load more"
+    },
+    "member": {
+      "title": "Member gallery",
+      "empty": "This member has no photos."
     }
   },
   "onboarding": {
@@ -1526,17 +1542,15 @@
     },
     "center": {
       "title": "Safety",
-      "settingsHint": "Report someone you used to match with, and read our Community Guidelines.",
+      "settingsHint": "Block or report members, and read our Community Guidelines.",
       "open": "Open safety center",
-      "pastTitle": "Report someone you unmatched",
-      "pastBody": "People you matched with in the last 180 days, whoever ended the match. Reporting also blocks them.",
-      "empty": "No past matches to show.",
-      "dates": "Matched {matched} · ended {ended}",
-      "report": "Report",
       "helpTitle": "Staying safe",
       "helpBody": "Read what's allowed on Boilerplate, or contact us if something is wrong.",
       "guidelines": "Community Guidelines",
-      "support": "Contact support"
+      "support": "Contact support",
+      "membersTitle": "Block or report a member",
+      "membersBody": "Find a member in the gallery, then use the menu next to their name or on their gallery. Reporting also blocks them.",
+      "membersLink": "Open the members list"
     },
     "moderationNotice": {
       "title": "A warning from our moderators",
@@ -1638,6 +1652,10 @@
         "settings": {
           "title": "Settings",
           "body": "Language, notifications and your account."
+        },
+        "gallery": {
+          "title": "Gallery",
+          "body": "Your photos and other members' galleries."
         }
       }
     },

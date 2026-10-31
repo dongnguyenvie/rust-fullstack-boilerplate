@@ -4,5 +4,7 @@
  * re-export a file with import side effects, a heavy library or server-only code.
  */
 export { default as PhotosPhotoGrid } from './components/photo-grid.vue';
+export { useMemberDirectory } from './composables/use-member-directory';
+export { useMemberPhotos } from './composables/use-member-photos';
 export { useMyPhotos } from './composables/use-my-photos';
 export { putWithProgress } from './put-with-progress';

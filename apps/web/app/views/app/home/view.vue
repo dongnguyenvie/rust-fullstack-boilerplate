@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MessageCircle, Settings, ShieldCheck } from 'lucide-vue-next';
+import { Images, MessageCircle, Settings, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
@@ -11,6 +11,7 @@ useHead({ title: () => t('app.home.title') });
 
 const LINKS = [
   { key: 'chats', to: ROUTES.app.chats, icon: MessageCircle },
+  { key: 'gallery', to: ROUTES.app.gallery, icon: Images },
   { key: 'safety', to: ROUTES.app.safety, icon: ShieldCheck },
   { key: 'settings', to: ROUTES.app.settings, icon: Settings },
 ] as const;

@@ -1,37 +1,17 @@
 <script setup lang="ts">
-import { useReportableContacts, useSafety } from '~/features/safety';
-import { ArrowLeft, BookOpen, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
+import { ArrowLeft, BookOpen, Images, LifeBuoy, ShieldCheck } from 'lucide-vue-next';
 import { ROUTES } from '~/core/navigation/routes';
-import { ReportContext } from '@repo/core';
 import { useHead, useI18n } from '#imports';
 import { NuxtLink } from '#components';
-import SharedLoadError from '~/shared/components/load-error.vue';
-import { useFormat } from '~/shared/composables/use-format';
-import { Avatar, AvatarFallback, AvatarImage } from '~/shared/ui/avatar';
 import { Button } from '~/shared/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/shared/ui/card';
-import { Skeleton } from '~/shared/ui/skeleton';
 
 /**
- * Safety center (WEB-70): report someone the member was matched with in the
- * last 180 days, whoever ended it (SAF-13); Report is the only action. Links
- * to the Community Guidelines and support.
+ * Safety center: where block and report start (from the members list and a
+ * member's gallery), the Community Guidelines and support.
  */
 const { t } = useI18n();
 useHead({ title: () => t('safety.center.title') });
-
-const safety = useSafety();
-const { contacts, loading, error, refresh } = useReportableContacts();
-
-const { date: formatDate } = useFormat();
-
-function report(contact: (typeof contacts.value)[number]) {
-  safety.openReport({
-    userId: contact.userId,
-    name: contact.firstName ?? null,
-    context: ReportContext.PAST_CONTACT,
-  });
-}
 </script>
 
 <template>
@@ -47,44 +27,16 @@ function report(contact: (typeof contacts.value)[number]) {
 
     <Card>
       <CardHeader>
-        <CardTitle>{{ $t('safety.center.pastTitle') }}</CardTitle>
-        <CardDescription>{{ $t('safety.center.pastBody') }}</CardDescription>
+        <CardTitle>{{ $t('safety.center.membersTitle') }}</CardTitle>
+        <CardDescription>{{ $t('safety.center.membersBody') }}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div v-if="loading" class="flex flex-col gap-3">
-          <Skeleton v-for="n in 3" :key="n" class="h-14 w-full rounded-xl" />
-        </div>
-        <SharedLoadError v-else-if="error" @retry="refresh" />
-        <p v-else-if="!contacts.length" class="text-sm text-muted-foreground">
-          {{ $t('safety.center.empty') }}
-        </p>
-        <ul v-else class="flex flex-col divide-y divide-border">
-          <li v-for="contact in contacts" :key="contact.matchId" class="flex items-center gap-3 py-3">
-            <Avatar class="size-12 shrink-0">
-              <AvatarImage v-if="contact.photo" :src="contact.photo" :alt="contact.firstName ?? ''" />
-              <AvatarFallback>{{ (contact.firstName ?? $t('safety.someone'))[0] }}</AvatarFallback>
-            </Avatar>
-            <div class="min-w-0 flex-1">
-              <p class="truncate font-semibold">{{ contact.firstName ?? $t('safety.someone') }}</p>
-              <p class="truncate text-xs text-muted-foreground">
-                {{
-                  $t('safety.center.dates', {
-                    matched: formatDate(contact.matchedAt),
-                    ended: formatDate(contact.endedAt),
-                  })
-                }}
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              class="rounded-full text-destructive hover:text-destructive"
-              @click="report(contact)"
-            >
-              {{ $t('safety.center.report') }}
-            </Button>
-          </li>
-        </ul>
+        <Button variant="outline" class="rounded-full" as-child>
+          <NuxtLink :to="ROUTES.app.gallery">
+            <Images class="size-4" />
+            {{ $t('safety.center.membersLink') }}
+          </NuxtLink>
+        </Button>
       </CardContent>
     </Card>
 

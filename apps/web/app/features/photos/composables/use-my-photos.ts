@@ -6,7 +6,7 @@ import {
   myPhotos,
   reorderPhotos,
 } from '~/core/api/__generated__/member/photos/photos';
-import { PhotoModerationStatus, type Photo } from '~/core/api/__generated__/member/models';
+import type { Photo } from '~/core/api/__generated__/member/models';
 import { reportError } from '~/core/analytics/report-error';
 import { apiFailure, errorFailure, WebErrorCode, type ApiFailure } from '~/core/api/api-errors';
 import { PHOTO_UPLOAD_TYPE } from '../photo-limits';
@@ -25,10 +25,10 @@ export interface PendingUpload {
 }
 
 /**
- * The member's own photos (PRO-20 to PRO-29) with the web upload flow:
+ * The member's own photos with the web upload flow:
  * resize → `createPhotoUpload` → presigned PUT with progress →
  * `confirmPhotoUpload`. Files go up one at a time so they take positions in
- * the order they were picked. Used by onboarding and the profile editor.
+ * the order they were picked. Used by the gallery page.
  */
 export function useMyPhotos() {
   const photos = ref<Photo[]>([]);
@@ -37,21 +37,16 @@ export function useMyPhotos() {
 
   const loading = ref(false);
 
-  /** Non-rejected photos count toward the 2-photo minimum (PRO-7). */
-  const usableCount = computed(
-    () => photos.value.filter((photo) => photo.moderationStatus !== PhotoModerationStatus.REJECTED).length,
-  );
   const activeUploads = computed(() => uploads.value.filter((upload) => !upload.failure).length);
-  /** Rejected photos keep their slot (PRO-29), as do uploads in flight. */
+  /** Uploads in flight keep their slot. */
   const freeSlots = computed(() => Math.max(0, PHOTO_LIMITS.max - photos.value.length - activeUploads.value));
-  const hasMinimum = computed(() => usableCount.value >= PHOTO_LIMITS.min);
   const busy = computed(() => activeUploads.value > 0);
 
   async function refresh(): Promise<ApiFailure | null> {
     loading.value = true;
     try {
       const data = await myPhotos();
-      photos.value = [...(data.photos ?? [])].sort((a, b) => a.position - b.position);
+      photos.value = [...(data.data ?? [])].sort((a, b) => a.position - b.position);
       return null;
     } catch (error) {
       failure.value = errorFailure(error);
@@ -91,18 +86,29 @@ export function useMyPhotos() {
 
     let uploadId: string;
     let uploadUrl: string;
+    let uploadHeaders: Record<string, string> | undefined;
     try {
-      ({ uploadId, uploadUrl } = (
-        await createPhotoUpload({ contentType: PHOTO_UPLOAD_TYPE, sizeBytes: image.blob.size })
-      ).upload);
+      ({
+        uploadId,
+        url: uploadUrl,
+        headers: uploadHeaders,
+      } = await createPhotoUpload({
+        contentType: PHOTO_UPLOAD_TYPE,
+        sizeBytes: image.blob.size,
+      }));
     } catch (error) {
       return errorFailure(error);
     }
 
     try {
-      await putWithProgress(uploadUrl, image.blob, PHOTO_UPLOAD_TYPE, (fraction) =>
+      await putWithProgress(
+        uploadUrl,
+        image.blob,
+        PHOTO_UPLOAD_TYPE,
         // The PUT is most of the wait; leave the last slice for confirm.
-        patchUpload(key, { progress: fraction * 0.95 }),
+        (fraction) => patchUpload(key, { progress: fraction * 0.95 }),
+        undefined,
+        uploadHeaders,
       );
     } catch {
       // A dropped connection or a refused PUT: the tile says so and the member retries.
@@ -150,11 +156,11 @@ export function useMyPhotos() {
       failure.value = errorFailure(error);
       return failure.value;
     }
-    // Positions are compacted server-side (PRO-23); reload rather than guess.
+    // Positions are compacted server-side; reload rather than guess.
     return refresh();
   }
 
-  /** Moves a photo and sends the full new order (PRO-22). */
+  /** Moves a photo and sends the full new order. */
   async function movePhoto(from: number, to: number): Promise<ApiFailure | null> {
     if (from === to || from < 0 || to < 0 || from >= photos.value.length || to >= photos.value.length)
       return null;
@@ -165,8 +171,8 @@ export function useMyPhotos() {
     next.splice(to, 0, moved!);
     photos.value = next;
     try {
-      const data = await reorderPhotos({ photoIds: next.map((photo) => photo.id) });
-      photos.value = [...(data.photos ?? [])].sort((a, b) => a.position - b.position);
+      const data = await reorderPhotos({ ids: next.map((photo) => photo.id) });
+      photos.value = [...(data.data ?? [])].sort((a, b) => a.position - b.position);
       return null;
     } catch (error) {
       photos.value = previous;
@@ -183,9 +189,7 @@ export function useMyPhotos() {
     photos,
     uploads,
     failure,
-    usableCount,
     freeSlots,
-    hasMinimum,
     busy,
     loading,
     refresh,

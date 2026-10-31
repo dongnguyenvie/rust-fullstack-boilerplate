@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { PHOTO_LIMITS } from '@repo/core';
 import { ImagePlus, X } from 'lucide-vue-next';
-import { PhotoModerationStatus } from '~/core/api/__generated__/member/models';
 import { useErrorMessage } from '~/core/api/composables/use-error-message';
 import type { useMyPhotos } from '../composables/use-my-photos';
 import { computed, ref } from 'vue';
@@ -10,7 +9,7 @@ import SharedSpinner from '~/shared/components/spinner.vue';
 
 /**
  * The 3 × 3 photo grid: photos in position order (the first is the main
- * photo, PRO-22), uploads in flight, then empty slots. Files arrive by the
+ * photo), uploads in flight, then empty slots. Files arrive by the
  * file picker or by dropping them anywhere on the grid; photos are reordered
  * by dragging one tile onto another, or with Alt + arrow keys.
  */
@@ -114,18 +113,6 @@ function onTileKey(index: number, event: KeyboardEvent) {
           class="absolute left-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-3xs font-semibold text-primary-foreground"
         >
           {{ $t('photos.main') }}
-        </span>
-        <span
-          v-if="photo.moderationStatus === PhotoModerationStatus.PENDING"
-          class="absolute inset-x-1.5 bottom-1.5 rounded-full bg-background/90 px-2 py-0.5 text-center text-3xs font-medium"
-        >
-          {{ $t('photos.underReview') }}
-        </span>
-        <span
-          v-else-if="photo.moderationStatus === PhotoModerationStatus.REJECTED"
-          class="absolute inset-0 flex items-center justify-center bg-destructive/70 p-2 text-center text-xs font-semibold text-white"
-        >
-          {{ $t('photos.rejected') }}
         </span>
         <button
           type="button"
