@@ -13,7 +13,7 @@ branch:
 blocked_by: [BP-1.23, BP-1.32, BP-1.33, BP-1.34]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 35
 ---
 
@@ -50,5 +50,7 @@ The whole plan branch passes the full set once; the API and the worker boot; the
 - [ ] As in step 2.
 
 ## Notes
+
+- Coordinator: scripts/strip-terms.mjs was rewritten by BP-1.30 for the NEXT fork (it now lists this boilerplate's demo-module terms), so pnpm check:strip is expected to report the next-fork baseline (names ~220, terms ~6000 per BP-1.30 Notes); it is not a gate of this plan. Report its counts only.
 
 ## Log
