@@ -19,14 +19,18 @@ type CreateSupportScreenshotUploadInputBody struct {
 	FileSize    int    `json:"fileSize" minimum:"1" maximum:"5242880" doc:"Bytes, at most 5 MB"`
 }
 
+// UploadStruct is the upload of createSupportScreenshotUpload; the name keeps the schema the
+// contract already published (D9.1).
+type UploadStruct struct {
+	File      SupportFile `json:"file"`
+	UploadURL string      `json:"uploadUrl"`
+	ExpiresIn int         `json:"expiresIn"`
+	ExpiresAt time.Time   `json:"expiresAt"`
+}
+
 // CreateSupportScreenshotUploadOutputBody is the response of createSupportScreenshotUpload.
 type CreateSupportScreenshotUploadOutputBody struct {
-	Upload struct {
-		File      SupportFile `json:"file"`
-		UploadURL string      `json:"uploadUrl"`
-		ExpiresIn int         `json:"expiresIn"`
-		ExpiresAt time.Time   `json:"expiresAt"`
-	} `json:"upload"`
+	Upload UploadStruct `json:"upload"`
 }
 
 type createSupportScreenshotUploadInput struct {
