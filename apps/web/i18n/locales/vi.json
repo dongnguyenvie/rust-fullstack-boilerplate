@@ -1418,12 +1418,9 @@
     }
   },
   "chat": {
-    "someone": "Người tương hợp",
+    "someone": "Một thành viên",
     "photoMessage": "📷 Ảnh",
-    "gifMessage": "GIF",
-    "voiceMessage": "🎤 Tin nhắn thoại",
     "unsentMessage": "Tin nhắn đã bị thu hồi",
-    "newMatchPreview": "Tương hợp mới · gửi lời chào",
     "youSaid": "Bạn: {text}",
     "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
     "unreadBadge": "{count} chưa đọc",
@@ -1431,46 +1428,19 @@
     "back": "Quay lại trò chuyện",
     "empty": {
       "title": "Chưa có cuộc trò chuyện nào",
-      "body": "Gửi tin nhắn cho một người tương hợp và cuộc trò chuyện sẽ hiện ở đây.",
-      "action": "Xem tương hợp"
+      "body": "Gửi tin nhắn cho một thành viên và cuộc trò chuyện sẽ hiện ở đây.",
+      "action": "Tìm thành viên"
     },
     "pick": {
       "title": "Tin nhắn của bạn",
       "body": "Chọn một cuộc trò chuyện để bắt đầu."
     },
-    "emptyConversation": "Bạn và {name} đã tương hợp. Hãy chào nhau nhé!",
-    "icebreakers": "Chưa biết mở lời? Chọn một gợi ý để dùng.",
-    "confirm": {
-      "title": "Bạn chắc chứ?",
-      "body": "Tin nhắn này có thể làm {name} tổn thương. Những tin nhắn như vậy có thể khiến tài khoản của bạn bị báo cáo hoặc bị khoá.",
-      "edit": "Sửa",
-      "send": "Vẫn gửi"
-    },
+    "emptyConversation": "Hãy chào {name}!",
     "typing": "{name} đang nhập",
     "openPhoto": "Mở ảnh",
     "photo": "Ảnh",
     "photoDescription": "Một ảnh được gửi trong cuộc trò chuyện này.",
     "dropPhoto": "Thả ảnh vào đây để gửi",
-    "gif": {
-      "button": "GIF",
-      "title": "Gửi GIF",
-      "description": "Tìm GIF và chọn một ảnh để gửi.",
-      "search": "Tìm trên GIPHY",
-      "empty": "Không tìm thấy GIF nào. Hãy thử từ khác.",
-      "send": "Gửi GIF này",
-      "attribution": "Powered by GIPHY"
-    },
-    "voice": {
-      "record": "Ghi tin nhắn thoại",
-      "recording": "Đang ghi âm…",
-      "cancel": "Hủy ghi âm",
-      "send": "Gửi tin nhắn thoại",
-      "play": "Phát tin nhắn thoại",
-      "pause": "Tạm dừng tin nhắn thoại",
-      "permission": "Hãy cho phép trình duyệt dùng micrô để ghi tin nhắn thoại.",
-      "unsupported": "Trình duyệt này không ghi được tin nhắn thoại.",
-      "tooShort": "Tin nhắn thoại cần dài ít nhất 1 giây."
-    },
     "unsend": {
       "menu": "Tùy chọn tin nhắn",
       "action": "Thu hồi",
@@ -1509,7 +1479,8 @@
     "title": "Trò chuyện",
     "conversation": {
       "title": "Cuộc trò chuyện"
-    }
+    },
+    "newConversationPreview": "Hãy chào nhau"
   },
   "safety": {
     "someone": "người này",
@@ -1669,6 +1640,16 @@
           "body": "Ngôn ngữ, thông báo và tài khoản của bạn."
         }
       }
+    },
+    "members": {
+      "title": "Thành viên"
+    }
+  },
+  "members": {
+    "message": "Nhắn tin",
+    "empty": {
+      "title": "Chưa có thành viên khác",
+      "body": "Khi có người khác tham gia, họ sẽ hiện ở đây."
     }
   }
 }

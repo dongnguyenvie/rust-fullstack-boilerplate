@@ -2,7 +2,6 @@ import { ErrorCode, MESSAGE_LIMITS } from '@repo/core';
 import {
   conversation as fetchConversation,
   createChatPhotoUpload,
-  createChatVoiceUpload,
   markConversationRead,
   messages as fetchMessagesPage,
   sendMessage,
@@ -31,14 +30,11 @@ import {
   newClientMessageId,
   type ChatBubble,
   type ChatConversationItem,
-  type ChatGif,
   type ChatMessageItem,
-  type VoiceNote,
 } from '../chat-types';
 import { ChatPhotoError, resizeChatPhoto } from '../resize-chat-photo';
 import { useChatInbox } from './use-chat-inbox';
 import { onChatEvent } from '../chat-events';
-import { useItsAMatch } from '~/features/matches';
 import { computed, onBeforeUnmount, onMounted, ref, type Ref, watch } from 'vue';
 
 /** One of my messages that the server has not confirmed yet (CHA-9). */
@@ -46,27 +42,15 @@ interface LocalMessage {
   clientMessageId: string;
   kind: ChatMessageKind;
   text: string | null;
-  /** Photo or voice: the file, kept for a retry, and its object URL for the bubble. */
+  /** Photo: the file, kept for a retry, and its object URL for the bubble. */
   blob: Blob | null;
   previewUrl: string | null;
-  /** Photo or voice: set once the PUT succeeded, so a retry only resends the message. */
+  /** Photo: set once the PUT succeeded, so a retry only resends the message. */
   uploadId: string | null;
-  /** GIF (CHA-73): shown as picked; the server looks it up again by id. */
-  gif: ChatGif | null;
-  /** Voice (CHA-81..83): the recording's type, length and waveform. */
-  voice: Omit<VoiceNote, 'blob'> | null;
   createdAt: string;
   state: 'pending' | 'failed';
   /** Why a send failed (`chat.errors.<CODE>`, ENG-96). */
   failure: ApiFailure | null;
-  /** CHA-60: "Send anyway" after `CONFIRM_REQUIRED`. */
-  confirmed: boolean;
-}
-
-/** CHA-61: a text the server wants confirmed before it is sent. */
-export interface ConfirmRequest {
-  clientMessageId: string;
-  text: string;
 }
 
 function isClosed(failure: ApiFailure | null | undefined): boolean {
@@ -85,8 +69,7 @@ async function attempt<T>(call: () => Promise<T>): Promise<ActionResult<T>> {
 /**
  * One open conversation (CHA-5..19, WEB-59..65): history paged back 50 at a
  * time, optimistic sends keyed by `clientMessageId` with retry, photo sends
- * (resize → `createChatPhotoUpload` → PUT → `sendMessage`), GIFs (CHA-73),
- * voice notes (`createChatVoiceUpload` → PUT → `sendMessage`, CHA-82),
+ * (resize → `createChatPhotoUpload` → PUT → `sendMessage`),
  * unsend (CHA-90) and live placeholders (CHA-92), the other
  * member's typing and read position, and marking read while `canRead` (the
  * newest message is on screen and the tab has focus). A conversation that
@@ -98,7 +81,6 @@ export function useConversation(
   options: { canRead: Ref<boolean>; onClosed: () => void },
 ) {
   const inbox = useChatInbox();
-  const { version } = useItsAMatch();
 
   const conversation = ref<ChatConversationItem | null>(null);
   const status = ref<'loading' | 'ready' | 'error' | 'closed'>('loading');
@@ -111,7 +93,6 @@ export function useConversation(
   const refreshError = ref<ApiFailure | null>(null);
   const otherTyping = ref(false);
   const otherLastReadId = ref<string | null>(null);
-  const confirming = ref<ConfirmRequest | null>(null);
 
   function close() {
     if (status.value === 'closed') return;
@@ -242,21 +223,6 @@ export function useConversation(
       uploadId = created.data.uploadId;
       patchLocal(local.clientMessageId, { uploadId });
     }
-    if (local.kind === ChatMessageKind.VOICE && !uploadId) {
-      const blob = local.blob!;
-      const contentType = local.voice!.contentType;
-      const created = await attempt(() => createChatVoiceUpload({ contentType, sizeBytes: blob.size }));
-      if (isClosed(created.failure)) return close();
-      if (!created.data) return fail(local.clientMessageId, created.failure);
-      try {
-        await putWithProgress(created.data.uploadUrl, blob, contentType, () => {});
-      } catch {
-        // The PUT did not get through (offline, aborted): the bubble offers a retry.
-        return fail(local.clientMessageId, apiFailure(WebErrorCode.NETWORK));
-      }
-      uploadId = created.data.uploadId;
-      patchLocal(local.clientMessageId, { uploadId });
-    }
     const { data, failure } = await attempt(() =>
       sendMessage(conversationId, {
         clientMessageId: local.clientMessageId,
@@ -264,12 +230,6 @@ export function useConversation(
       }),
     );
     if (isClosed(failure)) return close();
-    if (failure && failure.code === ErrorCode.CONFIRM_REQUIRED && local.text) {
-      // CHA-61: nothing was sent; the bubble goes and the dialog decides.
-      dropLocals((item) => item.clientMessageId === local.clientMessageId);
-      confirming.value = { clientMessageId: local.clientMessageId, text: local.text };
-      return;
-    }
     if (!data) return fail(local.clientMessageId, failure);
     upsert([data.message]);
     inbox.applyMessage(data.message);
@@ -277,40 +237,23 @@ export function useConversation(
 
   /** What `sendMessage` carries besides the ids, by kind (CHA-5). */
   function contentInput(local: LocalMessage, uploadId: string | null) {
-    switch (local.kind) {
-      case ChatMessageKind.PHOTO:
-        return { photoUploadId: uploadId ?? undefined };
-      case ChatMessageKind.GIF:
-        return { gifId: local.gif!.id };
-      case ChatMessageKind.VOICE:
-        return {
-          voiceUploadId: uploadId ?? undefined,
-          voiceDurationMs: local.voice!.durationMs,
-          voiceWaveform: local.voice!.waveform,
-        };
-      default:
-        return { text: local.text ?? undefined, confirmed: local.confirmed || undefined };
-    }
+    if (local.kind === ChatMessageKind.PHOTO) return { photoUploadId: uploadId ?? undefined };
+    return { text: local.text ?? undefined };
   }
 
   function enqueue(
-    partial: Pick<LocalMessage, 'kind'> &
-      Partial<Pick<LocalMessage, 'text' | 'blob' | 'previewUrl' | 'gif' | 'voice'>>,
-    confirm?: ConfirmRequest,
+    partial: Pick<LocalMessage, 'kind'> & Partial<Pick<LocalMessage, 'text' | 'blob' | 'previewUrl'>>,
   ) {
     const message: LocalMessage = {
       text: null,
       blob: null,
       previewUrl: null,
-      gif: null,
-      voice: null,
       ...partial,
-      clientMessageId: confirm?.clientMessageId ?? newClientMessageId(),
+      clientMessageId: newClientMessageId(),
       createdAt: new Date().toISOString(),
       state: 'pending',
       failure: null,
       uploadId: null,
-      confirmed: !!confirm,
     };
     locals.value = [...locals.value, message];
     void deliver(message);
@@ -340,21 +283,6 @@ export function useConversation(
     return null;
   }
 
-  /** CHA-75: a picked GIF goes at once. */
-  function sendGif(gif: ChatGif) {
-    if (status.value !== 'ready') return;
-    stopTyping();
-    enqueue({ kind: ChatMessageKind.GIF, gif });
-  }
-
-  /** CHA-80..83: a finished recording; the upload happens once, a retry only resends. */
-  function sendVoice(note: VoiceNote) {
-    if (status.value !== 'ready') return;
-    stopTyping();
-    const { blob, ...voice } = note;
-    enqueue({ kind: ChatMessageKind.VOICE, blob, previewUrl: URL.createObjectURL(blob), voice });
-  }
-
   /** CHA-90: resolves to a failure when it did not work; anything but `UNSEND_EXPIRED` or a lost connection reads as `UNSEND_FAILED`. */
   async function unsend(messageId: string): Promise<ApiFailure | null> {
     const { data, failure } = await attempt(() => unsendMessage(messageId));
@@ -368,21 +296,6 @@ export function useConversation(
     upsert([data.message]);
     inbox.applyUnsent(data.message);
     return null;
-  }
-
-  /** CHA-61 "Send anyway": the same `clientMessageId`, now with `confirmed`. */
-  function sendAnyway() {
-    const request = confirming.value;
-    if (!request) return;
-    confirming.value = null;
-    enqueue({ kind: ChatMessageKind.TEXT, text: request.text }, request);
-  }
-
-  /** CHA-61 "Edit": closes the dialog and hands the text back to the composer. */
-  function editConfirming(): string | null {
-    const text = confirming.value?.text ?? null;
-    confirming.value = null;
-    return text;
   }
 
   /** Same `clientMessageId`, so a send that did reach the server is not doubled (CHA-9). */
@@ -471,12 +384,6 @@ export function useConversation(
 
   const offEvent = onChatEvent((event) => {
     if (event.type === 'resync') return void catchUp();
-    if (event.type === 'videoCalls') {
-      if (event.conversationId === conversationId && conversation.value) {
-        conversation.value = { ...conversation.value, videoCalls: event.videoCalls };
-      }
-      return;
-    }
     if (event.message.conversationId !== conversationId) return;
     if (event.type === 'unsent') {
       // CHA-92: replace by id; one outside the loaded pages shows on its own when paged in.
@@ -487,10 +394,7 @@ export function useConversation(
     upsert([event.message]);
   });
 
-  // MAT-31: a match change may have closed this conversation.
-  watch(version, () => void loadConversation());
-
-  /** A signed photo or voice URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
+  /** A signed photo URL lasts 5 minutes: the message just newer than an expired one pages back to exactly it. */
   const refreshedAt = new Map<string, number>();
   async function refreshPhoto(messageId: string) {
     // At most once per signed URL lifetime, so a URL that keeps failing does not loop.
@@ -516,13 +420,8 @@ export function useConversation(
       kind: message.kind,
       text: message.text ?? null,
       photoUrl: message.photoUrl ?? null,
-      gif: message.gif ?? null,
-      voiceUrl: message.voiceUrl ?? null,
-      voiceDurationMs: message.voiceDurationMs ?? null,
-      voiceWaveform: message.voiceWaveform ?? [],
       unsentAt: message.unsentAt ?? null,
       unsendableUntil: message.unsendableUntil ?? null,
-      call: message.call ?? null,
       createdAt: message.createdAt,
       status:
         message.mine && message.status !== ChatMessageStatus.SENDING && lastRead && lastRead >= message.id
@@ -539,13 +438,8 @@ export function useConversation(
       kind: local.kind,
       text: local.text,
       photoUrl: local.kind === ChatMessageKind.PHOTO ? local.previewUrl : null,
-      gif: local.gif,
-      voiceUrl: local.kind === ChatMessageKind.VOICE ? local.previewUrl : null,
-      voiceDurationMs: local.voice?.durationMs ?? null,
-      voiceWaveform: local.voice?.waveform ?? [],
       unsentAt: null,
       unsendableUntil: null,
-      call: null,
       createdAt: local.createdAt,
       status: ChatMessageStatus.SENDING,
       local: local.state,
@@ -582,14 +476,9 @@ export function useConversation(
     catchUp,
     sendText,
     sendPhoto,
-    sendGif,
-    sendVoice,
     unsend,
     retry,
     discard,
-    confirming,
-    sendAnyway,
-    editConfirming,
     typing,
     stopTyping,
     refreshPhoto,

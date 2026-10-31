@@ -1418,12 +1418,9 @@
     }
   },
   "chat": {
-    "someone": "Your match",
+    "someone": "Someone",
     "photoMessage": "📷 Photo",
-    "gifMessage": "GIF",
-    "voiceMessage": "🎤 Voice message",
     "unsentMessage": "Message unsent",
-    "newMatchPreview": "New match · say hi",
     "youSaid": "You: {text}",
     "unread": "{count} unread message | {count} unread messages",
     "unreadBadge": "{count} unread",
@@ -1431,46 +1428,19 @@
     "back": "Back to chats",
     "empty": {
       "title": "No conversations yet",
-      "body": "Send a message to a match and your conversation shows up here.",
-      "action": "See your matches"
+      "body": "Send a message to a member and your conversation shows up here.",
+      "action": "Find members"
     },
     "pick": {
       "title": "Your messages",
       "body": "Pick a conversation to start chatting."
     },
-    "emptyConversation": "You matched with {name}. Say hi!",
-    "icebreakers": "Need an opener? Pick one to use it.",
-    "confirm": {
-      "title": "Are you sure?",
-      "body": "This message may be hurtful to {name}. Messages like this can get your account reported or banned.",
-      "edit": "Edit",
-      "send": "Send anyway"
-    },
+    "emptyConversation": "Say hi to {name}!",
     "typing": "{name} is typing",
     "openPhoto": "Open photo",
     "photo": "Photo",
     "photoDescription": "A photo sent in this conversation.",
     "dropPhoto": "Drop a photo to send it",
-    "gif": {
-      "button": "GIF",
-      "title": "Send a GIF",
-      "description": "Search GIFs and pick one to send it.",
-      "search": "Search GIPHY",
-      "empty": "No GIFs found. Try another word.",
-      "send": "Send this GIF",
-      "attribution": "Powered by GIPHY"
-    },
-    "voice": {
-      "record": "Record a voice message",
-      "recording": "Recording…",
-      "cancel": "Cancel recording",
-      "send": "Send voice message",
-      "play": "Play voice message",
-      "pause": "Pause voice message",
-      "permission": "Allow microphone access in your browser to record a voice message.",
-      "unsupported": "This browser can't record voice messages.",
-      "tooShort": "Voice messages need to be at least 1 second long."
-    },
     "unsend": {
       "menu": "Message options",
       "action": "Unsend",
@@ -1509,7 +1479,8 @@
     "title": "Chat",
     "conversation": {
       "title": "Conversation"
-    }
+    },
+    "newConversationPreview": "Say hi"
   },
   "safety": {
     "someone": "this person",
@@ -1669,6 +1640,16 @@
           "body": "Language, notifications and your account."
         }
       }
+    },
+    "members": {
+      "title": "Members"
+    }
+  },
+  "members": {
+    "message": "Message",
+    "empty": {
+      "title": "No other members yet",
+      "body": "When someone else joins, they show up here."
     }
   }
 }
