@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/gin-gonic/gin"
@@ -9,6 +10,7 @@ import (
 	"api/component/queue"
 	"api/internal/platform"
 	"api/module/admin"
+	adminport "api/module/admin/port"
 	"api/module/appconfig"
 	"api/module/auth"
 	"api/module/chats"
@@ -105,13 +107,15 @@ func modules(d platform.Deps) []Module {
 	}
 	w.resolve = ch.Port().ResolvePhoto
 	return []Module{
-		admin.New(d, admin.WithMetricSources(us.Metrics(), mod.Port().Metrics()), admin.WithUserDirectory(us.Directory()),
-			admin.WithUserDetailSections(us.DetailSections()...),
-			admin.WithUserDetailSections(ph.Port().Section(), pr.Port().Section()), admin.WithUserDetailSections(mod.Port().Sections()...),
-			admin.WithMetricSources(sw.MetricSource(), mt.MetricSource()),
-			admin.WithUserDetailSections(sw.UserDetailSection(), mt.UserDetailSection()),
-			admin.WithMetricSources(ch.MetricSource()), admin.WithUserDetailSections(ch.UserDetailSection()),
-			admin.WithMetricSources(sb.MetricSource()), admin.WithUserDetailSections(sb.UserDetailSection())),
+		admin.New(d, provide("admin", admin.Providers{
+			Sources: []adminport.MetricSource{
+				us.Metrics(), mod.Port().Metrics(), sw.MetricSource(), mt.MetricSource(), ch.MetricSource(), sb.MetricSource(),
+			},
+			Users: us.Directory(),
+			Sections: slices.Concat(us.DetailSections(), []adminport.UserDetailSection{ph.Port().Section(), pr.Port().Section()},
+				mod.Port().Sections(), []adminport.UserDetailSection{sw.UserDetailSection(), mt.UserDetailSection(),
+					ch.UserDetailSection(), sb.UserDetailSection()}),
+		})),
 		fl,
 		ac,
 		support.New(d, fl.Port()),

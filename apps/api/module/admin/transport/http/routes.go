@@ -1,5 +1,6 @@
-// Package http is the REST surface of the admin module: staff sign-in, accounts, the audit log,
-// the metrics dashboard and the member console, all under /v1/admin.
+// Package http is the REST surface of the admin module, one file per operation (ENG-355): staff
+// sign-in, accounts, the audit log, the metrics dashboard and the member console, all under
+// /v1/admin.
 package http
 
 import (
@@ -26,34 +27,39 @@ const (
 	tagUsers    = "admin-users"
 )
 
-// Handler holds the use cases the operations call.
+// Handler builds each operation's use case from the module's store and deps.
 type Handler struct {
-	Auth     *biz.Auth
-	Accounts *biz.Accounts
-	Audit    *biz.AuditLog
-	Metrics  *biz.Metrics
-	Users    *biz.Users
-	Guards   *middleware.Guards
-	Limiter  ratelimit.Limiter
+	Store   biz.Store
+	Deps    biz.Deps
+	Guards  *middleware.Guards
+	Limiter ratelimit.Limiter
 }
 
-// OK is the body of a command that returns nothing.
-type OK struct {
-	OK bool `json:"ok"`
+// Register adds every admin operation to api (the /v1 group).
+func (h *Handler) Register(api huma.API) {
+	h.registerAdminSignIn(api)
+	h.registerAdminVerifyTotp(api)
+	h.registerAdminSetupTotp(api)
+	h.registerAdminConfirmTotp(api)
+	h.registerAdminRefresh(api)
+	h.registerAdminSignOut(api)
+	h.registerAdminChangePassword(api)
+	h.registerAdminMe(api)
+	h.registerAdminAccounts(api)
+	h.registerAdminCreateAccount(api)
+	h.registerAdminSetAccountRole(api)
+	h.registerAdminDisableAccount(api)
+	h.registerAdminEnableAccount(api)
+	h.registerAdminResetTotp(api)
+	h.registerAdminAuditLog(api)
+	h.registerAdminMetrics(api)
+	h.registerAdminUsers(api)
+	h.registerAdminUser(api)
+	// gen:operations
 }
 
-type output[T any] struct{ Body T }
-
-func ok() *output[OK] { return &output[OK]{Body: OK{OK: true}} }
-
-func wrap[T any](v T, err error) (*output[T], error) {
-	if err != nil {
-		return nil, err
-	}
-	return &output[T]{Body: v}, nil
-}
-
-func admin(ctx context.Context) (reqctx.Admin, error) {
+// staff is the signed-in admin of the request (set by the admin guards), or UNAUTHENTICATED.
+func staff(ctx context.Context) (reqctx.Admin, error) {
 	a, found := reqctx.AdminFrom(ctx)
 	if !found {
 		return reqctx.Admin{}, apperror.Unauthenticated("admin sign-in required")
@@ -77,6 +83,7 @@ func (h *Handler) limit(api huma.API, key string, n int) huma.Middlewares {
 // signedIn authenticates like AdminAuth but also lets an admin on a temporary password through
 // (ADM-20): only me, sign-out and change-password use it.
 func (h *Handler) signedIn(api huma.API) huma.Middlewares {
+	validate := biz.NewValidateToken(h.Store, h.Deps)
 	return huma.Middlewares{func(ctx huma.Context, next func(huma.Context)) {
 		header := ctx.Header("Authorization")
 		const prefix = "bearer "
@@ -88,20 +95,11 @@ func (h *Handler) signedIn(api huma.API) huma.Middlewares {
 			fail(apperror.Unauthenticated("missing bearer token"))
 			return
 		}
-		a, err := h.Auth.ValidateAdminTokenAllowTemporary(ctx.Context(), strings.TrimSpace(header[len(prefix):]))
+		a, err := validate.ValidateAdminTokenAllowTemporary(ctx.Context(), strings.TrimSpace(header[len(prefix):]))
 		if err != nil {
 			fail(err)
 			return
 		}
 		next(huma.WithContext(ctx, reqctx.WithAdmin(ctx.Context(), a)))
 	}}
-}
-
-// Register adds every admin operation to api (the /v1 group).
-func (h *Handler) Register(api huma.API) {
-	h.registerAuth(api)
-	h.registerAccounts(api)
-	h.registerConsole(api)
-
-	// gen:operations
 }

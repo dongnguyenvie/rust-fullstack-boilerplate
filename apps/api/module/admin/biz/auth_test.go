@@ -216,7 +216,7 @@ func (tokens) Parse(tok, aud string) (tokenprovider.Claims, error) {
 }
 
 type rig struct {
-	auth  *biz.Auth
+	auth  *authFacade
 	st    *store
 	clk   *clock.Fixed
 	audit *auditmem.Writer
@@ -245,7 +245,7 @@ func newRig(t *testing.T) *rig {
 		},
 		clk: clock.NewFixed(now), audit: auditmem.New(),
 	}
-	r.auth = biz.NewAuth(r.st, biz.Deps{
+	r.auth = newAuthFacade(r.st, biz.Deps{
 		Hasher: h, Tokens: tokens{}, Cipher: cipher, Audit: r.audit, Clock: r.clk,
 		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
@@ -535,4 +535,52 @@ func TestPermissionDenied(t *testing.T) {
 		t.Error("an unknown role grants nothing")
 	}
 	_ = reqctx.Admin{}
+}
+
+// authFacade groups the sign-in use cases under the names the tests use.
+type authFacade struct {
+	signIn         *biz.SignIn
+	verify         *biz.VerifyTotp
+	setup          *biz.TotpSetup
+	confirm        *biz.TotpConfirm
+	refresh        *biz.Refresh
+	signOut        *biz.SignOut
+	change         *biz.ChangePassword
+	validateTokens *biz.ValidateToken
+}
+
+func newAuthFacade(st *store, d biz.Deps) *authFacade {
+	return &authFacade{
+		signIn: biz.NewSignIn(st, d), verify: biz.NewVerifyTotp(st, d), setup: biz.NewTotpSetup(st, d),
+		confirm: biz.NewTotpConfirm(st, d), refresh: biz.NewRefresh(st, d), signOut: biz.NewSignOut(st, d),
+		change: biz.NewChangePassword(st, d), validateTokens: biz.NewValidateToken(st, d),
+	}
+}
+
+func (a *authFacade) SignIn(ctx context.Context, email, pw string) (biz.SignInResult, error) {
+	return a.signIn.Run(ctx, email, pw)
+}
+func (a *authFacade) VerifyTotp(ctx context.Context, ch, code string) (biz.Session, error) {
+	return a.verify.Run(ctx, ch, code)
+}
+func (a *authFacade) TotpSetup(ctx context.Context, ch string) (biz.TotpSetupResult, error) {
+	return a.setup.Run(ctx, ch)
+}
+func (a *authFacade) TotpConfirm(ctx context.Context, ch, code string) (biz.Session, error) {
+	return a.confirm.Run(ctx, ch, code)
+}
+func (a *authFacade) Refresh(ctx context.Context, tok string) (biz.Session, error) {
+	return a.refresh.Run(ctx, tok)
+}
+func (a *authFacade) SignOut(ctx context.Context, ad reqctx.Admin) error {
+	return a.signOut.Run(ctx, ad)
+}
+func (a *authFacade) ChangePassword(ctx context.Context, ad reqctx.Admin, cur, next string) error {
+	return a.change.Run(ctx, ad, cur, next)
+}
+func (a *authFacade) ValidateAdminToken(ctx context.Context, tok string) (reqctx.Admin, error) {
+	return a.validateTokens.ValidateAdminToken(ctx, tok)
+}
+func (a *authFacade) ValidateAdminTokenAllowTemporary(ctx context.Context, tok string) (reqctx.Admin, error) {
+	return a.validateTokens.ValidateAdminTokenAllowTemporary(ctx, tok)
 }
