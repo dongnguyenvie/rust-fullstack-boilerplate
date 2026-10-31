@@ -2,8 +2,10 @@ package app
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"api/component/uploadprovider"
 	chatsport "api/module/chats/port"
 	matchesport "api/module/matches/port"
 	photosport "api/module/photos/port"
@@ -11,6 +13,17 @@ import (
 	safetybiz "api/module/safety/biz"
 	swipesport "api/module/swipes/port"
 )
+
+// safetyObjects gives safety the object copy of the upload provider, which the offline runtime
+// (cmd/openapi, the checks) does not have: the copy then fails and the evidence keeps the original.
+type safetyObjects struct{ uploads uploadprovider.Provider }
+
+func (o safetyObjects) Copy(ctx context.Context, srcKey, dstKey string) error {
+	if o.uploads == nil {
+		return errors.New("safety: no upload provider")
+	}
+	return o.uploads.Copy(ctx, srcKey, dstKey)
+}
 
 // Safety is built before matches, chats, swipes and profiles (they read its blocks), so these
 // adapters read those ports through wiring at call time.

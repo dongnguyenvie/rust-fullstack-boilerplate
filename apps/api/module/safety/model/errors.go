@@ -1,3 +1,4 @@
+// Package model holds the safety module's entities, errors, events, jobs and constants.
 package model
 
 import (
