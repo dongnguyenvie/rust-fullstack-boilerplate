@@ -1,18 +1,29 @@
-import { useQuery } from 'urql';
-import { MeDocument } from '@/graphql';
-import { readApiError } from '@/core/graphql';
+import type { Gender, OnboardingStep } from '@repo/core';
+import { useMemo } from 'react';
+import { readApiError } from '@/core/api';
+import { useMe as useMeQuery } from '@/core/api/__generated__/users/users';
 
-/** The one `me` document (ENG-230): onboarding, profile and settings all read the member through it. */
+/** The one `me` query (ENG-230): onboarding, profile and settings all read the member through it. */
 export function useMe() {
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: MeDocument,
-    requestPolicy: 'cache-and-network',
-  });
-  const me = data?.me.me ?? null;
+  const query = useMeQuery({ query: { staleTime: 0 } });
+  const account = query.data?.me;
+  // The API sends enums as plain strings; the app reads them as its shared enums.
+  const me = useMemo(
+    () =>
+      account
+        ? {
+            ...account,
+            gender: account.gender as Gender | null,
+            interestedIn: account.interestedIn as Gender[] | null,
+            onboarding: { ...account.onboarding, nextStep: account.onboarding.nextStep as OnboardingStep },
+          }
+        : null,
+    [account],
+  );
   return {
     me,
-    loading: fetching && !me,
-    error: me ? null : error ? readApiError(error) : null,
-    reload: () => refetch({ requestPolicy: 'network-only' }),
+    loading: query.isPending,
+    error: me ? null : query.error ? readApiError(query.error) : null,
+    reload: () => query.refetch(),
   };
 }

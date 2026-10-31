@@ -10,7 +10,7 @@ import { Input } from '@/shared/ui/input';
 import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/legal';
 
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { REPORT_REASONS } from '../reasons';
 import type { SafetyTarget } from '../types';

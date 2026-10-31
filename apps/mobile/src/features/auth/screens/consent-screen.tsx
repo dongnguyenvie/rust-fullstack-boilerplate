@@ -8,7 +8,7 @@ import { ConsentCheckboxes } from '../components/consent-checkboxes';
 import { useAcceptConsent } from '../hooks/use-accept-consent';
 import { ConsentChanges } from '@/features/legal';
 import { useSession } from '@/core/session';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { COLORS } from '@/shared/theme/colors';
 
 /** Shown while `needsConsent` (ACC-27, ACC-92): the API refuses other calls until accepted. */

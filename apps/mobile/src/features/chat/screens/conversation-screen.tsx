@@ -31,7 +31,7 @@ import { VoicePlayerHost } from '../voice-player-host';
 import { useToast } from '@/shared/components/toast';
 import { ProfileSheet } from '@/features/profile-card';
 import { SafetyMenu, useSafetyFlow } from '@/features/safety';
-import { errorMessage, type Result } from '@/core/graphql';
+import { errorMessage, type Result } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
@@ -137,7 +137,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
           disabled={!other}
           aria-label={t('chat.viewProfile', { name })}
         >
-          <Avatar url={other?.photos[0]?.url} size={38} />
+          <Avatar url={other?.photos?.[0]?.url} size={38} />
           <View className="flex-1">
             <Text className="text-[15px] font-bold" numberOfLines={1}>
               {name}
@@ -215,7 +215,7 @@ export function ConversationScreen({ conversationId }: { conversationId: string 
             }
             ListEmptyComponent={
               <View className="items-center gap-3 px-8 py-16">
-                <Avatar url={other?.photos[0]?.url} size={96} />
+                <Avatar url={other?.photos?.[0]?.url} size={96} />
                 <Text className="text-center text-muted-foreground">
                   {t('chat.conversationEmpty', { name })}
                 </Text>

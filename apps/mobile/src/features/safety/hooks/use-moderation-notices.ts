@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { useClient } from 'urql';
-import { AcknowledgeModerationNoticeDocument, MyModerationNoticesDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { attempt, ok, usePending, type Result } from '@/core/api';
+import {
+  acknowledgeModerationNotice,
+  myModerationNotices,
+} from '@/core/api/__generated__/moderation/moderation';
 
 type Notice = { id: string; createdAt: string };
 
@@ -11,7 +13,6 @@ type Notice = { id: string; createdAt: string };
  * a failed check keeps what is shown and the next foreground retries.
  */
 export function useModerationNotices() {
-  const client = useClient();
   const [notices, setNotices] = useState<Notice[]>([]);
   const { pending, track } = usePending();
   const inFlight = useRef(false);
@@ -19,12 +20,10 @@ export function useModerationNotices() {
   const reload = useCallback(async () => {
     if (inFlight.current) return;
     inFlight.current = true;
-    const { data } = await client
-      .query(MyModerationNoticesDocument, {}, { requestPolicy: 'network-only' })
-      .toPromise();
+    const result = await attempt(myModerationNotices);
     inFlight.current = false;
-    if (data) setNotices(data.myModerationNotices.notices.map(({ id, createdAt }) => ({ id, createdAt })));
-  }, [client]);
+    if (result.ok) setNotices((result.value.notices ?? []).map(({ id, createdAt }) => ({ id, createdAt })));
+  }, []);
 
   useEffect(() => {
     void reload();
@@ -34,10 +33,8 @@ export function useModerationNotices() {
 
   const acknowledge = (id: string): Promise<Result> =>
     track(async () => {
-      const { error } = await client
-        .mutation(AcknowledgeModerationNoticeDocument, { input: { id } })
-        .toPromise();
-      if (error) return fail(readApiError(error));
+      const result = await attempt(() => acknowledgeModerationNotice(id));
+      if (!result.ok) return result;
       setNotices((list) => list.filter((n) => n.id !== id));
       return ok();
     });

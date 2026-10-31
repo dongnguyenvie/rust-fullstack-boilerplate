@@ -1,30 +1,28 @@
-import { useClient } from 'urql';
-import { VerifyEmailOtpDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/core/graphql';
-import { fetchCurrentConsent } from '../consent';
+import { attempt, fail, ok, usePending } from '@/core/api';
+import { verifyEmailOtp as verifyEmailOtpRequest } from '@/core/api/__generated__/auth/auth';
 import { deviceInput } from '../device-input';
-import type { AuthError, AuthResult } from '../errors';
+import type { AuthResult } from '../errors';
 import { useCompleteSignIn } from './use-complete-sign-in';
+import { useCurrentConsent } from './use-current-consent';
 import { useOpenRestore } from './use-open-restore';
 
 export function useVerifyEmailOtp() {
-  const client = useClient();
   const { pending, track } = usePending();
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
+  const fetchConsent = useCurrentConsent();
   const verifyEmailOtp = (challengeId: string, code: string): Promise<AuthResult> =>
     track(async () => {
       // Consent is always sent: the code is burned before the API knows the account is new (ACC-25).
-      const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client
-        .mutation(VerifyEmailOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } })
-        .toPromise();
-      if (!data) {
-        const authError = readApiError<AuthError>(error);
-        openRestore(authError);
-        return fail(authError);
+      const consent = await fetchConsent();
+      const result = await attempt(() =>
+        verifyEmailOtpRequest({ challengeId, code, consent, device: deviceInput() }),
+      );
+      if (!result.ok) {
+        openRestore(result.error);
+        return fail(result.error);
       }
-      await complete(data.verifyEmailOtp.session);
+      await complete(result.value.session);
       return ok();
     });
   return { verifyEmailOtp, pending };

@@ -1,33 +1,26 @@
 import { Locale } from '@repo/core';
-import { useClient } from 'urql';
-import { fail, ok, readApiError, usePending, type Result } from '@/core/graphql';
-import { ConfirmEmailChangeDocument, RequestEmailChangeDocument } from '@/graphql';
-import { reloadAccount } from '../reload-account';
+import { attempt, ok, usePending, type Result } from '@/core/api';
+import { confirmEmailChange, requestEmailChange } from '@/core/api/__generated__/users/users';
+import { useReloadAccount } from './use-reload-account';
 
 /** ACC-47, ACC-101: OTP to the new address, then the code replaces (or adds) the email identity. */
 export function useEmailChange() {
-  const client = useClient();
   const { pending, track } = usePending();
+  const reloadAccount = useReloadAccount();
 
   const request = (newEmail: string, locale: Locale): Promise<Result<{ resendAvailableAt: string }>> =>
     track(async () => {
-      const { data, error } = await client
-        .mutation(RequestEmailChangeDocument, {
-          input: { newEmail, locale: locale === Locale.VI ? 'VI' : 'EN' },
-        })
-        .toPromise();
-      return data
-        ? ok({ resendAvailableAt: data.requestEmailChange.request.resendAvailableAt })
-        : fail(readApiError(error));
+      const result = await attempt(() =>
+        requestEmailChange({ newEmail, locale: locale === Locale.VI ? 'vi' : 'en' }),
+      );
+      return result.ok ? ok({ resendAvailableAt: result.value.request.resendAvailableAt }) : result;
     });
 
   const confirm = (code: string): Promise<Result> =>
     track(async () => {
-      const { data, error } = await client
-        .mutation(ConfirmEmailChangeDocument, { input: { code } })
-        .toPromise();
-      if (!data) return fail(readApiError(error));
-      await reloadAccount(client);
+      const result = await attempt(() => confirmEmailChange({ code }));
+      if (!result.ok) return result;
+      await reloadAccount();
       return ok();
     });
 

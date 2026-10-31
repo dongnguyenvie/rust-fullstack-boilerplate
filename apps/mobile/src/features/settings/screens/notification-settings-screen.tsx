@@ -14,7 +14,7 @@ import {
   type PreferenceKey,
 } from '@/features/notifications';
 import { SettingsSection } from '../components/settings-row';
-import { errorMessage, type ApiError, type Result } from '@/core/graphql';
+import { errorMessage, type ApiError, type Result } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
 const KEYS: PreferenceKey[] = ['newMatch', 'newMessage', 'superLike', 'accountUpdates'];

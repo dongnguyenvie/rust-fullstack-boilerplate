@@ -1,29 +1,27 @@
-import { useClient } from 'urql';
-import { VerifyPhoneOtpDocument } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/core/graphql';
-import { fetchCurrentConsent } from '../consent';
+import { attempt, fail, ok, usePending } from '@/core/api';
+import { verifyPhoneOtp as verifyPhoneOtpRequest } from '@/core/api/__generated__/auth/auth';
 import { deviceInput } from '../device-input';
-import type { AuthError, AuthResult } from '../errors';
+import type { AuthResult } from '../errors';
 import { useCompleteSignIn } from './use-complete-sign-in';
+import { useCurrentConsent } from './use-current-consent';
 import { useOpenRestore } from './use-open-restore';
 
 export function useVerifyPhoneOtp() {
-  const client = useClient();
   const { pending, track } = usePending();
   const complete = useCompleteSignIn();
   const openRestore = useOpenRestore();
+  const fetchConsent = useCurrentConsent();
   const verifyPhoneOtp = (challengeId: string, code: string): Promise<AuthResult> =>
     track(async () => {
-      const consent = await fetchCurrentConsent(client);
-      const { data, error } = await client
-        .mutation(VerifyPhoneOtpDocument, { input: { challengeId, code, consent, device: deviceInput() } })
-        .toPromise();
-      if (!data) {
-        const authError = readApiError<AuthError>(error);
-        openRestore(authError);
-        return fail(authError);
+      const consent = await fetchConsent();
+      const result = await attempt(() =>
+        verifyPhoneOtpRequest({ challengeId, code, consent, device: deviceInput() }),
+      );
+      if (!result.ok) {
+        openRestore(result.error);
+        return fail(result.error);
       }
-      await complete(data.verifyPhoneOtp.session);
+      await complete(result.value.session);
       return ok();
     });
   return { verifyPhoneOtp, pending };

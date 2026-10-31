@@ -45,7 +45,7 @@ function sourceFiles(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const path = join(dir, name);
     if (statSync(path).isDirectory()) {
-      if (name !== 'graphql' && name !== 'node_modules') sourceFiles(path, out);
+      if (name !== '__generated__' && name !== 'node_modules') sourceFiles(path, out);
     } else if (/\.tsx?$/.test(name) && !name.endsWith('.d.ts')) out.push(path);
   }
   return out;

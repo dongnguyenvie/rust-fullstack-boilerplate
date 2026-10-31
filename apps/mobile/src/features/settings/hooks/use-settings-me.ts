@@ -1,25 +1,26 @@
 import { AuthProvider } from '@repo/core';
-import { useQuery } from 'urql';
-import { readApiError } from '@/core/graphql';
+import { useMemo } from 'react';
+import { readApiError } from '@/core/api';
+import { useMyIdentities } from '@/core/api/__generated__/users/users';
 import { useMe } from '@/features/onboarding';
-import { MyIdentitiesDocument } from '@/graphql';
 
 /** Account email and linked sign-in methods (ACC-20..23). */
 export function useSettingsMe() {
   const { me, loading: meLoading, error: meError, reload: reloadMe } = useMe();
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: MyIdentitiesDocument,
-    requestPolicy: 'cache-and-network',
-  });
+  const query = useMyIdentities({ query: { staleTime: 0 } });
+  const identities = useMemo(
+    () => (query.data?.identities ?? []).map((i) => ({ ...i, provider: i.provider as AuthProvider })),
+    [query.data],
+  );
   return {
     email: me?.email ?? null,
-    identities: data?.myIdentities.identities ?? [],
-    phone: data?.myIdentities.identities.find((i) => i.provider === AuthProvider.PHONE)?.phone ?? null,
-    loading: (fetching && !data) || meLoading,
-    error: data && me ? null : error ? readApiError(error) : meError,
+    identities,
+    phone: identities.find((i) => i.provider === AuthProvider.PHONE)?.phone ?? null,
+    loading: query.isPending || meLoading,
+    error: query.data && me ? null : query.error ? readApiError(query.error) : meError,
     reload: () => {
       reloadMe();
-      refetch({ requestPolicy: 'network-only' });
+      void query.refetch();
     },
   };
 }

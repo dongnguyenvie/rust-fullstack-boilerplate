@@ -1,27 +1,29 @@
-import { useClient, useQuery } from 'urql';
-import { MyDiscoverySettingsDocument, UpdateDiscoverySettingsDocument } from '@/graphql';
-import type { UpdateDiscoverySettingsInput } from '@/graphql';
-import { fail, ok, readApiError, usePending } from '@/core/graphql';
+import { useQueryClient } from '@tanstack/react-query';
+import { attempt, ok, readApiError, usePending, type UpdateDiscoverySettingsInput } from '@/core/api';
+import {
+  getMyDiscoverySettingsQueryKey,
+  updateDiscoverySettings,
+  useMyDiscoverySettings,
+} from '@/core/api/__generated__/profiles/profiles';
 import type { ProfileError, ProfileResult } from '../profile-error';
 
 /** PRO-50..56: read and save the discovery settings; each committed change is saved at once. */
 export function useDiscoverySettings() {
-  const client = useClient();
-  const [{ data, fetching, error }, refetch] = useQuery({
-    query: MyDiscoverySettingsDocument,
-    requestPolicy: 'cache-and-network',
-  });
+  const queryClient = useQueryClient();
+  const q = useMyDiscoverySettings();
   const { pending, track } = usePending();
   const save = (input: UpdateDiscoverySettingsInput): Promise<ProfileResult> =>
     track(async () => {
-      const result = await client.mutation(UpdateDiscoverySettingsDocument, { input }).toPromise();
-      return result.data ? ok() : fail(readApiError<ProfileError>(result.error));
+      const result = await attempt(() => updateDiscoverySettings(input));
+      if (!result.ok) return result;
+      queryClient.setQueryData(getMyDiscoverySettingsQueryKey(), result.value);
+      return ok();
     });
   return {
-    settings: data?.myDiscoverySettings.settings ?? null,
-    loading: fetching && !data,
-    error: data ? null : error ? readApiError<ProfileError>(error) : null,
-    reload: () => refetch({ requestPolicy: 'network-only' }),
+    settings: q.data?.settings ?? null,
+    loading: q.isPending,
+    error: q.data ? null : q.error ? readApiError<ProfileError>(q.error) : null,
+    reload: () => q.refetch(),
     save,
     pending,
   };

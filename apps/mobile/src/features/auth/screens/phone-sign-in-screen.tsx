@@ -11,7 +11,7 @@ import { Text } from '@/shared/ui/text';
 import { nationalDigits, PhoneField } from '../components/phone-field';
 import { usePhoneCountries } from '../hooks/use-phone-countries';
 import { useRequestPhoneOtp } from '../hooks/use-request-phone-otp';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { routes } from '@/core/navigation/routes';
 import { COLORS } from '@/shared/theme/colors';
 

@@ -9,7 +9,7 @@ import { useOnboardingNav } from '../hooks/use-onboarding-nav';
 import { useOnboardingState } from '../hooks/use-onboarding-state';
 import { useOnboardingSave } from '../hooks/use-onboarding-save';
 import { useSession } from '@/core/session';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 
 export function NameStepScreen() {
   const { t } = useTranslation();

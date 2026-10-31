@@ -5,11 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { Card, CardContent } from '@/shared/ui/card';
 import { Switch } from '@/shared/ui/switch';
 import { Text } from '@/shared/ui/text';
-import type { UpdateDiscoverySettingsInput } from '@/graphql';
+import type { UpdateDiscoverySettingsInput } from '@/core/api';
 import { ChoiceRow, GENDERS } from '@/features/onboarding';
 import { RangeSlider } from '../components/range-slider';
 import { useDiscoverySettings } from '../hooks/use-discovery-settings';
-import { errorMessage } from '@/core/graphql';
+import { errorMessage } from '@/core/api';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 import { LoadError } from '@/shared/components/load-error';
 
@@ -28,7 +28,7 @@ export function DiscoverySettingsScreen() {
     if (!settings) return;
     setDistance(settings.maxDistanceKm);
     setAges([settings.ageMin, settings.ageMax]);
-    setGenders(settings.showGenders);
+    setGenders((settings.showGenders ?? []) as Gender[]);
     setWiden(settings.widenWhenEmpty);
   }, [settings]);
 

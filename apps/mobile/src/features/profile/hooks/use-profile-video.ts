@@ -1,14 +1,21 @@
 import { PROFILE_VIDEO_LIMITS } from '@repo/core';
 import * as ImagePicker from 'expo-image-picker';
-import { useCallback, useState } from 'react';
-import { useClient, useQuery } from 'urql';
-import { fail, internalError, ok, readApiError, usePending, type Result } from '@/core/graphql';
+import { useState } from 'react';
 import {
-  ConfirmVideoUploadDocument,
-  CreateVideoUploadDocument,
-  DeleteVideoDocument,
-  MyVideoDocument,
-} from '@/graphql';
+  attempt,
+  fail,
+  internalError,
+  ok,
+  usePending,
+  type CreateVideoUploadInput,
+  type Result,
+} from '@/core/api';
+import {
+  confirmVideoUpload,
+  createVideoUpload,
+  deleteVideo,
+  useMyVideo,
+} from '@/core/api/__generated__/photos/photos';
 import { reportError } from '@/core/observability';
 import { uploadMedia } from '@/core/upload';
 
@@ -34,15 +41,10 @@ export type VideoUploadState = { progress: number } | null;
  * progress → `confirmVideoUpload`, which replaces the previous clip.
  */
 export function useProfileVideo() {
-  const client = useClient();
-  const [{ data, fetching }] = useQuery({ query: MyVideoDocument, requestPolicy: 'cache-and-network' });
+  const q = useMyVideo();
+  const { refetch } = q;
   const [upload, setUpload] = useState<VideoUploadState>(null);
   const { pending, track } = usePending();
-
-  const reload = useCallback(
-    () => client.query(MyVideoDocument, {}, { requestPolicy: 'network-only' }).toPromise(),
-    [client],
-  );
 
   async function send(asset: ImagePicker.ImagePickerAsset): Promise<Result> {
     const contentType = videoContentType(asset);
@@ -62,22 +64,24 @@ export function useProfileVideo() {
         tooLargeCode: 'VIDEO_TOO_LARGE',
       },
       create: async (sizeBytes) => {
-        const { data, error } = await client
-          .mutation(CreateVideoUploadDocument, { input: { contentType, sizeBytes, durationMs } })
-          .toPromise();
-        return data ? ok(data.createVideoUpload.upload) : fail(readApiError(error));
+        const created = await attempt(() =>
+          createVideoUpload({
+            contentType: contentType as CreateVideoUploadInput['contentType'],
+            sizeBytes,
+            durationMs,
+          }),
+        );
+        return created.ok ? ok(created.value.upload) : created;
       },
       onProgress: (progress) => setUpload({ progress }),
       confirm: async ({ uploadId }) => {
-        const { data, error } = await client
-          .mutation(ConfirmVideoUploadDocument, {
-            input: { uploadId, durationMs, width: asset.width, height: asset.height },
-          })
-          .toPromise();
-        return data ? ok() : fail(readApiError(error));
+        const confirmed = await attempt(() =>
+          confirmVideoUpload({ uploadId, durationMs, width: asset.width, height: asset.height }),
+        );
+        return confirmed.ok ? ok() : confirmed;
       },
     });
-    if (uploaded.ok) await reload();
+    if (uploaded.ok) await refetch();
     return uploaded;
   }
 
@@ -104,14 +108,14 @@ export function useProfileVideo() {
 
   const remove = (): Promise<Result> =>
     track(async () => {
-      const result = await client.mutation(DeleteVideoDocument, {}).toPromise();
-      await reload();
-      return result.error ? fail(readApiError(result.error)) : ok();
+      const result = await attempt(deleteVideo);
+      await refetch();
+      return result.ok ? ok() : result;
     });
 
   return {
-    video: data?.myVideo.video ?? null,
-    loading: fetching && !data,
+    video: q.data?.video ?? null,
+    loading: q.isPending,
     upload,
     pending,
     pickAndUpload,

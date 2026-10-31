@@ -7,7 +7,7 @@ import { KeyboardView } from '@/shared/components/keyboard-view';
 import { Button } from '@/shared/ui/button';
 import { Switch } from '@/shared/ui/switch';
 import { Text } from '@/shared/ui/text';
-import type { MyProfileFieldsFragment, UpdateProfileInput } from '@/graphql';
+import type { UpdateProfileInput } from '@/core/api';
 import { useToast } from '@/shared/components/toast';
 import { usePhotoGrid } from '@/features/photos';
 import { InterestPicker } from '../components/interest-picker';
@@ -24,6 +24,7 @@ import { SpotifyEditor } from '../components/spotify-editor';
 import { useMyProfile } from '../hooks/use-my-profile';
 import { useUpdateProfile } from '../hooks/use-update-profile';
 import { VideoEditor } from '../components/video-editor';
+import type { ProfileFields } from '../types';
 import { cn } from '@/shared/utils/cn';
 import { routes } from '@/core/navigation/routes';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
@@ -55,7 +56,7 @@ type Form = {
 
 const TEXT_FIELDS = ['bio', 'jobTitle', 'company', 'school'] as const;
 
-function toForm(profile: MyProfileFieldsFragment): Form {
+function toForm(profile: ProfileFields): Form {
   return {
     bio: profile.bio ?? '',
     jobTitle: profile.jobTitle ?? '',
@@ -63,7 +64,7 @@ function toForm(profile: MyProfileFieldsFragment): Form {
     school: profile.school ?? '',
     height: profile.heightCm ? String(profile.heightCm) : '',
     interests: profile.interests,
-    lookingFor: profile.lookingFor ?? null,
+    lookingFor: (profile.lookingFor as LookingFor | null) ?? null,
     lifestyle: {
       smoking: profile.smoking ?? null,
       drinking: profile.drinking ?? null,

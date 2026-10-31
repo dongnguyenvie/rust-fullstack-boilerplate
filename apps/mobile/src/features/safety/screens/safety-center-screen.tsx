@@ -53,7 +53,7 @@ export function SafetyCenterScreen() {
         <View key={contact.matchId}>
           {index > 0 ? <Separator /> : null}
           <View className="flex-row items-center gap-3 py-3">
-            <Avatar url={contact.photo?.url} size={44} />
+            <Avatar url={contact.photo} size={44} />
             <View className="flex-1 gap-0.5">
               <Text className="text-base font-semibold" numberOfLines={1}>
                 {name}
