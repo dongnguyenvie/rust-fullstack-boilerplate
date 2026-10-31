@@ -3,7 +3,7 @@ title: "HF-3.2 API Go: discovery, swipes, matches"
 id: HF-3.2
 kind: phase
 plan: HF-3
-status: in-progress
+status: done
 area: api
 model: opus
 brainstorm: no
@@ -16,6 +16,7 @@ created: 2026-10-31
 updated: "2026-10-31"
 order: 2
 started: "2026-10-31"
+finished: "2026-10-31"
 ---
 
 # HF-3.2 API Go: discovery, swipes, matches
@@ -100,3 +101,4 @@ top picks, explore, matches list and unmatch of `discovery.md` and `matching.md`
 ## Log
 
 - 2026-10-31 todo → in-progress (task/hf-3-2)
+- 2026-10-31 in-progress → done (task/hf-3-2): discovery (deck SQL, explore, top picks, boosts), swipes (quotas, rewind, sent likes) and matches (creation in the swipe tx, list, likes-you, unmatch, expiry, realtime) in Go; admin metrics and sections; no-ops for profiles, safety, subscriptions
