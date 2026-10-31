@@ -49,6 +49,7 @@ playwright-report/
 
 # Generated code, rebuilt by `pnpm generate` and never committed (ENG-545; `pnpm check:generated`)
 apps/api/schema.gql
+apps/api-go/openapi.yaml
 apps/api/src/@generated-dto/
 apps/web/app/graphql/__generated__/
 apps/mobile/src/graphql/__generated__/
@@ -65,6 +66,7 @@ dist/
 packages/*/dist/
 apps/*/dist/
 apps/api/dist-worker/
+apps/api-go/bin/
 
 # TypeScript
 *.tsbuildinfo

@@ -18,6 +18,13 @@ ls:
     .model.ts: kebab-case
     .output.ts: kebab-case
 
+  apps/api-go:
+    # Go conventions (plan HF-2): package directories lowercase without separators, files
+    # snake_case, goose migrations <YYYYMMDDHHMMSS>_<what>.sql.
+    .dir: lowercase
+    .go: snakecase
+    .sql: regex:^[0-9]{14}_[a-z0-9_]+$
+
   apps/mobile/src:
     .dir: kebab-case
     .ts: kebab-case
@@ -87,3 +94,4 @@ ignore:
   # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)
   - apps/web/app/shared/ui
   - apps/api/prisma/migrations
+  - apps/api-go/bin
