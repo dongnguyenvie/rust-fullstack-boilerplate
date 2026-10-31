@@ -20,10 +20,9 @@ const buttonVariants = cva(
         secondary: 'bg-secondary',
         ghost: 'active:bg-accent',
         link: '',
-        // Round Tinder-style action buttons
+        // Round icon buttons
         like: 'bg-card shadow-lg shadow-black/20',
         pass: 'bg-card shadow-lg shadow-black/20',
-        superLike: 'bg-card shadow-lg shadow-black/20',
       },
       size: {
         default: 'h-12 px-6',
@@ -50,7 +49,6 @@ const buttonTextVariants = cva('text-[15px] font-bold text-foreground', {
       link: 'text-primary underline',
       like: 'text-like',
       pass: 'text-pass',
-      superLike: 'text-superlike',
     },
     size: { default: '', sm: 'text-[13px]', lg: 'text-base', icon: '', action: '' },
   },
