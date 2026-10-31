@@ -3,7 +3,7 @@ title: "HF-2.7 Tests: Go API foundation unit and HTTP tests, boots"
 id: HF-2.7
 kind: phase
 plan: HF-2
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-10-31"
 order: 7
 started: "2026-10-31"
 rerun: yes
+finished: "2026-10-31"
 ---
 
 # HF-2.7 Tests: Go API foundation unit and HTTP tests, boots
@@ -87,3 +88,4 @@ dating modules are tested in HF-3.6).
 - 2026-10-31 waiting for HF-2.13 too
 - 2026-10-31 waiting for HF-2.14 too
 - 2026-10-31 blocked → in-progress (task/hf-2-7)
+- 2026-10-31 in-progress → done (task/hf-2-7): Contract suites (cache, pubsub, queue, ratelimit, hasher, tokenprovider), biz unit tests, HTTP tests on real Postgres/MinIO/Mailpit (OTP sign-in, admin, support, upload, backfill, permission audit), boot; go test -race ./... and test:http green after HF-2.12/13/14
