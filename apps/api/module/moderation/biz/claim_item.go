@@ -12,8 +12,6 @@ import (
 type ClaimItemStore interface {
 	ClaimsStore
 	TakeClaim(ctx context.Context, itemType enum.QueueItemType, itemID, moderatorID string, expires, now time.Time) (bool, error)
-	// ItemState is the open state of a photo review or a verification request: exists, open.
-	ItemState(ctx context.Context, itemType enum.QueueItemType, itemID string) (exists, open bool, err error)
 }
 
 // ClaimItem takes or refreshes the caller's claim for another 30 minutes (MOD-12).
@@ -60,12 +58,8 @@ func (u *ClaimItem) Run(ctx context.Context, moderatorID string, typ enum.QueueI
 	return c, nil
 }
 
-// state is the open state of the item: photo reviews and verification requests are this
-// module's, reports are safety's.
-func (u *ClaimItem) state(ctx context.Context, typ enum.QueueItemType, itemID string) (exists, open bool, err error) {
-	if typ == enum.QueueItemTypePhoto || typ == enum.QueueItemTypeVerification {
-		return u.store.ItemState(ctx, typ, itemID)
-	}
+// state is the open state of the item: reports are safety's.
+func (u *ClaimItem) state(ctx context.Context, _ enum.QueueItemType, itemID string) (exists, open bool, err error) {
 	r, err := u.d.Reports.Report(ctx, itemID)
 	if err != nil || r == nil {
 		return false, false, err

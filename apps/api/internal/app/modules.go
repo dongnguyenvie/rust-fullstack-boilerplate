@@ -91,13 +91,10 @@ func modules(d platform.Deps) []Module {
 	sfLate.chats, exports.chats = ch.SafetyReads(), ch
 
 	mdLate := &moderationLate{}
-	mdPhotos, mdSafety := ph.ModerationReads(), sf.ModerationReads()
+	mdSafety := sf.ModerationReads()
 	mod := moderation.New(d, provide("moderation", moderation.Providers{
-		Accounts:      moderationAccounts{members: us.Members(), sessions: au.Accounts()},
-		ProfileFields: moderationNoProfiles{}, Badges: moderationNoProfiles{}, Flags: sf.Port(), ChatPhotos: ch.Port(),
-		Reports: mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
-		Originals: ph.Port(), Removals: ph.Port(), PhotoRows: mdPhotos, MediaStatus: mdPhotos, PendingMedia: mdPhotos,
-		ApprovedMedia: mdPhotos, Photos: mdPhotos, Files: moderationFiles{fl.Port()},
+		Accounts: moderationAccounts{members: us.Members(), sessions: au.Accounts()},
+		Reports:  mdSafety, UserFlags: mdSafety, Staff: moderationStaff{mdLate}, DemoMembers: us.MatchesReads(),
 	}))
 	auLate.moderation = mod.Port()
 	usLate.moderation, usLate.moderationReads = mod.Port(), mod.UsersReads()

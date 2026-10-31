@@ -13,12 +13,6 @@ import (
 	"api/module/moderation/model"
 )
 
-// ProfileFields blanks a profile text field or every prompt answer (the profiles port, MOD-19);
-// with the ctx of the action it joins its transaction.
-type ProfileFields interface {
-	ClearField(ctx context.Context, userID string, field enum.ClearableField) (*string, error)
-}
-
 // ActStore is what an action needs from storage.
 type ActStore interface {
 	// InTx runs fn in one transaction (common/dbtx): every store call, and every call to another
@@ -40,7 +34,6 @@ type ActInput struct {
 	Note   string
 	// Days is the length of a suspension, 1..90.
 	Days     int
-	Field    enum.ClearableField
 	ReportID string
 }
 
@@ -50,10 +43,10 @@ type Within func(ctx context.Context, a model.Action) error
 
 var sanctioned = map[enum.MemberStatus]bool{enum.MemberStatusSuspended: true, enum.MemberStatusBanned: true, enum.MemberStatusHidden: true}
 
-// Act takes one action on a member: warn, suspend, ban, restore or clear content (MOD-16..35).
-// The action row, the ban list, the cleared field, the auto-hide, the status and the
-// moderation.actionTaken event commit together (BP-5.2); the audit entry, session revocation,
-// ended matches and the expiry job run after the commit (dbtx.AfterCommit).
+// Act takes one action on a member: warn, suspend, ban, restore (MOD-16..35).
+// The action row, the ban list, the auto-hide, the status and the
+// moderation.actionTaken event commit together (BP-5.2); the audit entry, session revocation
+// and the expiry job run after the commit (dbtx.AfterCommit).
 type Act struct {
 	store ActStore
 	audit *Recorder
@@ -69,7 +62,6 @@ type actResult struct {
 	nextUntil  *time.Time
 	banAdded   int
 	banRemoved int
-	cleared    *string
 }
 
 // Run takes the action; within (nil for none) joins its transaction.
@@ -109,15 +101,9 @@ func (u *Act) newAction(actorID string, in ActInput) (model.Action, error) {
 		return model.Action{}, model.ErrReasonRequired
 	case in.Type == enum.ModerationActionTypeSuspend && (in.Days < model.SuspendDaysMin || in.Days > model.SuspendDaysMax):
 		return model.Action{}, model.ErrInvalidDuration
-	case in.Type == enum.ModerationActionTypeClearContent && in.Field == "":
-		return model.Action{}, model.ErrFieldRequired
 	}
 	now := u.d.Clock.Now()
 	a := model.Action{ID: ids.New(), UserID: in.UserID, Type: in.Type, Reason: reason, Note: note, CreatedAt: now}
-	if in.Type == enum.ModerationActionTypeClearContent {
-		f := in.Field
-		a.Field = &f
-	}
 	if actorID != "" {
 		a.ActorID = &actorID
 	}
@@ -156,10 +142,8 @@ func (u *Act) apply(ctx context.Context, a model.Action, st AccountState, within
 	if err != nil {
 		return actResult{}, err
 	}
-	if a.Type != enum.ModerationActionTypeClearContent {
-		if err := u.d.Flags.ResolveAutoHide(ctx, a.UserID, string(a.Type), a.CreatedAt); err != nil {
-			return actResult{}, err
-		}
+	if err := u.d.Flags.ResolveAutoHide(ctx, a.UserID, string(a.Type), a.CreatedAt); err != nil {
+		return actResult{}, err
 	}
 	if within != nil {
 		if err := within(ctx, a); err != nil {
@@ -174,7 +158,7 @@ func (u *Act) apply(ctx context.Context, a model.Action, st AccountState, within
 	return res, u.d.Events.Publish(ctx, model.TopicActionTaken, model.ActionTaken{ActionID: a.ID, UserID: a.UserID, Type: a.Type, Reason: a.Reason, ExpiresAt: a.ExpiresAt})
 }
 
-// transition is the status, ban-list and content change of each type.
+// transition is the status and ban-list change of each type.
 func (u *Act) transition(ctx context.Context, a model.Action, st AccountState) (actResult, error) {
 	var res actResult
 	status := func(s enum.MemberStatus, until *time.Time) { res.next, res.nextUntil = &s, until }
@@ -202,39 +186,28 @@ func (u *Act) transition(ctx context.Context, a model.Action, st AccountState) (
 		if st.Status == enum.MemberStatusHidden {
 			status(enum.MemberStatusActive, st.SuspendedUntil)
 		}
-	case enum.ModerationActionTypeClearContent:
-		res.cleared, err = u.d.Profiles.ClearField(ctx, a.UserID, *a.Field)
 	}
 	return res, err
 }
 
-// entry is the audit entry of the action: the state before and after, the ban-list changes and
-// the cleared value (MOD-35).
+// entry is the audit entry of the action: the state before and after, and the ban-list changes (MOD-35).
 func (u *Act) entry(actorID string, a model.Action, st AccountState, res actResult) model.AuditEntry {
 	before := map[string]any{"status": st.Status, "suspendedUntil": st.SuspendedUntil}
 	state := before
 	if res.next != nil {
 		state = map[string]any{"status": *res.next, "suspendedUntil": res.nextUntil}
 	}
-	if res.cleared != nil || a.Field != nil {
-		before = map[string]any{"status": st.Status, "suspendedUntil": st.SuspendedUntil, "field": a.Field, "value": res.cleared}
-	}
 	after := map[string]any{"state": state, "actionId": a.ID, "reason": a.Reason, "note": a.Note, "reportId": a.ReportID,
-		"banEntries": map[string]int{"added": res.banAdded, "removed": res.banRemoved}, "field": a.Field}
+		"banEntries": map[string]int{"added": res.banAdded, "removed": res.banRemoved}}
 	return model.AuditEntry{Actor: actorID, Action: auditActions[a.Type], Entity: model.AuditEntityUser, EntityID: a.UserID, Before: before, After: after}
 }
 
-// afterCommit revokes sessions, ends matches of a ban and schedules the end of a suspension
+// afterCommit revokes sessions and schedules the end of a suspension
 // (moderation.actionTaken committed with the action); each step is best effort and logged.
 func (u *Act) afterCommit(ctx context.Context, a model.Action) {
 	if a.Type == enum.ModerationActionTypeSuspend || a.Type == enum.ModerationActionTypeBan {
 		if err := u.d.Accounts.RevokeSessions(ctx, a.UserID); err != nil {
 			u.d.Log.ErrorContext(ctx, "moderation: revoking sessions failed", "userId", a.UserID, "err", err)
-		}
-	}
-	if a.Type == enum.ModerationActionTypeBan {
-		if err := u.d.Accounts.EndMatches(ctx, a.UserID); err != nil {
-			u.d.Log.ErrorContext(ctx, "moderation: ending matches failed", "userId", a.UserID, "err", err)
 		}
 	}
 	if a.Type == enum.ModerationActionTypeSuspend && a.ExpiresAt != nil {

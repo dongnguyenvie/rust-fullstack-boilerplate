@@ -3,18 +3,20 @@ title: "BP-1.6 API: moderation slim"
 id: BP-1.6
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: api
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-6
 blocked_by: [BP-1.4]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 6
+started: "2026-11-01"
+started_at: "2026-10-31T19:36:32.595Z"
 ---
 
 # BP-1.6 API: moderation slim
@@ -55,3 +57,5 @@ Always: commit on `task/bp-1-6` as you go (`<area>: <what>`, last line `BP-1.6`)
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

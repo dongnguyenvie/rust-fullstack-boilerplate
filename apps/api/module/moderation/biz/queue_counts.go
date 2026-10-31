@@ -7,13 +7,9 @@ import (
 	"api/internal/enum"
 )
 
-// QueueTotals are the numbers of the photo, verification and appeal queues (this module's tables).
+// QueueTotals are the number of the appeal queue (this module's table).
 type QueueTotals struct {
-	PendingPhotos               int
-	OldestPendingPhotoAt        *time.Time
-	PendingVerifications        int
-	OldestPendingVerificationAt *time.Time
-	PendingAppeals              int
+	PendingAppeals int
 }
 
 // QueueCountsStore is what the queue counts need from storage.
@@ -30,16 +26,12 @@ type StatusCount struct {
 
 // QueueCountsView are the numbers of MOD-92.
 type QueueCountsView struct {
-	ReportsByStatus             []StatusCount
-	AutoHidden                  int
-	PendingPhotos               int
-	OldestOpenReportAt          *time.Time
-	OldestPendingPhotoAt        *time.Time
-	MyClaims                    int
-	OpenFlags                   int
-	PendingVerifications        int
-	OldestPendingVerificationAt *time.Time
-	PendingAppeals              int
+	ReportsByStatus    []StatusCount
+	AutoHidden         int
+	OldestOpenReportAt *time.Time
+	MyClaims           int
+	OpenFlags          int
+	PendingAppeals     int
 }
 
 // QueueCounts feeds the admin home and the queue tabs (MOD-92).
@@ -67,9 +59,8 @@ func (u *QueueCounts) Run(ctx context.Context, moderatorID string) (QueueCountsV
 	if err != nil {
 		return QueueCountsView{}, err
 	}
-	out := QueueCountsView{AutoHidden: reports.AutoHidden, PendingPhotos: totals.PendingPhotos, OldestOpenReportAt: reports.OldestOpenReportAt,
-		OldestPendingPhotoAt: totals.OldestPendingPhotoAt, MyClaims: mine, OpenFlags: reports.OpenFlags, PendingVerifications: totals.PendingVerifications,
-		OldestPendingVerificationAt: totals.OldestPendingVerificationAt, PendingAppeals: totals.PendingAppeals}
+	out := QueueCountsView{AutoHidden: reports.AutoHidden, OldestOpenReportAt: reports.OldestOpenReportAt,
+		MyClaims: mine, OpenFlags: reports.OpenFlags, PendingAppeals: totals.PendingAppeals}
 	for _, st := range enum.ReportStatusValues {
 		out.ReportsByStatus = append(out.ReportsByStatus, StatusCount{Status: st, Count: reports.ReportsByStatus[st]})
 	}

@@ -8,17 +8,16 @@ import (
 	"api/module/moderation/model"
 )
 
-// Notice is a warning or cleared-content notice the member has not acknowledged (MOD-33).
+// Notice is a warning notice the member has not acknowledged (MOD-33).
 type Notice struct {
 	ID        string
 	Type      enum.ModerationActionType
-	Field     *enum.ClearableField
 	CreatedAt time.Time
 }
 
 // NoticesStore is what the notices need from storage.
 type NoticesStore interface {
-	// Notices are the member's unacknowledged WARN and CLEAR_CONTENT actions, oldest first.
+	// Notices are the member's unacknowledged WARN actions, oldest first.
 	Notices(ctx context.Context, userID string) ([]model.Action, error)
 }
 
@@ -36,7 +35,7 @@ func (u *Notices) Run(ctx context.Context, userID string) ([]Notice, error) {
 	}
 	out := make([]Notice, len(rows))
 	for i, r := range rows {
-		out[i] = Notice{ID: r.ID, Type: r.Type, Field: r.Field, CreatedAt: r.CreatedAt}
+		out[i] = Notice{ID: r.ID, Type: r.Type, CreatedAt: r.CreatedAt}
 	}
 	return out, nil
 }

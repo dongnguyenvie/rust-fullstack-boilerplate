@@ -182,19 +182,8 @@ type Stores struct {
 	GooglePlayPubSubServiceEmail string   `env:"GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL"`
 }
 
-// Moderation is photo / video screening, selfie verification and the ban list (moderation.md).
+// Moderation is the ban list (moderation.md).
 type Moderation struct {
-	PhotoScreeningProvider     string   `env:"PHOTO_SCREENING_PROVIDER" envDefault:"stub"`
-	PhotoScreeningRejectAt     float64  `env:"PHOTO_SCREENING_REJECT_AT" envDefault:"90"`
-	PhotoScreeningReviewAt     float64  `env:"PHOTO_SCREENING_REVIEW_AT" envDefault:"50"`
-	PhotoScreeningRejectLabels []string `env:"PHOTO_SCREENING_REJECT_LABELS" envSeparator:","`
-	VideoScreeningProvider     string   `env:"VIDEO_SCREENING_PROVIDER" envDefault:"stub"`
-	FaceVerificationProvider   string   `env:"FACE_VERIFICATION_PROVIDER" envDefault:"stub"`
-	VerificationAutoApprove    bool     `env:"VERIFICATION_AUTO_APPROVE" envDefault:"false"`
-	VerificationAutoApproveAt  float64  `env:"VERIFICATION_AUTO_APPROVE_AT"`
-	RekognitionRegion          string   `env:"REKOGNITION_REGION"`
-	RekognitionAccessKeyID     string   `env:"REKOGNITION_ACCESS_KEY_ID"`
-	RekognitionSecretAccessKey string   `env:"REKOGNITION_SECRET_ACCESS_KEY"`
 	// BanListSecret is the HMAC key of the ban list (ACC-70) and the underage block; never change it.
 	BanListSecret string `env:"BAN_LIST_SECRET"`
 	// ContactBlockPepper peppers contact-block hashes (SAF-49), rotated with CONTACT_BLOCK_RULES.pepperVersion.

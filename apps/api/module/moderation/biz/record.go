@@ -8,8 +8,7 @@ import (
 	"api/module/moderation/model"
 )
 
-// Recorder writes the admin audit entry of a decision (the screening and verification
-// sub-folders use it too, as their Auditor).
+// Recorder writes the admin audit entry of a decision.
 type Recorder struct{ d Deps }
 
 // NewRecorder returns the use case.

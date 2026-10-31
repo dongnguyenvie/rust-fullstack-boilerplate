@@ -2,10 +2,7 @@ package storage
 
 import (
 	"context"
-	"slices"
 	"time"
-
-	"gorm.io/gorm"
 
 	"api/common/dbtx"
 	"api/internal/enum"
@@ -53,20 +50,4 @@ func (s *Store) CountLiveClaims(ctx context.Context, moderatorID string, now tim
 // SweepClaims implements biz.Store.
 func (s *Store) SweepClaims(ctx context.Context, now time.Time) error {
 	return dbtx.Conn(ctx, s.db).Where("expires_at < ?", now).Delete(&model.Claim{}).Error
-}
-
-// ItemState implements biz.Store for photo reviews and verification requests.
-func (s *Store) ItemState(ctx context.Context, typ enum.QueueItemType, itemID string) (bool, bool, error) {
-	var q *gorm.DB
-	var open []string
-	if typ == enum.QueueItemTypeVerification {
-		q, open = dbtx.Conn(ctx, s.db).Model(&model.Verification{}), []string{model.VerificationPending}
-	} else {
-		q, open = dbtx.Conn(ctx, s.db).Model(&model.PhotoReview{}), []string{string(enum.PhotoReviewStatusNeedsReview), string(enum.PhotoReviewStatusScreening)}
-	}
-	var statuses []string
-	if err := q.Where("id = ?", itemID).Limit(1).Pluck("status", &statuses).Error; err != nil || len(statuses) == 0 {
-		return false, false, err
-	}
-	return true, slices.Contains(open, statuses[0]), nil
 }

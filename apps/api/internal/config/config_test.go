@@ -38,9 +38,6 @@ func productionEnv(t *testing.T) {
 		"TWILIO_AUTH_TOKEN":               "token",
 		"TWILIO_FROM":                     "+15550000000",
 		"SMTP_HOST":                       "smtp.example.com",
-		"PHOTO_SCREENING_PROVIDER":        "rekognition",
-		"VIDEO_SCREENING_PROVIDER":        "rekognition",
-		"FACE_VERIFICATION_PROVIDER":      "rekognition",
 		"REALTIME_MAX_SOCKETS_PER_MEMBER": "10",
 	} {
 		t.Setenv(k, v)
@@ -126,9 +123,6 @@ func TestDevelopmentMakesAThrowawayPair(t *testing.T) {
 // ENG-576, ACC-155: stub providers and the log mailer are refused in production.
 func TestProductionRefusesStubsAndTheLogMailer(t *testing.T) {
 	for _, c := range []struct{ name, value, want string }{
-		{"PHOTO_SCREENING_PROVIDER", "stub", "PHOTO_SCREENING_PROVIDER=stub is refused"},
-		{"VIDEO_SCREENING_PROVIDER", "stub", "VIDEO_SCREENING_PROVIDER=stub is refused"},
-		{"FACE_VERIFICATION_PROVIDER", "stub", "FACE_VERIFICATION_PROVIDER=stub is refused"},
 		{"SMS_PROVIDER", "stub", "SMS_PROVIDER=stub is refused"},
 		{"SMS_PROVIDER", "email", "SMS_PROVIDER=email is refused"},
 		{"SMTP_HOST", "", "SMTP_HOST is required in production"},
