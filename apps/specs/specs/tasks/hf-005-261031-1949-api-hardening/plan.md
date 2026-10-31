@@ -161,6 +161,7 @@ must land before 14 module phases; inside each wave the phases own disjoint file
   one pull request to `master` at the end. The coordinator logs repo-skills issues in
   `packages/repo-skills/IMPROVEMENTS.md`.
 - 2026-10-31 ENG-575 request deadline skips /v1/realtime, /v1/webhooks/* and the email provider webhooks /v1/email/events* (mounted outside /webhooks/); /readyz is a plain Gin route outside the OpenAPI contract. HF-5.28 widens ENG-575's webhook wording and documents /readyz.
+- 2026-10-31 HF-5.7: outside production, JWT_PRIVATE_KEY and JWT_PUBLIC_KEY both empty make a throwaway RSA pair at boot (internal/config/security.go), so a fresh clone boots with the empty .env.example (ENG-75, ENG-576); access tokens end at restart and processes that must share tokens set a pair. HF-5.28 writes it into ENG-576.
 - 2026-10-31 HF-5.5 (D4, ENG-484): asynq refuses an enqueue whose TaskID still names a completed or archived (dead) task, so the redis queue driver on ErrTaskIDConflict reads the task with the inspector: pending / scheduled / retry / active is left alone, completed / archived is deleted and the enqueue retried once. asynq keeps delays and retries in whole seconds, so the queue contract suite takes a resolution (contract.QueueWithResolution, 1s for redis). A job cut off by Close at the shutdown deadline is retried without spending an attempt (asynq IsFailure), except on its last attempt, where asynq archives it.
 
 ## Phases
@@ -197,7 +198,9 @@ must land before 14 module phases; inside each wave the phases own disjoint file
 | [HF-5.26](./phase-26-module-admin) | API module admin to the convention | api | sonnet | no | HF-5.9, HF-5.7 |
 | [HF-5.27](./phase-27-wiring-final) | API: wiring cleanup and the table-ownership gate without debt | api | opus | no | HF-5.13, HF-5.14, HF-5.15, HF-5.16, HF-5.17, HF-5.18, HF-5.19, HF-5.20, HF-5.23, HF-5.24, HF-5.25, HF-5.26 |
 | [HF-5.28](./phase-28-docs) | Docs: Go boilerplate docs after the hardening | docs | sonnet | no | HF-5.27, HF-5.10, HF-5.11, HF-5.5 |
-| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5 |
+| [HF-5.29](./phase-29-tests) | Tests: race, driver contracts on Redis, HTTP, load and multi-replica | test | opus | no | HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31 |
+| [HF-5.30](./phase-30-web-identity-in-use) | Web: sign-in copy for IDENTITY_IN_USE | web | haiku | no | HF-5.7 |
+| [HF-5.31](./phase-31-mobile-identity-in-use) | Mobile: sign-in copy for IDENTITY_IN_USE | mobile | haiku | no | HF-5.7 |
 <!-- phases:end -->
 
 ## Success criteria

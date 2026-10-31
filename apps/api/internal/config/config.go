@@ -25,8 +25,10 @@ type Config struct {
 	CORSAllowedOrigin []string `env:"CORS_ALLOWED_ORIGINS" envSeparator:"," envDefault:"http://localhost:3000,http://localhost:3001"`
 	PublicWebURL      string   `env:"PUBLIC_WEB_URL" envDefault:"http://localhost:3001"`
 	PublicAPIURL      string   `env:"PUBLIC_API_URL" envDefault:"http://localhost:7001"`
-	TrustProxyHops    int      `env:"TRUST_PROXY_HOPS" envDefault:"1"`
-	ShutdownTimeoutMS int      `env:"SHUTDOWN_TIMEOUT_MS" envDefault:"15000"`
+	// PublicAPIDocs serves /docs and /openapi.* in production too (they are open in other environments).
+	PublicAPIDocs     bool `env:"PUBLIC_API_DOCS" envDefault:"false"`
+	TrustProxyHops    int  `env:"TRUST_PROXY_HOPS" envDefault:"0"`
+	ShutdownTimeoutMS int  `env:"SHUTDOWN_TIMEOUT_MS" envDefault:"15000"`
 	// ShutdownDrainMS: after SIGTERM /readyz answers 503 and the process keeps serving this long (ENG-575).
 	ShutdownDrainMS int `env:"SHUTDOWN_DRAIN_MS" envDefault:"5000"`
 	// RequestTimeoutMS is the deadline of every operation's ctx (ENG-575).
@@ -53,6 +55,7 @@ type Config struct {
 	Obs        Observability
 	Expo       Expo
 	Redis      Redis
+	Realtime   Realtime
 	Stores     Stores
 	Moderation Moderation
 	Profiles   Profiles
@@ -164,6 +167,7 @@ type Stores struct {
 	AppStorePrivateKey           string   `env:"APP_STORE_PRIVATE_KEY"`
 	AppStoreEnvironment          string   `env:"APP_STORE_ENVIRONMENT" envDefault:"Sandbox"`
 	AppStoreAppAppleID           string   `env:"APP_STORE_APP_APPLE_ID"`
+	AppStoreAcceptSandbox        bool     `env:"APP_STORE_ACCEPT_SANDBOX" envDefault:"false"`
 	AppStoreRootCerts            []string `env:"APP_STORE_ROOT_CERTS" envSeparator:","`
 	GooglePlayPackageName        string   `env:"GOOGLE_PLAY_PACKAGE_NAME"`
 	GooglePlayServiceAccount     string   `env:"GOOGLE_PLAY_SERVICE_ACCOUNT"`
@@ -290,6 +294,7 @@ func (c *Config) validate() error {
 			errs = append(errs, fmt.Errorf("config: SMS_PROVIDER=%s is refused in production", c.SMS.Provider))
 		}
 	}
+	errs = append(errs, c.checkJWTKeys()...)
 	errs = append(errs, c.validateRuntime()...)
 	for name, driver := range map[string]string{
 		"CACHE_DRIVER":  c.CacheDriver,
@@ -302,6 +307,7 @@ func (c *Config) validate() error {
 	}
 	errs = append(errs, c.validateDeploy()...)
 	errs = append(errs, c.validateRedis()...)
+	errs = append(errs, c.validateProduction()...)
 	return errors.Join(errs...)
 }
 

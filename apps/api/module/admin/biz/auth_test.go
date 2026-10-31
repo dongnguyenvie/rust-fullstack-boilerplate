@@ -33,6 +33,7 @@ type store struct {
 	accounts map[string]*model.Account
 	sessions map[string]*model.Session
 	codes    map[string]map[string]bool // admin -> hash -> used
+	steps    map[string]int64           // admin -> last accepted TOTP step
 }
 
 func (s *store) AccountByEmail(_ context.Context, email string) (*model.Account, error) {
@@ -87,12 +88,37 @@ func (s *store) UseRecoveryCode(_ context.Context, id, hash string, _ time.Time)
 	return false, nil
 }
 
-func (s *store) SaveFailures(_ context.Context, id string, attempts int, ws, lu *time.Time) error {
+func (s *store) CountFailure(_ context.Context, id string, now, floor time.Time) (int, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	a := s.accounts[id]
-	a.FailedAttempts, a.FailedWindowStart, a.LockedUntil = attempts, ws, lu
+	if a.FailedWindowStart != nil && a.FailedWindowStart.After(floor) {
+		a.FailedAttempts++
+	} else {
+		a.FailedAttempts, a.FailedWindowStart = 1, &now
+	}
+	return a.FailedAttempts, nil
+}
+
+func (s *store) Lock(_ context.Context, id string, until, _ time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	a := s.accounts[id]
+	a.FailedAttempts, a.FailedWindowStart, a.LockedUntil = 0, nil, &until
 	return nil
+}
+
+func (s *store) ClaimTotpStep(_ context.Context, id string, step int64) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.steps == nil {
+		s.steps = map[string]int64{}
+	}
+	if last, ok := s.steps[id]; ok && last >= step {
+		return false, nil
+	}
+	s.steps[id] = step
+	return true, nil
 }
 
 func (s *store) CreateSession(_ context.Context, sess *model.Session, at time.Time) error {

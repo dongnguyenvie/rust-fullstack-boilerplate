@@ -188,7 +188,7 @@ func newStores(cfg *config.Config, log *slog.Logger) storeverify.Stores {
 		AppStore: appstore.New(appstore.Config{
 			BundleID: st.AppStoreBundleID, IssuerID: st.AppStoreIssuerID, KeyID: st.AppStoreKeyID,
 			PrivateKey: st.AppStorePrivateKey, Environment: st.AppStoreEnvironment, AppAppleID: st.AppStoreAppAppleID,
-			RootCerts: st.AppStoreRootCerts,
+			RootCerts: st.AppStoreRootCerts, AcceptSandbox: st.AppStoreAcceptSandbox,
 		}, log),
 		GooglePlay: googleplay.New(googleplay.Config{
 			PackageName: st.GooglePlayPackageName, ServiceAccount: st.GooglePlayServiceAccount,

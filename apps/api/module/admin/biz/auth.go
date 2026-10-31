@@ -48,7 +48,14 @@ type AuthStore interface {
 	EnableTotp(ctx context.Context, id, secretEnc string, codeHashes []string, at time.Time) (*model.Account, error)
 	// UseRecoveryCode marks an unused code used; false when none matched.
 	UseRecoveryCode(ctx context.Context, adminID, codeHash string, at time.Time) (bool, error)
-	SaveFailures(ctx context.Context, id string, attempts int, windowStart, lockedUntil *time.Time) error
+	// CountFailure adds one failed password or TOTP in one statement (ADM-15) and returns the new
+	// count: it restarts at 1 when the window started at or before windowFloor (or never).
+	CountFailure(ctx context.Context, id string, now, windowFloor time.Time) (int, error)
+	// Lock locks the account until until and clears the failure count.
+	Lock(ctx context.Context, id string, until, at time.Time) error
+	// ClaimTotpStep stores step as the last accepted TOTP step when it is later than the stored
+	// one; false when it is not, which refuses a replayed code (ACC-82).
+	ClaimTotpStep(ctx context.Context, id string, step int64) (bool, error)
 	// CreateSession stores s and resets the failure counters and last sign-in of its admin.
 	CreateSession(ctx context.Context, s *model.Session, at time.Time) error
 	// SessionByRefreshHash finds the session whose current or previous refresh hash matches.
@@ -193,7 +200,9 @@ func (s *Auth) VerifyTotp(ctx context.Context, challenge, code string) (Session,
 		if err != nil {
 			return Session{}, apperror.Internal(err)
 		}
-		ok = verifyCode(secret, code, s.d.Clock.Now())
+		if ok, err = s.claimCode(ctx, admin.ID, secret, code); err != nil {
+			return Session{}, err
+		}
 	}
 	if !ok {
 		used, err := s.store.UseRecoveryCode(ctx, admin.ID, recoveryHash(code), s.d.Clock.Now())
@@ -251,7 +260,11 @@ func (s *Auth) TotpConfirm(ctx context.Context, challenge, code string) (Session
 	if err != nil {
 		return Session{}, apperror.Internal(err)
 	}
-	if !verifyCode(secret, code, s.d.Clock.Now()) {
+	ok, err := s.claimCode(ctx, admin.ID, secret, code)
+	if err != nil {
+		return Session{}, err
+	}
+	if !ok {
 		return Session{}, s.registerFailure(ctx, admin, "totp")
 	}
 	codes := make([]string, model.RecoveryCodeCount)
@@ -470,29 +483,35 @@ func (s *Auth) assertNotLocked(a *model.Account) error {
 	return nil
 }
 
-// registerFailure counts a failed password or TOTP (ACC-83), locks at the limit and returns the
-// refusal to send.
+// claimCode checks an authenticator code and claims its time step (ACC-82): a code for the last
+// accepted step or an earlier one is refused like a wrong code.
+func (s *Auth) claimCode(ctx context.Context, adminID, secret, code string) (bool, error) {
+	step, ok := verifyCode(secret, code, s.d.Clock.Now())
+	if !ok {
+		return false, nil
+	}
+	claimed, err := s.store.ClaimTotpStep(ctx, adminID, step)
+	if err != nil {
+		return false, apperror.Internal(err)
+	}
+	return claimed, nil
+}
+
+// registerFailure counts a failed password or TOTP (ACC-83) atomically (ADM-15), locks at the
+// limit and returns the refusal to send.
 func (s *Auth) registerFailure(ctx context.Context, admin *model.Account, step string) error {
 	now := s.d.Clock.Now()
-	inWindow := admin.FailedWindowStart != nil && now.Sub(*admin.FailedWindowStart) < model.FailureWindow
-	failed := 1
-	if inWindow {
-		failed = admin.FailedAttempts + 1
+	failed, err := s.store.CountFailure(ctx, admin.ID, now, now.Add(-model.FailureWindow))
+	if err != nil {
+		return apperror.Internal(err)
 	}
 	locked := failed >= model.MaxFailures
-	var lockedUntil, windowStart *time.Time
-	attempts := failed
-	switch {
-	case locked:
-		until := now.Add(model.LockDuration)
-		lockedUntil, attempts = &until, 0
-	case inWindow:
-		windowStart = admin.FailedWindowStart
-	default:
-		windowStart = &now
-	}
-	if err := s.store.SaveFailures(ctx, admin.ID, attempts, windowStart, lockedUntil); err != nil {
-		return apperror.Internal(err)
+	var lockedUntil time.Time
+	if locked {
+		lockedUntil = now.Add(model.LockDuration)
+		if err := s.store.Lock(ctx, admin.ID, lockedUntil, now); err != nil {
+			return apperror.Internal(err)
+		}
 	}
 	action := model.ActionSignInFailed
 	if locked {
@@ -505,7 +524,7 @@ func (s *Auth) registerFailure(ctx context.Context, admin *model.Account, step s
 	switch {
 	case locked:
 		s.d.Log.WarnContext(ctx, "admin_locked", "adminId", admin.ID)
-		return model.Locked(*lockedUntil)
+		return model.Locked(lockedUntil)
 	case step == "password":
 		return model.ErrInvalidCredentials
 	default:

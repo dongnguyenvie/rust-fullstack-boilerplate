@@ -10,10 +10,10 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5]
+blocked_by: [HF-5.27, HF-5.28, HF-5.10, HF-5.11, HF-5.5, HF-5.30, HF-5.31]
 specs: [ENG-36, ENG-37, ENG-81, ENG-91, ENG-102, ENG-103, ENG-350, ENG-352, ENG-355, ENG-471, ENG-474, ENG-480, ENG-484, ENG-486, ENG-488, ENG-510, ENG-517, ENG-567, ENG-569, ENG-571]
 created: 2026-10-31
-updated: 2026-10-31
+updated: "2026-10-31"
 order: 29
 ---
 
@@ -65,5 +65,7 @@ Every rule of the plan; *API tests* rules ENG-441..445, ENG-565, ENG-566.
 - [ ] All tests green; `pnpm gates:api`; `pnpm typecheck:all`.
 
 ## Notes
+
+- TOTP steps are single-use (ACC-82, HF-5.7): a test that signs an admin in twice, or enrols and verifies, inside one 30 s step gets INVALID_TOTP; use a code of a later step (advance the clock or wait) — ENG-457's HTTP flow and module/admin/biz/auth_test.go included. Also cover: banned / suspended member token refused (ACC-36), an email challenge refused by verifyPhoneOtp (ACC-152), Facebook email of an existing member → IDENTITY_IN_USE (ACC-174), sample JWT key refused in production (ENG-576). (from HF-5.7)
 
 ## Log

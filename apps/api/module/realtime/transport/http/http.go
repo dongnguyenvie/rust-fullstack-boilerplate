@@ -4,7 +4,9 @@
 package http
 
 import (
+	"context"
 	nethttp "net/http"
+	"net/http/httptest"
 	"reflect"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -35,6 +37,27 @@ func tokenFromProtocol(c *gin.Context) {
 		}
 	}
 	c.Next()
+}
+
+// Recheck returns the per-ping session check of the hub: it runs the member guard on a bearer
+// token and reports whether it still passes (not revoked, not banned, not expired).
+func Recheck(g *middleware.Guards) func(ctx context.Context, token string) bool {
+	if g == nil {
+		return nil
+	}
+	gin.SetMode(gin.ReleaseMode)
+	r := gin.New()
+	r.GET("/", g.GinMemberAuth(), func(c *gin.Context) { c.Status(nethttp.StatusNoContent) })
+	return func(ctx context.Context, token string) bool {
+		req, err := nethttp.NewRequestWithContext(ctx, nethttp.MethodGet, "/", nil)
+		if err != nil {
+			return false
+		}
+		req.Header.Set("Authorization", "Bearer "+token)
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, req)
+		return w.Code == nethttp.StatusNoContent
+	}
 }
 
 // RegisterGin mounts the WebSocket route.
@@ -74,7 +97,11 @@ func (h *Handler) Register(api huma.API) {
 			"(`Sec-WebSocket-Protocol`); the server selects `" + realtime.Subprotocol + "`. The token is never read " +
 			"from the query string. The server pings every 30 s. Every frame is a JSON envelope `{ type, data }` " +
 			"(the oneOf of the 101 response); events go to the member's own connections, other devices included, " +
-			"and a client watching one conversation filters by `conversationId`.",
+			"and a client watching one conversation filters by `conversationId`. " +
+			"The session is re-checked on every ping. Close codes: `1001` the server is shutting down (reconnect); " +
+			"`4001` the session ended (sign-out, revocation, ban, suspension or an expired token: refresh the " +
+			"token or sign out, never reconnect blindly); `4008` the client was too slow and missed events " +
+			"(reconnect and refetch); `4029` the member has too many open sockets (default 10).",
 		Tags:     []string{"realtime"},
 		Security: middleware.MemberSecurity,
 		Responses: map[string]*huma.Response{
