@@ -3,18 +3,20 @@ title: "BP-1.32 Tests: API HTTP tests on the test stack, single and cluster"
 id: BP-1.32
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-32
 blocked_by: [BP-1.30]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 32
+started: "2026-11-01"
+started_at: "2026-10-31T21:03:56.351Z"
 ---
 
 # BP-1.32 Tests: API HTTP tests on the test stack, single and cluster
@@ -56,3 +58,5 @@ Always: commit on `task/bp-1-32` (`test: <what>`, last line `BP-1.32`), merge `o
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
