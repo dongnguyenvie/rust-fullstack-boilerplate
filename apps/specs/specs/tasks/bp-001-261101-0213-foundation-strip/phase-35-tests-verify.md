@@ -3,18 +3,20 @@ title: "BP-1.35 Tests: full verification and boot"
 id: BP-1.35
 kind: phase
 plan: BP-1
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-35
 blocked_by: [BP-1.23, BP-1.32, BP-1.33, BP-1.34]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 35
+started: "2026-11-01"
+started_at: "2026-11-01T03:03:17.687Z"
 ---
 
 # BP-1.35 Tests: full verification and boot
@@ -55,3 +57,5 @@ The whole plan branch passes the full set once; the API and the worker boot; the
 - BP-1.32: TestShutdownDrains flaked once in cluster mode under load (not reproduced). Re-run it 3x in cluster; if it flakes again, file a fix phase, do not ignore.
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)

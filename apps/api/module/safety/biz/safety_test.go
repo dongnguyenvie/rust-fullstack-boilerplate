@@ -2,6 +2,7 @@ package biz_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"slices"
@@ -237,13 +238,13 @@ func TestBlockUser(t *testing.T) {
 	st, ev := newStore(), &events{}
 	uc := biz.NewBlockUser(st, deps(m, ev))
 
-	if err := uc.Run(ctx, me, me); err != model.ErrInvalidTarget {
+	if err := uc.Run(ctx, me, me); !errors.Is(err, model.ErrInvalidTarget) {
 		t.Fatalf("self: %v, want INVALID_TARGET", err)
 	}
-	if err := uc.Run(ctx, me, ids.New()); err != model.ErrNotFound {
+	if err := uc.Run(ctx, me, ids.New()); !errors.Is(err, model.ErrNotFound) {
 		t.Fatalf("unknown: %v, want NOT_FOUND", err)
 	}
-	if err := uc.Run(ctx, me, "not-an-id"); err != model.ErrNotFound {
+	if err := uc.Run(ctx, me, "not-an-id"); !errors.Is(err, model.ErrNotFound) {
 		t.Fatalf("malformed id: %v, want NOT_FOUND", err)
 	}
 	for range 2 {
