@@ -1,6 +1,7 @@
 import i18n from 'i18next';
 import { API_URL } from '@/core/config';
-import { getClientHeaders, sessionStore } from '@/core/session';
+import { getClientHeaders } from '@/core/session/device';
+import { sessionStore } from '@/core/session/session-store';
 import { ApiRequestError, asGlobalError, problemToApiError, reportGlobalError } from './api-errors';
 import { refreshSession } from './refresh';
 
