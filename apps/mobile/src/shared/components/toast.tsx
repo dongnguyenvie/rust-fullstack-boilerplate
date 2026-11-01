@@ -15,6 +15,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [message, setMessage] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const show = useCallback((text: string) => {
+    if (!text.trim()) return;
     if (timer.current) clearTimeout(timer.current);
     setMessage(text);
     timer.current = setTimeout(() => setMessage(null), SHOW_MS);
