@@ -1,7 +1,12 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/url"
+	"os"
+	"time"
 
 	"api/common/ids"
 
@@ -98,6 +103,24 @@ func TestBanAppealFlow(t *testing.T) {
 	if r.Status != 200 {
 		t.Fatalf("decide: %d %s", r.Status, r.Body)
 	}
+	// the member is told by mail (appeal-decided)
+	waitFor(t, 15*time.Second, func() bool {
+		res, err := http.Get(os.Getenv("MAILPIT_API") + "/api/v1/search?query=" + url.QueryEscape("to:"+m.Email)) //nolint:gosec,noctx // test helper
+		if err != nil {
+			return false
+		}
+		defer res.Body.Close()
+		var list struct {
+			Messages []struct{ Subject string } `json:"messages"`
+		}
+		_ = json.NewDecoder(res.Body).Decode(&list)
+		for _, msg := range list.Messages {
+			if !strings.Contains(msg.Subject, "code") && !strings.Contains(strings.ToLower(msg.Subject), "sign") {
+				return true
+			}
+		}
+		return false
+	})
 	// decided once only
 	if r := h.c.Post(t, "/v1/admin/moderation/appeals/"+appealID+"/decide", adm.Access, map[string]any{"decision": "UPHOLD", "note": "changed my mind"}); r.Status < 400 {
 		t.Fatalf("second decision accepted: %d", r.Status)

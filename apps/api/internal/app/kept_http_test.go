@@ -460,7 +460,7 @@ func TestStoreVerifyGrantsPremium(t *testing.T) {
 		t.Fatalf("a refused purchase granted a plan: %s", r.Body)
 	}
 
-	tx("mine-"+ids.New()[:8], m.UserID, product)
+	tx("mine-"+ids.New()[20:32], m.UserID, product)
 	var signed string
 	for k := range fake.txs {
 		if strings.HasPrefix(k, "mine-") {

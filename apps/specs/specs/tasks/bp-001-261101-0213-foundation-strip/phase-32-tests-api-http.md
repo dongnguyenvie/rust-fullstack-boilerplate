@@ -3,7 +3,7 @@ title: "BP-1.32 Tests: API HTTP tests on the test stack, single and cluster"
 id: BP-1.32
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 32
 started: "2026-11-01"
-started_at: "2026-10-31T21:03:56.351Z"
+finished: "2026-11-01"
+minutes: 355
 ---
 
 # BP-1.32 Tests: API HTTP tests on the test stack, single and cluster
@@ -60,3 +61,4 @@ Always: commit on `task/bp-1-32` (`test: <what>`, last line `BP-1.32`), merge `o
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 5h 55m: API http tests green single and cluster: stale helpers fixed (birthday/gender/newMatch/promo removed); new kept_http_test.go covers phone OTP sandbox, members directory, conversations + CHAT_NOT_ALLOWED + messageAdded, gallery upload/limit/order/delete/memberPhotos, block/report, store verify PREMIUM, admin audit; appeal mail check; migration users_drop_is_demo up/down/up on scratch DB. Flake seen once: TestShutdownDrains (cluster, under load).
