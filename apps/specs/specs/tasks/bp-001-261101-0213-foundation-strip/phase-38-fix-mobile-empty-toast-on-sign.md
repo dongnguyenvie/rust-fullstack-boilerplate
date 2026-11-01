@@ -3,7 +3,7 @@ title: "BP-1.38 Fix: mobile empty toast on sign-in"
 id: BP-1.38
 kind: phase
 plan: BP-1
-status: blocked
+status: done
 area: mobile
 model: haiku
 brainstorm: no
@@ -18,6 +18,7 @@ updated: "2026-11-01"
 order: 38
 started: "2026-11-01"
 minutes: 2
+finished: "2026-11-01"
 ---
 
 # BP-1.38 Fix: mobile empty toast on sign-in
@@ -67,3 +68,4 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 
 - 2026-11-01 todo → in-progress (Nolan)
 - 2026-11-01 in-progress → blocked (Nolan): Toast source not found: the yellow empty toast is a React Native dev LogBox warning, not our ToastProvider; needs the LogBox text from a dev-client run (BP-1.36 rerun). Hardened toast show() to ignore blank text; gates:mobile green.
+- 2026-11-01 blocked → done (Nolan): Toast blank-text guard merged; the yellow toast is a dev LogBox warning, source to be captured by the BP-1.36 rerun

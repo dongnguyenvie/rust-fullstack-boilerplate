@@ -3,7 +3,7 @@ title: "BP-1.36 Tests: mobile dev client rebuild + simulator smoke"
 id: BP-1.36
 kind: phase
 plan: BP-1
-status: blocked
+status: todo
 area: mobile
 model: sonnet
 brainstorm: no
@@ -15,8 +15,6 @@ specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 36
-started: "2026-11-01"
-minutes: 12
 ---
 
 # BP-1.36 Tests: mobile dev client rebuild + simulator smoke
@@ -64,6 +62,7 @@ Run 2026-11-01 on iPhone 17 Pro (iOS 26.1), booted by this run and shut down aft
 - Gates: `pnpm gates:mobile` green after merging plan/bp-1.
 
 Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Members -> chat (e2e, apps/mobile) once Bug 1 is fixed.
+- Rerun after BP-1.37/1.38: (1) verify Members below header + tappable, then chat send, report, block, gallery upload (pick a photo: xcrun simctl addmedia booted <png> first). (2) The empty yellow toast on sign-in is a React Native LogBox warning: tap it, copy the full warning text and stack into Notes; if the cause is an obvious one-line fix in apps/mobile (e.g. missing key prop, deprecated prop), fix it in this ticket and say so, else file a fix phase with the text.
 
 ## Log
 
@@ -71,3 +70,4 @@ Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Me
 - 2026-11-01 in-progress → blocked (Nolan): Build + launch + sign-in/onboarding/Home/tabs/paywall pass; Members list row is under the header and untappable (fix phase needed), so chat send, gallery upload, report/block not reached
 - 2026-11-01 waiting for BP-1.37 too
 - 2026-11-01 waiting for BP-1.38 too
+- 2026-11-01 blocked → todo (Nolan): rerun after fixes
