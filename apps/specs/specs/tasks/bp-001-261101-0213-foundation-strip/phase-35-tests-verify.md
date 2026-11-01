@@ -3,7 +3,7 @@ title: "BP-1.35 Tests: full verification and boot"
 id: BP-1.35
 kind: phase
 plan: BP-1
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-01
 updated: "2026-11-01"
 order: 35
 started: "2026-11-01"
-started_at: "2026-11-01T03:03:17.687Z"
+finished: "2026-11-01"
+minutes: 8
 ---
 
 # BP-1.35 Tests: full verification and boot
@@ -55,7 +56,14 @@ The whole plan branch passes the full set once; the API and the worker boot; the
 
 - Coordinator: scripts/strip-terms.mjs was rewritten by BP-1.30 for the NEXT fork (it now lists this boilerplate's demo-module terms), so pnpm check:strip is expected to report the next-fork baseline (names ~220, terms ~6000 per BP-1.30 Notes); it is not a gate of this plan. Report its counts only.
 - BP-1.32: TestShutdownDrains flaked once in cluster mode under load (not reproduced). Re-run it 3x in cluster; if it flakes again, file a fix phase, do not ignore.
+- BP-1.35 result (plan branch at f4327be5). Fixed in tests: 7 golangci-lint findings in the Go tests of earlier test tickets (errorlint x4+2, gosec, staticcheck QF1001, unused field); no product bug found.
+- Green: `format:check`, `lint:names`, `check:i18n`, `lint:spec`, `check:docs`, `pnpm task check` (36 phases), `check:go` minus migrations, web `check-types`, mobile `check:structure` / `lint:unused` / `typecheck`, email `check-types`, `go test -race ./...` (24 packages, single and cluster), `pnpm --filter api test:http` single and cluster, `TestShutdownDrains` 3x in cluster (no flake).
+- Expected red: `check:migrations` ("20261031120000_baseline.sql already on origin/master and was changed", plan decision, green after the PR merges). It makes `typecheck:all`, `check:go` and `gen:check` (97/98, only `api migrations` failed) stop red; every other step of each passes. `pnpm verify` = `typecheck:all` + `test:api`: tests green, typecheck red only on that check.
+- `check:strip` (not a gate): names 218 hits / 68 files, terms 6237 hits / 603 files, 7081 total (next-fork baseline).
+- Boot on the test stack (podman): `cmd/api` + `cmd/worker`, single and `DEPLOY_MODE=cluster` (redis): `/healthz` 200, `/readyz` 200, worker alive, clean SIGTERM, 0 ERROR logs.
+- §6 checklist: check:strip passes: red (next-fork baseline, by design) / module list + modules.go: not re-checked here (BP-1.23) / one baseline migration, check:user-data: user-data pass, check:migrations red (expected) / check:go: red only on migrations / format:check, lint:names, check:i18n, lint:spec, check:docs, task check pass; typecheck:all, gen:check red only on migrations / verify tests + test:http pass, e2e:web not run (no dev servers on the shared machine), API and worker boot pass / dev client, accounts, Acme docs, acm-* tasks: fork-time steps, n/a.
 
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 8m: Full verification: all gates and tests green except documented check:migrations; API and worker boot OK in single and cluster; 7 test lint fixes
