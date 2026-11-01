@@ -3,18 +3,21 @@ title: "BP-1.34 Tests: mobile unit placeholders, dev client rebuild and smoke"
 id: BP-1.34
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-34
 blocked_by: [BP-1.31]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 34
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 0
 ---
 
 # BP-1.34 Tests: mobile unit placeholders, dev client rebuild and smoke
@@ -56,4 +59,16 @@ Always: commit on `task/bp-1-34` (`test: <what>`, last line `BP-1.34`), merge `o
 
 ## Notes
 
+- `pnpm --filter mobile test` does not exist: apps/mobile has no test runner and no `*.test.ts(x)` or `it.todo` placeholders (owner rule: no tests, no new dependency, ENG-441). Nothing to fill; no stub added because a stub needs a runner import.
+- `pnpm gates:mobile` passes (typecheck, structure, unused, api check, i18n parity 393 keys, names, format).
+- Simulator smoke and dev client rebuild skipped: coordinator run notes forbid simulators on this shared machine, and free RAM is under 8 GB. Still to do on a machine with a simulator: `pnpm --filter mobile ios` (dev client rebuild, ENG-535), then sign in (email OTP sandbox) → onboarding name → Home → Members → Chat → Gallery → Paywall.
+- Tests needed (collected from BP-1.18/19/20/26 Notes):
+  - unit `linkToRoute` (`chats/<id>`, `home`, unknown); unit `OnboardingScreen` name validation (ACC-181) and save-then-complete; unit notification preferences toggle (`newMessage`).
+  - unit `use-members` paging/query reset; unit `conversations-store` `closeConversation` by member id.
+  - unit `usePhotoGrid` (upload queue order, make-main reorder); unit `scrub()` drops `birthday` (BP-1.23).
+  - integration: sign-in → onboarding name → Home tab; members → Message → conversation opens; paywall premium vs free render and restore.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 0m: No mobile runner/placeholders exist; gates:mobile green; simulator smoke skipped (shared machine); Tests needed listed
