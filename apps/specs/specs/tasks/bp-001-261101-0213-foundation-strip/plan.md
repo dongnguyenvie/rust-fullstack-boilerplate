@@ -136,6 +136,7 @@ Waves: [1.1] → [1.2, 1.3, 1.4] → [1.5–1.12, up to 5 at once] → [1.13] �
 | [BP-1.37](./phase-37-fix-mobile-members-safe-area-and) | Fix: mobile Members safe area and header inset | mobile | sonnet | no | — |
 | [BP-1.38](./phase-38-fix-mobile-empty-toast-on-sign) | Fix: mobile empty toast on sign-in | mobile | haiku | no | — |
 | [BP-1.39](./phase-39-fix-mobile-empty-bottom-toast-on) | Fix: mobile: empty bottom toast on sign-in | mobile | haiku | no | — |
+| [BP-1.40](./phase-40-tests-mobile-toast-verify) | Tests: verify sign-in toast gone on simulator | mobile | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria
