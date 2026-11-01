@@ -132,6 +132,7 @@ Waves: [1.1] → [1.2, 1.3, 1.4] → [1.5–1.12, up to 5 at once] → [1.13] �
 | [BP-1.33](./phase-33-tests-web) | Tests: web unit placeholders and e2e smoke | test | sonnet | no | BP-1.30 |
 | [BP-1.34](./phase-34-tests-mobile) | Tests: mobile unit placeholders, dev client rebuild and smoke | test | sonnet | no | BP-1.31 |
 | [BP-1.35](./phase-35-tests-verify) | Tests: full verification and boot | test | sonnet | no | BP-1.23, BP-1.32, BP-1.33, BP-1.34 |
+| [BP-1.36](./phase-36-tests-mobile-sim) | Tests: mobile dev client rebuild + simulator smoke | mobile | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria
