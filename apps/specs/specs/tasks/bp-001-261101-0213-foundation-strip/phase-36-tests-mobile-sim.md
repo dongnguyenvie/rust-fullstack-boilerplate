@@ -32,7 +32,7 @@ The mobile dev client is rebuilt on the stripped `plan/bp-1` and a simulator smo
 
 ## Steps
 
-1. Precheck: free RAM >= 8 GB and disk >= 15 GB (`vm_stat`, `df -g /`). If short, close only your own leftovers; if still short, report BLOCKED with the numbers. Never kill other projects' processes.
+1. Precheck with `memory_pressure | tail -1` (macOS reclaims inactive/compressed pages, so `vm_stat` free pages understate it): system-wide free >= 50% (about 8 GB of 16) and `df -g /` >= 15 GB. Coordinator measured 60% free, 59 GB disk on 2026-11-01. If short, report BLOCKED with the numbers; never kill other projects' processes or containers.
 2. Simulators ARE allowed on this machine (04 lap-m2, Xcode installed). If a simulator is already Booted, reuse it (install onto it), never boot a second one, never shut down or erase it. Metro on a port other than 8081 if 8081 is taken.
 3. Start the API test stack (`apps/api/scripts/test-stack.sh`) for the backend; stop it when done.
 4. `pnpm --filter mobile ios` (dev client rebuild, ENG-535) pointed at that API.
