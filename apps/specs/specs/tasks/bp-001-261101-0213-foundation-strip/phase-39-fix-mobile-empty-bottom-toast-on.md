@@ -30,7 +30,7 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/mobile/src/core/session/**`, `apps/mobile/src/core/api/client*` and their direct importers (break the require cycle: move the shared token/refresh accessor into a small leaf module both import, or inject the session getter into the client). No behaviour change.
 
 ## Steps
 
@@ -41,7 +41,8 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:mobile`); BP-1.36 reruns the tests -->
+- [ ] `pnpm gates:mobile`
+- [ ] Verify on the simulator (this ticket includes it): rebuild/launch the dev client, open sign-in, Metro shows no "Require cycle" warning and no empty toast; sign in once still works. Same simulator rules as BP-1.36 (memory_pressure >= 50% free, reuse a booted simulator, clean up after).
 
 ## Notes
 
