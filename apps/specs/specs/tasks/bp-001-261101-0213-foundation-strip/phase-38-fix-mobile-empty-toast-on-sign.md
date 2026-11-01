@@ -3,19 +3,21 @@ title: "BP-1.38 Fix: mobile empty toast on sign-in"
 id: BP-1.38
 kind: phase
 plan: BP-1
-status: todo
+status: blocked
 area: mobile
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-38
 blocked_by: []
 fixes: BP-1.36
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 38
+started: "2026-11-01"
+minutes: 2
 ---
 
 # BP-1.38 Fix: mobile empty toast on sign-in
@@ -45,4 +47,23 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 
 ## Notes
 
+- Not fixed: the source of the empty toast is not identified. The yellow "!" with no text is not our
+  `ToastProvider`: it has no icon and renders only when `message` is truthy. It matches React Native's dev
+  LogBox warning toast (the same kind `core/ignore-logs.ts` silences for `ImageBackground`).
+- Checked, not the source: no `toast.show` on the email sign-in step (callers are settings, conversation,
+  safety, members, photos); `email-sign-in-screen.tsx` shows errors inline; `use-complete-sign-in.ts` has no
+  toast; `errorMessage` cannot return `''` (no empty `i18n` value in `src/i18n` or the feature `i18n`
+  files); `console.warn` in `reportError` runs only on the social sign-in path and the paywall, not the email step.
+- Change made: `toast.tsx` `show()` ignores blank text, so a blank message no longer clears a live toast. This
+  is hardening; it does not remove the reported toast.
+- Next: on the dev client, read the LogBox warning text shown on the email step (`pnpm --filter mobile ios`
+  in BP-1.36, not here). Fix that warning at its source. Add it to `ignore-logs.ts` only if it is third-party
+  noise.
+- Tests needed: unit (`toast.tsx`: `show` ignores blank text); e2e, `apps/mobile`: the sign-in email step shows
+  no warning toast over Send code, after the source is fixed.
+- Gates: `pnpm gates:mobile` green (run before the plan merge; re-run after it, see Log).
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): Toast source not found: the yellow empty toast is a React Native dev LogBox warning, not our ToastProvider; needs the LogBox text from a dev-client run (BP-1.36 rerun). Hardened toast show() to ignore blank text; gates:mobile green.
