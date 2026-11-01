@@ -3,18 +3,20 @@ title: "BP-1.36 Tests: mobile dev client rebuild + simulator smoke"
 id: BP-1.36
 kind: phase
 plan: BP-1
-status: todo
+status: blocked
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-36
 blocked_by: []
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 36
+started: "2026-11-01"
+minutes: 12
 ---
 
 # BP-1.36 Tests: mobile dev client rebuild + simulator smoke
@@ -50,4 +52,20 @@ The mobile dev client is rebuilt on the stripped `plan/bp-1` and a simulator smo
 
 ## Notes
 
+Run 2026-11-01 on iPhone 17 Pro (iOS 26.1), booted by this run and shut down after; API test stack on port 7101, Metro on 8099, both stopped. Precheck: memory_pressure 61% free, 59 GB disk. Screenshots: the session scratchpad, not the repo.
+
+- Dev client: `expo run:ios` (ENG-535) builds (0 errors, 5 warnings, the Sentry debug-symbols script runs every build) and launches on the stripped plan.
+- Passed: sign-in screen, email OTP (code read from Mailpit), first-name onboarding, Home ("Hi, Smoke"), four tabs (Home, Chats, Gallery, Settings), Chats empty state, Gallery grid (9 empty slots), Settings, Premium paywall renders as Free with Subscribe disabled and "Prices aren't available right now" (no store products on a simulator; the premium state was not exercised).
+- Bug 1 (fix phase needed): Members screen, opened from Chats (add-member icon). With a second active member in the API (seeded through the auth endpoints) the row ("Other" and a Message button) renders blurred behind the header and cannot be tapped, so open chat, send a message and report/block a member were not reached. Expected: list below the header, row tappable. Same screen: the search field sits under the status bar and dynamic island (time overlaps "Search by name").
+- Bug 2 (minor): on the sign-in screen an empty warning toast (yellow "!" icon, no text) is shown at the bottom and covers the Send code button on the email step until dismissed.
+- Not run: Gallery photo upload (no photo picked), chat send, report, block, Premium with a store product.
+- Dev note: `idb ui text` drops characters when typing long strings; type short pieces.
+- Untracked build output left in the worktree: `apps/mobile/.expo/`, `apps/mobile/.gitignore` (not committed).
+- Gates: `pnpm gates:mobile` green after merging plan/bp-1.
+
+Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Members -> chat (e2e, apps/mobile) once Bug 1 is fixed.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): Build + launch + sign-in/onboarding/Home/tabs/paywall pass; Members list row is under the header and untappable (fix phase needed), so chat send, gallery upload, report/block not reached
