@@ -3,6 +3,7 @@ package biz
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
 	"image/color"
 	"image/jpeg"
@@ -63,7 +64,7 @@ func TestNormalize(t *testing.T) {
 
 	t.Run("an undecodable file is PHOTO_INVALID", func(t *testing.T) {
 		objs := memObjects{"k": []byte("not an image")}
-		if _, err := newUC(objs).normalize(ctx, "k"); err != model.ErrPhotoInvalid {
+		if _, err := newUC(objs).normalize(ctx, "k"); !errors.Is(err, model.ErrPhotoInvalid) {
 			t.Fatalf("err = %v, want PHOTO_INVALID", err)
 		}
 		if string(objs["k"]) != "not an image" {
@@ -73,7 +74,7 @@ func TestNormalize(t *testing.T) {
 
 	t.Run("a side under the minimum is PHOTO_INVALID", func(t *testing.T) {
 		objs := memObjects{"k": encode(t, func(b *bytes.Buffer) error { return png.Encode(b, solid(model.PhotoMinSidePx-1, 800)) })}
-		if _, err := newUC(objs).normalize(ctx, "k"); err != model.ErrPhotoInvalid {
+		if _, err := newUC(objs).normalize(ctx, "k"); !errors.Is(err, model.ErrPhotoInvalid) {
 			t.Fatalf("err = %v, want PHOTO_INVALID", err)
 		}
 	})

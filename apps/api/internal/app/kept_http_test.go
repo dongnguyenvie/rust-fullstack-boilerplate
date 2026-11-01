@@ -31,7 +31,7 @@ import (
 // ACC-150..155: with SMS_PROVIDER=email the code is mailed to <digits>@phone.test (Mailpit).
 func TestMemberPhoneOtpSignIn(t *testing.T) {
 	h := start(t, func(c *config.Config) { c.SMS.Provider = "email"; c.SMS.EmailDomain = "phone.test" })
-	digits := fmt.Sprintf("8490%07d", rand.IntN(10_000_000))
+	digits := fmt.Sprintf("8490%07d", rand.IntN(10_000_000)) //nolint:gosec // a test phone number, not a secret
 	r := h.c.Post(t, "/v1/auth/phone-otp", "", map[string]any{"phone": "+" + digits, "locale": "en"})
 	if r.Status != 200 {
 		t.Fatalf("request phone otp: %d %s", r.Status, r.Body)

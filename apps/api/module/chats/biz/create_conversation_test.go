@@ -152,9 +152,8 @@ func (r *recorder) count(topic string) int {
 
 // counter allows limit hits per key, then refuses with a retry delay.
 type counter struct {
-	mu    sync.Mutex
-	limit int
-	hits  map[string]int
+	mu   sync.Mutex
+	hits map[string]int
 }
 
 func (c *counter) Allow(_ context.Context, key string, rule ratelimit.Rule) (ratelimit.Result, error) {

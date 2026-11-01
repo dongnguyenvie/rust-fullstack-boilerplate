@@ -62,7 +62,7 @@ func (s *onboardingStore) ListDirectory(_ context.Context, q biz.DirectoryQuery)
 		if q.Query != "" && (u.FirstName == nil || !strings.Contains(strings.ToLower(*u.FirstName), strings.ToLower(q.Query))) {
 			continue
 		}
-		if q.After != nil && !(u.CreatedAt.Before(q.After.At) || (u.CreatedAt.Equal(q.After.At) && u.ID < q.After.ID)) {
+		if q.After != nil && !u.CreatedAt.Before(q.After.At) && (!u.CreatedAt.Equal(q.After.At) || u.ID >= q.After.ID) {
 			continue
 		}
 		out = append(out, *u)

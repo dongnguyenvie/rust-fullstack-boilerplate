@@ -2,6 +2,7 @@ package biz_test
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"sync"
@@ -133,8 +134,8 @@ func in(t enum.ModerationActionType) biz.ActInput {
 
 func code(t *testing.T, err error) string {
 	t.Helper()
-	ae, ok := err.(*apperror.Error)
-	if !ok {
+	var ae *apperror.Error
+	if !errors.As(err, &ae) {
 		t.Fatalf("want an apperror, got %v", err)
 	}
 	return ae.Code
