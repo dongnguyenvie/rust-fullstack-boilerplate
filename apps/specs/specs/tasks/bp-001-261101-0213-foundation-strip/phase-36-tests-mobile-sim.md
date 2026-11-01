@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner: Nolan
 branch: task/bp-1-36
-blocked_by: []
+blocked_by: [BP-1.37, BP-1.38]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
@@ -69,3 +69,5 @@ Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Me
 
 - 2026-11-01 todo → in-progress (Nolan)
 - 2026-11-01 in-progress → blocked (Nolan): Build + launch + sign-in/onboarding/Home/tabs/paywall pass; Members list row is under the header and untappable (fix phase needed), so chat send, gallery upload, report/block not reached
+- 2026-11-01 waiting for BP-1.37 too
+- 2026-11-01 waiting for BP-1.38 too
