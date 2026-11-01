@@ -3,19 +3,22 @@ title: "BP-1.37 Fix: mobile Members safe area and header inset"
 id: BP-1.37
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-37
 blocked_by: []
 fixes: BP-1.36
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 37
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.37 Fix: mobile Members safe area and header inset
@@ -48,3 +51,6 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 Coordinator: likely a transparent/blurred header (headerTransparent or headerBlurEffect) without `contentInsetAdjustmentBehavior="automatic"` / header-height padding, and a search bar placed outside the safe area. Also check whether `apps/mobile/.gitignore` should exist (BP-1.36 saw it untracked after `expo run:ios`); if Expo generated it and the root .gitignore already covers `.expo/`, leave it out and say so.
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 1m: Members screen is one FlatList (search as header) with contentInsetAdjustmentBehavior=automatic, no SafeAreaView; apps/mobile/.gitignore left out (root covers .expo). Tests needed: BP-1.36 simulator rerun.
