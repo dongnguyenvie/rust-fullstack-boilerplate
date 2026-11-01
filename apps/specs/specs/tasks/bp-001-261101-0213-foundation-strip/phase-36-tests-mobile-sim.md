@@ -3,7 +3,7 @@ title: "BP-1.36 Tests: mobile dev client rebuild + simulator smoke"
 id: BP-1.36
 kind: phase
 plan: BP-1
-status: blocked
+status: done
 area: mobile
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 36
 started: "2026-11-01"
 rerun: yes
 minutes: 11
+finished: "2026-11-01"
 ---
 
 # BP-1.36 Tests: mobile dev client rebuild + simulator smoke
@@ -87,3 +88,4 @@ Rerun 2 (2026-11-01, after BP-1.37 / BP-1.38; iPhone 17 Pro iOS 26.1 booted by t
 - 2026-11-01 blocked → todo (Nolan): rerun after fixes
 - 2026-11-01 todo → in-progress (Nolan)
 - 2026-11-01 in-progress → blocked (Nolan): waiting for BP-1.39
+- 2026-11-01 blocked → done (Nolan): verified by BP-1.40 on simulator
