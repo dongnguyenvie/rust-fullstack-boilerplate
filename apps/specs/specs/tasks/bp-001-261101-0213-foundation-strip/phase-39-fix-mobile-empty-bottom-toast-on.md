@@ -3,19 +3,21 @@ title: "BP-1.39 Fix: mobile: empty bottom toast on sign-in"
 id: BP-1.39
 kind: phase
 plan: BP-1
-status: todo
+status: blocked
 area: mobile
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-39
 blocked_by: []
 fixes: BP-1.36
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 39
+started: "2026-11-01"
+minutes: 1
 ---
 
 # BP-1.39 Fix: mobile: empty bottom toast on sign-in
@@ -47,3 +49,6 @@ Plan: [BP-1](./plan) · found by [BP-1.36](./phase-36-tests-mobile-sim)
 ## Notes
 
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): Require cycle broken (client.ts, refresh.ts import session/device and session/store leaves; barrel drops two unused exports); gates:mobile pass. Left: simulator verification (Metro shows no Require cycle warning, no empty toast, sign-in works), not run on this shared machine. Tests needed: none.

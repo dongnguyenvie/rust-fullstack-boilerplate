@@ -1,5 +1,6 @@
 import { API_URL } from '@/core/config';
-import { getClientHeaders, getClientInfo, sessionStore, type SessionPayload } from '@/core/session';
+import { getClientHeaders, getClientInfo } from '@/core/session/device';
+import { sessionStore, type SessionPayload } from '@/core/session/session-store';
 import { asGlobalError, problemToApiError, reportGlobalError } from './api-errors';
 
 let inFlight: Promise<boolean> | null = null;
