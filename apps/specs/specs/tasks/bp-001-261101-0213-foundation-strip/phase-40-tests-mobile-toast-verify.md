@@ -3,18 +3,21 @@ title: "BP-1.40 Tests: verify sign-in toast gone on simulator"
 id: BP-1.40
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/bp-1-40
 blocked_by: []
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 40
+started: "2026-11-01"
+finished: "2026-11-01"
+minutes: 7
 ---
 
 # BP-1.40 Tests: verify sign-in toast gone on simulator
@@ -39,12 +42,17 @@ Confirm on the simulator that BP-1.39 (require cycle broken) removed the empty t
 
 ## Acceptance
 
-- [ ] No empty toast and no require-cycle warning on sign-in; sign-in reaches Home.
+- [x] No empty toast and no require-cycle warning on sign-in; sign-in reaches Home.
 
 ## Gates
 
-- [ ] `pnpm gates:mobile` on the merged state.
+- [x] `pnpm gates:mobile` on the merged state.
 
 ## Notes
 
+Verified on iPhone 17 Pro simulator (API test stack on 7101, Metro on 8090, `expo run:ios`): Metro log has no "Require cycle" warning (grep count 0), no LogBox warning, the sign-in screen showed no toast. Email OTP (code from Mailpit) then first-name onboarding reached Home ("Hi, Nolan"). Only the expo-router invalid package.json WARN and RN ImageBackground / shadow ADVICE appeared. Simulator shut down, Metro, API and test stack stopped. No fix needed. Tests needed: none.
+
 ## Log
+
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → done (Nolan) in 7m: Simulator verify: no require-cycle warning, no toast on sign-in, OTP sign-in reaches Home
