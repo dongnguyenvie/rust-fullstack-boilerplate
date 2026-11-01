@@ -54,7 +54,7 @@ export function DeleteAccountScreen() {
         textAlignVertical="top"
         aria-label={t('settings.delete.reasonLabel')}
       />
-      {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+      {error ? <Text className="text-sm text-danger">{error}</Text> : null}
       <Button variant="destructive" disabled={pending} onPress={() => void submit()}>
         {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('settings.delete.submit')}</Text>}
       </Button>

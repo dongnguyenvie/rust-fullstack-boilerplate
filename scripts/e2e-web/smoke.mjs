@@ -18,6 +18,7 @@ import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -374,6 +375,40 @@ function waitFor(ws, type, ms = 10_000) {
   });
 }
 
+/** A solid grey PNG of `size` x `size` px (the API wants a smallest side of 320). */
+function solidPng(size) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, 128)]);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 /**
  * Two members through the REST API: A finds B in the member directory and opens a conversation, a chat
  * message A to B arrives on B's socket, /v1/me and a support request answer.
@@ -430,6 +465,42 @@ async function restFlow() {
       body: { category: 'FEEDBACK', message: 'e2e smoke support request', platform: 'WEB', locale: 'en' },
     });
     steps.push('support request submitted');
+
+    // Gallery upload: presign, PUT the bytes, confirm, then the photo is listed.
+    const png = solidPng(320);
+    const upload = await api('POST', '/v1/photos/uploads', {
+      token: a.token,
+      body: { contentType: 'image/png', sizeBytes: png.length },
+    });
+    const put = await fetch(upload.url, {
+      method: 'PUT',
+      headers: upload.headers ?? { 'Content-Type': 'image/png' },
+      body: png,
+    });
+    if (!put.ok)
+      throw new Error(
+        `photo PUT to the presigned URL: ${put.status} ${JSON.stringify(upload.headers) + (await put.text()).replace(/\s+/g, ' ').slice(0, 300)}`,
+      );
+    await api('POST', '/v1/photos', {
+      token: a.token,
+      body: { uploadId: upload.uploadId, width: 320, height: 320 },
+    });
+    const mine = await api('GET', '/v1/photos', { token: a.token });
+    if (!(mine.data ?? mine.photos ?? []).length)
+      throw new Error('Confirmed photo missing from GET /v1/photos');
+    steps.push('gallery: photo uploaded, confirmed and listed');
+
+    // Safety: A reports a third member (which also blocks) and blocks B.
+    const c = await apiMember('c', { name: 'SmokeC' });
+    await api('POST', '/v1/safety/reports', {
+      token: a.token,
+      body: { userId: c.id, reason: 'SPAM_SCAM', context: 'PROFILE' },
+    });
+    await api('POST', '/v1/safety/blocks', { token: a.token, body: { userId: b.id } });
+    const after = await api('GET', '/v1/members?first=50', { token: a.token });
+    if ((after.data ?? []).some((m) => m.id === b.id || m.id === c.id))
+      throw new Error('A still lists a blocked or reported member in the directory');
+    steps.push('safety: report and block accepted, both hidden from the directory');
   } finally {
     wsA.close();
     wsB.close();

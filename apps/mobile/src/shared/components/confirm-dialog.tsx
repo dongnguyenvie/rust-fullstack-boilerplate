@@ -99,7 +99,7 @@ export function DialogProvider({ children }: { children: ReactNode }) {
               {[...pending.options.actions].reverse().map((action) => (
                 <AlertDialogAction
                   key={action.value}
-                  className={action.destructive ? 'bg-pass' : undefined}
+                  className={action.destructive ? 'bg-danger' : undefined}
                   onPress={() => {
                     picked.current = true;
                     settle(action.value);

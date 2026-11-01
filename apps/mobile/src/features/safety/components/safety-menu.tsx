@@ -23,15 +23,15 @@ function SafetyMenuItems({
         className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent"
         onPress={onReport}
       >
-        <Flag size={22} color={COLORS.pass} />
-        <Text className="text-base font-semibold text-pass">{t('safety.menu.report', { name })}</Text>
+        <Flag size={22} color={COLORS.danger} />
+        <Text className="text-base font-semibold text-danger">{t('safety.menu.report', { name })}</Text>
       </Pressable>
       <Pressable
         className="flex-row items-center gap-3 rounded-md px-3 py-4 active:bg-accent"
         onPress={onBlock}
       >
-        <Ban size={22} color={COLORS.pass} />
-        <Text className="text-base font-semibold text-pass">{t('safety.menu.block', { name })}</Text>
+        <Ban size={22} color={COLORS.danger} />
+        <Text className="text-base font-semibold text-danger">{t('safety.menu.block', { name })}</Text>
       </Pressable>
     </>
   );

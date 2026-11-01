@@ -78,7 +78,7 @@ export function ChangeEmailScreen() {
             aria-label={t('settings.email.newLabel')}
           />
           <Text className="text-sm text-muted-foreground">{t('settings.email.hint')}</Text>
-          {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+          {error ? <Text className="text-sm text-danger">{error}</Text> : null}
           <Button onPress={() => void send(email)} disabled={pending || !email.trim()}>
             {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.sendCode')}</Text>}
           </Button>
@@ -95,7 +95,7 @@ export function ChangeEmailScreen() {
             }}
             autoFocus
           />
-          {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+          {error ? <Text className="text-sm text-danger">{error}</Text> : null}
           <Button
             variant="primary"
             onPress={() => void submit(code)}

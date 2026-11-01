@@ -110,7 +110,7 @@ export function NotificationSettingsScreen() {
         </View>
       </SettingsSection>
       {saveError ? (
-        <Text className="text-center text-sm text-pass">{errorMessage(t, 'notifications', saveError)}</Text>
+        <Text className="text-center text-sm text-danger">{errorMessage(t, 'notifications', saveError)}</Text>
       ) : null}
     </ScrollView>
   );

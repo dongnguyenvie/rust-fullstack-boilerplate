@@ -49,10 +49,10 @@ export function DataExportScreen() {
         <Text className="text-muted-foreground">{t('settings.dataExport.expired')}</Text>
       ) : null}
       {status === DataExportStatus.FAILED ? (
-        <Text className="text-pass">{t('settings.dataExport.failed')}</Text>
+        <Text className="text-danger">{t('settings.dataExport.failed')}</Text>
       ) : null}
       {actionError ? (
-        <Text className="text-sm text-pass">{errorMessage(t, ['settings', 'auth'], actionError)}</Text>
+        <Text className="text-sm text-danger">{errorMessage(t, ['settings', 'auth'], actionError)}</Text>
       ) : null}
 
       {error ? <LoadError error={error} ns={['settings', 'auth']} onRetry={reload} /> : null}

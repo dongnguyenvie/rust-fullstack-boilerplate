@@ -3,7 +3,7 @@ title: "BP-1.33 Tests: web unit placeholders and e2e smoke"
 id: BP-1.33
 kind: phase
 plan: BP-1
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -13,8 +13,9 @@ branch:
 blocked_by: [BP-1.30]
 specs: []
 created: 2026-11-01
-updated: 2026-11-01
+updated: "2026-11-01"
 order: 33
+finished: "2026-11-01"
 ---
 
 # BP-1.33 Tests: web unit placeholders and e2e smoke
@@ -55,4 +56,10 @@ Always: commit on `task/bp-1-33` (`test: <what>`, last line `BP-1.33`), merge `o
 
 ## Notes
 
+- `apps/web` has no unit runner and no `it.todo` stubs (owner rule: no tests in web); the web unit tests stay unwritten. Tests needed (unit): `nextMemberRoute` lands on `/app/home`; `useOnboarding` saves the name then completes; `availableActions` / `ACTION_PERMISSION` without clear-content; `use-my-photos` upload flow and reorder rollback; `use-member-directory` paging.
+- `scripts/e2e-web/smoke.mjs` extended: gallery upload (presign, PUT a generated 320 px PNG, confirm, list), report + block (both hidden from the directory). Not covered: assertion that the admin reports queue lists the report (admin pages are only visited).
+- `pnpm e2e:web` green on the podman test stack (API on 7101, nuxt dev on 3000): 41 pages, 0 failed. The API rate-limits OTP sign-ins per process, so repeated runs against one API process need an API restart.
+
 ## Log
+
+- 2026-11-01 todo → done: Web e2e smoke extended with gallery upload and report/block, green on test stack; web unit tests listed in Notes (no runner)

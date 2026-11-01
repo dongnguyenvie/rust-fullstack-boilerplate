@@ -29,7 +29,7 @@ export function Avatar({
         )}
       </View>
       {online ? (
-        <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-like" />
+        <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-success" />
       ) : null}
     </View>
   );

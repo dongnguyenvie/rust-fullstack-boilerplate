@@ -80,7 +80,7 @@ export function ChangePhoneScreen() {
             onSubmit={() => void send()}
           />
           <Text className="text-sm text-muted-foreground">{t('settings.phone.hint')}</Text>
-          {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+          {error ? <Text className="text-sm text-danger">{error}</Text> : null}
           <Button onPress={() => void send()} disabled={pending || !phone}>
             {pending ? <ActivityIndicator color={COLORS.white} /> : <Text>{t('common.sendCode')}</Text>}
           </Button>
@@ -97,7 +97,7 @@ export function ChangePhoneScreen() {
             }}
             autoFocus
           />
-          {error ? <Text className="text-sm text-pass">{error}</Text> : null}
+          {error ? <Text className="text-sm text-danger">{error}</Text> : null}
           <Button
             variant="primary"
             onPress={() => void submit(code)}
