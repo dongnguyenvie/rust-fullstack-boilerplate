@@ -3,18 +3,21 @@ title: "BP-1.36 Tests: mobile dev client rebuild + simulator smoke"
 id: BP-1.36
 kind: phase
 plan: BP-1
-status: todo
+status: blocked
 area: mobile
 model: sonnet
 brainstorm: no
 priority: P0
 owner: Nolan
-branch: task/bp-1-36
-blocked_by: [BP-1.37, BP-1.38]
+branch: task/bp-1-36b
+blocked_by: [BP-1.37, BP-1.38, BP-1.39]
 specs: []
 created: 2026-11-01
 updated: "2026-11-01"
 order: 36
+started: "2026-11-01"
+rerun: yes
+minutes: 11
 ---
 
 # BP-1.36 Tests: mobile dev client rebuild + simulator smoke
@@ -64,6 +67,17 @@ Run 2026-11-01 on iPhone 17 Pro (iOS 26.1), booted by this run and shut down aft
 Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Members -> chat (e2e, apps/mobile) once Bug 1 is fixed.
 - Rerun after BP-1.37/1.38: (1) verify Members below header + tappable, then chat send, report, block, gallery upload (pick a photo: xcrun simctl addmedia booted <png> first). (2) The empty yellow toast on sign-in is a React Native LogBox warning: tap it, copy the full warning text and stack into Notes; if the cause is an obvious one-line fix in apps/mobile (e.g. missing key prop, deprecated prop), fix it in this ticket and say so, else file a fix phase with the text.
 
+Rerun 2 (2026-11-01, after BP-1.37 / BP-1.38; iPhone 17 Pro iOS 26.1 booted by this run and shut down after; API test stack on 7101, Metro on 8099, all stopped; screenshots in the session scratchpad). Precheck: memory_pressure 64% free, 51 GB disk.
+
+- Dev client: `expo run:ios` builds and launches on the stripped plan.
+- Passed: email OTP sign-in (code from Mailpit), first-name onboarding, Home, Chats, Members (BP-1.37 verified: search field and row sit below the header, the row is tappable), open chat and send a message ("Hello" shown), More options -> Report (spam) -> confirmation "Peer is blocked, so you won't see each other again", Gallery upload (photo confirmed, shown as Main), Premium paywall renders as Free (Subscribe disabled, "Prices aren't available right now", no store products on a simulator).
+- Not run: Premium with a store product; a separate Block action (the report flow blocks the member, as its confirmation says).
+- Observation: after report + block, going Back to Members still listed the blocked member (stale list until reload); not confirmed as a bug, check on the next pass.
+- Gallery note: a 256 px PNG fails with "This photo is too small or not supported" (expected: the API minimum); a 1200 px image uploads.
+- Fixed in this ticket (one line, apps/mobile/app/_layout.tsx): removed `<Stack.Screen name="store">`, a leftover of the stripped store module; Expo Router logged `No route named "store"` five times per launch.
+- Empty toast on sign-in (BP-1.38) still shows: a white card at the bottom with a yellow "!" and an X, no text. It is not the app's `ToastProvider` (that one is dark and at the top), so BP-1.38's blank-text guard does not reach it. Tapping it only dismisses it (no LogBox detail page opens), so the text could not be read. Metro logged at that launch: `ImageBackground is deprecated` (already in `ignore-logs.ts`) and two `Require cycle` warnings (`core/session/index.ts -> use-session.ts -> __generated__/auth/auth.ts -> core/api/client.ts -> core/session/index.ts`, and the same through `core/api/refresh.ts`). Fix phase filed for it.
+- Dev note: `idb ui describe-all` frames list y first; tap at x = frame x + width/2.
+
 ## Log
 
 - 2026-11-01 todo → in-progress (Nolan)
@@ -71,3 +85,5 @@ Tests needed: none beyond the smoke; an e2e smoke of sign-in -> onboarding -> Me
 - 2026-11-01 waiting for BP-1.37 too
 - 2026-11-01 waiting for BP-1.38 too
 - 2026-11-01 blocked → todo (Nolan): rerun after fixes
+- 2026-11-01 todo → in-progress (Nolan)
+- 2026-11-01 in-progress → blocked (Nolan): waiting for BP-1.39

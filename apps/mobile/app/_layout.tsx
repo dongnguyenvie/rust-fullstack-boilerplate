@@ -65,7 +65,6 @@ function RootStack() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="chat/[conversationId]" />
           <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="store" options={{ presentation: 'modal' }} />
         </Stack.Protected>
       </Stack>
     </>
