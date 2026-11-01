@@ -52,5 +52,6 @@ The whole plan branch passes the full set once; the API and the worker boot; the
 ## Notes
 
 - Coordinator: scripts/strip-terms.mjs was rewritten by BP-1.30 for the NEXT fork (it now lists this boilerplate's demo-module terms), so pnpm check:strip is expected to report the next-fork baseline (names ~220, terms ~6000 per BP-1.30 Notes); it is not a gate of this plan. Report its counts only.
+- BP-1.32: TestShutdownDrains flaked once in cluster mode under load (not reproduced). Re-run it 3x in cluster; if it flakes again, file a fix phase, do not ignore.
 
 ## Log
