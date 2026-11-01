@@ -4,22 +4,11 @@ import permissions from './src/i18n/native/en.json';
 type PluginEntry = NonNullable<ExpoConfig['plugins']>[number];
 
 /** OS permission texts, one EN source per permission (ENG-114); `locales` below gives iOS the VI versions. */
-const PERMISSION_OPTIONS: Record<string, Record<string, string>> = {
-  'expo-contacts': { contactsPermission: permissions.NSContactsUsageDescription },
+const PERMISSION_OPTIONS: Record<string, Record<string, string | false>> = {
   'expo-image-picker': {
     photosPermission: permissions.NSPhotoLibraryUsageDescription,
     cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
-  },
-  'expo-location': { locationWhenInUsePermission: permissions.NSLocationWhenInUseUsageDescription },
-  'expo-camera': {
-    cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
-  },
-  'expo-audio': { microphonePermission: permissions.NSMicrophoneUsageDescription },
-  '@config-plugins/react-native-webrtc': {
-    cameraPermission: permissions.NSCameraUsageDescription,
-    microphonePermission: permissions.NSMicrophoneUsageDescription,
+    microphonePermission: false,
   },
 };
 
@@ -41,8 +30,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const facebookAppId = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID;
   return {
     ...config,
-    name: config.name ?? 'Heart Flint',
-    slug: config.slug ?? 'heart-flint',
+    name: config.name ?? 'Boilerplate',
+    slug: config.slug ?? 'go-ts-boilerplate',
     // getExpoPushTokenAsync needs the EAS project id (NTF-7).
     extra: {
       ...config.extra,
@@ -62,7 +51,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
               {
                 appID: facebookAppId,
                 clientToken: process.env.EXPO_PUBLIC_FACEBOOK_CLIENT_TOKEN ?? '',
-                displayName: 'Heart Flint',
+                displayName: 'Boilerplate',
                 scheme: `fb${facebookAppId}`,
                 isAutoInitEnabled: false,
                 autoLogAppEventsEnabled: false,

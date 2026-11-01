@@ -29,8 +29,6 @@ const (
 	AdminMetricMau                   AdminMetric = "MAU"
 	AdminMetricSignUps               AdminMetric = "SIGN_UPS"
 	AdminMetricOnboardingCompletions AdminMetric = "ONBOARDING_COMPLETIONS"
-	AdminMetricSwipes                AdminMetric = "SWIPES"
-	AdminMetricMatches               AdminMetric = "MATCHES"
 	AdminMetricFirstMessages         AdminMetric = "FIRST_MESSAGES"
 	AdminMetricMessages              AdminMetric = "MESSAGES"
 	AdminMetricReports               AdminMetric = "REPORTS"
@@ -40,7 +38,7 @@ const (
 )
 
 // AdminMetricValues lists every AdminMetric.
-var AdminMetricValues = []AdminMetric{AdminMetricDau, AdminMetricWau, AdminMetricMau, AdminMetricSignUps, AdminMetricOnboardingCompletions, AdminMetricSwipes, AdminMetricMatches, AdminMetricFirstMessages, AdminMetricMessages, AdminMetricReports, AdminMetricBans, AdminMetricActiveSubscriptions, AdminMetricRevenue}
+var AdminMetricValues = []AdminMetric{AdminMetricDau, AdminMetricWau, AdminMetricMau, AdminMetricSignUps, AdminMetricOnboardingCompletions, AdminMetricFirstMessages, AdminMetricMessages, AdminMetricReports, AdminMetricBans, AdminMetricActiveSubscriptions, AdminMetricRevenue}
 
 // MetricAggregation mirrors MetricAggregation (packages/core enums/admin.enum.ts).
 //

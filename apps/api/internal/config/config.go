@@ -39,7 +39,7 @@ type Config struct {
 	RequestTimeoutMS  int    `env:"REQUEST_TIMEOUT_MS" envDefault:"15000"`
 	SupportInboxEmail string `env:"SUPPORT_INBOX_EMAIL"`
 
-	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgresql://user:password@localhost:5432/heart_flint?sslmode=disable"`
+	DatabaseURL string `env:"DATABASE_URL" envDefault:"postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable"`
 	DB          DB
 
 	CacheDriver  string `env:"CACHE_DRIVER" envDefault:"memory"`
@@ -62,10 +62,6 @@ type Config struct {
 	Realtime   Realtime
 	Stores     Stores
 	Moderation Moderation
-	Profiles   Profiles
-	Chat       Chat
-	Users      Users
-	Seed       Seed
 }
 
 // DB bounds the database: per-statement time and the connection pool (ENG-575).
@@ -139,8 +135,8 @@ type Mail struct {
 	SMTPUser          string `env:"SMTP_USER"`
 	SMTPPassword      string `env:"SMTP_PASSWORD"`
 	SMTPSecure        bool   `env:"SMTP_SECURE" envDefault:"false"`
-	From              string `env:"MAIL_FROM" envDefault:"Heart Flint <no-reply@heartflint.app>"`
-	MarketingMailFrom string `env:"MARKETING_MAIL_FROM" envDefault:"Heart Flint <hello@heartflint.app>"`
+	From              string `env:"MAIL_FROM" envDefault:"Boilerplate <no-reply@boilerplate.example.com>"`
+	MarketingMailFrom string `env:"MARKETING_MAIL_FROM" envDefault:"Boilerplate <hello@boilerplate.example.com>"`
 }
 
 // Crypto is the field encryption key (AES-256-GCM, base64 of 32 bytes).
@@ -182,56 +178,10 @@ type Stores struct {
 	GooglePlayPubSubServiceEmail string   `env:"GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL"`
 }
 
-// Moderation is photo / video screening, selfie verification and the ban list (moderation.md).
+// Moderation is the ban list (moderation.md).
 type Moderation struct {
-	PhotoScreeningProvider     string   `env:"PHOTO_SCREENING_PROVIDER" envDefault:"stub"`
-	PhotoScreeningRejectAt     float64  `env:"PHOTO_SCREENING_REJECT_AT" envDefault:"90"`
-	PhotoScreeningReviewAt     float64  `env:"PHOTO_SCREENING_REVIEW_AT" envDefault:"50"`
-	PhotoScreeningRejectLabels []string `env:"PHOTO_SCREENING_REJECT_LABELS" envSeparator:","`
-	VideoScreeningProvider     string   `env:"VIDEO_SCREENING_PROVIDER" envDefault:"stub"`
-	FaceVerificationProvider   string   `env:"FACE_VERIFICATION_PROVIDER" envDefault:"stub"`
-	VerificationAutoApprove    bool     `env:"VERIFICATION_AUTO_APPROVE" envDefault:"false"`
-	VerificationAutoApproveAt  float64  `env:"VERIFICATION_AUTO_APPROVE_AT"`
-	RekognitionRegion          string   `env:"REKOGNITION_REGION"`
-	RekognitionAccessKeyID     string   `env:"REKOGNITION_ACCESS_KEY_ID"`
-	RekognitionSecretAccessKey string   `env:"REKOGNITION_SECRET_ACCESS_KEY"`
-	// BanListSecret is the HMAC key of the ban list (ACC-70) and the underage block; never change it.
+	// BanListSecret is the HMAC key of the ban list (ACC-70); never change it.
 	BanListSecret string `env:"BAN_LIST_SECRET"`
-	// ContactBlockPepper peppers contact-block hashes (SAF-49), rotated with CONTACT_BLOCK_RULES.pepperVersion.
-	ContactBlockPepper string `env:"CONTACT_BLOCK_PEPPER"`
-}
-
-// Profiles holds Spotify on profiles (PRO-160..167); an empty client id uses the dev stub.
-type Profiles struct {
-	SpotifyClientID     string `env:"SPOTIFY_CLIENT_ID"`
-	SpotifyClientSecret string `env:"SPOTIFY_CLIENT_SECRET"`
-	SpotifyRedirectURI  string `env:"SPOTIFY_REDIRECT_URI"`
-}
-
-// Chat holds the offensive-text classifier (CHA-62, CHA-63), GIFs (CHA-70) and calls (CHA-104..106).
-type Chat struct {
-	OffensiveTextProvider  string  `env:"OFFENSIVE_TEXT_PROVIDER" envDefault:"wordlist"`
-	OffensiveTextURL       string  `env:"OFFENSIVE_TEXT_URL"`
-	OffensiveTextThreshold float64 `env:"OFFENSIVE_TEXT_THRESHOLD" envDefault:"0.8"`
-	GiphyAPIKey            string  `env:"GIPHY_API_KEY"`
-	LiveKitURL             string  `env:"LIVEKIT_URL"`
-	LiveKitAPIKey          string  `env:"LIVEKIT_API_KEY"`
-	LiveKitAPISecret       string  `env:"LIVEKIT_API_SECRET"`
-}
-
-// Users holds the users module settings.
-type Users struct {
-	// LocationMinIntervalS is the minimum seconds between stored location updates; 0 = the module rule.
-	LocationMinIntervalS int `env:"USERS_LOCATION_MIN_INTERVAL_S"`
-}
-
-// Seed is read by the seed command only (first admin, demo members), never by the running API.
-type Seed struct {
-	Demo        bool   `env:"SEED_DEMO" envDefault:"false"`
-	DemoCount   int    `env:"SEED_DEMO_COUNT" envDefault:"200"`
-	DemoCentres string `env:"SEED_DEMO_CENTRES"`
-	DemoRadiusK int    `env:"SEED_DEMO_RADIUS_KM" envDefault:"15"`
-	DevEmail    string `env:"SEED_DEV_EMAIL"`
 }
 
 // Load parses the environment and checks what must hold before boot.
@@ -293,7 +243,6 @@ func (c *Config) validate() error {
 			"JWT_PRIVATE_KEY":              c.Auth.JWTPrivateKey,
 			"JWT_PUBLIC_KEY":               c.Auth.JWTPublicKey,
 			"BAN_LIST_SECRET":              c.Moderation.BanListSecret,
-			"CONTACT_BLOCK_PEPPER":         c.Moderation.ContactBlockPepper,
 		}
 		for name, value := range required {
 			if value == "" {

@@ -41,8 +41,8 @@ export function UnsendMenu({
           if (messageId) void confirmUnsend(messageId);
         }}
       >
-        <Undo2 size={22} color={COLORS.pass} />
-        <Text className="text-base font-semibold text-pass">{t('chat.unsend.action')}</Text>
+        <Undo2 size={22} color={COLORS.danger} />
+        <Text className="text-base font-semibold text-danger">{t('chat.unsend.action')}</Text>
       </Pressable>
       <Pressable className="items-center rounded-md px-3 py-4 active:bg-accent" onPress={onClose}>
         <Text className="text-base text-muted-foreground">{t('common.cancel')}</Text>

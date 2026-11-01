@@ -48,9 +48,7 @@ func (s *Store) ChatStats(ctx context.Context, userID string) (biz.ChatStats, er
 		    (SELECT count(*)::int FROM conversation_members cm JOIN conversations c ON c.id = cm.conversation_id
 		      WHERE cm.user_id = ? AND c.closed_at IS NULL) AS open_conversations,
 		    (SELECT count(*)::int FROM conversation_members cm JOIN conversations c ON c.id = cm.conversation_id
-		      WHERE cm.user_id = ? AND c.closed_at IS NOT NULL) AS closed_conversations,
-		    (SELECT count(*)::int FROM call_sessions WHERE caller_id = ?) AS calls_made,
-		    (SELECT count(*)::int FROM call_sessions WHERE callee_id = ?) AS calls_received`,
-		userID, userID, userID, userID, userID).Scan(&out).Error
+		      WHERE cm.user_id = ? AND c.closed_at IS NOT NULL) AS closed_conversations`,
+		userID, userID, userID).Scan(&out).Error
 	return out, err
 }

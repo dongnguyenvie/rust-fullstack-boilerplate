@@ -82,7 +82,7 @@ export function SignInMethodsScreen() {
                     size="sm"
                     onPress={() => confirmUnlink(identity.id, identity.provider)}
                   >
-                    <Text className="text-pass">{t('settings.methods.unlink')}</Text>
+                    <Text className="text-danger">{t('settings.methods.unlink')}</Text>
                   </Button>
                 )
               }
@@ -142,7 +142,7 @@ export function SignInMethodsScreen() {
         </SettingsSection>
       ) : null}
 
-      {error ? <Text className="text-center text-sm text-pass">{error}</Text> : null}
+      {error ? <Text className="text-center text-sm text-danger">{error}</Text> : null}
       <Text className="text-center text-xs text-muted-foreground">{t('settings.methods.hint')}</Text>
     </ScrollView>
   );

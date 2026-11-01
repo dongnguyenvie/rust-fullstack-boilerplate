@@ -8,7 +8,6 @@ type Member struct {
 	UserID            string `gorm:"primaryKey"`
 	LastReadMessageID *string
 	LastReadAt        *time.Time
-	VideoCallsEnabled bool
 	CreatedAt         time.Time
 }
 

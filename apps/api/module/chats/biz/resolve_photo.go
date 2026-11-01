@@ -72,6 +72,6 @@ func (u *ResolvePhoto) Run(ctx context.Context, messageID string, approved bool)
 		}
 		c := row.Conversation
 		// Not the first message of the conversation for analytics: a photo approved late is not.
-		return delivered(ctx, u.reader, updated, Access{ConversationID: c.ID, MatchID: c.MatchID, Me: me, Other: other, LastMessageID: ptr(updated.ID)})
+		return delivered(ctx, u.reader, updated, Access{ConversationID: c.ID, Me: me, Other: other, LastMessageID: ptr(updated.ID)})
 	})
 }

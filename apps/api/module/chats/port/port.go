@@ -1,8 +1,7 @@
 // Package port is what other modules may use of the chats module (ENG-475): moderation resolves
 // chat photos (CHA-8), the notifications push gate reads conversations, viewing presence, unread
-// counts and call state (NTF-1, NTF-2, NTF-5), safety reads the conversation of a reported pair
-// and its last messages (SAF-34, SafetyReads), matches reads which matches have a message
-// (MAT-61) and the admin console counts messages (ADM-40). internal/app hands these adapters to
+// counts (NTF-1, NTF-2, NTF-5), safety reads the conversation of a reported pair and its last
+// messages (SAF-34, SafetyReads) and the admin console counts messages (ADM-40). internal/app hands these adapters to
 // the consumers' interfaces.
 package port
 
@@ -15,28 +14,9 @@ import (
 	"api/module/chats/biz"
 )
 
-// LastMessage is the preview of a conversation's last message on a match row.
-type LastMessage struct {
-	ID        string
-	SenderID  string
-	Kind      string
-	Text      *string
-	Mine      bool
-	CreatedAt time.Time
-}
-
-// MatchSummary is MAT-21 for one member: the conversation (nil once the match ended), its last
-// message (nil before the first) and the unread count.
-type MatchSummary struct {
-	ConversationID *string
-	LastMessage    *LastMessage
-	UnreadCount    int
-}
-
 // Conversation is the state of one conversation (the push gate, NTF-1).
 type Conversation struct {
 	ID        string
-	MatchID   string
 	MemberIDs []string
 	ClosedAt  *time.Time
 }
@@ -44,19 +24,15 @@ type Conversation struct {
 // EvidenceMessage is a message kept as report evidence (SAF-34): every kind, deleted and unsent
 // ones included, with the object keys of its media.
 type EvidenceMessage struct {
-	ID              string
-	SenderID        string
-	Kind            string
-	Text            *string
-	CreatedAt       time.Time
-	PhotoStatus     *string
-	PhotoKey        *string
-	PhotoBucket     *string
-	GifURL          *string
-	VoiceKey        *string
-	VoiceBucket     *string
-	VoiceDurationMs *int
-	UnsentAt        *time.Time
+	ID          string
+	SenderID    string
+	Kind        string
+	Text        *string
+	CreatedAt   time.Time
+	PhotoStatus *string
+	PhotoKey    *string
+	PhotoBucket *string
+	UnsentAt    *time.Time
 }
 
 // Chats is the chats module for other modules.
@@ -69,10 +45,6 @@ type Chats interface {
 	IsViewing(ctx context.Context, userID, conversationID string) bool
 	// UnreadMessages is the member's total unread messages (CHA-20, the NTF-5 badge).
 	UnreadMessages(ctx context.Context, userID string) (int, error)
-	// CallRinging reports whether a call is still ringing.
-	CallRinging(ctx context.Context, callID string) (bool, error)
-	// MatchSummary is MAT-21; the conversation is opened on demand for an active match.
-	MatchSummary(ctx context.Context, userID, matchID string) (MatchSummary, error)
 }
 
 // Adapter answers other modules from the chats use cases.
@@ -81,17 +53,13 @@ type Adapter struct {
 	resolve *biz.ResolvePhoto
 	viewing *biz.IsViewing
 	unread  *biz.UnreadSummary
-	ringing *biz.CallRinging
-	summary *biz.MatchConversation
 }
 
 var _ Chats = (*Adapter)(nil)
 
 // New wraps the use cases.
-func New(state *biz.ConversationState, resolve *biz.ResolvePhoto, viewing *biz.IsViewing, unread *biz.UnreadSummary,
-	ringing *biz.CallRinging, summary *biz.MatchConversation,
-) *Adapter {
-	return &Adapter{state: state, resolve: resolve, viewing: viewing, unread: unread, ringing: ringing, summary: summary}
+func New(state *biz.ConversationState, resolve *biz.ResolvePhoto, viewing *biz.IsViewing, unread *biz.UnreadSummary) *Adapter {
+	return &Adapter{state: state, resolve: resolve, viewing: viewing, unread: unread}
 }
 
 // Conversation implements Chats.
@@ -101,7 +69,7 @@ func (a *Adapter) Conversation(ctx context.Context, conversationID string) (Conv
 		return Conversation{}, false, err
 	}
 	c := row.Conversation
-	out := Conversation{ID: c.ID, MatchID: c.MatchID, ClosedAt: c.ClosedAt, MemberIDs: make([]string, len(row.Members))}
+	out := Conversation{ID: c.ID, ClosedAt: c.ClosedAt, MemberIDs: make([]string, len(row.Members))}
 	for i, m := range row.Members {
 		out.MemberIDs[i] = m.UserID
 	}
@@ -122,24 +90,6 @@ func (a *Adapter) IsViewing(ctx context.Context, userID, conversationID string) 
 func (a *Adapter) UnreadMessages(ctx context.Context, userID string) (int, error) {
 	sum, err := a.unread.Run(ctx, userID)
 	return sum.Messages, err
-}
-
-// CallRinging implements Chats.
-func (a *Adapter) CallRinging(ctx context.Context, callID string) (bool, error) {
-	return a.ringing.Run(ctx, callID)
-}
-
-// MatchSummary implements Chats.
-func (a *Adapter) MatchSummary(ctx context.Context, userID, matchID string) (MatchSummary, error) {
-	sum, err := a.summary.Run(ctx, userID, matchID)
-	if err != nil {
-		return MatchSummary{}, err
-	}
-	out := MatchSummary{ConversationID: sum.ConversationID, UnreadCount: sum.UnreadCount}
-	if m := sum.LastMessage; m != nil {
-		out.LastMessage = &LastMessage{ID: m.ID, SenderID: m.SenderID, Kind: string(m.Kind), Text: m.Text, Mine: m.Mine, CreatedAt: m.CreatedAt}
-	}
-	return out, nil
 }
 
 // Metrics is the admin MetricSource of MESSAGES and FIRST_MESSAGES (ADM-40).
@@ -176,8 +126,6 @@ type ChatStats struct {
 	MessagesSent        int `json:"messagesSent"`
 	OpenConversations   int `json:"openConversations"`
 	ClosedConversations int `json:"closedConversations"`
-	CallsMade           int `json:"callsMade"`
-	CallsReceived       int `json:"callsReceived"`
 }
 
 // Section is the admin UserDetailSection "chat".
@@ -202,6 +150,5 @@ func (s *Section) Load(ctx context.Context, userID string, _ bool) (any, error) 
 	}
 	return ChatStats{
 		MessagesSent: st.MessagesSent, OpenConversations: st.OpenConversations, ClosedConversations: st.ClosedConversations,
-		CallsMade: st.CallsMade, CallsReceived: st.CallsReceived,
 	}, nil
 }

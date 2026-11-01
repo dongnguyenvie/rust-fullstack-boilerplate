@@ -1,7 +1,6 @@
 // Package port is what other modules may use of the moderation module: the ban list and the
 // appeal offer of a refused sign-in (auth, ACC-70..73, MOD-81), the dashboard metrics and the
-// sections of a member's detail page (admin), the verification outcome (notifications) and the
-// report id of the admin member search (users). internal/app hands the Adapter to the consumers'
+// sections of a member's detail page (admin) and the report id of the admin member search (users). internal/app hands the Adapter to the consumers'
 // interfaces.
 package port
 
@@ -12,7 +11,6 @@ import (
 	adminport "api/module/admin/port"
 	"api/module/moderation/biz"
 	"api/module/moderation/model"
-	verificationbiz "api/module/moderation/verification/biz"
 )
 
 // BanQuery is the identity of a sign-in the ban list is asked about.
@@ -24,15 +22,9 @@ type BanHit = biz.BanHit
 // AppealOffer is what a refused sign-in says about appealing (MOD-81).
 type AppealOffer = biz.AppealOffer
 
-// VerificationOutcome is the decision of a verification request (the push of NTF-27).
-type VerificationOutcome = verificationbiz.Outcome
-
 // Events published by the module (ENG-91).
 const (
-	TopicPhotoDecided          = model.TopicPhotoDecided
-	TopicActionTaken           = model.TopicActionTaken
-	TopicVerificationSubmitted = model.TopicVerificationSubmitted
-	TopicVerificationDecided   = model.TopicVerificationDecided
+	TopicActionTaken = model.TopicActionTaken
 )
 
 // ReportIndex is the report id search of the admin member search (ADM-8).
@@ -46,7 +38,6 @@ type Cases struct {
 	Offers        *biz.AppealOffers
 	EndSuspension *biz.EndSuspension
 	DayCounts     *biz.DayCounts
-	Outcome       *verificationbiz.VerificationOutcome
 	Reports       ReportIndex
 	// Sections are the blocks of a member's detail page (transport/http renders them).
 	Sections []adminport.UserDetailSection
@@ -86,13 +77,8 @@ func (a *Adapter) EndSuspension(ctx context.Context, userID string) (bool, error
 }
 
 // Sections are the blocks of a member's detail page that moderation owns: the sanctions, the
-// reports and flags, the ban list and the photo screenings.
+// reports and flags, and the ban list.
 func (a *Adapter) Sections() []adminport.UserDetailSection { return a.c.Sections }
-
-// VerificationOutcome reads one verification request; ok false when there is none.
-func (a *Adapter) VerificationOutcome(ctx context.Context, id string) (VerificationOutcome, bool, error) {
-	return a.c.Outcome.Run(ctx, id)
-}
 
 // ReportedUserOf is the reported member of a report id (the admin member search by report id).
 func (a *Adapter) ReportedUserOf(ctx context.Context, reportID string) (string, bool, error) {

@@ -77,7 +77,7 @@ func (u *ValidateMemberToken) ValidateMemberToken(ctx context.Context, token str
 }
 
 // touchLastActive stamps users.last_active_at at most once per LastActiveThrottle per member
-// (DIS-80), in the request path: the first request of a throttle window claims it in the cache and
+// (admin.md DAU / WAU / MAU), in the request path: the first request of a throttle window claims it in the cache and
 // runs one UPDATE guarded by the same window in SQL, so replicas without a shared cache still
 // write at most once per window (ENG-575). It never fails the request: a cache error skips the
 // stamp, a failed UPDATE releases the claim so the next request retries.

@@ -1,35 +1,26 @@
 import { getCurrentInstance, onScopeDispose } from 'vue';
 import type {
-  ChatCallChangedEvent,
   ChatConversationReadEvent,
   ChatMessageAddedEvent,
   ChatMessageUnsentEvent,
   ChatTypingChangedEvent,
-  MatchCreatedEvent,
-  MatchRemovedEvent,
 } from './__generated__/member/models';
 import { getAccessToken, refreshSession, signOut } from '~/core/session/session';
 
 /**
  * The realtime client: one WebSocket to `GET /v1/realtime`, authenticated
- * with the `Sec-WebSocket-Protocol` pair `heartflint.realtime.v1` + `bearer.<token>`, frames are
+ * with the `Sec-WebSocket-Protocol` pair `app.realtime.v1` + `bearer.<token>`, frames are
  * `{ type, data }` envelopes typed from the generated models. Reconnects with backoff; the token is
  * read again on each connect. Feature hooks subscribe by event `type` with `useRealtimeEvent`
  * and update the query cache or their own state.
  */
 
 export type RealtimeEvent =
-  | ChatCallChangedEvent
-  | ChatConversationReadEvent
-  | ChatMessageAddedEvent
-  | ChatMessageUnsentEvent
-  | ChatTypingChangedEvent
-  | MatchCreatedEvent
-  | MatchRemovedEvent;
+  ChatConversationReadEvent | ChatMessageAddedEvent | ChatMessageUnsentEvent | ChatTypingChangedEvent;
 export type RealtimeEventType = RealtimeEvent['type'];
 export type RealtimeEventOf<T extends RealtimeEventType> = Extract<RealtimeEvent, { type: T }>;
 
-const PROTOCOL = 'heartflint.realtime.v1';
+const PROTOCOL = 'app.realtime.v1';
 const BACKOFF_MS = [500, 1000, 2000, 5000, 10_000, 30_000];
 
 /** Close codes of D6 (ENG-37); any other code takes the backoff path. */

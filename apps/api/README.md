@@ -1,6 +1,6 @@
 # apps/api
 
-Heart Flint's Go REST API (OpenAPI 3.1; it replaced a NestJS + GraphQL API in plan HF-2). Gin + huma
+Boilerplate's Go REST API (OpenAPI 3.1; it replaced a NestJS + GraphQL API in plan BP-2). Gin + huma
 v2, GORM on Postgres, goose migrations. Port `7001` (`PORT`), operations under `/v1`, realtime events on the
 WebSocket `/v1/realtime`, `/healthz` (liveness), `/readyz` (readiness), the document at `/openapi.json` /
 `/openapi.yaml`, docs at `/docs` (in production only with `PUBLIC_API_DOCS=true`). Env: `.env.example` (every variable is read by `internal/config`).
@@ -12,7 +12,7 @@ cmd/api/            HTTP server + in-process queue workers, events relay and sch
                     or JOBS_WORKERS=off to skip them: DEPLOY_MODE=cluster)
 cmd/worker/         workers, events relay and schedules, no HTTP (DEPLOY_MODE=cluster, QUEUE_DRIVER=redis)
 cmd/openapi/        prints the OpenAPI YAML, no database or network
-cmd/seed/           idempotent seed (legal documents, app config, first admin; -demo-only for demo members)
+cmd/seed/           idempotent seed (legal documents, app config, first admin)
 migrations/         goose SQL, <YYYYMMDDHHMMSS>_<module>_<what>.sql
 tools/checkstructure/ the layer and layout check
 internal/config/    typed env, the names of apps/api/.env.example
@@ -26,7 +26,7 @@ component/<x>/      an interface + one sub-package per implementation (cache/{me
                     queue/{memory,redis}, events/{postgres,memory}, ...); realtime/ is the WebSocket hub
                     over pubsub
 module/<name>/      module.go, model/, biz/, storage/, transport/http/, port/ (only if others need it);
-                    the shape `pnpm gen api:module` writes and `module/matches` shows (ENG-350)
+                    the shape `pnpm gen api:module` writes and `module/chats` shows (ENG-350)
 ```
 
 Layers (`check:structure`): `biz` never imports gin, huma, gorm or `transport`; `storage` never
@@ -46,7 +46,7 @@ strings of `packages/core` `ErrorCode`); every error response is `application/pr
 use case), `storage/` (`store.go` + one file per table), `transport/http/` (`routes.go`, `schemas.go`,
 one file per operation), its first migration, a `None` registry entry and the line in
 `internal/app/modules.go`. Then `pnpm gen api:operation|api:job|api:event|api:migration`
-(`pnpm gen --help`). By hand, copy `module/matches`:
+(`pnpm gen --help`). By hand, copy `module/chats`:
 
 1. A consumer declares the interface it needs in the use case's file and the module names it as a
    `Providers` field; `internal/app/modules.go` fills it with `provide("<name>", <name>.Providers{…})`

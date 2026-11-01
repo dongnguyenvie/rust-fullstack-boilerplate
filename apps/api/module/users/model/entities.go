@@ -1,11 +1,8 @@
-// Package model holds the users entities (the member row, data exports, passports,
-// underage blocks), errors, events and constants.
+// Package model holds the users entities (the member row, data exports), errors, events and constants.
 package model
 
 import (
 	"time"
-
-	"github.com/lib/pq"
 )
 
 // User is the member row.
@@ -17,13 +14,6 @@ type User struct {
 	Status                string
 	SuspendedUntil        *time.Time
 	FirstName             *string
-	Birthday              *time.Time `gorm:"type:date"`
-	BirthdayConfirmedAt   *time.Time
-	Gender                *string
-	InterestedIn          pq.StringArray `gorm:"type:text[]"`
-	Lat                   *float64
-	Lng                   *float64
-	LocationUpdatedAt     *time.Time
 	LastActiveAt          *time.Time
 	TimeZone              string
 	Locale                string
@@ -33,7 +23,6 @@ type User struct {
 	PurgedAt              *time.Time
 	DeletionReason        *string
 	StatusBeforeDeletion  *string
-	IsDemo                bool
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
 }
@@ -57,37 +46,3 @@ type DataExport struct {
 
 // TableName is the data_exports table.
 func (DataExport) TableName() string { return "data_exports" }
-
-// Passport is the catalog city a member swipes from (DIS-111).
-type Passport struct {
-	UserID    string `gorm:"primaryKey"`
-	PlaceID   string
-	Lat       float64
-	Lng       float64
-	SetAt     time.Time
-	CreatedAt time.Time
-}
-
-// TableName is the passports table.
-func (Passport) TableName() string { return "passports" }
-
-// PassportRecent is a place the member used (DIS-112).
-type PassportRecent struct {
-	UserID    string `gorm:"primaryKey"`
-	PlaceID   string `gorm:"primaryKey"`
-	UsedAt    time.Time
-	CreatedAt time.Time
-}
-
-// TableName is the passport_recents table.
-func (PassportRecent) TableName() string { return "passport_recents" }
-
-// UnderageBlock is the HMAC of an identity value that failed the 18+ check (P1.2, ACC-74).
-type UnderageBlock struct {
-	ValueHash string `gorm:"primaryKey"`
-	ExpiresAt time.Time
-	CreatedAt time.Time
-}
-
-// TableName is the underage_blocks table.
-func (UnderageBlock) TableName() string { return "underage_blocks" }

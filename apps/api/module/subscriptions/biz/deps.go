@@ -1,6 +1,5 @@
-// Package biz is the subscriptions use cases: entitlements (SUB-4), store purchases and
-// notifications (SUB-7..17), consumables (SUB-42..47), promo codes (SUB-28..30) and invites
-// (SUB-31..35).
+// Package biz is the subscriptions use cases: entitlements (SUB-4) and store purchases and
+// notifications (SUB-7..17).
 package biz
 
 import (
@@ -25,13 +24,9 @@ var ErrDuplicate = errors.New("duplicate")
 type Store interface {
 	EntitlementsStore
 	SubscriptionsStore
-	ConsumablesStore
-	PromoCodesStore
-	ReferralsStore
 	MetricsStore
 	PurgeStore
 	UsersReadsStore
-	DiscoveryReadStore
 	ExportStore
 	// gen:store
 }
@@ -45,13 +40,8 @@ type Deps struct {
 	Analytics observability.Analytics
 	Audit     audit.Writer
 	Stores    storeverify.Stores
-	// PublicWebURL is the origin of invite links (SUB-31).
-	PublicWebURL string
 
-	Passports   Passports
-	Accounts    Accounts
-	Devices     Devices
-	DemoMembers DemoMembers
+	Accounts Accounts
 }
 
 // storeErr maps a storeverify error to the client error.

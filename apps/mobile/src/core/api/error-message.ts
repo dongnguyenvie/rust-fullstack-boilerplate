@@ -9,7 +9,7 @@ const dateParam = (iso: unknown) => (typeof iso === 'string' && iso ? formatDate
  * Translated message for an API error (ENG-97): `<ns>.errors.<CODE>`, then the shared
  * `errors.<CODE>`, then `errors.unknown`. Every extra is passed as a param; `count` and
  * `seconds` come from `attemptsLeft` / `retryAfterSeconds`, dates are formatted for the locale.
- * `ns` is the feature path without `.errors` (`auth`, `discover.boost`), or several tried in order
+ * `ns` is the feature path without `.errors` (`auth`, `settings.dataExport`), or several tried in order
  * (`['settings', 'auth']`); `null` for shared copy only.
  */
 export function errorMessage(

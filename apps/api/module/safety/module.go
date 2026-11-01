@@ -1,7 +1,6 @@
-// Package safety is block, report with evidence, auto-hide, the automatic flags and contact
-// blocking (safety.md, SAF-*) (plan HF-3.4). It owns the tables blocks, reports, report_snapshots,
-// user_flags, offensive_send_confirmations and the contact_* tables; moderation resolves reports
-// and flags through its port.
+// Package safety is block, report with evidence, auto-hide and the automatic flags (safety.md,
+// SAF-*). It owns the tables blocks, reports, report_snapshots and user_flags; moderation resolves
+// reports and flags through its port.
 package safety
 
 import (
@@ -26,22 +25,12 @@ import (
 type Providers struct {
 	// Members checks, reads and moves the member status (users).
 	Members biz.Members
-	// MatchEnder ends a pair's match on a block or report (matches).
-	MatchEnder biz.MatchEnder
-	// EndedMatches lists the matches that ended, for past contacts (matches).
-	EndedMatches biz.EndedMatches
-	// Snapshots are the profile text and photos kept as evidence (profiles, photos).
+	// Snapshots are the member name and gallery kept as evidence (users, photos).
 	Snapshots biz.Snapshots
-	// Cards are the public cards of past contacts (profiles, photos).
-	Cards biz.Cards
-	// IdentitySource is the phone and email identities of members (users).
-	IdentitySource biz.IdentitySource
 	// Conversations are the conversations and messages kept as evidence (chats).
 	Conversations biz.Conversations
 	// Objects copies evidence objects inside the bucket.
 	Objects biz.Objects
-	// Swipes are the like statistics of the like-ratio check (swipes).
-	Swipes biz.Swipes
 }
 
 // Module is the safety module.
@@ -57,9 +46,8 @@ func New(d platform.Deps, p Providers) *Module {
 		store:  storage.New(d.DB),
 		guards: d.Guards,
 		deps: biz.Deps{
-			Events: d.Events, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log, Pepper: d.Config.Moderation.ContactBlockPepper,
-			Members: p.Members, MatchEnder: p.MatchEnder, EndedMatches: p.EndedMatches, Snapshots: p.Snapshots, Cards: p.Cards,
-			IdentitySource: p.IdentitySource, Conversations: p.Conversations, Objects: p.Objects, Swipes: p.Swipes,
+			Events: d.Events, Limiter: d.RateLimit, Clock: d.Clock, Log: d.Log,
+			Members: p.Members, Snapshots: p.Snapshots, Conversations: p.Conversations, Objects: p.Objects,
 		},
 	}
 }
@@ -69,16 +57,8 @@ func (m *Module) Register(api huma.API) {
 	(&safetyhttp.Handler{Store: m.store, Deps: m.deps, Guards: m.guards}).Register(api)
 }
 
-// Jobs registers the nightly like-ratio check (04:00), the "Send anyway" retention purge and the
-// listener of users.purged (ENG-474).
+// Jobs registers the listener of users.purged (ENG-474).
 func (m *Module) Jobs(r queue.Registry) {
-	nightly := biz.NewNightlyLikeRatio(biz.NewCheckLikeRatio(m.store, biz.NewRaiseFlag(m.store, m.deps), m.deps), m.deps)
-	r.Register(model.JobNightlyLikeRatio, func(ctx context.Context, _ queue.Job) error { return nightly.Run(ctx) })
-	purge := biz.NewPurgeSentAnyway(m.store, m.deps)
-	r.Register(model.JobPurgeSentAnyway, func(ctx context.Context, _ queue.Job) error { return purge.Run(ctx) })
-	_ = r.Schedule(model.ScheduleNightlyLikeRatio, model.CronNightlyLikeRatio, model.JobNightlyLikeRatio, nil)
-	_ = r.Schedule(model.SchedulePurgeSentAnyway, model.CronPurgeSentAnyway, model.JobPurgeSentAnyway, nil)
-
 	gone := biz.NewPurgeMember(m.store)
 	events.Listen(r, model.Lane, usersport.TopicPurged, func(ctx context.Context, ev model.UserLifecycle) error {
 		if ev.UserID == "" {
@@ -91,17 +71,10 @@ func (m *Module) Jobs(r queue.Registry) {
 
 // Port is what other modules receive.
 func (m *Module) Port() *port.Adapter {
-	raise := biz.NewRaiseFlag(m.store, m.deps)
-	flags := biz.NewRateFlags(raise)
 	return port.New(port.Cases{
 		Reads:      biz.NewBlockReads(m.store),
-		Excluded:   biz.NewContactExcluded(m.store, biz.NewContactIndex(m.store, m.deps)),
-		Raise:      raise,
+		Raise:      biz.NewRaiseFlag(m.store, m.deps),
 		Resolve:    biz.NewResolveFlag(m.store, m.deps),
-		SwipeCheck: biz.NewSwipeCheck(m.store, flags, m.deps),
-		LikeRatio:  biz.NewCheckLikeRatio(m.store, raise, m.deps),
-		RateFlags:  flags,
-		SentAnyway: biz.NewSentAnyway(m.store, raise, m.deps),
 		AutoHidden: biz.NewAutoHiddenIDs(m.store),
 	})
 }

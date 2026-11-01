@@ -18,6 +18,7 @@ import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -336,8 +337,8 @@ async function api(method, path, { token, body } = {}) {
 }
 
 /** Email OTP through Mailpit, consent, then ACTIVE in SQL (what onboarding sets). Returns { token, id, email }. */
-async function apiMember(label, { gender, interestedIn, firstName }) {
-  const email = `smoke-${label}+${Date.now()}@heartflint.dev`;
+async function apiMember(label, { name }) {
+  const email = `smoke-${label}+${Date.now()}@boilerplate.test`;
   const since = Date.now() - 1000;
   const { challenge } = await api('POST', '/v1/auth/email-otp', { body: { email, locale: 'en' } });
   const { code } = await mailpitCode(email, since);
@@ -352,28 +353,11 @@ async function apiMember(label, { gender, interestedIn, firstName }) {
     body: { challengeId: challenge.challengeId, code, device, consent },
   });
   const set = await sql(
-    `UPDATE users SET status = 'ACTIVE', first_name = $2, birthday = '1995-06-15', gender = $3,
-       interested_in = ARRAY[$4], lat = 10.7769, lng = 106.7009, location_updated_at = now(),
-       time_zone = 'Asia/Ho_Chi_Minh', onboarding_completed_at = now() WHERE email = $1 RETURNING id`,
-    [email, firstName, gender, interestedIn],
+    `UPDATE users SET status = 'ACTIVE', name = $2, time_zone = 'Asia/Ho_Chi_Minh',
+       onboarding_completed_at = now() WHERE email = $1 RETURNING id`,
+    [email, name],
   );
   if (set.rowCount !== 1) throw new Error(`Could not set ${email} ACTIVE.`);
-  // DIS-2: a card needs two approved photos (rows only; the objects are not in the bucket).
-  for (const position of [0, 1]) {
-    const fileId = crypto.randomUUID();
-    await sql(
-      `INSERT INTO photos (id, user_id, file_id, storage_key, bucket, position, width, height, content_type,
-         size_bytes, moderation_status, moderated_at, updated_at)
-       VALUES ($1, $2, $3, $4, 'go-ts-test', $5, 800, 1000, 'image/jpeg', 1000, 'APPROVED', now(), now())`,
-      [
-        crypto.randomUUID(),
-        set.rows[0].id,
-        fileId,
-        `photos/${set.rows[0].id}/${position}.jpg`,
-        String(position),
-      ],
-    );
-  }
   return { token: session.accessToken, id: set.rows[0].id, email };
 }
 
@@ -391,53 +375,72 @@ function waitFor(ws, type, ms = 10_000) {
   });
 }
 
+/** A solid grey PNG of `size` x `size` px (the API wants a smallest side of 320). */
+function solidPng(size) {
+  const crcTable = Array.from({ length: 256 }, (_, n) => {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    return c >>> 0;
+  });
+  const crc = (buf) => {
+    let c = 0xffffffff;
+    for (const byte of buf) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  };
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]);
+    const out = Buffer.alloc(body.length + 8);
+    out.writeUInt32BE(data.length, 0);
+    body.copy(out, 4);
+    out.writeUInt32BE(crc(body), body.length + 4);
+    return out;
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(size, 0);
+  ihdr.writeUInt32BE(size, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
+  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(size * 3, 128)]);
+  const raw = Buffer.concat(Array.from({ length: size }, () => row));
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 /**
- * Two members through the REST API: B likes A, A likes B (a match, MatchCreated over the realtime socket),
- * a chat message A to B arrives on B's socket, settings, deck and support request answer.
+ * Two members through the REST API: A finds B in the member directory and opens a conversation, a chat
+ * message A to B arrives on B's socket, /v1/me and a support request answer.
  * Returns the steps it covered; throws on the first thing that fails.
  */
 async function restFlow() {
   const steps = [];
-  const a = await apiMember('a', { gender: 'WOMAN', interestedIn: 'MAN', firstName: 'SmokeA' });
-  const b = await apiMember('b', { gender: 'MAN', interestedIn: 'WOMAN', firstName: 'SmokeB' });
+  const a = await apiMember('a', { name: 'SmokeA' });
+  const b = await apiMember('b', { name: 'SmokeB' });
   steps.push(`two members signed in by email OTP and set ACTIVE (${a.email}, ${b.email})`);
 
   const wsUrl = API_URL.replace(/^http/, 'ws') + '/v1/realtime';
   const open = (token) =>
     new Promise((res, rej) => {
-      const ws = new WebSocket(wsUrl, ['heartflint.realtime.v1', `bearer.${token}`]);
+      const ws = new WebSocket(wsUrl, ['app.realtime.v1', `bearer.${token}`]);
       ws.addEventListener('open', () => res(ws));
       ws.addEventListener('error', () => rej(new Error('realtime socket refused')));
     });
   const wsA = await open(a.token);
   const wsB = await open(b.token);
   try {
-    const deck = await api('GET', '/v1/discovery/deck?first=5', { token: a.token });
-    steps.push(`discovery deck answers (${deck.cards?.length ?? 0} cards)`);
+    const members = await api('GET', '/v1/members?first=50', { token: a.token });
+    if (!(members.data ?? []).some((m) => m.id === b.id))
+      throw new Error('GET /v1/members does not list the other active member');
+    steps.push('member directory lists the other member');
 
-    const matchOnB = waitFor(wsB, 'match.created');
-    const first = await api('POST', '/v1/swipes', {
-      token: b.token,
-      body: { targetId: a.id, action: 'LIKE' },
-    });
-    if (first.match) throw new Error('A match before A liked back');
-    const second = await api('POST', '/v1/swipes', {
+    const { conversation } = await api('POST', '/v1/conversations', {
       token: a.token,
-      body: { targetId: b.id, action: 'LIKE' },
+      body: { memberId: b.id },
     });
-    if (!second.match) throw new Error(`A liked B back and got no match: ${JSON.stringify(second)}`);
-    steps.push('B liked A, A liked B back: match created');
-    // MAT-40: the member who liked first gets match.created; the second swiper gets it in the swipe response.
-    if (!(await matchOnB)) throw new Error('match.created did not reach the first liker over /v1/realtime');
-    steps.push(
-      'match.created pushed to the first liker over /v1/realtime, in the swipe response for the second',
-    );
-
-    const matches = await api('GET', '/v1/matches?first=10', { token: a.token });
-    if (!(matches.data ?? []).length) throw new Error('GET /v1/matches is empty after a match');
-    const match = await api('GET', `/v1/matches/${second.match.id}/conversation`, { token: a.token });
-    const conversationId = match.conversation?.id ?? match.id ?? match.conversationId;
-    if (!conversationId) throw new Error(`No conversation for the match: ${JSON.stringify(match)}`);
+    const conversationId = conversation?.id;
+    if (!conversationId) throw new Error(`No conversation opened: ${JSON.stringify(conversation)}`);
 
     const added = waitFor(wsB, 'messageAdded');
     const text = `hello from the smoke ${Date.now()}`;
@@ -456,13 +459,48 @@ async function restFlow() {
     if (!JSON.stringify(history).includes(text)) throw new Error('Sent message missing from the history');
 
     await api('GET', '/v1/me', { token: a.token });
-    await api('GET', '/v1/discovery-settings', { token: a.token });
-    steps.push('settings: /v1/me and /v1/discovery-settings answer');
+    steps.push('settings: /v1/me answers');
     await api('POST', '/v1/support-requests', {
       token: a.token,
       body: { category: 'FEEDBACK', message: 'e2e smoke support request', platform: 'WEB', locale: 'en' },
     });
     steps.push('support request submitted');
+
+    // Gallery upload: presign, PUT the bytes, confirm, then the photo is listed.
+    const png = solidPng(320);
+    const upload = await api('POST', '/v1/photos/uploads', {
+      token: a.token,
+      body: { contentType: 'image/png', sizeBytes: png.length },
+    });
+    const put = await fetch(upload.url, {
+      method: 'PUT',
+      headers: upload.headers ?? { 'Content-Type': 'image/png' },
+      body: png,
+    });
+    if (!put.ok)
+      throw new Error(
+        `photo PUT to the presigned URL: ${put.status} ${JSON.stringify(upload.headers) + (await put.text()).replace(/\s+/g, ' ').slice(0, 300)}`,
+      );
+    await api('POST', '/v1/photos', {
+      token: a.token,
+      body: { uploadId: upload.uploadId, width: 320, height: 320 },
+    });
+    const mine = await api('GET', '/v1/photos', { token: a.token });
+    if (!(mine.data ?? mine.photos ?? []).length)
+      throw new Error('Confirmed photo missing from GET /v1/photos');
+    steps.push('gallery: photo uploaded, confirmed and listed');
+
+    // Safety: A reports a third member (which also blocks) and blocks B.
+    const c = await apiMember('c', { name: 'SmokeC' });
+    await api('POST', '/v1/safety/reports', {
+      token: a.token,
+      body: { userId: c.id, reason: 'SPAM_SCAM', context: 'PROFILE' },
+    });
+    await api('POST', '/v1/safety/blocks', { token: a.token, body: { userId: b.id } });
+    const after = await api('GET', '/v1/members?first=50', { token: a.token });
+    if ((after.data ?? []).some((m) => m.id === b.id || m.id === c.id))
+      throw new Error('A still lists a blocked or reported member in the directory');
+    steps.push('safety: report and block accepted, both hidden from the directory');
   } finally {
     wsA.close();
     wsB.close();
@@ -506,22 +544,21 @@ async function main() {
     // Member: email OTP, then ACTIVE in SQL.
     const member = await (await browser.newContext()).newPage();
     const memberWatch = watch(member);
-    const email = `smoke-member+${Date.now()}@heartflint.dev`;
+    const email = `smoke-member+${Date.now()}@boilerplate.test`;
     const signedIn = await signInMember(member, email);
     steps.push(
       `member OTP mail delivered: "${signedIn.mail.subject}" from ${signedIn.mail.from} to ${email}`,
     );
     steps.push(`member signed in, landed on ${signedIn.landed}`);
-    // What onboarding would have set: the status, the basics the deck needs and a location (Ho Chi Minh City).
+    // What onboarding would have set: the status, the name and the time zone.
     const activated = await sql(
-      `UPDATE users SET status = 'ACTIVE', first_name = 'Smoke', birthday = '1995-06-15', gender = 'WOMAN',
-         interested_in = ARRAY['MAN'], lat = 10.7769, lng = 106.7009, location_updated_at = now(),
-         time_zone = 'Asia/Ho_Chi_Minh' WHERE email = $1`,
+      `UPDATE users SET status = 'ACTIVE', name = 'Smoke', time_zone = 'Asia/Ho_Chi_Minh',
+         onboarding_completed_at = now() WHERE email = $1`,
       [email],
     );
     if (activated.rowCount !== 1)
       throw new Error(`Could not set ${email} ACTIVE (${activated.rowCount} rows).`);
-    steps.push('member set ACTIVE (with a location) in SQL');
+    steps.push('member set ACTIVE (with a name) in SQL');
     memberWatch.take();
     const memberResults = [];
     for (const route of all.filter((r) => r.area === 'member'))

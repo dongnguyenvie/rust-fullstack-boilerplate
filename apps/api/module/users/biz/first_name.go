@@ -13,8 +13,8 @@ import (
 
 var firstNamePattern = regexp.MustCompile(`^[\p{L}\p{M}][\p{L}\p{M} '-]*$`)
 
-// cleanFirstName is PRO-3: 1–30 characters after trimming; letters, spaces, `-`, `'`; then the
-// contact-info rules (PRO-70).
+// cleanFirstName is ACC-181: 1–30 characters after trimming; letters, spaces, `-`, `'`; then the
+// social-handle check.
 func cleanFirstName(raw string) (string, error) {
 	name := norm.NFC.String(strings.Join(strings.Fields(raw), " "))
 	n := utf8.RuneCountInString(name)
@@ -27,7 +27,7 @@ func cleanFirstName(raw string) (string, error) {
 	return name, nil
 }
 
-// socialWords are the PRO-73 platform words that, followed by `:`, `@` or `-` and a handle, count
+// socialWords are the platform words that, followed by `:`, `@` or `-` and a handle, count
 // as a social handle.
 var socialWords = []string{
 	"instagram", "insta", "ig", "snapchat", "snap", "sc", "tiktok", "telegram", "tele", "zalo",

@@ -47,7 +47,7 @@ export function InlineError({ error, ns = null, onRetry, className }: Omit<Props
   const { t } = useTranslation();
   return (
     <View className={cn('flex-row items-center gap-3 px-5 py-2', className)}>
-      <Text className="flex-1 text-sm text-pass">{errorMessage(t, ns, error ?? internalError())}</Text>
+      <Text className="flex-1 text-sm text-danger">{errorMessage(t, ns, error ?? internalError())}</Text>
       <Button variant="ghost" size="sm" onPress={onRetry}>
         <Text>{t('common.retry')}</Text>
       </Button>

@@ -14,12 +14,6 @@ export enum FileStatus {
 export enum FileFeatureType {
   PROFILE_PHOTO = 'PROFILE_PHOTO',
   CHAT_PHOTO = 'CHAT_PHOTO',
-  /** CHA-82: a chat voice note; never public. */
-  CHAT_VOICE = 'CHAT_VOICE',
-  /** PRO-150: the member's profile video; private, read through signed URLs. */
-  PROFILE_VIDEO = 'PROFILE_VIDEO',
-  /** MOD-60: a posed selfie for verification; never public. */
-  VERIFICATION_SELFIE = 'VERIFICATION_SELFIE',
   /** APP-15: a screenshot on a support request; never public, image ≤ 5 MB. */
   SUPPORT_SCREENSHOT = 'SUPPORT_SCREENSHOT',
 }

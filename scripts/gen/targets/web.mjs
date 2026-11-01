@@ -202,7 +202,7 @@ export function webPage(plan, [rawRoute], flags) {
  * its title `admin.<name>.title`, the nav label `nav.admin.<key>` and an ADMIN_NAV entry.
  */
 export function webAdminPage(plan, [name], flags) {
-  assertName('admin area', name, KEBAB, 'promo-codes');
+  assertName('admin area', name, KEBAB, 'support-tickets');
   const permission = flags.permission ?? 'ADMIN_WRITE';
   if (!/^[A-Z][A-Z0-9_]*$/.test(permission))
     throw new GenError('--permission is a PermissionKey member (SUPPORT_READ)');
@@ -408,7 +408,7 @@ function addOrvalTag(plan, op) {
  * method an action. \`--export\` adds it to the barrel.
  */
 export function webComposable(plan, [feature, rawName], flags) {
-  assertName('feature', feature, KEBAB, 'matches');
+  assertName('feature', feature, KEBAB, 'chats');
   const dir = `${APP}/features/${feature}`;
   if (!plan.exists(`${dir}/index.ts`))
     throw new GenError(`feature "${feature}" not found: pnpm gen web:feature ${feature}`);

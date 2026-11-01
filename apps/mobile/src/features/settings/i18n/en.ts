@@ -50,7 +50,7 @@ export const en = {
   dataExport: {
     row: 'Download my data',
     title: 'Download my data',
-    hint: 'Get a copy of your personal data as a ZIP file: account, profile, photos, matches, messages you sent, swipes, safety actions, consents and subscriptions. We email you when it is ready.',
+    hint: 'Get a copy of your personal data as a ZIP file: account, photos, messages you sent, safety actions, consents and subscriptions. We email you when it is ready.',
     request: 'Request my data',
     download: 'Download',
     pending: 'Requested {{date}}. We are preparing your file and will email you.',
@@ -62,7 +62,7 @@ export const en = {
     row: 'Delete account',
     title: 'Delete account',
     heading: 'Delete your account?',
-    body: 'Your profile disappears from Discover right away and your matches and chats end.',
+    body: 'Your account is hidden from other members right away and your conversations end.',
     restore:
       'You have 30 days to change your mind: sign in again to restore your account. After that, your profile, photos and data are deleted for good.',
     subscription:

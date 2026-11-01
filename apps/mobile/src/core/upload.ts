@@ -8,7 +8,7 @@ async function readFile(uri: string): Promise<Blob> {
 }
 
 /**
- * PUTs `body` to a presigned URL with the given `Content-Type` (PRO-28). XMLHttpRequest
+ * PUTs `body` to a presigned URL with the given `Content-Type` (PHO-3). XMLHttpRequest
  * rather than fetch because only it reports upload progress (0–1).
  */
 function putWithProgress(

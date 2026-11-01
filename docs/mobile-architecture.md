@@ -2,7 +2,7 @@
 
 How `apps/mobile` (Expo SDK 58, React Native 0.88, Expo Router, NativeWind, React Native Reusables,
 React Query, Orval) is laid out and what may import what. The rules with IDs live in
-`apps/specs/specs/heart-flint/engineering.md` *Mobile structure* (ENG-370..393, ENG-490..498),
+`apps/specs/specs/boilerplate/engineering.md` *Mobile structure* (ENG-370..393, ENG-490..498),
 *Mobile UI kit and routes* (ENG-105..110, ENG-132, ENG-340..345), *Mobile i18n* (ENG-111..114,
 ENG-150..154), *Client errors* (ENG-95..101, ENG-360..368) and *Mobile API client* (ENG-20..23,
 ENG-230, ENG-371); this page is the map and the reasons.
@@ -98,7 +98,7 @@ app/ (routes, layouts) → features/<x> (barrels) → shared, core
   The single exception is `src/i18n`, which imports each feature's `i18n/` (ENG-494).
 - The feature graph has no cycle. When a lower feature must tell a higher one something, it emits
   on a `createEmitter` and the higher one listens from its store (ENG-498): safety's block emits
-  `onMemberBlocked`, and `matches-store` and `conversations-store` drop the row.
+  `onMemberBlocked`, and `conversations-store` drops the row.
 - Only a `use-*.ts` hook, a `*-store.ts`, `src/core` or a headless bridge calls the API; a screen or
   component never imports a generated service or hook (ENG-370).
 
@@ -175,7 +175,7 @@ the header title to add in the folder's `_layout.tsx` (ENG-513, ENG-515). After 
 
 ### Add a screen
 
-1. Spec rule first (`apps/specs/specs/heart-flint/<area>.md`).
+1. Spec rule first (`apps/specs/specs/boilerplate/<area>.md`).
 2. `pnpm gen mobile:screen settings/badges --feature settings --title "Badges"` writes
    `app/settings/badges.tsx`, `src/features/settings/screens/badges-screen.tsx` (exported from the barrel),
    `settings.badges.title` in the feature's `i18n/en.ts` / `vi.ts` (VI marked `(cần dịch)`) and

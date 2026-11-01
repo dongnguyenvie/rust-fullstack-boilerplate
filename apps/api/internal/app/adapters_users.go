@@ -6,14 +6,13 @@ import (
 	"api/internal/enum"
 	authport "api/module/auth/port"
 	chatsbiz "api/module/chats/biz"
-	matchesbiz "api/module/matches/biz"
 	moderationport "api/module/moderation/port"
 	photosbiz "api/module/photos/biz"
-	profilesbiz "api/module/profiles/biz"
+	photosport "api/module/photos/port"
 	safetybiz "api/module/safety/biz"
+	safetyport "api/module/safety/port"
 	subscriptionsbiz "api/module/subscriptions/biz"
 	subscriptionsport "api/module/subscriptions/port"
-	swipesbiz "api/module/swipes/biz"
 	usersbiz "api/module/users/biz"
 )
 
@@ -23,6 +22,22 @@ type usersLate struct {
 	// moderation takes users' accounts (users ↔ moderation).
 	moderation      *moderationport.Adapter
 	moderationReads moderationport.UsersReads
+	// safety answers the blocks of the member directory (users ↔ safety).
+	safety *safetyport.Adapter
+}
+
+// usersBlocks answers the members in a block with the viewer (the member directory, ACC-190).
+type usersBlocks struct{ late *usersLate }
+
+func (b usersBlocks) BlockedIDs(ctx context.Context, userID string) ([]string, error) {
+	return b.late.safety.BlockedIDs(ctx, userID)
+}
+
+// usersPhotos answers the first photo of each directory member from photos, in one batch.
+type usersPhotos struct{ photos *photosport.Adapter }
+
+func (p usersPhotos) FirstPhotoURLs(ctx context.Context, ids []string) (map[string]string, error) {
+	return p.photos.FirstPhotos(ctx, ids)
 }
 
 // usersBans answers users' ban-list check (a new email or phone) from moderation.
@@ -57,25 +72,16 @@ func (a usersAdminIndex) OpenReportedAmong(ctx context.Context, ids []string) (m
 }
 
 // usersExports gives the data export of users the files of the other modules (ACC-141). photos and
-// subscriptions are built before users; profiles, matches, swipes, chats and safety take users'
-// reads (users ↔ each), so modules.go sets them once they are built, and every call happens after
-// startup. The rules (first names, the file layout) are users' (biz/member_files.go); this only
-// maps each module's export and names the member each row mentions.
+// subscriptions are built before users; chats and safety take users' reads (users ↔ each), so
+// modules.go sets them once they are built, and every call happens after startup. The rules (first
+// names, the file layout) are users' (biz/member_files.go); this only maps each module's export
+// and names the member each row mentions.
 type usersExports struct {
-	profiles interface {
-		Export(ctx context.Context, userID string) (profilesbiz.Export, error)
-	}
 	photos interface {
 		Export(ctx context.Context, userID string) (photosbiz.Export, error)
 	}
-	matches interface {
-		Export(ctx context.Context, userID string) ([]matchesbiz.ExportMatch, error)
-	}
 	chats interface {
 		Export(ctx context.Context, userID string) ([]chatsbiz.ExportMessage, error)
-	}
-	swipes interface {
-		Export(ctx context.Context, userID string) ([]swipesbiz.ExportSwipe, error)
 	}
 	safety interface {
 		Export(ctx context.Context, userID string) (safetybiz.Export, error)
@@ -87,27 +93,11 @@ type usersExports struct {
 
 var _ usersbiz.Exports = (*usersExports)(nil)
 
-func (e *usersExports) Profile(ctx context.Context, userID string) (usersbiz.ProfileExport, error) {
-	p, err := e.profiles.Export(ctx, userID)
-	return usersbiz.ProfileExport{
-		Profile: p.Profile, Prompts: nonNil(p.Prompts), ConnectedAccounts: nonNil(p.ConnectedAccounts), DiscoverySettings: p.DiscoverySettings,
-	}, err
-}
-
 func (e *usersExports) Photos(ctx context.Context, userID string) (usersbiz.PhotosExport, error) {
 	p, err := e.photos.Export(ctx, userID)
-	out := usersbiz.PhotosExport{Photos: nonNil(p.Photos), Video: p.Video}
+	out := usersbiz.PhotosExport{Photos: nonNil(p.Photos)}
 	for _, b := range p.Bodies {
 		out.Bodies = append(out.Bodies, usersbiz.ExportFile{Name: b.Name, Body: b.Body})
-	}
-	return out, err
-}
-
-func (e *usersExports) Matches(ctx context.Context, userID string) ([]usersbiz.ExportRecord, error) {
-	rows, err := e.matches.Export(ctx, userID)
-	out := make([]usersbiz.ExportRecord, len(rows))
-	for i, m := range rows {
-		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.OtherID}
 	}
 	return out, err
 }
@@ -116,16 +106,7 @@ func (e *usersExports) Messages(ctx context.Context, userID string) ([]usersbiz.
 	rows, err := e.chats.Export(ctx, userID)
 	out := make([]usersbiz.ExportRecord, len(rows))
 	for i, m := range rows {
-		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.MatchID}
-	}
-	return out, err
-}
-
-func (e *usersExports) Swipes(ctx context.Context, userID string) ([]usersbiz.ExportRecord, error) {
-	rows, err := e.swipes.Export(ctx, userID)
-	out := make([]usersbiz.ExportRecord, len(rows))
-	for i, s := range rows {
-		out[i] = usersbiz.ExportRecord{Row: s, Ref: s.TargetID}
+		out[i] = usersbiz.ExportRecord{Row: m, Key: m.ID, Ref: m.RecipientID}
 	}
 	return out, err
 }

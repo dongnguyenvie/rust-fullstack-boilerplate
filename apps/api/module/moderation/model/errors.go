@@ -1,6 +1,5 @@
 // Package model holds the moderation tables, constants, errors, events and jobs (moderation.md):
-// one file per table; the screening and verification sub-folders map photo_reviews and
-// verification_requests from here.
+// one file per table.
 package model
 
 import (
@@ -17,14 +16,8 @@ var (
 	ErrActionRequired  = apperror.New(http.StatusBadRequest, apperror.CodeActionRequired, "an action is required")
 	ErrAlreadyResolved = apperror.New(http.StatusConflict, apperror.CodeAlreadyResolved, "")
 	ErrInvalidTarget   = apperror.New(http.StatusBadRequest, apperror.CodeInvalidTarget, "")
-	ErrReasonRequired  = apperror.New(http.StatusBadRequest, apperror.CodeReasonRequired, "a reason is required")
-	ErrFieldRequired   = apperror.New(http.StatusBadRequest, apperror.CodeFieldRequired, "the field to clear is required")
 	ErrNotEligible     = apperror.New(http.StatusBadRequest, apperror.CodeNotEligible, "")
-	ErrAlreadyVerified = apperror.New(http.StatusConflict, apperror.CodeAlreadyVerified, "")
-	ErrAlreadyPending  = apperror.New(http.StatusConflict, apperror.CodeAlreadyPending, "")
-	ErrNoApprovedPhoto = apperror.New(http.StatusBadRequest, apperror.CodeNoApprovedPhoto, "")
-	ErrTooManyAttempts = apperror.New(http.StatusBadRequest, apperror.CodeTooManyAttempts, "")
-	ErrUploadMissing   = apperror.New(http.StatusBadRequest, apperror.CodeUploadMissing, "")
+	ErrReasonRequired  = apperror.New(http.StatusBadRequest, apperror.CodeReasonRequired, "a reason is required")
 	ErrAppealToken     = apperror.New(http.StatusBadRequest, apperror.CodeAppealTokenInvalid, "")
 	ErrAlreadyAppealed = apperror.New(http.StatusConflict, apperror.CodeAlreadyAppealed, "")
 	ErrMessageLength   = apperror.New(http.StatusBadRequest, apperror.CodeMessageLength, "the message must be 20 to 2000 characters")

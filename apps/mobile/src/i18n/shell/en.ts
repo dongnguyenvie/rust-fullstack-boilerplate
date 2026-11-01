@@ -1,6 +1,6 @@
 export const en = {
   common: {
-    appName: 'Heart Flint',
+    appName: 'Boilerplate',
     language: 'Language',
     english: 'English',
     vietnamese: 'Tiếng Việt',
@@ -18,10 +18,10 @@ export const en = {
     sendCode: 'Send code',
   },
   tabs: {
-    discover: 'Discover',
-    matches: 'Matches',
-    chat: 'Chat',
-    profile: 'Profile',
+    home: 'Home',
+    chat: 'Chats',
+    gallery: 'Gallery',
+    settings: 'Settings',
   },
   errors: {
     NETWORK: 'Cannot reach the server. Check your connection and try again.',
@@ -32,7 +32,7 @@ export const en = {
     PERMISSION_REQUIRED: 'You are not allowed to do this.',
     NOT_FOUND: 'This is no longer available.',
     ONBOARDING_REQUIRED: 'Finish your profile first.',
-    ENTITLEMENT_REQUIRED: 'This is part of Heart Flint Plus and Gold.',
+    ENTITLEMENT_REQUIRED: 'This is part of Boilerplate Plus and Gold.',
     LOCATION_REQUIRED: 'Share your location to continue.',
     PROFILE_PAUSED: 'Resume your profile to do this.',
     TEXT_CONTACT_INFO: 'Contact details and links are not allowed here.',

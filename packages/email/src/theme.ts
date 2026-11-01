@@ -1,5 +1,5 @@
 /**
- * Email design tokens: the Heart Flint "Ember & Plum" palette from
+ * Email design tokens: the Boilerplate neutral slate/indigo palette (token names kept) from
  * `apps/web/assets/css/main.css`, reduced to what mail needs. Plum is the
  * accent and the button fill (white on plum-600 passes AA; the rose → orange
  * brand gradient does not render reliably in mail clients).
@@ -10,20 +10,20 @@
  */
 export const theme = {
   color: {
-    paper: '#fbf8f6',
-    paperAlt: '#f6f1ee',
+    paper: '#f8fafc',
+    paperAlt: '#f1f5f9',
     card: '#ffffff',
 
-    ink: '#1b1530',
-    inkSoft: '#4b4360',
-    inkFaint: '#7a718b',
+    ink: '#0f172a',
+    inkSoft: '#334155',
+    inkFaint: '#64748b',
 
-    line: '#ece4df',
-    lineStrong: '#ddd2cb',
+    line: '#e2e8f0',
+    lineStrong: '#cbd5e1',
 
-    brand: '#6a35f0',
-    brandDeep: '#5524c9',
-    brandSoft: '#f5f0ff',
+    brand: '#4f46e5',
+    brandDeep: '#4338ca',
+    brandSoft: '#eef2ff',
 
     gain: '#15803d',
     gainSoft: '#e6f4ea',

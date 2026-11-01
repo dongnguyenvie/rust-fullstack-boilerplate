@@ -13,14 +13,14 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_API_URL": "https://api.heartflint.birchapps.com"
+        "EXPO_PUBLIC_API_URL": "https://api.boilerplate.example.com"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://api.heartflint.birchapps.com"
+        "EXPO_PUBLIC_API_URL": "https://api.boilerplate.example.com"
       }
     }
   },

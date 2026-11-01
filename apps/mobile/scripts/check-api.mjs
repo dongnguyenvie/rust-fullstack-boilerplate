@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Mobile API-layer gate (HF-4 *Design*): fails on a direct `fetch` / `XMLHttpRequest` / `WebSocket`
+ * Mobile API-layer gate (BP-4 *Design*): fails on a direct `fetch` / `XMLHttpRequest` / `WebSocket`
  * to the API outside `src/core/api` (and `src/core/upload.ts`, the presigned PUT to storage), on an
  * import of `__generated__` internals other than a tag module or `models`, on a leftover trace of the
  * old client, and on a generated tag no feature uses.

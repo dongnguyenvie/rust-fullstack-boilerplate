@@ -4,17 +4,19 @@ import (
 	"context"
 
 	"api/internal/enum"
+	"api/module/users/model"
 	"api/module/users/port"
 )
 
 // ChatsReadsStore is what the chats reads need from storage.
 type ChatsReadsStore interface {
-	MatchesReadsStore
+	// FindUsers returns the users among ids (one query).
+	FindUsers(ctx context.Context, ids []string) ([]model.User, error)
 }
 
 var _ port.ChatsReads = (*ChatsReads)(nil)
 
-// ChatsReads answers the chats module's member reads (CHA-28, CHA-52, CHA-105, ADM-40).
+// ChatsReads answers the chats module's member reads (CHA-28, CHA-52, CHA-105).
 type ChatsReads struct{ store ChatsReadsStore }
 
 // NewChatsReads returns the reads.
@@ -28,7 +30,7 @@ func (u *ChatsReads) ChatMembers(ctx context.Context, ids []string) (map[string]
 	}
 	rows, err := u.store.FindUsers(ctx, ids)
 	for _, m := range rows {
-		out[m.ID] = port.ChatMember{Status: enum.MemberStatus(m.Status), FirstName: m.FirstName, Locale: m.Locale, IsDemo: m.IsDemo}
+		out[m.ID] = port.ChatMember{Status: enum.MemberStatus(m.Status), FirstName: m.FirstName, Locale: m.Locale}
 	}
 	return out, err
 }

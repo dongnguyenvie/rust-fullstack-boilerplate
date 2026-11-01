@@ -7,11 +7,11 @@ type LivePhotosStore interface {
 	AdminPhotosStore
 }
 
-// SourcePhoto is a live photo with its object, any moderation status (safety's report evidence,
-// SAF-34).
+// SourcePhoto is a live photo with its object (safety's report evidence, SAF-34).
 type SourcePhoto struct {
-	ID               string
-	Position         int
+	ID       string
+	Position int
+	// ModerationStatus is always APPROVED: there is no screening step; safety drops the field with BP-1.10.
 	ModerationStatus string
 	Key              string
 	Bucket           string
@@ -34,7 +34,7 @@ func (u *LivePhotos) Run(ctx context.Context, userID string) ([]SourcePhoto, err
 		if p.DeletedAt != nil {
 			continue
 		}
-		out = append(out, SourcePhoto{ID: p.ID, Position: p.Position, ModerationStatus: string(p.ModerationStatus), Key: p.StorageKey, Bucket: p.Bucket})
+		out = append(out, SourcePhoto{ID: p.ID, Position: p.Position, ModerationStatus: "APPROVED", Key: p.StorageKey, Bucket: p.Bucket})
 	}
 	return out, nil
 }

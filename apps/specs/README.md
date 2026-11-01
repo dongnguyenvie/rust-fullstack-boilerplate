@@ -36,16 +36,16 @@ them; nothing else here needs one.
 ## Adding a spec
 
 Create `specs/my-feature.md`. Subfolders work:
-`specs/heart-flint/accounts.md` → `/specs/heart-flint/accounts`.
+`specs/boilerplate/accounts.md` → `/specs/boilerplate/accounts`.
 
 ```yaml
 ---
-title: Discovery
-description: The card deck, filters, like limits, super likes and rewind.
+title: Photos
+description: The member gallery: upload, list, delete and reorder.
 order: 13
-depends_on: ['heart-flint/profile']
-prefixes: [DIS]
-covers: 'Deck query, exclusions, ordering, auto-widen, swipes, like limit'
+depends_on: ['boilerplate/accounts']
+prefixes: [PHO]
+covers: 'Upload, HEIC conversion, gallery order, limits'
 ---
 ```
 
@@ -61,7 +61,7 @@ in `order` (`src/core/corpus.ts`). A new spec file brings its own row, so no sha
 table is edited. `pnpm lint:spec` reads the rule prefixes from the same field
 (engineering.md ENG-92, ENG-541).
 
-`specs/heart-flint/_index.md` describes the `heart-flint` folder in the tree
+`specs/boilerplate/_index.md` describes the `go-ts-boilerplate` folder in the tree
 rather than adding a child node to it.
 
 ## Doc / Memory
@@ -99,11 +99,11 @@ server, so the deployed board is read-only.
 
 `dist/` is static, but this is a client-routed SPA: whatever serves it must fall
 back to `index.html` for unknown paths, or a deep link like
-`/specs/heart-flint/discovery` will 404 on refresh. `vite preview` already
+`/specs/boilerplate/photos` will 404 on refresh. `vite preview` already
 does this.
 
 ## Where the specs come from
 
-The Heart Flint spec under `specs/heart-flint/` expands the product scope and the
+The Boilerplate spec under `specs/boilerplate/` expands the product scope and the
 business-logic principles in `SUMMARY.md` (repo root) into numbered, testable
 rules. Change the spec first, then the code.

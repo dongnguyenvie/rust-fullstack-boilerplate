@@ -1,7 +1,7 @@
 # API architecture
 
 How `apps/api` (Go: Gin, huma v2 on OpenAPI 3.1, GORM on Postgres, goose migrations) is laid out and
-what may import what. The rules with IDs live in `apps/specs/specs/heart-flint/engineering.md`
+what may import what. The rules with IDs live in `apps/specs/specs/boilerplate/engineering.md`
 *API structure* (ENG-470..489, ENG-567..571), *API module conventions* (ENG-350..356), *REST contract and
 pagination* (ENG-58..66, ENG-572, ENG-573), *API errors* (ENG-51..57), *API runtime conventions*
 (ENG-89..104, ENG-575, ENG-576), *Database schema* (ENG-120..130), *Migrations and seed* (ENG-400..405), *API tests*
@@ -16,7 +16,7 @@ apps/api/
     api/                    HTTP server and, in DEPLOY_MODE=single, the queue workers in the same process (ENG-488)
     worker/                 queue workers, events relay and schedules, no HTTP (DEPLOY_MODE=cluster)
     openapi/                prints the OpenAPI YAML: no database, no network
-    seed/                   idempotent seed, demo members behind -demo-only (ENG-403, ENG-404)
+    seed/                   idempotent seed, sample members behind -demo-only (ENG-403, ENG-404)
   internal/
     config/                 the one place that reads env vars: typed structs, the names of .env.example (ENG-73)
     platform/               Deps: the components a module receives, passed explicitly (ENG-571)
@@ -48,7 +48,7 @@ Packages are lowercase without separators, files snake_case (`pnpm lint:names`, 
 module is `api`: imports are full paths (`api/common/apperror`), another module only as
 `api/module/<other>/port` (ENG-354, ENG-475).
 
-Read `module/matches` (the reference: a consumer of several modules, a job lane, listeners, realtime events, a port; `pnpm gen api:module` writes its shape, ENG-350, ENG-512)
+Read `module/chats` (the reference: a consumer of several modules, a job lane, realtime events, a port; `pnpm gen api:module` writes its shape, ENG-350, ENG-512)
 and `module/appconfig` or `module/support` (small) before writing a module.
 
 ## Layers
@@ -84,15 +84,15 @@ embedded in `biz.Store`), a component it uses narrowly, and what it asks of anot
 (ENG-473). The module names each provider interface once, as a field of `Providers` in `module.go`:
 
 ```go
-// module/matches/module.go
+// module/chats/module.go
 type Providers struct {
-    Profiles biz.Profiles   // profiles
-    Blocks   biz.Blocks     // safety
+    Files  biz.Files   // files
+    Blocks biz.Blocks  // safety
     // ... one field per provider interface, a comment naming who answers
 }
 func New(d platform.Deps, p Providers) *Module   // New(d) when it needs no other module
 // internal/app/modules.go
-mt := matches.New(d, provide("matches", matches.Providers{Profiles: pr.Port(), Blocks: sf.Port(), …}))
+ch := chats.New(d, provide("chats", chats.Providers{Files: fl.Port(), Blocks: sf.Port(), …}))
 ```
 
 There is no `Option` func and no positional provider (ENG-571). `provide` (`internal/app/providers.go`)
@@ -110,8 +110,8 @@ does not fit is a compile error in `internal/app`. The cases:
   `// TODO(<task id>)` (ENG-570); none is left today.
 - **Reading another module's data** goes through an interface the consumer declares and the owner
   answers from its own tables, in batch, never a query on its tables (ENG-567). `check:structure`
-  fails on a table a module does not own, with no allowlist (ENG-480). `matches` reads photos
-  through `Previews`, chats through `Conversations`.
+  fails on a table a module does not own, with no allowlist (ENG-480). `chats` reads member names
+  through `Members`, `safety` reads conversations through `Conversations`.
 - **Reacting to another module's event**: subscribe to the topic the owner's `port` re-exports with
   `events.Listen`, in your own `Jobs` (see *Domain events*; ENG-474, ENG-91).
 
@@ -123,7 +123,7 @@ does not fit is a compile error in `internal/app`. The cases:
   `dbtx.Run`; inside an open transaction it opens a savepoint instead.
 - Every storage query starts from `dbtx.Conn(ctx, s.db)`: inside the callback it uses the
   transaction's connection, outside it the pool. A store that goes to `s.db` directly while a
-  transaction is open asks the pool for a second connection, which is how a burst of matches froze
+  transaction is open asks the pool for a second connection, which is how a burst of messages froze
   the pool.
 - A call to another module inside the callback passes that `ctx`, so its storage, the audit writer
   and `events.Publish` join the transaction. There is no other carrier: no tx-bound copy of a store
@@ -143,8 +143,8 @@ the shared pieces, each implementation is a sub-package (`cache/memory`, `cache/
 ENG-569). Modules receive the interface through `platform.Deps` and never learn the driver. Rate
 limiting runs on the cache, the realtime hub on pub/sub.
 
-The components: `audit`, `cache`, `crypto`, `events`, `faceverify`, `hasher`, `imageproc`,
-`mailer`, `observability`, `pubsub`, `push`, `queue`, `ratelimit`, `realtime`, `screening`, `sms`,
+The components: `audit`, `cache`, `crypto`, `events`, `hasher`, `imageproc`,
+`mailer`, `observability`, `pubsub`, `push`, `queue`, `ratelimit`, `realtime`, `sms`,
 `storeverify`, `tokenprovider`, `uploadprovider`. `cache`, `pubsub` and `queue` have a `memory`
 and a `redis` driver; `events` has `postgres` (the outbox) and `memory` (tests); a few more have
 several implementations (`mailer/smtp` and `mailer/log`, `sms/{twilio,stub,email}`).
@@ -166,7 +166,7 @@ had; both shut down in the steps of ENG-575.
 What the drivers do (`internal/config/redis.go`, `internal/app/drivers.go`):
 
 - **Config**: `REDIS_URL` (user, password and database in one URL, `rediss://` for TLS) and
-  `REDIS_KEY_PREFIX` (default `hf:`, on every key, channel and the queue name); nothing else.
+  `REDIS_KEY_PREFIX` (default `app:`, on every key, channel and the queue name); nothing else.
 - **cache** (go-redis): `Incr` keeps the expiry of an existing key (the rate limiter's fixed window).
 - **pubsub** (go-redis): realtime fan-out and the close requests of ENG-37 reach every replica.
 - **queue** (asynq): options `Concurrency` 4, `PollInterval` 1 s, shutdown wait =
@@ -263,7 +263,7 @@ Any other close reconnects with backoff. Every message is an envelope
 `{ type, data }` delivered to one member's sockets (ENG-38); a module sends with
 `d.Realtime.SendToUser(...)` or `SendToRoom(...)`. Events are documented as a `oneOf` on the realtime
 operation so Orval generates their types: each module declares its event structs
-(`matches/transport/http`: `MatchCreatedEvent`, `MatchRemovedEvent`) and `module/realtime` collects
+(`chats/transport/http`: `ChatMessageAddedEvent`, `ChatMessageUnsentEvent`) and `module/realtime` collects
 them through `realtimeport.Source`, built before the modules that document events on its
 operation. Clients: `core/api/realtime.ts` (web and mobile).
 
@@ -281,7 +281,7 @@ a handler fails and is retried, never completes silently.
 
 A domain event is a topic `<module>.<pastTenseCamel>` declared in the owner's `model/events.go` with
 its payload (ids and fields listeners need, JSON, never an entity) and re-exported from its `port`
-(`matches.created`, `chats.messageSent`; ENG-91). They travel on the Postgres outbox, not on
+(`chats.conversationOpened`, `chats.messageSent`; ENG-91). They travel on the Postgres outbox, not on
 `pubsub` (which carries realtime fan-out only, ENG-36):
 
 - **Publish** with `d.Events.Publish(ctx, topic, payload)` (`component/events`): one row into
@@ -399,47 +399,47 @@ under `next:` (ENG-510..515). `api:module` writes the module in the shape of ENG
 (`module.go`) where later targets insert code; `api:operation`, `api:job` and `api:event` refuse a
 module without them (not yet on the convention) instead of guessing.
 
-## Worked example: the `matches` module
+## Worked example: the `chats` module
 
-`module/matches` is the reference: the shape `pnpm gen api:module` writes (ENG-350, ENG-512) with
+`module/chats` is the reference: the shape `pnpm gen api:module` writes (ENG-350, ENG-512) with
 every piece in use. Open the files next to this list.
 
 | Piece | Where | Rule |
 |---|---|---|
-| Entity, errors, constants, events, job names and payloads | `model/match.go`, `errors.go`, `events.go`, `jobs.go` (`Lane`, `JobExpire`, `CronExpirySweep`), `constants.go` | ENG-121, ENG-483, ENG-91 |
-| `Providers` and `New(d, Providers)` | `module.go` (one field per provider interface), wired by `provide("matches", …)` in `internal/app/modules.go` | ENG-571 |
-| Use cases and the interfaces they consume | `biz/deps.go` (`Deps`, `Store` with `// gen:store`), one file per use case (`create_match.go`, `unmatch.go`, `likes_you.go`…), each a struct with `New<UseCase>(store, d)` and `Run` | ENG-473, ENG-481 |
-| GORM store | `storage/store.go` (`Store`, `New`, `InTx`), `storage/matches.go` (every query from `dbtx.Conn(ctx, s.db)`) | ENG-471, ENG-489 |
-| Operations | `transport/http/routes.go` (`Handler`, `Register`, `// gen:operations`), `schemas.go` (shared wire structs), one file per operation (`unmatch.go`…), tag `matches` | ENG-58, ENG-60, ENG-61, ENG-352, ENG-355 |
-| Realtime events | wire frames in `transport/http/realtime.go` behind a biz-declared `Announcer`; `realtime_events.go` makes matches a realtime `Source` | ENG-38 |
-| Jobs and schedule | `module.go` `Jobs`: `matches.expire` per match, the hourly `matches.expiry-sweep` | ENG-102, ENG-485, ENG-486 |
-| Listeners | `events.Listen(r, model.Lane, usersport.TopicDeleted, gone.Run)`, `chatsport.TopicMessageSent`, in `Jobs` | ENG-474 |
-| What it offers others | `port/port.go` (`Adapter`, `Deck`, `Metrics`, `Section`), `port/events.go` (topics re-exported); `Matcher()` for swipes | ENG-475 |
-| What it answers for consumers | `chats_reads.go`, `swipes_reads.go` at the module root with `biz/`, `port/` and `storage/` twins | ENG-567 |
-| Its adapters for providers | `internal/app/adapters_matches.go` (mapping only) | ENG-571 |
-| Member-data fate of its table | `module/users/registry.go` (`Table: "matches"`) | ENG-129 |
+| Entity, errors, constants, events, job names and payloads | `model/conversation.go`, `message.go`, `errors.go`, `events.go`, `jobs.go` (`Lane`, `JobRetention`, `RetentionSchedule`), `constants.go` | ENG-121, ENG-483, ENG-91 |
+| `Providers` and `New(d, Providers)` | `module.go` (one field per provider interface), wired by `provide("chats", …)` in `internal/app/modules.go` | ENG-571 |
+| Use cases and the interfaces they consume | `biz/deps.go` (`Deps`, `Store` with `// gen:store`), one file per use case (`create_conversation.go`, `send_message.go`, `unsend_message.go`…), each a struct with `New<UseCase>(store, d)` and `Run` | ENG-473, ENG-481 |
+| GORM store | `storage/store.go` (`Store`, `New`, `InTx`), `storage/conversations.go` (every query from `dbtx.Conn(ctx, s.db)`) | ENG-471, ENG-489 |
+| Operations | `transport/http/routes.go` (`Handler`, `Register`, `// gen:operations`), `schemas.go` (shared wire structs), one file per operation (`unsend_message.go`…), tags `conversations` and `messages` | ENG-58, ENG-60, ENG-61, ENG-352, ENG-355 |
+| Realtime events | wire frames in `transport/http/realtime.go` behind a biz-declared `Announcer`; `Module.RealtimeEvents` makes chats a realtime `Source` | ENG-38 |
+| Jobs and schedule | `module.go` `Jobs`: the daily `housekeeping.chats-retention` schedule | ENG-102, ENG-485, ENG-486 |
+| Listeners | `events.Listen(r, model.Lane, <owner>port.Topic…, handler.Run)` in `Jobs`; `notifications` hears `chats.messageSent` this way | ENG-474 |
+| What it offers others | `port/port.go` (`Adapter`, `Metrics`, `Section`), `port/events.go` (topics re-exported) | ENG-475 |
+| What it answers for consumers | `safety_reads.go` at the module root with `biz/`, `port/` and `storage/` twins | ENG-567 |
+| Its adapters for providers | `internal/app/adapters_chats.go` (the default `ConversationGate`, mapping only) | ENG-571 |
+| Member-data fate of its table | `module/users/registry.go` (`Table: "conversations"`) | ENG-129 |
 
 ### Add an operation to an existing module
 
-1. The spec rule first (`apps/specs/specs/heart-flint/matching.md`, ENG-531).
-2. `pnpm gen api:operation matches matchStats` (`--mutation`, `--paged`, `--no-input`, `--admin
-   --permission <KEY>`; `pnpm gen --help`). It writes `biz/match_stats.go` (the use case with its
+1. The spec rule first (`apps/specs/specs/boilerplate/chat.md`, ENG-531).
+2. `pnpm gen api:operation chats chatStats` (`--mutation`, `--paged`, `--no-input`, `--admin
+   --permission <KEY>`; `pnpm gen --help`). It writes `biz/chat_stats.go` (the use case with its
    store interface, embedded in `biz.Store` at `// gen:store`), the storage method file,
-   `transport/http/match_stats.go` (input, output, mapper, `registerMatchStats`) and the call at
+   `transport/http/chat_stats.go` (input, output, mapper, `registerChatStats`) and the call at
    `// gen:operations` in `routes.go`. Fill them in.
 3. A refusal is an `apperror` of `model/errors.go` (and `codes.go` plus core `ErrorCode`).
 4. `pnpm --filter api openapi && pnpm --filter api check:openapi`, then `pnpm check:go`.
 5. Clients: `pnpm generate` rewrites both Orval outputs; then
-   `pnpm gen web:composable <feature> <use-name> --operation matchStats` and
-   `pnpm gen mobile:hook <feature> <use-name> --operation matchStats` (ENG-131, ENG-230).
+   `pnpm gen web:composable <feature> <use-name> --operation chatStats` and
+   `pnpm gen mobile:hook <feature> <use-name> --operation chatStats` (ENG-131, ENG-230).
 
 ### Add a background job
 
-`pnpm gen api:job matches remind` writes `JobRemind = "matches.remind"`, its payload and (with
+`pnpm gen api:job chats remind` writes `JobRemind = "chats.remind"`, its payload and (with
 `--cron "…"`) its schedule in `model/jobs.go`, `biz/remind.go` (the `Remind` use case with its enqueue
 helper and dedupe id) and binds the handler at the `// gen:jobs` marker of `module.go`. The handler
 stays thin: unmarshal, call the use case, return the error to retry or `queue.Permanent(err)` not to.
-Compare `JobExpire` in `matches/module.go`. A job and its schedule id are stored in the queue: never
+Compare `JobRetention` in `chats/module.go`. A job and its schedule id are stored in the queue: never
 rename one that has shipped (ENG-102).
 
 ### Add an event, and react to another module's
@@ -448,8 +448,8 @@ rename one that has shipped (ENG-102).
 `model/events.go`, re-exports the topic and payload type from its `port/events.go`, and writes a
 listener use case `On…` in `notifications`' `biz` and its `events.Listen` line at `// gen:jobs`. The
 publisher calls `u.d.Events.Publish(ctx, model.TopicMuted, payload)` inside its transaction
-(*Domain events*). `matches` hears `chats.messageSent` the same way: it imports the topic from
-`chatsport`, never mirrors the string, and its `OnMessageSent` use case decodes the fields it reads
+(*Domain events*). `notifications` can hear `chats.messageSent` the same way: it imports the topic from
+`chatsport`, never mirrors the string, and its listener use case decodes the fields it reads
 (ENG-474).
 
 ### Add a module

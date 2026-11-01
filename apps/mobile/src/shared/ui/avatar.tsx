@@ -3,7 +3,7 @@ import { User } from 'lucide-react-native';
 import { View } from 'react-native';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
 
-/** A round photo; `online` adds the green recently-active dot (DIS-81) at the bottom right. */
+/** A round photo; `online` adds the green online dot at the bottom right. */
 export function Avatar({
   url,
   size,
@@ -29,7 +29,7 @@ export function Avatar({
         )}
       </View>
       {online ? (
-        <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-like" />
+        <View className="absolute bottom-px right-px size-3 rounded-full border-2 border-background bg-success" />
       ) : null}
     </View>
   );

@@ -1,7 +1,7 @@
 # Workflow
 
 How to take a task from start to commit in this repo. The rules are in
-`apps/specs/specs/heart-flint/engineering.md` *Workflow* (ENG-530..539); this page is the order and
+`apps/specs/specs/boilerplate/engineering.md` *Workflow* (ENG-530..539); this page is the order and
 the commands. Where code goes in each app: [`api-architecture.md`](api-architecture.md),
 [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md).
 
@@ -32,18 +32,18 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
-(`hf-012-261027-1430-match-expiry/plan.md`, `HF-12`) and one phase file per worker ticket
-(`phase-01-api-schema.md`, `HF-12.1`). Agents use the skills `task-plan`, `task-run` and
+(`bp-012-261027-1430-reminders/plan.md`, `BP-12`) and one phase file per worker ticket
+(`phase-01-api-schema.md`, `BP-12.1`). Agents use the skills `task-plan`, `task-run` and
 `task-coordinate` (`pnpm skills:link` once per clone); `pnpm task --help` lists every command.
 
 ```sh
 pnpm task list                                  # the board; also /tasks in the spec hub
 pnpm task next                                  # phases ready to take
-pnpm task start HF-12.1                         # in-progress, owner, branch
-pnpm task done HF-12.1 --note "what shipped"
+pnpm task start BP-12.1                         # in-progress, owner, branch
+pnpm task done BP-12.1 --note "what shipped"
 ```
 
-- A new plan is committed alone (`tasks: plan <title>`, then `HF-12` on its own line) and synced
+- A new plan is committed alone (`tasks: plan <title>`, then `BP-12` on its own line) and synced
   before any code, so its number is claimed on `master`.
 - Phases implement and run only the fast gates (§5), never tests; the last phase is one
   `--area test` phase blocked by all of them (ENG-441). Each bug it finds in implementation code
@@ -51,15 +51,15 @@ pnpm task done HF-12.1 --note "what shipped"
 - A phase with `brainstorm: yes` starts by writing options and a decision in its *Brainstorm*
   section; `model` is the model its worker runs on. Commit the phase file with the code it
   describes.
-- A whole plan with parallel workers (`task-coordinate`): on a plan branch `plan/hf-12`, per phase
-  `pnpm task worktree HF-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
-  `task/hf-12-1`) and `pnpm task prompt HF-12.1` (the worker's brief). The coordinator merges each
+- A whole plan with parallel workers (`task-coordinate`): on a plan branch `plan/bp-12`, per phase
+  `pnpm task worktree BP-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
+  `task/bp-12-1`) and `pnpm task prompt BP-12.1` (the worker's brief). The coordinator merges each
   branch with `--no-ff` after every reply and finishes with one PR from the plan branch, not
   `scripts/worker-sync.sh`; its workers update with `git merge`, never a rebase (§7, ENG-560).
 
 ## 3. Spec first (ENG-531)
 
-1. Find the rule in `apps/specs/specs/heart-flint/` (start at `_index.md`). Engineering rules are in
+1. Find the rule in `apps/specs/specs/boilerplate/` (start at `_index.md`). Engineering rules are in
    `engineering.md`.
 2. If the change adds behaviour the spec does not describe, write the rule first, in the same
    commit as the code. A new rule takes the next free ID of its section (`_index.md` *Spec
@@ -138,14 +138,14 @@ No `build`, no dev server and no tests in feature work; tests run only in test t
 ## 6. Commit (ENG-533)
 
 ```
-api(matches): create match once on mutual like
+api(chats): open a conversation once per pair
 
-HF-12.1
+BP-12.1
 ```
 
 - `<area>: <what>`, area = app and module (`api(chats)`, `web(admin-users)`, `mobile(settings)`,
   `spec(engineering)`, `docs`, `scripts(gen)`).
-- The task id on its own line (`HF-12.1`); older commits cite Linear keys (`NOL-123`).
+- The task id on its own line (`BP-12.1`); older commits cite Linear keys (`NOL-123`).
 - Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
 - One logical step per commit; a schema change carries its migration folder.
 
@@ -171,13 +171,13 @@ Stay inside the files your ticket owns; changes to shared wiring (`feature-modul
 
 ### Coordinated plan: merge into the plan branch
 
-A plan run with `task-coordinate` (ENG-539) lives on `plan/hf-12`; each phase has a branch
-`task/hf-12-1` from it, in its own worktree.
+A plan run with `task-coordinate` (ENG-539) lives on `plan/bp-12`; each phase has a branch
+`task/bp-12-1` from it, in its own worktree.
 
 - The phase worker commits on its branch and stops there: no push, no `scripts/worker-sync.sh`,
   nothing on `master`.
 - To take newer work from the plan (a conflict, a phase it builds on):
-  `git merge plan/hf-12`, or `git merge origin/plan/hf-12` when the plan branch is pushed. Never
+  `git merge plan/bp-12`, or `git merge origin/plan/bp-12` when the plan branch is pushed. Never
   `git rebase`: it replays the plan's `--no-ff` merges into the phase branch as flat commits
   (hundreds of files in one diff), which the coordinator's next merge brings in twice.
 - The coordinator merges each phase branch with `git merge --no-ff`, and brings `master` in with

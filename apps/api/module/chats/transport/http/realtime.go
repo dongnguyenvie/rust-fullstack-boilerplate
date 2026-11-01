@@ -5,7 +5,6 @@ import (
 	"log/slog"
 
 	"api/component/realtime"
-	"api/internal/enum"
 	"api/module/chats/biz"
 	"api/module/chats/model"
 )
@@ -31,15 +30,6 @@ type ChatTypingData struct {
 // ChatReadData is conversationRead (CHA-17), the member's own receipts included.
 type ChatReadData struct {
 	Receipt ChatReadReceipt `json:"receipt"`
-}
-
-// ChatCallChangedData is callChanged (CHA-118). Call is null on SETTINGS_CHANGED and when the
-// call is no longer visible; VideoCalls is set on SETTINGS_CHANGED.
-type ChatCallChangedData struct {
-	Type           enum.CallEventType     `json:"type" enum:"RINGING,ACCEPTED,DECLINED,CANCELLED,MISSED,ENDED,SETTINGS_CHANGED"`
-	ConversationID string                 `json:"conversationId"`
-	Call           *ChatCall              `json:"call"`
-	VideoCalls     *ChatVideoCallSettings `json:"videoCalls"`
 }
 
 // Announcer implements biz.Announcer on the realtime component: it maps the views to the frames
@@ -74,16 +64,6 @@ func (a *Announcer) TypingChanged(ctx context.Context, userID string, t biz.Typi
 // ConversationRead implements biz.Announcer.
 func (a *Announcer) ConversationRead(ctx context.Context, userID string, r biz.ReadReceipt) {
 	a.send(ctx, userID, model.EventConversationRead, ChatReadData{Receipt: chatReadReceiptOf(r)})
-}
-
-// CallChanged implements biz.Announcer.
-func (a *Announcer) CallChanged(ctx context.Context, userID string, c biz.CallChange) {
-	data := ChatCallChangedData{Type: c.Type, ConversationID: c.ConversationID, Call: chatCallPtrOf(c.Call)}
-	if c.VideoCalls != nil {
-		v := chatVideoCallSettingsOf(*c.VideoCalls)
-		data.VideoCalls = &v
-	}
-	a.send(ctx, userID, model.EventCallChanged, data)
 }
 
 // send is best effort and outlives the request: a failure is logged, and a member without an

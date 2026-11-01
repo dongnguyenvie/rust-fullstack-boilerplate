@@ -1,5 +1,5 @@
 // Package port is what other modules read from subscriptions (ENG-475): the admin console shows a
-// member's plan; users and discovery have their own <consumer>_reads.go files. internal/app hands
+// member's plan; users has its own users_reads.go file. internal/app hands
 // these adapters to the consumers' interfaces.
 package port
 

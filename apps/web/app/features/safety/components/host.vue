@@ -10,10 +10,9 @@ import SafetyReportDialog from './report-dialog.vue';
 /**
  * The block and report dialogs, mounted once in the app layout (WEB-67).
  * Once the API has blocked (a report blocks too, SAF-10), the person leaves
- * every list of this tab at once (SAF-3): the deck, likes-you and matches
- * drop them through `useSafety().blocked`, `user.blocked` takes their
- * conversation out of the inbox and refetches the match lists, and the page that opened the dialog is left for
- * `target.leaveTo`.
+ * every list of this tab at once (SAF-3): lists drop them through
+ * `useSafety().blocked`, `user.blocked` takes their conversation out of the
+ * inbox, and the page that opened the dialog is left for `target.leaveTo`.
  */
 const safety = useSafety();
 

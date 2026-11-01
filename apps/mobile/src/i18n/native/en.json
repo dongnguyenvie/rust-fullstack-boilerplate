@@ -1,7 +1,4 @@
 {
-  "NSCameraUsageDescription": "Heart Flint uses the camera so you can take profile photos and a verification selfie, and make video calls with your matches.",
-  "NSMicrophoneUsageDescription": "Heart Flint uses the microphone so you can send voice messages and make video calls with your matches.",
-  "NSPhotoLibraryUsageDescription": "Heart Flint uses your photos and videos so you can add them to your profile.",
-  "NSContactsUsageDescription": "Heart Flint reads your contacts on this device so you can pick people to hide from. Contacts are never uploaded.",
-  "NSLocationWhenInUseUsageDescription": "Heart Flint uses your location to show you people nearby. Others only see a distance, never your exact location."
+  "NSCameraUsageDescription": "Boilerplate uses the camera so you can take photos for your gallery.",
+  "NSPhotoLibraryUsageDescription": "Boilerplate uses your photos so you can add them to your gallery."
 }

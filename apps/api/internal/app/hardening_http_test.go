@@ -1,7 +1,7 @@
 package app
 
-// Tests of the HF-5 hardening over HTTP on the test stack: member status refusal (ACC-36), the
-// sanction and promo transactions (D2), admin lockout under parallel attempts (ACC-83), OTP kinds
+// Tests of the BP-5 hardening over HTTP on the test stack: member status refusal (ACC-36), the
+// sanction transactions (D2), admin lockout under parallel attempts (ACC-83), OTP kinds
 // (ACC-152), realtime close codes (D6, ENG-37), /readyz and the request deadline (ENG-575).
 
 import (
@@ -112,7 +112,7 @@ func sessionID(t *testing.T, h *harness, m member) string {
 	return id
 }
 
-// D2, HF-5.2: the action row, the ban list, the status and the moderation.actionTaken event of a
+// D2, BP-5.2: the action row, the ban list, the status and the moderation.actionTaken event of a
 // sanction commit together; a failure at any step leaves nothing behind.
 func TestSanctionIsOneTransaction(t *testing.T) {
 	h := start(t)
@@ -163,28 +163,6 @@ func TestSanctionIsOneTransaction(t *testing.T) {
 			t.Errorf("status %s", st)
 		}
 	})
-}
-
-// SUB-28, D2: a promo code and its audit row commit together.
-func TestPromoAuditInItsTransaction(t *testing.T) {
-	h := start(t)
-	adm := h.adminSession(t, "admin")
-	code := strings.ToUpper("TX" + strings.ReplaceAll(ids.New(), "-", "")[20:32])
-	failOn(t, h, "admin_audit_events", "BEFORE INSERT", fmt.Sprintf("NEW.action = 'promo_code.create' AND position('%s' in NEW.after_state::text) > 0", code))
-	r := h.c.Post(t, "/v1/admin/promo-codes", adm.Access, map[string]any{"code": code, "plan": "GOLD", "durationDays": 7})
-	if r.Status != 500 {
-		t.Fatalf("a failed audit must fail the create: %d %s", r.Status, r.Body)
-	}
-	if n := h.count(t, `SELECT count(*) FROM promo_codes WHERE code = ?`, code); n != 0 {
-		t.Fatalf("the promo code was kept without its audit row (%d)", n)
-	}
-	ok := strings.ToUpper("TY" + strings.ReplaceAll(ids.New(), "-", "")[20:32])
-	if r := h.c.Post(t, "/v1/admin/promo-codes", adm.Access, map[string]any{"code": ok, "plan": "GOLD", "durationDays": 7}); r.Status != 200 {
-		t.Fatalf("create: %d %s", r.Status, r.Body)
-	}
-	if n := h.count(t, `SELECT count(*) FROM admin_audit_events WHERE action = 'promo_code.create' AND position(? in after_state::text) > 0`, ok); n != 1 {
-		t.Fatalf("%d audit rows for the created code", n)
-	}
 }
 
 // ACC-83, ADM-15: parallel wrong passwords cannot slip past the lock (the count is one atomic

@@ -91,19 +91,12 @@ export function SettingsScreen() {
       </SettingsSection>
 
       <SettingsSection title={t('settings.sections.app')}>
-        <SettingsRow
-          label={t('subscriptions.settings.row')}
-          onPress={() => router.push(routes.subscription)}
-        />
-        <Separator />
-        <SettingsRow label={t('subscriptions.invite.title')} onPress={() => router.push(routes.invite)} />
+        <SettingsRow label={t('subscriptions.settings.row')} onPress={() => router.push(routes.paywall)} />
         <Separator />
         <SettingsRow
           label={t('notifications.settings.title')}
           onPress={() => router.push(routes.notificationSettings)}
         />
-        <Separator />
-        <SettingsRow label={t('safety.center.title')} onPress={() => router.push(routes.safety)} />
         <Separator />
         <View className="gap-2 py-3">
           <Text>{t('common.language')}</Text>

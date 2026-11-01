@@ -11,7 +11,7 @@ type MyPhotosStore interface {
 	ActivePhotos(ctx context.Context, userID string) ([]model.Photo, error)
 }
 
-// MyPhotos are all of the owner's photos, every moderation status, in order (PRO-25).
+// MyPhotos are all of the owner's photos in position order (PHO-6).
 type MyPhotos struct {
 	store MyPhotosStore
 	urls  urls

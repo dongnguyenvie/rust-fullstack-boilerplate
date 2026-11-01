@@ -1,181 +1,127 @@
-# Heart Flint
+# Boilerplate
 
-A Tinder-style dating app: swipe through profiles, two people who both swipe right
-become a **match**, and only matched people can message each other.
+A Go + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions).
 
-This file says **what we are building** and **how we work**. Detailed business
-logic lives in the spec (see [Spec](#spec)); tickets live in Linear. It sits at the
-root of the monorepo; paths below are relative to it.
+This file says **what the boilerplate gives a new project** and **how we work**. Detailed business
+logic lives in the spec (see [Spec](#spec)); tasks live in the repo (`apps/specs/specs/tasks/`,
+`pnpm task`). It sits at the root of the monorepo; paths below are relative to it.
 
 | | |
 |---|---|
-| Linear | [heart-flint](https://linear.app/nolan-wp/project/heart-flint-d035574c218a/overview) (team `NOL`) |
-| Spec | `apps/specs/specs/heart-flint/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
+| Spec | `apps/specs/specs/boilerplate/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
 | API | `apps/api/` — Go REST (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose |
-| Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web version of the app (swipe included), public legal pages, admin console |
-| Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables, UI modelled on [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) |
-| References | [stevenpersia/tinder-expo](https://github.com/stevenpersia/tinder-expo) (UI reference, read-only), `mockups/heart-flint-redesign.html` (visual design) |
+| Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web app (home, members, chat, photos, profile), public legal pages, admin console |
+| Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables |
+| References | `mockups/boilerplate-redesign.html` (visual reference only, not a spec) |
 
 ## Product
 
 ### In one sentence
 
-Members build a profile with photos, see suitable people nearby one card at a
-time, swipe right to like or left to pass; when both swipe right a conversation
-opens.
+A starting point for a member-based app: sign up, sign in, keep a profile and a photo gallery,
+message other members, block and report them, and run the whole thing from an admin console.
 
 ### Core loop
 
 ```
-Sign up (18+) → Build profile (≥ 2 photos) → Discover (card deck)
-      → Like / Pass / Super Like → Match (on mutual like)
-      → Chat → (Unmatch / Block / Report when needed)
+Sign up → Onboarding (name) → Home → Members → Open chat → Message
+      → (Block / Report when needed) → Admin console reviews reports and appeals
 ```
+
+The loop is a **demo**: each step exists so a fork can see a module working end to end, then keep,
+change or delete it.
 
 ## Features
 
-- 🟢 **MVP** — must ship in the first release.
-- ✅ **Post-MVP** — after the MVP; specced and built, the link points at its spec section.
-- ⏳ **Later** — after launch, not specced yet.
+- 🟢 **Foundation** — in every fork; the project builds on it.
+- 🧪 **Demo module** — a working sample of a kept module; a fork keeps, adapts or removes it.
 
-We build the whole MVP first, then the Later features. See [Decisions](#decisions).
+### 1. Sign-in & sign-up (foundation)
 
-### 1. Sign-in & sign-up
-
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Sign in with email + OTP | 🟢 **MVP** |
-| Sign in with phone number + OTP (SMS) | ✅ Post-MVP ([accounts › Phone sign-in](apps/specs/specs/heart-flint/accounts.md#phone-sign-in)) |
-| Sign in with Google and Apple | 🟢 **MVP** |
-| Accept Terms of Service and Privacy Policy at sign-up (consent recorded) | 🟢 **MVP** |
-| Onboarding: first name, birthday (under-18 blocked), gender, who to meet, at least 2 photos, location permission | 🟢 **MVP** |
-| Sessions on several devices, sign out, sign out everywhere | 🟢 **MVP** |
-| Change email / recover account via a linked Google or Apple identity | 🟢 **MVP** |
-| Delete account in-app (required by the App Store) | 🟢 **MVP** |
-| Download my personal data | ✅ Post-MVP ([accounts › Data export](apps/specs/specs/heart-flint/accounts.md#data-export)) |
-| Sign in with Facebook | ✅ Post-MVP ([accounts › Facebook sign-in](apps/specs/specs/heart-flint/accounts.md#facebook-sign-in)) |
+| Sign in with email + OTP | 🟢 Foundation |
+| Sign in with phone number + OTP (Twilio, stub or email sandbox) | 🟢 Foundation ([accounts › Phone sign-in](apps/specs/specs/boilerplate/accounts.md#phone-sign-in)) |
+| Sign in with Google, Apple and Facebook | 🟢 Foundation |
+| Accept Terms of Service and Privacy Policy at sign-up (consent recorded) | 🟢 Foundation |
+| Onboarding: name, then the account is active | 🟢 Foundation |
+| Sessions on several devices, sign out, sign out everywhere | 🟢 Foundation |
+| Change email / recover account via a linked Google or Apple identity | 🟢 Foundation |
+| Delete account in-app (required by the App Store) | 🟢 Foundation |
+| Download my personal data | 🟢 Foundation ([accounts › Data export](apps/specs/specs/boilerplate/accounts.md#data-export)) |
 
-### 2. My profile
+### 2. Members, files and photos
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Upload, reorder and delete photos (2–9) | 🟢 **MVP** |
-| Edit bio, interests, job, school, height | 🟢 **MVP** |
-| "Looking for": long-term, short-term, new friends, not sure yet | 🟢 **MVP** |
-| Preview my profile the way others see it | 🟢 **MVP** |
-| Discovery settings: max distance, age range, genders to show | 🟢 **MVP** |
-| Pause my profile (hide from discovery, keep chats) | 🟢 **MVP** |
-| Lifestyle fields: smoking, drinking, pets, zodiac, religion | ✅ Post-MVP ([profile › Lifestyle](apps/specs/specs/heart-flint/profile.md#lifestyle)) |
-| Profile prompts (Q&A), video, Spotify link | ✅ Post-MVP ([profile › Prompts, video and connected accounts](apps/specs/specs/heart-flint/profile.md#prompts-video-and-connected-accounts)) |
-| Instagram link | Not built: no consumer API (PRO-170) |
-| Verified badge via selfie check | ✅ Post-MVP ([profile › Verified badge](apps/specs/specs/heart-flint/profile.md#verified-badge)) |
+| Member directory: active members except me and the ones I blocked | 🧪 Demo (entry point of chat, block and report) |
+| Private and public file uploads through the files module | 🟢 Foundation |
+| Photo gallery: upload (HEIC → JPEG, metadata stripped), list, delete, reorder, see another member's gallery | 🧪 Demo (photos) |
 
-### 3. Discover (swipe screen)
+### 3. Chat
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Deck of profile cards near me, matching both people's filters | 🟢 **MVP** |
-| Like, Pass, Super Like — by swipe or by button | 🟢 **MVP** |
-| Open a card's full profile | 🟢 **MVP** |
-| Daily like limit for free members, with a countdown to reset | 🟢 **MVP** |
-| Auto-widen filters when nobody is left | 🟢 **MVP** |
-| Rewind the last swipe | 🟢 **MVP** (paid only) |
-| "Recently active" indicator | ✅ Post-MVP ([discovery › Recently active](apps/specs/specs/heart-flint/discovery.md#recently-active)) |
-| Hide my age / hide my distance (paid) | ✅ Post-MVP ([discovery › Hide age / distance](apps/specs/specs/heart-flint/discovery.md#hide-age--distance)) |
-| Incognito: only people I liked can see me (paid) | ✅ Post-MVP ([discovery › Incognito](apps/specs/specs/heart-flint/discovery.md#incognito)) |
-| Block contacts: hide me from people in my phone book | ✅ Post-MVP ([safety › Block contacts](apps/specs/specs/heart-flint/safety.md#block-contacts)) |
-| Boost (my profile shown first for 30 minutes) | ✅ Post-MVP ([discovery › Boost](apps/specs/specs/heart-flint/discovery.md#boost)) |
-| Passport (swipe in another city) | ✅ Post-MVP ([discovery › Passport](apps/specs/specs/heart-flint/discovery.md#passport)) |
-| Top Picks, themed Explore | ✅ Post-MVP ([discovery › Top Picks, Explore](apps/specs/specs/heart-flint/discovery.md#top-picks)) |
+| Open or return the 1-1 conversation with a member (a `ConversationGate` decides who may; default: not blocked either way) | 🧪 Demo (chats) |
+| Realtime text and photo messages, unsend | 🧪 Demo (chats) |
+| Read receipts, typing indicator, unread counts | 🧪 Demo (chats) |
+| Conversation list sorted by latest message | 🧪 Demo (chats) |
 
-### 4. Matches
+### 4. Safety & moderation
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Mutual like creates a match, with an "It's a match" screen | 🟢 **MVP** |
-| Match list (new matches, then conversations) | 🟢 **MVP** |
-| "Likes you": free members see the count and blurred photos; Gold sees who and can like back | 🟢 **MVP** |
-| Unmatch | 🟢 **MVP** |
-| Expiring matches (Bumble-style) | ✅ Post-MVP ([matching › Expiring matches](apps/specs/specs/heart-flint/matching.md#expiring-matches)) |
+| Block a member | 🧪 Demo (safety) |
+| Report a member with a reason, from a profile or a chat, with the messages attached as evidence | 🧪 Demo (safety) |
+| Warn, suspend, ban and restore; ban list; appeals | 🧪 Demo (moderation) |
+| Rate limits on sends and sign-in attempts | 🟢 Foundation |
 
-### 5. Chat
+### 5. Notifications
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Realtime messaging with matched people only: text and photos | 🟢 **MVP** |
-| Read receipts, typing indicator, unread counts | 🟢 **MVP** |
-| Conversation list sorted by latest message | 🟢 **MVP** |
-| Icebreakers / suggested first messages | ✅ Post-MVP ([chat › Icebreakers](apps/specs/specs/heart-flint/chat.md#icebreakers)) |
-| "Are you sure?" prompt before sending an offensive message | ✅ Post-MVP ([chat › Are you sure?](apps/specs/specs/heart-flint/chat.md#are-you-sure)) |
-| GIFs, voice notes, unsend message | ✅ Post-MVP ([chat › GIFs, Voice notes, Unsend](apps/specs/specs/heart-flint/chat.md#gifs)) |
-| Video call (both members opt in per conversation) | ✅ Post-MVP ([chat › Video call](apps/specs/specs/heart-flint/chat.md#video-call)) |
+| Push (Expo) and email for events a module raises; tapping a push opens the screen (deep link) | 🟢 Foundation |
+| Turn each notification type on or off | 🟢 Foundation |
 
-### 6. Safety & moderation
+### 6. Store subscriptions
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Block a user | 🟢 **MVP** |
-| Report a user with a reason (also blocks them) | 🟢 **MVP** |
-| Report from inside a chat, with the messages attached as evidence | 🟢 **MVP** |
-| Report someone even after they unmatched me | 🟢 **MVP** |
-| Photo moderation: automatic NSFW screening (e.g. AWS Rekognition) + moderator review | 🟢 **MVP** |
-| Reject phone numbers / links / social handles in profile text | 🟢 **MVP** |
-| Anti-spam / anti-bot: rate limits on likes and messages, flag accounts that like everyone | 🟢 **MVP** |
-| Auto-hide accounts reported by several people until reviewed | 🟢 **MVP** |
-| Ban list (a banned phone number cannot sign up again) | 🟢 **MVP** |
-| Appeal a ban | ✅ Post-MVP ([moderation › Appeals](apps/specs/specs/heart-flint/moderation.md#appeals)) |
-| Automated selfie verification | ✅ Post-MVP ([moderation › Selfie verification](apps/specs/specs/heart-flint/moderation.md#selfie-verification)) |
+| App Store / Google Play receipt verification and store notifications | 🧪 Demo (subscriptions) |
+| Entitlements, with one generic `PREMIUM` entitlement; mobile paywall screen | 🧪 Demo (subscriptions) |
 
-### 7. Notifications
+### 7. App & settings
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Push for new match, new message, Super Like received | 🟢 **MVP** |
-| Tapping a push opens the exact chat or match (deep link) | 🟢 **MVP** |
-| Turn each notification type on or off | 🟢 **MVP** |
-| Marketing email | ✅ Post-MVP ([notifications › Marketing email](apps/specs/specs/heart-flint/notifications.md#marketing-email)) |
+| English and Vietnamese UI, default English (i18n built in from the start) | 🟢 Foundation |
+| Terms of Service, Privacy Policy and Community Guidelines pages in the app | 🟢 Foundation |
+| Contact support / send feedback | 🟢 Foundation |
+| Force update and maintenance mode (block outdated app versions) | 🟢 Foundation |
 
-### 8. Monetisation
+### 8. Admin & operations
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| Plus: unlimited likes, Rewind, more Super Likes (tiers and quotas: SUB-2) | 🟢 **MVP** |
-| Gold: everything in Plus + see who liked me | 🟢 **MVP** |
-| Purchases via App Store / Google Play (in-app purchase) | 🟢 **MVP** |
-| Free trial, promo codes, invite-a-friend rewards | ✅ Post-MVP ([subscriptions › Free trial, Promo codes, Invite rewards](apps/specs/specs/heart-flint/subscriptions.md#free-trial)) |
-| Platinum: everything in Gold + priority likes, sent likes, more Super Likes and Boosts | ✅ Post-MVP ([subscriptions › Platinum](apps/specs/specs/heart-flint/subscriptions.md#platinum)) |
-| One-off Super Like / Boost packs | ✅ Post-MVP ([subscriptions › Consumable packs](apps/specs/specs/heart-flint/subscriptions.md#consumable-packs)) |
+| Admin console: members, roles and permissions, audit log of every staff action | 🟢 Foundation |
+| Moderation queue: reports, appeals, ban list | 🧪 Demo (moderation) |
+| App configuration, legal documents, support inbox, job queues | 🟢 Foundation |
+| Metrics dashboard | 🟢 Foundation |
 
-### 9. App & settings
+### 9. Engineering (not user-facing)
 
-| Feature | Phase |
+| Feature | Kind |
 |---|---|
-| English and Vietnamese UI, default English (i18n built in from the start) | 🟢 **MVP** |
-| Terms of Service, Privacy Policy and Community Guidelines pages in the app | 🟢 **MVP** |
-| Contact support / send feedback | 🟢 **MVP** |
-| Force update and maintenance mode (block outdated app versions) | 🟢 **MVP** |
-
-### 10. Admin & operations
-
-| Feature | Phase |
-|---|---|
-| Admin console: report and photo queues, suspend / ban / restore | 🟢 **MVP** |
-| Find a user, view their details and moderation history | 🟢 **MVP** |
-| Audit log of every moderator action | 🟢 **MVP** |
-| Metrics dashboard: DAU, matches, messages, revenue | ✅ Post-MVP ([admin › Metrics dashboard](apps/specs/specs/heart-flint/admin.md#metrics-dashboard)) |
-
-### 11. Engineering (not user-facing)
-
-| Feature | Phase |
-|---|---|
-| Error tracking for app and API (Sentry) | 🟢 **MVP** |
-| Product analytics for the funnel: sign-up → match → first message | 🟢 **MVP** |
+| Error tracking for app and API (Sentry) | 🟢 Foundation |
+| Product analytics events behind one interface | 🟢 Foundation |
+| Cache, pub/sub, queue (memory or Redis), events outbox, realtime hub | 🟢 Foundation |
+| Generators (`pnpm gen`) for modules, operations, jobs, events, pages, screens | 🟢 Foundation |
 
 ### Decisions
 
-1. **Paid plans are in the MVP** (Plus and Gold through in-app purchase). The whole
-   MVP ships first, then the Later features.
-2. **Email OTP** for the first release; phone + SMS OTP followed post-MVP.
+1. **Demo modules stay** (chats, photos, safety, moderation, store subscriptions) as working
+   samples; the foundation does not depend on them.
+2. **All sign-in methods stay**: email OTP, phone OTP, Google, Apple, Facebook.
 3. **Admin console** lives in `apps/web` next to the web app and the legal pages.
 4. **Market**: English and Vietnamese from day one, English by default.
 5. **Auth0 is dropped.** The API verifies Google / Apple id tokens itself and issues
@@ -184,21 +130,21 @@ We build the whole MVP first, then the Later features. See [Decisions](#decision
 
 ## Business-logic principles
 
-1. **18+ is a hard rule.** No account under 18; the birthday cannot be edited
-   after confirmation.
-2. **Block beats everything.** Blocked people never see each other again in
-   discovery, matches or chat.
-3. **Negative actions are never revealed.** Nobody learns they were passed,
-   unmatched, blocked or reported.
-4. **No match, no messages.** Every conversation comes from a match.
-5. **A match needs a mutual like and is created exactly once**, even when both
-   swipe at the same instant.
-6. **Preferences match both ways.** A sees B only if B fits A's filters **and**
-   A fits B's.
+1. **Block beats everything.** Blocked members never see each other again in the member
+   directory or chat.
+2. **Negative actions are never revealed.** Nobody learns they were blocked or reported.
+3. **No conversation without the gate.** A conversation opens only when the
+   `ConversationGate` allows the pair.
+4. **The spec is the source of truth.** Behaviour the spec does not describe is written there
+   first (ENG-531).
+5. **Staff actions are audited.** Every warn, suspend, ban, restore and role change leaves an
+   audit row.
+6. **A member owns their data.** Delete and export are in the app, and every table with a member
+   id is listed in `apps/api/module/users/registry.go` (ENG-129).
 7. **Real money goes through the app stores.** Subscriptions use in-app purchase;
    the server only verifies receipts and grants entitlements.
 
-The spec will expand each principle into concrete rules.
+The spec expands each principle into concrete rules.
 
 ## Engineering
 
@@ -206,44 +152,35 @@ The spec will expand each principle into concrete rules.
 
 A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`component/`: cache,
 queue, pub/sub, realtime hub, mail, push, uploads, tracing; `common/`; `middleware/`) and one
-module per dating domain (`module/<name>/`). It serves REST under `/v1` with an OpenAPI 3.1
+module per domain (`module/<name>/`). It serves REST under `/v1` with an OpenAPI 3.1
 contract and one WebSocket for realtime events; both clients generate their service layer from the
 contract. The spec lists every module and what it owns
-([Spec index](apps/specs/specs/heart-flint/_index.md)); the code map is
+([Spec index](apps/specs/specs/boilerplate/_index.md)); the code map is
 [`docs/api-architecture.md`](docs/api-architecture.md).
 
 ### Web — Nuxt + shadcn-vue
 
-- The same app as mobile in the browser: swipe deck (drag + keyboard), matches,
-  chat, profile. No in-app purchase on the web.
+- The app in the browser: home, members, chat, photo gallery, profile. No in-app purchase on the web.
 - Public pages: landing, Terms, Privacy, Community Guidelines, support.
 - Admin console under `/admin`.
 
 ### Mobile — Expo + NativeWind
 
-- Latest Expo SDK, Expo Router (tabs: Discover, Matches, Chat, Profile).
-- NativeWind for Tailwind plus React Native Reusables (shadcn-style components);
-  colours and layout taken from tinder-expo (purple `#7444C0`, rounded cards,
-  round action buttons).
+- Latest Expo SDK, Expo Router (tabs: Home, Chat, Profile).
+- NativeWind for Tailwind plus React Native Reusables (shadcn-style components).
 - REST to the API through a service layer generated from its OpenAPI contract, and one
   WebSocket for realtime events.
-- tinder-expo is a **visual reference only**: it uses Expo 45, React Navigation 5
-  and `StyleSheet`, with hard-coded demo data. We rebuild it on the new stack
-  instead of copying code.
 
 ## How we work
 
-1. **Spec first.** A feature has a spec in `apps/specs/specs/heart-flint/` before
+1. **Spec first.** A feature has a spec in `apps/specs/specs/boilerplate/` before
    it is built. If the spec is wrong, fix the spec, then the code.
-2. **Tickets in Linear.** Every ticket lives in project `heart-flint`, carries a
-   milestone and a label `api` / `web` / `app` / `spec`, and links to its spec section.
-3. **Milestone order:** M0 Foundation → M1 Accounts & profile → M2 Discovery &
-   matching → M3 Chat → M4 Safety & moderation → M5 Subscriptions → M6 Launch →
-   M7 Post-MVP.
-4. **Workers.** Four agents on four machines, coordinated with Orca orchestration,
-   sync through one shared git remote (see `CLAUDE.md`). MVP phase: no tests, no build,
-   typecheck only; test tickets come after the feature tickets.
+2. **Tasks in the repo.** A plan folder under `apps/specs/specs/tasks/` with a phase file per
+   ticket; `pnpm task` drives them (`docs/workflow.md`).
+3. **Workers.** Several agents on several machines, coordinated with Orca orchestration,
+   sync through one shared git remote (see `CLAUDE.md`). Feature tickets carry no tests, no build,
+   typecheck only; test tickets come after them.
 
 ## Spec
 
-Lives in `apps/specs/specs/heart-flint/`, starting from `_index.md`.
+Lives in `apps/specs/specs/boilerplate/`, starting from `_index.md`.

@@ -57,18 +57,8 @@ const { formatDate, formatDateTime, formatEnum, formatLanguage } = useAdminForma
       >
       <CardContent>
         <dl class="grid grid-cols-[10rem_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt class="text-muted-foreground">{{ $t('admin.detail.birthday') }}</dt>
-          <dd>{{ formatDate(user.profile.birthday) }}</dd>
-          <dt class="text-muted-foreground">{{ $t('admin.detail.gender') }}</dt>
-          <dd>{{ formatEnum('onboarding.genders', user.profile.gender) }}</dd>
           <dt class="text-muted-foreground">{{ $t('admin.detail.locale') }}</dt>
           <dd>{{ formatLanguage(user.profile.locale) }}</dd>
-          <dt class="text-muted-foreground">{{ $t('admin.detail.jobTitle') }}</dt>
-          <dd>{{ user.profile.jobTitle ?? '—' }}</dd>
-          <dt class="text-muted-foreground">{{ $t('admin.detail.interests') }}</dt>
-          <dd>{{ user.profile.interests.join(', ') || '—' }}</dd>
-          <dt class="text-muted-foreground">{{ $t('admin.detail.bio') }}</dt>
-          <dd class="whitespace-pre-line">{{ user.profile.bio || '—' }}</dd>
         </dl>
       </CardContent>
     </Card>

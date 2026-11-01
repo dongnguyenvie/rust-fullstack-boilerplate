@@ -75,7 +75,7 @@ const (
 var ErrNoQueue = errors.New("events: no queue to relay into")
 
 // JobName is the listener job of lane for topic: `<lane>.on-<topic-kebab>` (ENG-102), e.g.
-// matches + chats.messageSent = matches.on-chats-message-sent.
+// safety + chats.messageSent = safety.on-chats-message-sent.
 func JobName(lane, topic string) string {
 	var b strings.Builder
 	for _, r := range topic {

@@ -1,7 +1,6 @@
 // Package biz is the moderation module's queues, sanctions, ban list and appeals (moderation.md),
-// one use case per file, and the kernel the screening and verification sub-folders share: the
-// claims (MOD-12), the audit entry (Recorder) and the offset pages. The sub-folders import it; it
-// never imports them.
+// one use case per file; the claims (MOD-12), the audit entry (Recorder) and the offset pages are
+// its kernel.
 package biz
 
 import (
@@ -70,8 +69,6 @@ type Accounts interface {
 	// status kept for restore (ACC-62).
 	SetStatus(ctx context.Context, userID string, status enum.MemberStatus, suspendedUntil *time.Time) error
 	RevokeSessions(ctx context.Context, userID string) error
-	// EndMatches ends every match of a banned member (MAT-33).
-	EndMatches(ctx context.Context, userID string) error
 	IdentityValues(ctx context.Context, userID string) ([]IdentityValue, error)
 	// ExpiredSuspensions lists members whose suspension ran out.
 	ExpiredSuspensions(ctx context.Context, now time.Time, limit int) ([]string, error)
@@ -122,10 +119,8 @@ type Deps struct {
 	Mail    Mailer
 	Config  Config
 
-	Accounts    Accounts
-	Profiles    ProfileFields
-	Reports     Reports
-	Flags       UserFlags
-	Staff       Staff
-	DemoMembers DemoMembers
+	Accounts Accounts
+	Reports  Reports
+	Flags    UserFlags
+	Staff    Staff
 }

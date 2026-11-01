@@ -1,7 +1,7 @@
 export const en = {
   welcome: {
     tagline: 'Find your spark.',
-    subtitle: 'Swipe, match and chat with people near you.',
+    subtitle: 'Sign in or create an account to get started.',
     apple: 'Continue with Apple',
     google: 'Continue with Google',
     facebook: 'Continue with Facebook',
@@ -33,7 +33,7 @@ export const en = {
   },
   consent: {
     updatedTitle: 'We updated our terms',
-    updatedSubtitle: 'Please read and accept the new versions to keep using Heart Flint.',
+    updatedSubtitle: 'Please read and accept the new versions to keep using Boilerplate.',
     acceptTerms: 'I accept the <link>Terms of Service</link>',
     acceptPrivacy: 'I accept the <link>Privacy Policy</link>',
     submit: 'Accept and continue',
@@ -72,7 +72,7 @@ export const en = {
   },
   restore: {
     title: 'Restore your account?',
-    body: 'Your account is scheduled for deletion on {{date}}. Restore it to keep your profile, photos and matches that are still open.',
+    body: 'Your account is scheduled for deletion on {{date}}. Restore it to keep your photos and conversations.',
     unavailable: 'This account can no longer be restored. Contact support if you need help.',
     submit: 'Restore account',
   },

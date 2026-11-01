@@ -2,39 +2,19 @@
 
 package enum
 
-// Gender mirrors Gender (packages/core enums/member.enum.ts).
-//
-// PRO-5 / PRO-6: a member's gender and the genders they want to meet.
-type Gender string
-
-// Gender values.
-const (
-	GenderWoman     Gender = "WOMAN"
-	GenderMan       Gender = "MAN"
-	GenderNonbinary Gender = "NONBINARY"
-)
-
-// GenderValues lists every Gender.
-var GenderValues = []Gender{GenderWoman, GenderMan, GenderNonbinary}
-
 // OnboardingStep mirrors OnboardingStep (packages/core enums/member.enum.ts).
 //
-// PRO-1: onboarding steps in order; `DONE` once every step is complete.
+// ACC-180: the onboarding step; `NAME` until the first name is saved, then `DONE`.
 type OnboardingStep string
 
 // OnboardingStep values.
 const (
-	OnboardingStepName         OnboardingStep = "NAME"
-	OnboardingStepBirthday     OnboardingStep = "BIRTHDAY"
-	OnboardingStepGender       OnboardingStep = "GENDER"
-	OnboardingStepInterestedIn OnboardingStep = "INTERESTED_IN"
-	OnboardingStepPhotos       OnboardingStep = "PHOTOS"
-	OnboardingStepLocation     OnboardingStep = "LOCATION"
-	OnboardingStepDone         OnboardingStep = "DONE"
+	OnboardingStepName OnboardingStep = "NAME"
+	OnboardingStepDone OnboardingStep = "DONE"
 )
 
 // OnboardingStepValues lists every OnboardingStep.
-var OnboardingStepValues = []OnboardingStep{OnboardingStepName, OnboardingStepBirthday, OnboardingStepGender, OnboardingStepInterestedIn, OnboardingStepPhotos, OnboardingStepLocation, OnboardingStepDone}
+var OnboardingStepValues = []OnboardingStep{OnboardingStepName, OnboardingStepDone}
 
 // Locale mirrors Locale (packages/core enums/member.enum.ts).
 //

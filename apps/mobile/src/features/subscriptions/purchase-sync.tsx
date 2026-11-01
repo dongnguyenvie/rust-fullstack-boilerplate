@@ -1,4 +1,4 @@
-import { AnalyticsEvent, consumableProductById } from '@repo/core';
+import { AnalyticsEvent } from '@repo/core';
 import {
   ErrorCode,
   finishTransaction,
@@ -14,9 +14,7 @@ import { attempt } from '@/core/api';
 import { reportError, track } from '@/core/observability';
 import { purchaseStore } from './purchase-store';
 import {
-  verifyAppStoreConsumable,
   verifyAppStorePurchase,
-  verifyPlayConsumable,
   verifyPlayPurchase,
 } from '@/core/api/__generated__/subscriptions/subscriptions';
 
@@ -52,15 +50,12 @@ export function PurchaseSync() {
       if (!token || inFlight.has(purchase.id)) return;
       inFlight.add(purchase.id);
       if (!silent) purchaseStore.set({ status: 'verifying', notice: null });
-      // SUB-46: packs are consumables; the app finishes them itself once the server credited the balance.
-      const consumable = consumableProductById(purchase.productId) !== undefined;
       try {
         const ios = Platform.OS === 'ios';
         const play = { productId: purchase.productId, purchaseToken: token };
         const apple = { signedTransaction: token };
         const result = await attempt(async () => {
-          if (consumable) await (ios ? verifyAppStoreConsumable(apple) : verifyPlayConsumable(play));
-          else await (ios ? verifyAppStorePurchase(apple) : verifyPlayPurchase(play));
+          await (ios ? verifyAppStorePurchase(apple) : verifyPlayPurchase(play));
         });
         if (!alive) return;
         if (!result.ok) {
@@ -71,7 +66,7 @@ export function PurchaseSync() {
           }
           return;
         }
-        await finishTransaction({ purchase, isConsumable: consumable });
+        await finishTransaction({ purchase, isConsumable: false });
         purchaseStore.set({ status: 'success', notice: null });
       } catch (e) {
         reportError(e, 'subscriptions.verify');
@@ -97,14 +92,11 @@ export function PurchaseSync() {
         await initConnection();
         const owned = await getAvailablePurchases();
         for (const purchase of owned) {
-          // Unconsumed packs stay owned on Android until finished, so they replay the same way.
           if (
             Platform.OS === 'android' &&
             'isAcknowledgedAndroid' in purchase &&
             purchase.isAcknowledgedAndroid === false
           ) {
-            await verify(purchase, true);
-          } else if (Platform.OS === 'android' && consumableProductById(purchase.productId)) {
             await verify(purchase, true);
           }
         }

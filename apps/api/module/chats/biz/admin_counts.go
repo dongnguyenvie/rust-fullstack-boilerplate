@@ -2,8 +2,6 @@ package biz
 
 import (
 	"context"
-	"maps"
-	"slices"
 	"time"
 )
 
@@ -12,8 +10,6 @@ type ChatStats struct {
 	MessagesSent        int
 	OpenConversations   int
 	ClosedConversations int
-	CallsMade           int
-	CallsReceived       int
 }
 
 // AdminCountsStore is what the admin counts need from storage.
@@ -28,7 +24,7 @@ type AdminCountsStore interface {
 }
 
 // AdminCounts are the chats numbers of the admin console: the MESSAGES and FIRST_MESSAGES
-// metrics (ADM-40, demo members left out) and the "chat" section of a member's page.
+// metrics (ADM-40) and the "chat" section of a member's page.
 type AdminCounts struct {
 	store AdminCountsStore
 	d     Deps
@@ -39,43 +35,28 @@ func NewAdminCounts(store AdminCountsStore, d Deps) *AdminCounts {
 	return &AdminCounts{store: store, d: d}
 }
 
-// Messages counts the messages of non-demo senders created in [start, end).
+// Messages counts the messages created in [start, end).
 func (u *AdminCounts) Messages(ctx context.Context, start, end time.Time) (int, error) {
 	counts, err := u.store.MessagesBySender(ctx, start, end)
 	if err != nil {
 		return 0, err
 	}
-	demo, err := u.demo(ctx, slices.Collect(maps.Keys(counts)))
-	if err != nil {
-		return 0, err
-	}
 	n := 0
-	for sender, c := range counts {
-		if !demo[sender] {
-			n += c
-		}
+	for _, c := range counts {
+		n += c
 	}
 	return n, nil
 }
 
-// FirstMessages counts the conversations whose first message (from a non-demo sender) is in
-// [start, end).
+// FirstMessages counts the conversations whose first message is in [start, end).
 func (u *AdminCounts) FirstMessages(ctx context.Context, start, end time.Time) (int, error) {
 	convs, err := u.store.FirstMessageSenders(ctx, start, end)
 	if err != nil {
 		return 0, err
 	}
-	var senders []string
-	for _, ss := range convs {
-		senders = append(senders, ss...)
-	}
-	demo, err := u.demo(ctx, senders)
-	if err != nil {
-		return 0, err
-	}
 	n := 0
 	for _, ss := range convs {
-		if slices.ContainsFunc(ss, func(s string) bool { return !demo[s] }) {
+		if len(ss) > 0 {
 			n++
 		}
 	}
@@ -85,19 +66,4 @@ func (u *AdminCounts) FirstMessages(ctx context.Context, start, end time.Time) (
 // Stats is the "chat" section of a member's page.
 func (u *AdminCounts) Stats(ctx context.Context, userID string) (ChatStats, error) {
 	return u.store.ChatStats(ctx, userID)
-}
-
-// demo is the set of demo members among ids (users).
-func (u *AdminCounts) demo(ctx context.Context, ids []string) (map[string]bool, error) {
-	out := map[string]bool{}
-	if len(ids) == 0 {
-		return out, nil
-	}
-	members, err := u.d.Members.ChatMembers(ctx, ids)
-	for id, m := range members {
-		if m.IsDemo {
-			out[id] = true
-		}
-	}
-	return out, err
 }

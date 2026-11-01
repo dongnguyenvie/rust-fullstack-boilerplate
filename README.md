@@ -1,11 +1,12 @@
-# Heart Flint
+# Boilerplate
 
-A Tinder-style dating app. Members build a profile with photos, swipe through
-people nearby one card at a time, and when two people both swipe right they
-**match** and can chat. Only matched people can message each other.
+A Go + TypeScript boilerplate: REST API, web app, admin console, mobile app and a spec hub.
+It ships the foundation (auth, users, admin, files, appconfig, support, realtime,
+notifications, cache / pub/sub / queue / outbox) and five demo modules a fork can keep or
+remove: chats, photos, safety, moderation and store subscriptions.
 
 - Product scope, MVP vs later, and business-logic principles: [`SUMMARY.md`](SUMMARY.md)
-- Business spec: [`apps/specs/specs/heart-flint/_index.md`](apps/specs/specs/heart-flint/_index.md)
+- Business spec: [`apps/specs/specs/boilerplate/_index.md`](apps/specs/specs/boilerplate/_index.md)
 - Conventions (agent entry point): [`CLAUDE.md`](CLAUDE.md); other agents: [`AGENTS.md`](AGENTS.md)
 - How to work (setup, spec first, generators, gates, commits): [`docs/workflow.md`](docs/workflow.md)
 - Where to find what: [`docs/codebase-summary.md`](docs/codebase-summary.md)
@@ -18,7 +19,7 @@ people nearby one card at a time, and when two people both swipe right they
 | Web      | Nuxt 4 (Vue 3) · shadcn-vue · Tailwind 4 · Orval: web app, legal pages, admin console |
 | Mobile   | Expo SDK 58 · Expo Router · NativeWind · React Native Reusables · Orval     |
 | Specs    | Markdown spec hub (React + Vite)                                            |
-| Storage  | S3-compatible object storage for photos (MinIO in dev)                      |
+| Storage  | S3-compatible object storage for files (MinIO in dev)                      |
 | Monorepo | Turborepo · pnpm workspaces                                                 |
 
 ## Structure
@@ -27,7 +28,7 @@ people nearby one card at a time, and when two people both swipe right they
 .
 ├── apps
 │   ├── api          # Go REST API (port 7001)
-│   ├── web          # Nuxt: swipe, matches, chat, profile, legal pages, /admin (port 3001)
+│   ├── web          # Nuxt: home, members, chat, photos, profile, legal pages, /admin (port 3001)
 │   ├── mobile       # Expo app (iOS / Android)
 │   └── specs        # Spec hub, markdown-only (port 3002)
 ├── packages
@@ -37,7 +38,7 @@ people nearby one card at a time, and when two people both swipe right they
 │   ├── jest-config
 │   └── typescript-config
 ├── docs             # architecture per app, workflow, code standards, design guidelines
-├── mockups          # heart-flint-redesign.html: visual reference for web and mobile
+├── mockups          # boilerplate-redesign.html: visual reference for web and mobile
 └── scripts          # gen/ (pnpm gen), check-*.mjs, lint-spec.mjs, setup.mjs, worker-sync.sh
 ```
 
@@ -73,23 +74,23 @@ Dev services:
 
 | Service  | Address                 | Credentials                     |
 | -------- | ----------------------- | ------------------------------- |
-| Postgres | `localhost:5432`        | `user` / `password`, db `heart_flint` |
+| Postgres | `localhost:5432`        | `user` / `password`, db `go_ts_boilerplate` |
 | Redis    | `localhost:6379`        | none                            |
 | Mailpit  | SMTP `localhost:1025`, inbox `localhost:8025` | none                  |
 
 Redis is started for the Redis drivers to come: the cache, pub/sub and queue of the API run in
 memory today (`CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER`, see `docs/api-architecture.md`). Point
-`apps/api/.env` at the rest: `DATABASE_URL=postgresql://user:password@localhost:5432/heart_flint?sslmode=disable`.
+`apps/api/.env` at the rest: `DATABASE_URL=postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable`.
 Every API variable is documented in [`apps/api/.env.example`](apps/api/.env.example).
 
 ### Object storage (shared dev MinIO)
 
-Photos, videos, voice notes, chat media, report evidence and data exports go to the
-shared dev MinIO at `https://s3.example.com`, bucket `heart-flint-photos` (private:
+Photos, chat media, report evidence and data exports go to the
+shared dev MinIO at `https://s3.example.com`, bucket `your-bucket` (private:
 everything is read through signed URLs). In `apps/api/.env`:
 
 ```bash
-S3_BUCKET=heart-flint-photos
+S3_BUCKET=your-bucket
 S3_ACCESS_KEY_ID=<ask the team lead>        # never commit, never paste in tickets or chat
 S3_SECRET_ACCESS_KEY=<ask the team lead>
 S3_REGION=us-east-1

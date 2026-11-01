@@ -20,8 +20,6 @@ var metricAggregation = map[enum.AdminMetric]enum.MetricAggregation{
 	enum.AdminMetricMau:                   enum.MetricAggregationLast,
 	enum.AdminMetricSignUps:               enum.MetricAggregationSum,
 	enum.AdminMetricOnboardingCompletions: enum.MetricAggregationSum,
-	enum.AdminMetricSwipes:                enum.MetricAggregationSum,
-	enum.AdminMetricMatches:               enum.MetricAggregationSum,
 	enum.AdminMetricFirstMessages:         enum.MetricAggregationSum,
 	enum.AdminMetricMessages:              enum.MetricAggregationSum,
 	enum.AdminMetricReports:               enum.MetricAggregationSum,

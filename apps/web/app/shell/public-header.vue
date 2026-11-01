@@ -47,7 +47,7 @@ const signedIn = computed(() => mounted.value && session.status === 'signedIn');
         <SharedLanguageSwitcher />
         <SharedColorModeToggle class="size-9" />
         <Button v-if="signedIn" as-child variant="primary" size="sm">
-          <NuxtLink :to="ROUTES.app.discover">{{ $t('auth.openApp') }}</NuxtLink>
+          <NuxtLink :to="ROUTES.app.home">{{ $t('auth.openApp') }}</NuxtLink>
         </Button>
         <Button v-else as-child variant="outline" size="sm">
           <NuxtLink :to="ROUTES.auth.signIn">{{ $t('auth.signIn') }}</NuxtLink>

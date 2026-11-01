@@ -19,7 +19,7 @@ type RestoreAccountStore interface {
 
 // RestoreAccount is ACC-62: redeems the token of the ACCOUNT_PENDING_DELETION sign-in error, sets
 // the status back (ACTIVE, or ONBOARDING if it never finished; a suspension or ban comes back)
-// and opens a session. Matches ended by the deletion stay ended.
+// and opens a session. Conversations closed by the deletion stay closed.
 type RestoreAccount struct {
 	store RestoreAccountStore
 	d     Deps

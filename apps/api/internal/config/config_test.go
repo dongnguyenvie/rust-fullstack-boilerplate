@@ -30,7 +30,6 @@ func productionEnv(t *testing.T) {
 		"APP_ENCRYPTION_KEY":              "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
 		"MARKETING_UNSUBSCRIBE_SECRET":    "unsubscribe-secret",
 		"BAN_LIST_SECRET":                 "ban-list-secret",
-		"CONTACT_BLOCK_PEPPER":            "contact-block-pepper",
 		"JWT_PRIVATE_KEY":                 priv,
 		"JWT_PUBLIC_KEY":                  pub,
 		"SMS_PROVIDER":                    "twilio",
@@ -38,9 +37,6 @@ func productionEnv(t *testing.T) {
 		"TWILIO_AUTH_TOKEN":               "token",
 		"TWILIO_FROM":                     "+15550000000",
 		"SMTP_HOST":                       "smtp.example.com",
-		"PHOTO_SCREENING_PROVIDER":        "rekognition",
-		"VIDEO_SCREENING_PROVIDER":        "rekognition",
-		"FACE_VERIFICATION_PROVIDER":      "rekognition",
 		"REALTIME_MAX_SOCKETS_PER_MEMBER": "10",
 	} {
 		t.Setenv(k, v)
@@ -126,9 +122,6 @@ func TestDevelopmentMakesAThrowawayPair(t *testing.T) {
 // ENG-576, ACC-155: stub providers and the log mailer are refused in production.
 func TestProductionRefusesStubsAndTheLogMailer(t *testing.T) {
 	for _, c := range []struct{ name, value, want string }{
-		{"PHOTO_SCREENING_PROVIDER", "stub", "PHOTO_SCREENING_PROVIDER=stub is refused"},
-		{"VIDEO_SCREENING_PROVIDER", "stub", "VIDEO_SCREENING_PROVIDER=stub is refused"},
-		{"FACE_VERIFICATION_PROVIDER", "stub", "FACE_VERIFICATION_PROVIDER=stub is refused"},
 		{"SMS_PROVIDER", "stub", "SMS_PROVIDER=stub is refused"},
 		{"SMS_PROVIDER", "email", "SMS_PROVIDER=email is refused"},
 		{"SMTP_HOST", "", "SMTP_HOST is required in production"},
@@ -190,4 +183,27 @@ func TestDeployModes(t *testing.T) {
 	if msg := loadErr(t); !strings.Contains(msg, "DEPLOY_MODE") {
 		t.Fatalf("unknown mode accepted: %q", msg)
 	}
+}
+
+// ACC-155, ENG-576: each secret production requires is reported when empty, and nothing else is
+// (CONTACT_BLOCK_PEPPER left with contact blocking).
+func TestProductionRequiredList(t *testing.T) {
+	for _, name := range []string{
+		"AUTH_OTP_SECRET", "APP_ENCRYPTION_KEY", "MARKETING_UNSUBSCRIBE_SECRET", "BAN_LIST_SECRET",
+	} {
+		t.Run(name, func(t *testing.T) {
+			productionEnv(t)
+			t.Setenv(name, "")
+			if msg := loadErr(t); !strings.Contains(msg, name+" is required in production") {
+				t.Fatalf("empty %s: %q", name, msg)
+			}
+		})
+	}
+	t.Run("CONTACT_BLOCK_PEPPER is not required", func(t *testing.T) {
+		productionEnv(t)
+		t.Setenv("CONTACT_BLOCK_PEPPER", "")
+		if msg := loadErr(t); msg != "" {
+			t.Fatalf("production refused without CONTACT_BLOCK_PEPPER: %s", msg)
+		}
+	})
 }

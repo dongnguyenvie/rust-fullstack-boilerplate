@@ -17,20 +17,6 @@ type Message struct {
 	PhotoKey        *string
 	PhotoBucket     *string
 	PhotoStatus     *enum.PhotoModerationStatus
-	GifProvider     *string
-	GifID           *string
-	GifURL          *string `gorm:"column:gif_url"`
-	GifStillURL     *string `gorm:"column:gif_still_url"`
-	GifWidth        *int
-	GifHeight       *int
-	VoiceFileID     *string
-	VoiceKey        *string
-	VoiceBucket     *string
-	VoiceDurationMs *int
-	VoiceWaveform   Ints
-	CallID          *string
-	CallStatus      *enum.CallStatus
-	CallDurationS   *int `gorm:"column:call_duration_s"`
 	ClientMessageID string
 	CreatedAt       time.Time
 	DeletedAt       *time.Time

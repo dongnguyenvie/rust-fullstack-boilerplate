@@ -21,7 +21,7 @@ type GetUserDetail struct{ d Deps }
 // NewGetUserDetail returns the use case. It reads no table of its own.
 func NewGetUserDetail(d Deps) *GetUserDetail { return &GetUserDetail{d: d} }
 
-// Run loads the sections of member id, or NOT_FOUND for an unknown or demo member.
+// Run loads the sections of member id, or NOT_FOUND for an unknown member.
 func (u *GetUserDetail) Run(ctx context.Context, a reqctx.Admin, id string) (UserDetail, error) {
 	ok, err := u.d.Users.Exists(ctx, id)
 	if err != nil {

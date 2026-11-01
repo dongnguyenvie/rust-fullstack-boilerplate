@@ -10,7 +10,7 @@ import (
 	filesport "api/module/files/port"
 )
 
-// Files is the private media of chat photos and voice notes (files module).
+// Files is the private media of chat photos (files module).
 type Files interface {
 	// Presign makes a private upload slot for the user.
 	Presign(ctx context.Context, userID string, in filesport.PresignInput) (filesport.Upload, error)
@@ -24,7 +24,7 @@ type Files interface {
 	ReadURL(ctx context.Context, id string, ttl time.Duration) (string, error)
 }
 
-// UploadSlot is a private presigned PUT for a chat photo or voice note.
+// UploadSlot is a private presigned PUT for a chat photo.
 type UploadSlot struct {
 	UploadID  string
 	UploadURL string
@@ -47,8 +47,7 @@ func mediaURL(ctx context.Context, d Deps, fileID *string) *string {
 	return &u
 }
 
-// presign is step 1 of a chat photo (CHA-7) or voice note (CHA-82): a private presigned PUT of a
-// content type among types, at most maxBytes; anything else is refusal.
+// presign is step 1 of a chat photo (CHA-7): a private presigned PUT of a content type among types, at most maxBytes; anything else is refusal.
 func presign(ctx context.Context, d Deps, userID, name, contentType string, size int, types []string, maxBytes int, feature enum.FileFeatureType, refusal error) (UploadSlot, error) {
 	if !slices.Contains(types, contentType) || size < 1 || size > maxBytes {
 		return UploadSlot{}, refusal

@@ -75,7 +75,7 @@ export function PhoneSignInScreen() {
             placeholder={t('auth.phone.placeholder')}
             onSubmit={submit}
           />
-          {error ? <Text className="text-pass">{error}</Text> : null}
+          {error ? <Text className="text-danger">{error}</Text> : null}
         </View>
         <View className="px-6 pb-6">
           <Button variant="primary" size="lg" disabled={pending || phone.length === 0} onPress={submit}>

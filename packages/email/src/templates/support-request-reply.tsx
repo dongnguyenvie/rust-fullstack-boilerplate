@@ -24,24 +24,24 @@ interface ReplyCopy {
 
 export const supportRequestReplyCopy: Record<EmailLocale, ReplyCopy> = {
   en: {
-    subject: 'Heart Flint support replied to your message',
-    preview: 'You have a reply from Heart Flint support.',
-    heading: 'A reply from Heart Flint support',
+    subject: 'Boilerplate support replied to your message',
+    preview: 'You have a reply from Boilerplate support.',
+    heading: 'A reply from Boilerplate support',
     original: 'Your original message',
-    footerReason: 'You are receiving this because you contacted Heart Flint support.',
+    footerReason: 'You are receiving this because you contacted Boilerplate support.',
   },
   vi: {
-    subject: 'Bộ phận hỗ trợ Heart Flint đã trả lời bạn',
-    preview: 'Bạn có một phản hồi từ bộ phận hỗ trợ Heart Flint.',
-    heading: 'Phản hồi từ bộ phận hỗ trợ Heart Flint',
+    subject: 'Bộ phận hỗ trợ Boilerplate đã trả lời bạn',
+    preview: 'Bạn có một phản hồi từ bộ phận hỗ trợ Boilerplate.',
+    heading: 'Phản hồi từ bộ phận hỗ trợ Boilerplate',
     original: 'Tin nhắn ban đầu của bạn',
-    footerReason: 'Bạn nhận được email này vì bạn đã liên hệ bộ phận hỗ trợ Heart Flint.',
+    footerReason: 'Bạn nhận được email này vì bạn đã liên hệ bộ phận hỗ trợ Boilerplate.',
   },
 };
 
 export const supportRequestReplyPreviewProps = {
   note: 'Thanks for reporting this. It is fixed in version 1.2.',
-  originalMessage: 'The app closes when I open my matches.',
+  originalMessage: 'The app closes when I open my chats.',
   locale: 'en',
 } satisfies SupportRequestReplyProps;
 

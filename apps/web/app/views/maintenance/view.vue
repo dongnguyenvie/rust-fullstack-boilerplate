@@ -33,7 +33,7 @@ async function check() {
     // for a signed-in member and the home page for anyone else.
     const from =
       typeof props.from === 'string' && props.from.startsWith(`${APP_ROUTES_PREFIX}/`) ? props.from : null;
-    await navigateTo(from ?? (session.status === 'signedIn' ? ROUTES.app.discover : ROUTES.public.home), {
+    await navigateTo(from ?? (session.status === 'signedIn' ? ROUTES.app.home : ROUTES.public.home), {
       replace: true,
     });
   }

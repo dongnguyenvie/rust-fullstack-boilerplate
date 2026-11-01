@@ -1,6 +1,6 @@
 {
   "brand": {
-    "name": "Heart Flint"
+    "name": "Boilerplate"
   },
   "common": {
     "empty": "Chưa có gì ở đây.",
@@ -19,7 +19,7 @@
     "PERMISSION_REQUIRED": "Bạn không có quyền làm việc này.",
     "OPERATION_IN_PROGRESS": "Thao tác này đang được xử lý. Đợi một chút rồi thử lại.",
     "ONBOARDING_REQUIRED": "Hãy hoàn tất hồ sơ trước.",
-    "ENTITLEMENT_REQUIRED": "Tính năng này có trong gói Heart Flint Plus và Gold.",
+    "ENTITLEMENT_REQUIRED": "Tính năng này có trong gói Boilerplate Plus và Gold.",
     "INVALID_EMAIL": "Nhập địa chỉ email hợp lệ.",
     "INVALID_PHONE": "Nhập số điện thoại hợp lệ.",
     "PHONE_COUNTRY_NOT_ALLOWED": "Chúng tôi chưa gửi mã tới quốc gia này.",
@@ -58,18 +58,16 @@
     },
     "app": {
       "label": "Ứng dụng",
-      "discover": "Khám phá",
-      "matches": "Tương hợp",
+      "home": "Trang chủ",
+      "members": "Thành viên",
       "chats": "Trò chuyện",
-      "profile": "Hồ sơ",
-      "topPicks": "Gợi ý hàng đầu",
-      "explore": "Khám phá"
+      "gallery": "Thư viện ảnh",
+      "settings": "Cài đặt"
     },
     "admin": {
       "label": "Quản trị",
       "dashboard": "Tổng quan",
       "reports": "Báo cáo",
-      "photos": "Ảnh",
       "users": "Người dùng",
       "audit": "Nhật ký thao tác",
       "flags": "Gắn cờ",
@@ -79,10 +77,8 @@
       "admins": "Quản trị viên",
       "legal": "Văn bản pháp lý",
       "metrics": "Số liệu",
-      "verifications": "Xác minh",
       "appeals": "Khiếu nại",
       "campaigns": "Chiến dịch email",
-      "promoCodes": "Mã khuyến mãi",
       "groups": {
         "queues": "Hàng chờ",
         "manage": "Quản lý",
@@ -95,7 +91,7 @@
     "openApp": "Mở ứng dụng",
     "signOut": "Đăng xuất",
     "signInTitle": "Đăng nhập",
-    "subtitle": "Chào mừng đến với Heart Flint",
+    "subtitle": "Chào mừng đến với Boilerplate",
     "or": "hoặc",
     "apple": "Tiếp tục với Apple",
     "facebook": "Tiếp tục với Facebook",
@@ -129,7 +125,7 @@
       "accept": "Chấp nhận và tiếp tục"
     },
     "errors": {
-      "NETWORK": "Không kết nối được tới Heart Flint. Kiểm tra mạng và thử lại.",
+      "NETWORK": "Không kết nối được tới Boilerplate. Kiểm tra mạng và thử lại.",
       "IDENTITY_IN_USE": "Email này đã thuộc về một tài khoản. Hãy đăng nhập bằng cách bạn đã dùng trước đó, rồi liên kết Facebook trong Cài đặt.",
       "OTP_EXPIRED": "Mã đã hết hạn. Hãy yêu cầu mã mới.",
       "OTP_INVALID": "Mã không đúng. Còn {attemptsLeft} lần thử.",
@@ -185,7 +181,7 @@
     },
     "restore": {
       "title": "Khôi phục tài khoản?",
-      "body": "Tài khoản của bạn sẽ bị xóa vào {date}. Khôi phục để tiếp tục; các tương hợp đã kết thúc sẽ không quay lại.",
+      "body": "Tài khoản của bạn sẽ bị xóa vào {date}. Khôi phục để tiếp tục.",
       "unavailable": "Tài khoản này đã bị xóa và không thể khôi phục.",
       "restore": "Khôi phục tài khoản",
       "restoring": "Đang khôi phục…",
@@ -203,10 +199,10 @@
   },
   "footer": {
     "label": "Pháp lý và hỗ trợ",
-    "copyright": "© {year} Heart Flint"
+    "copyright": "© {year} Boilerplate"
   },
   "admin": {
-    "consoleName": "Heart Flint Admin",
+    "consoleName": "Boilerplate Admin",
     "expandNav": "Mở rộng thanh điều hướng",
     "collapseNav": "Thu gọn thanh điều hướng",
     "signedOut": "Chưa đăng nhập",
@@ -274,17 +270,6 @@
       "DELETED": "Đã xóa"
     },
     "enums": {
-      "photoStatus": {
-        "PENDING": "Đang chờ",
-        "APPROVED": "Đã duyệt",
-        "REJECTED": "Bị từ chối"
-      },
-      "screeningStatus": {
-        "SCREENING": "Đang kiểm tra",
-        "NEEDS_REVIEW": "Cần xem xét",
-        "APPROVED": "Đã duyệt",
-        "REJECTED": "Bị từ chối"
-      },
       "reportResolution": {
         "ACTIONED": "Đã xử lý",
         "NO_ACTION": "Không cần xử lý",
@@ -292,14 +277,12 @@
         "WARN": "Đã cảnh cáo",
         "SUSPEND": "Đã tạm khóa",
         "BAN": "Đã cấm",
-        "CLEAR_CONTENT": "Đã xóa nội dung",
         "RESTORE": "Đã khôi phục"
       },
       "sanctionType": {
         "WARN": "Cảnh cáo",
         "SUSPEND": "Tạm khóa",
         "BAN": "Cấm",
-        "CLEAR_CONTENT": "Xóa nội dung",
         "RESTORE": "Khôi phục"
       }
     },
@@ -366,16 +349,8 @@
       "purgeAfter": "xóa hẳn sau {date}",
       "subscription": "Gói đăng ký",
       "expires": "hết hạn {date}",
-      "birthday": "Ngày sinh",
-      "gender": "Giới tính",
       "locale": "Ngôn ngữ",
-      "jobTitle": "Công việc",
-      "interests": "Sở thích",
-      "bio": "Giới thiệu",
       "counts": {
-        "swipes": "Lượt vuốt",
-        "likes": "Lượt thích",
-        "matches": "Lượt ghép đôi",
         "messagesSent": "Tin nhắn đã gửi",
         "reportsReceived": "Bị báo cáo",
         "reportsMade": "Đã báo cáo",
@@ -383,9 +358,6 @@
         "blocksReceived": "Bị chặn"
       },
       "photos": {
-        "status": "Trạng thái",
-        "screening": "Sàng lọc",
-        "labels": "Nhãn",
         "uploaded": "Tải lên",
         "deleted": "Đã xóa",
         "image": "Ảnh"
@@ -440,7 +412,7 @@
       "suspend": {
         "button": "Tạm khóa",
         "title": "Tạm khóa thành viên",
-        "effect": "Thao tác này kết thúc các phiên đăng nhập và ẩn hồ sơ trong {days} ngày. Các lượt ghép đôi được giữ và trở lại khi hết hạn.",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập và ẩn hồ sơ trong {days} ngày. Các cuộc trò chuyện được giữ và trở lại khi hết hạn.",
         "confirm": "Tạm khóa",
         "done": "Đã tạm khóa thành viên.",
         "intro": "Tạm khóa thành viên này trong một số ngày."
@@ -448,7 +420,7 @@
       "ban": {
         "button": "Cấm",
         "title": "Cấm thành viên",
-        "effect": "Thao tác này kết thúc các phiên đăng nhập, gỡ hồ sơ, kết thúc các lượt ghép đôi và thêm danh tính vào danh sách cấm. Đây là vĩnh viễn.",
+        "effect": "Thao tác này kết thúc các phiên đăng nhập, gỡ hồ sơ, đóng các cuộc trò chuyện và thêm danh tính vào danh sách cấm. Đây là vĩnh viễn.",
         "confirm": "Cấm vĩnh viễn",
         "done": "Đã cấm thành viên.",
         "intro": "Cấm vĩnh viễn thành viên này."
@@ -456,21 +428,13 @@
       "restore": {
         "button": "Khôi phục",
         "title": "Khôi phục thành viên",
-        "effect": "Thao tác này gỡ tạm khóa, lệnh cấm hoặc ẩn tự động và xóa các mục cấm từ lệnh cấm đó. Các lượt ghép đôi đã kết thúc do bị cấm không được mở lại.",
+        "effect": "Thao tác này gỡ tạm khóa, lệnh cấm hoặc ẩn tự động và xóa các mục cấm từ lệnh cấm đó. Các cuộc trò chuyện đã đóng do bị cấm không được mở lại.",
         "confirm": "Khôi phục",
         "done": "Đã khôi phục thành viên.",
         "intro": "Gỡ tạm khóa, lệnh cấm hoặc ẩn tự động của thành viên này."
       },
       "field": "Trường cần xóa",
-      "fieldPlaceholder": "Chọn trường",
-      "clear_content": {
-        "button": "Xóa nội dung",
-        "title": "Xóa một trường hồ sơ",
-        "effect": "Thao tác này xóa trắng {field} của thành viên. Họ nhận thông báo chung, không phải ghi chú của bạn.",
-        "confirm": "Xóa trường",
-        "done": "Đã xóa trường.",
-        "intro": "Xóa trắng một trường văn bản trong hồ sơ của thành viên."
-      }
+      "fieldPlaceholder": "Chọn trường"
     },
     "audit": {
       "columns": {
@@ -511,7 +475,6 @@
         "user_suspend": "Đã tạm khóa thành viên",
         "user_ban": "Đã cấm thành viên",
         "user_restore": "Đã khôi phục thành viên",
-        "user_clear_content": "Đã xóa nội dung hồ sơ",
         "user_privileges_set": "Đã đổi đặc quyền thành viên",
         "user_roles_set": "Đã đổi vai trò thành viên",
         "role_create": "Đã tạo vai trò",
@@ -519,10 +482,6 @@
         "role_delete": "Đã xóa vai trò",
         "report_resolve": "Đã xử lý báo cáo",
         "flag_dismiss": "Đã bỏ qua cờ",
-        "photo_approve": "Đã duyệt ảnh",
-        "photo_reject": "Đã từ chối ảnh",
-        "verification_approve": "Đã duyệt xác minh",
-        "verification_reject": "Đã từ chối xác minh",
         "evidence_view": "Đã xem bằng chứng",
         "ban_list_add": "Đã thêm vào danh sách cấm",
         "ban_list_remove": "Đã gỡ khỏi danh sách cấm",
@@ -534,9 +493,7 @@
         "campaign_create": "Đã tạo chiến dịch",
         "campaign_update": "Đã cập nhật chiến dịch",
         "campaign_schedule": "Đã lên lịch chiến dịch",
-        "campaign_test_send": "Đã gửi thử chiến dịch",
-        "promo_code_create": "Đã tạo mã khuyến mãi",
-        "promo_code_set_active": "Đã bật / tắt mã khuyến mãi"
+        "campaign_test_send": "Đã gửi thử chiến dịch"
       },
       "title": "Nhật ký thao tác"
     },
@@ -607,22 +564,13 @@
       "submit": "Đổi mật khẩu",
       "changed": "Đã đổi mật khẩu."
     },
-    "clearableField": {
-      "BIO": "Giới thiệu",
-      "JOB_TITLE": "Công việc",
-      "COMPANY": "Công ty",
-      "SCHOOL": "Trường học",
-      "PROMPTS": "Câu hỏi gợi ý"
-    },
     "queues": {
       "dashboard": {
         "openReports": "Báo cáo đang mở",
         "autoHidden": "Thành viên bị tự động ẩn",
-        "pendingPhotos": "Ảnh chờ duyệt",
         "openFlags": "Cờ đang mở",
         "myClaims": "Mục tôi đang xem xét",
         "oldest": "Cũ nhất {age}",
-        "pendingVerifications": "Selfie cần xác minh",
         "pendingAppeals": "Khiếu nại cần xem xét",
         "title": "Tổng quan"
       },
@@ -638,8 +586,7 @@
           "BAN": "Cấm",
           "SUSPEND": "Tạm khóa",
           "WARN": "Cảnh cáo",
-          "RESTORE": "Khôi phục",
-          "CLEAR_CONTENT": "Xoá nội dung"
+          "RESTORE": "Khôi phục"
         },
         "message": "Khiếu nại của thành viên",
         "action": "Quyết định ban đầu",
@@ -715,9 +662,7 @@
       },
       "reportContext": {
         "CHAT": "Trò chuyện",
-        "MATCH": "Tương hợp",
-        "PAST_CONTACT": "Tương hợp trước đây",
-        "PROFILE": "Thẻ hồ sơ"
+        "PROFILE": "Hồ sơ thành viên"
       },
       "claim": {
         "heldBy": "{name} đang xem xét",
@@ -756,50 +701,9 @@
         "confirm": "Bỏ qua báo cáo",
         "done": "Đã bỏ qua báo cáo."
       },
-      "photo": {
-        "shortcuts": "A duyệt, R từ chối, phím mũi tên để di chuyển, Space để chọn.",
-        "selectAll": "Chọn tất cả",
-        "select": "Chọn ảnh",
-        "approveSelected": "Duyệt mục đã chọn ({count})",
-        "bulkDone": "Đã duyệt {approved} trên {total}.",
-        "approve": "Duyệt",
-        "reject": "Từ chối",
-        "rejectTitle": "Từ chối ảnh",
-        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy \"Ảnh không được phép\".",
-        "kind": {
-          "PROFILE": "Hồ sơ",
-          "CHAT": "Trò chuyện",
-          "VIDEO": "Video"
-        },
-        "screeningReason": {
-          "screening_failed": "Sàng lọc thất bại",
-          "no_face": "Không thấy khuôn mặt",
-          "reupload_of_rejected": "Tải lại ảnh đã bị từ chối"
-        },
-        "faces": "Số khuôn mặt: {count}",
-        "owner": "Chủ sở hữu",
-        "rejections": "Đã bị từ chối trước đó: {count}",
-        "title": "Ảnh",
-        "emptyTitle": "Không có ảnh cần duyệt",
-        "emptyBody": "Ảnh bị hệ thống tự động gắn cờ sẽ xếp hàng tại đây."
-      },
-      "photoReasons": {
-        "nudity": "Khỏa thân",
-        "sexual_content": "Nội dung tình dục",
-        "violence": "Bạo lực hoặc máu me",
-        "hate_symbols": "Biểu tượng thù ghét",
-        "drugs": "Ma túy",
-        "no_person": "Không có người trong ảnh",
-        "not_own_photo": "Không phải ảnh của chính họ",
-        "minor_alone": "Trẻ vị thành niên một mình trong ảnh",
-        "contact_info": "Thông tin liên hệ hoặc quảng cáo",
-        "other": "Khác"
-      },
       "flagTypes": {
-        "LIKE_EVERYONE": "Thích tất cả",
         "RATE_LIMITED": "Bị giới hạn tần suất",
         "AUTO_HIDDEN": "Tự động ẩn",
-        "PHOTO_REJECTIONS": "Ảnh bị từ chối nhiều lần",
         "OFFENSIVE_MESSAGES": "Tin nhắn xúc phạm"
       },
       "flags": {
@@ -817,40 +721,6 @@
         "dismissAutoHidden": "Đóng cờ này và hiển thị lại thành viên. Các báo cáo đang mở về họ vẫn ở trong hàng đợi báo cáo.",
         "dismissed": "Đã bỏ qua cờ.",
         "title": "Gắn cờ"
-      },
-      "verification": {
-        "shortcuts": "A duyệt, R từ chối.",
-        "approve": "Duyệt",
-        "reject": "Từ chối",
-        "rejectTitle": "Từ chối selfie",
-        "rejectIntro": "Chọn lý do. Thành viên sẽ thấy lý do và có thể thử lại.",
-        "selfie": "Ảnh selfie",
-        "photos": "Ảnh hồ sơ",
-        "rejections": "Đã bị từ chối: {count}",
-        "similarity": "Khớp {value}%",
-        "method": {
-          "MANUAL": "Thủ công",
-          "AUTO": "Kiểm tra tự động"
-        },
-        "poses": {
-          "PEACE_SIGN": "Chữ V",
-          "THUMBS_UP": "Ngón cái",
-          "HAND_ON_CHIN": "Tay chống cằm",
-          "WAVE": "Vẫy tay",
-          "TOUCH_NOSE": "Chạm mũi",
-          "COVER_ONE_EYE": "Che một mắt"
-        },
-        "reasons": {
-          "pose_mismatch": "Tư thế không khớp",
-          "face_mismatch": "Khuôn mặt không khớp ảnh hồ sơ",
-          "not_live": "Không phải ảnh chụp trực tiếp",
-          "low_quality": "Quá tối hoặc mờ",
-          "multiple_people": "Nhiều hơn một người",
-          "other": "Khác"
-        },
-        "title": "Xác minh",
-        "emptyTitle": "Không có selfie cần duyệt",
-        "emptyBody": "Các yêu cầu xác minh bằng selfie sẽ xếp hàng ở đây."
       }
     },
     "config": {
@@ -973,8 +843,6 @@
         "MAU": "Người dùng hoạt động hằng tháng",
         "SIGN_UPS": "Đăng ký mới",
         "ONBOARDING_COMPLETIONS": "Hoàn tất giới thiệu",
-        "SWIPES": "Lượt quẹt",
-        "MATCHES": "Lượt ghép đôi",
         "FIRST_MESSAGES": "Tin nhắn đầu tiên",
         "MESSAGES": "Tin nhắn",
         "REPORTS": "Báo cáo",
@@ -991,11 +859,6 @@
         "IOS": "iOS",
         "ANDROID": "Android",
         "WEB": "Web"
-      },
-      "swipeActions": {
-        "LIKE": "Thích",
-        "PASS": "Bỏ qua",
-        "SUPER_LIKE": "Siêu thích"
       },
       "stores": {
         "APP_STORE": "App Store",
@@ -1081,31 +944,6 @@
       "cancelled": "Chiến dịch đã trở lại bản nháp.",
       "title": "Chiến dịch email"
     },
-    "promoCodes": {
-      "new": "Mã mới",
-      "create": "Tạo",
-      "cancel": "Hủy",
-      "empty": "Chưa có mã khuyến mãi.",
-      "hint": "Mỗi thành viên dùng một mã một lần và nhận gói trong số ngày đã chọn (A–Z và 0–9, 4–32 ký tự).",
-      "maxRedemptions": "Số lần dùng tối đa",
-      "unlimited": "Không giới hạn",
-      "columns": {
-        "code": "Mã",
-        "plan": "Gói",
-        "duration": "Thời hạn",
-        "redeemed": "Đã dùng",
-        "expires": "Ngày cuối",
-        "note": "Ghi chú",
-        "active": "Đang bật"
-      },
-      "plans": {
-        "PLUS": "Plus",
-        "GOLD": "Gold",
-        "PLATINUM": "Platinum"
-      },
-      "title": "Mã khuyến mãi",
-      "days": "{count} ngày"
-    },
     "banList": {
       "title": "Danh sách cấm",
       "emptyTitle": "Chưa có mục nào",
@@ -1142,183 +980,6 @@
       }
     }
   },
-  "discover": {
-    "actions": {
-      "pass": "Bỏ qua",
-      "superLike": "Siêu thích",
-      "like": "Thích",
-      "rewind": "Hoàn tác"
-    },
-    "stamps": {
-      "like": "Thích",
-      "pass": "Bỏ",
-      "superLike": "Siêu thích"
-    },
-    "superLikedYou": "Đã siêu thích bạn",
-    "superLikesLeft": "Còn {count} lượt siêu thích | Còn {count} lượt siêu thích",
-    "deckLabel": "Hồ sơ để quẹt",
-    "nowShowing": "{name}, {age}",
-    "widened": "Đang hiển thị một số người nằm ngoài cài đặt của bạn",
-    "keys": {
-      "pass": "Bỏ qua",
-      "like": "Thích",
-      "superLike": "Siêu thích",
-      "open": "Mở hồ sơ",
-      "rewind": "Hoàn tác",
-      "profileHint": "Dùng phím mũi tên trái và phải để xem thêm ảnh, Escape để đóng."
-    },
-    "empty": {
-      "title": "Bạn đã xem hết mọi người gần đây",
-      "body": "Hãy quay lại sau, hoặc nới rộng khoảng cách hay độ tuổi để gặp thêm người mới.",
-      "settings": "Cài đặt khám phá",
-      "refresh": "Xem lại"
-    },
-    "paused": {
-      "title": "Hồ sơ của bạn đang tạm dừng",
-      "body": "Không ai thấy bạn trong Khám phá và bạn không thể quẹt cho đến khi tiếp tục.",
-      "action": "Đến cài đặt"
-    },
-    "location": {
-      "title": "Cần vị trí của bạn",
-      "body": "Khám phá hiển thị những người ở gần bạn. Chia sẻ vị trí để bắt đầu quẹt.",
-      "share": "Chia sẻ vị trí",
-      "locating": "Đang tìm vị trí…",
-      "denied": "Trang này đang bị chặn truy cập vị trí. Hãy cho phép trong cài đặt trình duyệt rồi thử lại.",
-      "unavailable": "Không lấy được vị trí của bạn. Hãy thử lại sau giây lát."
-    },
-    "limit": {
-      "like": {
-        "title": "Bạn đã hết lượt thích",
-        "body": "Thành viên miễn phí có 50 lượt thích mỗi 12 giờ. Trong lúc chờ, bạn vẫn có thể bỏ qua."
-      },
-      "superLike": {
-        "title": "Hôm nay đã hết lượt siêu thích",
-        "body": "Lượt siêu thích sẽ được làm mới lúc nửa đêm."
-      },
-      "resetsIn": "Có thêm sau",
-      "ok": "Đã hiểu",
-      "more": "Lấy thêm trong ứng dụng"
-    },
-    "errors": {
-      "RATE_LIMITED": "Bạn đang quẹt quá nhanh. Hãy nghỉ một chút rồi thử lại.",
-      "REWIND_NOT_ALLOWED": "Không thể hoàn tác lần quẹt này.",
-      "NETWORK": "Mất kết nối. Lần quẹt chưa được lưu.",
-      "TEMPORARILY_UNAVAILABLE": "Hệ thống đang gặp sự cố. Thẻ đã được trả lại, hãy thử lại sau ít phút."
-    },
-    "boost": {
-      "active": "Đang tăng tốc",
-      "timeLeft": "còn {time}",
-      "activeHint": "Hồ sơ của bạn đang ở gần đầu bộ thẻ của mọi người quanh bạn.",
-      "summaryTitle": "Lượt Tăng tốc đã kết thúc",
-      "views": "{count} người đã xem bạn | {count} người đã xem bạn",
-      "likes": "{count} lượt thích trong lúc tăng tốc | {count} lượt thích trong lúc tăng tốc",
-      "dismiss": "OK",
-      "inApp": "Tăng tốc trong ứng dụng"
-    },
-    "passport": {
-      "chipLabel": "Chọn nơi để quẹt",
-      "myLocation": "Vị trí của tôi",
-      "title": "Hộ chiếu",
-      "body": "Quẹt ở bất kỳ thành phố nào trước khi bạn đến. Mọi người ở đó chỉ thấy thành phố, không bao giờ thấy vị trí thật của bạn.",
-      "searchPlaceholder": "Tìm thành phố",
-      "backHome": "Về vị trí của tôi",
-      "currently": "Đang quẹt ở {city}",
-      "recent": "Gần đây",
-      "current": "Đang dùng",
-      "hint": "Nhập ít nhất 2 chữ cái để tìm thành phố.",
-      "noResults": "Không tìm thấy thành phố.",
-      "confirm": {
-        "title": "Quẹt ở {city}?",
-        "body": "Bộ thẻ sẽ hiện những người quanh {city}, và họ sẽ thấy bạn ở đó.",
-        "go": "Đi",
-        "cancel": "Hủy"
-      },
-      "errors": {
-        "ENTITLEMENT_REQUIRED": "Hộ chiếu có trong gói Heart Flint Plus và Gold.",
-        "PLACE_NOT_FOUND": "Không tìm thấy thành phố này.",
-        "ONBOARDING_REQUIRED": "Hoàn tất hồ sơ để dùng Hộ chiếu.",
-        "RATE_LIMITED": "Hôm nay bạn đã đổi thành phố nhiều lần. Hãy thử lại sau."
-      }
-    },
-    "sections": {
-      "label": "Các mục khám phá",
-      "forYou": "Dành cho bạn"
-    },
-    "title": "Khám phá",
-    "topPicks": {
-      "refreshesIn": "Lượt chọn mới sau",
-      "locked": "Lượt chọn bị khóa. Gold hiện tất cả Gợi ý hàng đầu.",
-      "goldTitle": "Xem tất cả Gợi ý hàng đầu với Gold",
-      "goldBody": "Gold mở khóa toàn bộ lượt chọn mỗi ngày và cho phép thích ngay trên lưới. Đăng ký trong ứng dụng Heart Flint.",
-      "seeAll": "Xem tất cả với Gold",
-      "toDiscover": "Đến Khám phá",
-      "empty": {
-        "title": "Hôm nay chưa có Gợi ý hàng đầu",
-        "body": "Quay lại sau lần làm mới tiếp theo, hoặc mở rộng cài đặt khám phá."
-      },
-      "title": "Gợi ý hàng đầu"
-    },
-    "explore": {
-      "back": "Quay lại Khám phá",
-      "empty": {
-        "title": "Chưa có ai mới trong chủ đề này",
-        "body": "Thử chủ đề khác hoặc quay lại sau.",
-        "back": "Chủ đề khác"
-      },
-      "themes": {
-        "long_term": {
-          "title": "Tìm mối quan hệ lâu dài",
-          "subtitle": "Những người muốn nghiêm túc"
-        },
-        "new_friends": {
-          "title": "Bạn mới",
-          "subtitle": "Muốn làm quen thêm bạn bè"
-        },
-        "short_term": {
-          "title": "Nhẹ nhàng, thoải mái",
-          "subtitle": "Cởi mở với mối quan hệ ngắn hạn"
-        },
-        "verified": {
-          "title": "Đã xác minh",
-          "subtitle": "Chỉ hồ sơ đã xác minh ảnh"
-        },
-        "shared_interests": {
-          "title": "Chung sở thích",
-          "subtitle": "Những người thích điều bạn thích"
-        },
-        "travel": {
-          "title": "Mê du lịch",
-          "subtitle": "Du lịch, leo núi, cắm trại và biển"
-        },
-        "foodies": {
-          "title": "Tín đồ ẩm thực",
-          "subtitle": "Nấu ăn, cà phê, đồ ăn và rượu vang"
-        },
-        "music_lovers": {
-          "title": "Yêu âm nhạc",
-          "subtitle": "Âm nhạc, concert và karaoke"
-        },
-        "fitness": {
-          "title": "Thể thao",
-          "subtitle": "Gym, chạy bộ, yoga và các môn thể thao"
-        },
-        "creatives": {
-          "title": "Sáng tạo",
-          "subtitle": "Nhiếp ảnh, nghệ thuật, viết lách và thời trang"
-        },
-        "gamers": {
-          "title": "Game thủ",
-          "subtitle": "Game, anime và công nghệ"
-        },
-        "pet_lovers": {
-          "title": "Yêu thú cưng",
-          "subtitle": "Hội mê chó và mèo"
-        }
-      },
-      "title": "Khám phá",
-      "subtitle": "Quẹt trong bộ thẻ theo một chủ đề."
-    }
-  },
   "legal": {
     "version": "Phiên bản {version}",
     "published": "Công bố ngày {date}",
@@ -1328,9 +989,9 @@
     "missingTitle": "Tài liệu này chưa được công bố",
     "missingBody": "Vui lòng quay lại sau.",
     "descriptions": {
-      "terms": "Điều khoản áp dụng khi bạn sử dụng Heart Flint.",
-      "privacy": "Heart Flint thu thập dữ liệu nào, vì sao, và các lựa chọn của bạn.",
-      "communityGuidelines": "Những quy tắc giữ Heart Flint tử tế và an toàn cho mọi người."
+      "terms": "Điều khoản áp dụng khi bạn sử dụng Boilerplate.",
+      "privacy": "Boilerplate thu thập dữ liệu nào, vì sao, và các lựa chọn của bạn.",
+      "communityGuidelines": "Những quy tắc giữ Boilerplate tử tế và an toàn cho mọi người."
     },
     "terms": {
       "title": "Điều khoản dịch vụ"
@@ -1343,7 +1004,7 @@
     }
   },
   "support": {
-    "description": "Liên hệ hỗ trợ Heart Flint: tài khoản, an toàn, thanh toán, lỗi và góp ý.",
+    "description": "Liên hệ hỗ trợ Boilerplate: tài khoản, an toàn, thanh toán, lỗi và góp ý.",
     "intro": "Hãy cho chúng tôi biết điều đã xảy ra, chúng tôi sẽ trả lời qua email. Để báo cáo một người, hãy dùng nút Báo cáo trong hồ sơ hoặc cuộc trò chuyện của họ để chúng tôi xử lý nhanh hơn.",
     "categories": {
       "SAFETY": "An toàn",
@@ -1413,7 +1074,7 @@
   },
   "maintenance": {
     "title": "Sẽ sớm quay lại",
-    "body": "Heart Flint đang bảo trì. Chúng tôi sẽ sớm hoạt động trở lại.",
+    "body": "Boilerplate đang bảo trì. Chúng tôi sẽ sớm hoạt động trở lại.",
     "until": "Dự kiến hoạt động lại lúc {date}"
   },
   "errorPage": {
@@ -1428,11 +1089,9 @@
     "gridLabel": "Ảnh của bạn",
     "photoLabel": "Ảnh {position}. Kéo, hoặc nhấn Alt và phím mũi tên, để di chuyển.",
     "main": "Ảnh chính",
-    "underReview": "Đang xét duyệt",
-    "rejected": "Đã gỡ: vi phạm Nguyên tắc cộng đồng",
     "delete": "Xóa ảnh",
     "add": "Thêm ảnh",
-    "hint": "Thêm từ 2 đến 9 ảnh. Thả tệp vào đây hoặc bấm vào ô trống. Kéo để sắp xếp; ảnh đầu tiên là ảnh chính.",
+    "hint": "Thêm tối đa 9 ảnh. Thả tệp vào đây hoặc bấm vào ô trống. Kéo để sắp xếp; ảnh đầu tiên được hiển thị trước.",
     "errors": {
       "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
       "PHOTO_UNREADABLE": "Không đọc được tệp này. Hãy dùng ảnh JPEG, PNG hoặc WebP.",
@@ -1445,6 +1104,24 @@
       "NOT_FOUND": "Ảnh này không còn tồn tại."
     }
   },
+  "gallery": {
+    "title": "Thư viện ảnh",
+    "mine": {
+      "title": "Ảnh của tôi",
+      "body": "Tải lên, sắp xếp và xoá ảnh của bạn."
+    },
+    "members": {
+      "title": "Thành viên",
+      "body": "Mở thư viện của một thành viên, hoặc chặn hay báo cáo họ.",
+      "search": "Tìm theo tên",
+      "empty": "Không tìm thấy thành viên nào.",
+      "more": "Tải thêm"
+    },
+    "member": {
+      "title": "Thư viện của thành viên",
+      "empty": "Thành viên này chưa có ảnh."
+    }
+  },
   "onboarding": {
     "title": "Thiết lập hồ sơ",
     "continue": "Tiếp tục",
@@ -1454,408 +1131,14 @@
     "progress": "Bước {step} / {total}",
     "name": {
       "title": "Tên của bạn là gì?",
-      "subtitle": "Đây là tên hiển thị của bạn trên Heart Flint.",
+      "subtitle": "Đây là tên hiển thị của bạn trên Boilerplate.",
       "label": "Tên",
       "placeholder": "Tên của bạn",
       "hint": "Chữ cái, khoảng trắng, dấu gạch ngang và dấu nháy đơn. Bạn có thể đổi sau."
     },
-    "birthday": {
-      "title": "Sinh nhật của bạn là ngày nào?",
-      "subtitle": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint. Chỉ tuổi của bạn được hiển thị.",
-      "label": "Ngày sinh",
-      "hint": "Bạn không thể đổi ngày sinh sau này.",
-      "confirmTitle": "Bạn {age} tuổi",
-      "confirmBody": "Bạn không thể đổi ngày sinh sau này. Thông tin này có đúng không?",
-      "edit": "Sửa",
-      "confirm": "Xác nhận"
-    },
-    "gender": {
-      "title": "Giới tính của bạn là gì?",
-      "subtitle": "Dùng để giới thiệu bạn với đúng người."
-    },
-    "genders": {
-      "WOMAN": "Nữ",
-      "MAN": "Nam",
-      "NONBINARY": "Phi nhị nguyên"
-    },
-    "interestedIn": {
-      "title": "Bạn muốn gặp ai?",
-      "subtitle": "Chọn một hoặc nhiều. Bạn có thể đổi trong cài đặt khám phá.",
-      "hint": "Chọn ít nhất một.",
-      "everyone": "Mọi người",
-      "options": {
-        "WOMAN": "Nữ",
-        "MAN": "Nam",
-        "NONBINARY": "Người phi nhị nguyên"
-      }
-    },
-    "photos": {
-      "title": "Thêm ảnh của bạn",
-      "subtitle": "Thêm ít nhất 2 ảnh. Ảnh đầu tiên là ảnh chính.",
-      "count": "Đã thêm {count} / {min} ảnh bắt buộc"
-    },
-    "location": {
-      "title": "Bật vị trí",
-      "subtitle": "Heart Flint giới thiệu những người ở gần bạn.",
-      "why": "Chúng tôi dùng vị trí để tìm người ở gần. Thành viên khác chỉ thấy khoảng cách, không bao giờ thấy bạn ở đâu.",
-      "allow": "Chia sẻ vị trí",
-      "locating": "Đang xác định vị trí…",
-      "retry": "Thử lại",
-      "denied": {
-        "title": "Vị trí đang bị chặn",
-        "body": "Cho phép trang này dùng vị trí trong trình duyệt: bấm biểu tượng cạnh thanh địa chỉ, đặt Vị trí thành Cho phép, rồi thử lại. Trên điện thoại, hãy kiểm tra cả quyền vị trí của trình duyệt trong cài đặt hệ thống."
-      },
-      "unavailable": {
-        "title": "Không xác định được vị trí",
-        "body": "Hãy bật dịch vụ vị trí trên thiết bị rồi thử lại."
-      },
-      "unsupported": {
-        "title": "Không dùng được vị trí",
-        "body": "Trình duyệt này không chia sẻ được vị trí. Hãy thử trình duyệt khác hoặc dùng ứng dụng Heart Flint."
-      },
-      "marketingEmail": "Gửi cho tôi mẹo, tin tức và ưu đãi từ Heart Flint qua email (tối đa một email mỗi tuần, hủy bất cứ lúc nào)."
-    },
-    "underage": {
-      "title": "Heart Flint dành cho người trưởng thành",
-      "body": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint, nên tài khoản của bạn đã bị xoá.",
-      "home": "Về trang chủ"
-    },
     "errors": {
       "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy đơn.",
-      "INVALID_BIRTHDAY": "Nhập ngày sinh hợp lệ.",
-      "BIRTHDAY_LOCKED": "Ngày sinh đã được xác nhận và không thể thay đổi.",
-      "INVALID_LOCATION": "Không dùng được vị trí này. Vui lòng thử lại.",
-      "ONBOARDING_INCOMPLETE": "Còn thiếu một bước. Vui lòng kiểm tra lại.",
-      "UNDERAGE": "Bạn phải từ 18 tuổi trở lên để dùng Heart Flint."
-    }
-  },
-  "profileCard": {
-    "recentlyActive": "Mới hoạt động",
-    "label": "Hồ sơ của {name}",
-    "photoAlt": "{name}, ảnh {position}/{total}",
-    "noPhotos": "Chưa có ảnh",
-    "previousPhoto": "Ảnh trước",
-    "nextPhoto": "Ảnh sau",
-    "openProfile": "Xem hồ sơ",
-    "closeProfile": "Đóng hồ sơ",
-    "distance": "Cách {km} km | Cách {km} km",
-    "passportIn": "Đang ở {city}",
-    "height": "{cm} cm",
-    "about": "Giới thiệu",
-    "interests": "Sở thích",
-    "verified": "Đã xác minh",
-    "videoLabel": "Video của {name}",
-    "spotifyArtists": "Nghệ sĩ hàng đầu của tôi trên Spotify",
-    "anthem": "Bài hát chủ đề của tôi",
-    "openInSpotify": "{name}, mở trong Spotify"
-  },
-  "profile": {
-    "title": "Hồ sơ",
-    "photos": "Ảnh",
-    "details": "Về bạn",
-    "preview": "Xem trước",
-    "previewTitle": "Xem trước",
-    "previewSubtitle": "Đây là cách thành viên khác nhìn thấy hồ sơ của bạn.",
-    "backToEdit": "Quay lại chỉnh sửa hồ sơ",
-    "previewHiddenPhotos": "{count} ảnh đang chờ duyệt hoặc đã bị gỡ và chưa hiển thị với người khác. | {count} ảnh đang chờ duyệt hoặc đã bị gỡ và chưa hiển thị với người khác.",
-    "photosBelowMinimum": "Thêm ít nhất {min} ảnh để mọi người thấy bạn trong Khám phá.",
-    "pausedNote": "Hồ sơ của bạn đang tạm dừng: người mới không thấy bạn. Tiếp tục trong",
-    "save": "Lưu",
-    "saving": "Đang lưu…",
-    "saved": "Đã lưu hồ sơ",
-    "discard": "Hủy thay đổi",
-    "leaveConfirm": "Bạn có thay đổi chưa lưu. Rời đi mà không lưu?",
-    "fields": {
-      "firstName": "Tên",
-      "bio": "Giới thiệu",
-      "bioPlaceholder": "Vài dòng về bạn",
-      "interests": "Sở thích",
-      "interestsCount": "Đã chọn {count}/{max}",
-      "lookingFor": "Đang tìm kiếm",
-      "jobTitle": "Chức danh",
-      "company": "Công ty",
-      "school": "Trường học",
-      "height": "Chiều cao",
-      "gender": "Giới tính",
-      "showGender": "Hiển thị giới tính trên hồ sơ",
-      "showRecentlyActive": "Hiển thị khi tôi mới hoạt động",
-      "showRecentlyActiveHint": "Khi tắt, bạn cũng sẽ không thấy trạng thái của người khác.",
-      "hideAge": "Ẩn tuổi của tôi",
-      "hideDistance": "Ẩn khoảng cách của tôi",
-      "hideHint": "Tính năng Plus. Người khác sẽ không thấy; việc ghép đôi vẫn dùng giá trị thật.",
-      "hidePaused": "Tạm ngưng cho đến khi bạn gia hạn Plus hoặc Gold.",
-      "incognito": "Chế độ ẩn danh",
-      "incognitoHint": "Tính năng Plus. Chỉ những người bạn thích mới thấy bạn trong Khám phá."
-    },
-    "errors": {
-      "INVALID_FIRST_NAME": "Dùng 1–30 chữ cái, khoảng trắng, dấu gạch ngang hoặc dấu nháy.",
-      "TOO_LONG": "Tối đa {max} ký tự.",
-      "INVALID_PROFILE_FIELD": "Giá trị này không hợp lệ.",
-      "INVALID_HEIGHT": "Nhập chiều cao từ 120 đến 220 cm.",
-      "INVALID_INTEREST": "Chọn tối đa 5 sở thích trong danh sách.",
-      "TEXT_CONTACT_INFO": "Không được ghi thông tin liên hệ ở đây.",
-      "ENTITLEMENT_REQUIRED": "Cài đặt này có trong gói Heart Flint Plus và Gold.",
-      "PROMPT_EMPTY": "Hãy viết câu trả lời, hoặc bỏ câu hỏi này.",
-      "INVALID_PROMPT": "Chọn tối đa 3 câu hỏi khác nhau trong danh sách."
-    },
-    "contactRules": {
-      "PHONE": "Không được ghi số điện thoại ở đây. Hãy chia sẻ trong trò chuyện khi đã tương hợp.",
-      "LINK": "Không được ghi đường dẫn ở đây.",
-      "EMAIL": "Không được ghi địa chỉ email ở đây.",
-      "SOCIAL_HANDLE": "Không được ghi tài khoản mạng xã hội ở đây."
-    },
-    "verification": {
-      "verified": {
-        "title": "Đã xác minh",
-        "body": "Huy hiệu xanh hiển thị trên hồ sơ của bạn."
-      },
-      "pending": {
-        "title": "Đang chờ duyệt xác minh",
-        "body": "Chúng tôi đang kiểm tra ảnh selfie của bạn."
-      },
-      "unverified": {
-        "title": "Xác minh tài khoản",
-        "body": "Hãy xác minh trong ứng dụng Heart Flint để nhận huy hiệu xanh."
-      }
-    },
-    "cancel": "Hủy",
-    "prompts": {
-      "title": "Câu hỏi gợi ý",
-      "hint": "Trả lời tối đa {max} câu hỏi. Chúng hiển thị xen giữa các ảnh của bạn.",
-      "add": "Thêm câu hỏi",
-      "remove": "Bỏ câu hỏi",
-      "moveUp": "Chuyển lên",
-      "moveDown": "Chuyển xuống",
-      "answerPlaceholder": "Câu trả lời của bạn",
-      "pickerTitle": "Chọn một câu hỏi",
-      "pickerIntro": "Câu hỏi bạn đã trả lời được làm mờ.",
-      "pickerSearch": "Tìm câu hỏi",
-      "pickerEmpty": "Không có câu hỏi phù hợp.",
-      "used": "Đã trả lời"
-    },
-    "video": {
-      "title": "Video",
-      "hint": "Một đoạn ngắn tối đa {seconds} giây (MP4, MOV hoặc WebM, tối đa {mb} MB). Video phát không tiếng sau ảnh đầu tiên.",
-      "add": "Thêm video",
-      "replace": "Thay video",
-      "delete": "Xóa video",
-      "deleteTitle": "Xóa video của bạn?",
-      "deleteBody": "Video sẽ bị gỡ khỏi hồ sơ ngay lập tức.",
-      "deleted": "Đã xóa video.",
-      "uploaded": "Đã tải video lên. Video hiển thị trên hồ sơ khi được duyệt.",
-      "uploading": "Đang tải lên… {percent}%",
-      "underReview": "Đang xét duyệt",
-      "underReviewHint": "Người khác sẽ thấy video khi nó được duyệt.",
-      "rejected": "Không được phép",
-      "reasons": {
-        "generic": "Video này vi phạm Nguyên tắc cộng đồng. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "nudity": "Video này có cảnh khỏa thân. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "sexual_content": "Video này có nội dung tình dục. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "violence": "Video này có cảnh bạo lực. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "hate_symbols": "Video này có biểu tượng thù ghét. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "drugs": "Video này có hình ảnh ma túy. Chỉ bạn thấy được; hãy thay hoặc xóa video.",
-        "contact_info": "Video này có thông tin liên hệ hoặc quảng cáo. Chỉ bạn thấy được; hãy thay hoặc xóa video."
-      },
-      "errors": {
-        "UPLOAD_FAILED": "Tải lên thất bại. Hãy thử lại.",
-        "VIDEO_TYPE": "Hãy dùng video MP4, MOV hoặc WebM.",
-        "VIDEO_TOO_LARGE": "Video này lớn hơn {mb} MB.",
-        "VIDEO_TOO_LONG": "Video này dài hơn {seconds} giây.",
-        "VIDEO_UNREADABLE": "Trình duyệt không đọc được video này. Hãy thử tệp MP4.",
-        "VIDEO_INVALID": "Không dùng được video này. Hãy kiểm tra độ dài, dung lượng và định dạng."
-      }
-    },
-    "spotify": {
-      "title": "Spotify",
-      "hint": "Hiển thị nghệ sĩ yêu thích và bài hát chủ đề trên hồ sơ của bạn.",
-      "connectedHint": "Đã kết nối.",
-      "connectedAs": "Đã kết nối với tên {name}.",
-      "connect": "Kết nối Spotify",
-      "disconnect": "Ngắt kết nối",
-      "disconnectTitle": "Ngắt kết nối Spotify?",
-      "disconnectBody": "Nghệ sĩ yêu thích và bài hát chủ đề sẽ bị gỡ khỏi hồ sơ. Bạn cũng có thể gỡ Heart Flint trong mục Ứng dụng của tài khoản Spotify.",
-      "disconnected": "Đã ngắt kết nối Spotify.",
-      "topArtists": "Nghệ sĩ hàng đầu",
-      "noArtists": "Chưa có nghệ sĩ hàng đầu. Hãy nghe thêm và họ sẽ xuất hiện ở đây.",
-      "anthem": "Bài hát chủ đề của tôi",
-      "chooseAnthem": "Chọn bài hát chủ đề",
-      "changeAnthem": "Đổi bài hát chủ đề",
-      "clearAnthem": "Bỏ bài hát chủ đề",
-      "anthemSaved": "Đã lưu bài hát chủ đề.",
-      "pickerTitle": "Chọn bài hát chủ đề",
-      "yourTopTracks": "Các bài bạn nghe nhiều nhất, hoặc tìm bất kỳ bài hát nào.",
-      "searchResults": "Kết quả tìm kiếm",
-      "searchPlaceholder": "Tìm bài hát",
-      "currentAnthem": "Bài hát chủ đề hiện tại",
-      "noTracks": "Không tìm thấy bài hát.",
-      "result": {
-        "connected": "Đã kết nối Spotify.",
-        "denied": "Spotify chưa được kết nối.",
-        "failed": "Không kết nối được Spotify. Hãy thử lại."
-      },
-      "errors": {
-        "SPOTIFY_NOT_CONNECTED": "Spotify không còn được kết nối. Hãy kết nối lại.",
-        "SPOTIFY_UNAVAILABLE": "Spotify hiện không phản hồi. Hãy thử lại sau."
-      }
-    },
-    "discoverySettings": {
-      "title": "Khám phá",
-      "subtitle": "Những người bạn thấy trong Khám phá. Thay đổi áp dụng cho các thẻ tải tiếp theo.",
-      "distance": "Khoảng cách tối đa",
-      "distanceValue": "{km} km",
-      "age": "Độ tuổi",
-      "ageRange": "{min}–{max}",
-      "ageRangeOpen": "{min}–80+",
-      "ageMin": "Tuổi tối thiểu",
-      "ageMax": "Tuổi tối đa",
-      "showMe": "Hiển thị cho tôi",
-      "showMeHint": "Chọn ít nhất một.",
-      "widen": "Hiển thị người hơi ngoài phạm vi khi đã hết",
-      "widenHint": "Bạn sẽ thấy một vài hồ sơ ngay ngoài khoảng cách và độ tuổi đã chọn.",
-      "errors": {
-        "INVALID_DISTANCE": "Khoảng cách phải từ 2 đến 160 km.",
-        "INVALID_AGE_RANGE": "Độ tuổi phải từ 18 đến 80."
-      }
-    },
-    "pause": {
-      "title": "Tạm dừng hồ sơ",
-      "label": "Tạm dừng hồ sơ",
-      "explanation": "Khi tạm dừng, người mới không thấy bạn và bạn không thể quẹt. Các tương hợp và trò chuyện vẫn hoạt động. Bạn có thể tiếp tục bất cứ lúc nào.",
-      "pausedExplanation": "Hồ sơ của bạn đang tạm dừng. Người mới không thấy bạn và lượt thích của bạn được giữ lại cho đến khi bạn tiếp tục. Tương hợp và trò chuyện vẫn hoạt động.",
-      "errors": {
-        "PAUSE_NOT_ALLOWED": "Hiện không thể tạm dừng hồ sơ của bạn."
-      }
-    },
-    "lifestyle": {
-      "title": "Lối sống",
-      "hint": "Không bắt buộc. Chỉ những gì bạn chọn mới hiện trên hồ sơ.",
-      "preferNotToSay": "Không muốn nói",
-      "smoking": {
-        "title": "Hút thuốc",
-        "options": {
-          "NEVER": "Không hút thuốc",
-          "SOCIALLY": "Thỉnh thoảng hút",
-          "REGULARLY": "Hút thường xuyên",
-          "TRYING_TO_QUIT": "Đang cai thuốc"
-        }
-      },
-      "drinking": {
-        "title": "Rượu bia",
-        "options": {
-          "NEVER": "Không uống",
-          "SOBER": "Đã bỏ rượu bia",
-          "SOCIALLY": "Uống khi giao lưu",
-          "REGULARLY": "Uống thường xuyên"
-        }
-      },
-      "workout": {
-        "title": "Tập luyện",
-        "options": {
-          "NEVER": "Không tập",
-          "SOMETIMES": "Thỉnh thoảng tập",
-          "OFTEN": "Tập thường xuyên",
-          "EVERY_DAY": "Tập mỗi ngày"
-        }
-      },
-      "pets": {
-        "title": "Thú cưng",
-        "options": {
-          "DOG": "Nuôi chó",
-          "CAT": "Nuôi mèo",
-          "DOG_AND_CAT": "Nuôi cả chó và mèo",
-          "OTHER": "Thú cưng khác",
-          "NONE": "Không nuôi thú cưng",
-          "WANT_ONE": "Muốn nuôi thú cưng",
-          "ALLERGIC": "Dị ứng thú cưng"
-        }
-      },
-      "diet": {
-        "title": "Ăn uống",
-        "options": {
-          "OMNIVORE": "Ăn mọi thứ",
-          "VEGETARIAN": "Ăn chay",
-          "VEGAN": "Thuần chay",
-          "PESCATARIAN": "Chay có hải sản",
-          "HALAL": "Halal",
-          "KOSHER": "Kosher",
-          "OTHER": "Chế độ ăn khác"
-        }
-      },
-      "zodiac": {
-        "title": "Cung hoàng đạo",
-        "options": {
-          "ARIES": "Bạch Dương",
-          "TAURUS": "Kim Ngưu",
-          "GEMINI": "Song Tử",
-          "CANCER": "Cự Giải",
-          "LEO": "Sư Tử",
-          "VIRGO": "Xử Nữ",
-          "LIBRA": "Thiên Bình",
-          "SCORPIO": "Bọ Cạp",
-          "SAGITTARIUS": "Nhân Mã",
-          "CAPRICORN": "Ma Kết",
-          "AQUARIUS": "Bảo Bình",
-          "PISCES": "Song Ngư"
-        }
-      },
-      "religion": {
-        "title": "Tôn giáo",
-        "options": {
-          "AGNOSTIC": "Bất khả tri",
-          "ATHEIST": "Vô thần",
-          "BUDDHIST": "Phật giáo",
-          "CATHOLIC": "Công giáo",
-          "CHRISTIAN": "Tin Lành",
-          "HINDU": "Ấn Độ giáo",
-          "MUSLIM": "Hồi giáo",
-          "JEWISH": "Do Thái giáo",
-          "CAO_DAI": "Cao Đài",
-          "HOA_HAO": "Hòa Hảo",
-          "SPIRITUAL": "Tâm linh",
-          "OTHER": "Tôn giáo khác"
-        }
-      }
-    },
-    "interests": {
-      "travel": "Du lịch",
-      "hiking": "Leo núi",
-      "camping": "Cắm trại",
-      "beach": "Biển",
-      "gym": "Gym",
-      "running": "Chạy bộ",
-      "yoga": "Yoga",
-      "football": "Bóng đá",
-      "badminton": "Cầu lông",
-      "swimming": "Bơi lội",
-      "cycling": "Đạp xe",
-      "cooking": "Nấu ăn",
-      "coffee": "Cà phê",
-      "food": "Ẩm thực",
-      "wine": "Rượu vang",
-      "music": "Âm nhạc",
-      "concerts": "Hòa nhạc",
-      "karaoke": "Karaoke",
-      "movies": "Phim ảnh",
-      "anime": "Anime",
-      "reading": "Đọc sách",
-      "writing": "Viết lách",
-      "photography": "Nhiếp ảnh",
-      "art": "Nghệ thuật",
-      "fashion": "Thời trang",
-      "gaming": "Chơi game",
-      "tech": "Công nghệ",
-      "pets": "Thú cưng",
-      "volunteering": "Tình nguyện",
-      "startups": "Khởi nghiệp"
-    },
-    "lookingFor": {
-      "LONG_TERM": "Mối quan hệ lâu dài",
-      "SHORT_TERM": "Vui vẻ ngắn hạn",
-      "NEW_FRIENDS": "Bạn bè mới",
-      "NOT_SURE": "Chưa chắc chắn"
-    },
-    "units": {
-      "cm": "cm"
+      "ONBOARDING_INCOMPLETE": "Còn thiếu một bước. Vui lòng kiểm tra lại."
     }
   },
   "settings": {
@@ -1924,9 +1207,8 @@
     "delete": {
       "button": "Xóa tài khoản",
       "confirmTitle": "Xóa tài khoản của bạn?",
-      "confirmBody": "Hồ sơ của bạn biến mất khỏi Khám phá và các tương hợp kết thúc ngay lập tức.",
+      "confirmBody": "Tài khoản của bạn bị ẩn ngay; bạn có thể khôi phục cho đến khi nó bị xóa.",
       "restoreNote": "Bạn có 30 ngày để đổi ý: đăng nhập lại để khôi phục tài khoản. Sau đó tài khoản bị xóa vĩnh viễn.",
-      "matchesNote": "Các tương hợp đã kết thúc sẽ không quay lại, kể cả khi bạn khôi phục tài khoản.",
       "subscriptionNote": "Nếu bạn đăng ký qua App Store hoặc Google Play, hãy hủy ở đó: xóa tài khoản không dừng việc thanh toán.",
       "reason": "Vì sao bạn rời đi? (không bắt buộc)",
       "reasonPlaceholder": "Câu trả lời giúp chúng tôi cải thiện.",
@@ -1958,7 +1240,7 @@
     "dataExport": {
       "title": "Tải dữ liệu của tôi",
       "open": "Tải dữ liệu của tôi",
-      "hint": "Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, lượt ghép đôi, tin nhắn bạn đã gửi, lượt vuốt, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.",
+      "hint": "Nhận bản sao dữ liệu cá nhân của bạn dưới dạng tệp ZIP: tài khoản, hồ sơ, ảnh, cuộc trò chuyện, tin nhắn bạn đã gửi, thao tác an toàn, các đồng ý và gói đăng ký. Chúng tôi sẽ gửi email khi sẵn sàng.",
       "request": "Yêu cầu dữ liệu của tôi",
       "download": "Tải về",
       "pending": "Đã yêu cầu lúc {date}. Chúng tôi đang chuẩn bị tệp và sẽ gửi email cho bạn.",
@@ -1983,250 +1265,22 @@
       "title": "Thông báo",
       "hint": "Thông báo đẩy trên điện thoại của bạn. Các lựa chọn này áp dụng trên mọi thiết bị.",
       "types": {
-        "newMatch": {
-          "title": "Ghép đôi mới",
-          "body": "Khi bạn và ai đó cùng thích nhau."
-        },
         "newMessage": {
           "title": "Tin nhắn",
-          "body": "Khi người đã ghép đôi gửi tin nhắn cho bạn."
-        },
-        "superLike": {
-          "title": "Super Like",
-          "body": "Khi ai đó Super Like bạn."
-        },
-        "accountUpdates": {
-          "title": "Cập nhật tài khoản",
-          "body": "Khi yêu cầu xác minh ảnh của bạn có kết quả."
+          "body": "Khi một thành viên gửi tin nhắn cho bạn."
         }
       }
     },
     "marketingEmail": {
       "title": "Email",
       "label": "Mẹo, tin tức và ưu đãi qua email",
-      "consent": "Thỉnh thoảng nhận email từ Heart Flint với mẹo, tin tức và ưu đãi. Tối đa một email mỗi tuần; hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi."
-    }
-  },
-  "matches": {
-    "itsAMatch": {
-      "title": "Tương hợp rồi!",
-      "body": "Bạn và {name} đã thích nhau.",
-      "superLike": "Có người đã dùng Siêu thích ⭐",
-      "you": "Bạn",
-      "sendMessage": "Gửi tin nhắn",
-      "keepSwiping": "Tiếp tục quẹt"
-    },
-    "newMatches": "Tương hợp mới",
-    "messages": "Tin nhắn",
-    "loadMore": "Xem thêm",
-    "back": "Tương hợp",
-    "sidebar": {
-      "matches": "Tương hợp",
-      "messages": "Tin nhắn"
-    },
-    "empty": {
-      "title": "Chưa có tương hợp nào",
-      "body": "Khi bạn và ai đó cùng thích nhau, họ sẽ xuất hiện ở đây.",
-      "action": "Bắt đầu quẹt",
-      "newBody": "Tương hợp mới sẽ xuất hiện ở đây.",
-      "messagesTitle": "Chưa có cuộc trò chuyện nào",
-      "messagesBody": "Gửi tin nhắn cho một tương hợp mới và cuộc trò chuyện sẽ xuất hiện ở đây."
-    },
-    "gone": {
-      "title": "Tương hợp này không còn nữa",
-      "body": "Có thể nó đã kết thúc. Bạn có thể xem các tương hợp khác ở trang Tương hợp."
-    },
-    "unmatch": {
-      "action": "Hủy tương hợp với {name}",
-      "title": "Hủy tương hợp với {name}?",
-      "body": "Hai bạn sẽ biến mất khỏi danh sách tương hợp của nhau và cuộc trò chuyện sẽ bị xóa. {name} sẽ không được thông báo. Không thể hoàn tác.",
-      "cancel": "Hủy",
-      "confirm": "Hủy tương hợp"
-    },
-    "expiry": {
-      "soon": "Sắp hết hạn",
-      "expiresIn": "Hết hạn sau {time}",
-      "time": {
-        "daysHours": "{days} ngày {hours} giờ",
-        "hoursMinutes": "{hours} giờ {minutes} phút",
-        "minutes": "{minutes} phút"
-      },
-      "extend": "Gia hạn 24 giờ",
-      "extended": "Đã gia hạn tương hợp thêm 24 giờ."
-    },
-    "likesYou": {
-      "tile": "Lượt thích",
-      "tileLabel": "{count} người thích bạn | {count} người thích bạn",
-      "count": "{count} người thích bạn | {count} người thích bạn",
-      "emptyTitle": "Chưa có lượt thích nào",
-      "emptyBody": "Khi có người thích bạn, bạn sẽ thấy ở đây.",
-      "locked": "Lượt thích bị ẩn",
-      "goldTitle": "Xem ai thích bạn với Gold",
-      "goldBody": "Nâng cấp Heart Flint Gold trong ứng dụng di động để xem tất cả những người thích bạn và tương hợp ngay.",
-      "ok": "Đã hiểu",
-      "superLike": "Siêu thích",
-      "errors": {
-        "LIKE_LIMIT_REACHED": "Bạn đã hết lượt thích. Hãy thử lại sau."
-      },
-      "getGold": "Lấy Gold trong ứng dụng",
-      "title": "Ai thích bạn"
-    },
-    "title": "Tương hợp",
-    "detail": {
-      "title": "Tương hợp"
-    },
-    "errors": {
-      "EXTEND_NOT_ALLOWED": "Không thể gia hạn tương hợp này."
-    }
-  },
-  "subscriptions": {
-    "title": "Gói đăng ký",
-    "viewPlan": "Xem gói của tôi",
-    "planLabel": "Gói",
-    "statusLabel": "Trạng thái",
-    "renewsOn": "Gia hạn vào",
-    "endsOn": "Kết thúc vào",
-    "boughtIn": "Mua tại",
-    "plan": {
-      "FREE": "Miễn phí",
-      "PLUS": "Plus",
-      "GOLD": "Gold",
-      "PLATINUM": "Platinum"
-    },
-    "status": {
-      "active": "Đang hoạt động",
-      "ending": "Đang hoạt động, sẽ không gia hạn",
-      "grace": "Lỗi thanh toán",
-      "ended": "Đã kết thúc"
-    },
-    "store": {
-      "APP_STORE": "App Store",
-      "PLAY_STORE": "Google Play"
-    },
-    "graceNote": "Lỗi thanh toán: hãy cập nhật phương thức thanh toán trong cửa hàng bạn đã mua để giữ gói.",
-    "freeNote": "Bạn đang dùng gói Miễn phí. Plus và Gold có trong ứng dụng Heart Flint.",
-    "manage": {
-      "APP_STORE": "Quản lý gói đăng ký trong App Store trên iPhone hoặc iPad.",
-      "PLAY_STORE": "Quản lý gói đăng ký trong Google Play trên thiết bị Android."
-    },
-    "tiers": {
-      "plus": {
-        "name": "Plus",
-        "perk1": "Thích không giới hạn",
-        "perk2": "5 siêu thích mỗi ngày",
-        "perk3": "Hoàn tác lượt vuốt gần nhất",
-        "perk4": "Hộ chiếu: vuốt ở thành phố khác"
-      },
-      "gold": {
-        "name": "Gold",
-        "perk1": "Mọi thứ trong Plus",
-        "perk2": "Xem ai đã thích bạn",
-        "perk3": "Thích lại và ghép đôi ngay",
-        "perk4": "Ưu tiên trong khám phá (sắp có)"
-      },
-      "platinum": {
-        "name": "Platinum",
-        "perk1": "Có mọi thứ của Gold",
-        "perk2": "Lượt thích của bạn hiện lên đầu với người bạn thích",
-        "perk3": "Xem lượt thích đã gửi, 10 Super Like mỗi ngày, 2 Boost mỗi tháng"
-      }
-    },
-    "upsell": {
-      "scan": "Quét mã bằng điện thoại, hoặc mở liên kết cửa hàng trên điện thoại.",
-      "appOnly": "Gói chỉ được mua trong ứng dụng Heart Flint.",
-      "close": "Để sau",
-      "like_limit": {
-        "title": "Muốn thích không giới hạn?",
-        "body": "Plus và Gold bỏ giới hạn lượt thích. Hãy lấy chúng trong ứng dụng Heart Flint."
-      },
-      "super_like_limit": {
-        "title": "Muốn thêm siêu thích?",
-        "body": "Plus và Gold có 5 siêu thích mỗi ngày. Hãy lấy chúng trong ứng dụng Heart Flint."
-      },
-      "rewind": {
-        "title": "Hoàn tác lượt vuốt gần nhất",
-        "body": "Hoàn tác có trong Plus và Gold. Hãy lấy trong ứng dụng Heart Flint."
-      },
-      "likes_you": {
-        "title": "Xem ai thích bạn với Gold",
-        "body": "Dùng Heart Flint Gold trong ứng dụng di động để xem mọi người đã thích bạn và ghép đôi ngay."
-      },
-      "hide_age_distance": {
-        "title": "Ẩn tuổi và khoảng cách của bạn",
-        "body": "Gói Plus và Gold cho phép bạn ẩn tuổi và khoảng cách trên hồ sơ. Đăng ký trong ứng dụng Heart Flint."
-      },
-      "incognito": {
-        "title": "Bật chế độ ẩn danh",
-        "body": "Với gói Plus và Gold, chỉ những người bạn thích mới thấy bạn trong Khám phá. Đăng ký trong ứng dụng Heart Flint."
-      },
-      "boost": {
-        "title": "Tăng tốc hồ sơ",
-        "body": "Trở thành một trong những hồ sơ nổi bật nhất quanh bạn trong 30 phút. Plus và Gold có 1 lượt Tăng tốc mỗi tháng; bắt đầu trong ứng dụng Heart Flint."
-      },
-      "passport": {
-        "title": "Quẹt ở mọi thành phố",
-        "body": "Hộ chiếu cho phép bạn quẹt ở thành phố khác trước khi đi. Tính năng có trong gói Plus và Gold; hãy đăng ký trong ứng dụng Heart Flint."
-      },
-      "top_picks": {
-        "title": "Xem mọi Top Pick",
-        "body": "Xem đầy đủ Gợi ý hàng đầu có trong gói Gold; đăng ký trong ứng dụng Heart Flint."
-      }
-    },
-    "trialEndsOn": "Dùng thử miễn phí, kết thúc ngày",
-    "promoEndsOn": "Mã khuyến mãi, kết thúc ngày",
-    "referralEndsOn": "Thưởng mời bạn, kết thúc ngày",
-    "promo": {
-      "title": "Bạn có mã khuyến mãi?",
-      "placeholder": "Nhập mã",
-      "redeem": "Đổi mã",
-      "success": "Đã đổi mã. Gói của bạn đã có hiệu lực.",
-      "errors": {
-        "PROMO_CODE_INVALID": "Mã này không hợp lệ.",
-        "PROMO_CODE_ALREADY_REDEEMED": "Bạn đã dùng mã này rồi."
-      }
-    },
-    "packs": {
-      "title": "Gói bạn đã mua",
-      "superLikes": "Super Like",
-      "boosts": "Boost",
-      "inApp": "Mua thêm gói trong ứng dụng Heart Flint."
-    },
-    "invite": {
-      "title": "Mời bạn bè",
-      "hint": "Chia sẻ liên kết của bạn. Khi bạn bè hoàn tất hồ sơ và hoạt động 7 ngày, bạn nhận {days} ngày Plus miễn phí.",
-      "yourLink": "Liên kết mời của bạn",
-      "yourCode": "Mã của bạn",
-      "copy": "Sao chép liên kết",
-      "copied": "Đã sao chép",
-      "progress": "Đã nhận {done}/{max} phần thưởng",
-      "pending": "{count} bạn bè đang chờ đủ điều kiện",
-      "haveCode": "Bạn được mời?",
-      "enterCode": "Nhập mã của bạn bè",
-      "apply": "Áp dụng",
-      "applied": "Đã áp dụng lời mời. Bạn của bạn nhận thưởng sau khi bạn hoạt động đủ 7 ngày.",
-      "invitedNote": "Bạn được một người bạn mời.",
-      "open": "Mời bạn bè",
-      "landing": {
-        "title": "Bạn được mời tham gia Heart Flint",
-        "body": "Đăng nhập và nhập mã này để tham gia qua lời mời của bạn bè.",
-        "continue": "Tiếp tục"
-      },
-      "errors": {
-        "INVITE_CODE_INVALID": "Mã này không hợp lệ.",
-        "INVITE_ALREADY_APPLIED": "Bạn đã dùng một mã mời.",
-        "INVITE_WINDOW_CLOSED": "Mã mời chỉ dùng được trong 7 ngày đầu.",
-        "INVITE_SELF": "Bạn không thể dùng mã của chính mình.",
-        "INVITE_DEVICE_MATCH": "Không thể dùng mã này trên thiết bị này."
-      }
+      "consent": "Thỉnh thoảng nhận email từ Boilerplate với mẹo, tin tức và ưu đãi. Tối đa một email mỗi tuần; hủy đăng ký bất cứ lúc nào. Email về tài khoản và an toàn luôn được gửi."
     }
   },
   "chat": {
-    "someone": "Người tương hợp",
+    "someone": "Một thành viên",
     "photoMessage": "📷 Ảnh",
-    "gifMessage": "GIF",
-    "voiceMessage": "🎤 Tin nhắn thoại",
     "unsentMessage": "Tin nhắn đã bị thu hồi",
-    "newMatchPreview": "Tương hợp mới · gửi lời chào",
     "youSaid": "Bạn: {text}",
     "unread": "{count} tin nhắn chưa đọc | {count} tin nhắn chưa đọc",
     "unreadBadge": "{count} chưa đọc",
@@ -2234,46 +1288,19 @@
     "back": "Quay lại trò chuyện",
     "empty": {
       "title": "Chưa có cuộc trò chuyện nào",
-      "body": "Gửi tin nhắn cho một người tương hợp và cuộc trò chuyện sẽ hiện ở đây.",
-      "action": "Xem tương hợp"
+      "body": "Gửi tin nhắn cho một thành viên và cuộc trò chuyện sẽ hiện ở đây.",
+      "action": "Tìm thành viên"
     },
     "pick": {
       "title": "Tin nhắn của bạn",
       "body": "Chọn một cuộc trò chuyện để bắt đầu."
     },
-    "emptyConversation": "Bạn và {name} đã tương hợp. Hãy chào nhau nhé!",
-    "icebreakers": "Chưa biết mở lời? Chọn một gợi ý để dùng.",
-    "confirm": {
-      "title": "Bạn chắc chứ?",
-      "body": "Tin nhắn này có thể làm {name} tổn thương. Những tin nhắn như vậy có thể khiến tài khoản của bạn bị báo cáo hoặc bị khoá.",
-      "edit": "Sửa",
-      "send": "Vẫn gửi"
-    },
+    "emptyConversation": "Hãy chào {name}!",
     "typing": "{name} đang nhập",
     "openPhoto": "Mở ảnh",
     "photo": "Ảnh",
     "photoDescription": "Một ảnh được gửi trong cuộc trò chuyện này.",
     "dropPhoto": "Thả ảnh vào đây để gửi",
-    "gif": {
-      "button": "GIF",
-      "title": "Gửi GIF",
-      "description": "Tìm GIF và chọn một ảnh để gửi.",
-      "search": "Tìm trên GIPHY",
-      "empty": "Không tìm thấy GIF nào. Hãy thử từ khác.",
-      "send": "Gửi GIF này",
-      "attribution": "Powered by GIPHY"
-    },
-    "voice": {
-      "record": "Ghi tin nhắn thoại",
-      "recording": "Đang ghi âm…",
-      "cancel": "Hủy ghi âm",
-      "send": "Gửi tin nhắn thoại",
-      "play": "Phát tin nhắn thoại",
-      "pause": "Tạm dừng tin nhắn thoại",
-      "permission": "Hãy cho phép trình duyệt dùng micrô để ghi tin nhắn thoại.",
-      "unsupported": "Trình duyệt này không ghi được tin nhắn thoại.",
-      "tooShort": "Tin nhắn thoại cần dài ít nhất 1 giây."
-    },
     "unsend": {
       "menu": "Tùy chọn tin nhắn",
       "action": "Thu hồi",
@@ -2304,76 +1331,14 @@
       "PHOTO_TOO_LARGE": "Ảnh này lớn hơn 10 MB.",
       "PHOTO_REJECTED": "Ảnh này không được gửi vì vi phạm Nguyên tắc cộng đồng.",
       "NETWORK": "Chưa gửi được. Hãy kiểm tra kết nối.",
-      "GIF_UNAVAILABLE": "GIF này không còn nữa. Hãy chọn GIF khác.",
-      "VOICE_INVALID": "Không gửi được tin nhắn thoại này. Hãy ghi lại.",
       "UNSEND_EXPIRED": "Chỉ có thể thu hồi tin nhắn trong vòng 15 phút.",
       "UNSEND_FAILED": "Không thu hồi được tin nhắn. Hãy thử lại."
     },
     "title": "Trò chuyện",
     "conversation": {
       "title": "Cuộc trò chuyện"
-    }
-  },
-  "calls": {
-    "title": "Gọi video với {name}",
-    "start": "Gọi video cho {name}",
-    "switch": "Gọi video",
-    "banner": {
-      "body": "{name} muốn gọi video với bạn",
-      "turnOn": "Bật",
-      "dismiss": "Bỏ qua"
     },
-    "incoming": {
-      "title": "Cuộc gọi video đến",
-      "accept": "Trả lời",
-      "decline": "Từ chối"
-    },
-    "ringing": "Đang đổ chuông…",
-    "connecting": "Đang kết nối…",
-    "reconnecting": "Đang kết nối lại…",
-    "stub": "Chế độ thử: chỉ hiển thị camera của bạn.",
-    "cameraOff": "{name} đã tắt camera",
-    "notice": {
-      "declined": "Hiện không thể nghe máy",
-      "missed": "Không có người trả lời",
-      "ended": "Cuộc gọi đã kết thúc",
-      "permission": "Camera và micro đang bị chặn"
-    },
-    "permission": {
-      "body": "Gọi video cần camera và micro. Nhấn vào biểu tượng camera trên thanh địa chỉ của trình duyệt (hoặc mở cài đặt trang web), cho phép cả hai cho trang này, rồi gọi lại.",
-      "close": "Đóng"
-    },
-    "controls": {
-      "micOn": "Bật micro",
-      "micOff": "Tắt micro",
-      "cameraOn": "Bật camera",
-      "cameraOff": "Tắt camera",
-      "blurOn": "Làm mờ nền",
-      "blurOff": "Bỏ làm mờ nền",
-      "report": "Báo cáo {name}",
-      "end": "Kết thúc cuộc gọi"
-    },
-    "log": {
-      "ended": "Cuộc gọi video · {duration}",
-      "call": "Cuộc gọi video",
-      "missed": "Cuộc gọi video nhỡ",
-      "noAnswer": "Không trả lời",
-      "declined": "Cuộc gọi video bị từ chối",
-      "cancelled": "Cuộc gọi video đã huỷ"
-    },
-    "preview": {
-      "call": "📹 Cuộc gọi video",
-      "missed": "📹 Cuộc gọi video nhỡ",
-      "noAnswer": "📹 Không trả lời"
-    },
-    "errors": {
-      "CALLS_LOCKED": "Cả hai cần bật gọi video trước.",
-      "CALL_BUSY": "Một trong hai người đang trong cuộc gọi khác.",
-      "RATE_LIMITED": "Bạn đã gọi quá nhiều lần. Hãy thử lại sau.",
-      "NOT_FOUND": "Cuộc trò chuyện này không còn nữa.",
-      "CALL_ENDED": "Cuộc gọi này đã kết thúc.",
-      "VIDEO_CALLS_UNCHANGED": "Không đổi được cài đặt gọi video. Hãy thử lại."
-    }
+    "newConversationPreview": "Hãy chào nhau"
   },
   "safety": {
     "someone": "người này",
@@ -2382,7 +1347,7 @@
     "block": {
       "action": "Chặn {name}",
       "title": "Chặn {name}?",
-      "body": "Hai bạn sẽ không còn thấy nhau ở bất kỳ đâu trên Heart Flint, tương hợp và cuộc trò chuyện sẽ kết thúc. {name} sẽ không được thông báo. Không thể hoàn tác.",
+      "body": "Hai bạn sẽ không còn thấy nhau ở bất kỳ đâu trên Boilerplate, và cuộc trò chuyện sẽ kết thúc. {name} sẽ không được thông báo. Không thể hoàn tác.",
       "confirm": "Chặn",
       "done": "Đã chặn {name}."
     },
@@ -2415,64 +1380,62 @@
     "errors": {
       "DETAILS_REQUIRED": "Vui lòng mô tả chuyện đã xảy ra.",
       "RATE_LIMITED": "Hôm nay bạn đã gửi nhiều báo cáo. Vui lòng thử lại vào ngày mai hoặc liên hệ hỗ trợ.",
-      "NOT_FOUND": "Người này không còn trên Heart Flint."
+      "NOT_FOUND": "Người này không còn trên Boilerplate."
     },
     "center": {
       "title": "An toàn",
-      "settingsHint": "Báo cáo người bạn từng tương hợp và đọc Quy tắc cộng đồng.",
+      "settingsHint": "Chặn hoặc báo cáo thành viên, và đọc Nguyên tắc cộng đồng.",
       "open": "Mở trung tâm an toàn",
-      "pastTitle": "Báo cáo người bạn đã hủy tương hợp",
-      "pastBody": "Những người bạn đã tương hợp trong 180 ngày qua, dù ai kết thúc. Báo cáo cũng sẽ chặn họ.",
-      "empty": "Không có tương hợp cũ nào.",
-      "dates": "Tương hợp {matched} · kết thúc {ended}",
-      "report": "Báo cáo",
       "helpTitle": "Giữ an toàn",
-      "helpBody": "Đọc những điều được phép trên Heart Flint, hoặc liên hệ chúng tôi nếu có vấn đề.",
+      "helpBody": "Đọc những điều được phép trên Boilerplate, hoặc liên hệ chúng tôi nếu có vấn đề.",
       "guidelines": "Quy tắc cộng đồng",
-      "support": "Liên hệ hỗ trợ"
+      "support": "Liên hệ hỗ trợ",
+      "membersTitle": "Chặn hoặc báo cáo thành viên",
+      "membersBody": "Tìm thành viên trong thư viện ảnh, rồi dùng menu cạnh tên hoặc trong thư viện của họ. Báo cáo cũng sẽ chặn họ.",
+      "membersLink": "Mở danh sách thành viên"
     },
     "moderationNotice": {
       "title": "Cảnh báo từ đội ngũ kiểm duyệt",
-      "body": "Ngày {date}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Heart Flint thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.",
+      "body": "Ngày {date}, đội ngũ kiểm duyệt nhận thấy tài khoản của bạn có nội dung vi phạm Nguyên tắc cộng đồng. Hãy đọc lại các nguyên tắc và cùng giữ Boilerplate thân thiện, an toàn. Nếu tiếp tục vi phạm, tài khoản có thể bị tạm khóa hoặc bị cấm.",
       "guidelines": "Đọc Nguyên tắc cộng đồng",
       "acknowledge": "Tôi đã hiểu"
     }
   },
   "marketing": {
-    "tagline": "Quẹt, tương hợp, trò chuyện",
-    "title": "Gặp những người đáng để quẹt phải",
-    "subtitle": "Xem từng người ở gần bạn qua từng thẻ. Khi cả hai cùng thích nhau, hai bạn tương hợp và cuộc trò chuyện được mở.",
-    "description": "Heart Flint là ứng dụng hẹn hò để quẹt, tương hợp và trò chuyện. Thích một người, và khi họ cũng thích bạn, cuộc trò chuyện được mở.",
-    "orWeb": "Hoặc dùng Heart Flint ngay trên trình duyệt",
+    "tagline": "Thành viên, trò chuyện, ảnh",
+    "title": "Nền tảng đáng để xây dựng",
+    "subtitle": "Xem danh sách thành viên, chia sẻ ảnh và trò chuyện theo thời gian thực. Chặn hoặc báo cáo bất kỳ ai, bất cứ lúc nào.",
+    "description": "Boilerplate là nền tảng Go và TypeScript có danh sách thành viên, trò chuyện, thư viện ảnh, chặn và báo cáo, và gói đăng ký trên cửa hàng ứng dụng.",
+    "orWeb": "Hoặc dùng Boilerplate ngay trên trình duyệt",
     "useOnWeb": "Dùng trên web",
     "how": {
       "title": "Cách hoạt động",
-      "swipe": {
-        "title": "Quẹt",
-        "body": "Xem từng người một. Thích, bỏ qua hoặc Siêu thích, bằng cách quẹt hoặc bấm nút."
+      "join": {
+        "title": "Tham gia",
+        "body": "Đăng nhập bằng email, điện thoại, Google, Apple hoặc Facebook và chọn tên."
       },
-      "match": {
-        "title": "Tương hợp",
-        "body": "Khi cả hai cùng thích nhau, hai bạn tương hợp."
+      "connect": {
+        "title": "Kết nối",
+        "body": "Mở danh sách thành viên và bắt đầu trò chuyện với bất kỳ ai chưa chặn bạn."
       },
       "chat": {
         "title": "Trò chuyện",
-        "body": "Cuộc trò chuyện chỉ mở với người đã tương hợp, nên tin nhắn nào cũng được chào đón."
+        "body": "Gửi tin nhắn và ảnh theo thời gian thực, có xác nhận đã đọc và trạng thái đang nhập."
       }
     },
     "safety": {
       "title": "Cam kết an toàn của chúng tôi",
-      "body": "Heart Flint được xây dựng để tử tế. Bạn quyết định nói chuyện với ai và có thể rời khỏi bất kỳ cuộc trò chuyện nào bất cứ lúc nào.",
+      "body": "Boilerplate được xây dựng để tử tế. Bạn quyết định nói chuyện với ai và có thể rời khỏi bất kỳ cuộc trò chuyện nào bất cứ lúc nào.",
       "link": "Đọc Quy tắc cộng đồng",
       "promises": {
         "block": "Chặn bất kỳ ai, bất cứ lúc nào. Họ sẽ không được báo.",
         "report": "Báo cáo hồ sơ và tin nhắn. Mỗi báo cáo đều do người thật xem xét.",
-        "verified": "Ảnh được kiểm tra trước khi người khác nhìn thấy.",
-        "private": "Vị trí chính xác của bạn không bao giờ hiển thị, chỉ có khoảng cách tương đối."
+        "verified": "Ảnh bị báo cáo sẽ do người thật xem xét.",
+        "private": "Email và số điện thoại của bạn không bao giờ hiển thị với thành viên khác."
       }
     },
     "final": {
-      "title": "Tải Heart Flint"
+      "title": "Tải Boilerplate"
     },
     "stores": {
       "comingSoon": "Sắp ra mắt",
@@ -2492,27 +1455,61 @@
       "contact": "Liên hệ công việc: {contact}."
     },
     "hero": {
-      "badge": "Mới · Gọi video an toàn",
-      "title": "Gặp những người {highlight} quẹt phải.",
+      "badge": "Có sẵn các mô-đun mẫu",
+      "title": "Một nền tảng {highlight} xây dựng.",
       "highlight": "đáng để",
-      "proof": "Ảnh được duyệt trước khi hiển thị · Vị trí chính xác không bao giờ lộ",
-      "visualLabel": "Xem trước thẻ hồ sơ trên Heart Flint",
+      "proof": "Chặn và báo cáo trong mọi cuộc trò chuyện · Dữ liệu của bạn vẫn là của bạn",
+      "visualLabel": "Xem trước thẻ thành viên trên Boilerplate",
       "card": {
         "name": "Minh",
         "age": "27",
-        "meta": "Cách 2 km · Thiết kế sản phẩm"
+        "meta": "Thiết kế sản phẩm"
       },
-      "match": "Tương hợp rồi!",
-      "superLike": "Lan đã Siêu thích bạn"
+      "message": "Tin nhắn mới từ Lan",
+      "photo": "Lan đã chia sẻ một ảnh"
     },
     "unsubscribe": {
-      "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Heart Flint qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",
+      "intro": "Ngừng nhận mẹo, tin tức và ưu đãi từ Boilerplate qua email. Email về tài khoản và an toàn không bị ảnh hưởng.",
       "confirm": "Hủy đăng ký",
       "done": "Bạn đã hủy đăng ký. Bạn sẽ không nhận email tiếp thị từ chúng tôi nữa.",
       "doneHint": "Đổi ý? Hãy bật lại email trong ứng dụng ở phần Cài đặt.",
       "invalid": "Liên kết hủy đăng ký này không hợp lệ. Hãy mở lại email mới nhất, hoặc tắt email trong ứng dụng ở phần Cài đặt.",
-      "home": "Đến Heart Flint",
+      "home": "Đến Boilerplate",
       "title": "Hủy đăng ký"
+    }
+  },
+  "app": {
+    "home": {
+      "title": "Trang chủ",
+      "welcome": "Chào mừng đến với Boilerplate. Tiếp tục từ nơi bạn đã dừng.",
+      "links": {
+        "chats": {
+          "title": "Trò chuyện",
+          "body": "Các cuộc trò chuyện và tin nhắn chưa đọc."
+        },
+        "safety": {
+          "title": "An toàn",
+          "body": "Chặn và báo cáo thành viên, đọc nguyên tắc."
+        },
+        "settings": {
+          "title": "Cài đặt",
+          "body": "Ngôn ngữ, thông báo và tài khoản của bạn."
+        },
+        "gallery": {
+          "title": "Thư viện ảnh",
+          "body": "Ảnh của bạn và thư viện của các thành viên khác."
+        }
+      }
+    },
+    "members": {
+      "title": "Thành viên"
+    }
+  },
+  "members": {
+    "message": "Nhắn tin",
+    "empty": {
+      "title": "Chưa có thành viên khác",
+      "body": "Khi có người khác tham gia, họ sẽ hiện ở đây."
     }
   }
 }

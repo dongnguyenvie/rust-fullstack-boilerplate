@@ -2,8 +2,7 @@
 // claims, actions, ban list and appeals, and the queue totals. Every query starts from
 // dbtx.Conn, so it joins the transaction ctx carries (ENG-489). Reports, report snapshots and
 // user flags are safety's, staff accounts admin's, members users': moderation reads them through
-// their ports. Photo reviews and verification requests are the screening and verification
-// sub-folders' storage.
+// their ports.
 package storage
 
 import (

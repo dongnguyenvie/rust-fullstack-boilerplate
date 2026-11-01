@@ -1,13 +1,18 @@
 package biz
 
 import (
+	"bytes"
 	"context"
 	"time"
 
 	"api/common/ids"
+	"api/component/imageproc"
 	"api/internal/enum"
 	"api/module/photos/model"
 )
+
+// originalQuality is the JPEG / WebP quality of a rewritten original.
+const originalQuality = 90
 
 // ConfirmPhotoUploadStore is what step 2 of a photo upload needs from storage.
 type ConfirmPhotoUploadStore interface {
@@ -28,8 +33,8 @@ type ConfirmPhotoInput struct {
 	Position *int
 }
 
-// ConfirmPhotoUpload creates the photo PENDING at its slot after the PUT. Idempotent: a retried
-// confirm returns the photo the first one created. A new photo is handed to moderation (MOD-3).
+// ConfirmPhotoUpload normalizes the uploaded original and creates the photo at its slot after the
+// PUT (PHO-3..5). Idempotent: a retried confirm returns the photo the first one created.
 type ConfirmPhotoUpload struct {
 	store ConfirmPhotoUploadStore
 	d     Deps
@@ -41,7 +46,7 @@ func NewConfirmPhotoUpload(store ConfirmPhotoUploadStore, d Deps) *ConfirmPhotoU
 	return &ConfirmPhotoUpload{store: store, d: d, urls: newURLs(d)}
 }
 
-// Run confirms the upload and stores the photo; photos.photoUploaded commits with the row.
+// Run confirms the upload and stores the photo.
 func (u *ConfirmPhotoUpload) Run(ctx context.Context, userID string, in ConfirmPhotoInput) (Photo, error) {
 	if min(in.Width, in.Height) < model.PhotoMinSidePx {
 		return Photo{}, model.ErrPhotoInvalid
@@ -61,6 +66,10 @@ func (u *ConfirmPhotoUpload) Run(ctx context.Context, userID string, in ConfirmP
 	}
 	if file.FeatureType != enum.FileFeatureTypeProfilePhoto {
 		return Photo{}, model.ErrPhotoInvalid
+	}
+	img, err := u.normalize(ctx, file.Key)
+	if err != nil {
+		return Photo{}, err
 	}
 
 	var photo model.Photo
@@ -101,22 +110,42 @@ func (u *ConfirmPhotoUpload) Run(ctx context.Context, userID string, in ConfirmP
 		}
 		photo = model.Photo{
 			ID: ids.New(), UserID: userID, FileID: file.ID, StorageKey: file.Key, Bucket: file.Bucket,
-			Position: position, Width: in.Width, Height: in.Height, ContentType: file.ContentType,
-			SizeBytes: file.Size,
-			// MOD-1: every photo starts pending; moderation's screening decides.
-			ModerationStatus: enum.PhotoModerationStatusPending,
-			CreatedAt:        now, UpdatedAt: now,
+			Position: position, Width: img.Width, Height: img.Height, ContentType: img.ContentType,
+			SizeBytes: len(img.Data), CreatedAt: now, UpdatedAt: now,
 		}
-		if err := u.store.CreatePhoto(ctx, &photo); err != nil {
-			return err
-		}
-		return u.d.Events.Publish(ctx, model.TopicPhotoUploaded, model.PhotoUploaded{
-			PhotoID: photo.ID, UserID: userID, FileID: photo.FileID, StorageKey: photo.StorageKey,
-			Bucket: photo.Bucket, ModerationStatus: photo.ModerationStatus,
-		})
+		return u.store.CreatePhoto(ctx, &photo)
 	})
 	if err != nil {
 		return Photo{}, err
 	}
 	return u.urls.photo(ctx, photo)
+}
+
+// normalize rewrites the original under its own key (PHO-4): HEIC becomes JPEG, the orientation is
+// applied and every metadata block (EXIF with GPS, XMP, IPTC) is dropped. WebP stays WebP; JPEG
+// and PNG become JPEG. The decoded size decides PHO-2's smallest side, not the client's.
+func (u *ConfirmPhotoUpload) normalize(ctx context.Context, key string) (imageproc.Image, error) {
+	data, err := u.d.Objects.Get(ctx, key)
+	if err != nil {
+		return imageproc.Image{}, err
+	}
+	info, err := u.d.Images.Probe(ctx, bytes.NewReader(data))
+	if err != nil {
+		return imageproc.Image{}, model.ErrPhotoInvalid
+	}
+	format := imageproc.FormatJPEG
+	if info.ContentType == "image/webp" {
+		format = imageproc.FormatWebP
+	}
+	img, err := u.d.Images.Process(ctx, bytes.NewReader(data), imageproc.Options{Format: format, Quality: originalQuality})
+	if err != nil {
+		return imageproc.Image{}, model.ErrPhotoInvalid
+	}
+	if min(img.Width, img.Height) < model.PhotoMinSidePx || max(img.Width, img.Height) > model.MaxDimensionPx {
+		return imageproc.Image{}, model.ErrPhotoInvalid
+	}
+	if err := u.d.Objects.Put(ctx, key, img.Data, img.ContentType); err != nil {
+		return imageproc.Image{}, err
+	}
+	return img, nil
 }

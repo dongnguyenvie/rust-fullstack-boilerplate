@@ -328,7 +328,7 @@ function addOrvalTag(plan, op) {
  * (ENG-370..372); `--export` lists it in the barrel for other features (ENG-378, ENG-393).
  */
 export function mobileHook(plan, [feature, rawName], flags) {
-  assertName('feature', feature, KEBAB, 'matches');
+  assertName('feature', feature, KEBAB, 'chats');
   if (!plan.exists(`${featureDir(feature)}/index.ts`))
     throw new GenError(`feature "${feature}" not found: pnpm gen mobile:feature ${feature}`);
   const stem = hookStem(rawName, 'match-detail');

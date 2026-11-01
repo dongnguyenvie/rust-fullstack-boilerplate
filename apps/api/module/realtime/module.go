@@ -19,7 +19,7 @@ import (
 // Providers are the modules that push realtime events (ENG-571); internal/app checks at boot that
 // no entry is nil. Their event types are documented on GET /v1/realtime.
 type Providers struct {
-	// Sources are the modules that push events (chats, matches).
+	// Sources are the modules that push events (chats).
 	Sources []port.Source
 }
 

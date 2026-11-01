@@ -16,10 +16,6 @@ func (s *Store) Purge(ctx context.Context, userID string) error {
 		for _, q := range []*gorm.DB{
 			db.Where("user_id = ?", userID).Delete(&model.Entitlement{}),
 			db.Where("user_id = ?", userID).Delete(&model.StoreTransaction{}),
-			db.Where("user_id = ?", userID).Delete(&model.BalanceLedgerEntry{}),
-			db.Where("user_id = ?", userID).Delete(&model.InviteCode{}),
-			db.Where("inviter_id = ? OR invitee_id = ?", userID, userID).Delete(&model.Referral{}),
-			db.Where("user_id = ?", userID).Delete(&model.PromoRedemption{}),
 		} {
 			if q.Error != nil {
 				return q.Error

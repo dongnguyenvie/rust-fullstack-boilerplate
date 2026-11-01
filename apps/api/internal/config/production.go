@@ -12,8 +12,8 @@ type Realtime struct {
 }
 
 // validateProduction refuses, with APP_ENV=production, what only a development machine may run:
-// stub screening and face-verification providers (the face stub scores 99) and the log mailer
-// (an empty SMTP_HOST writes one-time codes to the logs).
+// the log mailer (an empty SMTP_HOST writes
+// one-time codes to the logs).
 func (c *Config) validateProduction() []error {
 	var errs []error
 	if c.MaxSocketsInvalid() {
@@ -21,15 +21,6 @@ func (c *Config) validateProduction() []error {
 	}
 	if !c.IsProduction() {
 		return errs
-	}
-	for name, v := range map[string]string{
-		"PHOTO_SCREENING_PROVIDER":   c.Moderation.PhotoScreeningProvider,
-		"VIDEO_SCREENING_PROVIDER":   c.Moderation.VideoScreeningProvider,
-		"FACE_VERIFICATION_PROVIDER": c.Moderation.FaceVerificationProvider,
-	} {
-		if v == "stub" {
-			errs = append(errs, fmt.Errorf("config: %s=stub is refused in production", name))
-		}
 	}
 	if c.Mail.SMTPHost == "" {
 		errs = append(errs, errors.New("config: SMTP_HOST is required in production (an empty one logs mails, one-time codes included)"))

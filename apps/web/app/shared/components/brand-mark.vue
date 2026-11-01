@@ -1,5 +1,5 @@
 <template>
-  <!-- Heart Flint mark: a heart with a spark cut out of it. currentColor, so
+  <!-- Boilerplate mark: a heart with a spark cut out of it. currentColor, so
        it takes the colour of whatever tile or text it sits in. -->
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path

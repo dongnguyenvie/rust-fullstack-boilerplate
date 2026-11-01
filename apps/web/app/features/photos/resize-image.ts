@@ -8,7 +8,7 @@ export interface ResizedImage {
   height: number;
 }
 
-/** A file the browser cannot decode (e.g. HEIC outside Safari) or one too small (PRO-21). */
+/** A file the browser cannot decode (e.g. HEIC outside Safari) or one too small. */
 export class PhotoFileError extends Error {
   constructor(
     readonly code:
@@ -24,7 +24,7 @@ export class PhotoFileError extends Error {
  * Re-encodes a picked file as JPEG with the longest side at most 1080 px,
  * never upscaling and never taking the shortest side below the API's 320 px
  * minimum. Drawing to a canvas applies the EXIF orientation and drops every
- * metadata block, GPS included (PRO-21).
+ * metadata block, GPS included.
  */
 export async function resizeImage(file: File): Promise<ResizedImage> {
   let bitmap: ImageBitmap;

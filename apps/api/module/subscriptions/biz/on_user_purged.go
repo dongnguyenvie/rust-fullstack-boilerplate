@@ -12,8 +12,7 @@ type PurgeStore interface {
 	Purge(ctx context.Context, userID string) error
 }
 
-// OnUserPurged is ACC-61: the purge removes the member's entitlements, store links, ledger, invite
-// code, referrals and promo redemptions.
+// OnUserPurged is ACC-61: the purge removes the member's entitlements and store links.
 type OnUserPurged struct {
 	store PurgeStore
 	ent   *Entitlements

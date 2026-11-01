@@ -62,7 +62,6 @@ async function confirmDelete() {
 
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
         <li>{{ $t('settings.delete.restoreNote') }}</li>
-        <li>{{ $t('settings.delete.matchesNote') }}</li>
         <li>{{ $t('settings.delete.subscriptionNote') }}</li>
       </ul>
 

@@ -4,8 +4,7 @@ package enum
 
 // PhotoModerationStatus mirrors PhotoModerationStatus (packages/core enums/photo.enum.ts).
 //
-// PRO-24 / MOD-1 / CHA-8: moderation state of a member's photo or video: profile photos and videos
-// (`moderationStatus`) and chat photos (`Message.photoStatus`).
+// CHA-8: processing state of a chat photo (`Message.photoStatus`).
 type PhotoModerationStatus string
 
 // PhotoModerationStatus values.

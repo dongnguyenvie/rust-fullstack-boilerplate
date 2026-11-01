@@ -35,6 +35,13 @@ type harness struct {
 
 func start(t *testing.T, tune ...func(*config.Config)) *harness {
 	t.Helper()
+	return startWith(t, nil, tune...)
+}
+
+// startWith is start plus a hook that may replace parts of the runtime (the store drivers) before
+// the modules are built.
+func startWith(t *testing.T, setup func(*Runtime), tune ...func(*config.Config)) *harness {
+	t.Helper()
 	testutil.RequireStack(t)
 	cfg, err := config.Load()
 	if err != nil {
@@ -54,6 +61,9 @@ func start(t *testing.T, tune ...func(*config.Config)) *harness {
 	rt, err := Build(t.Context(), cfg, log)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if setup != nil {
+		setup(rt)
 	}
 	mods := modules(rt.Deps)
 	for _, m := range mods {
@@ -509,14 +519,14 @@ func TestNotificationPreferencesAndPushTokens(t *testing.T) {
 		t.Fatalf("%d %s", r.Status, r.Body)
 	}
 	pref := r.Map(t)["preferences"].(map[string]any)
-	if pref["newMatch"] != true {
+	if pref["newMessage"] != true {
 		t.Fatalf("defaults are on: %v", pref)
 	}
-	r = h.c.Patch(t, "/v1/notification-preferences", s.Access, map[string]any{"newMatch": false})
-	if r.Status != 200 || r.Map(t)["preferences"].(map[string]any)["newMatch"] != false {
+	r = h.c.Patch(t, "/v1/notification-preferences", s.Access, map[string]any{"newMessage": false})
+	if r.Status != 200 || r.Map(t)["preferences"].(map[string]any)["newMessage"] != false {
 		t.Fatalf("%d %s", r.Status, r.Body)
 	}
-	if r := h.c.Get(t, "/v1/notification-preferences", s.Access); r.Map(t)["preferences"].(map[string]any)["newMatch"] != false {
+	if r := h.c.Get(t, "/v1/notification-preferences", s.Access); r.Map(t)["preferences"].(map[string]any)["newMessage"] != false {
 		t.Fatal("the change must persist")
 	}
 	r = h.c.Post(t, "/v1/push-tokens", s.Access, map[string]any{"deviceId": s.DeviceID, "platform": "IOS", "token": "ExponentPushToken[" + unique("tok") + "]"})
@@ -535,7 +545,11 @@ func TestUsersLocaleAndOnboardingPatch(t *testing.T) {
 	if r.Status != 200 {
 		t.Fatalf("locale: %d %s", r.Status, r.Body)
 	}
-	r = h.c.Patch(t, "/v1/me", s.Access, map[string]any{"firstName": "Linh", "gender": "WOMAN", "interestedIn": []string{"MAN"}})
+	// without a name onboarding cannot complete
+	if r := h.c.Post(t, "/v1/me/onboarding/complete", s.Access, nil); r.Status < 400 {
+		t.Fatalf("incomplete onboarding completed: %d %s", r.Status, r.Body)
+	}
+	r = h.c.Patch(t, "/v1/me", s.Access, map[string]any{"firstName": "Linh"})
 	if r.Status != 200 {
 		t.Fatalf("onboarding patch: %d %s", r.Status, r.Body)
 	}
@@ -543,13 +557,16 @@ func TestUsersLocaleAndOnboardingPatch(t *testing.T) {
 	if me["locale"] != "vi" || me["firstName"] != "Linh" {
 		t.Fatalf("%v", me)
 	}
-	// invalid enum
-	if r := h.c.Patch(t, "/v1/me", s.Access, map[string]any{"gender": "ROBOT"}); r.Status != 400 && r.Status != 422 {
-		t.Fatalf("invalid gender: %d", r.Status)
+	// ACC-181: an invalid name is refused
+	if r := h.c.Patch(t, "/v1/me", s.Access, map[string]any{"firstName": "   "}); r.Status != 400 && r.Status != 422 {
+		t.Fatalf("invalid name: %d", r.Status)
 	}
-	// completing onboarding without the required steps is refused
-	if r := h.c.Post(t, "/v1/me/onboarding/complete", s.Access, nil); r.Status < 400 {
-		t.Fatalf("incomplete onboarding completed: %d %s", r.Status, r.Body)
+	// completing onboarding once the name and consent exist makes the member ACTIVE
+	if r := h.c.Post(t, "/v1/me/onboarding/complete", s.Access, nil); r.Status != 200 {
+		t.Fatalf("complete onboarding: %d %s", r.Status, r.Body)
+	}
+	if st := h.status(t, s.UserID); st != "ACTIVE" {
+		t.Fatalf("status %s", st)
 	}
 }
 

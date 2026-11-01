@@ -1,8 +1,8 @@
 {
-  "name": "heart-flint",
+  "name": "go-ts-boilerplate",
   "version": "0.0.0",
   "private": true,
-  "description": "Heart Flint: a swipe-to-match dating app (API, web, mobile, spec)",
+  "description": "Boilerplate: a Go + TypeScript foundation (API, web, mobile, spec)",
   "author": "dongnguyenvie",
   "license": "UNLICENSED",
   "scripts": {

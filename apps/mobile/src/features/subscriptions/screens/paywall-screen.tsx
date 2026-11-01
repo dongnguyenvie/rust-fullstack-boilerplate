@@ -1,117 +1,111 @@
-import { AnalyticsEvent, type PaidTier, type PaywallEntry } from '@repo/core';
+import { AnalyticsEvent, EntitlementStatus, SubscriptionTier } from '@repo/core';
 import { useRouter } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Check, Crown, Flame, Gem, type LucideIcon, X } from 'lucide-react-native';
+import { Crown, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/shared/ui/button';
+import { Separator } from '@/shared/ui/separator';
 import { Text } from '@/shared/ui/text';
 import { openLegal } from '@/features/auth';
+import { SettingsRow, SettingsSection } from '@/features/settings';
 import { LoadError } from '@/shared/components/load-error';
 import { errorMessage } from '@/core/api';
 import { track } from '@/core/observability';
 import { useThemeColors } from '@/shared/theme/use-theme-colors';
-import { COLORS, GRADIENTS, PLUM, SCHEMES } from '@/shared/theme/colors';
+import { COLORS } from '@/shared/theme/colors';
+import { formatDate } from '@/shared/utils/format-date';
 import { purchaseStore, usePurchaseState } from '../purchase-store';
 import { useMySubscription } from '../hooks/use-my-subscription';
-import { usePaywall, type PaywallOption } from '../hooks/use-paywall';
+import { usePaywall } from '../hooks/use-paywall';
 
-const FEATURES: Record<PaidTier, string[]> = {
-  PLUS: ['unlimitedLikes', 'superLikes', 'rewind', 'hideAgeDistance', 'incognito', 'boost', 'passport'],
-  GOLD: [
-    'unlimitedLikes',
-    'superLikes',
-    'rewind',
-    'hideAgeDistance',
-    'incognito',
-    'boost',
-    'passport',
-    'seeLikes',
-    'topPicks',
-  ],
-  PLATINUM: ['priorityLikes', 'sentLikes', 'superLikesPlatinum', 'boostsPlatinum'],
-};
-/** Each plan's accent: plum Plus, gold Gold, a cool silver Platinum; the gradient fills the selected card's icon. */
-const TIER_STYLE: Record<PaidTier, { icon: LucideIcon; colors: readonly [string, string]; accent: string }> =
-  {
-    PLUS: { icon: Flame, colors: GRADIENTS.plus, accent: PLUM[500] },
-    GOLD: { icon: Crown, colors: GRADIENTS.gold, accent: COLORS.gold },
-    PLATINUM: { icon: Gem, colors: GRADIENTS.platinum, accent: SCHEMES.dark.muted },
-  };
-const TIERS: PaidTier[] = ['PLUS', 'GOLD', 'PLATINUM'];
-
-/** One plan card in the top row (mockup: Plus / Gold / Platinum with gold accents). */
-function TierCard({ tier, selected, onPress }: { tier: PaidTier; selected: boolean; onPress: () => void }) {
-  const { t } = useTranslation();
-  const style = TIER_STYLE[tier];
-  const Icon = style.icon;
-  return (
-    <Pressable
-      role="radio"
-      aria-checked={selected}
-      onPress={onPress}
-      className={`flex-1 items-center gap-2 rounded-lg border-2 bg-card px-2 py-3.5 ${selected ? '' : 'border-border'}`}
-      style={selected ? { borderColor: style.accent } : undefined}
-    >
-      <LinearGradient
-        colors={style.colors}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: 14,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: selected ? 1 : 0.55,
-        }}
-      >
-        <Icon size={20} color={COLORS.white} fill={tier === 'PLUS' ? COLORS.white : 'transparent'} />
-      </LinearGradient>
-      <Text className={`text-sm font-extrabold ${selected ? 'text-foreground' : 'text-muted-foreground'}`}>
-        {t(`subscriptions.plans.${tier}`)}
-      </Text>
-    </Pressable>
-  );
-}
-
-/** The paywall (modal): Plus / Gold tabs, period options, store disclosure. Params: `entry`, `tier`. */
-export function PaywallScreen(params: { entry?: string; tier?: string }) {
+/**
+ * The store paywall sample (modal): the member's entitlement (SUB-4), the PREMIUM periods to buy
+ * (SUB-5, SUB-6), restore (SUB-10) and the store's manage page. A premium member sees the plan
+ * and Manage instead of the periods.
+ */
+export function PaywallScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const colors = useThemeColors();
-  const entry = (params.entry ?? 'settings') as PaywallEntry;
-  const [tier, setTier] = useState<PaidTier>(
-    params.tier === 'PLATINUM' ? 'PLATINUM' : params.tier === 'GOLD' ? 'GOLD' : 'PLUS',
-  );
-  const { options, status, error, reload, buy } = usePaywall();
+  const { options, status, error, reload: reloadProducts, buy } = usePaywall();
   const purchase = usePurchaseState();
-  const { restore, pending: restoring } = useMySubscription();
+  const mine = useMySubscription();
   const [selected, setSelected] = useState<string | null>(null);
   const [restoreNote, setRestoreNote] = useState<string | null>(null);
 
   useEffect(() => {
     purchaseStore.reset();
-    track(AnalyticsEvent.PAYWALL_VIEWED, { entry_point: entry });
-  }, [entry]);
+    track(AnalyticsEvent.PAYWALL_VIEWED, { entry_point: 'settings' });
+  }, []);
 
-  // After success the screens underneath refetch `mySubscription`, `swipeLimits` and `likesYou` on focus.
+  // After a verified purchase, load the entitlement the API now holds.
+  const reloadMine = mine.reload;
   useEffect(() => {
-    if (purchase.status === 'success') router.back();
-  }, [purchase.status, router]);
+    if (purchase.status === 'success') void reloadMine();
+  }, [purchase.status, reloadMine]);
 
-  const shown = options.filter((o) => o.plan === tier);
-  const current: PaywallOption | undefined =
-    shown.find((o) => o.productId === selected) ?? shown.find((o) => o.bestValue) ?? shown[0];
+  const subscription = mine.subscription;
+  const premium = !!subscription && subscription.plan !== SubscriptionTier.FREE;
+  const current =
+    options.find((o) => o.productId === selected) ?? options.find((o) => o.bestValue) ?? options[0];
   const busy = purchase.status === 'purchasing' || purchase.status === 'verifying';
 
   async function onRestore() {
-    const result = await restore();
-    if (!result.ok) return setRestoreNote(errorMessage(t, 'subscriptions', result.error));
-    if (result.value === 'restored') return router.back();
-    setRestoreNote(t(`subscriptions.restore.${result.value}`));
+    const result = await mine.restore();
+    setRestoreNote(
+      result.ok ? t(`subscriptions.restore.${result.value}`) : errorMessage(t, 'subscriptions', result.error),
+    );
+  }
+
+  let entitlement;
+  if (mine.status === 'loading') entitlement = <ActivityIndicator color={colors.primary} />;
+  else if (!subscription) {
+    entitlement = (
+      <LoadError
+        title={t('subscriptions.settings.error')}
+        error={mine.error}
+        ns="subscriptions"
+        onRetry={() => void mine.reload()}
+      />
+    );
+  } else {
+    entitlement = (
+      <SettingsSection title={t('subscriptions.settings.current')}>
+        <SettingsRow
+          label={t('subscriptions.settings.plan')}
+          value={t(`subscriptions.plans.${subscription.plan}`)}
+        />
+        {premium ? (
+          <>
+            <Separator />
+            <SettingsRow
+              label={
+                subscription.isTrial
+                  ? t('subscriptions.settings.trialEndsOn')
+                  : subscription.willRenew
+                    ? t('subscriptions.settings.renews')
+                    : t('subscriptions.settings.ends')
+              }
+              value={subscription.expiresAt ? formatDate(subscription.expiresAt) : null}
+            />
+            {subscription.store ? (
+              <>
+                <Separator />
+                <SettingsRow
+                  label={t('subscriptions.settings.store')}
+                  value={t(`subscriptions.stores.${subscription.store}`)}
+                />
+              </>
+            ) : null}
+          </>
+        ) : null}
+        {subscription.status === EntitlementStatus.GRACE ? (
+          <Text className="py-3 text-sm font-semibold">{t('subscriptions.settings.paymentIssue')}</Text>
+        ) : null}
+      </SettingsSection>
+    );
   }
 
   return (
@@ -127,101 +121,98 @@ export function PaywallScreen(params: { entry?: string; tier?: string }) {
         </Pressable>
       </View>
       <ScrollView contentContainerClassName="gap-5 px-6 pb-6">
-        <Text className="text-center font-display text-3xl">{t(`subscriptions.entry.${entry}`)}</Text>
-        <View className="flex-row gap-2.5" role="radiogroup">
-          {TIERS.map((value) => (
-            <TierCard key={value} tier={value} selected={value === tier} onPress={() => setTier(value)} />
-          ))}
+        <View className="items-center gap-3">
+          <Crown size={40} color={colors.primary} />
+          <Text className="text-center font-display text-3xl">{t('subscriptions.title')}</Text>
+          <Text className="text-center text-muted-foreground">{t('subscriptions.body')}</Text>
         </View>
-        <View className="gap-3 rounded-card border border-border bg-card p-4">
-          {FEATURES[tier].map((f) => (
-            <View key={f} className="flex-row items-center gap-3">
-              <View
-                className="size-6 items-center justify-center rounded-full"
-                style={{ backgroundColor: `${TIER_STYLE[tier].accent}26` }}
-              >
-                <Check size={14} color={TIER_STYLE[tier].accent} strokeWidth={3} />
-              </View>
-              <Text className="flex-1">{t(`subscriptions.features.${f}`)}</Text>
+
+        {entitlement}
+
+        {premium && subscription?.store ? (
+          <Button variant="outline" onPress={() => void mine.manage()}>
+            <Text>{t('subscriptions.settings.manage')}</Text>
+          </Button>
+        ) : null}
+
+        {!premium && mine.status !== 'loading' ? (
+          <>
+            {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
+            {status === 'error' ? (
+              <LoadError
+                title={t('subscriptions.pricesUnavailable')}
+                error={error}
+                ns="subscriptions"
+                onRetry={() => void reloadProducts()}
+              />
+            ) : null}
+            <View className="gap-3" role="radiogroup">
+              {options.map((o) => {
+                const active = o.productId === current?.productId;
+                return (
+                  <Pressable
+                    key={o.productId}
+                    role="radio"
+                    aria-checked={active}
+                    onPress={() => setSelected(o.productId)}
+                    className={`flex-row items-center gap-3 rounded-lg border-2 bg-card p-4 ${active ? 'border-primary' : 'border-border'}`}
+                  >
+                    <View className="flex-1 gap-0.5">
+                      <Text className="font-semibold">
+                        {t('subscriptions.period', { count: o.periodMonths })}
+                      </Text>
+                      {o.perMonth ? (
+                        <Text className="text-sm text-muted-foreground">
+                          {t('subscriptions.perMonth', { price: o.perMonth })}
+                        </Text>
+                      ) : null}
+                    </View>
+                    {o.bestValue ? (
+                      <View className="rounded-full bg-gold px-2 py-0.5">
+                        <Text className="text-xs font-extrabold text-ink">
+                          {t('subscriptions.bestValue')}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <Text className="font-bold">{o.price}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          ))}
-          {tier !== 'PLUS' ? (
-            <Text className="text-sm text-muted-foreground">
-              {t(tier === 'GOLD' ? 'subscriptions.includesPlus' : 'subscriptions.includesGold')}
-            </Text>
-          ) : null}
-        </View>
 
-        {status === 'loading' ? <ActivityIndicator color={colors.primary} /> : null}
-        {status === 'error' ? (
-          <LoadError
-            title={t('subscriptions.pricesUnavailable')}
-            error={error}
-            ns="subscriptions"
-            onRetry={() => void reload()}
-          />
-        ) : null}
-        <View className="gap-3">
-          {shown.map((o) => {
-            const active = o.productId === current?.productId;
-            return (
-              <Pressable
-                key={o.productId}
-                role="radio"
-                aria-checked={active}
-                onPress={() => setSelected(o.productId)}
-                className={`flex-row items-center gap-3 rounded-lg border-2 p-4 ${active ? 'bg-card' : 'border-border bg-card'}`}
-                style={active ? { borderColor: TIER_STYLE[tier].accent } : undefined}
+            {purchase.notice ? (
+              <Text
+                className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-danger' : 'text-muted-foreground'}`}
               >
-                <View className="flex-1 gap-0.5">
-                  <Text className="font-semibold">
-                    {t('subscriptions.period', { count: o.periodMonths })}
-                  </Text>
-                  {o.perMonth ? (
-                    <Text className="text-sm text-muted-foreground">
-                      {t('subscriptions.perMonth', { price: o.perMonth })}
-                    </Text>
-                  ) : null}
-                </View>
-                {o.bestValue ? (
-                  <View className="rounded-full bg-gold px-2 py-0.5">
-                    <Text className="text-xs font-extrabold text-ink">{t('subscriptions.bestValue')}</Text>
-                  </View>
-                ) : null}
-                <Text className="font-bold">{o.price}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+                {t(`subscriptions.notice.${purchase.notice.key}`)}
+              </Text>
+            ) : null}
 
-        {purchase.notice ? (
-          <Text
-            className={`text-center text-sm ${purchase.notice.kind === 'error' ? 'text-pass' : 'text-muted-foreground'}`}
-          >
-            {t(`subscriptions.notice.${purchase.notice.key}`)}
-          </Text>
+            <Button
+              variant="primary"
+              size="lg"
+              disabled={!current || busy}
+              onPress={() => current && void buy(current)}
+            >
+              {busy ? (
+                <ActivityIndicator color={COLORS.white} />
+              ) : (
+                <Text>
+                  {current?.trial
+                    ? t('subscriptions.trial.subscribe', {
+                        count: current.trial.count,
+                        unit: t(`subscriptions.trial.unit_${current.trial.unit}`, {
+                          count: current.trial.count,
+                        }),
+                      })
+                    : t('subscriptions.subscribe')}
+                </Text>
+              )}
+            </Button>
+          </>
         ) : null}
 
-        <Button
-          variant="primary"
-          size="lg"
-          disabled={!current || busy}
-          onPress={() => current && void buy(current)}
-        >
-          {busy ? (
-            <ActivityIndicator color={COLORS.white} />
-          ) : (
-            <Text>
-              {current?.trial
-                ? t('subscriptions.trial.subscribe', {
-                    count: current.trial.count,
-                    unit: t(`subscriptions.trial.unit_${current.trial.unit}`, { count: current.trial.count }),
-                  })
-                : t('subscriptions.subscribe', { plan: t(`subscriptions.plans.${tier}`) })}
-            </Text>
-          )}
-        </Button>
-        <Button variant="ghost" disabled={restoring || busy} onPress={() => void onRestore()}>
+        <Button variant="ghost" disabled={mine.pending || busy} onPress={() => void onRestore()}>
           <Text>{t('subscriptions.restore.action')}</Text>
         </Button>
         {restoreNote ? (

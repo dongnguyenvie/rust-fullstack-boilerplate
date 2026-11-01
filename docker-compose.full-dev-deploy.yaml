@@ -46,7 +46,7 @@ services:
         condition: service_healthy
     command: ['/app/goose', '-dir', '/app/migrations', 'postgres', '${DATABASE_URL}', 'up']
     networks:
-      - heart-flint-net
+      - go-ts-net
 
   # HTTP only (cmd/api --worker=false): enqueues jobs on Redis, never runs them.
   api:
@@ -64,7 +64,7 @@ services:
     ports:
       - '${API_PORT:-7001}:7001'
     networks:
-      - heart-flint-net
+      - go-ts-net
 
   # Queue workers, the events relay and the schedules (cmd/worker), no HTTP server. Each schedule
   # tick runs once however many workers run (ENG-486).
@@ -80,7 +80,7 @@ services:
     environment:
       <<: *api-env
     networks:
-      - heart-flint-net
+      - go-ts-net
 
   # ── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
@@ -89,16 +89,16 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
-      POSTGRES_DB: ${POSTGRES_DB:-heart_flint}
+      POSTGRES_DB: ${POSTGRES_DB:-go_ts_boilerplate}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-heart_flint}']
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-user} -d ${POSTGRES_DB:-go_ts_boilerplate}']
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - heart-flint-net
+      - go-ts-net
 
   # ── Redis ──────────────────────────────────────────────────────────────────
   redis:
@@ -114,12 +114,12 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - heart-flint-net
+      - go-ts-net
 
 volumes:
   postgres_data:
   redis_data:
 
 networks:
-  heart-flint-net:
+  go-ts-net:
     driver: bridge

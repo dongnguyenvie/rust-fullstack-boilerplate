@@ -5,15 +5,12 @@ import {
 import { errorFailure, type ApiFailure } from '~/core/api/api-errors';
 import { ref } from 'vue';
 
-export type NotificationPreferenceKey = 'newMatch' | 'newMessage' | 'superLike' | 'accountUpdates';
+export type NotificationPreferenceKey = 'newMessage';
 
 /** NTF-13, NTF-26: per-type push toggles for the member's phones, saved at once and switched back if the save fails. */
 export function useNotificationPreferences() {
   const preferences = ref<Record<NotificationPreferenceKey, boolean>>({
-    newMatch: true,
     newMessage: true,
-    superLike: true,
-    accountUpdates: true,
   });
   const loaded = ref(false);
   const saving = ref<NotificationPreferenceKey | null>(null);

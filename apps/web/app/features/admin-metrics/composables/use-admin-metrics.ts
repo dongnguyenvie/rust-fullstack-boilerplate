@@ -34,8 +34,6 @@ const METRICS: AdminMetric[] = [
   AdminMetric.MAU,
   AdminMetric.SIGN_UPS,
   AdminMetric.ONBOARDING_COMPLETIONS,
-  AdminMetric.SWIPES,
-  AdminMetric.MATCHES,
   AdminMetric.FIRST_MESSAGES,
   AdminMetric.MESSAGES,
   AdminMetric.REPORTS,

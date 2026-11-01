@@ -11,7 +11,7 @@ const Path = "/realtime"
 const DocPath = "/v1" + Path
 
 // TokenProtocolPrefix marks the access token offered as a WebSocket subprotocol
-// (`Sec-WebSocket-Protocol: heartflint.realtime.v1, bearer.<access token>`), for browsers, which
+// (`Sec-WebSocket-Protocol: app.realtime.v1, bearer.<access token>`), for browsers, which
 // cannot set an Authorization header on a WebSocket. The token is never read from the query
 // string (ENG-37). The server answers with the realtime.Subprotocol of component/realtime.
 const TokenProtocolPrefix = "bearer."

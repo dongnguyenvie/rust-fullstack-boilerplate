@@ -23,48 +23,26 @@ var Registry = []DataFate{
 	{Table: "identities", Purge: "users"},
 	{Table: "sessions", Purge: "users"},
 	{Table: "consents", Purge: "users"},
-	{Table: "underage_blocks", Keep: "Hash of an identity that failed the age check; blocks it for 365 days (ACC-74)."},
 	{Table: "data_exports", Purge: "users"},
-	{Table: "passports", Purge: "users"},
-	{Table: "passport_recents", Purge: "users"},
 
 	// files, photos: the storage objects and rows, on users.purged.
 	{Table: "files", Purge: "files"},
 	{Table: "photos", Purge: "photos"},
-	{Table: "profile_videos", Purge: "photos"},
 
-	// profiles
-	{Table: "profiles", Purge: "profiles"},
-	{Table: "discovery_preferences", Purge: "profiles"},
-	{Table: "profile_prompts", Purge: "profiles"},
-	{Table: "connected_accounts", Purge: "profiles"},
-
-	// discovery, swipes, matches, chats
-	{Table: "boosts", Purge: "discovery"},
-	{Table: "top_picks", Purge: "discovery"},
-	{Table: "swipes", Purge: "swipes"},
-	{Table: "swipe_rewinds", Purge: "swipes"},
-	{Table: "matches", Keep: "Ended, never deleted, so the pair never matches again (MAT-6)."},
+	// chats
 	{Table: "conversations", Keep: "Closed on deletion and removed by the chat purge 180 days later (CHA-27)."},
 	{Table: "conversation_members", Keep: "Goes with its conversation (CHA-27)."},
 	{Table: "messages", Keep: "Goes with its conversation (CHA-27); report evidence until then (CHA-93)."},
-	{Table: "call_sessions", Keep: "Goes with its conversation (CHA-27)."},
 
 	// safety, moderation
 	{Table: "blocks", Purge: "safety"},
 	{Table: "reports", Keep: "Moderation record (SAF-12)."},
 	{Table: "report_snapshots", Keep: "Evidence must survive the purge (SAF-12, SAF-34)."},
 	{Table: "user_flags", Keep: "Moderation record (SAF-18)."},
-	{Table: "offensive_send_confirmations", Purge: "safety"},
-	{Table: "contact_blocks", Purge: "safety"},
-	{Table: "contact_identity_hashes", Purge: "safety"},
-	{Table: "contact_index_states", Purge: "safety"},
-	{Table: "photo_reviews", Keep: "Moderation record; the hash blocks re-uploads (MOD-9)."},
 	{Table: "moderation_actions", Keep: "Sanction history (moderation.md Actions)."},
 	{Table: "ban_entries", Keep: "The ban list must outlive the account (ACC-70)."},
 	{Table: "ban_appeals", Keep: "Kept like the action it appeals (MOD-80)."},
 	{Table: "moderation_claims", None: true},
-	{Table: "verification_requests", Purge: "moderation"},
 
 	// notifications, marketing
 	{Table: "push_tokens", Purge: "notifications"},
@@ -78,12 +56,7 @@ var Registry = []DataFate{
 	// subscriptions
 	{Table: "store_transactions", Purge: "subscriptions"},
 	{Table: "entitlements", Purge: "subscriptions"},
-	{Table: "balance_ledger_entries", Purge: "subscriptions"},
 	{Table: "store_notifications", None: true},
-	{Table: "promo_codes", None: true},
-	{Table: "promo_redemptions", Purge: "subscriptions"},
-	{Table: "invite_codes", Purge: "subscriptions"},
-	{Table: "referrals", Purge: "subscriptions"},
 
 	// support
 	{Table: "support_requests", Keep: "Support history, like anonymous submissions (APP-15)."},

@@ -12,7 +12,7 @@ type CreatePhotoUploadStore interface {
 	CountActive(ctx context.Context, userID string) (int, error)
 }
 
-// CreatePhotoUpload is step 1 of a photo upload: a presigned PUT URL (PRO-20, PRO-21).
+// CreatePhotoUpload is step 1 of a photo upload: a presigned PUT URL (PHO-1..3).
 type CreatePhotoUpload struct {
 	store CreatePhotoUploadStore
 	d     Deps
@@ -36,7 +36,7 @@ func (u *CreatePhotoUpload) Run(ctx context.Context, userID, contentType string,
 	if count >= model.PhotosMax {
 		return MediaUpload{}, model.ErrPhotosMax
 	}
-	// MOD-1: originals are never publicly readable (the files module makes private slots).
+	// The original is never publicly readable (the files module makes private slots).
 	slot, err := u.d.Files.Presign(ctx, userID, UploadRequest{
 		Filename: model.PhotoUploadName + "." + ext, ContentType: contentType, Size: sizeBytes,
 		FeatureType: enum.FileFeatureTypeProfilePhoto,
@@ -44,5 +44,5 @@ func (u *CreatePhotoUpload) Run(ctx context.Context, userID, contentType string,
 	if err != nil {
 		return MediaUpload{}, err
 	}
-	return MediaUpload{UploadID: slot.FileID, UploadURL: slot.URL, ExpiresAt: slot.ExpiresAt}, nil
+	return MediaUpload{UploadID: slot.FileID, URL: slot.URL, Headers: slot.Headers, ExpiresAt: slot.ExpiresAt}, nil
 }

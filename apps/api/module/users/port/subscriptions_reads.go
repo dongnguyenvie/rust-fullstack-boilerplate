@@ -16,11 +16,8 @@ type SubscriptionAccount struct {
 }
 
 // SubscriptionsReads answers the subscriptions module's member reads, one query per call: the
-// account behind a referral (SUB-32..35) and the demo members the revenue metrics leave out
-// (ADM-40).
+// account behind a store notification (SUB-32..35).
 type SubscriptionsReads interface {
 	// Account is the member's account, or nil when there is no such member.
 	Account(ctx context.Context, userID string) (*SubscriptionAccount, error)
-	// DemoAmong is the set of ids that are demo members.
-	DemoAmong(ctx context.Context, ids []string) (map[string]bool, error)
 }

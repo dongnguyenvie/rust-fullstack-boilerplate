@@ -7,9 +7,6 @@ import (
 	"api/internal/enum"
 	adminport "api/module/admin/port"
 	authport "api/module/auth/port"
-	filesport "api/module/files/port"
-	matchesbiz "api/module/matches/biz"
-	matchesmodel "api/module/matches/model"
 	moderationbiz "api/module/moderation/biz"
 	usersport "api/module/users/port"
 )
@@ -26,12 +23,11 @@ func (s moderationStaff) StaffEmails(ctx context.Context, ids []string) (map[str
 	return s.late.staff.StaffEmails(ctx, ids)
 }
 
-// moderationAccounts gives moderation the account state (users), the sessions (auth) and the
-// matches (matches) of members.
+// moderationAccounts gives moderation the account state (users) and the sessions (auth) of
+// members.
 type moderationAccounts struct {
 	members  usersport.Members
 	sessions authport.Accounts
-	matches  *matchesbiz.EndMatch
 }
 
 func (m moderationAccounts) States(ctx context.Context, ids []string) (map[string]moderationbiz.AccountState, error) {
@@ -67,12 +63,6 @@ func (m moderationAccounts) RevokeSessions(ctx context.Context, userID string) e
 	return m.sessions.RevokeAllSessions(ctx, userID)
 }
 
-// EndMatches ends every live match of a sanctioned member with the matches reason of a ban.
-func (m moderationAccounts) EndMatches(ctx context.Context, userID string) error {
-	_, err := m.matches.EndAllFor(ctx, userID, matchesmodel.EndedBanned, nil)
-	return err
-}
-
 func (m moderationAccounts) IdentityValues(ctx context.Context, userID string) ([]moderationbiz.IdentityValue, error) {
 	rows, err := m.members.IdentityValues(ctx, userID)
 	out := make([]moderationbiz.IdentityValue, len(rows))
@@ -84,27 +74,4 @@ func (m moderationAccounts) IdentityValues(ctx context.Context, userID string) (
 
 func (m moderationAccounts) ExpiredSuspensions(ctx context.Context, now time.Time, limit int) ([]string, error) {
 	return m.members.ExpiredSuspensions(ctx, now, limit)
-}
-
-// moderationFiles gives moderation the files module for the selfie of a verification.
-type moderationFiles struct{ f filesport.Files }
-
-func (v moderationFiles) Presign(ctx context.Context, userID, contentType string, size int) (moderationbiz.UploadSlot, error) {
-	up, err := v.f.Presign(ctx, userID, filesport.PresignInput{
-		Filename: "selfie", ContentType: contentType, FileSize: size, FeatureType: enum.FileFeatureTypeVerificationSelfie,
-	})
-	return moderationbiz.UploadSlot{FileID: up.File.ID, URL: up.UploadURL, ExpiresAt: up.ExpiresAt}, err
-}
-
-func (v moderationFiles) Confirm(ctx context.Context, fileID, userID string) (moderationbiz.UploadedFile, error) {
-	f, err := v.f.Confirm(ctx, fileID, userID)
-	return moderationbiz.UploadedFile{ID: f.ID, Key: f.StorageKey, Bucket: f.Bucket}, err
-}
-
-func (v moderationFiles) Attach(ctx context.Context, fileID, userID string) (bool, error) {
-	return v.f.Attach(ctx, fileID, userID)
-}
-
-func (v moderationFiles) Release(ctx context.Context, fileID string) error {
-	return v.f.Release(ctx, fileID)
 }

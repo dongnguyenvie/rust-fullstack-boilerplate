@@ -104,7 +104,7 @@ func (u *SendCampaign) Run(ctx context.Context, deliveryID string, lastAttempt b
 
 // eligible re-checks MKT-9 at send time.
 func (u *SendCampaign) eligible(ctx context.Context, m usersport.MailMember) bool {
-	if !m.IsActive || m.IsDemo || m.DeletedAt != nil || strings.HasSuffix(m.Email, ".invalid") {
+	if !m.IsActive || m.DeletedAt != nil || strings.HasSuffix(m.Email, ".invalid") {
 		return false
 	}
 	switch enum.MemberStatus(m.Status) {
@@ -130,5 +130,5 @@ func mailDomain(from string) string {
 	if i := strings.LastIndex(from, "@"); i >= 0 {
 		return strings.Trim(from[i+1:], "> ")
 	}
-	return "heartflint.app"
+	return "boilerplate.example.com"
 }
