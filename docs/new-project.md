@@ -1,7 +1,8 @@
 # Start a new project from this repo
 
-How to start a new product from this monorepo: clone it, rename it, strip the demo modules you do not need,
-keep the foundation, and then plan and build the new business with the in-repo task system. Written
+How to start a new product from this monorepo: clone it, rename it, delete the apps you do not
+build, strip the demo modules you do not need, keep the foundation, and then plan and build the new
+business with the in-repo task system. Written
 for the owner and for agents working the clone plan. Rules are cited by ID (`engineering.md`);
 commands are the ones in `package.json` files and `scripts/` (ENG-536).
 
@@ -17,12 +18,16 @@ most four questions (a question tool with 2–4 options and the recommended one 
 has one), each option saying what it changes. It never starts §3.1 on an answer it guessed.
 
 **Round 1: the product.** Answers go into `SUMMARY.md` (§3.3, then §5) and the spec `_index.md`.
+The apps question is a multi-select, asked even when the owner seems to want everything: not every
+product has an API, a web app and a mobile app. Each option says what goes with it (§2 *Apps*), and
+it comes before the demo modules of round 2, since a module that serves only a removed app goes
+with it.
 
 | Ask | Why | Default when the owner has no view |
 |---|---|---|
 | Names: kebab name, display name, task prefix (`acme`, `Acme`, `ACM`) | §3.2, §3.3 | none, always asked |
 | What the product is, in one or two lines, and who uses it (members, staff, both) | `CLAUDE.md`, `SUMMARY.md` | none, always asked |
-| Platforms: web app, iOS / Android app, admin console | which of `apps/web`, `apps/mobile` stay whole | all three |
+| Apps to build, one or several: `apps/api` (Go REST API), `apps/web` (member web app, admin console, public pages), `apps/mobile` (iOS / Android app). With `apps/web`, which of its three areas stay | §2 *Apps*; an app not built is deleted whole (§3.9 *An app not built*), not stripped | all three, always asked |
 | MVP: the 3–7 features of the first release, and what is explicitly out | the business plans of §5 | none, always asked |
 | Money: nothing paid, or paid through the app stores only (SUMMARY.md principle 7) | `subscriptions` store plumbing, §2 | nothing paid |
 | Markets: locales (EN / VI today), the product time zone (ENG-89) | i18n keys, `PRODUCT_TIME_ZONE` | EN default, VI, `Asia/Ho_Chi_Minh` |
@@ -33,7 +38,7 @@ plan's *Decisions* (§4) and `scripts/strip-terms.mjs` (§3.5).
 | Ask | Why | Default |
 |---|---|---|
 | Sign-in methods: email OTP, phone SMS, Google, Apple, Facebook | `auth` keeps them all; unused providers lose their config, buttons and copy | email OTP, Google, Apple |
-| Which demo modules stay: `chats` (messages only), `photos` (gallery), `safety` (block + report), `moderation` (slim), `subscriptions` (store plumbing) | §2 *API modules*, and their web / mobile features | the bold default of §2 (keep the demo while building, remove what the product does not use) |
+| Which demo modules stay: `chats` (messages only), `photos` (gallery), `safety` (block + report), `moderation` (slim), `subscriptions` (store plumbing); only those the apps kept can use (`subscriptions` needs `apps/mobile`) | §2 *API modules*, and their web / mobile features | the bold default of §2 (keep the demo while building, remove what the product does not use) |
 | History: a fresh repo, or keep this repo as `upstream` to cherry-pick foundation fixes | §3.1 | fresh |
 | Deploy: one process (`DEPLOY_MODE=single`, memory drivers) or several replicas on Redis (`cluster`, `cmd/worker` beside the API) | ENG-488, ENG-569 | `single` until the first real load |
 | Accounts that already exist: Sentry, PostHog, S3 bucket, SMTP / SES, Twilio, OAuth clients, store accounts | §3.3 *Accounts*; a missing one stays a stub (dev) or blocks production (ENG-576) | none yet: dev stubs |
@@ -51,9 +56,9 @@ plan's *Decisions* (§4) and `scripts/strip-terms.mjs` (§3.5).
 | Merge: one pull request per plan, merged by the owner, or merged by the agent once every gate passes | the end of `task-coordinate` | merged by the owner |
 | Language the agent replies in, and the language of the spec | chat vs files | the owner's language in chat, English in files |
 
-Then the agent writes the answers back as one short brief (product line, MVP, modules kept, sign-in
-methods, deploy mode, how the plans are cut and run) and asks for a yes. That brief becomes the
-first line of `CLAUDE.md` and the product paragraph of `SUMMARY.md` (§3.3), the *Decisions* of
+Then the agent writes the answers back as one short brief (product line, apps built, MVP, modules
+kept, sign-in methods, deploy mode, how the plans are cut and run) and asks for a yes. That brief
+becomes the first line of `CLAUDE.md` and the product paragraph of `SUMMARY.md` (§3.3), the *Decisions* of
 ACM-1 (§4) and the scope of the first business plan (§5). An answer that changes later is recorded
 with `pnpm task decide <plan> "…"`, never only in chat.
 
@@ -66,8 +71,10 @@ the plan.
 ## 1. Outcome
 
 - A new repo (`acme-platform`, default branch `master`, remote `origin`) with the same stack, layout,
-  rules and gates: Go REST API (Gin, huma, GORM, goose), Nuxt web app and admin console, Expo app,
-  spec hub, `@repo/core`, `@repo/email`, generators, gates and `pnpm task`.
+  rules and gates for the apps picked in §0 (all three by default: Go REST API with Gin, huma, GORM
+  and goose; Nuxt web app and admin console; Expo app), spec hub, `@repo/core`, `@repo/email`,
+  generators, gates and `pnpm task`. An app not built is gone with every script, gate and config
+  line that named it.
 - Working foundation: member sign-in (email OTP, Google, Apple, Facebook, phone SMS), device
   sessions, consent, account deletion and purge, data export, file uploads to S3, push tokens and
   delivery, transactional and marketing email, the queue with its workers, realtime over one
@@ -89,6 +96,21 @@ the compiler lists what is left (`docs/api-architecture.md`).
 is built end to end; the default is in bold. Every row was checked against the code, not the name.
 A product that needs the same thing keeps the module and re-specs it; a product that does not
 removes it.
+
+### Apps
+
+The three apps share one contract (`apps/api/openapi.yaml`, read by Orval in both clients),
+`@repo/core` and the spec. The §0 answer decides which stay, before any module: skip the *Web* or
+*Mobile* table below for an app that goes, and drop the modules that served only it.
+
+| App | What depends on it | Without it |
+|---|---|---|
+| `apps/api` | Both clients: Orval reads `../api/openapi.yaml`, and `core/api` (session refresh, realtime, uploads) is written against its auth, realtime and files contract. The mailer, `packages/email`'s `export:go` and `check:enums` are API-side | Not a strip: a client-only product points the Orval `input` at the other backend's contract and rewrites `core/api` for it, as its own plan outside this guide. Ask why first: auth, sessions, files and the admin console are most of what this repo saves |
+| `apps/web` | The admin console (`/admin`) and the public pages (`terms`, `privacy`, `support`, `unsubscribe`, `maintenance`) live only here. The API links to them through `PUBLIC_WEB_URL`: the admin invite (`admin`), the unsubscribe link (`notifications`), the support queue link (`support`), the appeal links (`moderation`); the app stores ask for a privacy-policy URL | Mobile-only product (**default**): keep `apps/web` for the admin console and the public pages, drop the member area: pages `app/*`, `onboarding`, `sign-in/*`, the middleware `member-auth.global.ts`, the member features (`members`, `onboarding`, `settings`, member `auth` and the demo ones), and trim `MEMBER_TAGS` to what the public pages call (`appconfig`, `support`, `notifications`). Delete `apps/web` whole only when the product has no staff console and hosts its legal and unsubscribe pages elsewhere (`PUBLIC_WEB_URL` points there) |
+| `apps/mobile` | Store purchases and push tokens come only from the app | Web-only product: `subscriptions` goes (no store, so nothing paid, SUMMARY.md principle 7); `notifications` keeps marketing email, and push (tokens, delivery, `component/push`) is trimmed or kept for a later app |
+
+An API-only product (no client) keeps the admin endpoints without a console; ask whether `apps/web`
+stays for the admin console alone.
 
 ### API modules (`apps/api/module`)
 
@@ -192,7 +214,8 @@ baseline once, while it has no deployed database (§3.7).
 Run the steps in order; each ends with its gate. Steps 3.1–3.5 are done by hand on `master`, before
 the plan; steps 3.6–3.11 are the phases of the clone plan (§4), on its plan branch. The product line
 of `CLAUDE.md` and `SUMMARY.md` changes in 3.3, on `master`, before any agent works the plan
-(ENG-564). A fork that keeps every demo module skips 3.6–3.10 and does 3.1–3.4, 3.11 and §5.
+(ENG-564). A fork that builds every app and keeps every demo module skips 3.6–3.10 and does 3.1–3.4,
+3.11 and §5.
 
 ### 3.1 Clone
 
@@ -371,6 +394,31 @@ Gate, per app (ENG-564):
   `pnpm lint:names`, `pnpm check:strip apps/mobile`. The structure check and `lint:unused` (knip)
   find the files, exports and dependencies a deleted feature left behind; a typecheck does not.
 
+#### An app not built
+
+An app the owner did not pick in §0 (`apps/web` or `apps/mobile`; for `apps/api` see §2 *Apps*) is
+deleted whole in its phase, instead of the strip above:
+
+1. `git rm -r apps/<app>`, then `pnpm install` to rewrite the lockfile (no other dependency change,
+   ENG-534). Its `CLAUDE.md` and `.env.example` go with the folder.
+2. Root `package.json`: drop its steps from `generate`, `typecheck:all`, `check:i18n`, its
+   `check:api:<app>` and `gates:<app>`; with `apps/web` also `check:deps`, `check:errors`,
+   `check:web-structure`, `e2e:web` and the `scripts/check-web-*.mjs` and `scripts/e2e-web/` they run.
+3. Generators: `scripts/gen/targets/<app>.mjs`, its targets in `scripts/gen/index.mjs` and its
+   sample rows in `scripts/gen/check.mjs`.
+4. Repo config: its env pair in `scripts/setup.mjs`, its entries in `.ls-lint.yml`, `.gitignore`
+   and `.prettierignore`, its paths in `scripts/strip-terms.mjs`, its area and gate in
+   `packages/repo-skills/tasks.config.json`. Keep the `react` overrides of `pnpm-workspace.yaml`
+   (`@repo/email` renders with React) and fix their comment.
+5. Spec and docs: with `apps/web`, `web.md` and `web-shell.md` go; with `apps/mobile`, the
+   app-only rules in the kept files are withdrawn (§3.11). `docs/<app>-architecture.md`, the app
+   row of the root `CLAUDE.md`, `docs/codebase-summary.md`, `README.md`, the comment in
+   `apps/api/middleware/cors.go`.
+
+Gate: `git grep -n -e 'apps/<app>' -e 'filter <app>'` prints nothing, then
+`pnpm check:lockfile`, `pnpm typecheck:all`, `pnpm gen:check`, `pnpm lint:names`, `pnpm check:docs`,
+`pnpm task check`.
+
 ### 3.10 Email, seeds, smoke, generators
 
 - Remove email templates of removed modules from `packages/email/src/templates`, their exports and
@@ -445,6 +493,12 @@ Write each phase's *Gates* from this table (the template only names the generic 
 | ACM-1.6 docs | §3.11 docs part | `pnpm check:docs`, `pnpm check:strip docs` |
 | ACM-1.7 test | `pnpm verify`, `pnpm --filter api test:http`, `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter api dev` and the worker (`go run ./cmd/worker` in `apps/api`) | each bug: `pnpm task fix ACM-1.7 "<wrong behaviour>" --area <area>` |
 
+An app not built (§0) changes its phase, not the plan's shape: the mobile phase becomes "Mobile:
+remove the app" and the web phase "Web: remove the app", both on §3.9 *An app not built* and its
+gate. A mobile-only product that keeps the admin console has "Web: member area out" instead (§2
+*Apps*, the §3.9 web gate). The API phase then
+also drops the modules that served only that app.
+
 The strip goes by layer, not by vertical (ENG-564). The API is one phase on purpose: removing a
 module breaks the kept modules that read it, so no slice of the strip passes the API gate alone, and
 the phase owns the shared wiring (`internal/app/modules.go`, the `adapters_<consumer>.go` files,
@@ -503,6 +557,8 @@ the Boilerplate itself and its demo modules, so it fails here by design:
 A hit that is reviewed and stays goes into `ALLOW` with its reason. A term is dropped only when the
 fork keeps the module it names (§3.5), never to silence a hit.
 
+- [ ] `ls apps` lists only the apps picked in §0 (and `specs`); no script, gate or config names a
+      removed one.
 - [ ] `pnpm check:strip` passes; every hit of the `review` group is reviewed.
 - [ ] `ls apps/api/module` lists only kept modules, and `internal/app/modules.go` builds exactly those.
 - [ ] `apps/api/migrations` holds one new `baseline` (and only new migrations after it, ENG-563);
@@ -513,7 +569,7 @@ fork keeps the module it names (§3.5), never to silence a hit.
       `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check`, `pnpm gen:check` pass.
 - [ ] `pnpm verify`, `pnpm --filter api test:http` (the strip's final gate, ENG-565) and
       `pnpm e2e:web` pass; the API and the worker boot.
-- [ ] The mobile dev client is rebuilt; icons regenerated; new bundle id, scheme and EAS project.
+- [ ] With `apps/mobile` kept: the dev client is rebuilt; icons regenerated; new bundle id, scheme and EAS project.
 - [ ] New Sentry, PostHog, OAuth, Twilio, S3, mail and store accounts in the `.env` files.
 - [ ] `SUMMARY.md`, the spec `_index.md`, `CLAUDE.md` and `README.md` describe Acme.
 - [ ] `apps/specs/specs/tasks/` holds only `acm-*` plans; `mockups/` holds the new design.
