@@ -1,5 +1,5 @@
 ---
-title: "RB-1.17 Checks: rust structure, contract, enums"
+title: "RB-1.17 Checks: contract, enums and shared constants"
 id: RB-1.17
 kind: phase
 plan: RB-1
@@ -10,20 +10,20 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [RB-1.16]
+blocked_by: [RB-1.16, RB-1.21]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 17
 ---
 
-# RB-1.17 Checks: rust structure, contract, enums
+# RB-1.17 Checks: contract, enums and shared constants
 
 Plan: [RB-1](./plan)
 
 ## Goal
 
-Three checks guard the port: `pnpm --filter rust-api check:structure` (cargo metadata: module crates depend only on kernel, infra and other modules' `_port`; kernel/infra never on modules; one-operation-per-file and folder layout), `pnpm check:rust-contract` (every Rust operation matches the Go one: method, path, operationId, tag, parameters, request and 2xx/problem schemas), `pnpm --filter rust-api check:enums` (`ErrorCode` and mirrored enums equal `packages/core`); all in `typecheck:all`.
+Checks beside the structure check of RB-1.21: `pnpm check:rust-contract` (every Rust operation matches the Go one: method, path, operationId, tag, parameters, request and 2xx/problem schemas), `pnpm --filter rust-api check:enums` (`ErrorCode`, mirrored enums and the shared constants and limits the API copies from `packages/core` equal their source; prefer generating the Rust constants from `packages/core` when a generator is simpler than a check), and an OpenAPI schema-name collision report; all in `typecheck:all`.
 
 ## Spec
 
@@ -31,7 +31,7 @@ Go `tools/{checkstructure,checkopenapi,checkenums}`; ENG-480, ENG-574; RB-1.2 ru
 
 ## Files owned
 
-- Create: `apps/rust-api/tools/` (a small Rust bin crate or Node scripts under `scripts/`; pick and say why), the three checks.
+- Create: the checks beside RB-1.21's tool (same form).
 - Modify: `apps/rust-api/package.json`, root `package.json` (`check:rust-contract`, add the three to `typecheck:all` after `pnpm generate`).
 
 ## Steps
@@ -43,7 +43,7 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Acceptance
 
-- [ ] The three checks pass on the tree and fail on a deliberate break.
+- [ ] The checks pass on the tree and fail on a deliberate break.
 
 ## Gates
 

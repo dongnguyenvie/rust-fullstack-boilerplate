@@ -23,7 +23,7 @@ Plan: [RB-1](./plan)
 
 ## Goal
 
-`engineering.md` holds the rules of the Rust API so every later phase cites IDs: layout and crates, dependency rules, layers inside a module, ports and wiring, errors and codes, transactions, components and drivers with the chosen libraries, jobs/events on apalis and the outbox, realtime, config, contract conformance, schema ownership during the port, gates and naming, library policy (adopted, stable, wrapped, exact pins).
+`engineering.md` holds the rules of the Rust API so every later phase cites IDs: layout and crates, dependency rules, layers inside a module, ports and wiring, errors and codes, transactions, components and drivers with the chosen libraries, jobs/events on apalis and the outbox, realtime, config, contract conformance, schema ownership during the port, gates and naming (crates `rb_<group>_<name>`; OpenAPI schema names unique across modules, prefixed by module when generic), the sync of shared constants and limits from `packages/core`, library policy (adopted, stable, wrapped, exact pins).
 
 ## Spec
 

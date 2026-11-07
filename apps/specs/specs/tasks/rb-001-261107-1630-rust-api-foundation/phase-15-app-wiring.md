@@ -23,7 +23,7 @@ Plan: [RB-1](./plan)
 
 ## Goal
 
-`rb_app` wires everything: `Deps` (`rb_kernel_platform`) built from config with the driver of each component, the `Module` trait (`router()`, `jobs(&mut JobRegistry)`, `openapi()`), the module list in dependency order, adapters between ports, `DEPLOY_MODE` single / cluster with `--worker` flag and refusals, `bins/api` and `bins/worker` running HTTP / workers / relay / schedules under one shutdown, `bins/cli seed` stub that calls module seeders later; `cli openapi` builds the app on memory drivers (offline).
+`rb_app` wires everything: `Deps` (`rb_kernel_platform`) built from config with the driver of each component, the `Module` trait (`router()`, `jobs(&mut JobRegistry)`, `openapi()`), the module list in dependency order with one registration file per module (`app/src/modules/<m>.rs`: build, providers, adapters) and one line per module in the ordered list, so parallel module phases never edit the same file, adapters between ports, `DEPLOY_MODE` single / cluster with `--worker` flag and refusals, `bins/api` and `bins/worker` running HTTP / workers / relay / schedules under one shutdown, `bins/cli seed` stub that calls module seeders later; `cli openapi` builds the app on memory drivers (offline).
 
 ## Spec
 

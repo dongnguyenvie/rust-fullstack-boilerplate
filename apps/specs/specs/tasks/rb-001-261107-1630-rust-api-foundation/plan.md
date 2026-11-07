@@ -152,6 +152,7 @@ RB-1.20.
 - 2026-11-07: Go stays the contract and schema source during the port (see *Design*).
 - 2026-11-07: implementation phases need no database: runtime sqlx queries, no `query!` macros,
   no Docker. Tests and DB-backed checks run only in RB-1.20.
+- 2026-11-07 apps/rust-api/package.json and root package.json scripts: each phase adds only its own script lines (RB-1.3 owns the file, RB-1.7 adds openapi, RB-1.21 check:structure, RB-1.17 its checks); the coordinator resolves line conflicts at merge.
 
 ## Phases
 
@@ -173,10 +174,11 @@ RB-1.20.
 | [RB-1.14](./phase-14-infra-realtime) | infra realtime: WebSocket hub over pubsub | rust | opus | no | RB-1.7, RB-1.8 |
 | [RB-1.15](./phase-15-app-wiring) | app wiring: Deps, drivers, Module trait, deploy modes, bins/worker, cli | rust | opus | no | RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14 |
 | [RB-1.16](./phase-16-module-appconfig) | Module appconfig: the reference module (public reads) | rust | sonnet | no | RB-1.15 |
-| [RB-1.17](./phase-17-checks) | Checks: rust structure, contract, enums | rust | sonnet | no | RB-1.16 |
+| [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19 |
+| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21 |
+| [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
 <!-- phases:end -->
 
 ## Success criteria
