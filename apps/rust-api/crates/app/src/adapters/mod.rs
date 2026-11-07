@@ -7,6 +7,7 @@ mod auth_moderation;
 mod auth_subscriptions;
 mod auth_users;
 mod users_auth;
+mod users_exports;
 mod users_photos;
 mod users_safety;
 
@@ -14,5 +15,6 @@ pub use auth_appconfig::AuthAppConfig;
 pub use auth_moderation::AuthModeration;
 pub use auth_users::AuthUsers;
 pub use users_auth::UsersAuth;
+pub use users_exports::UsersExports;
 pub use users_photos::UsersPhotos;
 pub use users_safety::UsersSafety;
