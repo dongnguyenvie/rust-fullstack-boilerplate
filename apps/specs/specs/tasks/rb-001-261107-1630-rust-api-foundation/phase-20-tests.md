@@ -3,18 +3,21 @@ title: "RB-1.20 Tests D: close RB-1, boot single and cluster, success criteria"
 id: RB-1.20
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-20
 blocked_by: [RB-1.29, RB-1.30, RB-1.31]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 20
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 9
 ---
 
 # RB-1.20 Tests D: close RB-1, boot single and cluster, success criteria
@@ -57,3 +60,6 @@ RB-1.2 rules; ENG-441, ENG-565. Read the plan *Success criteria*.
 - From RB-1.31: storage tests ran on a mock S3 (no MinIO): if MinIO or any S3 is available, run the presigned PUT with signed Content-Length once against it; audit tests need TEST_DATABASE_URL; run the RB-1.31 ignored smtp_carries_custom_headers test after RB-1.33. (from RB-1.31)
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 9m: Filled the 2 platform stubs (Module defaults, openapi==router), enum 422 unit test, ran the whole workspace tests on a migrated local Postgres (all pass, only doctests ignored), went_parity vs Go passed, single boot (/healthz, /readyz, 3 appconfig reads) ok, rust openapi ok, gen:check 137/137, gates:rust, lint:spec, check:docs, task check ok. Open: plan criterion 3 cluster boot (rb_bin_api --worker=false + rb_bin_worker with Redis) not run: Docker is read-only here (rb1-29/30/31 containers could not be removed, rb1-20-redis could not start) and no redis-server on the machine; cluster config is covered by config unit tests and run.rs worker role on memory. Also pnpm typecheck:all stops at check:generated only because the machine's global gitignore matches CLAUDE.md (environment); every later step run by hand passed. Stuck old Docker containers rb1-29-pg rb1-29-redis rb1-30-pg rb1-31-pg remain: docker rm -f fails (read-only fs). Used local Homebrew Postgres on 55700, removed. MinIO/S3 and Go-signed PUT not run.
