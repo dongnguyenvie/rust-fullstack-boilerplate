@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
-use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityScheme};
+use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityRequirement, SecurityScheme};
 use utoipa::openapi::{
     Components, Content, InfoBuilder, OpenApi, OpenApiBuilder, Ref, RefOr, ResponseBuilder,
 };
@@ -19,6 +19,21 @@ pub const VERSION: &str = "1.0.0";
 pub const SCHEME_MEMBER: &str = "memberBearer";
 /// Security scheme of staff operations (Go `middleware.SchemeAdmin`).
 pub const SCHEME_ADMIN: &str = "adminBearer";
+
+/// The `security` of a member operation, as Go `middleware.MemberSecurity` (`[{memberBearer: []}]`).
+/// In `#[utoipa::path]` the same is written `security(("memberBearer" = []))`.
+pub fn member_security() -> Vec<SecurityRequirement> {
+    vec![SecurityRequirement::new(
+        SCHEME_MEMBER,
+        Vec::<String>::new(),
+    )]
+}
+
+/// The `security` of a staff operation, as Go `middleware.AdminSecurity` (`[{adminBearer: []}]`).
+/// In `#[utoipa::path]` the same is written `security(("adminBearer" = []))`.
+pub fn admin_security() -> Vec<SecurityRequirement> {
+    vec![SecurityRequirement::new(SCHEME_ADMIN, Vec::<String>::new())]
+}
 
 // The schema of `rb_kernel_core::FieldError` (kernel/core has no utoipa dependency); a plain
 // comment, so the component has no description, as in Go.

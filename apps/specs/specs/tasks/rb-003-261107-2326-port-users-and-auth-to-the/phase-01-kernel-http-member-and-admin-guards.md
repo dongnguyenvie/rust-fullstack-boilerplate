@@ -3,18 +3,21 @@ title: "RB-3.1 Kernel http: member and admin guards with late-bound validators"
 id: RB-3.1
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: opus
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-1
 blocked_by: []
 specs: [ENG-584, ENG-585]
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 1
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 3
 ---
 
 # RB-3.1 Kernel http: member and admin guards with late-bound validators
@@ -70,5 +73,19 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Security schemes `memberBearer` / `adminBearer` were already in `openapi::base` (RB-1); added
+  `member_security()` / `admin_security()` (Go `MemberSecurity` / `AdminSecurity`). Rust output equals Go.
+- An unbound validator is 500 `INTERNAL`, as Go `authMember` (`apperror.Internal(errNoValidator)`),
+  not 401 as the plan Design says; Go is the contract.
+- The extractors read `Guards` through `GuardState` on the router state (orphan rules forbid
+  `FromRef<Arc<UseCases>>` for `Arc<Guards>` in a module crate): a module's state implements it.
+- Validators return a boxed future (`ValidateFuture`), so no new dependency.
+- Outside *Files owned*: the Deps builder is `crates/app/src/drivers.rs` (one `guards` line).
+- Tests needed (unit, `crates/kernel/http/src/guard.rs`): bearer parsing like Go; missing header
+  401; wrong scheme 401; unbound validator 500 (member and admin); refusal passes the validator
+  code through; a second bind returns `AlreadyBound`.
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 3m: MemberAuth/AdminAuth extractors over late-bound Guards in Deps, Go bearer/refusal behaviour, member_security/admin_security helpers; schemes equal Go

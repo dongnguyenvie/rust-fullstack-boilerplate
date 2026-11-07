@@ -74,6 +74,13 @@ modules/<m>/src/
 - The module list is `crates/app/src/modules/mod.rs`: one registration file per module
   (`modules/<m>.rs`) and one line in `build()`, in dependency order, so parallel work never edits
   the same lines (ENG-537). `pnpm gen rust:module` writes both.
+- *Guards* (ENG-584, ENG-585): `Deps::guards` is one `rb_kernel_http::Guards` holding the member and
+  staff validators, bound after the modules are built (auth `bind_member`, admin `bind_admin`; a
+  second bind is a boot error), as Go `middleware.Guards`. A handler takes `MemberAuth` or
+  `AdminAuth`, which reads `Authorization: Bearer`; a missing or non-bearer header is 401
+  `UNAUTHENTICATED`, no bound validator 500, a refusal is the validator's own code. The module's
+  state implements `GuardState`, and the operation declares `security(("memberBearer" = []))` or
+  `security(("adminBearer" = []))`, the Go scheme names.
 - Processes: `rb_bin_api` serves HTTP and, in `DEPLOY_MODE=single` with `--worker` on, also the
   workers, the events relay and the schedules; `rb_bin_worker` runs those without HTTP (cluster);
   `rb_bin_cli` has `openapi` (no database, no network) and `seed`. Only `bins/*` use `anyhow`.
