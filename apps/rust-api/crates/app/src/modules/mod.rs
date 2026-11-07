@@ -1,0 +1,20 @@
+//! The module list (ENG-584): every domain module of the process, in dependency order (a module
+//! comes after the modules whose ports it consumes).
+//!
+//! Adding a module `<m>`:
+//! 1. a registration file `modules/<m>.rs` with `pub(super) fn module(deps: &Deps) -> Box<dyn
+//!    Module>`: it takes the [`Deps`] fields the module needs and the adapters of
+//!    [`crate::adapters`] for the ports it consumes;
+//! 2. `mod <m>;` below and one line `<m>::module(deps),` in [`build`].
+//!
+//! Each module edits only its own file and its own line, so parallel work merges cleanly
+//! (ENG-537).
+
+use rb_kernel_platform::{Deps, Module};
+
+mod appconfig;
+
+/// The modules of the process, in dependency order.
+pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
+    vec![appconfig::module(deps)]
+}

@@ -45,7 +45,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'n
 const strList = (v: unknown): string[] => (Array.isArray(v) ? v.map(str).filter(Boolean) : []);
 const status = (v: unknown): TaskStatus =>
   (STATUSES as readonly string[]).includes(str(v)) ? (str(v) as TaskStatus) : 'todo';
-/** `BP-12.1 API schema` → `API schema`; the id is shown on its own. */
+/** `RB-12.1 API schema` → `API schema`; the id is shown on its own. */
 const withoutId = (title: string, id: string): string =>
   id && title.startsWith(`${id} `) ? title.slice(id.length + 1) : title;
 const folderOf = (slug: string): string => slug.slice(0, slug.lastIndexOf('/'));

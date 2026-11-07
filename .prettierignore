@@ -11,6 +11,7 @@ dist
 apps/web/app/core/api/__generated__
 apps/mobile/src/core/api/__generated__
 apps/api/openapi.yaml
+apps/rust-api/openapi.yaml
 
 # Lock files
 pnpm-lock.yaml
@@ -21,3 +22,6 @@ apps/mobile/expo-env.d.ts
 # Markdown: Prettier rewrites emphasis and splits table cells that contain `\|`,
 # which corrupts the spec tables. Format markdown by hand.
 *.md
+
+# Rust build output
+apps/rust-api/target

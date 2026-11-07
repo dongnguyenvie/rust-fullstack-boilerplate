@@ -3,6 +3,7 @@
 How to take a task from start to commit in this repo. The rules are in
 `apps/specs/specs/boilerplate/engineering.md` *Workflow* (ENG-530..539); this page is the order and
 the commands. Where code goes in each app: [`api-architecture.md`](api-architecture.md),
+[`rust-api-architecture.md`](rust-api-architecture.md),
 [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md).
 
 ## 1. Toolchain and setup (ENG-530)
@@ -27,23 +28,25 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
   The typechecks read `@repo/core` and `@repo/email` from their `dist`, the clients need
   `apps/api/openapi.yaml` and their Orval output, and the Go mailer needs the exported templates;
   none of it is committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors
-  or a mail send that answers 500. Go 1.27 (`apps/api/go.mod`) builds the API.
+  or a mail send that answers 500. Go 1.27 (`apps/api/go.mod`) builds the Go API; Rust stable through
+  rustup (`apps/rust-api/rust-toolchain.toml`) builds the Rust API, and on a machine with several
+  worktrees `export CARGO_TARGET_DIR="$HOME/.cache/rust-ts-target"` shares one target folder.
 
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
-(`bp-012-261027-1430-reminders/plan.md`, `BP-12`) and one phase file per worker ticket
-(`phase-01-api-schema.md`, `BP-12.1`). Agents use the skills `task-plan`, `task-run` and
+(`rb-012-261027-1430-reminders/plan.md`, `RB-12`) and one phase file per worker ticket
+(`phase-01-api-schema.md`, `RB-12.1`). Agents use the skills `task-plan`, `task-run` and
 `task-coordinate` (`pnpm skills:link` once per clone); `pnpm task --help` lists every command.
 
 ```sh
 pnpm task list                                  # the board; also /tasks in the spec hub
 pnpm task next                                  # phases ready to take
-pnpm task start BP-12.1                         # in-progress, owner, branch
-pnpm task done BP-12.1 --note "what shipped"
+pnpm task start RB-12.1                         # in-progress, owner, branch
+pnpm task done RB-12.1 --note "what shipped"
 ```
 
-- A new plan is committed alone (`tasks: plan <title>`, then `BP-12` on its own line) and synced
+- A new plan is committed alone (`tasks: plan <title>`, then `RB-12` on its own line) and synced
   before any code, so its number is claimed on `master`.
 - Phases implement and run only the fast gates (§5), never tests; the last phase is one
   `--area test` phase blocked by all of them (ENG-441). Each bug it finds in implementation code
@@ -52,8 +55,8 @@ pnpm task done BP-12.1 --note "what shipped"
   section; `model` is the model its worker runs on. Commit the phase file with the code it
   describes.
 - A whole plan with parallel workers (`task-coordinate`): on a plan branch `plan/bp-12`, per phase
-  `pnpm task worktree BP-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
-  `task/bp-12-1`) and `pnpm task prompt BP-12.1` (the worker's brief). The coordinator merges each
+  `pnpm task worktree RB-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
+  `task/bp-12-1`) and `pnpm task prompt RB-12.1` (the worker's brief). The coordinator merges each
   branch with `--no-ff` after every reply and finishes with one PR from the plan branch, not
   `scripts/worker-sync.sh`; its workers update with `git merge`, never a rebase (§7, ENG-560).
 
@@ -82,7 +85,8 @@ pnpm gen <target> <args> --dry  # the plan, nothing written
 
 Targets: `api:module`, `api:operation`, `api:job`, `api:event`, `api:component`, `api:migration`,
 `web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`,
-`web:composable`, `mobile:feature`, `mobile:screen`, `mobile:hook`, `core:enum`.
+`web:composable`, `rust:module`, `rust:operation`, `rust:job`, `rust:event`, `rust:component`,
+`mobile:feature`, `mobile:screen`, `mobile:hook`, `core:enum`.
 A client call starts from the API operation: write it (`pnpm gen api:operation`), `pnpm --filter api
 openapi`, `pnpm generate` (Orval), then `pnpm gen web:composable <feature> <use-name> --operation
 <operationId>` or `pnpm gen mobile:hook <feature> <use-name> --operation <operationId>`. Run the
@@ -107,13 +111,14 @@ Then the typecheck of each app you touched, and `pnpm typecheck:all` before you 
 | Touched | Command |
 |---|---|
 | `apps/api` | `pnpm check:go` (format, lint, typecheck, structure incl. the transaction carrier and table ownership, openapi, enums, user-data, migrations); `pnpm gates:api` adds `lint:names` |
+| `apps/rust-api` | `pnpm gates:rust` (`check:rust`: fmt, clippy, check, structure; `lint:names`; `format:check`), plus `pnpm check:rust-contract` and `pnpm --filter rust-api check:enums` when an operation or enum changes (ENG-594) |
 | `apps/web` | `pnpm --filter web check-types` (runs `check:api:web` and `check:web-structure` first, ENG-386, ENG-463), `pnpm check:api:web` |
 | `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm check:api:mobile`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
 | `packages/email` | `pnpm --filter @repo/email check-types` |
 | everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:go`, `check:i18n`, both `check:api:*`, ENG-550..552) |
 
 A ticket's *Gates* line names one bundle per area, which is the whole gate, never a subset: `pnpm
-gates:api`, `gates:web`, `gates:mobile`, `gates:core`, `gates:email`, `gates:spec`, `gates:docs`
+gates:api`, `gates:rust`, `gates:web`, `gates:mobile`, `gates:core`, `gates:email`, `gates:spec`, `gates:docs`
 (`check:docs` and `lint:spec`), `gates:infra` (`gen:check`, `lint:names`, `format:check`, `task check`).
 
 And when the change:
@@ -140,12 +145,12 @@ No `build`, no dev server and no tests in feature work; tests run only in test t
 ```
 api(chats): open a conversation once per pair
 
-BP-12.1
+RB-12.1
 ```
 
 - `<area>: <what>`, area = app and module (`api(chats)`, `web(admin-users)`, `mobile(settings)`,
   `spec(engineering)`, `docs`, `scripts(gen)`).
-- The task id on its own line (`BP-12.1`); older commits cite Linear keys (`NOL-123`).
+- The task id on its own line (`RB-12.1`); older commits cite Linear keys (`NOL-123`).
 - Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
 - One logical step per commit; a schema change carries its migration folder.
 

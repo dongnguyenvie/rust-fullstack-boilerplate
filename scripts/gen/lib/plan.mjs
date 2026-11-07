@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { GenError } from './names.mjs';
 
 /** Prettier does not parse these (Go goes through gofmt); everything else goes through Prettier. */
-const UNFORMATTED = /\.(go|sql|md|gitkeep)$|\/\.gitkeep$/;
+const UNFORMATTED = /\.(go|rs|toml|sql|md|gitkeep)$|\/\.gitkeep$/;
 
 /**
  * Every change of one `pnpm gen` run, held in memory until `commit()`: a dry run (`--dry`) prints
@@ -101,6 +101,7 @@ export class Plan {
     if (!this.dry && this.format) {
       this.prettier([...created, ...modified]);
       this.gofmt([...created, ...modified]);
+      this.rustfmt([...created, ...modified]);
     }
     const tag = this.dry ? ' (dry run)' : '';
     for (const f of created) console.log(`created${tag}:  ${f}`);
@@ -127,6 +128,23 @@ export class Plan {
     else if (res.status !== 0)
       this.warnings.push(
         `gofmt failed (${res.stderr.trim().split('\n')[0]}); the generated Go does not parse`,
+      );
+  }
+
+  /** `rustfmt` on the Rust files (the layout `cargo fmt --check` wants, `mod` and `use` order included). */
+  rustfmt(files) {
+    const targets = files.filter((f) => f.endsWith('.rs'));
+    if (!targets.length) return;
+    const res = spawnSync('rustfmt', ['--edition', '2024', ...targets], {
+      cwd: this.root,
+      stdio: ['ignore', 'ignore', 'pipe'],
+      encoding: 'utf8',
+    });
+    if (res.error)
+      this.warnings.push('rustfmt not found: run `pnpm --filter rust-api format` before committing');
+    else if (res.status !== 0)
+      this.warnings.push(
+        `rustfmt failed (${res.stderr.trim().split('\n')[0]}); the generated Rust does not parse`,
       );
   }
 

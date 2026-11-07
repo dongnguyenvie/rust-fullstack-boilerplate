@@ -154,6 +154,14 @@ RB-1.20.
 - 2026-11-07: implementation phases need no database: runtime sqlx queries, no `query!` macros,
   no Docker. Tests and DB-backed checks run only in RB-1.20.
 - 2026-11-07 apps/rust-api/package.json and root package.json scripts: each phase adds only its own script lines (RB-1.3 owns the file, RB-1.7 adds openapi, RB-1.21 check:structure, RB-1.17 its checks); the coordinator resolves line conflicts at merge.
+- 2026-11-07 Time crate is chrono (ENG rule from RB-1.2): RB-1.4 replaces the time pin with chrono in [workspace.dependencies] and switches utoipa/sqlx features to chrono. Workspace members are crates/{bins,kernel,infra,modules}/* plus crates/app; a crate outside those (e.g. a tools crate) adds its own members line.
+- 2026-11-07 The 422 code for a request the schema refuses is VALIDATION_FAILED, as the Go API sends it (common/apperror/problem/problem.go); RB-1.7 uses it. Crate prefix for modules is rb_mod_* (workspace). infra crates may depend on other infra crates (realtime on pubsub).
+- 2026-11-07 Repositories take rb_kernel_db::Conn (not impl PgExecutor), so app-layer traits stay sqlx-free and object safe.
+- 2026-11-07 One sqlx and one redis version in the tree: the workspace uses the sqlx and redis lines apalis 0.7 depends on (sqlx 0.8, redis 0.32), so the queue shares the app's PgPool and no crate is compiled twice.
+- 2026-11-07 rb_kernel_platform may depend on infra crates (Deps holds the infra traits); ENG-581 and check:structure allow it.
+- 2026-11-07 Push goes through the Expo push service, as the Go API does (component/push/expo, EXPO_ACCESS_TOKEN; the mobile app stores Expo push tokens). FCM / APNs drivers, the a2 crate and PUSH_PROVIDER are removed; the plan's FCM/APNs line was wrong.
+- 2026-11-07 Store verification (Go component/storeverify, Deps.Stores) is not in RB-1; the subscriptions port plan adds rb_infra_storeverify. The other Go components were checked against RB-1 and match (2026-11-07 audit after the push mismatch).
+- 2026-11-07 _port crates hold DTOs, topics and payloads only, no traits: the consumer declares the trait it needs (check:structure enforces it).
 
 ## Phases
 
@@ -168,7 +176,7 @@ RB-1.20.
 | [RB-1.7](./phase-07-kernel-http) | kernel/http and bins/api: router, middleware, health, shutdown, OpenAPI | rust | opus | no | RB-1.4, RB-1.5 |
 | [RB-1.8](./phase-08-infra-cache-pubsub) | infra cache, pubsub, ratelimit: traits, memory and redis drivers | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.9](./phase-09-infra-queue) | infra queue: apalis wrapper, jobs, schedules, drivers | rust | opus | no | RB-1.6 |
-| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9 |
+| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9, RB-1.24 |
 | [RB-1.11](./phase-11-infra-messaging) | infra mailer, sms, push | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.12](./phase-12-infra-storage) | infra storage and imageproc: opendal S3 presign, image | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.13](./phase-13-infra-security) | infra security, audit, observability | rust | sonnet | no | RB-1.4, RB-1.5, RB-1.6 |
@@ -178,20 +186,33 @@ RB-1.20.
 | [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21 |
+| [RB-1.20](./phase-20-tests) | Tests D: close RB-1, boot single and cluster, success criteria | test | sonnet | no | RB-1.29, RB-1.30, RB-1.31 |
 | [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
+| [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
+| [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
+| [RB-1.24](./phase-24-fix-deps-one-sqlx-and-one) | Fix: deps: one sqlx and one redis version shared with apalis 0.7 | rust | sonnet | no | — |
+| [RB-1.25](./phase-25-fix-queue-goose-migration-for-apalis) | Fix: queue: goose migration for apalis tables, QUEUE_DRIVER=postgres | rust | haiku | no | RB-1.24 |
+| [RB-1.26](./phase-26-fix-wiring-leftovers-server-timeouts-docs) | Fix: wiring leftovers: server timeouts, /docs, DbError to AppError, PUSH_PROVIDER | rust | sonnet | no | — |
+| [RB-1.27](./phase-27-fix-push-expo-push-service-like) | Fix: push: Expo push service like Go, drop FCM/APNs | rust | sonnet | no | — |
+| [RB-1.28](./phase-28-fix-appconfig-versions-array-nullable-like) | Fix: appconfig: versions array nullable like the Go contract | rust | haiku | no | — |
+| [RB-1.29](./phase-29-tests-kernel-drivers) | Tests A: kernel (core, config, db) and queue, events, cache, pubsub, ratelimit drivers | test | sonnet | no | RB-1.19, RB-1.26, RB-1.28 |
+| [RB-1.30](./phase-30-tests-http-wiring) | Tests B: http, wiring, appconfig, realtime hub | test | sonnet | no | RB-1.19, RB-1.26, RB-1.28, RB-1.32 |
+| [RB-1.31](./phase-31-tests-infra-checks) | Tests C: security, storage, imageproc, mailer, sms, push, checks, generators | test | sonnet | no | RB-1.19, RB-1.27, RB-1.28, RB-1.33 |
+| [RB-1.32](./phase-32-fix-validation-422-detail-text-differs) | Fix: Validation 422 detail text differs from Go | rust | sonnet | no | — |
+| [RB-1.33](./phase-33-fix-smtp-mailer-drops-custom-headers) | Fix: SMTP mailer drops custom headers | rust | haiku | no | — |
+| [RB-1.34](./phase-34-tests-cluster-boot) | Tests E: cluster boot with Redis (api --worker=false beside worker) | test | haiku | no | RB-1.20 |
 <!-- phases:end -->
 
 ## Success criteria
 
-- [ ] `pnpm check:rust` and `pnpm typecheck:all` are green; the Go API gates still pass.
-- [ ] `pnpm --filter rust-api dev` boots in `single` mode on memory drivers and serves `/healthz`,
+- [x] `pnpm check:rust` and `pnpm typecheck:all` are green; the Go API gates still pass.
+- [x] `pnpm --filter rust-api dev` boots in `single` mode on memory drivers and serves `/healthz`,
       `/readyz` and the public `appconfig` reads with the same contract as the Go API
       (`pnpm check:rust-contract`).
-- [ ] `cmd`-equivalents exist: `bins/worker` runs jobs, relay and schedules (cluster), `bins/cli
+- [x] `cmd`-equivalents exist: `bins/worker` runs jobs, relay and schedules (cluster), `bins/cli
       openapi` prints the spec without a database.
-- [ ] `pnpm gen rust:module <name>` writes a module that compiles and passes the structure check.
-- [ ] `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check` pass.
+- [x] `pnpm gen rust:module <name>` writes a module that compiles and passes the structure check.
+- [x] `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check` pass.
 
 ## Out of scope
 

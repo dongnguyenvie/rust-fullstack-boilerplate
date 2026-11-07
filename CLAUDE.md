@@ -1,6 +1,6 @@
 # Boilerplate monorepo
 
-Go + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); being stripped from Heart Flint: BP-1. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
+Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); the API is being ported from Go (`apps/api`) to Rust (`apps/rust-api`): RB-1. The Go API stays until the port ends. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
 `apps/specs/specs/boilerplate/` (start at `_index.md`); engineering rules (`ENG-<n>`):
 `apps/specs/specs/boilerplate/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
@@ -16,6 +16,7 @@ payment-processor code.
 | Path | What | Read |
 |---|---|---|
 | `apps/api` | Go REST API (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose, in-process queue and realtime hub, port 7001 | `apps/api/CLAUDE.md`, `apps/api/README.md`, `docs/api-architecture.md` |
+| `apps/rust-api` | Rust API (Cargo workspace: axum + utoipa + sqlx), ported from `apps/api` module by module (RB-1); the Go API stays the contract and schema source until the port ends | `apps/rust-api/CLAUDE.md`, `docs/rust-api-architecture.md` |
 | `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (home, members, chat, photos, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
 | `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables + Orval service layer | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
@@ -32,7 +33,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
 1. **Spec first** (ENG-531): behaviour the spec does not describe is written into the spec in the
    same commit; `pnpm lint:spec` reports 0 duplicates.
 2. **Generators first** (ENG-510): an API module, operation, job, event, component driver or
-   migration, and a web page, feature, composable, mobile feature, screen, hook or core enum starts
+   migration, a Rust module, operation, job, event or component (`rust:*`), and a web page, feature, composable, mobile feature, screen, hook or core enum starts
    from `pnpm gen <target>` (`pnpm gen --help`).
 3. **Names**: web and mobile files and folders kebab-case; Go packages lowercase without
    separators, Go files snake_case (`pnpm lint:names`); API infrastructure in `component/`,
@@ -51,7 +52,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
    `apps/api/module/users/registry.go` (ENG-129, `pnpm --filter api check:user-data`). Another
    module is used only through `module/<other>/port`, and a consumer declares the interface it
    needs in its own `biz` (ENG-473, ENG-475).
-9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`) (ENG-530). After a
+9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`), Rust stable (`apps/rust-api/rust-toolchain.toml`, rustup) (ENG-530, ENG-580). After a
    pull: `pnpm install && pnpm generate` (core and email `dist`, the exported mail templates,
    `apps/api/openapi.yaml`, both Orval outputs; generated code is gitignored and never committed,
    ENG-545, `pnpm check:generated`).
@@ -59,11 +60,11 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
     a bare `pnpm update`; `react` / `react-dom` / their types are pinned once in
     `pnpm-workspace.yaml` `overrides`.
 11. **Gates before a commit** (ENG-532): `pnpm format` and `pnpm format:check` (markdown is
-    formatted by hand); the gates of each app touched (api `pnpm check:go`; web `pnpm --filter web
+    formatted by hand); the gates of each app touched (api `pnpm check:go`; rust-api `pnpm gates:rust`, and `pnpm check:rust-contract` when an operation changes, ENG-594; web `pnpm --filter web
     check-types` and `pnpm check:api:web`; mobile `pnpm --filter mobile typecheck` and
     `pnpm check:api:mobile`); `pnpm typecheck:all` before syncing. No `build`; tests only in test
     tickets (ENG-441).
-12. **Commits** (ENG-533): `<area>: <what>`, the task id (`BP-12.1`) on its own line; never a
+12. **Commits** (ENG-533): `<area>: <what>`, the task id (`RB-12.1`) on its own line; never a
     `Co-Authored-By` or AI attribution line.
 13. **Docs** (ENG-536): rules live in the spec; docs cite rule IDs and name only commands that
     exist; `pnpm check:docs` passes.
@@ -75,12 +76,12 @@ Two modes (ENG-560); a brief from `pnpm task prompt` says which.
 
 - **Solo** (`master` is the integration branch): before a ticket,
   `git fetch origin && git rebase origin/master`, the setup of rule 9, then
-  `pnpm task start BP-12.1`. When the ticket's gates pass: `pnpm task done BP-12.1`, commit,
+  `pnpm task start RB-12.1`. When the ticket's gates pass: `pnpm task done RB-12.1`, commit,
   `scripts/worker-sync.sh` (rebases on `origin/master`, stops on a duplicate task number, pushes to
   `master`, retries).
-- **Coordinated plan** (`task-coordinate`, the plan branch `plan/bp-12` is the integration branch):
-  work in the phase's worktree on `task/bp-12-1`, commit there and stop. Never push, never run
-  `scripts/worker-sync.sh`, never rebase; to take newer plan work, `git merge plan/bp-12`. The
+- **Coordinated plan** (`task-coordinate`, the plan branch `plan/rb-12` is the integration branch):
+  work in the phase's worktree on `task/rb-12-1`, commit there and stop. Never push, never run
+  `scripts/worker-sync.sh`, never rebase; to take newer plan work, `git merge plan/rb-12`. The
   coordinator merges, and the plan reaches `master` in one pull request.
 
 Conflicts, lockfile and ownership rules: ENG-537 and `docs/workflow.md` *Sync with other workers*.

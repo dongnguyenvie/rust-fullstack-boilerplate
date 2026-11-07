@@ -3,18 +3,21 @@ title: "RB-1.3 Workspace skeleton: crates, lints, pinned deps, gates"
 id: RB-1.3
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-3
 blocked_by: [RB-1.1]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 3
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.3 Workspace skeleton: crates, lints, pinned deps, gates
@@ -56,4 +59,15 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Crate naming (for the spec): folder `crates/<group>/<name>` becomes `rb_<group>_<name>` with `bins` singular (`rb_bin_api`, `rb_kernel_core`, `rb_infra_queue`, `rb_mod_appconfig`); `crates/app` is `rb_app`.
+- Members are `crates/{bins,kernel,infra,modules}/*` plus `crates/app` (the glob `crates/*/*` also matches `crates/app/src`, so it cannot be used).
+- Every plan library is pinned exact in `[workspace.dependencies]` (resolved once with `cargo metadata` to validate versions and features, then unused so the stubs stay empty). Latest stable on crates.io; apalis family pinned to 0.7.4 (not the 1.0 line). Notable: sqlx 0.9.0, utoipa 6.0.0, reqwest 0.13.5, jsonwebtoken 11.1.0, rand 0.10.3 (RB-1.2 picks time vs chrono: `time` pinned; drop it if chrono wins).
+- `openapi` script left out of `apps/rust-api/package.json` until RB-1.7. Root `check:rust` is in `typecheck:all`; `gates:rust` = `check:rust` + `lint:names` + `format:check`.
+- Outside Files owned: `.ls-lint.yml` rule is on `apps/rust-api/crates` (the `rust-api` app folder is kebab-case) and ignores `apps/rust-api/target`.
+- Dockerfile not built (no Docker in this phase). `.env.example` is minimal; RB-1.4 extends it.
+- Tests needed: none yet (stubs only).
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: Cargo workspace skeleton: 25 stub crates, workspace lints, exact pins, pnpm scripts, ls-lint, Dockerfile; gates:rust green

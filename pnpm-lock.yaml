@@ -222,6 +222,12 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  apps/rust-api:
+    devDependencies:
+      yaml:
+        specifier: 2.9.1
+        version: 2.9.1
+
   apps/specs:
     dependencies:
       js-yaml:

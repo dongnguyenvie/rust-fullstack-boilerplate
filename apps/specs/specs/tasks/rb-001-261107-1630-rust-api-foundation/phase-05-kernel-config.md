@@ -3,18 +3,21 @@ title: "RB-1.5 kernel/config: typed env config of every group"
 id: RB-1.5
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-5
 blocked_by: [RB-1.3]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 5
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.5 kernel/config: typed env config of every group
@@ -51,4 +54,13 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- `Config::load()` reads `.env` (dotenvy, never written to the process env) under the process env, layered through figment `Serialized` string maps; figment's own env provider is not used because it turns `007`-like strings into numbers. `Config::from_vars(&Vars)` serves tests and tools. Errors are `ConfigErrors(Vec<ConfigError>)`, each naming its variable.
+- Every variable of `apps/api/.env.example` has a field (same names, defaults, empty = default like Go's `envDefault`). `apps/rust-api/.env.example` is the same list with Go wording (asynq, cmd/api) changed. No library added (figment, dotenvy, thiserror, serde already pinned).
+- Not done here, left to RB-1.13 (needs sha2/rsa, not pinned): the throwaway JWT pair outside production (ENG-75) and the production refusal of the sample JWT key fingerprint (ENG-576). Config keeps `jwt_*_key` as `Option<Secret>`.
+- Not validated here: `APP_STORE_ENVIRONMENT` values and key formats (consumers check them).
+- Tests needed (stubs in `src/lib.rs`): unit, `lib.rs`, defaults equal `.env.example`; unit, cluster refuses memory drivers and missing REDIS_URL; unit, workers off + memory queue; unit, production refusals; unit, Secret Debug redacted; unit, process env over `.env`.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: typed Config of 14 groups, boot refusals, .env.example; JWT throwaway/sample-key check left to RB-1.13

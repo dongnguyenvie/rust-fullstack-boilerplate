@@ -3,18 +3,21 @@ title: "RB-1.18 Generators: rust module, operation, job, event"
 id: RB-1.18
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-18
 blocked_by: [RB-1.16]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 18
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.18 Generators: rust module, operation, job, event
@@ -51,4 +54,18 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Shipped: `rust:module|operation|job|event|component` in `scripts/gen/rust/{targets,templates}.mjs`, registered in `scripts/gen/index.mjs`; `scripts/gen/check.mjs` generates a sample of each (module `rsamples`, `rsamplenotes`, component `rsamplesearch` with two drivers), reruns them (idempotent), then runs rust fmt, clippy, check:structure, openapi and check:schema-names in the temp copy.
+- Verified by hand: all targets generated into this worktree, `cargo fmt --check`, clippy `-D warnings`, `check:structure` and the offline `openapi` build pass (also patch and delete operations); the samples were reverted. The full `pnpm gen:check` (install, generate, every gate) was not run here: it is the `gates:infra` gate, slow, left for the coordinator.
+- Outside Files owned (additive): `scripts/gen/lib/plan.mjs` runs `rustfmt --edition 2024` on written `.rs` files and Prettier skips `.rs` and `.toml`.
+- Scope left out: `--paged` operations, staff guard / `RequirePermission` (auth module not ported; the target prints a next-step), a repository/entity in `infra` (the module starts with the empty layer). Docs: ENG-510 in engineering.md and `docs/` do not yet mention the `rust:*` targets (not in Files owned).
+- Generated Cargo crates change `Cargo.lock` on the next `cargo check`; the target prints it as a next step.
+
+### Tests needed
+
+- unit, scripts/gen: `rust:operation` refuses a staff name outside /admin and a bad method (covered as refusals in `gen:check`), path-param snake/camel rename.
+- integration, scripts/gen/check.mjs: `rust:event --listen` into a module without `rb_mod_<m>_port` yet; `rust:job` twice with `--cron` on one module.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: Generators rust:module, operation, job, event, component with --dry and gen:check samples; fmt, clippy, structure, openapi verified

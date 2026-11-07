@@ -3,18 +3,21 @@ title: "RB-1.1 Fork setup: names, product line, task system for the Rust port"
 id: RB-1.1
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: infra
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-1
 blocked_by: []
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 1
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.1 Fork setup: names, product line, task system for the Rust port
@@ -54,3 +57,6 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: Names (rust-ts-boilerplate, RB), product line in CLAUDE/SUMMARY/README, BP- examples to RB- in ENG-533/538, tasks _index, docs/workflow, repo-skills README/tasks.mjs, specs tasks.ts/vite.config.ts (outside owned list, additive); strip-terms gains rust-ts-boilerplate; image name rust-ts-boilerplate-api. No tests needed.

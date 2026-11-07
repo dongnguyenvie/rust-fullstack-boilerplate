@@ -3,18 +3,21 @@ title: "RB-1.19 Docs: Rust API architecture and agent guides"
 id: RB-1.19
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-19
 blocked_by: [RB-1.2, RB-1.17, RB-1.18]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 19
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 3
 ---
 
 # RB-1.19 Docs: Rust API architecture and agent guides
@@ -51,4 +54,15 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- ENG-585 (Rust problem+json) follows what the Go code sends (title = HTTP status text, extras under extra, field details under errors); ENG-51 text says title: code and extras at top level. Reconcile ENG-51 with the real behaviour (spec text only). (from RB-1.2)
+- Spec text to reconcile with the code: ENG-585 says INVALID_REQUEST for a schema-refused request, the Go API and Rust send VALIDATION_FAILED; ENG-595 example says rb_module_*, the workspace uses rb_mod_*. (from RB-1.21)
+- ENG-586 wording: repositories take rb_kernel_db::Conn, not impl PgExecutor (RB-1.6). (from RB-1.6)
+- From RB-1.18: document the rust targets in ENG-510 and the generators section of the docs (pnpm gen rust:module / operation / job / event / component, --dry); gen:check now covers them. (from RB-1.18)
+
+- Tests needed: none (docs only).
+- Outside *Files owned*: `apps/specs/specs/boilerplate/engineering.md` (ENG-51, ENG-585, ENG-586, ENG-595 reconciled with the code as the Notes above ask; ENG-510 lists the `rust:*` targets). `pnpm gen --help` text and generators untouched.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 3m: docs/rust-api-architecture.md (layout, layers, ports, tx, components, jobs/events, contract, checks, generators, appconfig example, Port a Go module), apps/rust-api CLAUDE.md+README, root CLAUDE.md, codebase-summary, workflow, new-project, AGENTS.md; spec reconciliations ENG-51/510/585/586/595

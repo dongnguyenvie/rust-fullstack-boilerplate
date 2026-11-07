@@ -1,6 +1,6 @@
 # Boilerplate
 
-A Go + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions).
+A Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions). Its API is being ported from Go (`apps/api`) to Rust (`apps/rust-api`), module by module; the Go API stays until the port ends (plan RB-1).
 
 This file says **what the boilerplate gives a new project** and **how we work**. Detailed business
 logic lives in the spec (see [Spec](#spec)); tasks live in the repo (`apps/specs/specs/tasks/`,

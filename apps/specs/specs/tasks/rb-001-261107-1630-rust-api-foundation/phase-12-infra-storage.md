@@ -3,18 +3,21 @@ title: "RB-1.12 infra storage and imageproc: opendal S3 presign, image"
 id: RB-1.12
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-12
 blocked_by: [RB-1.4, RB-1.5]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 12
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.12 infra storage and imageproc: opendal S3 presign, image
@@ -50,4 +53,13 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- **Choice: opendal 0.59.5** (already pinned by RB-1.3, feature `services-s3`): one `Operator` gives presign PUT/GET, stat, delete, read, write, copy on S3, MinIO and R2, and other backends later. Trait `ObjectStore` (async-trait) in `rb_infra_storage`, driver `s3::S3Store` behind feature `s3` (default). Keys are logical; the driver adds `S3_KEY_PREFIX` with a trailing `/`. Blank credentials still build the driver.
+- **Gap vs Go (decide in RB-1.15 / files module):** opendal's presign-write signs `Content-Type` but has no `content_length` option, so the size is not part of the signature (Go signed it). The `files` module must check the stored size with `head` on confirm. `S3_FORCE_PATH_STYLE` needs no switch (opendal is path-style unless virtual-host is enabled). `app` maps `kernel/config` `Storage` to `S3Options`.
+- **imageproc:** `ImageRsProcessor` on `image` 0.25.10 (pinned by RB-1.3): decode JPEG/PNG/WebP, EXIF orientation, bound (never enlarge), blur, JPEG re-encode (quality), no metadata written, 64 MiB / 100 MP limits. Sync API (callers use `spawn_blocking`). **Not carried over:** HEIC/HEIF input (no widely used pure-Rust decoder; needs libheif C) and lossy WebP (the crate encodes lossless only). Decide before the photos module (HEIC clients).
+- Outside Files owned: `apps/rust-api/Cargo.toml` adds `async-trait = "=0.1.92"` (object-safe async traits; another infra phase may add the same line: keep one) and `Cargo.lock`.
+- **Tests needed:** unit `storage/src/lib.rs` key prefix normalisation; unit `imageproc` orientation + EXIF strip, bounds, unsupported/oversize; integration (MinIO, RB-1.20) `storage/src/s3.rs` presign_put headers and PUT/GET round trip, head of a missing key is NotFound. Stubs are `#[ignore]` in place.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: opendal S3 ObjectStore + image-crate Processor; gaps: no signed length, no HEIC/lossy WebP

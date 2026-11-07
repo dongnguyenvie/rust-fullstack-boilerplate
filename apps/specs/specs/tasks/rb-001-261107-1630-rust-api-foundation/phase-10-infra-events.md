@@ -3,18 +3,21 @@ title: "RB-1.10 infra events: outbox publish, relay, listeners"
 id: RB-1.10
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
-blocked_by: [RB-1.6, RB-1.9]
+owner: Nolan
+branch: task/rb-1-10
+blocked_by: [RB-1.6, RB-1.9, RB-1.24]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 10
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 4
 ---
 
 # RB-1.10 infra events: outbox publish, relay, listeners
@@ -50,4 +53,23 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Shipped `rb_infra_events`: `Publisher` / `PublisherExt::publish_json(&mut Tx, topic, &payload)`, `Router` + `Routes`, `Outbox` (relay_once, sweep, woken), `listen` / `listen_with::<T>(registry, router, lane, topic, handler)` with a `Delivery` (event id, topic, time, attempt), `Relay` / `RelayHandle::shutdown(budget)`, `register_sweep(registry, outbox, clock)`, `job_name` / `job_id`, constants as Go (batch 100, 1 s, 7 days, 10 000, `housekeeping.events-outbox-sweep` at `40 4 * * *`). Drivers: `PostgresOutbox` (feature `postgres`, default) and `MemoryOutbox` (always; `record` / `published` for tests without a `Tx`).
+- Same `outbox_events` table, columns and statements as Go; no schema change. `Event` JSON is the Go one (`id`, `topic`, `payload`, `createdAt`), so both APIs read each other's listener jobs.
+- `listen` takes the router explicitly (the outbox, `&*outbox`), since `JobRegistry` cannot be a router without editing `rb_infra_queue`; RB-1.15 passes the outbox to each module's `jobs()` (or wraps both).
+- Relay shutdown lets the batch in flight finish within the budget, then aborts it (rollback); Go cancels at once. A closed queue (`QueueError::Closed`) rolls the batch back quietly.
+- No new library. Edits outside *Files owned*: `apps/rust-api/Cargo.lock` (new path deps of the crate).
+- Rustdoc example (`no_run`) compiles (`cargo test --doc -p rb_infra_events`).
+
+### Tests needed
+
+- unit, `crates/infra/events/src/lib.rs`: `job_name` kebab, `job_id` format, empty topic / bad payload refused, `register_sweep` job + schedule.
+- unit, `src/routes.rs`: repeated route kept once; one job per lane with `<lane>:on:<eventId>`; closed queue returned as is, other failures joined.
+- unit, `src/listen.rs`: registers `<lane>.on-<topic-kebab>` and routes; duplicate refused; undecodable event/payload is permanent.
+- unit, `src/relay.rs`: drains on start, tick and wake; full batch followed at once; shutdown quiet on closed queue.
+- unit, `src/drivers/memory.rs`: record/published; relay_once marks once; sweep limit.
+- integration (Postgres), `src/drivers/postgres.rs`: publish joins tx (rollback leaves no row); commit wakes relay; relay enqueues and marks; failed enqueue records attempts/last_error; two relays SKIP LOCKED relay once; sweep by age and limit.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 4m: rb_infra_events: outbox publish on Tx, Postgres + memory drivers, relay (SKIP LOCKED, after_commit wake + 1 s poll), listen::<T>, retention sweep schedule

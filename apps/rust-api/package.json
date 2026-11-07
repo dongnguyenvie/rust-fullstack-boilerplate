@@ -1,0 +1,21 @@
+{
+  "name": "rust-api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cargo run -p rb_bin_api",
+    "format": "cargo fmt --all",
+    "format:check": "cargo fmt --all --check",
+    "lint": "cargo clippy --workspace --all-targets -- -D warnings",
+    "typecheck": "cargo check --workspace --all-targets",
+    "openapi": "cargo run -q -p rb_bin_cli -- openapi > openapi.yaml",
+    "check:structure": "node tools/check_structure/check-structure.mjs",
+    "test": "cargo test --workspace",
+    "check:contract": "node tools/check_contract/check-contract.mjs",
+    "check:enums": "node tools/check_enums/check-enums.mjs",
+    "check:schema-names": "node tools/check_schema_names/check-schema-names.mjs"
+  },
+  "devDependencies": {
+    "yaml": "2.9.1"
+  }
+}
