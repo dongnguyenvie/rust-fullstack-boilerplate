@@ -3,7 +3,7 @@ title: "RB-1.28 Fix: appconfig: versions array nullable like the Go contract"
 id: RB-1.28
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 28
 started: "2026-11-07"
-started_at: "2026-11-07T13:18:42.218Z"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.28 Fix: appconfig: versions array nullable like the Go contract
@@ -63,3 +64,4 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: versions in LegalDocumentVersionsOutputBody is Option<Vec<Version>> (required, nullable in the schema like the Go contract); the handler still sends [] as Go does; pnpm gates:rust and check:contract pass
