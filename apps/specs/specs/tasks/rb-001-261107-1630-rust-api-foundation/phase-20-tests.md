@@ -10,7 +10,7 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21]
+blocked_by: [RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
@@ -50,4 +50,9 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- From RB-1.8: the cache/pubsub contract stubs need driver factories (memory, redis when REDIS_URL is set) supplied by the test phase. (from RB-1.8)
+
 ## Log
+
+- 2026-11-07 waiting for RB-1.22 too
+- 2026-11-07 waiting for RB-1.23 too
