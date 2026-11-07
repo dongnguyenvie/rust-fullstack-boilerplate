@@ -188,15 +188,237 @@ pub(crate) async fn run_schedule(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: Retry re-enqueues with attempt + 1 at the backoff; Permanent and the last attempt release and log dead"]
-    fn dispatch_applies_outcomes() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use std::sync::Mutex;
 
-    #[test]
-    #[ignore = "test ticket: a handler past its timeout or panicking is a retryable failure"]
-    fn dispatch_timeout_and_panic_retry() {}
+    use super::*;
+    use crate::job::JobError;
 
-    #[test]
-    #[ignore = "test ticket: two processes on one tick enqueue it once (redis and postgres drivers)"]
-    fn schedule_tick_fires_once_across_processes() {}
+    type Pushed = (Envelope, Option<DateTime<Utc>>, Dedupe);
+
+    /// Records what the dispatcher does; never delivers.
+    #[derive(Default)]
+    struct Fake {
+        pushed: Mutex<Vec<Pushed>>,
+        released: Mutex<Vec<String>>,
+        cancelled: Mutex<Vec<String>>,
+        skip: bool,
+    }
+
+    impl Backend for Fake {
+        fn name(&self) -> &'static str {
+            "fake"
+        }
+        fn push(
+            &self,
+            env: Envelope,
+            run_at: Option<DateTime<Utc>>,
+            dedupe: Dedupe,
+        ) -> BoxFuture<'_, Result<String, QueueError>> {
+            let id = env.id.clone();
+            self.pushed.lock().unwrap().push((env, run_at, dedupe));
+            Box::pin(std::future::ready(Ok(id)))
+        }
+        fn cancel<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<(), QueueError>> {
+            self.cancelled.lock().unwrap().push(id.to_owned());
+            Box::pin(std::future::ready(Ok(())))
+        }
+        fn claim_tick<'a>(&'a self, _: &'a str, _: i64) -> BoxFuture<'a, Result<bool, QueueError>> {
+            Box::pin(std::future::ready(Ok(true)))
+        }
+        fn begin<'a>(&'a self, _: &'a Envelope) -> BoxFuture<'a, Result<bool, QueueError>> {
+            Box::pin(std::future::ready(Ok(!self.skip)))
+        }
+        fn release<'a>(&'a self, env: &'a Envelope) -> BoxFuture<'a, Result<(), QueueError>> {
+            self.released.lock().unwrap().push(env.id.clone());
+            Box::pin(std::future::ready(Ok(())))
+        }
+        fn run(
+            &self,
+            _: Arc<Dispatcher>,
+            _: WorkerConfig,
+            _: watch::Receiver<bool>,
+        ) -> Result<BoxFuture<'static, Result<(), QueueError>>, QueueError> {
+            Err(QueueError::Closed)
+        }
+    }
+
+    fn env(id: &str, name: &str, attempt: u32) -> Envelope {
+        Envelope {
+            id: id.into(),
+            name: name.into(),
+            payload: serde_json::Value::Null,
+            attempt,
+            max_attempts: None,
+            deduped: false,
+            enqueued_at: Utc::now(),
+        }
+    }
+
+    fn registry(opts: HandlerOptions) -> JobRegistry {
+        let mut r = JobRegistry::new();
+        r.register_with("t.ok", opts, |_| async { Ok(()) }).unwrap();
+        r.register_with("t.retry", opts, |_| async { Err(JobError::retry("later")) })
+            .unwrap();
+        r.register_with("t.perm", opts, |_| async {
+            Err(JobError::permanent("never"))
+        })
+        .unwrap();
+        r.register_with(
+            "t.slow",
+            opts.timeout(Duration::from_millis(50)),
+            |_| async {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                Ok(())
+            },
+        )
+        .unwrap();
+        r.register_with("t.panic", opts, |_| async {
+            panic!("boom");
+        })
+        .unwrap();
+        r
+    }
+
+    fn setup(skip: bool) -> (Arc<Fake>, Dispatcher) {
+        let fake = Arc::new(Fake {
+            skip,
+            ..Fake::default()
+        });
+        let opts = HandlerOptions::default()
+            .attempts(3)
+            .backoff(Duration::from_secs(10));
+        let d = Dispatcher::new(registry(opts), fake.clone());
+        (fake, d)
+    }
+
+    fn pushed(f: &Fake) -> Vec<Pushed> {
+        f.pushed.lock().unwrap().clone()
+    }
+    fn released(f: &Fake) -> Vec<String> {
+        f.released.lock().unwrap().clone()
+    }
+
+    #[tokio::test]
+    async fn dispatch_applies_outcomes() {
+        let (f, d) = setup(false);
+
+        // success releases and re-enqueues nothing
+        d.dispatch(env("ok", "t.ok", 1)).await;
+        assert_eq!(released(&f), ["ok"]);
+        assert!(pushed(&f).is_empty());
+
+        // a retryable failure pushes attempt + 1 at now + backoff, keeps the id, never releases
+        let before = Utc::now();
+        d.dispatch(env("r1", "t.retry", 1)).await;
+        let p = pushed(&f);
+        assert_eq!(p.len(), 1);
+        let (next, run_at, dedupe) = &p[0];
+        assert_eq!((next.id.as_str(), next.attempt), ("r1", 2));
+        assert_eq!(*dedupe, Dedupe::None);
+        let wait = (run_at.unwrap() - before).num_milliseconds();
+        assert!(
+            (9_900..=11_000).contains(&wait),
+            "first retry waits ~10s, got {wait}ms"
+        );
+        assert_eq!(released(&f), ["ok"]);
+
+        // the delay doubles with the attempt
+        d.dispatch(env("r2", "t.retry", 2)).await;
+        let wait = (pushed(&f)[1].1.unwrap() - Utc::now()).num_milliseconds();
+        assert!(
+            (19_000..=20_100).contains(&wait),
+            "second retry waits ~20s, got {wait}ms"
+        );
+
+        // the last attempt is dead: released, not pushed
+        d.dispatch(env("r3", "t.retry", 3)).await;
+        assert_eq!(pushed(&f).len(), 2);
+        assert_eq!(released(&f), ["ok", "r3"]);
+
+        // a permanent failure is dead on the first attempt
+        d.dispatch(env("p1", "t.perm", 1)).await;
+        assert_eq!(pushed(&f).len(), 2);
+        assert_eq!(released(&f), ["ok", "r3", "p1"]);
+
+        // the enqueue's max_attempts beats the registration's
+        let mut one = env("m1", "t.retry", 1);
+        one.max_attempts = Some(1);
+        d.dispatch(one).await;
+        assert_eq!(pushed(&f).len(), 2);
+        assert_eq!(released(&f).last().unwrap(), "m1");
+        let mut five = env("m5", "t.retry", 3);
+        five.max_attempts = Some(5);
+        d.dispatch(five).await;
+        assert_eq!(pushed(&f).len(), 3, "attempt 3 of 5 retries");
+        assert_eq!(pushed(&f)[2].0.attempt, 4);
+
+        // a name this process does not handle retries up to 25 attempts, then dies
+        d.dispatch(env("u1", "t.unknown", 1)).await;
+        assert_eq!(pushed(&f).len(), 4);
+        d.dispatch(env("u24", "t.unknown", 24)).await;
+        assert_eq!(pushed(&f).len(), 5);
+        d.dispatch(env("u25", "t.unknown", 25)).await;
+        assert_eq!(pushed(&f).len(), 5);
+        assert_eq!(released(&f).last().unwrap(), "u25");
+    }
+
+    #[tokio::test]
+    async fn cancelled_job_is_skipped_and_released() {
+        let (f, d) = setup(true);
+        d.dispatch(env("c", "t.perm", 1)).await;
+        assert_eq!(released(&f), ["c"]);
+        assert!(pushed(&f).is_empty());
+    }
+
+    #[tokio::test]
+    async fn dispatch_timeout_and_panic_retry() {
+        let (f, d) = setup(false);
+        let started = std::time::Instant::now();
+        d.dispatch(env("slow", "t.slow", 1)).await;
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the timeout cut the handler"
+        );
+        d.dispatch(env("pan", "t.panic", 1)).await;
+        let p = pushed(&f);
+        assert_eq!(p.len(), 2, "a timeout and a panic both retry");
+        assert_eq!(p[0].0.id, "slow");
+        assert_eq!(p[1].0.id, "pan");
+        assert!(p.iter().all(|(e, _, _)| e.attempt == 2));
+        assert!(released(&f).is_empty());
+        // and are dead on the last attempt
+        d.dispatch(env("pan", "t.panic", 3)).await;
+        assert_eq!(released(&f), ["pan"]);
+    }
+
+    #[tokio::test]
+    async fn schedule_ticks_enqueue_once_with_a_tick_id() {
+        use std::str::FromStr;
+        let fake = Arc::new(Fake::default());
+        let entry = ScheduleEntry {
+            id: "every".into(),
+            spec: "* * * * * *".into(),
+            cron: apalis_cron::Schedule::from_str("* * * * * *").unwrap(),
+            job: "t.ok".into(),
+            payload: serde_json::json!({ "a": 1 }),
+        };
+        let (stop_tx, stop_rx) = watch::channel(false);
+        let task = tokio::spawn(run_schedule(entry, fake.clone(), stop_rx));
+        tokio::time::sleep(Duration::from_millis(2600)).await;
+        stop_tx.send(true).unwrap();
+        task.await.unwrap();
+        let p = pushed(&fake);
+        assert!(p.len() >= 2, "{} ticks", p.len());
+        let mut ids: Vec<_> = p.iter().map(|(e, _, _)| e.id.clone()).collect();
+        assert!(ids.iter().all(|i| i.starts_with("schedule:every:")));
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), p.len(), "one enqueue per tick");
+        assert!(
+            p.iter()
+                .all(|(e, _, d)| *d == Dedupe::Ever && e.deduped && e.name == "t.ok")
+        );
+        assert_eq!(p[0].0.payload, serde_json::json!({ "a": 1 }));
+    }
 }

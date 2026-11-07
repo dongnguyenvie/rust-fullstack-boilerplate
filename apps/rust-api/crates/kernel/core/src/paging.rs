@@ -115,15 +115,78 @@ pub fn build<T, C: Serialize>(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: size defaults to 20, clamps to 100, fetch_limit is size + 1"]
-    fn page_size_bounds() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+
+    fn input(first: i64, after: Option<&str>) -> PageInput {
+        PageInput {
+            first,
+            after: after.map(str::to_owned),
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: build drops the extra row, sets hasNextPage and the cursors, empty page has null cursors"]
-    fn build_page() {}
+    fn page_size_bounds() {
+        assert_eq!(input(0, None).size(), 20);
+        assert_eq!(input(-5, None).size(), 20);
+        assert_eq!(input(1, None).size(), 1);
+        assert_eq!(input(100, None).size(), 100);
+        assert_eq!(input(101, None).size(), 100);
+        assert_eq!(input(i64::MAX, None).size(), 100);
+        assert_eq!(input(10, None).fetch_limit(), 11);
+        assert_eq!(input(0, None).fetch_limit(), 21);
+        assert_eq!(input(0, Some("")).after(), None);
+        assert_eq!(input(0, Some("x")).after(), Some("x"));
+    }
 
     #[test]
-    #[ignore = "test ticket: decode refuses bad base64 or JSON with 400 INVALID_CURSOR and round-trips encode"]
-    fn cursor_round_trip() {}
+    fn build_page() {
+        let cursor = |n: &u32| serde_json::json!({ "id": n });
+        let page = build(vec![1u32, 2, 3], &input(2, None), cursor).unwrap();
+        assert_eq!(page.data, vec![1, 2]);
+        assert!(page.page_info.has_next_page);
+        assert!(!page.page_info.has_previous_page);
+        let start: serde_json::Value =
+            decode(page.page_info.start_cursor.as_deref().unwrap()).unwrap();
+        let end: serde_json::Value = decode(page.page_info.end_cursor.as_deref().unwrap()).unwrap();
+        assert_eq!(start["id"], 1);
+        assert_eq!(end["id"], 2);
+
+        let page = build(vec![1u32, 2], &input(2, Some("c")), cursor).unwrap();
+        assert_eq!(page.data.len(), 2);
+        assert!(!page.page_info.has_next_page);
+        assert!(page.page_info.has_previous_page);
+
+        let page = build(Vec::<u32>::new(), &input(2, None), cursor).unwrap();
+        assert!(page.data.is_empty());
+        assert_eq!(page.page_info.start_cursor, None);
+        assert_eq!(page.page_info.end_cursor, None);
+        let json = serde_json::to_value(&page).unwrap();
+        assert!(json["pageInfo"]["startCursor"].is_null());
+        assert_eq!(json["pageInfo"]["hasNextPage"], false);
+    }
+
+    #[test]
+    fn cursor_round_trip() {
+        #[derive(Debug, PartialEq, Serialize, Deserialize)]
+        struct K {
+            id: String,
+            n: i32,
+        }
+        let k = K {
+            id: "abc".into(),
+            n: 7,
+        };
+        let c = encode(&k).unwrap();
+        assert!(!c.contains('=') && !c.contains('+') && !c.contains('/'));
+        assert_eq!(decode::<K>(&c).unwrap(), k);
+
+        let bad_b64 = decode::<K>("!!!not base64!!!").unwrap_err();
+        assert_eq!(bad_b64.status(), 400);
+        assert_eq!(bad_b64.code(), codes::INVALID_CURSOR);
+        let bad_json = decode::<K>(&URL_SAFE_NO_PAD.encode(b"nope")).unwrap_err();
+        assert_eq!(bad_json.code(), codes::INVALID_CURSOR);
+        let wrong_shape = decode::<K>(&URL_SAFE_NO_PAD.encode(b"{\"x\":1}")).unwrap_err();
+        assert_eq!(wrong_shape.code(), codes::INVALID_CURSOR);
+    }
 }

@@ -11,11 +11,17 @@ default = ["memory"]
 memory = ["rb_infra_cache/memory"]
 redis = ["rb_infra_cache/redis"]
 # Shared suite (`contract`), run by both drivers in RB-1.20.
-contract = []
+contract = ["dep:tokio"]
 
 [dependencies]
 async-trait.workspace = true
 rb_infra_cache = { path = "../cache", default-features = false }
+tokio = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio.workspace = true
+rb_infra_ratelimit = { path = ".", features = ["contract"] }
+rb_infra_cache = { path = "../cache", features = ["memory", "redis"] }
 
 [lints]
 workspace = true

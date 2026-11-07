@@ -190,11 +190,64 @@ impl StdError for AppError {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: AppError builders default the message to the code and keep extras and details"]
-    fn builders() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
 
     #[test]
-    #[ignore = "test ticket: AppError::is matches by code and status, Display and source expose the cause"]
-    fn is_and_cause() {}
+    fn builders() {
+        let e = AppError::new(418, codes::NOT_FOUND, "");
+        assert_eq!(
+            e.message(),
+            codes::NOT_FOUND,
+            "empty message defaults to the code"
+        );
+        assert_eq!(AppError::not_found("gone").message(), "gone");
+        assert_eq!(AppError::not_found("").status(), 404);
+        assert_eq!(AppError::unauthenticated("").status(), 401);
+        assert_eq!(AppError::unauthenticated("").code(), codes::UNAUTHENTICATED);
+        assert_eq!(
+            AppError::bad_request(codes::INVALID_CURSOR, "").status(),
+            400
+        );
+        assert_eq!(AppError::forbidden(codes::FORBIDDEN, "").status(), 403);
+        assert_eq!(AppError::conflict(codes::INVALID_CURSOR, "").status(), 409);
+        let rl = AppError::rate_limited();
+        assert_eq!(
+            (rl.status(), rl.code(), rl.message()),
+            (429, codes::RATE_LIMITED, codes::RATE_LIMITED)
+        );
+        let int = AppError::internal(std::io::Error::other("boom"));
+        assert_eq!((int.status(), int.code()), (500, codes::INTERNAL));
+        assert!(int.is_server_error());
+        assert!(!rl.is_server_error());
+
+        let v = AppError::validation([FieldError::new("body.email", "bad").with_value("x")]);
+        assert_eq!((v.status(), v.code()), (422, codes::VALIDATION_FAILED));
+        assert_eq!(v.details().len(), 1);
+        assert_eq!(v.details()[0].location.as_deref(), Some("body.email"));
+        assert_eq!(v.details()[0].value, Some(Value::from("x")));
+
+        let x = AppError::rate_limited()
+            .with_extra("retryAfterSeconds", 30)
+            .with_details([FieldError::new("a", "b")]);
+        assert_eq!(x.extra()["retryAfterSeconds"], 30);
+        assert_eq!(x.details().len(), 1);
+    }
+
+    #[test]
+    fn is_and_cause() {
+        let a = AppError::not_found("one");
+        let b = AppError::not_found("two");
+        assert!(a.is(&b), "same code and status, message ignored");
+        assert!(!a.is(&AppError::new(404, codes::INTERNAL, "")));
+        assert!(!a.is(&AppError::new(410, codes::NOT_FOUND, "")));
+
+        let e = AppError::internal(std::io::Error::other("disk gone"));
+        assert!(e.to_string().starts_with("INTERNAL: internal error"));
+        assert!(e.to_string().ends_with(": disk gone"));
+        assert_eq!(StdError::source(&e).unwrap().to_string(), "disk gone");
+        let plain = AppError::not_found("x");
+        assert_eq!(plain.to_string(), "NOT_FOUND: x");
+        assert!(StdError::source(&plain).is_none());
+    }
 }

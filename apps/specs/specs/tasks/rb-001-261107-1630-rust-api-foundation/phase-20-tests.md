@@ -52,5 +52,6 @@ RB-1.2 rules; ENG-441, ENG-565. Read the plan *Success criteria*.
 - From RB-1.8: the cache/pubsub contract stubs need driver factories (memory, redis when REDIS_URL is set) supplied by the test phase. (from RB-1.8)
 - From RB-1.25: run pnpm --filter api db:migrate on an empty database (the apalis migration 20261107102247_queue_apalis_tables.sql was never executed) and a postgres enqueue/dequeue through rb_infra_queue on the app pool. (from RB-1.25)
 - From RB-1.18: run the full pnpm gen:check once (the worker did not, it is slow); it samples every rust target. (from RB-1.18)
+- From RB-1.29: containers rb1-29-pg and rb1-29-redis on 04 are stuck (Docker VM disk was read-only); docker rm -f them after Docker recovers. Queue redis driver got set_enqueue_scheduled(poll_interval) (apalis-redis promoted delayed jobs only every 30 s). gates via pnpm could not run in that worktree (no node_modules), cargo equivalents passed: rerun pnpm gates:rust in RB-1.20. (from RB-1.29)
 
 ## Log

@@ -206,15 +206,156 @@ fn parse_cron(spec: &str) -> Result<Schedule, String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: register refuses a duplicate name and an invalid name"]
-    fn register_refuses_duplicate_and_invalid() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+    use crate::job::JobError;
+
+    async fn ok(_: Job) -> JobResult {
+        Ok(())
+    }
 
     #[test]
-    #[ignore = "test ticket: schedule parses 5-field UTC specs, refuses bad specs and duplicate ids"]
-    fn schedule_parses_and_refuses() {}
+    fn register_refuses_duplicate_and_invalid() {
+        let mut r = JobRegistry::new();
+        r.register("users.send-otp", ok).unwrap();
+        r.register("users.purge", ok).unwrap();
+        assert!(matches!(
+            r.register("users.send-otp", ok),
+            Err(QueueError::DuplicateHandler(n)) if n == "users.send-otp"
+        ));
+        assert!(matches!(
+            r.register_with("Users.x", HandlerOptions::default(), ok),
+            Err(QueueError::InvalidName(_))
+        ));
+        assert!(matches!(
+            r.register_typed::<u32, _, _>("nodot", HandlerOptions::default(), |_, _| ok(dummy())),
+            Err(QueueError::InvalidName(_))
+        ));
+        assert_eq!(
+            r.names().collect::<Vec<_>>(),
+            ["users.purge", "users.send-otp"]
+        );
+        assert!(r.get("users.purge").is_some());
+        assert!(r.get("users.none").is_none());
+        assert!(format!("{r:?}").contains("users.purge"));
+
+        let mut other = JobRegistry::new();
+        other.register("users.purge", ok).unwrap();
+        assert!(matches!(
+            r.merge(other),
+            Err(QueueError::DuplicateHandler(_))
+        ));
+        let mut other = JobRegistry::new();
+        other.register("chats.close", ok).unwrap();
+        r.merge(other).unwrap();
+        assert_eq!(r.names().count(), 3);
+    }
+
+    fn dummy() -> Job {
+        Job {
+            id: "i".into(),
+            name: "a.b".into(),
+            payload: serde_json::Value::Null,
+            attempt: 1,
+            enqueued_at: chrono::Utc::now(),
+        }
+    }
+
+    #[tokio::test]
+    async fn typed_handler_decodes_or_fails_permanently() {
+        let mut r = JobRegistry::new();
+        r.register_typed::<u32, _, _>("a.typed", HandlerOptions::default(), |n, _job| async move {
+            if n == 7 {
+                Ok(())
+            } else {
+                Err(JobError::retry("not seven"))
+            }
+        })
+        .unwrap();
+        let reg = r.get("a.typed").unwrap().clone();
+        let mut job = dummy();
+        job.payload = serde_json::json!(7);
+        assert!((reg.handler)(job.clone()).await.is_ok());
+        job.payload = serde_json::json!(8);
+        assert!(!(reg.handler)(job.clone()).await.unwrap_err().is_permanent());
+        job.payload = serde_json::json!("seven");
+        assert!((reg.handler)(job).await.unwrap_err().is_permanent());
+    }
 
     #[test]
-    #[ignore = "test ticket: check fails on a declared name or schedule job without a handler"]
-    fn check_reports_missing_handler() {}
+    fn schedule_parses_and_refuses() {
+        let mut r = JobRegistry::new();
+        r.schedule("daily", "0 8 * * *", "users.purge", &serde_json::json!({}))
+            .unwrap();
+        r.schedule("every-second", "* * * * * *", "users.purge", &1)
+            .unwrap();
+        assert_eq!(r.schedules[0].spec, "0 8 * * *");
+        // 5 fields run at second 0, in UTC
+        let next = r.schedules[0].cron.upcoming(chrono::Utc).next().unwrap();
+        assert_eq!(chrono::Timelike::second(&next), 0);
+        assert_eq!(chrono::Timelike::hour(&next), 8);
+        assert!(matches!(
+            r.schedule("daily", "0 9 * * *", "users.purge", &1),
+            Err(QueueError::InvalidSchedule { .. })
+        ));
+        assert!(matches!(
+            r.schedule("", "0 9 * * *", "users.purge", &1),
+            Err(QueueError::InvalidSchedule { .. })
+        ));
+        for bad in [
+            "",
+            "nope",
+            "61 * * * *",
+            "* * * *",
+            "0 25 * * *",
+            "* * * * * * * *",
+        ] {
+            assert!(
+                matches!(
+                    r.schedule("bad", bad, "users.purge", &1),
+                    Err(QueueError::InvalidSchedule { .. })
+                ),
+                "{bad:?}"
+            );
+        }
+        assert!(matches!(
+            r.schedule("x", "0 8 * * *", "BadName", &1),
+            Err(QueueError::InvalidName(_))
+        ));
+        // a failed schedule leaves no entry behind
+        assert_eq!(r.schedules.len(), 2);
+        let mut other = JobRegistry::new();
+        other
+            .schedule("daily", "0 8 * * *", "users.purge", &1)
+            .unwrap();
+        assert!(matches!(
+            r.merge(other),
+            Err(QueueError::InvalidSchedule { .. })
+        ));
+    }
+
+    #[test]
+    fn check_reports_missing_handler() {
+        let mut r = JobRegistry::new();
+        assert!(r.check().is_ok());
+        r.declare("users.send-otp");
+        assert!(matches!(r.check(), Err(QueueError::MissingHandler(n)) if n == "users.send-otp"));
+        r.register("users.send-otp", ok).unwrap();
+        assert!(r.check().is_ok());
+        r.schedule("s", "0 8 * * *", "users.purge", &1).unwrap();
+        assert!(matches!(r.check(), Err(QueueError::MissingHandler(n)) if n == "users.purge"));
+        r.register("users.purge", ok).unwrap();
+        assert!(r.check().is_ok());
+        // merged declarations are kept
+        let mut other = JobRegistry::new();
+        other.declare("chats.close");
+        r.merge(other).unwrap();
+        assert!(matches!(r.check(), Err(QueueError::MissingHandler(n)) if n == "chats.close"));
+        // start refuses it too
+        let q = crate::QueueService::memory();
+        assert!(matches!(
+            q.start(r, crate::WorkerConfig::default()),
+            Err(QueueError::MissingHandler(_))
+        ));
+    }
 }
