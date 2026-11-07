@@ -165,26 +165,22 @@ fn psql(db: &str, sql: &str) -> String {
 
 /// The six digits of the last mail or SMS to `to` in the log.
 fn code_for(logs: &Logs, to: &str) -> String {
-    for _ in 0..1 {
-        let text = logs.text();
-        let line = text
-            .lines()
-            .rev()
-            .find(|l| {
-                l.contains(to)
-                    && (l.contains("mail (log driver)") || l.contains("sms (stub driver)"))
-            })
-            .unwrap_or_else(|| panic!("no mail or sms to {to}:\n{text}"));
-        let digits: Vec<&str> = line
-            .split(|c: char| !c.is_ascii_digit())
-            .filter(|d| d.len() == 6)
-            .collect();
-        return digits
-            .last()
-            .unwrap_or_else(|| panic!("no code in {line}"))
-            .to_string();
-    }
-    unreachable!()
+    let text = logs.text();
+    let line = text
+        .lines()
+        .rev()
+        .find(|l| {
+            l.contains(to) && (l.contains("mail (log driver)") || l.contains("sms (stub driver)"))
+        })
+        .unwrap_or_else(|| panic!("no mail or sms to {to}:\n{text}"));
+    let digits: Vec<&str> = line
+        .split(|c: char| !c.is_ascii_digit())
+        .filter(|d| d.len() == 6)
+        .collect();
+    digits
+        .last()
+        .unwrap_or_else(|| panic!("no code in {line}"))
+        .to_string()
 }
 
 fn device(id: &str) -> Value {
