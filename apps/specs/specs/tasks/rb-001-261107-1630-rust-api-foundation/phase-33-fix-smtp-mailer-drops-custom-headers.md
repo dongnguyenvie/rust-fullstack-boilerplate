@@ -1,6 +1,6 @@
 ---
-title: "RB-1.32 Fix: SMTP mailer drops custom headers"
-id: RB-1.32
+title: "RB-1.33 Fix: SMTP mailer drops custom headers"
+id: RB-1.33
 kind: phase
 plan: RB-1
 status: todo
@@ -15,10 +15,10 @@ fixes: RB-1.31
 specs: []
 created: 2026-11-07
 updated: 2026-11-07
-order: 32
+order: 33
 ---
 
-# RB-1.32 Fix: SMTP mailer drops custom headers
+# RB-1.33 Fix: SMTP mailer drops custom headers
 
 Plan: [RB-1](./plan) · found by [RB-1.31](./phase-31-tests-infra-checks)
 
@@ -30,9 +30,11 @@ Plan: [RB-1](./plan) · found by [RB-1.31](./phase-31-tests-infra-checks)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/rust-api/crates/infra/mailer/src/lib.rs` (SmtpMailer::build) only. Do not touch the test beyond removing its `#[ignore]`.
 
 ## Steps
+
+0. Read how the Go SMTP mailer applies headers (`apps/api/component/mailer/smtp`): same header names, same handling of reserved ones (From, To, Subject, Date, Message-ID).
 
 1. Reproduce from the failing test above (read it; run only that test if it is quick).
 2. Fix the implementation code, never the test; a wrong test goes in *Notes* for RB-1.31.
@@ -41,7 +43,7 @@ Plan: [RB-1](./plan) · found by [RB-1.31](./phase-31-tests-infra-checks)
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:rust`); RB-1.31 reruns the tests -->
+- [ ] `pnpm gates:rust`; `smtp_carries_custom_headers` passes with its `#[ignore]` removed. `CARGO_INCREMENTAL=0`; merge `origin/plan/rb-1` before the final gate.
 
 ## Notes
 
