@@ -181,8 +181,10 @@ RB-1.20.
 | [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21 |
+| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23 |
 | [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
+| [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
+| [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

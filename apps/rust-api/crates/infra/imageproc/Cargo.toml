@@ -6,3 +6,7 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+image.workspace = true
+thiserror.workspace = true
