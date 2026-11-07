@@ -26,3 +26,21 @@ pub fn onboarding_incomplete_consent() -> AppError {
     AppError::bad_request(codes::ONBOARDING_INCOMPLETE, "onboarding incomplete")
         .with_extra("consentRequired", true)
 }
+
+/// 400 `RESTORE_UNAVAILABLE`: the token is unknown or used, or the account is not restorable.
+pub fn restore_unavailable() -> AppError {
+    AppError::bad_request(codes::RESTORE_UNAVAILABLE, "restore unavailable")
+}
+
+/// 403 `ACCOUNT_BANNED`.
+pub fn account_banned() -> AppError {
+    AppError::forbidden(codes::ACCOUNT_BANNED, "account banned")
+}
+
+/// 403 `ACCOUNT_SUSPENDED` with `until` (null when open ended), as Go writes the time.
+pub fn account_suspended(until: Option<chrono::DateTime<chrono::Utc>>) -> AppError {
+    AppError::forbidden(codes::ACCOUNT_SUSPENDED, "account suspended").with_extra(
+        "until",
+        until.map(|t| t.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)),
+    )
+}

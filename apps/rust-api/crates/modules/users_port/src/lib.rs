@@ -59,3 +59,35 @@ impl From<CreateAuthMemberError> for AppError {
         }
     }
 }
+
+/// Topic `users.deleted`: the member deleted their account (ACC-60); the sessions end and the
+/// purge is scheduled.
+pub const DELETED: &str = "users.deleted";
+
+/// The payload of `users.deleted`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Deleted {
+    pub user_id: String,
+}
+
+/// Topic `users.restored`: a deleted account was restored within the 30 days (ACC-62).
+pub const RESTORED: &str = "users.restored";
+
+/// The payload of `users.restored`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Restored {
+    pub user_id: String,
+}
+
+/// Topic `users.purged`: the purge removed the member's data (ACC-61); modules owning member data
+/// listen and delete or anonymise their rows.
+pub const PURGED: &str = "users.purged";
+
+/// The payload of `users.purged`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Purged {
+    pub user_id: String,
+}
