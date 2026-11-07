@@ -3,7 +3,7 @@ title: "RB-3.5 Module auth: Google, Apple and Facebook sign-in, identity verifie
 id: RB-3.5
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,8 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 5
 started: "2026-11-08"
-minutes: 6
-started_at: "2026-11-07T20:41:41.491Z"
+minutes: 10
+finished: "2026-11-08"
 ---
 
 # RB-3.5 Module auth: Google, Apple and Facebook sign-in, identity verifiers, Apple grants
@@ -76,7 +76,9 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 - Shared one-line edits (RB-3.4 runs beside this phase): `mod` lines in `auth/src/{app,http}/mod.rs`, route lines, error variants in `auth/src/domain/errors.rs`; list them here, the coordinator merges both sides.
 - **Shipped (part 1, steps 1-3)**: provider IO in `auth/src/infra/idp/{mod,jwks,verifier,apple_grant}.rs` (not `app/idp/`: `check:structure` keeps `app/` flat, ENG-582); the traits `IdentityVerifier`, `AppleGrants`, `Idp`, `IdpSettings` and `verify_google` / `verify_apple` / `verify_facebook` in `app/identity_tokens.rs`; `AppleGrantStore`, `store_apple_grant`, `revoke_apple_grant` and the `AccountsProvider` methods of the same names in `app/apple_grants.rs`; the SQL in `infra/apple_grants.rs`.
-- **Left (step 4)**: `signInWithGoogle`, `signInWithApple`, `signInWithFacebook` (`app/sign_in_with_*.rs`, `http/sign_in_with_*.rs`) wait on RB-3.4's shared `sign_in.rs` signer (identities store, members create / set name, ban list, appeals, sign-up consent, DeviceInput / ConsentInput DTOs, public rate limit); the coordinator chose not to duplicate it here.
+- **Shipped (part 2, step 4)**: `signInWithGoogle`, `signInWithApple`, `signInWithFacebook` (`app/sign_in_with_*.rs`, `http/sign_in_with_*.rs`, from `pnpm gen rust:operation`) through RB-3.4's shared `UseCases::sign_in`, public rate limit as Go; Apple joins `givenName` / `familyName` (the token name is ignored) and stores the grant after the sign-in when a code and an audience are present. Edits outside *Files owned*: `app/sign_in.rs` + `VerifiedSignIn::from_identity` (Go `fromVerified`); `http/schemas.rs` + `sign_in_context` (Go `signInContext`, `VerifyOtpInput::into_parts` now uses it); `app/mod.rs` three `mod` lines and `pub use sign_in_with_apple::AppleSignIn`; `http/mod.rs` three `mod` and three route lines. `check:rust-contract` counts the three as equal to Go; on the merged tip it still reports 9 differences, all users schemas of RB-3.7 / RB-3.8 (`AccountDeletionBody`, `DeleteAccountInput.reason` nullable, `DataExportOutputBody.dataExport` nullable, `RestoredSession`, `RestoreDeviceInput`): users cannot reuse auth's `AuthPayload` / `DeviceInput` without a shared schema crate, which `check:schema-names` requires; left to the coordinator.
+- Tests needed (part 2): unit `app/sign_in_with_{google,apple,facebook}.rs` (verify then sign in; Apple name join and grant rule; Facebook kind rules); http `http/sign_in_with_{google,apple,facebook}.rs` (session, 422 limits, INVALID_ID_TOKEN, 429).
+- **Was left (step 4)**: `signInWithGoogle`, `signInWithApple`, `signInWithFacebook` (`app/sign_in_with_*.rs`, `http/sign_in_with_*.rs`) wait on RB-3.4's shared `sign_in.rs` signer (identities store, members create / set name, ban list, appeals, sign-up consent, DeviceInput / ConsentInput DTOs, public rate limit); the coordinator chose not to duplicate it here.
 - Edits outside *Files owned*: `auth_port/src/lib.rs` + `VerifiedIdentity` (Go `port.VerifiedIdentity`); `app/mod.rs` `mod apple_grants;`, `mod identity_tokens;`, two `pub use` lines, `Components` / `UseCases` fields `idp`, `grant_store`; `app/accounts.rs` field `cases` made `pub(super)`; `domain/errors.rs` + `invalid_id_token()`; `infra/mod.rs` `mod apple_grants;`, `pub mod idp;`; `lib.rs` `fn idp(deps)` wiring from `config.auth`; `auth/Cargo.toml` + `jsonwebtoken`, `reqwest`, `rb_kernel_config` (all already pinned in the workspace, no new library). No config change: every Go env var exists.
 - Values equal to Go: provider client timeout 8 s; JWKS cache TTL 24 h, refetch floor 1 min, stale key kept on outage; RS256 only, issuer checked, `exp` required, no leeway; Apple client secret ES256, `kid`, 5 min, `aud` [`https://appleid.apple.com`]. URLs: `https://appleid.apple.com/auth/keys`, `/auth/token`, `/auth/revoke`; `https://www.facebook.com/.well-known/oauth/openid/jwks/`; `https://graph.facebook.com/debug_token`, `/me?fields=id,email,first_name`.
 - Differs from Go: Google uses `https://www.googleapis.com/oauth2/v3/certs` through the same JWKS cache (24 h TTL, issuers `accounts.google.com` and `https://accounts.google.com`, RS256) instead of `google.golang.org/api/idtoken`, which caches by the response's Cache-Control and also takes ES256 keys (Google's sign-in certs are RSA only).
@@ -88,3 +90,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): idp verifiers, Apple grants and AccountsProvider verify/store/revoke shipped; signInWithGoogle/Apple/Facebook wait on RB-3.4 sign_in.rs
 - 2026-11-08 blocked → in-progress (Nolan): resume: step 4 sign-in operations on RB-3.4 sign_in.rs
+- 2026-11-08 in-progress → done (Nolan) in 10m: signInWithGoogle/Apple/Facebook on the shared sign_in.rs; contract equal for the three; 9 users (RB-3.7/3.8) schema diffs remain on the merged tip
