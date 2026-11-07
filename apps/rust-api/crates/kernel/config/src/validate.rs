@@ -2,6 +2,10 @@
 
 use crate::{Config, ConfigError, DeployMode, Driver, SmsProvider};
 
+/// The public half of the RS256 pair `.env.example` once shipped (ENG-576); its private half is
+/// public, so production refuses it. The same constant as the Go loader's test.
+const SAMPLE_JWT_PUBLIC_KEY: &str = "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUF0VjNyNEhVT3VwQ0RxRHVKUkFpRgo4TVRsWkVmbnJFQlZSYXZ4SEdncmRkYk4wOWthMnBCQmtreFd3ZG0wTE1CK1VRK0hISDdXZzFQL1FsVS9jQTRzCmo1WjdENlZKRllUWkFyYS9ULzhnQ2x4Vzg4dUdER25PWEVULzFodkpLbUhPVTdibnlLeDc5VlZwalQzdTFRRkYKQmdyeWdTbWZXUWROeXp0L0tEd1BBQmRUaSt5Y0ZDSGRSaGNHVENST2VOcEtzN3BaNHNFNXFmb2pEODcyeHRENAo4ampvZnQrTDN3NDFnVTlHMWFHNFFmZ0d1cnkwOFJOQUo1ZkpQcDVTYWhmU2EydU53dG42SytycEs3MThocVVMCmVoYUtGZTl4ZW5OaU1RRytCMXBjbDRKWHZkZmNWZSswaXMvOEs0ZlFpM0d3a0FOT213OHNrMFcvNllPMGdFM1UKVFFJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==";
+
 impl Config {
     pub(crate) fn validate(&self) -> Vec<ConfigError> {
         let mut errs = Vec::new();
@@ -24,6 +28,17 @@ impl Config {
                         when: "in production",
                     });
                 }
+            }
+            if self
+                .auth
+                .jwt_public_key
+                .as_ref()
+                .is_some_and(|k| k.expose().trim() == SAMPLE_JWT_PUBLIC_KEY)
+            {
+                errs.push(ConfigError::Refused {
+                    var: "JWT_PUBLIC_KEY",
+                    reason: "is the sample key; generate a pair".into(),
+                });
             }
             if matches!(self.sms.provider, SmsProvider::Stub | SmsProvider::Email) {
                 errs.push(ConfigError::Refused {
