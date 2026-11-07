@@ -3,19 +3,22 @@ title: "RB-1.27 Fix: push: Expo push service like Go, drop FCM/APNs"
 id: RB-1.27
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-27
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 27
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.27 Fix: push: Expo push service like Go, drop FCM/APNs
@@ -30,7 +33,7 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: apps/rust-api/crates/infra/push (expo driver, fcm/apns removed), crates/app/src/drivers.rs, crates/kernel/config/src/groups.rs, Cargo.toml, engineering.md ENG-587
 
 ## Steps
 
@@ -41,8 +44,11 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:rust`); RB-1.20 reruns the tests -->
+- [x] pnpm gates:rust
 
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: ExpoSender (reqwest, Go request shape, chunks 100/1000, tickets, receipts, status errors) replaces FCM/APNs; log driver kept; rb_app always builds Expo with EXPO_ACCESS_TOKEN (empty allowed); a2 pin, PUSH_PROVIDER, Provider removed. Tests needed (unit): request shape/omitempty/chunking, ticket mapping, receipts chunking (ignored stubs in lib.rs).
