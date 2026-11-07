@@ -21,6 +21,9 @@ mod revoke_session;
 mod send_phone_changed_notice;
 mod session_issuer;
 mod sign_in;
+mod sign_in_with_apple;
+mod sign_in_with_facebook;
+mod sign_in_with_google;
 mod sign_out;
 mod sign_out_everywhere;
 mod subscriptions_reads;
@@ -40,6 +43,7 @@ pub use ports::{
     BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
 };
 pub use sign_in::SignInContext;
+pub use sign_in_with_apple::AppleSignIn;
 pub use subscriptions_reads::SubscriptionsReadsProvider;
 pub use validator::MemberTokenValidator;
 

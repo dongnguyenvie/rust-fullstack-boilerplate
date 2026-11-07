@@ -286,21 +286,27 @@ impl VerifyOtpInput {
     ) -> Result<(String, String, crate::app::SignInContext), AppError> {
         check_uuid("body.challengeId", &self.challenge_id)?;
         check_max("body.code", &self.code, 16)?;
-        let consent = self
-            .consent
-            .map(|c| c.into_versions("body.consent"))
-            .transpose()?;
-        let device = self.device.into_port("body.device")?;
-        Ok((
-            self.challenge_id,
-            self.code,
-            crate::app::SignInContext {
-                consent,
-                device,
-                meta: client_meta(ctx),
-            },
-        ))
+        let sc = sign_in_context(self.consent, self.device, ctx)?;
+        Ok((self.challenge_id, self.code, sc))
     }
+}
+
+/// The checked consent and device of a sign-in body with the request's client (Go
+/// `signInContext`).
+pub fn sign_in_context(
+    consent: Option<ConsentInput>,
+    device: DeviceInput,
+    ctx: &RequestContext,
+) -> Result<crate::app::SignInContext, AppError> {
+    let consent = consent
+        .map(|c| c.into_versions("body.consent"))
+        .transpose()?;
+    let device = device.into_port("body.device")?;
+    Ok(crate::app::SignInContext {
+        consent,
+        device,
+        meta: client_meta(ctx),
+    })
 }
 
 // The response of a code request.

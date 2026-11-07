@@ -3,7 +3,7 @@ title: "RB-3.5 Module auth: Google, Apple and Facebook sign-in, identity verifie
 id: RB-3.5
 kind: phase
 plan: RB-3
-status: blocked
+status: in-progress
 area: rust
 model: opus
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 5
 started: "2026-11-08"
 minutes: 6
+started_at: "2026-11-07T20:41:41.491Z"
 ---
 
 # RB-3.5 Module auth: Google, Apple and Facebook sign-in, identity verifiers, Apple grants
@@ -86,3 +87,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): idp verifiers, Apple grants and AccountsProvider verify/store/revoke shipped; signInWithGoogle/Apple/Facebook wait on RB-3.4 sign_in.rs
+- 2026-11-08 blocked → in-progress (Nolan): resume: step 4 sign-in operations on RB-3.4 sign_in.rs
