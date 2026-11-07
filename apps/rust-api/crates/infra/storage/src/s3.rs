@@ -1,13 +1,16 @@
-//! The S3-compatible driver (AWS S3, MinIO, R2) on opendal. Blank credentials still build the
+//! The S3-compatible driver (AWS S3, MinIO, R2) on aws-sdk-s3. Blank credentials still build the
 //! driver: the app boots and only the first storage call fails.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
 
 use async_trait::async_trait;
+use aws_sdk_s3::Client;
+use aws_sdk_s3::config::{BehaviorVersion, Credentials, Region};
+use aws_sdk_s3::error::{DisplayErrorContext, SdkError};
+use aws_sdk_s3::presigning::PresigningConfig;
+use aws_sdk_s3::primitives::ByteStream;
 use chrono::Utc;
-use opendal::services::S3;
-use opendal::{ErrorKind, Operator};
 
 use crate::{ObjectInfo, ObjectStore, PutRequest, StorageError, StorageResult};
 
@@ -18,8 +21,7 @@ pub struct S3Options {
     pub region: String,
     pub access_key_id: Option<String>,
     pub secret_access_key: Option<String>,
-    /// A custom endpoint (MinIO, R2); opendal addresses it path-style, so `force_path_style`
-    /// needs no switch.
+    /// A custom endpoint (MinIO, R2); addressed path-style.
     pub endpoint: Option<String>,
     /// Prepended to every key; a `/` is added when missing.
     pub key_prefix: String,
@@ -27,7 +29,7 @@ pub struct S3Options {
 
 /// The S3 [`ObjectStore`].
 pub struct S3Store {
-    op: Operator,
+    client: Client,
     bucket: String,
     prefix: String,
 }
@@ -35,24 +37,29 @@ pub struct S3Store {
 impl S3Store {
     /// Builds the client (no network call).
     pub fn new(o: S3Options) -> StorageResult<Self> {
-        let mut b = S3::default()
-            .bucket(&o.bucket)
-            .region(&o.region)
-            .disable_ec2_metadata();
+        let mut c = aws_sdk_s3::Config::builder()
+            .behavior_version(BehaviorVersion::latest())
+            .region(Region::new(o.region.clone()))
+            .force_path_style(true);
         if let Some(k) = o.access_key_id.as_deref().filter(|k| !k.is_empty()) {
-            b = b.access_key_id(k);
-            b = b.secret_access_key(o.secret_access_key.as_deref().unwrap_or_default());
+            c = c.credentials_provider(Credentials::new(
+                k,
+                o.secret_access_key.clone().unwrap_or_default(),
+                None,
+                None,
+                "rb-static",
+            ));
         }
         if let Some(e) = o.endpoint.as_deref().filter(|e| !e.is_empty()) {
-            b = b.endpoint(e);
+            c = c.endpoint_url(e);
         }
-        let op = Operator::new(b).map_err(|e| StorageError::Config(e.to_string()))?;
+        let client = Client::from_conf(c.build());
         let mut prefix = o.key_prefix;
         if !prefix.is_empty() && !prefix.ends_with('/') {
             prefix.push('/');
         }
         Ok(Self {
-            op,
+            client,
             bucket: o.bucket,
             prefix,
         })
@@ -63,12 +70,20 @@ impl S3Store {
     }
 }
 
-fn map(e: opendal::Error) -> StorageError {
-    if e.kind() == ErrorKind::NotFound {
-        StorageError::NotFound
-    } else {
-        StorageError::Backend(e.to_string())
+fn map<E>(e: SdkError<E>) -> StorageError
+where
+    E: std::error::Error + Send + Sync + 'static,
+{
+    if let SdkError::ServiceError(s) = &e
+        && s.raw().status().as_u16() == 404
+    {
+        return StorageError::NotFound;
     }
+    StorageError::Backend(DisplayErrorContext(&e).to_string())
+}
+
+fn presign_cfg(ttl: Duration) -> StorageResult<PresigningConfig> {
+    PresigningConfig::expires_in(ttl).map_err(|e| StorageError::Config(e.to_string()))
 }
 
 #[async_trait]
@@ -77,27 +92,30 @@ impl ObjectStore for S3Store {
         &self,
         key: &str,
         content_type: &str,
-        _size: u64,
+        size: u64,
         ttl: Duration,
     ) -> StorageResult<PutRequest> {
-        // opendal signs the content type but cannot sign the length; the files module checks the
-        // stored size with `head` when the upload is confirmed (RB-1.12 Notes).
+        // Content-Type and Content-Length are signed, like the Go API: a body of another size or
+        // type is rejected by the store.
         let req = self
-            .op
-            .presign_write_with(&self.key(key), ttl)
+            .client
+            .put_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
             .content_type(content_type)
+            .content_length(i64::try_from(size).unwrap_or(i64::MAX))
+            .presigned(presign_cfg(ttl)?)
             .await
             .map_err(map)?;
         let headers: BTreeMap<String, String> = req
-            .header()
-            .iter()
-            .filter(|(n, _)| !n.as_str().eq_ignore_ascii_case("host"))
-            .filter_map(|(n, v)| Some((n.as_str().to_owned(), v.to_str().ok()?.to_owned())))
+            .headers()
+            .filter(|(n, _)| !n.eq_ignore_ascii_case("host"))
+            .map(|(n, v)| (n.to_owned(), v.to_owned()))
             .collect();
         let expires_at = Utc::now() + chrono::Duration::from_std(ttl).unwrap_or_default();
         Ok(PutRequest {
-            url: req.uri().to_string(),
-            method: req.method().as_str().to_owned(),
+            url: req.uri().to_owned(),
+            method: req.method().to_owned(),
             headers,
             expires_at,
         })
@@ -105,42 +123,81 @@ impl ObjectStore for S3Store {
 
     async fn presign_get(&self, key: &str, ttl: Duration) -> StorageResult<String> {
         let req = self
-            .op
-            .presign_read(&self.key(key), ttl)
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
+            .presigned(presign_cfg(ttl)?)
             .await
             .map_err(map)?;
-        Ok(req.uri().to_string())
+        Ok(req.uri().to_owned())
     }
 
     async fn head(&self, key: &str) -> StorageResult<ObjectInfo> {
-        let m = self.op.stat(&self.key(key)).await.map_err(map)?;
+        let m = self
+            .client
+            .head_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
+            .send()
+            .await
+            .map_err(map)?;
         Ok(ObjectInfo {
-            size: m.content_length(),
+            size: u64::try_from(m.content_length().unwrap_or(0)).unwrap_or(0),
             content_type: m.content_type().unwrap_or_default().to_owned(),
-            etag: m.etag().unwrap_or_default().trim_matches('"').to_owned(),
+            etag: m.e_tag().unwrap_or_default().trim_matches('"').to_owned(),
         })
     }
 
     async fn delete(&self, key: &str) -> StorageResult<()> {
-        self.op.delete(&self.key(key)).await.map_err(map)
+        self.client
+            .delete_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
+            .send()
+            .await
+            .map(|_| ())
+            .map_err(map)
     }
 
     async fn get(&self, key: &str) -> StorageResult<Vec<u8>> {
-        Ok(self.op.read(&self.key(key)).await.map_err(map)?.to_vec())
+        let o = self
+            .client
+            .get_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
+            .send()
+            .await
+            .map_err(map)?;
+        let b = o
+            .body
+            .collect()
+            .await
+            .map_err(|e| StorageError::Backend(e.to_string()))?;
+        Ok(b.into_bytes().to_vec())
     }
 
     async fn put(&self, key: &str, data: Vec<u8>, content_type: &str) -> StorageResult<()> {
-        self.op
-            .write_with(&self.key(key), data)
+        self.client
+            .put_object()
+            .bucket(&self.bucket)
+            .key(self.key(key))
             .content_type(content_type)
+            .body(ByteStream::from(data))
+            .send()
             .await
             .map(|_| ())
             .map_err(map)
     }
 
     async fn copy(&self, src_key: &str, dst_key: &str) -> StorageResult<()> {
-        self.op
-            .copy(&self.key(src_key), &self.key(dst_key))
+        let src = format!("{}/{}", self.bucket, self.key(src_key));
+        self.client
+            .copy_object()
+            .bucket(&self.bucket)
+            .copy_source(src)
+            .key(self.key(dst_key))
+            .send()
             .await
             .map(|_| ())
             .map_err(map)
