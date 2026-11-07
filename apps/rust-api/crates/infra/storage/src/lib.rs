@@ -85,10 +85,3 @@ pub trait ObjectStore: Send + Sync {
     /// The bucket the keys live in.
     fn bucket(&self) -> &str;
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: key prefix is added once and a leading slash is trimmed"]
-    fn key_prefix_normalised() {}
-}

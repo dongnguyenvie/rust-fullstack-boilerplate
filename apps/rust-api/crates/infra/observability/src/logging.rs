@@ -65,3 +65,98 @@ pub fn init_logging(o: &LogOptions) -> Result<(), String> {
     }
     .map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn level_maps_and_unknown_is_info() {
+        assert_eq!(level_directive("debug"), "debug");
+        assert_eq!(level_directive("INFO"), "info");
+        assert_eq!(level_directive("Warn"), "warn");
+        assert_eq!(level_directive("error"), "error");
+        assert_eq!(level_directive("trace"), "info");
+        assert_eq!(level_directive(""), "info");
+        assert_eq!(level_directive("loud"), "info");
+    }
+
+    #[test]
+    fn format_follows_environment() {
+        assert_eq!(LogOptions::for_env("info", true).format, LogFormat::Json);
+        assert_eq!(
+            LogOptions::for_env("debug", false).format,
+            LogFormat::Pretty
+        );
+        assert_eq!(LogOptions::for_env("warn", true).level, "warn");
+    }
+
+    /// Child half: installs the JSON logger and writes events; run by `production_logs_json_lines`.
+    #[test]
+    fn json_child() {
+        if std::env::var("RB_LOG_CHILD").is_err() {
+            return;
+        }
+        let level = std::env::var("RB_LOG_LEVEL").unwrap_or_default();
+        init_logging(&LogOptions::for_env(&level, true)).unwrap();
+        assert!(
+            init_logging(&LogOptions::for_env(&level, true)).is_err(),
+            "second init refused"
+        );
+        tracing::debug!("child-debug");
+        tracing::info!(user = 7, "child-info");
+        tracing::warn!("child-warn");
+    }
+
+    fn child(level: &str) -> Vec<serde_json::Value> {
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "logging::tests::json_child",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("RB_LOG_CHILD", "1")
+            .env("RB_LOG_LEVEL", level)
+            .env_remove("RUST_LOG")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        String::from_utf8(out.stdout)
+            .unwrap()
+            .lines()
+            // the harness prints `test name ... ` before the first line
+            .filter_map(|l| l.find('{').map(|i| &l[i..]))
+            .map(|l| serde_json::from_str(l).unwrap_or_else(|e| panic!("{l}: {e}")))
+            .collect()
+    }
+
+    #[test]
+    fn production_logs_json_lines() {
+        let lines = child("info");
+        let msgs: Vec<&str> = lines
+            .iter()
+            .map(|l| l["message"].as_str().unwrap_or(""))
+            .collect();
+        assert!(
+            msgs.contains(&"child-info") && msgs.contains(&"child-warn"),
+            "{msgs:?}"
+        );
+        assert!(
+            !msgs.contains(&"child-debug"),
+            "debug is below info: {msgs:?}"
+        );
+        let info = lines.iter().find(|l| l["message"] == "child-info").unwrap();
+        assert_eq!(info["level"], "INFO");
+        assert_eq!(info["user"], 7, "fields are flattened into the object");
+        // an unknown level is info; debug turns debug on; error hides warn
+        assert!(!child("loud").iter().any(|l| l["message"] == "child-debug"));
+        assert!(child("debug").iter().any(|l| l["message"] == "child-debug"));
+        assert!(!child("error").iter().any(|l| l["message"] == "child-warn"));
+    }
+}

@@ -3,18 +3,21 @@ title: "RB-1.31 Tests C: security, storage, imageproc, mailer, sms, push, checks
 id: RB-1.31
 kind: phase
 plan: RB-1
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
-blocked_by: [RB-1.19, RB-1.27, RB-1.28]
+owner: Nolan
+branch: task/rb-1-31
+blocked_by: [RB-1.19, RB-1.27, RB-1.28, RB-1.32]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 31
+started: "2026-11-07"
+rerun: yes
+minutes: 22
 ---
 
 # RB-1.31 Tests C: security, storage, imageproc, mailer, sms, push, checks, generators
@@ -51,7 +54,17 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 
 ## Notes
 
+- Covered: security (Go↔Rust JWT, argon2id and AES-GCM interchange, fixture `apps/rust-api/tests/fixtures/go-security.json` made by Go; Rust→Go proven once via `RB_EMIT_DIR` and a Go verifier), storage, imageproc (EXIF orientation, WebP, bounds), mailer, sms, push, audit, observability; fixture tests for the four checks (`apps/rust-api/tools/*.test.mjs`, run with `node --test`).
+- MinIO could not be pulled (image pull denied), so storage uses offline presign plus a mock S3 for head. No HEIC/libheif run.
+- Audit tests need `TEST_DATABASE_URL` (a Postgres with the goose migrations applied); Docker went read-only, so a local Postgres on port 55601 was used.
+- Bug filed as RB-1.32: `SmtpMailer::build` drops `Message.headers`; `smtp_carries_custom_headers` is `#[ignore]`d with that reason.
+- Not filed: `init_sentry` panics on an out-of-range explicit traces sample rate.
+- Test modules allow `clippy::unwrap_used` / `expect_used` locally.
+- `pnpm gen:check` failed only on a full disk and my temp Go program (since removed); rerun after the merge.
+
 
 ## Log
 
 - 2026-11-07 todo → todo: reopened: worker wrote no tests because run notes said none; test phases must write real tests
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → blocked (Nolan): waiting for RB-1.32
