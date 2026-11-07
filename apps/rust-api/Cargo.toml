@@ -22,7 +22,7 @@ tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "signal"
 axum = { version = "=0.8.9", default-features = false, features = ["json", "query", "tokio", "http1", "http2", "matched-path", "original-uri"] }
 tower = { version = "=0.5.3", default-features = false, features = ["util", "timeout", "limit"] }
 tower-http = { version = "=0.7.1", default-features = false, features = ["trace", "cors", "compression-gzip", "request-id", "timeout", "catch-panic", "sensitive-headers", "limit"] }
-utoipa = { version = "=6.0.0", features = ["uuid", "chrono"] }
+utoipa = { version = "=6.0.0", features = ["uuid", "chrono", "yaml"] }
 utoipa-axum = "=0.3.0"
 sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
 async-trait = "=0.1.92"

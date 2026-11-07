@@ -1,0 +1,77 @@
+//! [`HttpError`]: an [`AppError`] answered as `application/problem+json` (ENG-585), the Go
+//! `problem.Write` / `problem.From`. The response carries a [`ProblemBody`] extension, so the
+//! request-context middleware fills `requestId` and logs a 5xx with it (the cause is logged, never
+//! sent).
+
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use rb_kernel_core::{AppError, Problem, problem};
+
+/// What handlers return: `Result<T, HttpError>`.
+pub type HttpResult<T> = Result<T, HttpError>;
+
+/// The error type of every handler; `?` converts an [`AppError`] into it.
+#[derive(Debug)]
+pub struct HttpError(pub AppError);
+
+impl From<AppError> for HttpError {
+    fn from(err: AppError) -> Self {
+        Self(err)
+    }
+}
+
+impl IntoResponse for HttpError {
+    fn into_response(self) -> Response {
+        problem_response(&self.0)
+    }
+}
+
+/// The problem of a response, kept in its extensions until the request-context middleware renders
+/// it with the request id.
+#[derive(Debug, Clone)]
+pub(crate) struct ProblemBody {
+    pub(crate) problem: Problem,
+    /// The error line to log at ERROR with the request id (a 5xx with its cause), if any.
+    pub(crate) log: Option<String>,
+}
+
+/// Answers `err`; a 5xx is logged with its cause by the request-context middleware.
+pub fn problem_response(err: &AppError) -> Response {
+    let log = err.is_server_error().then(|| err.to_string());
+    render(Problem::from_error(err, None), log)
+}
+
+/// Answers `err` without the ERROR line (the caller logged it already, at its own level: the
+/// request deadline at WARN, `/readyz` not at all), like Go `problem.Write(c, nil, …)`.
+pub fn quiet_problem_response(err: &AppError) -> Response {
+    render(Problem::from_error(err, None), None)
+}
+
+fn render(problem: Problem, log: Option<String>) -> Response {
+    let mut res = body_response(&problem);
+    res.extensions_mut().insert(ProblemBody { problem, log });
+    res
+}
+
+/// Serialises `problem` with its status and content type.
+pub(crate) fn body_response(problem: &Problem) -> Response {
+    let status = StatusCode::from_u16(problem.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let body = serde_json::to_vec(problem).unwrap_or_default();
+    let mut res = (status, body).into_response();
+    res.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static(problem::CONTENT_TYPE),
+    );
+    res
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: HttpError answers the status, application/problem+json and the Go Problem body"]
+    fn http_error_body() {}
+
+    #[test]
+    #[ignore = "test ticket: a 5xx never sends its cause, only the log line carries it"]
+    fn server_error_hides_cause() {}
+}

@@ -6,3 +6,7 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+rb_kernel_http = { path = "../../kernel/http" }
+anyhow.workspace = true

@@ -11,6 +11,7 @@ dist
 apps/web/app/core/api/__generated__
 apps/mobile/src/core/api/__generated__
 apps/api/openapi.yaml
+apps/rust-api/openapi.yaml
 
 # Lock files
 pnpm-lock.yaml
