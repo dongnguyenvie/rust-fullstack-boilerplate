@@ -557,25 +557,269 @@ impl Closer for Hub {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: send_to_user reaches every socket of the member (memory pubsub, two hubs)"]
-    fn send_to_user_fans_out_across_hubs() {}
-    #[test]
-    #[ignore = "test ticket: join then send_to_room reaches the member; after leave it does not"]
-    fn join_send_to_room_leave() {}
-    #[test]
-    #[ignore = "test ticket: the socket above max_sockets_per_member closes with 4029"]
-    fn cap_closes_with_4029() {}
-    #[test]
-    #[ignore = "test ticket: a reader that never reads closes with 4008 after SEND_BUFFER envelopes"]
-    fn slow_reader_closes_with_4008() {}
-    #[test]
-    #[ignore = "test ticket: close_user closes with the code; close_session only that session"]
-    fn close_user_and_close_session() {}
-    #[test]
-    #[ignore = "test ticket: SessionCheck false after a ping closes with 4001 (paused tokio clock)"]
-    fn recheck_false_closes_with_4001() {}
-    #[test]
-    #[ignore = "test ticket: Hub::close sends 1001, waits for handshakes, cuts at the budget and refuses new sockets"]
-    fn close_waits_then_cuts() {}
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::time::Duration;
+
+    use async_trait::async_trait;
+    use futures_util::StreamExt;
+
+    use super::SEND_BUFFER;
+    use crate::testutil::*;
+    use crate::{Closer, Envelope, RealtimeError, Sender, SessionCheck, close_code};
+
+    #[tokio::test]
+    async fn send_to_user_fans_out_across_hubs() {
+        // Two processes on one pub/sub: the sender is on hub B, the sockets on A and B.
+        let ps = pubsub();
+        let (a, b) = (hub(&ps, 0), hub(&ps, 0));
+        let (addr_a, addr_b) = (serve(&a).await, serve(&b).await);
+        let mut u1_a = connect(addr_a, "user=u1").await;
+        let mut u1_a2 = connect(addr_a, "user=u1&session=s2").await;
+        let mut u1_b = connect(addr_b, "user=u1").await;
+        let mut u2_a = connect(addr_a, "user=u2").await;
+        wait_sockets(&a, 3).await;
+        wait_sockets(&b, 1).await;
+        // The subscriptions are made right after the upgrade: give them a moment.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        b.send_to_user("u1", &envelope("hello", 1)).await.unwrap();
+        for ws in [&mut u1_a, &mut u1_a2, &mut u1_b] {
+            let e = next_envelope(ws).await;
+            assert_eq!(e, envelope("hello", 1));
+        }
+        assert!(silent(&mut u2_a, 200).await, "another member gets nothing");
+    }
+
+    #[tokio::test]
+    async fn join_send_to_room_leave() {
+        let ps = pubsub();
+        let (a, b) = (hub(&ps, 0), hub(&ps, 0));
+        let (addr_a, addr_b) = (serve(&a).await, serve(&b).await);
+        let mut member = connect(addr_a, "user=u1").await;
+        let mut other = connect(addr_b, "user=u2").await;
+        wait_sockets(&a, 1).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        // Not joined yet.
+        b.send_to_room("r1", &envelope("room", 0)).await.unwrap();
+        assert!(silent(&mut member, 200).await);
+
+        // Joined from the other process: the member's socket now listens to the room.
+        b.join("u1", "r1").await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        b.send_to_room("r1", &envelope("room", 1)).await.unwrap();
+        assert_eq!(next_envelope(&mut member).await, envelope("room", 1));
+        // Joining twice does not deliver twice.
+        b.join("u1", "r1").await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        b.send_to_room("r1", &envelope("room", 2)).await.unwrap();
+        assert_eq!(next_envelope(&mut member).await, envelope("room", 2));
+        assert!(silent(&mut member, 200).await);
+        assert!(
+            silent(&mut other, 50).await,
+            "a member that did not join gets nothing"
+        );
+
+        b.leave("u1", "r1").await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        b.send_to_room("r1", &envelope("room", 3)).await.unwrap();
+        assert!(silent(&mut member, 300).await);
+        // The member topic still works after leaving.
+        a.send_to_user("u1", &envelope("direct", 4)).await.unwrap();
+        assert_eq!(next_envelope(&mut member).await, envelope("direct", 4));
+    }
+
+    #[tokio::test]
+    async fn cap_closes_with_4029() {
+        let ps = pubsub();
+        let h = hub(&ps, 2);
+        let addr = serve(&h).await;
+        let mut first = connect(addr, "user=u1").await;
+        let _second = connect(addr, "user=u1").await;
+        wait_sockets(&h, 2).await;
+
+        // The third is accepted, then closed with 4029 so the client sees the code.
+        let mut third = connect(addr, "user=u1").await;
+        let (code, _) = next_close(&mut third).await;
+        assert_eq!(code, close_code::TOO_MANY_SOCKETS);
+        assert_eq!(h.open_sockets(), 2);
+        // The cap is per member: another member connects.
+        let mut other = connect(addr, "user=u2").await;
+        wait_sockets(&h, 3).await;
+        // The first sockets are untouched.
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        h.send_to_user("u1", &envelope("still", 1)).await.unwrap();
+        assert_eq!(next_envelope(&mut first).await, envelope("still", 1));
+        assert!(silent(&mut other, 50).await);
+        // A freed slot is reusable.
+        drop(first);
+        wait_sockets(&h, 2).await;
+        let _again = connect(addr, "user=u1").await;
+        wait_sockets(&h, 3).await;
+    }
+
+    #[tokio::test]
+    async fn slow_reader_closes_with_4008() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let addr = serve(&h).await;
+        let mut slow = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        // Big envelopes the client does not read: kernel buffers fill, the socket's queue of
+        // SEND_BUFFER envelopes fills, the next one closes it.
+        let big = "x".repeat(256 * 1024);
+        let e = Envelope::new("big", &big).unwrap();
+        for _ in 0..(SEND_BUFFER * 8) {
+            h.send_to_user("u1", &e).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(2)).await;
+        }
+        // The client reads again: it gets what was buffered, then the close frame.
+        let (code, reason) = next_close(&mut slow).await;
+        assert_eq!(code, close_code::TOO_SLOW);
+        assert_eq!(reason, "too slow");
+        wait_sockets(&h, 0).await;
+    }
+
+    #[tokio::test]
+    async fn close_user_and_close_session() {
+        let ps = pubsub();
+        let (a, b) = (hub(&ps, 0), hub(&ps, 0));
+        let (addr_a, addr_b) = (serve(&a).await, serve(&b).await);
+        let mut s1 = connect(addr_a, "user=u1&session=s1").await;
+        let mut s2 = connect(addr_b, "user=u1&session=s2").await;
+        let mut other = connect(addr_a, "user=u2&session=s3").await;
+        wait_sockets(&a, 2).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+
+        // One session of the member, asked from the other process.
+        b.close_session("u1", "s1", close_code::SESSION_ENDED, "signed out")
+            .await
+            .unwrap();
+        let (code, reason) = next_close(&mut s1).await;
+        assert_eq!((code, reason.as_str()), (4001, "signed out"));
+        assert!(silent(&mut s2, 200).await, "the other session stays open");
+        wait_sockets(&a, 1).await;
+
+        // Every socket of the member.
+        a.close_user("u1", close_code::SESSION_ENDED, "banned")
+            .await
+            .unwrap();
+        let (code, reason) = next_close(&mut s2).await;
+        assert_eq!((code, reason.as_str()), (4001, "banned"));
+        assert!(silent(&mut other, 200).await, "another member stays open");
+        wait_sockets(&b, 0).await;
+        assert_eq!(a.open_sockets(), 1);
+    }
+
+    struct Check {
+        valid: AtomicBool,
+        asked: AtomicUsize,
+        token: std::sync::Mutex<String>,
+    }
+
+    #[async_trait]
+    impl SessionCheck for Check {
+        async fn still_valid(&self, token: &str) -> bool {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+            *self.token.lock().unwrap() = token.to_owned();
+            self.valid.load(Ordering::SeqCst)
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn recheck_false_closes_with_4001() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let check = Arc::new(Check {
+            valid: AtomicBool::new(true),
+            asked: AtomicUsize::new(0),
+            token: Default::default(),
+        });
+        h.set_session_check(check.clone());
+        let addr = serve(&h).await;
+        let mut ws = connect(addr, "user=u1&token=tok-1").await;
+        wait_sockets(&h, 1).await;
+
+        // First ping (30 s): the token is re-checked and valid; the socket stays.
+        tokio::time::sleep(Duration::from_secs(31)).await;
+        assert_eq!(check.asked.load(Ordering::SeqCst), 1);
+        assert_eq!(*check.token.lock().unwrap(), "tok-1");
+        assert_eq!(h.open_sockets(), 1);
+        // The client answers pings while it reads (tungstenite pongs on its own).
+        assert!(silent(&mut ws, 10).await);
+
+        // The session ends: the next ping closes the socket with 4001.
+        check.valid.store(false, Ordering::SeqCst);
+        let (code, reason) = next_close(&mut ws).await;
+        assert_eq!((code, reason.as_str()), (4001, "session ended"));
+        assert_eq!(check.asked.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn no_token_skips_the_recheck() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let check = Arc::new(Check {
+            valid: AtomicBool::new(false),
+            asked: AtomicUsize::new(0),
+            token: Default::default(),
+        });
+        h.set_session_check(check.clone());
+        // `token` absent: `Member::token` is None, the check is skipped.
+        let addr = serve(&h).await;
+        let _ws = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        assert!(h.still_valid(None).await);
+        assert!(h.still_valid(Some("")).await);
+        assert!(!h.still_valid(Some("x")).await);
+        assert_eq!(check.asked.load(Ordering::SeqCst), 1);
+    }
+
+    #[tokio::test]
+    async fn close_waits_then_cuts() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let addr = serve(&h).await;
+        // A polite client: reads, sees 1001, answers with its own close (tungstenite does).
+        let mut polite = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        let closing = {
+            let h = h.clone();
+            tokio::spawn(async move { h.close(Duration::from_secs(5)).await })
+        };
+        let (code, reason) = next_close(&mut polite).await;
+        assert_eq!((code, reason.as_str()), (1001, "server shutting down"));
+        // Let the client finish its half of the handshake.
+        while polite.next().await.is_some_and(|m| m.is_ok()) {}
+        assert!(closing.await.unwrap().is_ok());
+        assert_eq!(h.open_sockets(), 0);
+
+        // New sockets are accepted and closed with 1001.
+        let mut late = connect(addr, "user=u1").await;
+        let (code, _) = next_close(&mut late).await;
+        assert_eq!(code, close_code::GOING_AWAY);
+        // A second close is a no-op.
+        assert!(h.close(Duration::from_millis(10)).await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn close_cuts_a_client_that_never_answers() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let addr = serve(&h).await;
+        // Never polled: it neither reads the close frame nor answers it.
+        let _mute = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        let started = std::time::Instant::now();
+        let res = h.close(Duration::from_millis(300)).await;
+        assert!(
+            matches!(res, Err(RealtimeError::ShutdownTimeout(1))),
+            "{res:?}"
+        );
+        assert!(started.elapsed() < Duration::from_secs(3));
+        wait_sockets(&h, 0).await;
+    }
 }

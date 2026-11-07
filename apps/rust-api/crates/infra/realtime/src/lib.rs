@@ -23,6 +23,8 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 
 mod hub;
+#[cfg(test)]
+mod testutil;
 pub mod upgrade;
 
 pub use hub::{Hub, HubConfig, Member};
@@ -150,10 +152,70 @@ pub(crate) struct CloseRequest {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
+    use super::{CloseRequest, Envelope, Frame};
+
     #[test]
-    #[ignore = "test ticket: Envelope serialises as { type, data } exactly like Go"]
-    fn envelope_json_shape() {}
+    fn envelope_json_shape() {
+        let e = Envelope::new("match.created", &json!({ "id": "m1", "n": 2 })).unwrap();
+        // `type` and `data`, nothing else.
+        assert_eq!(
+            serde_json::to_value(&e).unwrap(),
+            json!({ "type": "match.created", "data": { "id": "m1", "n": 2 } })
+        );
+        let back: Envelope = serde_json::from_str(r#"{"type":"a","data":null}"#).unwrap();
+        assert_eq!(back.kind, "a");
+        assert!(back.data.is_null());
+    }
+
     #[test]
-    #[ignore = "test ticket: Frame JSON round-trips with the Go frame (e, join, leave, close, session)"]
-    fn frame_json_matches_go() {}
+    fn frame_json_matches_go() {
+        // What Go writes: only the field that is set.
+        let e = Envelope::new("t", &json!(1)).unwrap();
+        let f = Frame {
+            envelope: Some(e.clone()),
+            ..Frame::default()
+        };
+        assert_eq!(
+            serde_json::to_value(&f).unwrap(),
+            json!({ "e": { "type": "t", "data": 1 } })
+        );
+        let join = Frame {
+            join: "room-1".into(),
+            ..Frame::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&join).unwrap(),
+            r#"{"join":"room-1"}"#
+        );
+        let leave = Frame {
+            leave: "room-1".into(),
+            ..Frame::default()
+        };
+        assert_eq!(
+            serde_json::to_string(&leave).unwrap(),
+            r#"{"leave":"room-1"}"#
+        );
+        let close = Frame {
+            close: Some(CloseRequest {
+                code: 4001,
+                reason: "bye".into(),
+            }),
+            session: "s9".into(),
+            ..Frame::default()
+        };
+        assert_eq!(
+            serde_json::to_value(&close).unwrap(),
+            json!({ "close": { "code": 4001, "reason": "bye" }, "session": "s9" })
+        );
+        // Go's frames parse back, with absent fields defaulted.
+        let go = r#"{"e":{"type":"t","data":{"k":1}},"session":"s"}"#;
+        let f: Frame = serde_json::from_str(go).unwrap();
+        assert_eq!(f.envelope.unwrap().kind, "t");
+        assert_eq!(f.session, "s");
+        assert!(f.join.is_empty() && f.leave.is_empty() && f.close.is_none());
+        let f: Frame = serde_json::from_str(r#"{"close":{"code":1001,"reason":""}}"#).unwrap();
+        assert_eq!(f.close.unwrap().code, 1001);
+    }
 }

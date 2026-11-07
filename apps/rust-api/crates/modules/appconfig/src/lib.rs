@@ -63,8 +63,68 @@ impl Module for AppConfigModule {
 }
 
 #[cfg(test)]
+pub(crate) mod testutil;
+
+#[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes appStatus, legalDocumentVersions and legalDocument under tag appconfig"]
-    fn router_operations() {}
+    use axum::body::Body;
+    use axum::http::Request;
+    use serde_json::Value;
+    use tower::ServiceExt;
+
+    use crate::testutil::cases;
+
+    #[tokio::test]
+    async fn router_operations() {
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(cases(Default::default())))
+            .split_for_parts();
+        let v: Value = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["appconfig"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        assert_eq!(
+            ops,
+            [
+                (
+                    "get".to_owned(),
+                    "/v1/app/status".to_owned(),
+                    "appStatus".to_owned()
+                ),
+                (
+                    "get".to_owned(),
+                    "/v1/legal-documents".to_owned(),
+                    "legalDocumentVersions".to_owned()
+                ),
+                (
+                    "get".to_owned(),
+                    "/v1/legal-documents/{type}".to_owned(),
+                    "legalDocument".to_owned()
+                ),
+            ]
+        );
+        // The same routes answer.
+        let (router, _) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(cases(Default::default())))
+            .split_for_parts();
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/app/status")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+    }
 }

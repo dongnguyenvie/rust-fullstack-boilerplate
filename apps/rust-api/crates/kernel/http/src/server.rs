@@ -191,11 +191,97 @@ pub async fn serve(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: on the signal /readyz turns 503 and requests are still served during SHUTDOWN_DRAIN_MS"]
-    fn drain_keeps_serving() {}
+    use std::time::Duration;
 
-    #[test]
-    #[ignore = "test ticket: the graceful shutdown ends within 40% of what is left of SHUTDOWN_TIMEOUT_MS"]
-    fn http_share_of_budget() {}
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    use tokio::net::{TcpListener, TcpStream};
+    use tokio::sync::oneshot;
+    use tokio::time::Instant;
+
+    use super::{ShutdownBudget, serve};
+    use crate::Readiness;
+    use crate::testutil::{app_with, settings};
+
+    async fn raw_get(addr: std::net::SocketAddr, path: &str) -> String {
+        let mut s = TcpStream::connect(addr).await.unwrap();
+        s.write_all(
+            format!("GET {path} HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n").as_bytes(),
+        )
+        .await
+        .unwrap();
+        let mut out = String::new();
+        s.read_to_string(&mut out).await.unwrap();
+        out
+    }
+
+    fn status_line(raw: &str) -> &str {
+        raw.lines().next().unwrap_or("")
+    }
+
+    #[tokio::test]
+    async fn drain_keeps_serving() {
+        let rd = Readiness::default();
+        let mut st = settings();
+        st.request_timeout = Duration::ZERO;
+        let app = app_with(&st, &rd);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = oneshot::channel::<()>();
+        let budget = ShutdownBudget {
+            timeout: Duration::from_secs(5),
+            drain: Duration::from_millis(600),
+        };
+        let started = Instant::now();
+        let server = tokio::spawn(serve(listener, app, rd.clone(), budget, async move {
+            let _ = rx.await;
+        }));
+
+        assert!(status_line(&raw_get(addr, "/readyz").await).contains("200"));
+        tx.send(()).unwrap();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        // Draining: not ready, but the requests are still answered.
+        assert!(status_line(&raw_get(addr, "/readyz").await).contains("503"));
+        assert!(status_line(&raw_get(addr, "/v1/ping").await).contains("200"));
+        assert!(!server.is_finished());
+
+        let deadline = server.await.unwrap().unwrap();
+        assert!(
+            started.elapsed() >= Duration::from_millis(600),
+            "the drain was cut short"
+        );
+        assert!(deadline > started);
+    }
+
+    #[tokio::test]
+    async fn http_share_of_budget() {
+        let rd = Readiness::default();
+        let mut st = settings();
+        st.request_timeout = Duration::ZERO;
+        let app = app_with(&st, &rd);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, rx) = oneshot::channel::<()>();
+        let budget = ShutdownBudget {
+            timeout: Duration::from_secs(2),
+            drain: Duration::ZERO,
+        };
+        let server = tokio::spawn(serve(listener, app, rd, budget, async move {
+            let _ = rx.await;
+        }));
+        // A request that never finishes (the handler sleeps 10 s) holds a connection open.
+        let mut hang = TcpStream::connect(addr).await.unwrap();
+        hang.write_all(b"GET /v1/slow HTTP/1.1\r\nHost: t\r\n\r\n")
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+
+        let started = Instant::now();
+        tx.send(()).unwrap();
+        server.await.unwrap().unwrap();
+        let took = started.elapsed();
+        // 40 % of the 2 s left: about 800 ms, never the full budget.
+        assert!(took >= Duration::from_millis(600), "{took:?}");
+        assert!(took < Duration::from_millis(1500), "{took:?}");
+        drop(hang);
+    }
 }

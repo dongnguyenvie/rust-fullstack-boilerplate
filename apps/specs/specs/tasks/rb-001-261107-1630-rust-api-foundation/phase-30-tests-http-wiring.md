@@ -3,18 +3,21 @@ title: "RB-1.30 Tests B: http, wiring, appconfig, realtime hub"
 id: RB-1.30
 kind: phase
 plan: RB-1
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
-blocked_by: [RB-1.19, RB-1.26, RB-1.28]
+owner: Nolan
+branch: task/rb-1-30
+blocked_by: [RB-1.19, RB-1.26, RB-1.28, RB-1.32]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 30
+started: "2026-11-07"
+rerun: yes
+minutes: 19
 ---
 
 # RB-1.30 Tests B: http, wiring, appconfig, realtime hub
@@ -52,3 +55,6 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → blocked (Nolan): waiting for RB-1.32

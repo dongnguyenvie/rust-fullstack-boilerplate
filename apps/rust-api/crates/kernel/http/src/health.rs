@@ -158,15 +158,92 @@ async fn readyz(State(rd): State<Readiness>) -> Response {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: /healthz answers 200 { status: ok }"]
-    fn healthz_ok() {}
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::time::Duration;
 
-    #[test]
-    #[ignore = "test ticket: /readyz 200 when every check answers, 503 TEMPORARILY_UNAVAILABLE when one fails or exceeds 1s"]
-    fn readyz_checks() {}
+    use super::{CheckFuture, Readiness, ReadyCheck};
+    use crate::testutil::*;
 
-    #[test]
-    #[ignore = "test ticket: /readyz answers 503 shutting down after Readiness::stop"]
-    fn readyz_stopping() {}
+    struct Check {
+        name: &'static str,
+        ok: Arc<AtomicBool>,
+        hang: bool,
+    }
+
+    impl ReadyCheck for Check {
+        fn name(&self) -> &'static str {
+            self.name
+        }
+        fn ping(&self) -> CheckFuture<'_> {
+            Box::pin(async move {
+                if self.hang {
+                    tokio::time::sleep(Duration::from_secs(60)).await;
+                }
+                if self.ok.load(Ordering::SeqCst) {
+                    Ok(())
+                } else {
+                    Err("down".to_owned())
+                }
+            })
+        }
+    }
+
+    fn check(name: &'static str, ok: bool, hang: bool) -> (Arc<dyn ReadyCheck>, Arc<AtomicBool>) {
+        let flag = Arc::new(AtomicBool::new(ok));
+        (
+            Arc::new(Check {
+                name,
+                ok: flag.clone(),
+                hang,
+            }),
+            flag,
+        )
+    }
+
+    #[tokio::test]
+    async fn healthz_ok() {
+        let (status, _, body) = json_of(call(&app(), get_req("/healthz")).await).await;
+        assert_eq!(status, 200);
+        assert_eq!(body, serde_json::json!({ "status": "ok" }));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn readyz_checks() {
+        let (db, db_ok) = check("database", true, false);
+        let (cache, _) = check("cache", true, false);
+        let rd = Readiness::new(vec![db, cache]);
+        let app = app_with(&settings(), &rd);
+        let (status, _, body) = json_of(call(&app, get_req("/readyz")).await).await;
+        assert_eq!((status.as_u16(), &body["status"]), (200, &"ok".into()));
+
+        db_ok.store(false, Ordering::SeqCst);
+        let (status, h, body) = json_of(call(&app, get_req("/readyz")).await).await;
+        assert_eq!(status, 503);
+        assert_eq!(h["content-type"], "application/problem+json");
+        assert_eq!(body["code"], "TEMPORARILY_UNAVAILABLE");
+        assert_eq!(rd.check().await.unwrap_err(), "database: down");
+
+        // A check slower than a second is not ready either.
+        let (slow, _) = check("cache", true, true);
+        let rd = Readiness::new(vec![slow]);
+        let err = rd.check().await.unwrap_err();
+        assert!(err.contains("cache") && err.contains("1s"), "{err}");
+        let app = app_with(&settings(), &rd);
+        assert_eq!(call(&app, get_req("/readyz")).await.status(), 503);
+    }
+
+    #[tokio::test]
+    async fn readyz_stopping() {
+        let rd = Readiness::default();
+        let app = app_with(&settings(), &rd);
+        assert_eq!(call(&app, get_req("/readyz")).await.status(), 200);
+        rd.stop();
+        assert!(rd.is_stopping());
+        let (status, _, body) = json_of(call(&app, get_req("/readyz")).await).await;
+        assert_eq!(status, 503);
+        assert_eq!(body["detail"], "shutting down");
+        // Liveness stays up.
+        assert_eq!(call(&app, get_req("/healthz")).await.status(), 200);
+    }
 }

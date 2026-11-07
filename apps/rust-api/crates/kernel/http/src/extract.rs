@@ -105,15 +105,66 @@ fn rejection(status: u16, location: &str, text: String) -> HttpError {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: a JSON body of the wrong shape answers 422 VALIDATION_FAILED with errors[0].location body"]
-    fn json_data_error_is_422() {}
+    use crate::testutil::*;
 
-    #[test]
-    #[ignore = "test ticket: bad JSON syntax 400 BAD_REQUEST, no JSON content type 415, a body over the limit 413 PAYLOAD_TOO_LARGE"]
-    fn json_transport_codes() {}
+    #[tokio::test]
+    async fn json_data_error_is_422() {
+        let app = app();
+        let (status, h, body) =
+            json_of(call(&app, json_req("POST", "/v1/echo", r#"{"name": 5}"#)).await).await;
+        assert_eq!(status, 422);
+        assert_eq!(h["content-type"], "application/problem+json");
+        assert_eq!(body["code"], "VALIDATION_FAILED");
+        assert_eq!(body["errors"][0]["location"], "body");
+        let (status, _, body) = json_of(call(&app, json_req("POST", "/v1/echo", "{}")).await).await;
+        assert_eq!(
+            (status.as_u16(), &body["code"]),
+            (422, &"VALIDATION_FAILED".into())
+        );
+        let (status, _, body) =
+            json_of(call(&app, json_req("POST", "/v1/echo", r#"{"name":"a"}"#)).await).await;
+        assert_eq!((status.as_u16(), &body["name"]), (200, &"a".into()));
+    }
 
-    #[test]
-    #[ignore = "test ticket: a bad query or path value answers 422 VALIDATION_FAILED with its location"]
-    fn query_and_path_are_422() {}
+    #[tokio::test]
+    async fn json_transport_codes() {
+        let app = app();
+        let (status, _, body) =
+            json_of(call(&app, json_req("POST", "/v1/echo", "{not json")).await).await;
+        assert_eq!(status, 400);
+        assert_eq!(body["code"], "BAD_REQUEST");
+
+        let req = axum::http::Request::builder()
+            .method("POST")
+            .uri("/v1/echo")
+            .header("content-type", "text/plain")
+            .body(axum::body::Body::from(r#"{"name":"a"}"#))
+            .unwrap();
+        let (status, _, body) = json_of(call(&app, req).await).await;
+        assert_eq!(status, 415);
+        assert_eq!(body["code"], "UNSUPPORTED_MEDIA_TYPE");
+
+        // The test settings limit the body to 1 KiB.
+        let big = format!(r#"{{"name":"{}"}}"#, "x".repeat(2048));
+        let (status, _, body) = json_of(call(&app, json_req("POST", "/v1/echo", &big)).await).await;
+        assert_eq!(status, 413);
+        assert_eq!(body["code"], "PAYLOAD_TOO_LARGE");
+    }
+
+    #[tokio::test]
+    async fn query_and_path_are_422() {
+        let app = app();
+        for (path, loc) in [
+            ("/v1/q?n=abc", "query"),
+            ("/v1/q", "query"),
+            ("/v1/p/notanumber", "path"),
+        ] {
+            let (status, _, body) = json_of(call(&app, get_req(path)).await).await;
+            assert_eq!(status, 422, "{path}");
+            assert_eq!(body["code"], "VALIDATION_FAILED", "{path}");
+            assert_eq!(body["errors"][0]["location"], loc, "{path}");
+        }
+        let (status, _, body) = json_of(call(&app, get_req("/v1/p/7")).await).await;
+        assert_eq!((status.as_u16(), &body["id"]), (200, &7.into()));
+    }
 }

@@ -163,17 +163,5 @@ async fn stopped(mut rx: watch::Receiver<bool>) {
     let _ = rx.wait_for(|stop| *stop).await;
 }
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: SIGTERM runs readiness stop, drain, http+hub, queue, rest within SHUTDOWN_TIMEOUT_MS"]
-    fn shutdown_steps_in_order() {}
-
-    #[test]
-    #[ignore = "test ticket: rb_bin_api boots on memory drivers without a DB: /healthz 200, /readyz 503"]
-    fn api_boots_without_db() {}
-
-    #[test]
-    #[ignore = "test ticket: worker role boots, idles and stops on the signal"]
-    fn worker_boots_and_idles() {}
-}
+// The tests of `run` are in `tests/run.rs`: they send SIGTERM to their own process, so they run
+// as one sequential integration test instead of unit tests beside the other threads.

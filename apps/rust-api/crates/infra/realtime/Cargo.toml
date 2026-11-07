@@ -17,6 +17,10 @@ tracing.workspace = true
 
 [dev-dependencies]
 rb_infra_pubsub = { path = "../pubsub", features = ["memory"] }
+# Real WebSocket client for the hub tests (the version axum already uses).
+tokio-tungstenite = "=0.29.0"
+futures-util.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

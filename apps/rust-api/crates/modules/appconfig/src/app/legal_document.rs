@@ -30,7 +30,43 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: a missing locale falls back to English, nothing published gives None"]
-    fn locale_fallback() {}
+    use rb_kernel_core::enums::{LegalDocumentType::*, Locale};
+
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn locale_fallback() {
+        let docs = vec![
+            doc(Terms, Locale::En, "2", "2026-02-01T00:00:00Z"),
+            doc(Terms, Locale::En, "1", "2026-01-01T00:00:00Z"),
+            doc(Terms, Locale::Vi, "2", "2026-02-01T00:00:00Z"),
+            doc(Privacy, Locale::En, "1", "2026-01-01T00:00:00Z"),
+        ];
+        let c = cases(FakeRepo::with(base_settings(), docs));
+        // The newest of the locale.
+        let d = c.legal_document(Terms, Locale::En).await.unwrap().unwrap();
+        assert_eq!((d.version.as_str(), d.locale), ("2", Locale::En));
+        let d = c.legal_document(Terms, Locale::Vi).await.unwrap().unwrap();
+        assert_eq!(d.locale, Locale::Vi);
+        // No Vietnamese privacy text: English.
+        let d = c
+            .legal_document(Privacy, Locale::Vi)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(d.locale, Locale::En);
+        // Nothing published at all: None.
+        assert!(
+            c.legal_document(CommunityGuidelines, Locale::Vi)
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            c.legal_document(CommunityGuidelines, Locale::En)
+                .await
+                .unwrap()
+                .is_none()
+        );
+    }
 }

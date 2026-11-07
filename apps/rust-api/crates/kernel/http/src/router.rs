@@ -202,15 +202,66 @@ fn contract_routes(doc: &OpenApi) -> Router {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: build with no module serves /healthz, /readyz and 404 problems elsewhere"]
-    fn empty_app() {}
+    use axum::http::Request;
 
-    #[test]
-    #[ignore = "test ticket: module routers are nested under /v1 in the router and the document"]
-    fn modules_under_v1() {}
+    use super::{HttpSettings, build, document};
+    use crate::Readiness;
+    use crate::testutil::*;
 
-    #[test]
-    #[ignore = "test ticket: production without PUBLIC_API_DOCS answers 404 on /openapi.json and /openapi.yaml"]
-    fn contract_hidden_in_production() {}
+    #[tokio::test]
+    async fn empty_app() {
+        let (app, doc) = build(&settings(), vec![], &Readiness::default());
+        assert_eq!(call(&app, get_req("/healthz")).await.status(), 200);
+        assert_eq!(call(&app, get_req("/readyz")).await.status(), 200);
+        let (status, _, body) = json_of(call(&app, get_req("/v1/ping")).await).await;
+        assert_eq!(status, 404);
+        assert_eq!(body["code"], "NOT_FOUND");
+        assert!(doc.paths.paths.contains_key("/healthz"));
+        assert!(
+            !doc.paths.paths.contains_key("/readyz"),
+            "/readyz is outside the contract"
+        );
+    }
+
+    #[tokio::test]
+    async fn modules_under_v1() {
+        let (app, doc) = build(&settings(), vec![module()], &Readiness::default());
+        assert_eq!(call(&app, get_req("/v1/ping")).await.status(), 200);
+        assert_eq!(call(&app, get_req("/ping")).await.status(), 404);
+        // The document (no operation_id on the test routes, so only the paths are checked).
+        let paths: Vec<&String> = doc.paths.paths.keys().collect();
+        assert!(paths.iter().any(|p| p.as_str() == "/healthz"));
+        let alone = document(vec![module()]);
+        assert!(alone.paths.paths.contains_key("/healthz"));
+        // The contract routes serve the same document.
+        let (status, _, body) = json_of(call(&app, get_req("/openapi.json")).await).await;
+        assert_eq!(status, 200);
+        assert_eq!(body["info"]["title"], "API");
+        assert_eq!(
+            body["openapi"].as_str().map(|v| v.starts_with("3.1")),
+            Some(true)
+        );
+        let res = call(&app, get_req("/openapi.yaml")).await;
+        assert_eq!(res.headers()["content-type"], "application/yaml");
+        let res = call(&app, get_req("/docs")).await;
+        assert!(
+            res.headers()["content-type"]
+                .to_str()
+                .unwrap()
+                .starts_with("text/html")
+        );
+    }
+
+    #[tokio::test]
+    async fn contract_hidden_in_production() {
+        let mut s: HttpSettings = settings();
+        s.serve_contract = false;
+        let app = build(&s, vec![module()], &Readiness::default()).0;
+        for p in ["/openapi.json", "/openapi.yaml"] {
+            let (status, _, body) = json_of(call(&app, get_req(p)).await).await;
+            assert_eq!(status, 404, "{p}");
+            assert_eq!(body["code"], "NOT_FOUND");
+        }
+        let _ = Request::builder();
+    }
 }

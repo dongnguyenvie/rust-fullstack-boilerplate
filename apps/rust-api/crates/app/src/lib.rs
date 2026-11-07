@@ -21,6 +21,8 @@ pub mod modules;
 mod observe;
 mod ready;
 mod run;
+#[cfg(test)]
+pub(crate) mod testutil;
 
 pub use deploy::{Role, check_deploy, worker_flag};
 pub use drivers::Runtime;
@@ -71,11 +73,64 @@ pub async fn seed(cfg: Config) -> Result<(), AppRunError> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: document() builds without DATABASE_URL reachable and lists /healthz"]
-    fn document_offline() {}
+    use crate::testutil::*;
 
+    #[tokio::test]
+    async fn document_offline() {
+        // No DATABASE_URL reachable, no network: the document still builds.
+        let doc = super::document().unwrap();
+        let paths: Vec<&String> = doc.paths.paths.keys().collect();
+        assert!(paths.iter().any(|p| p.as_str() == "/healthz"), "{paths:?}");
+        // `/readyz` is a plain route outside the contract (kernel/http health.rs).
+        assert!(!paths.iter().any(|p| p.as_str() == "/readyz"), "{paths:?}");
+        assert!(
+            paths.iter().any(|p| p.as_str() == "/v1/app/status"),
+            "{paths:?}"
+        );
+        assert!(!doc.info.title.is_empty());
+    }
+
+    const CHILD: &str = "RB_APP_TEST_CHILD";
+
+    /// Runs the assertion in a child test process that has hostile variables in its environment
+    /// (no `unsafe` env writes in a test binary).
     #[test]
-    #[ignore = "test ticket: offline_config ignores the process environment"]
-    fn offline_config_ignores_env() {}
+    fn offline_config_ignores_env() {
+        if std::env::var(CHILD).is_ok() {
+            let offline = super::offline_config().unwrap();
+            let defaults = cfg(&[]);
+            assert_eq!(offline.http.port, 7001);
+            assert_eq!(offline.http.port, defaults.http.port);
+            assert_eq!(offline.drivers.deploy_mode, defaults.drivers.deploy_mode);
+            assert_eq!(offline.drivers.queue, defaults.drivers.queue);
+            assert_eq!(
+                offline.limits.shutdown_timeout,
+                defaults.limits.shutdown_timeout
+            );
+            assert!(!offline.is_production());
+            return;
+        }
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "tests::offline_config_ignores_env",
+                "--nocapture",
+            ])
+            .env(CHILD, "1")
+            .env("PORT", "9999")
+            .env("APP_ENV", "production")
+            .env("NODE_ENV", "production")
+            .env("DEPLOY_MODE", "cluster")
+            .env("QUEUE_DRIVER", "redis")
+            .env("DATABASE_URL", "not a url")
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "child failed:\n{}\n{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(String::from_utf8_lossy(&out.stdout).contains("1 passed"));
+    }
 }

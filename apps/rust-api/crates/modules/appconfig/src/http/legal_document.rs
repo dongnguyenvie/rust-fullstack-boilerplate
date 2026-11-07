@@ -59,7 +59,45 @@ pub(super) async fn legal_document(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/legal-documents/TERMS?locale=vi falls back to English; document is null when unpublished"]
-    fn legal_document_http() {}
+    use rb_kernel_core::enums::{LegalDocumentType::*, Locale};
+    use serde_json::json;
+
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn legal_document_http() {
+        let c = cases(FakeRepo::with(
+            base_settings(),
+            vec![
+                doc(Terms, Locale::En, "2", "2026-02-01T00:00:00Z"),
+                doc(Privacy, Locale::En, "1", "2026-01-01T00:00:00Z"),
+            ],
+        ));
+        // `locale=vi` has no Vietnamese text: the English one.
+        let (status, body) = get_json(c.clone(), "/v1/legal-documents/TERMS?locale=vi").await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            body,
+            json!({ "document": {
+                "id": "TERMS-en-2",
+                "type": "TERMS",
+                "locale": "en",
+                "version": "2",
+                "content": "TERMS 2 in en",
+                "publishedAt": "2026-02-01T00:00:00Z"
+            }})
+        );
+        // The locale defaults to English.
+        let (_, body) = get_json(c.clone(), "/v1/legal-documents/PRIVACY").await;
+        assert_eq!(body["document"]["type"], "PRIVACY");
+        // Unpublished: the document is null, not a 404.
+        let (status, body) = get_json(c.clone(), "/v1/legal-documents/COMMUNITY_GUIDELINES").await;
+        assert_eq!(status, 200);
+        assert_eq!(body, json!({ "document": null }));
+        // An unknown type or locale is refused.
+        let (status, _) = get_json(c.clone(), "/v1/legal-documents/NOPE").await;
+        assert_eq!(status, 422);
+        let (status, _) = get_json(c, "/v1/legal-documents/TERMS?locale=fr").await;
+        assert_eq!(status, 422);
+    }
 }

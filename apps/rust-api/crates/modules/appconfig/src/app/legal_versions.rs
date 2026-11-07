@@ -32,7 +32,53 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: one entry per type in enum order, None while unpublished, second call served from cache"]
-    fn versions_per_type() {}
+    use std::sync::atomic::Ordering;
+
+    use rb_kernel_core::enums::{LegalDocumentType, Locale};
+
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn versions_per_type() {
+        let repo = FakeRepo::with(
+            base_settings(),
+            vec![
+                doc(
+                    LegalDocumentType::Terms,
+                    Locale::En,
+                    "3",
+                    "2026-03-01T00:00:00Z",
+                ),
+                doc(
+                    LegalDocumentType::Terms,
+                    Locale::En,
+                    "2",
+                    "2026-02-01T00:00:00Z",
+                ),
+                doc(
+                    LegalDocumentType::Privacy,
+                    Locale::Vi,
+                    "9",
+                    "2026-03-01T00:00:00Z",
+                ),
+            ],
+        );
+        let c = cases(repo.clone());
+        let v = c.legal_versions().await.unwrap();
+        // One entry per type, in enum order, English versions only.
+        let order: Vec<_> = v.iter().map(|x| x.doc_type).collect();
+        assert_eq!(order, LegalDocumentType::ALL);
+        assert_eq!(v[0].version.as_deref(), Some("3"));
+        assert_eq!(v[0].published_at, Some(at("2026-03-01T00:00:00Z")));
+        assert!(
+            v[1].version.is_none() && v[1].published_at.is_none(),
+            "Vietnamese only is unpublished"
+        );
+        assert!(v[2].version.is_none());
+        // The second call is served from the cache.
+        let reads = repo.legal_reads.load(Ordering::SeqCst);
+        assert_eq!(reads, LegalDocumentType::ALL.len());
+        assert_eq!(c.legal_versions().await.unwrap(), v);
+        assert_eq!(repo.legal_reads.load(Ordering::SeqCst), reads);
+    }
 }

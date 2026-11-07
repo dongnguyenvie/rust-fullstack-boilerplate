@@ -384,19 +384,115 @@ fn analytics(cfg: &Config) -> Result<Arc<dyn rb_infra_observability::Analytics>,
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: Runtime::offline builds with no DATABASE_URL reachable and no network"]
-    fn offline_builds() {}
+    use std::time::Duration;
 
-    #[test]
-    #[ignore = "test ticket: Runtime::build on memory drivers boots without Postgres (lazy pool)"]
-    fn build_memory_without_db() {}
+    use tokio::time::Instant;
+    use tracing::Level;
 
-    #[test]
-    #[ignore = "test ticket: SMS_PROVIDER=email refuses a non-sandbox SMTP_HOST"]
-    fn sms_email_refuses_real_smtp() {}
+    use super::{Runtime, step};
+    use crate::AppRunError;
+    use crate::testutil::*;
 
-    #[test]
-    #[ignore = "test ticket: close() runs every step within the deadline, in reverse build order"]
-    fn close_reverse_order() {}
+    const DEAD_DB: (&str, &str) = (
+        "DATABASE_URL",
+        "postgres://postgres:pw@127.0.0.1:1/none?sslmode=disable",
+    );
+
+    #[tokio::test]
+    async fn offline_builds() {
+        // Unreachable database, no network: the offline build only builds.
+        let rt = Runtime::offline(cfg(&[DEAD_DB])).unwrap();
+        assert!(
+            rt.deps.db.pool().acquire().await.is_err(),
+            "the pool is lazy and Postgres is down"
+        );
+        rt.close(Instant::now() + Duration::from_secs(2)).await;
+    }
+
+    #[tokio::test]
+    async fn build_memory_without_db() {
+        // The process build on the memory drivers boots with Postgres down.
+        let rt = Runtime::build(cfg(&[DEAD_DB])).await.unwrap();
+        rt.deps
+            .cache
+            .set("k", b"v", Duration::from_secs(5))
+            .await
+            .unwrap();
+        assert_eq!(
+            rt.deps.cache.get("k").await.unwrap().as_deref(),
+            Some(&b"v"[..])
+        );
+        rt.close(Instant::now() + Duration::from_secs(2)).await;
+    }
+
+    #[tokio::test]
+    async fn drivers_that_need_redis_refuse_without_a_url() {
+        // The config refuses it first; the build refuses an empty URL too.
+        assert!(try_cfg(&[("CACHE_DRIVER", "redis")]).is_err());
+    }
+
+    #[tokio::test]
+    async fn sms_email_refuses_real_smtp() {
+        let real = cfg(&[("SMS_PROVIDER", "email"), ("SMTP_HOST", "smtp.gmail.com")]);
+        let err = Runtime::build(real).await.unwrap_err();
+        assert!(
+            matches!(
+                &err,
+                AppRunError::Component {
+                    component: "sms",
+                    ..
+                }
+            ),
+            "{err:?}"
+        );
+        assert!(err.to_string().contains("catch-all sandbox"), "{err}");
+        // A sandbox host is accepted.
+        let sandbox = cfg(&[("SMS_PROVIDER", "email"), ("SMTP_HOST", "localhost")]);
+        let rt = Runtime::build(sandbox).await.unwrap();
+        rt.close(Instant::now() + Duration::from_secs(2)).await;
+    }
+
+    #[tokio::test]
+    async fn close_reverse_order() {
+        let (sub, buf) = capture(Level::DEBUG);
+        let _guard = tracing::subscriber::set_default(sub);
+        let rt = Runtime::offline(cfg(&[])).unwrap();
+        let started = std::time::Instant::now();
+        rt.close(Instant::now() + Duration::from_secs(5)).await;
+        assert!(started.elapsed() < Duration::from_secs(2));
+        let log = buf.text();
+        let at = |name: &str| {
+            log.find(&format!("component=\"{name}\""))
+                .or_else(|| log.find(&format!("component={name}")))
+                .unwrap_or_else(|| panic!("no step {name} in:\n{log}"))
+        };
+        // Reverse of the build: analytics, pubsub, cache, database.
+        assert!(at("analytics") < at("pubsub"), "{log}");
+        assert!(at("pubsub") < at("cache"), "{log}");
+        assert!(at("cache") < at("db"), "{log}");
+        assert!(!log.contains("WARN"), "{log}");
+    }
+
+    #[tokio::test]
+    async fn step_past_the_deadline_is_dropped() {
+        let (sub, buf) = capture(Level::DEBUG);
+        let _guard = tracing::subscriber::set_default(sub);
+        let deadline = Instant::now() + Duration::from_millis(50);
+        step(
+            "stuck",
+            deadline,
+            std::future::pending::<Result<(), String>>(),
+        )
+        .await;
+        step("fails", deadline + Duration::from_secs(5), async {
+            Err("boom".to_owned())
+        })
+        .await;
+        let log = buf.text();
+        assert!(log.contains("past the shutdown deadline"), "{log}");
+        assert!(
+            log.contains("close failed") && log.contains("boom"),
+            "{log}"
+        );
+    }
 }
