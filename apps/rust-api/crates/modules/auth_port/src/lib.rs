@@ -147,3 +147,94 @@ pub struct UserIdentity {
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }
+
+/// The OpenAPI shapes of the session payload and the device, shared by auth and users so one
+/// component name has one type (ENG-592, `check:schema-names`).
+pub mod schemas {
+    use chrono::{DateTime, Utc};
+    use serde::{Deserialize, Serialize};
+    use utoipa::ToSchema;
+
+    use super::AuthPayload;
+
+    // The platform of a device.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, ToSchema)]
+    pub enum DevicePlatformInput {
+        #[serde(rename = "IOS")]
+        Ios,
+        #[serde(rename = "ANDROID")]
+        Android,
+        #[serde(rename = "WEB")]
+        Web,
+    }
+
+    impl DevicePlatformInput {
+        pub fn as_str(self) -> &'static str {
+            match self {
+                Self::Ios => "IOS",
+                Self::Android => "ANDROID",
+                Self::Web => "WEB",
+            }
+        }
+    }
+
+    // The device a session is opened on.
+    #[derive(Debug, Deserialize, ToSchema)]
+    #[schema(as = DeviceInput)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct DeviceInputBody {
+        /// UUID generated and persisted by the client
+        #[schema(format = Uuid)]
+        pub device_id: String,
+        #[schema(inline)]
+        pub platform: DevicePlatformInput,
+        #[schema(max_length = 120, nullable = false)]
+        pub device_name: Option<String>,
+        #[schema(max_length = 32, nullable = false)]
+        pub app_version: Option<String>,
+    }
+
+    // The member a session belongs to.
+    #[derive(Debug, Serialize, ToSchema)]
+    #[schema(as = AuthUser)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct AuthUserBody {
+        pub id: String,
+        #[schema(required = true)]
+        pub email: Option<String>,
+        #[schema(required = true)]
+        pub name: Option<String>,
+        pub status: String,
+    }
+
+    // A new or refreshed session.
+    #[derive(Debug, Serialize, ToSchema)]
+    #[schema(as = AuthPayload)]
+    #[serde(rename_all = "camelCase", deny_unknown_fields)]
+    pub struct AuthPayloadBody {
+        pub access_token: String,
+        pub refresh_token: String,
+        pub access_token_expires_at: DateTime<Utc>,
+        pub user: AuthUserBody,
+        pub is_new_user: bool,
+        pub needs_consent: bool,
+    }
+
+    impl From<AuthPayload> for AuthPayloadBody {
+        fn from(p: AuthPayload) -> Self {
+            Self {
+                access_token: p.access_token,
+                refresh_token: p.refresh_token,
+                access_token_expires_at: p.access_token_expires_at,
+                user: AuthUserBody {
+                    id: p.user.id,
+                    email: p.user.email,
+                    name: p.user.name,
+                    status: p.user.status,
+                },
+                is_new_user: p.is_new_user,
+                needs_consent: p.needs_consent,
+            }
+        }
+    }
+}
