@@ -3,7 +3,7 @@ title: "RB-1.31 Tests C: security, storage, imageproc, mailer, sms, push, checks
 id: RB-1.31
 kind: phase
 plan: RB-1
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 31
 started: "2026-11-07"
 rerun: yes
 minutes: 22
+finished: "2026-11-07"
 ---
 
 # RB-1.31 Tests C: security, storage, imageproc, mailer, sms, push, checks, generators
@@ -68,3 +69,4 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 - 2026-11-07 todo → todo: reopened: worker wrote no tests because run notes said none; test phases must write real tests
 - 2026-11-07 todo → in-progress (Nolan)
 - 2026-11-07 in-progress → blocked (Nolan): waiting for RB-1.32
+- 2026-11-07 blocked → done (Nolan): closed by the coordinator: the only open item, smtp_carries_custom_headers, is fixed and its #[ignore] removed by RB-1.33
