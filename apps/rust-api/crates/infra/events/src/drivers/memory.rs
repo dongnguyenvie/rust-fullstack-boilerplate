@@ -155,15 +155,98 @@ impl Outbox for MemoryOutbox {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: record keeps events in order; published filters by topic"]
-    fn record_and_published() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+    use crate::testutil::{Mode, RecQueue};
 
     #[test]
-    #[ignore = "test ticket: relay_once enqueues into the memory queue and marks events relayed once"]
-    fn relay_once_marks_relayed() {}
+    fn record_and_published() {
+        let out = MemoryOutbox::new(None);
+        out.record("a.one", serde_json::json!(1)).unwrap();
+        out.record("a.two", serde_json::json!(2)).unwrap();
+        out.record("a.one", serde_json::json!(3)).unwrap();
+        let all = out.published("");
+        assert_eq!(
+            all.iter().map(|e| e.payload.clone()).collect::<Vec<_>>(),
+            [1, 2, 3].map(|n| serde_json::json!(n))
+        );
+        let one = out.published("a.one");
+        assert_eq!(one.len(), 2);
+        assert_eq!(one[0].payload, serde_json::json!(1));
+        assert_eq!(one[1].payload, serde_json::json!(3));
+        assert!(out.published("a.none").is_empty());
+        // ids are distinct v7 uuids
+        assert_ne!(all[0].id, all[1].id);
+        assert!(uuid::Uuid::parse_str(&all[0].id).is_ok());
+        assert!(out.record("", serde_json::json!(0)).is_err());
+    }
 
-    #[test]
-    #[ignore = "test ticket: sweep deletes relayed events older than before, up to limit"]
-    fn sweep_respects_limit() {}
+    #[tokio::test]
+    async fn relay_once_marks_relayed() {
+        let q = Arc::new(RecQueue::new(Mode::Ok));
+        let out = MemoryOutbox::new(Some(q.clone() as Arc<dyn Queue>));
+        out.route("safety", "a.b");
+        out.route("push", "a.b");
+        out.record("a.b", serde_json::json!(1)).unwrap();
+        out.record("a.unheard", serde_json::json!(2)).unwrap();
+        assert_eq!(
+            out.relay_once().await.unwrap(),
+            2,
+            "an event nobody listens to is relayed too"
+        );
+        assert_eq!(q.names().len(), 2, "one job per listening lane");
+        assert_eq!(
+            out.relay_once().await.unwrap(),
+            0,
+            "marked: not relayed twice"
+        );
+        assert_eq!(q.names().len(), 2);
+
+        // a failing enqueue leaves the event unrelayed for the next call
+        let q = Arc::new(RecQueue::new(Mode::FailOn("safety")));
+        let out = MemoryOutbox::new(Some(q.clone() as Arc<dyn Queue>));
+        out.route("safety", "a.b");
+        out.record("a.b", serde_json::json!(1)).unwrap();
+        assert_eq!(out.relay_once().await.unwrap(), 0);
+        q.set(Mode::Ok);
+        assert_eq!(out.relay_once().await.unwrap(), 1);
+
+        // a closed queue is returned
+        let q = Arc::new(RecQueue::new(Mode::Closed));
+        let out = MemoryOutbox::new(Some(q as Arc<dyn Queue>));
+        out.route("safety", "a.b");
+        out.record("a.b", serde_json::json!(1)).unwrap();
+        assert!(out.relay_once().await.unwrap_err().is_closed());
+    }
+
+    #[tokio::test]
+    async fn sweep_respects_limit() {
+        let q = Arc::new(RecQueue::new(Mode::Ok));
+        let out = MemoryOutbox::new(Some(q as Arc<dyn Queue>));
+        for i in 0..5 {
+            out.record("a.b", serde_json::json!(i)).unwrap();
+        }
+        // unrelayed events are never swept
+        let future = Utc::now() + chrono::Duration::hours(1);
+        assert_eq!(out.sweep(future, 10).await.unwrap(), 0);
+        assert_eq!(out.published("").len(), 5);
+        out.relay_once().await.unwrap();
+        out.record("a.b", serde_json::json!("late")).unwrap(); // not relayed
+        // relayed after `before`: kept
+        assert_eq!(
+            out.sweep(Utc::now() - chrono::Duration::hours(1), 10)
+                .await
+                .unwrap(),
+            0
+        );
+        assert_eq!(
+            out.sweep(future, 3).await.unwrap(),
+            3,
+            "bounded by the limit"
+        );
+        assert_eq!(out.published("").len(), 3);
+        assert_eq!(out.sweep(future, 10).await.unwrap(), 2);
+        assert_eq!(out.published("").len(), 1, "only the unrelayed one is left");
+        assert_eq!(out.sweep(future, 0).await.unwrap(), 0);
+    }
 }
