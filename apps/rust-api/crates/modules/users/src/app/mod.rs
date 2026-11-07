@@ -4,12 +4,14 @@
 
 pub mod accounts;
 mod auth_members;
+mod chats_reads;
 mod complete_onboarding;
 mod consent;
 mod delete_account;
 mod me;
 mod member;
 mod members;
+mod notifications_reads;
 pub mod ports;
 mod publish_deleted;
 mod publish_onboarded;
@@ -19,6 +21,9 @@ mod purge_account;
 mod purge_sweep;
 mod restore_account;
 mod revoke_apple_grant;
+mod safety_reads;
+mod subscriptions_reads;
+mod support_reads;
 mod update_locale;
 mod update_onboarding;
 
@@ -35,12 +40,17 @@ use rb_kernel_http::{GuardState, Guards};
 
 pub use accounts::{Accounts, AppleGrant};
 pub use auth_members::AuthMembersProvider;
+pub use chats_reads::ChatsReadsProvider;
 pub use delete_account::AccountDeletion;
 pub use me::Me;
 pub use members::MemberRow;
+pub use notifications_reads::NotificationsReadsProvider;
 pub use ports::{
     Blocks, ConsentCheck, Consumers, DirectoryCursor, DirectoryQuery, Photos, Repository,
 };
+pub use safety_reads::SafetyReadsProvider;
+pub use subscriptions_reads::SubscriptionsReadsProvider;
+pub use support_reads::SupportReadsProvider;
 
 /// The use cases of the module on their shared components.
 // `jobs` and `storage` are read by the lifecycle and export use cases (RB-3.7, RB-3.8).

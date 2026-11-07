@@ -3,7 +3,7 @@ title: "RB-3.7 Module users lifecycle: delete, restore, purge jobs and users eve
 id: RB-3.7
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 7
 started: "2026-11-08"
-started_at: "2026-11-07T17:12:56.501Z"
+finished: "2026-11-08"
+minutes: 10
 ---
 
 # RB-3.7 Module users lifecycle: delete, restore, purge jobs and users events
@@ -104,3 +105,4 @@ Tests needed (all `#[ignore]` stubs next to the code):
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 10m: deleteAccount and restoreAccount, jobs users.purge-account/purge-sweep/revoke-apple-grant and events users.deleted/restored/purged; Apple grant and purge_member are TODO(RB-3.5) no-ops

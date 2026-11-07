@@ -12,6 +12,7 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, DbError};
 use rb_mod_users_port::AuthMember;
+use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
 use super::Accounts;
 use crate::domain::User;
@@ -42,6 +43,33 @@ pub struct DirectoryQuery {
 pub trait Repository: Send + Sync {
     /// The row, or `None` (a malformed id is no row).
     async fn find_user(&self, conn: Conn<'_>, id: &str) -> Result<Option<User>, DbError>;
+
+    /// The users among `ids`, one query; an invalid id is no row.
+    async fn find_users(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<User>, DbError>;
+
+    /// The mail fields of the users among `ids`, one query; an invalid id is no row (MKT-8..10).
+    async fn mail_members(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+    ) -> Result<Vec<MailMember>, DbError>;
+
+    /// The id of the user with this address, ignoring case (MKT-18).
+    async fn mail_member_id_by_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<String>, DbError>;
+
+    /// The members passing the user-side part of MKT-9 for `q`, with an id above `after_id` (empty:
+    /// no bound), in id order.
+    async fn mail_audience(
+        &self,
+        conn: Conn<'_>,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, DbError>;
 
     /// Sets `first_name` and `updated_at`.
     async fn set_first_name(
