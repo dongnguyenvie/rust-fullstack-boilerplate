@@ -5,6 +5,7 @@ mod app_status;
 mod cache;
 mod consent_versions;
 mod legal_document;
+mod legal_provider;
 mod legal_versions;
 pub mod ports;
 mod reader;
@@ -17,6 +18,7 @@ use rb_kernel_db::Db;
 
 pub use app_status::Status;
 pub use consent_versions::Consents;
+pub use legal_provider::LegalProvider;
 pub use ports::Repository;
 
 /// The use cases of the module on their shared components.

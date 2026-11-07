@@ -1,6 +1,5 @@
 //! `rb_mod_appconfig`: the reference module (RB-1.16): the public reads `appStatus`,
-//! `legalDocumentVersions` and `legalDocument`, and the [`Legal`](rb_mod_appconfig_port::Legal)
-//! provider other modules consume through `rb_mod_appconfig_port`. Port of Go
+//! `legalDocumentVersions` and `legalDocument`, and the [`LegalProvider`] other modules consume through `rb_mod_appconfig_port`. Port of Go
 //! `apps/api/module/appconfig`; admin operations come with the admin plan.
 //!
 //! Layout every module follows (RB-1 Design):
@@ -17,15 +16,13 @@ pub mod app;
 pub mod domain;
 pub mod http;
 pub mod infra;
-mod legal_provider;
 
 use std::sync::Arc;
 
 use rb_kernel_platform::{Deps, Module, ModuleRouter};
-use rb_mod_appconfig_port::Legal;
 
+pub use crate::app::LegalProvider;
 use crate::app::UseCases;
-use crate::legal_provider::LegalProvider;
 
 /// The module name: the tag of its operations.
 pub const NAME: &str = "appconfig";
@@ -50,7 +47,7 @@ impl AppConfigModule {
     }
 
     /// The provider other modules consume through the port crate.
-    pub fn legal(&self) -> Arc<dyn Legal> {
+    pub fn legal(&self) -> Arc<LegalProvider> {
         Arc::new(LegalProvider::new(self.cases.clone()))
     }
 }
