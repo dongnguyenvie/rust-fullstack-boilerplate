@@ -1,0 +1,54 @@
+---
+title: "RB-1.19 Docs: Rust API architecture and agent guides"
+id: RB-1.19
+kind: phase
+plan: RB-1
+status: todo
+area: docs
+model: sonnet
+brainstorm: no
+priority: P0
+owner:
+branch:
+blocked_by: [RB-1.2, RB-1.17, RB-1.18]
+specs: []
+created: 2026-11-07
+updated: 2026-11-07
+order: 19
+---
+
+# RB-1.19 Docs: Rust API architecture and agent guides
+
+Plan: [RB-1](./plan)
+
+## Goal
+
+Docs describe the Rust API end to end: new `docs/rust-api-architecture.md` (layout, layers, ports and wiring, transactions, components and libraries, jobs and events, realtime, errors, contract and schema during the port, checks, generators, worked example `appconfig`, how to port a Go module), `apps/rust-api/CLAUDE.md` and `README.md`, root `CLAUDE.md` (apps row, toolchain, gates), `docs/codebase-summary.md`, `docs/workflow.md`, `docs/new-project.md` (forking this repo), citing the RB-1.2 IDs.
+
+## Spec
+
+RB-1.2 rules; ENG-536.
+
+## Files owned
+
+- Create: `docs/rust-api-architecture.md`, `apps/rust-api/CLAUDE.md`.
+- Modify: `apps/rust-api/README.md`, `CLAUDE.md`, `docs/codebase-summary.md`, `docs/workflow.md`, `docs/new-project.md`, `AGENTS.md`.
+
+## Steps
+
+1. Only commands that exist; `pnpm check:docs`.
+2. A *Port a Go module* checklist: spec rules first, contract from Go, `pnpm gen rust:module`, use cases, repositories on the same tables, `check:rust-contract`, tests in the plan's test phase.
+
+Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule IDs once merged (before that, cite `RB-1 Design`). Commit on `task/rb-1-19` as you go (`<area>: <what>`, last line the phase id), merge `origin/plan/rb-1` (never rebase) before the final gate. No database, no Docker, no dev server in this phase. No real tests (owner rule): each test you would write is a named skipped stub where the real test will live (Rust `#[test] #[ignore = "test ticket: <scenario>"] fn <name>() {}` in the crate's `#[cfg(test)] mod tests` or `tests/<file>.rs`; JS `test.todo`) and a line under *Tests needed* in Notes (unit / integration / http, file, scenario). A library you add must be widely used in production, never a pre-release; pin it exact in `apps/rust-api/Cargo.toml` `[workspace.dependencies]` and say why in Notes. Small additive edits outside *Files owned* that the change needs are allowed; list them in Notes. `Cargo.lock` conflicts: the coordinator takes one side and runs `cargo check`.
+
+## Acceptance
+
+- [ ] A new agent can port a module from the docs alone.
+
+## Gates
+
+- [ ] `pnpm gates:docs`, `pnpm format:check`. Before done: merge `origin/plan/rb-1` and run them again. Work left: `pnpm task status RB-1.19 blocked`, never done.
+
+## Notes
+
+## Log
