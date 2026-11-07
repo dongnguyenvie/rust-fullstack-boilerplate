@@ -1,5 +1,5 @@
 ---
-title: "RB-1.20 Tests: kernel, infra drivers, wiring, appconfig, checks"
+title: "RB-1.20 Tests D: close RB-1, boot single and cluster, success criteria"
 id: RB-1.20
 kind: phase
 plan: RB-1
@@ -10,14 +10,14 @@ brainstorm: no
 priority: P0
 owner:
 branch:
-blocked_by: [RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23, RB-1.24, RB-1.25, RB-1.26, RB-1.27, RB-1.28]
+blocked_by: [RB-1.29, RB-1.30, RB-1.31]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 20
 ---
 
-# RB-1.20 Tests: kernel, infra drivers, wiring, appconfig, checks
+# RB-1.20 Tests D: close RB-1, boot single and cluster, success criteria
 
 Plan: [RB-1](./plan)
 
