@@ -53,5 +53,7 @@ RB-1.2 rules; ENG-441, ENG-565. Read the plan *Success criteria*.
 - From RB-1.25: run pnpm --filter api db:migrate on an empty database (the apalis migration 20261107102247_queue_apalis_tables.sql was never executed) and a postgres enqueue/dequeue through rb_infra_queue on the app pool. (from RB-1.25)
 - From RB-1.18: run the full pnpm gen:check once (the worker did not, it is slow); it samples every rust target. (from RB-1.18)
 - From RB-1.29: containers rb1-29-pg and rb1-29-redis on 04 are stuck (Docker VM disk was read-only); docker rm -f them after Docker recovers. Queue redis driver got set_enqueue_scheduled(poll_interval) (apalis-redis promoted delayed jobs only every 30 s). gates via pnpm could not run in that worktree (no node_modules), cargo equivalents passed: rerun pnpm gates:rust in RB-1.20. (from RB-1.29)
+- From RB-1.32 / RB-1.30: RB-1.32 changed the 422 wording but go_parity (go_and_rust_answer_the_same) was not rerun: run it against the Go API and a seeded Postgres, and add a unit test for the enum 422 shape (query.<name> / path.<name>, 'expected value to be one of ...', value) in rb_kernel_http. Compare non-enum query/path errors with Go as well. (from RB-1.32)
+- From RB-1.31: storage tests ran on a mock S3 (no MinIO): if MinIO or any S3 is available, run the presigned PUT with signed Content-Length once against it; audit tests need TEST_DATABASE_URL; run the RB-1.31 ignored smtp_carries_custom_headers test after RB-1.33. (from RB-1.31)
 
 ## Log
