@@ -1,0 +1,115 @@
+//! The use cases of the auth module, one per file. [`UseCases`] holds what they share and each use
+//! case is one method in its own file; the traits they need are declared in [`ports`], so a use
+//! case never sees sqlx.
+
+mod accept_consent;
+mod accounts;
+mod consents;
+mod my_sessions;
+mod ports;
+mod publish_signed_out;
+mod publish_signed_out_everywhere;
+mod publish_signed_up;
+mod refresh_session;
+mod revoke_session;
+mod session_issuer;
+mod sign_out;
+mod sign_out_everywhere;
+mod subscriptions_reads;
+mod validator;
+
+pub use accounts::AccountsProvider;
+pub use consents::ConsentProvider;
+pub use my_sessions::MemberSession;
+pub use ports::{
+    BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
+};
+pub use subscriptions_reads::SubscriptionsReadsProvider;
+pub use validator::MemberTokenValidator;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use rb_infra_cache::Cache;
+use rb_infra_events::Publisher;
+use rb_infra_ratelimit::Limiter;
+use rb_infra_security::TokenProvider;
+use rb_kernel_core::Clock;
+use rb_kernel_db::Db;
+use rb_kernel_http::{GuardState, Guards};
+
+/// The session lifetimes and cap, from `config.auth` (Go `biz.Settings`).
+#[derive(Debug, Clone, Copy)]
+pub struct Settings {
+    pub access_ttl: Duration,
+    pub refresh_ttl: Duration,
+    pub max_sessions: u32,
+}
+
+/// What `UseCases::new` takes.
+pub struct Components {
+    pub repo: Arc<dyn Repository>,
+    pub db: Db,
+    pub clock: Arc<dyn Clock>,
+    pub cache: Arc<dyn Cache>,
+    pub events: Arc<dyn Publisher>,
+    pub limiter: Arc<dyn Limiter>,
+    pub tokens: Arc<dyn TokenProvider>,
+    pub guards: Arc<Guards>,
+    pub settings: Settings,
+    pub consents: Arc<ConsentProvider>,
+    pub consumers: Consumers,
+}
+
+/// The use cases of the module on their shared components.
+pub struct UseCases {
+    repo: Arc<dyn Repository>,
+    db: Db,
+    clock: Arc<dyn Clock>,
+    cache: Arc<dyn Cache>,
+    events: Arc<dyn Publisher>,
+    limiter: Arc<dyn Limiter>,
+    tokens: Arc<dyn TokenProvider>,
+    guards: Arc<Guards>,
+    settings: Settings,
+    consents: Arc<ConsentProvider>,
+    members: Arc<dyn Members>,
+    // Read by the sign-in operations (RB-3.4, RB-3.5).
+    #[allow(dead_code)]
+    ban_list: Arc<dyn BanListChecker>,
+    // Read by the sign-in operations (RB-3.4, RB-3.5).
+    #[allow(dead_code)]
+    appeals: Arc<dyn SanctionAppeals>,
+}
+
+impl UseCases {
+    /// Binds the use cases to their components.
+    pub fn new(c: Components) -> Self {
+        Self {
+            repo: c.repo,
+            db: c.db,
+            clock: c.clock,
+            cache: c.cache,
+            events: c.events,
+            limiter: c.limiter,
+            tokens: c.tokens,
+            guards: c.guards,
+            settings: c.settings,
+            consents: c.consents,
+            members: c.consumers.members,
+            ban_list: c.consumers.ban_list,
+            appeals: c.consumers.appeals,
+        }
+    }
+
+    /// The consent guard of member operations (Go `port.ConsentGuard`).
+    pub async fn require_consent(&self, user_id: &str) -> Result<(), rb_kernel_core::AppError> {
+        self.consents.require(user_id).await
+    }
+}
+
+impl GuardState for UseCases {
+    fn guards(&self) -> &Guards {
+        &self.guards
+    }
+}

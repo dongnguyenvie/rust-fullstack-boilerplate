@@ -8,12 +8,15 @@ use rb_mod_users::{Consumers, UsersModule};
 use crate::adapters::{UsersAuth, UsersPhotos, UsersSafety};
 
 pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
-    Box::new(UsersModule::new(
-        deps,
-        Consumers {
-            consent: Arc::new(UsersAuth),
-            blocks: Arc::new(UsersSafety),
-            photos: Arc::new(UsersPhotos),
-        },
-    ))
+    Box::new(UsersModule::new(deps, consumers(deps)))
+}
+
+/// The providers the users module consumes; also used by `adapters::AuthUsers`, which builds the
+/// users provider of the auth module.
+pub(crate) fn consumers(deps: &Deps) -> Consumers {
+    Consumers {
+        consent: Arc::new(UsersAuth::new(deps)),
+        blocks: Arc::new(UsersSafety),
+        photos: Arc::new(UsersPhotos),
+    }
 }

@@ -3229,6 +3229,7 @@ dependencies = [
  "rb_kernel_http",
  "rb_kernel_platform",
  "rb_mod_appconfig",
+ "rb_mod_auth",
  "rb_mod_users",
  "serde_json",
  "thiserror",
@@ -3580,6 +3581,41 @@ name = "rb_mod_appconfig_port"
 version = "0.0.0"
 dependencies = [
  "rb_kernel_core",
+]
+
+[[package]]
+name = "rb_mod_auth"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "rand 0.10.3",
+ "rb_infra_cache",
+ "rb_infra_events",
+ "rb_infra_queue",
+ "rb_infra_ratelimit",
+ "rb_infra_security",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_auth_port",
+ "rb_mod_users_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_auth_port"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "serde",
 ]
 
 [[package]]

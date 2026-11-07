@@ -30,6 +30,7 @@ rb_infra_sms = { path = "../infra/sms", features = ["stub", "email-sandbox", "tw
 rb_infra_storage = { path = "../infra/storage", features = ["s3"] }
 rb_mod_appconfig = { path = "../modules/appconfig" }
 rb_mod_users = { path = "../modules/users" }
+rb_mod_auth = { path = "../modules/auth" }
 async-trait.workspace = true
 chrono.workspace = true
 thiserror.workspace = true

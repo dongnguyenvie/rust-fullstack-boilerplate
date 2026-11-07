@@ -1,0 +1,103 @@
+//! `rb_mod_auth_port`: what other modules may use of the auth module: event topics and payloads,
+//! and the DTOs of sign-in and sessions (Go `module/auth/port`, ENG-583). A consumer never depends
+//! on `rb_mod_auth`; it declares the trait it needs in its own crate and `rb_app` adapts the
+//! provider of `rb_mod_auth` to it.
+
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+
+/// Topic `auth.signedUp`: a first sign-in that created the account (analytics `signed_up`).
+pub const SIGNED_UP: &str = "auth.signedUp";
+
+/// The payload of `auth.signedUp` (Go `SignedUpEvent`): ids, not entities (ENG-483). Delivery is
+/// at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignedUp {
+    pub user_id: String,
+    pub method: String,
+}
+
+/// Topic `auth.signedOut`: one device signed out or revoked by its owner.
+pub const SIGNED_OUT: &str = "auth.signedOut";
+
+/// The payload of `auth.signedOut` (Go `SignedOutEvent`). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignedOut {
+    pub user_id: String,
+    pub device_id: String,
+    /// The session that ended; the realtime hub closes only its sockets (ENG-37).
+    pub session_id: String,
+}
+
+/// Topic `auth.signedOutEverywhere`: sign out everywhere.
+pub const SIGNED_OUT_EVERYWHERE: &str = "auth.signedOutEverywhere";
+
+/// The payload of `auth.signedOutEverywhere` (Go `SignedOutEverywhereEvent`). Delivery is at least
+/// once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SignedOutEverywhere {
+    pub user_id: String,
+}
+
+/// The device a session belongs to (Go `port.DeviceInput`). `platform` is a `DevicePlatform`
+/// string, checked by the operation that reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DeviceInput {
+    pub device_id: String,
+    pub platform: String,
+    pub device_name: Option<String>,
+    pub app_version: Option<String>,
+}
+
+/// Who sent the request: session rows, consent rows, rate limits (Go `port.ClientMeta`).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ClientMeta {
+    pub ip: String,
+    pub user_agent: String,
+}
+
+/// The member of a session payload (Go `port.AuthUser`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthUser {
+    pub id: String,
+    /// `None` for a phone-only account.
+    pub email: Option<String>,
+    pub name: Option<String>,
+    pub status: String,
+}
+
+/// A new or refreshed session (Go `port.AuthPayload`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthPayload {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub access_token_expires_at: DateTime<Utc>,
+    pub user: AuthUser,
+    pub is_new_user: bool,
+    pub needs_consent: bool,
+}
+
+/// The identity values checked against the ban list (Go `port.BanListQuery`, ACC-70, ACC-156).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct BanListQuery {
+    /// Canonical (ACC-73), or empty.
+    pub email: String,
+    /// `google:<sub>` / `apple:<sub>` / `facebook:<id>`, or empty.
+    pub subject: String,
+    /// E.164, or empty.
+    pub phone: String,
+}
+
+/// What an `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` refusal carries (Go `port.AppealOffer`, MOD-81).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppealOffer {
+    /// `NONE`, `PENDING`, `UPHELD`, `OVERTURNED` or `UNAVAILABLE`.
+    pub appeal_status: String,
+    /// The sanction's reason key; `None` when no member action is behind the refusal.
+    pub reason_category: Option<String>,
+    /// Single-use, 30 min; only with `appeal_status` `NONE`.
+    pub appeal_token: Option<String>,
+}

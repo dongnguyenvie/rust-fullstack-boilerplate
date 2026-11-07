@@ -3,18 +3,20 @@ title: "RB-3.3 Module auth core: sessions, consent, member token validator, auth
 id: RB-3.3
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: rust
 model: opus
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-3
 blocked_by: [RB-3.2]
 specs: [ACC-25, ACC-30, ACC-90]
 created: 2026-11-07
 updated: "2026-11-07"
 order: 3
+started: "2026-11-07"
+started_at: "2026-11-07T16:52:38.966Z"
 ---
 
 # RB-3.3 Module auth core: sessions, consent, member token validator, auth events
@@ -75,5 +77,88 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+Edits outside the owned files:
+
+- `crates/app/Cargo.toml`: the `rb_mod_auth` dependency (from the generator).
+- `crates/app/src/modules/mod.rs`: `mod auth;` and its line (generator), plus
+  `pub(crate) use users::consumers as users_consumers;`.
+- `crates/app/src/modules/users.rs`: the users consumers factored into
+  `pub(crate) fn consumers(deps)`, which `adapters::AuthUsers` reuses.
+- `crates/app/src/adapters/mod.rs`: the `mod` and `pub use` lines of the four auth adapters.
+- `crates/app/src/adapters/users_auth.rs`: the `TODO(RB-3.3)` is gone. `UsersAuth::new(deps)` now
+  holds `rb_mod_auth::consent_provider` (on `AuthAppConfig`) and answers `has`.
+- `Cargo.lock`.
+
+Wiring:
+
+- The adapters rebuild their providers from `Deps`. The constructors only wire structs, so this is
+  cheap.
+- The users module gets the standalone `ConsentProvider`, which has no members and no guards. The
+  auth module is therefore built once, and `bind_member` runs only in `AuthModule::new`.
+- If RB-3.7 adds the auth `AccountsProvider` to the users consumers, that adapter must be lazy,
+  because `AuthUsers` builds a users module.
+- `check:structure` classifies an app → `*_port` edge as `other-port`, which the app rule does not
+  allow. So `rb_mod_auth` re-exports `port` (`rb_mod_auth_port`) and `AuthMember` for the adapters,
+  and `rb_app` does not depend on the port crates.
+- `auth_subscriptions.rs` has no code. RB-7.8 adapts `AuthModule::subscriptions_reads()` there.
+- `auth_moderation.rs` has no-op stubs marked `TODO(RB-7.6)`:
+  - the ban list answers `false`;
+  - an appeal answers `UNAVAILABLE`.
+- `AuthModule::accounts()` is the provider for RB-3.6 and RB-3.7. It offers:
+  - `start_session`
+  - `has_current_consent`
+  - `revoke_all_sessions`
+  - the restore token (issue and redeem)
+
+refreshSession:
+
+- It is rate limited in the handler, with Go's key
+  `rl:member.refreshSession:ip:<sha256(ip)>`. The limit is 100 per 10 minutes. A limiter error lets
+  the call through (fail open). A refusal answers 429 with `Retry-After`.
+- The JSON extractor runs first, so a malformed body answers 422 without counting toward the limit.
+  Go counts it.
+- `deviceId` (format uuid) is checked by hand, as huma does.
+
+The `OkOutputBody` schema is now declared by auth. If another module declares its own,
+`check:schema-names` reports the collision.
+
+### Tests needed
+
+- repo: create_session replaces the same device and revokes the oldest beyond max_sessions
+- repo: rotate_session moves the hash once; a second rotation with the old hash changes nothing
+- repo: revoke_own_session ignores another member's session; revoke_all_sessions returns the live ids
+- repo: has_consent per document and version; shares_device across two members
+- integration: acceptConsent writes a TERMS and a PRIVACY row; a stale pair is CONSENT_OUTDATED
+- unit: refreshSession with a previous token revokes the session (reuse) and answers SESSION_REVOKED
+- unit: refreshSession refuses a revoked, expired or other-device session and a banned member
+- integration: publish_signed_out writes one outbox row that rolls back with the transaction
+- integration: signOutEverywhere revokes every live session and publishes auth.signedOutEverywhere
+- integration: revokeSession answers ok false for another member's session and publishes only on a revoke
+- unit: redeem_restore_token answers the member once, then None
+- integration: start_session answers SESSION_REVOKED for an unknown member and a payload with needsConsent
+- unit: mySessions marks only the caller's session current
+- unit: sign_access issues sub, sid, aud member, jti and iat that the Go provider parses
+- integration: create_session drops the cached checks of replaced and revoked sessions after commit
+- unit: a token minted by the Go issuer validates; a bad token, empty sub or sid is UNAUTHENTICATED
+- unit: a revoked or foreign session and a suspended, banned or deleted member end the session
+- unit: last active is stamped once per window and the claim is released when the write fails
+- integration: signOut revokes the session, drops its cached check and publishes auth.signedOut
+- integration: publish_signed_out_everywhere writes one outbox row that rolls back with the transaction
+- integration: publish_signed_up writes one outbox row that rolls back with the transaction
+- repo: shares_device is true only when both members used one device id
+- unit: assert_current answers CONSENT_REQUIRED without a pair and CONSENT_OUTDATED on a stale one
+- unit: has caches a yes for 5 minutes under the versions and never caches a no
+- router exposes the operations of the module under tag auth
+- AuthModule::new binds the member validator into Guards
+- http: POST /v1/auth/consent stores the current pair, 403 CONSENT_OUTDATED on a stale one, 422 past 32 characters
+- http: POST /v1/auth/sessions/refresh rotates the token, 422 on a bad deviceId, 429 with Retry-After past 100 calls
+- http: POST /v1/auth/sign-out-everywhere revokes every session and publishes auth.signedOutEverywhere
+- http: DELETE /v1/auth/sessions/{id} revokes an own session (ok true) and answers ok false otherwise
+- http: GET /v1/auth/sessions lists live sessions with the caller's marked current
+- http: POST /v1/auth/sign-out revokes the caller's session and publishes auth.signedOut
+- unit: assert_sign_in_allowed refuses banned, suspended (with until), deleted (with purgeAt) like Go
+- unit: to_auth_user hides an @phone.invalid email
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
