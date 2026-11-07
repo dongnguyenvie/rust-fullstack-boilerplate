@@ -329,7 +329,6 @@ mod tests {
         }
 
         #[test]
-        #[ignore = "bug RB-1.31 fix: SmtpMailer::build drops Message.headers (see task fix)"]
         fn smtp_carries_custom_headers() {
             let mut m = base();
             m.headers
