@@ -209,7 +209,7 @@ RB-1.20.
 - [x] `pnpm --filter rust-api dev` boots in `single` mode on memory drivers and serves `/healthz`,
       `/readyz` and the public `appconfig` reads with the same contract as the Go API
       (`pnpm check:rust-contract`).
-- [ ] `cmd`-equivalents exist: `bins/worker` runs jobs, relay and schedules (cluster), `bins/cli
+- [x] `cmd`-equivalents exist: `bins/worker` runs jobs, relay and schedules (cluster), `bins/cli
       openapi` prints the spec without a database.
 - [x] `pnpm gen rust:module <name>` writes a module that compiles and passes the structure check.
 - [x] `pnpm lint:spec`, `pnpm check:docs`, `pnpm task check` pass.
