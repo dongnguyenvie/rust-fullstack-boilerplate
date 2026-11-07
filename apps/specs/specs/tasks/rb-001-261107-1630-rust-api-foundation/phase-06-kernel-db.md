@@ -3,7 +3,7 @@ title: "RB-1.6 kernel/db: pool, Tx carrier, savepoints, after_commit"
 id: RB-1.6
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 6
 started: "2026-11-07"
-started_at: "2026-11-07T10:07:21.547Z"
+finished: "2026-11-07"
+minutes: 1
 ---
 
 # RB-1.6 kernel/db: pool, Tx carrier, savepoints, after_commit
@@ -84,3 +85,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 1m: rb_kernel_db: lazy Db pool, Tx carrier (savepoints, rollback on drop, after_commit), Conn, first, DbError + map_constraint, in_tx; rustdoc examples compile
