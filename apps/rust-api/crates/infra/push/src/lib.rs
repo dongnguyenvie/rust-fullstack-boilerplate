@@ -1,21 +1,17 @@
-//! `rb_infra_push`: push sender trait with an FCM driver (feature `fcm`, reqwest + OAuth service
-//! account), an APNs driver (feature `apns`, a2) and a log driver, chosen by config (RB-1 Design;
-//! Go `component/push`). Building a request sends nothing.
+//! `rb_infra_push`: push sender trait with an Expo driver (feature `expo`, reqwest, like Go
+//! `component/push/expo`) and a log driver for offline runs and tests. Building a request sends
+//! nothing.
 
-#[cfg(feature = "apns")]
-mod apns;
-#[cfg(feature = "fcm")]
-mod fcm;
+#[cfg(feature = "expo")]
+mod expo;
 mod log;
 mod message;
 
 use std::future::Future;
 use std::pin::Pin;
 
-#[cfg(feature = "apns")]
-pub use apns::{ApnsOptions, ApnsSender};
-#[cfg(feature = "fcm")]
-pub use fcm::{FcmOptions, FcmSender};
+#[cfg(feature = "expo")]
+pub use expo::ExpoSender;
 pub use log::LogSender;
 pub use message::{Message, Receipt, Ticket};
 
@@ -44,7 +40,7 @@ pub trait Sender: Send + Sync {
     /// Sends the messages; the tickets come back in the order sent.
     fn send<'a>(&'a self, msgs: &'a [Message]) -> BoxFuture<'a, Result<Vec<Ticket>, PushError>>;
 
-    /// Fetches the delivery receipts of ticket ids; FCM and APNs answer per send, so they have none.
+    /// Fetches the delivery receipts of ticket ids; drivers without receipts return none.
     fn receipts<'a>(
         &'a self,
         _ids: &'a [String],
@@ -53,51 +49,17 @@ pub trait Sender: Send + Sync {
     }
 }
 
-/// The provider picked by config (`PUSH_PROVIDER`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Provider {
-    Log,
-    Fcm,
-    Apns,
-}
-
-impl Provider {
-    /// Parses the config value; empty means `log`.
-    pub fn parse(s: &str) -> Result<Self, PushError> {
-        match s.trim().to_lowercase().as_str() {
-            "" | "log" => Ok(Self::Log),
-            "fcm" => Ok(Self::Fcm),
-            "apns" => Ok(Self::Apns),
-            other => Err(PushError::Config(format!(
-                "unknown PUSH_PROVIDER `{other}`"
-            ))),
-        }
-    }
-
-    /// ENG-576: the log driver delivers nothing, so production refuses it.
-    pub fn ensure_allowed(self, production: bool) -> Result<(), PushError> {
-        if production && self == Self::Log {
-            return Err(PushError::RefusedInProduction("log"));
-        }
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: fcm message request carries bearer token, token, notification and data"]
-    fn fcm_builds_message_request() {}
+    #[ignore = "test ticket: expo request carries bearer token only when set, omits empty fields, chunks of 100"]
+    fn expo_builds_send_request() {}
 
     #[test]
-    #[ignore = "test ticket: fcm oauth assertion is RS256 with scope firebase.messaging and one hour expiry"]
-    fn fcm_builds_token_request() {}
+    #[ignore = "test ticket: expo tickets map status ok, id, details.error DeviceNotRegistered, message"]
+    fn expo_maps_tickets() {}
 
     #[test]
-    #[ignore = "test ticket: apns Unregistered and BadDeviceToken map to DeviceNotRegistered tickets"]
-    fn apns_maps_dead_tokens() {}
-
-    #[test]
-    #[ignore = "test ticket: provider parse and production refusal of log"]
-    fn provider_parse_and_refusal() {}
+    #[ignore = "test ticket: expo receipts chunk ids by 1000 and map per-id status"]
+    fn expo_maps_receipts() {}
 }
