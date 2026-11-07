@@ -172,7 +172,7 @@ RB-1.20.
 | [RB-1.7](./phase-07-kernel-http) | kernel/http and bins/api: router, middleware, health, shutdown, OpenAPI | rust | opus | no | RB-1.4, RB-1.5 |
 | [RB-1.8](./phase-08-infra-cache-pubsub) | infra cache, pubsub, ratelimit: traits, memory and redis drivers | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.9](./phase-09-infra-queue) | infra queue: apalis wrapper, jobs, schedules, drivers | rust | opus | no | RB-1.6 |
-| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9 |
+| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9, RB-1.24 |
 | [RB-1.11](./phase-11-infra-messaging) | infra mailer, sms, push | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.12](./phase-12-infra-storage) | infra storage and imageproc: opendal S3 presign, image | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.13](./phase-13-infra-security) | infra security, audit, observability | rust | sonnet | no | RB-1.4, RB-1.5, RB-1.6 |
@@ -187,7 +187,7 @@ RB-1.20.
 | [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
 | [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
 | [RB-1.24](./phase-24-fix-deps-one-sqlx-and-one) | Fix: deps: one sqlx and one redis version shared with apalis 0.7 | rust | sonnet | no | — |
-| [RB-1.25](./phase-25-fix-queue-goose-migration-for-apalis) | Fix: queue: goose migration for apalis tables, QUEUE_DRIVER=postgres | rust | haiku | no | — |
+| [RB-1.25](./phase-25-fix-queue-goose-migration-for-apalis) | Fix: queue: goose migration for apalis tables, QUEUE_DRIVER=postgres | rust | haiku | no | RB-1.24 |
 <!-- phases:end -->
 
 ## Success criteria
