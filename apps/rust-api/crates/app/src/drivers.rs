@@ -156,6 +156,7 @@ impl Runtime {
         );
         let cipher = rb_infra_security::AesGcmCipher::new(secret(&cfg.auth.encryption_key))
             .map_err(|e| AppRunError::component("cipher", e))?;
+        let push = push(&cfg)?;
         let storage = rb_infra_storage::s3::S3Store::new(rb_infra_storage::s3::S3Options {
             bucket: cfg.storage.bucket.clone().unwrap_or_default(),
             region: cfg.storage.region.clone(),
@@ -194,7 +195,7 @@ impl Runtime {
             mailer: d.mailer,
             mail,
             sms: d.sms,
-            push: Arc::new(rb_infra_push::LogSender),
+            push,
             audit: d.audit,
             analytics: d.analytics,
             realtime: Arc::clone(&hub) as Arc<dyn rb_infra_realtime::Sender>,
@@ -324,6 +325,29 @@ fn mailer(cfg: &Config) -> Result<Arc<dyn rb_infra_mailer::Mailer>, AppRunError>
     })
     .map_err(|e| AppRunError::component("mailer", e))?;
     Ok(Arc::new(smtp))
+}
+
+/// `PUSH_PROVIDER`: `log` (refused in production, ENG-576), `fcm` or `apns`. The two real drivers
+/// need credentials the config does not read yet, so they refuse to boot until a push plan adds
+/// them.
+fn push(cfg: &Config) -> Result<Arc<dyn rb_infra_push::Sender>, AppRunError> {
+    let provider = rb_infra_push::Provider::parse(&cfg.push.provider)
+        .map_err(|e| AppRunError::component("push", e))?;
+    provider
+        .ensure_allowed(cfg.is_production())
+        .map_err(|e| AppRunError::component("push", e))?;
+    match provider {
+        rb_infra_push::Provider::Log => Ok(Arc::new(rb_infra_push::LogSender)),
+        rb_infra_push::Provider::Fcm | rb_infra_push::Provider::Apns => {
+            Err(AppRunError::component(
+                "push",
+                format!(
+                    "PUSH_PROVIDER `{}` has no credentials in config yet",
+                    cfg.push.provider
+                ),
+            ))
+        }
+    }
 }
 
 /// `SMS_PROVIDER`: stub, email (a catch-all SMTP sandbox only) or twilio.

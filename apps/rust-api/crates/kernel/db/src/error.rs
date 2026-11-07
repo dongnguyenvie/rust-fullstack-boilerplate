@@ -83,6 +83,14 @@ impl From<sqlx::Error> for DbError {
     }
 }
 
+/// Any database failure that no constraint rule claimed is a 500 `INTERNAL` whose cause is logged,
+/// never returned (ENG-585).
+impl From<DbError> for rb_kernel_core::AppError {
+    fn from(err: DbError) -> Self {
+        rb_kernel_core::AppError::internal(err)
+    }
+}
+
 /// One line of a [`map_constraint`] table: a constraint name and the error it means.
 pub type ConstraintRule<E> = (&'static str, fn() -> E);
 

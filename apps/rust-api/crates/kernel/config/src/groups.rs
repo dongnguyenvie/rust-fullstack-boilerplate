@@ -141,6 +141,8 @@ pub struct Sms {
 
 #[derive(Debug, Clone)]
 pub struct Push {
+    /// `PUSH_PROVIDER`: `log` (default), `fcm` or `apns`, parsed by `rb_infra_push::Provider`.
+    pub provider: String,
     pub expo_access_token: Sec,
 }
 
@@ -392,6 +394,7 @@ impl Sms {
 impl Push {
     pub(crate) fn read(r: &mut Reader) -> Self {
         Self {
+            provider: r.string("PUSH_PROVIDER", "log").to_lowercase(),
             expo_access_token: r.secret("EXPO_ACCESS_TOKEN"),
         }
     }

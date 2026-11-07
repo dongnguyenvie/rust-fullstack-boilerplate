@@ -4,14 +4,22 @@
 //! `SHUTDOWN_TIMEOUT_MS`. The deadline is returned so `rb_app` runs the later steps (hub, queue,
 //! the other components) inside the same budget.
 
-use std::future::{Future, IntoFuture};
-use std::net::SocketAddr;
+use std::future::Future;
 use std::time::Duration;
 
 use axum::Router;
+use axum::body::Body;
+use axum::extract::ConnectInfo;
+use hyper::Request;
+use hyper::body::Incoming;
+use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
+use hyper_util::server::conn::auto::Builder;
+use hyper_util::server::graceful::GracefulShutdown;
+use hyper_util::service::TowerToHyperService;
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tokio::time::Instant;
+use tower::ServiceExt;
 
 use crate::health::Readiness;
 
@@ -65,6 +73,62 @@ pub async fn shutdown_signal() {
     }
 }
 
+/// Time a client has to send the request head, also bounding an idle keep-alive wait (Go
+/// `readHeaderTimeout`, ENG-575).
+pub const READ_HEADER_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Idle HTTP/2 connections are pinged every half of Go's `idleTimeout` (120 s) and dropped when
+/// the ping goes unanswered for the other half.
+pub const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
+
+/// The accept loop with the server timeouts of ENG-575; on `shutdown` it stops accepting and
+/// waits for the open connections to finish. The write timeout is the request deadline of the
+/// middleware stack (`REQUEST_TIMEOUT_MS`), which hyper has no connection setting for.
+async fn run_server(
+    listener: TcpListener,
+    app: Router,
+    mut shutdown: oneshot::Receiver<()>,
+) -> std::io::Result<()> {
+    let graceful = GracefulShutdown::new();
+    loop {
+        let (stream, peer) = tokio::select! {
+            accepted = listener.accept() => match accepted {
+                Ok(pair) => pair,
+                Err(e) => {
+                    tracing::warn!(err = %e, "accept");
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    continue;
+                }
+            },
+            _ = &mut shutdown => break,
+        };
+        let service =
+            TowerToHyperService::new(app.clone().map_request(move |mut req: Request<Incoming>| {
+                req.extensions_mut().insert(ConnectInfo(peer));
+                req.map(Body::new)
+            }));
+        let mut builder = Builder::new(TokioExecutor::new());
+        builder
+            .http1()
+            .timer(TokioTimer::new())
+            .header_read_timeout(READ_HEADER_TIMEOUT);
+        builder
+            .http2()
+            .timer(TokioTimer::new())
+            .keep_alive_interval(Some(IDLE_TIMEOUT / 2))
+            .keep_alive_timeout(IDLE_TIMEOUT / 2);
+        let conn = builder.serve_connection_with_upgrades(TokioIo::new(stream), service);
+        let conn = graceful.watch(conn.into_owned());
+        tokio::spawn(async move {
+            if let Err(e) = conn.await {
+                tracing::debug!(err = %e, "connection");
+            }
+        });
+    }
+    graceful.shutdown().await;
+    Ok(())
+}
+
 /// Serves `app` on `listener` until `signal`, then runs the HTTP shutdown steps. Returns the
 /// deadline of the whole shutdown (`signal` time + `budget.timeout`); an error when the server
 /// failed on its own (then no drain).
@@ -93,14 +157,7 @@ pub async fn serve(
         let _ = graceful_tx.send(());
     });
 
-    let server = axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .with_graceful_shutdown(async move {
-        let _ = graceful_rx.await;
-    })
-    .into_future();
+    let server = run_server(listener, app, graceful_rx);
     tokio::pin!(server);
     tokio::pin!(started_rx);
 

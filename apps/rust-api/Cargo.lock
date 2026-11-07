@@ -3534,6 +3534,7 @@ dependencies = [
 name = "rb_kernel_db"
 version = "0.0.0"
 dependencies = [
+ "rb_kernel_core",
  "sqlx",
  "thiserror 2.0.21",
  "tokio",
@@ -3545,6 +3546,8 @@ name = "rb_kernel_http"
 version = "0.0.0"
 dependencies = [
  "axum",
+ "hyper 1.12.0",
+ "hyper-util",
  "rb_kernel_config",
  "rb_kernel_core",
  "serde",

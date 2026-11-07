@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+rb_kernel_core = { path = "../core" }
 sqlx = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
