@@ -1,4 +1,5 @@
-use lettre::message::{Mailbox, MultiPart, SinglePart, header::ContentType};
+use lettre::message::header::{ContentType, HeaderName, HeaderValue};
+use lettre::message::{Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message as LettreMessage, Tokio1Executor};
 
@@ -63,6 +64,13 @@ impl SmtpMailer {
         }
         if !m.reply_to.is_empty() {
             b = b.reply_to(parse("reply-to", &m.reply_to)?);
+        }
+        // Go's mailer sets the custom headers after From/To/Subject with SetGenHeader, which
+        // replaces an existing value; `raw_header` does the same here, with no reserved names.
+        for (name, value) in &m.headers {
+            let name = HeaderName::new_from_ascii(name.clone())
+                .map_err(|e| MailError::Build(format!("header {name}: {e}")))?;
+            b = b.raw_header(HeaderValue::new(name, value.clone()));
         }
         let plain = SinglePart::builder()
             .header(ContentType::TEXT_PLAIN)
