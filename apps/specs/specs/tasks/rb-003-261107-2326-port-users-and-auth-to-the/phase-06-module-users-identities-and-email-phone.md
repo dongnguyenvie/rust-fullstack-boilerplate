@@ -3,18 +3,21 @@ title: "RB-3.6 Module users: identities and email / phone change"
 id: RB-3.6
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-6
 blocked_by: [RB-3.4, RB-3.5, RB-3.7]
 specs: [ACC-20, ACC-45]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 6
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 10
 ---
 
 # RB-3.6 Module users: identities and email / phone change
@@ -68,6 +71,13 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - Shared one-line edits (RB-3.8 may run beside this phase): `mod` lines in `users/src/{app,http}/mod.rs`, route lines, error variants; list them here.
-
+- Outside *Files owned* (needed so the identities table, owned by auth, is reached only through the provider, ENG-473): auth `app/ports.rs`, `infra/store.rs` (identity queries and the advisory lock `identities:<userId>`), `app/accounts.rs` (provider methods and `is_banned`); `rb_mod_auth_port` `UserIdentity`; users `Cargo.toml` (cache, tokio), `lib.rs`, `app/mod.rs` (cache component, re-exports), `app/ports.rs` + `infra/store.rs` (`email_taken`, `set_email`, `set_phone`, `set_contact_after_unlink`), `app/purge_account.rs` (`schedule_apple_revoke` is `pub(super)`), `domain/{mod,errors}.rs`, `http/schemas.rs`; `rb_kernel_http` `OkOutputBody` (one shared schema, `check:schema-names`; auth re-exports it).
+- Adapter: `users_auth.rs` now implements every `Accounts` method over `AccountsProvider`; the RB-3.5 TODOs for `apple_grant_of`, `revoke_apple_grant` and `purge_member` are replaced by the real calls. Ban list: `is_banned` reaches `AuthModeration` (`TODO(RB-7.6)`, no-op until moderation exists).
+- Pending changes live in the cache as in Go (`email-change:<id>`, `phone-change:<id>`, 10 minutes, `{challengeId, value}`), so either API confirms what the other requested.
+- `check:rust-contract`: the nine operations are equal; the 9 remaining differences are `deleteAccount`, `requestDataExport`/`myDataExport` and `restoreAccount` (the RB-3 fix phase).
+- Tests needed (all `#[ignore]` stubs next to the code): unit `contact_change.rs` (email / phone availability: ACCOUNT_BANNED, IDENTITY_IN_USE), `my_identities.rs`, `link_identity.rs` (as is, other member, ban list, Apple grant), `request_email_change.rs`, `request_phone_change.rs`; integration `unlink_identity.rs` (LAST_IDENTITY, users.email / phone follow-up, Apple revoke job), `confirm_email_change.rs`, `confirm_phone_change.rs`; http `http/*.rs` one per operation.
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 10m: nine identity and email/phone change operations equal Go; gates pass; see Notes for outside-owned edits and tests needed

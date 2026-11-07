@@ -132,6 +132,22 @@ pub struct ParsedPhone {
     pub prefix: String,
 }
 
+/// One sign-in method of a member as the users module reads it (Go `port.UserIdentity`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserIdentity {
+    pub id: String,
+    pub user_id: String,
+    /// An `AuthProvider` string.
+    pub provider: String,
+    pub provider_user_id: String,
+    pub email: Option<String>,
+    pub email_verified: bool,
+    pub refresh_token_enc: Option<String>,
+    pub client_id: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
 /// The OpenAPI shapes of the session payload and the device, shared by auth and users so one
 /// component name has one type (ENG-592, `check:schema-names`).
 pub mod schemas {

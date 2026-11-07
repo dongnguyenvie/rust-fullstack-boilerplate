@@ -15,6 +15,7 @@
 //! - [`router`]: [`build`] (module routers under `/v1` plus the probes and the middleware stack).
 //! - [`server`]: [`serve`] with the HTTP steps of the ENG-575 shutdown, and [`shutdown_signal`].
 
+pub mod ack;
 pub mod context;
 pub mod error;
 pub mod extract;
@@ -25,6 +26,7 @@ pub mod openapi;
 pub mod router;
 pub mod server;
 
+pub use ack::OkOutputBody;
 pub use context::{Client, HEADER_REQUEST_ID, RequestContext};
 pub use error::{HttpError, HttpResult};
 pub use extract::{Json, Path, Query};

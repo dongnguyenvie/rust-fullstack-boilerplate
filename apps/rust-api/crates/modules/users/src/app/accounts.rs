@@ -3,9 +3,14 @@
 //! `rb_mod_auth` to it in `adapters/users_auth.rs`; RB-3.6 extends it with the identity calls.
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
+use rb_kernel_core::enums::{FacebookTokenKind, Locale};
 use rb_kernel_db::Conn;
-use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput};
+use rb_mod_auth_port::{
+    AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
+    VerifiedIdentity,
+};
 
 /// The Apple grant of a member, kept encrypted so the purge can give it back (ACC-63).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,4 +48,115 @@ pub trait Accounts: Send + Sync {
 
     /// Deletes the member's identities, sessions and consents on `conn` (the purge, ACC-61).
     async fn purge_member(&self, conn: Conn<'_>, user_id: &str) -> Result<(), AppError>;
+
+    /// A Google ID token.
+    async fn verify_google(&self, id_token: &str) -> Result<VerifiedIdentity, AppError>;
+
+    /// An Apple identity token and its raw nonce.
+    async fn verify_apple(
+        &self,
+        identity_token: &str,
+        raw_nonce: &str,
+    ) -> Result<VerifiedIdentity, AppError>;
+
+    /// A Facebook token of either kind.
+    async fn verify_facebook(
+        &self,
+        token: &str,
+        kind: FacebookTokenKind,
+        nonce: &str,
+    ) -> Result<VerifiedIdentity, AppError>;
+
+    /// Exchanges an Apple authorization code and stores the grant; best effort (ACC-17).
+    async fn store_apple_grant(&self, subject: &str, authorization_code: &str, client_id: &str);
+
+    /// Mails a code to an address (ACC-47).
+    async fn request_email_otp(
+        &self,
+        email: &str,
+        locale: Locale,
+        ip: &str,
+    ) -> Result<OtpChallenge, AppError>;
+
+    /// The verified address of an email challenge, burning it.
+    async fn verify_email_otp(&self, challenge_id: &str, code: &str) -> Result<String, AppError>;
+
+    /// Parses a typed number (ACC-150, ACC-151).
+    fn parse_phone(&self, raw: &str, country: &str) -> Result<ParsedPhone, AppError>;
+
+    /// Texts a code to a parsed number (ACC-157).
+    async fn request_phone_otp(
+        &self,
+        phone: &ParsedPhone,
+        locale: Locale,
+        ip: &str,
+    ) -> Result<OtpChallenge, AppError>;
+
+    /// The verified E.164 number of a phone challenge, burning it.
+    async fn verify_phone_otp(&self, challenge_id: &str, code: &str) -> Result<String, AppError>;
+
+    /// Texts the old number that the account moved (ACC-158); best effort.
+    async fn send_phone_changed_notice(&self, previous_e164: &str, new_e164: &str, locale: Locale);
+
+    /// Whether an identity value is on the ban list (moderation, ACC-72).
+    async fn is_banned(&self, q: &BanListQuery) -> Result<bool, AppError>;
+
+    /// The identities of a member, oldest first.
+    async fn identities(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<UserIdentity>, AppError>;
+
+    /// The identity of a provider subject, or `None`.
+    async fn identity_by_subject(
+        &self,
+        conn: Conn<'_>,
+        provider: &str,
+        subject: &str,
+    ) -> Result<Option<UserIdentity>, AppError>;
+
+    /// Adds an identity; `IDENTITY_IN_USE` on a unique violation.
+    async fn create_identity(&self, conn: Conn<'_>, identity: UserIdentity)
+    -> Result<(), AppError>;
+
+    /// Serialises identity changes of one member until the transaction ends.
+    async fn lock_identities(&self, conn: Conn<'_>, user_id: &str) -> Result<(), AppError>;
+
+    /// Removes one identity.
+    async fn delete_identity(&self, conn: Conn<'_>, id: &str) -> Result<(), AppError>;
+
+    /// Upserts the EMAIL identity; the previous identity email, empty when none.
+    async fn set_email_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, AppError>;
+
+    /// Upserts the PHONE identity; the previous number, empty when none.
+    async fn set_phone_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, AppError>;
+
+    /// Another member's identity holds the address.
+    async fn email_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+    ) -> Result<bool, AppError>;
+
+    /// Another member's identity holds the number.
+    async fn phone_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+    ) -> Result<bool, AppError>;
 }

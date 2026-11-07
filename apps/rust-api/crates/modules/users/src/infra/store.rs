@@ -171,6 +171,83 @@ impl Repository for PgStore {
         Ok(())
     }
 
+    async fn email_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+    ) -> Result<bool, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM users WHERE email = $2 AND id <> $1::uuid)",
+        )
+        .bind(user_id)
+        .bind(email)
+        .fetch_one(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)
+    }
+
+    async fn set_email(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        email: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("UPDATE users SET email = $2, updated_at = $3 WHERE id = $1::uuid")
+                .bind(id)
+                .bind(email)
+                .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn set_phone(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        phone: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("UPDATE users SET phone = $2, updated_at = $3 WHERE id = $1::uuid")
+                .bind(id)
+                .bind(phone)
+                .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn set_contact_after_unlink(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        email: Option<&str>,
+        clear_phone: bool,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query(
+                "UPDATE users SET email = COALESCE($2, email), \
+                 phone = CASE WHEN $3 THEN NULL ELSE phone END, updated_at = $4 \
+                 WHERE id = $1::uuid",
+            )
+            .bind(id)
+            .bind(email)
+            .bind(clear_phone)
+            .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
     async fn set_locale(
         &self,
         conn: Conn<'_>,

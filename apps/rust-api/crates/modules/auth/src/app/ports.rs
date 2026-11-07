@@ -107,6 +107,64 @@ pub trait Repository: Send + Sync {
     /// Inserts the identity; a taken provider subject is a unique violation (`DbError`
     /// `constraint_kind` `Unique`).
     async fn create_identity(&self, conn: Conn<'_>, row: &Identity) -> Result<(), DbError>;
+
+    /// The member's identities, oldest first (Go `UsersListIdentities`).
+    async fn list_identities(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<Identity>, DbError>;
+
+    /// Serialises the identity changes of one member until the transaction ends (Go
+    /// `UsersLockIdentities`).
+    async fn lock_identities(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError>;
+
+    /// Removes one identity.
+    async fn delete_identity(&self, conn: Conn<'_>, id: &str) -> Result<(), DbError>;
+
+    /// Upserts the EMAIL identity; the previous identity email, empty when none.
+    async fn set_email_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, DbError>;
+
+    /// Upserts the PHONE identity; the previous number, empty when none.
+    async fn set_phone_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, DbError>;
+
+    /// Another member's identity holds the address.
+    async fn email_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+    ) -> Result<bool, DbError>;
+
+    /// Another member's identity holds the number.
+    async fn phone_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+    ) -> Result<bool, DbError>;
+
+    /// The stored Apple refresh token and client id of a member.
+    async fn apple_grant_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Option<(String, String)>, DbError>;
+
+    /// Deletes the sessions, identities and consents rows of a member.
+    async fn purge_member(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError>;
 }
 
 /// The members table as sign-in needs it (Go `biz.Members`); adapted from

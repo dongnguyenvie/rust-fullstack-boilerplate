@@ -6,8 +6,9 @@ pub mod jobs;
 mod user;
 
 pub use errors::{
-    account_banned, account_suspended, invalid_first_name, not_found,
-    onboarding_incomplete_consent, onboarding_incomplete_step, restore_unavailable,
+    account_banned, account_suspended, identity_in_use, invalid_email, invalid_first_name,
+    last_identity, not_found, onboarding_incomplete_consent, onboarding_incomplete_step,
+    otp_expired, restore_unavailable,
 };
 pub use first_name::clean_first_name;
 pub use user::{OnboardingStatus, User, contact_email, onboarding_status};
@@ -40,4 +41,53 @@ pub fn clip_user_agent(ua: &str) -> String {
         end -= 1;
     }
     ua[..end].to_owned()
+}
+
+/// How long a pending change of email or phone lasts (ACC-47), the OTP TTL (Go
+/// `ContactChangeTTL`).
+pub const CONTACT_CHANGE_TTL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
+
+/// The `users.email` of a member without an email identity (Go `PhoneUserEmail`, ACC-152).
+pub fn phone_user_email(user_id: &str) -> String {
+    format!("phone-{user_id}@phone.invalid")
+}
+
+/// A placeholder address: never mailed, never an identity value (ACC-152).
+pub fn is_placeholder_email(email: &str) -> bool {
+    email.ends_with(".invalid")
+}
+
+/// The ban-list form of an address (Go `canonicalEmail`, ACC-73): lower case, no `+tag`, no dots
+/// for Gmail.
+pub fn canonical_email(raw: &str) -> String {
+    let lower = raw.trim().to_lowercase();
+    let (local, domain) = lower.split_once('@').unwrap_or((lower.as_str(), ""));
+    let mut name = local.split('+').next().unwrap_or("").to_owned();
+    let mut domain = domain.to_owned();
+    if domain == "gmail.com" || domain == "googlemail.com" {
+        domain = "gmail.com".to_owned();
+        name = name.replace('.', "");
+    }
+    format!("{name}@{domain}")
+}
+
+/// The ban-list subject of a provider identity (Go `providerSubject`).
+pub fn provider_subject(provider: &str, subject: &str) -> String {
+    format!("{}:{subject}", provider.to_lowercase())
+}
+
+/// The member's contact address from their identities (ACC-23): the email identity first, then
+/// Google, Apple, Facebook; empty when none carries one.
+pub fn contact_email_of(identities: &[rb_mod_auth_port::UserIdentity]) -> String {
+    for provider in ["EMAIL", "GOOGLE", "APPLE", "FACEBOOK"] {
+        for i in identities {
+            if i.provider == provider
+                && let Some(e) = i.email.as_deref()
+                && !e.is_empty()
+            {
+                return e.to_owned();
+            }
+        }
+    }
+    String::new()
 }
