@@ -3,18 +3,20 @@ title: "RB-1.16 Module appconfig: the reference module (public reads)"
 id: RB-1.16
 kind: phase
 plan: RB-1
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-16
 blocked_by: [RB-1.15]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 16
+started: "2026-11-07"
+started_at: "2026-11-07T10:38:10.923Z"
 ---
 
 # RB-1.16 Module appconfig: the reference module (public reads)
@@ -52,3 +54,5 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)

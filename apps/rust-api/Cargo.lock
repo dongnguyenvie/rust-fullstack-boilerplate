@@ -3284,6 +3284,7 @@ dependencies = [
  "rb_kernel_db",
  "rb_kernel_http",
  "rb_kernel_platform",
+ "rb_mod_appconfig",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -3589,6 +3590,29 @@ version = "0.0.0"
 [[package]]
 name = "rb_mod_appconfig"
 version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rb_infra_cache",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_appconfig_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_appconfig_port"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "rb_kernel_core",
+]
 
 [[package]]
 name = "redis"
