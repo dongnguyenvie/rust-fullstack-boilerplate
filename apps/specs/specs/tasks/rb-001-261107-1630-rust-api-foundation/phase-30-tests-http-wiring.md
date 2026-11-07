@@ -54,6 +54,7 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 
 ## Notes
 
+- RB-1.32 is merged: rerun go_parity (go_and_rust_answer_the_same) against the Go API and Postgres, add a unit test for the enum 422 shape (query and path), and finish the phase. Non-enum query/path errors keep serde text with location 'query'/'path' and the 'validation failed' detail; compare with the Go wording too. (from RB-1.32)
 
 ## Log
 
