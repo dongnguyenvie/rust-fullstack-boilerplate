@@ -26,7 +26,8 @@
     "lint": "eslint . --max-warnings 0",
     "check-types": "tsc --noEmit",
     "test": "cross-env NODE_OPTIONS=--experimental-vm-modules jest",
-    "export:go": "node scripts/export-go-templates.mjs"
+    "export:go": "node scripts/export-go-templates.mjs",
+    "export:rust": "node scripts/export-go-templates.mjs --out ../../apps/rust-api/crates/infra/mailer/templates/gen"
   },
   "dependencies": {
     "@react-email/components": "^1.0.12",

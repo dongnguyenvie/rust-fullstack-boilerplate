@@ -7,7 +7,14 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderEmail } from '../dist/index.js';
 
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/api/component/mailer/templates/gen');
+// `--out <dir>` (relative to packages/email) writes the same Go-syntax files elsewhere: the Rust API
+// (`export:rust`) renders them with a small placeholder substitution.
+const here = dirname(fileURLToPath(import.meta.url));
+const outArg = process.argv.indexOf('--out');
+const OUT =
+  outArg > 0
+    ? join(here, '..', process.argv[outArg + 1])
+    : join(here, '../../../apps/api/component/mailer/templates/gen');
 const LOCALES = ['en', 'vi'];
 
 /**
