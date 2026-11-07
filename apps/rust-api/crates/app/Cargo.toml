@@ -29,6 +29,8 @@ rb_infra_security = { path = "../infra/security" }
 rb_infra_sms = { path = "../infra/sms", features = ["stub", "email-sandbox", "twilio"] }
 rb_infra_storage = { path = "../infra/storage", features = ["s3"] }
 rb_mod_appconfig = { path = "../modules/appconfig" }
+rb_mod_users = { path = "../modules/users" }
+async-trait.workspace = true
 chrono.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

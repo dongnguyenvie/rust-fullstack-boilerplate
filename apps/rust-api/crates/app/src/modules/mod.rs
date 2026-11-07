@@ -13,8 +13,9 @@
 use rb_kernel_platform::{Deps, Module};
 
 mod appconfig;
+mod users;
 
 /// The modules of the process, in dependency order.
 pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
-    vec![appconfig::module(deps)]
+    vec![appconfig::module(deps), users::module(deps)]
 }
