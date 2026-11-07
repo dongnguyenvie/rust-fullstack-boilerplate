@@ -261,10 +261,3 @@ impl DataExportRepository for PgDataExports {
             .collect())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: latest_counted_export skips FAILED, mark_export_failed only changes PENDING, due_exports only READY past expires_at, mark_export_expired clears key and bucket"]
-    fn data_exports_repo() {}
-}
