@@ -3,18 +3,21 @@ title: "RB-1.21 Structure check: crate dependency and layout rules"
 id: RB-1.21
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-21
 blocked_by: [RB-1.3]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 21
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.21 Structure check: crate dependency and layout rules
@@ -52,4 +55,14 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Node script `apps/rust-api/tools/check_structure/check-structure.mjs` (not a bin crate): no extra crate to compile, no dependency to pin, same style as the web/mobile structure checks. Reads `cargo metadata --no-deps --offline`; rules are tables at the top (EDGE_RULES, LAYER_RULES, PORT_EXTERNAL_ALLOWED).
+- Checks: crate placement and name (`rb_mod_*` for modules, as the workspace has it; ENG-595's example says `rb_module_*`, to reconcile in the spec), edges (ENG-581), module `src/` layout, layer imports, one `#[utoipa::path]` per http file (ENG-582).
+- Rule choices: `infra -> infra` allowed (realtime uses pubsub, ENG-590); testkit may use kernel and infra only; dev-dependencies follow the same edges, testkit as dev-dep allowed anywhere. The operationId-to-filename match is not checked (needs the contract; RB-1.17).
+- Deliberate breaks tried and reverted: kernel->infra, kernel->app, module->module, module->bin, testkit in `[dependencies]`, port->module and port->sqlx, bad file name, extra src folder, domain importing `crate::app`, two operations in one http file.
+- Outside owned files: none.
+- Tests needed (unit, `apps/rust-api/tools/check_structure/check-structure.test.mjs`, `test.todo` stubs): one stub-workspace break per rule above.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: check:structure Node script, part of check:rust

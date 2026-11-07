@@ -8,6 +8,7 @@
     "format:check": "cargo fmt --all --check",
     "lint": "cargo clippy --workspace --all-targets -- -D warnings",
     "typecheck": "cargo check --workspace --all-targets",
+    "check:structure": "node tools/check_structure/check-structure.mjs",
     "test": "cargo test --workspace"
   }
 }

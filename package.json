@@ -30,7 +30,7 @@
     "check:api:mobile": "pnpm --filter mobile check:api",
     "check:deps": "node scripts/check-web-deps.mjs",
     "check:migrations": "pnpm --filter api check:migrations",
-    "check:rust": "pnpm --filter rust-api format:check && pnpm --filter rust-api lint && pnpm --filter rust-api typecheck",
+    "check:rust": "pnpm --filter rust-api format:check && pnpm --filter rust-api lint && pnpm --filter rust-api typecheck && pnpm --filter rust-api check:structure",
     "check:go": "pnpm --filter api format:check && pnpm --filter api lint && pnpm --filter api typecheck && pnpm --filter api check:structure && pnpm --filter api check:openapi && pnpm --filter api check:enums && pnpm --filter api check:user-data && pnpm --filter api check:migrations",
     "check:lockfile": "pnpm install --lockfile-only --frozen-lockfile --offline",
     "check:web-structure": "node scripts/check-web-structure.mjs",
