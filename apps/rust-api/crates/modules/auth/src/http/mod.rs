@@ -10,6 +10,9 @@ mod request_email_otp;
 mod request_phone_otp;
 mod revoke_session;
 mod schemas;
+mod sign_in_with_apple;
+mod sign_in_with_facebook;
+mod sign_in_with_google;
 mod sign_out;
 mod sign_out_everywhere;
 mod verify_email_otp;
@@ -35,6 +38,9 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(phone_countries::phone_countries))
         .routes(routes!(request_phone_otp::request_phone_otp))
         .routes(routes!(verify_phone_otp::verify_phone_otp))
+        .routes(routes!(sign_in_with_google::sign_in_with_google))
+        .routes(routes!(sign_in_with_apple::sign_in_with_apple))
+        .routes(routes!(sign_in_with_facebook::sign_in_with_facebook))
         // gen:operations
         .with_state(cases)
 }

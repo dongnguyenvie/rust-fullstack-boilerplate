@@ -45,6 +45,40 @@ pub fn consent_provider(deps: &Deps, legal: Arc<dyn Legal>) -> Arc<ConsentProvid
     ))
 }
 
+/// The identity providers from `config.auth`, Go's env names (`module.go`).
+fn idp(deps: &Deps) -> app::Idp {
+    use app::{IdpSettings, non_empty_ids};
+    use infra::idp::{AppleKey, AppleSignIn, Verifier};
+    let a = &deps.config.auth;
+    let secret = |s: &Option<rb_kernel_config::Secret<String>>| {
+        s.as_ref().map(|v| v.expose().clone()).unwrap_or_default()
+    };
+    app::Idp {
+        settings: IdpSettings {
+            google_client_ids: non_empty_ids([
+                a.google_client_id_ios.as_deref(),
+                a.google_client_id_android.as_deref(),
+                a.google_client_id_web.as_deref(),
+            ]),
+            apple_audiences: non_empty_ids([
+                a.apple_bundle_id.as_deref(),
+                a.apple_services_id.as_deref(),
+            ]),
+            facebook_app_id: a.facebook_app_id.clone().unwrap_or_default(),
+            facebook_secret: secret(&a.facebook_app_secret),
+        },
+        verifier: Arc::new(Verifier::new()),
+        grants: Arc::new(AppleSignIn::new(
+            AppleKey {
+                team_id: a.apple_team_id.clone().unwrap_or_default(),
+                key_id: a.apple_key_id.clone().unwrap_or_default(),
+                private_key: secret(&a.apple_private_key),
+            },
+            deps.cipher.clone(),
+        )),
+    }
+}
+
 /// The auth module, built once at boot by `rb_app::modules::auth`.
 pub struct AuthModule {
     cases: Arc<UseCases>,
@@ -80,6 +114,8 @@ impl AuthModule {
             },
             consents: consent_provider(deps, consumers.legal.clone()),
             consumers,
+            idp: idp(deps),
+            grant_store: Arc::new(infra::PgStore),
         }));
         if let Err(e) = deps
             .guards

@@ -35,6 +35,22 @@ pub(crate) struct VerifiedSignIn {
     pub name: Option<String>,
 }
 
+impl VerifiedSignIn {
+    /// A checked provider token to sign in (Go `fromVerified`).
+    pub(crate) fn from_identity(
+        provider: AuthProvider,
+        v: rb_mod_auth_port::VerifiedIdentity,
+    ) -> Self {
+        Self {
+            provider,
+            subject: v.subject,
+            email: v.email,
+            email_verified: v.email_verified,
+            name: v.name,
+        }
+    }
+}
+
 /// A failure of resolving the member: a lost race of two first sign-ins is retried once.
 enum Resolve {
     Conflict,

@@ -4,7 +4,9 @@
 
 mod accept_consent;
 mod accounts;
+mod apple_grants;
 mod consents;
+mod identity_tokens;
 mod my_sessions;
 mod otp;
 mod phone_countries;
@@ -19,6 +21,9 @@ mod revoke_session;
 mod send_phone_changed_notice;
 mod session_issuer;
 mod sign_in;
+mod sign_in_with_apple;
+mod sign_in_with_facebook;
+mod sign_in_with_google;
 mod sign_out;
 mod sign_out_everywhere;
 mod subscriptions_reads;
@@ -27,13 +32,18 @@ mod verify_email_otp;
 mod verify_phone_otp;
 
 pub use accounts::AccountsProvider;
+pub use apple_grants::AppleGrantStore;
 pub use consents::ConsentProvider;
+pub use identity_tokens::{
+    AppleGrants, IdentityVerifier, Idp, IdpError, IdpSettings, non_empty_ids,
+};
 pub use my_sessions::MemberSession;
 pub use phone_countries::PhoneCountry;
 pub use ports::{
     BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
 };
 pub use sign_in::SignInContext;
+pub use sign_in_with_apple::AppleSignIn;
 pub use subscriptions_reads::SubscriptionsReadsProvider;
 pub use validator::MemberTokenValidator;
 
@@ -80,6 +90,9 @@ pub struct Components {
     pub settings: Settings,
     pub consents: Arc<ConsentProvider>,
     pub consumers: Consumers,
+    /// The identity providers (RB-3.5).
+    pub idp: Idp,
+    pub grant_store: Arc<dyn AppleGrantStore>,
 }
 
 /// The use cases of the module on their shared components.
@@ -100,6 +113,8 @@ pub struct UseCases {
     members: Arc<dyn Members>,
     ban_list: Arc<dyn BanListChecker>,
     appeals: Arc<dyn SanctionAppeals>,
+    idp: Idp,
+    grant_store: Arc<dyn AppleGrantStore>,
 }
 
 impl UseCases {
@@ -122,6 +137,8 @@ impl UseCases {
             members: c.consumers.members,
             ban_list: c.consumers.ban_list,
             appeals: c.consumers.appeals,
+            idp: c.idp,
+            grant_store: c.grant_store,
         }
     }
 

@@ -1,0 +1,129 @@
+//! The Apple grant of an identity (Go `biz/apple_grants.go`, `store_apple_grant.go`,
+//! `revoke_apple_grant.go`, ACC-17, ACC-63): the exchanged refresh token is stored encrypted on the
+//! member's Apple identity and revoked when the account is deleted.
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use rb_kernel_core::AppError;
+use rb_kernel_db::{Conn, DbError};
+use rb_mod_auth_port::VerifiedIdentity;
+
+use super::{AccountsProvider, UseCases};
+use rb_kernel_core::enums::FacebookTokenKind;
+
+/// The `identities` column pair of the grant (Go `biz.AppleGrantStore`).
+#[async_trait]
+pub trait AppleGrantStore: Send + Sync {
+    /// Sets `refresh_token_enc` and `client_id` on the Apple identity of `subject`.
+    async fn set_apple_grant(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+        refresh_token_enc: &str,
+        client_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError>;
+}
+
+impl UseCases {
+    /// Exchanges the sign-in authorization code and stores the grant; best effort, failures are
+    /// logged (Go `appleGrant`).
+    pub async fn store_apple_grant(
+        &self,
+        subject: &str,
+        authorization_code: &str,
+        client_id: &str,
+    ) {
+        let enc = self
+            .idp
+            .grants
+            .exchange(authorization_code, client_id)
+            .await;
+        if enc.is_empty() {
+            return;
+        }
+        let now = self.clock.now();
+        if let Err(e) = self
+            .grant_store
+            .set_apple_grant(self.db.conn(), subject, &enc, client_id, now)
+            .await
+        {
+            tracing::warn!(error = %e, "apple_grant_store_failed");
+        }
+    }
+
+    /// Gives a stored grant back to Apple (Go `RevokeAppleGrant`); an error asks for a retry.
+    pub async fn revoke_apple_grant(
+        &self,
+        refresh_token_enc: &str,
+        client_id: &str,
+    ) -> Result<(), AppError> {
+        self.idp
+            .grants
+            .revoke(refresh_token_enc, client_id)
+            .await
+            .map_err(AppError::internal)
+    }
+}
+
+/// The identity part of `port.Accounts` the users module consumes (identity linking ACC-20..23,
+/// deletion ACC-63; RB-3.6 and RB-3.7 adapt it).
+impl AccountsProvider {
+    /// A Google ID token.
+    pub async fn verify_google(&self, id_token: &str) -> Result<VerifiedIdentity, AppError> {
+        self.cases.verify_google(id_token).await
+    }
+
+    /// An Apple identity token and its raw nonce.
+    pub async fn verify_apple(
+        &self,
+        identity_token: &str,
+        raw_nonce: &str,
+    ) -> Result<VerifiedIdentity, AppError> {
+        self.cases.verify_apple(identity_token, raw_nonce).await
+    }
+
+    /// A Facebook token of either kind.
+    pub async fn verify_facebook(
+        &self,
+        token: &str,
+        kind: FacebookTokenKind,
+        nonce: &str,
+    ) -> Result<VerifiedIdentity, AppError> {
+        self.cases.verify_facebook(token, kind, nonce).await
+    }
+
+    /// Exchanges an authorization code and stores the grant (best effort).
+    pub async fn store_apple_grant(
+        &self,
+        subject: &str,
+        authorization_code: &str,
+        client_id: &str,
+    ) {
+        self.cases
+            .store_apple_grant(subject, authorization_code, client_id)
+            .await;
+    }
+
+    /// Revokes a stored grant; an error asks for a retry.
+    pub async fn revoke_apple_grant(
+        &self,
+        refresh_token_enc: &str,
+        client_id: &str,
+    ) -> Result<(), AppError> {
+        self.cases
+            .revoke_apple_grant(refresh_token_enc, client_id)
+            .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: unit: store_apple_grant stores nothing when the exchange answers empty and logs a store error"]
+    fn store_best_effort() {}
+
+    #[test]
+    #[ignore = "test ticket: repo: set_apple_grant sets refresh_token_enc and client_id on the APPLE identity of the subject only"]
+    fn set_apple_grant_row() {}
+}

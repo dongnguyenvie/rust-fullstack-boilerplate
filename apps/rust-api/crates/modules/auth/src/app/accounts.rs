@@ -16,7 +16,7 @@ use crate::domain::{
 
 /// Sessions and consent for the users module.
 pub struct AccountsProvider {
-    cases: Arc<UseCases>,
+    pub(super) cases: Arc<UseCases>,
 }
 
 impl AccountsProvider {
