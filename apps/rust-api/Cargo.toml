@@ -25,6 +25,8 @@ tower-http = { version = "=0.7.1", default-features = false, features = ["trace"
 utoipa = { version = "=6.0.0", features = ["uuid", "chrono"] }
 utoipa-axum = "=0.3.0"
 sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+async-trait = "=0.1.89"
+futures-util = { version = "=0.3.31", default-features = false, features = ["std"] }
 thiserror = "=2.0.21"
 anyhow = "=1.0.104"
 figment = { version = "=0.10.19", features = ["env"] }
@@ -46,6 +48,7 @@ governor = "=0.10.4"
 lettre = { version = "=0.11.23", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier", "builder", "hostname"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "form", "rustls"] }
 a2 = { version = "=0.10.0", default-features = false, features = ["ring"] }
+async-trait = "=0.1.92"
 opendal = { version = "=0.59.5", default-features = false, features = ["services-s3"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 jsonwebtoken = { version = "=11.1.0", default-features = false, features = ["aws_lc_rs", "use_pem"] }
