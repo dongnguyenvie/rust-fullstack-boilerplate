@@ -12,7 +12,9 @@
 
 use rb_kernel_platform::{Deps, Module};
 
+mod appconfig;
+
 /// The modules of the process, in dependency order.
-pub fn build(_deps: &Deps) -> Vec<Box<dyn Module>> {
-    Vec::new()
+pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
+    vec![appconfig::module(deps)]
 }
