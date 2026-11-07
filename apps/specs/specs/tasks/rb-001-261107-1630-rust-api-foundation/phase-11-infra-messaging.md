@@ -3,18 +3,21 @@ title: "RB-1.11 infra mailer, sms, push"
 id: RB-1.11
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-11
 blocked_by: [RB-1.4, RB-1.5]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 11
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.11 infra mailer, sms, push
@@ -50,4 +53,13 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Shipped: `rb_infra_mailer` (trait, `LogMailer`, `SmtpMailer` on feature `smtp`, `Renderer` / `TemplatedMailer` reading the export folder; missing export -> `MailError::NotGenerated`), `rb_infra_sms` (stub, email-sandbox, twilio features), `rb_infra_push` (FCM v1 with OAuth service-account JWT, APNs on a2, log driver, `Provider::parse`). ENG-576 refusals are `ensure_allowed` fns per crate. Object-safe async traits use a `BoxFuture` alias (no async-trait dependency).
+- Templates are read from disk (`Renderer::new(dir)`, default `templates/gen` of the mailer crate), not embedded; the Go export syntax (`{{esc .k}}`, `{{.k}}`) is reused with a small substitution, so `export:rust` is `export-go-templates.mjs --out`. RB-1.15 must pass a dir that exists in the image (Dockerfile copy) or add embedding.
+- Edits outside owned files: `.gitignore` (gen folder), `packages/email/scripts/export-go-templates.mjs` (`--out`), `gates:email` runs `export:rust`, workspace `Cargo.toml` pins: lettre + `aws-lc-rs`, `rustls-platform-verifier`; reqwest + `form`; a2 `default-features=false` + `ring` (no system openssl); jsonwebtoken `aws_lc_rs` backend (RB-1.13 should keep it). a2 pulls rustls 0.22 / ring beside reqwest's aws-lc-rs; accepted for the only maintained APNs client.
+- Push `Message` carries token only; the Go Expo driver and its receipts are not ported (FCM/APNs answer per send, `receipts` returns empty).
+- Tests needed: unit (mailer `lib.rs`: render en/vi, NotGenerated/UnknownTemplate; smtp message build), unit (sms: sandbox address, production refusal, twilio request), unit (push: FCM message/token request, APNs dead-token mapping, provider parse). All are ignored stubs in each crate's `tests` module.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: mailer (smtp+log+renderer), sms (twilio, stub, email sandbox), push (fcm, apns, log) crates; export:rust target
