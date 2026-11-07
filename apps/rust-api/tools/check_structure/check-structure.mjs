@@ -55,6 +55,9 @@ const EDGE_RULES = [
 // The testkit boots components for tests: kernel and infra, never modules/app (cycle).
 const TESTKIT = 'rb_kernel_testkit';
 const TESTKIT_MAY_USE = ['kernel', 'infra'];
+// kernel/platform holds Deps (one Arc<dyn Trait> per infra component) and the Module trait.
+const PLATFORM = 'rb_kernel_platform';
+const PLATFORM_MAY_USE = ['kernel', 'infra'];
 
 // External crates a *_port may use besides kernel (ENG-583: DTOs and topics, no logic, no I/O).
 const PORT_EXTERNAL_ALLOWED = ['serde', 'serde_json', 'uuid', 'chrono', 'utoipa'];
@@ -171,6 +174,15 @@ for (const [name, from] of crates) {
           name,
           `depends on ${dep.name} (${to.kind})`,
           'testkit depends on kernel/* and infra/* only (a module or app would be a cycle)',
+        );
+      continue;
+    }
+    if (name === PLATFORM && !dev) {
+      if (!PLATFORM_MAY_USE.includes(to.kind))
+        fail(
+          name,
+          `depends on ${dep.name} (${to.kind})`,
+          'kernel/platform depends on kernel/* and infra/* only (ENG-581)',
         );
       continue;
     }

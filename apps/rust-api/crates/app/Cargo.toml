@@ -6,3 +6,30 @@ publish = false
 
 [lints]
 workspace = true
+
+# The wiring turns on every driver feature: the env picks one at boot (ENG-587).
+[dependencies]
+rb_kernel_config = { path = "../kernel/config" }
+rb_kernel_core = { path = "../kernel/core" }
+rb_kernel_db = { path = "../kernel/db" }
+rb_kernel_http = { path = "../kernel/http" }
+rb_kernel_platform = { path = "../kernel/platform" }
+rb_infra_audit = { path = "../infra/audit" }
+rb_infra_cache = { path = "../infra/cache", features = ["memory", "redis"] }
+rb_infra_events = { path = "../infra/events", features = ["postgres"] }
+rb_infra_imageproc = { path = "../infra/imageproc" }
+rb_infra_mailer = { path = "../infra/mailer", features = ["smtp"] }
+rb_infra_observability = { path = "../infra/observability" }
+rb_infra_pubsub = { path = "../infra/pubsub", features = ["memory", "redis"] }
+rb_infra_push = { path = "../infra/push", default-features = false }
+rb_infra_queue = { path = "../infra/queue", features = ["postgres", "redis"] }
+rb_infra_ratelimit = { path = "../infra/ratelimit", default-features = false }
+rb_infra_realtime = { path = "../infra/realtime" }
+rb_infra_security = { path = "../infra/security" }
+rb_infra_sms = { path = "../infra/sms", features = ["stub", "email-sandbox", "twilio"] }
+rb_infra_storage = { path = "../infra/storage", features = ["s3"] }
+chrono.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+utoipa.workspace = true

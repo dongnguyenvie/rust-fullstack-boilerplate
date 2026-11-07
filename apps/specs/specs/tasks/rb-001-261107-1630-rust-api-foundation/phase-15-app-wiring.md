@@ -3,18 +3,21 @@ title: "RB-1.15 app wiring: Deps, drivers, Module trait, deploy modes, bins/work
 id: RB-1.15
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: opus
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-15
 blocked_by: [RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 15
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 8
 ---
 
 # RB-1.15 app wiring: Deps, drivers, Module trait, deploy modes, bins/worker, cli
@@ -56,4 +59,13 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - From RB-1.14: build the realtime Hub in Deps from config (socket cap, ping, budget) and register its close(budget) in the shutdown. The /v1/realtime route and the auth SessionCheck belong to the realtime and auth module plans, not RB-1. (from RB-1.14)
 - From RB-1.10: events::listen takes the outbox router explicitly (JobRegistry is not a router): pass &*outbox into each module's jobs() alongside the registry; build the relay and the retention sweep schedule in the worker role. (from RB-1.10)
 
+- RB-1.15 shipped: `Deps` and the `Module` trait (`router`, `jobs(&mut JobRegistry, &dyn EventRouter)`, `openapi`, `seed`) in `rb_kernel_platform`; `rb_app::Runtime::build` (drivers by config) and `Runtime::offline` (memory and log drivers, lazy pool, nothing dialled); `modules/mod.rs` (empty ordered list, one file plus one line per module); `adapters/` (placeholder); `deploy.rs` (`--worker` flag, `check_deploy`); `run()` (the ENG-575 steps: drain, then HTTP and hub together, then queue at 0.7 of what is left, relay, then analytics, pubsub, cache and db closed within the deadline); `ready.rs` (db and cache ReadyChecks); `init_observability`; `bins/api`, `bins/worker`, `bins/cli openapi` (offline app) and a `seed` stub.
+- Edits outside Files owned: `apps/rust-api/tools/check_structure/check-structure.mjs` lets `rb_kernel_platform` depend on infra (like testkit), and ENG-581 in `engineering.md` says so (spec first). `Deps` holds one `Arc<dyn Trait>` per infra component, so platform has to see the infra traits.
+- Choices: the pool is always lazy with `min_connections` 0, so the API boots with Postgres down (`/readyz` 503). With no `JWT_PUBLIC_KEY`, a `MissingKeys` provider refuses every token, where Go refuses at boot (config already refuses in production). Config has no push provider, so push is `LogSender` until a push plan adds `PUSH_PROVIDER`. Every process routes the listeners on the outbox; only the worker role starts the workers, the relay and the sweep schedule.
+- Still open: hyper read-header and idle timeouts (kernel/http owns `serve`), `/docs`, and `From<DbError> for AppError` (rb_kernel_db). The acceptance boot (`cargo run -p rb_bin_api`, readyz 503 / healthz 200; `rb_bin_worker` idles) was not run: no running in worker tickets.
+- Tests needed: `worker_flag` parsing; `check_deploy` refusing workers off on the memory queue and warning on single in production; `Runtime::offline` and `document()` building with no DB or network; api boot on memory drivers without a DB (healthz 200, readyz 503); worker boots and idles; the SIGTERM shutdown order within `SHUTDOWN_TIMEOUT_MS`; `close()` in reverse order within the deadline; `SMS_PROVIDER=email` refusing a real SMTP host. Ignored stubs are in place.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 8m: Deps + Module trait in rb_kernel_platform; rb_app Runtime (drivers by config, offline build), module list, deploy flag and refusals, run() with the ENG-575 shutdown steps, ready checks; bins api/worker/cli (openapi offline, seed stub). check-structure + ENG-581 allow platform -> infra.

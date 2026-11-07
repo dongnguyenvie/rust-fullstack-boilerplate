@@ -3263,17 +3263,42 @@ dependencies = [
 [[package]]
 name = "rb_app"
 version = "0.0.0"
+dependencies = [
+ "chrono",
+ "rb_infra_audit",
+ "rb_infra_cache",
+ "rb_infra_events",
+ "rb_infra_imageproc",
+ "rb_infra_mailer",
+ "rb_infra_observability",
+ "rb_infra_pubsub",
+ "rb_infra_push",
+ "rb_infra_queue",
+ "rb_infra_ratelimit",
+ "rb_infra_realtime",
+ "rb_infra_security",
+ "rb_infra_sms",
+ "rb_infra_storage",
+ "rb_kernel_config",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "utoipa",
+]
 
 [[package]]
 name = "rb_bin_api"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "rb_app",
  "rb_kernel_config",
- "rb_kernel_http",
  "tokio",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -3281,12 +3306,22 @@ name = "rb_bin_cli"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "rb_app",
+ "rb_kernel_config",
  "rb_kernel_http",
+ "tokio",
 ]
 
 [[package]]
 name = "rb_bin_worker"
 version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "rb_app",
+ "rb_kernel_config",
+ "tokio",
+ "tracing",
+]
 
 [[package]]
 name = "rb_infra_audit"
@@ -3525,6 +3560,27 @@ dependencies = [
 [[package]]
 name = "rb_kernel_platform"
 version = "0.0.0"
+dependencies = [
+ "rb_infra_audit",
+ "rb_infra_cache",
+ "rb_infra_events",
+ "rb_infra_imageproc",
+ "rb_infra_mailer",
+ "rb_infra_observability",
+ "rb_infra_pubsub",
+ "rb_infra_push",
+ "rb_infra_queue",
+ "rb_infra_ratelimit",
+ "rb_infra_realtime",
+ "rb_infra_security",
+ "rb_infra_sms",
+ "rb_infra_storage",
+ "rb_kernel_config",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "utoipa",
+]
 
 [[package]]
 name = "rb_kernel_testkit"
