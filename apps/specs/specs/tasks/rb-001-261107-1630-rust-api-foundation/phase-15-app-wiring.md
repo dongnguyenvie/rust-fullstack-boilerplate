@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 15
 ---
 
@@ -50,5 +50,7 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - [ ] `pnpm gates:rust`. Before done: merge `origin/plan/rb-1` and run them again. Work left: `pnpm task status RB-1.15 blocked`, never done.
 
 ## Notes
+
+- From RB-1.6: impl From<rb_kernel_db::DbError> for rb_kernel_core::AppError is missing; add it in rb_kernel_db (it owns DbError and depends on core), mapping constraint errors through map_constraint. (from RB-1.6)
 
 ## Log
