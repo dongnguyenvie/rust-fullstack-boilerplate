@@ -32,18 +32,18 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
 Tasks are markdown files in `apps/specs/specs/tasks/`: a plan folder per piece of work
-(`bp-012-261027-1430-reminders/plan.md`, `BP-12`) and one phase file per worker ticket
-(`phase-01-api-schema.md`, `BP-12.1`). Agents use the skills `task-plan`, `task-run` and
+(`rb-012-261027-1430-reminders/plan.md`, `RB-12`) and one phase file per worker ticket
+(`phase-01-api-schema.md`, `RB-12.1`). Agents use the skills `task-plan`, `task-run` and
 `task-coordinate` (`pnpm skills:link` once per clone); `pnpm task --help` lists every command.
 
 ```sh
 pnpm task list                                  # the board; also /tasks in the spec hub
 pnpm task next                                  # phases ready to take
-pnpm task start BP-12.1                         # in-progress, owner, branch
-pnpm task done BP-12.1 --note "what shipped"
+pnpm task start RB-12.1                         # in-progress, owner, branch
+pnpm task done RB-12.1 --note "what shipped"
 ```
 
-- A new plan is committed alone (`tasks: plan <title>`, then `BP-12` on its own line) and synced
+- A new plan is committed alone (`tasks: plan <title>`, then `RB-12` on its own line) and synced
   before any code, so its number is claimed on `master`.
 - Phases implement and run only the fast gates (§5), never tests; the last phase is one
   `--area test` phase blocked by all of them (ENG-441). Each bug it finds in implementation code
@@ -52,8 +52,8 @@ pnpm task done BP-12.1 --note "what shipped"
   section; `model` is the model its worker runs on. Commit the phase file with the code it
   describes.
 - A whole plan with parallel workers (`task-coordinate`): on a plan branch `plan/bp-12`, per phase
-  `pnpm task worktree BP-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
-  `task/bp-12-1`) and `pnpm task prompt BP-12.1` (the worker's brief). The coordinator merges each
+  `pnpm task worktree RB-12.1 --setup --start` (a worktree in the gitignored `.worktrees/`, branch
+  `task/bp-12-1`) and `pnpm task prompt RB-12.1` (the worker's brief). The coordinator merges each
   branch with `--no-ff` after every reply and finishes with one PR from the plan branch, not
   `scripts/worker-sync.sh`; its workers update with `git merge`, never a rebase (§7, ENG-560).
 
@@ -140,12 +140,12 @@ No `build`, no dev server and no tests in feature work; tests run only in test t
 ```
 api(chats): open a conversation once per pair
 
-BP-12.1
+RB-12.1
 ```
 
 - `<area>: <what>`, area = app and module (`api(chats)`, `web(admin-users)`, `mobile(settings)`,
   `spec(engineering)`, `docs`, `scripts(gen)`).
-- The task id on its own line (`BP-12.1`); older commits cite Linear keys (`NOL-123`).
+- The task id on its own line (`RB-12.1`); older commits cite Linear keys (`NOL-123`).
 - Never a `Co-Authored-By` or other AI attribution line, in a commit or a PR description.
 - One logical step per commit; a schema change carries its migration folder.
 

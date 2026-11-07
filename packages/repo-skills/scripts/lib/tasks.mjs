@@ -2,8 +2,8 @@
  * The task model: plans and phases as markdown files in the folder `tasks.config.json` names.
  * Plain Node ESM, no dependencies; a board UI can read the same frontmatter with any YAML parser.
  *
- *   <tasksDir>/bp-012-261027-1430-csv-export/plan.md                BP-12    (the plan)
- *   <tasksDir>/bp-012-261027-1430-csv-export/phase-01-api-schema.md  BP-12.1  (a phase = one worker ticket)
+ *   <tasksDir>/rb-012-261027-1430-csv-export/plan.md                RB-12    (the plan)
+ *   <tasksDir>/rb-012-261027-1430-csv-export/phase-01-api-schema.md  RB-12.1  (a phase = one worker ticket)
  *
  * `HF` is the configured prefix. State lives only in each file's own frontmatter; nothing aggregates
  * it into a committed file, so two workers updating two phases never touch the same file.
@@ -17,7 +17,7 @@ export const REPO_ROOT = resolve(PACKAGE_DIR, '../..');
 export const TEMPLATES_DIR = join(PACKAGE_DIR, 'templates');
 export const CONFIG = JSON.parse(readFileSync(join(PACKAGE_DIR, 'tasks.config.json'), 'utf8'));
 export const TASKS_DIR = join(REPO_ROOT, CONFIG.tasksDir);
-/** `HF` → ids `BP-12`, folders `bp-012-…`. */
+/** `HF` → ids `RB-12`, folders `rb-012-…`. */
 export const PREFIX = CONFIG.prefix.toUpperCase();
 const prefix = PREFIX.toLowerCase();
 
@@ -32,7 +32,7 @@ export const BRAINSTORM = ['yes', 'no'];
 /** Statuses that close a phase; a plan is closed when every phase is. */
 export const CLOSED = new Set(['done', 'cancelled']);
 
-/** `bp-012-261027-1430-csv-export` → number 12, stamp `261027-1430`, slug `csv-export`. */
+/** `rb-012-261027-1430-csv-export` → number 12, stamp `261027-1430`, slug `csv-export`. */
 const PLAN_DIR = new RegExp(`^${prefix}-(\\d{3,})-(\\d{6}-\\d{4})-([a-z0-9]+(?:-[a-z0-9]+)*)$`);
 const PHASE_FILE = /^phase-(\d{2,})-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 const FENCE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
@@ -154,7 +154,7 @@ export function phaseFileName(index, slug) {
   return `phase-${String(index).padStart(2, '0')}-${slug}.md`;
 }
 
-/** `BP-12`, `bp-12`, `12` → { plan: 12 }; `BP-12.1` → { plan: 12, phase: 1 }. */
+/** `RB-12`, `rb-12`, `12` → { plan: 12 }; `RB-12.1` → { plan: 12, phase: 1 }. */
 export function parseId(text) {
   const m = String(text)
     .trim()
@@ -167,7 +167,7 @@ export function parseId(text) {
 
 export const formatId = (plan, phase) => (phase ? `${PREFIX}-${plan}.${phase}` : `${PREFIX}-${plan}`);
 
-/** A title without its leading id: `BP-12.1 API schema` → `API schema`. */
+/** A title without its leading id: `RB-12.1 API schema` → `API schema`. */
 export const withoutId = (title) =>
   String(title ?? '').replace(new RegExp(`^${PREFIX}-\\d+(\\.\\d+)?\\s+`), '');
 
