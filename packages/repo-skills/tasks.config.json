@@ -1,8 +1,23 @@
 {
   "prefix": "BP",
   "tasksDir": "apps/specs/specs/tasks",
-  "areas": ["api", "web", "mobile", "core", "email", "spec", "docs", "infra", "test"],
-  "models": ["opus", "sonnet", "haiku"],
+  "areas": [
+    "api",
+    "rust",
+    "web",
+    "mobile",
+    "core",
+    "email",
+    "spec",
+    "docs",
+    "infra",
+    "test"
+  ],
+  "models": [
+    "opus",
+    "sonnet",
+    "haiku"
+  ],
   "defaultModel": "sonnet",
   "fixModel": "haiku",
   "defaultBranch": "master",
@@ -11,6 +26,7 @@
   "fastChecks": "the gate command of the area (pnpm gates:<area>); pnpm format:check (markdown is formatted by hand)",
   "gates": {
     "api": "pnpm gates:api",
+    "rust": "pnpm gates:rust",
     "web": "pnpm gates:web",
     "mobile": "pnpm gates:mobile",
     "core": "pnpm gates:core",
@@ -22,9 +38,13 @@
   "toolchain": [
     "Node 24.22 from .nvmrc (`nvm use`, or put its bin first on PATH), pnpm 10",
     "Go 1.27 (apps/api/go.mod) for apps/api",
+    "Rust stable (rustup, apps/rust-api/rust-toolchain.toml) for apps/rust-api",
     "after a pull or a fresh worktree: pnpm install && pnpm generate (no DB needed)"
   ],
   "syncCommand": "scripts/worker-sync.sh",
   "worktreeDir": ".worktrees",
-  "worktreeSetup": ["pnpm install --prefer-offline", "pnpm generate"]
+  "worktreeSetup": [
+    "pnpm install --prefer-offline",
+    "pnpm generate"
+  ]
 }
