@@ -156,6 +156,7 @@ RB-1.20.
 - 2026-11-07 apps/rust-api/package.json and root package.json scripts: each phase adds only its own script lines (RB-1.3 owns the file, RB-1.7 adds openapi, RB-1.21 check:structure, RB-1.17 its checks); the coordinator resolves line conflicts at merge.
 - 2026-11-07 Time crate is chrono (ENG rule from RB-1.2): RB-1.4 replaces the time pin with chrono in [workspace.dependencies] and switches utoipa/sqlx features to chrono. Workspace members are crates/{bins,kernel,infra,modules}/* plus crates/app; a crate outside those (e.g. a tools crate) adds its own members line.
 - 2026-11-07 The 422 code for a request the schema refuses is VALIDATION_FAILED, as the Go API sends it (common/apperror/problem/problem.go); RB-1.7 uses it. Crate prefix for modules is rb_mod_* (workspace). infra crates may depend on other infra crates (realtime on pubsub).
+- 2026-11-07 Repositories take rb_kernel_db::Conn (not impl PgExecutor), so app-layer traits stay sqlx-free and object safe.
 
 ## Phases
 
@@ -180,8 +181,10 @@ RB-1.20.
 | [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21 |
+| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23 |
 | [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
+| [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
+| [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

@@ -4,5 +4,23 @@ version = "0.0.0"
 edition = "2024"
 publish = false
 
+[features]
+default = ["fcm", "apns"]
+# Android: FCM HTTP v1 over reqwest, OAuth service account.
+fcm = ["dep:reqwest", "dep:jsonwebtoken", "dep:serde", "dep:chrono"]
+# iOS: APNs over a2.
+apns = ["dep:a2"]
+
+[dependencies]
+a2 = { workspace = true, optional = true }
+chrono = { workspace = true, optional = true }
+jsonwebtoken = { workspace = true, optional = true }
+reqwest = { workspace = true, optional = true }
+serde = { workspace = true, optional = true }
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
 [lints]
 workspace = true
