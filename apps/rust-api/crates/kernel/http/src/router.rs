@@ -1,0 +1,187 @@
+//! [`build`]: the module routers merged under `/v1`, the probes, the contract routes and the
+//! middleware stack (Go `app.NewHTTP`, ENG-584, ENG-599).
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::{HeaderValue, header};
+use axum::response::IntoResponse;
+use axum::routing::get;
+use tower::ServiceBuilder;
+use tower_http::catch_panic::CatchPanicLayer;
+use utoipa::openapi::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
+use utoipa_axum::routes;
+
+use crate::context::{ContextSettings, request_context};
+use crate::health::{self, Readiness};
+use crate::middleware::{self as mw, TimeoutSettings};
+use crate::openapi;
+
+/// Base path of every module operation (Go `app.BasePath`).
+pub const BASE_PATH: &str = "/v1";
+
+/// A module's routes and their contract, its state already applied.
+pub type ModuleRouter = OpenApiRouter;
+
+/// Default body limit: 1 MiB, the huma `DefaultMaxBodyBytes` the Go operations run with.
+pub const DEFAULT_BODY_LIMIT: usize = 1024 * 1024;
+
+/// The routes without the request deadline (Go `noDeadline`, ENG-575): the realtime socket and
+/// the provider webhooks.
+pub fn no_deadline_paths() -> Vec<String> {
+    ["/realtime", "/webhooks", "/email/events"]
+        .iter()
+        .map(|p| format!("{BASE_PATH}{p}"))
+        .collect()
+}
+
+/// The HTTP settings from config.
+#[derive(Debug, Clone)]
+pub struct HttpSettings {
+    /// `CORS_ALLOWED_ORIGINS`.
+    pub cors_allowed_origins: Vec<String>,
+    /// `TRUST_PROXY_HOPS`.
+    pub trust_proxy_hops: u32,
+    /// `REQUEST_TIMEOUT_MS`.
+    pub request_timeout: Duration,
+    /// Paths without a deadline ([`no_deadline_paths`]).
+    pub no_deadline: Vec<String>,
+    /// Largest request body.
+    pub body_limit: usize,
+    /// Serve `/openapi.json` and `/openapi.yaml` (ENG-572: not in production unless
+    /// `PUBLIC_API_DOCS=true`).
+    pub serve_contract: bool,
+}
+
+impl HttpSettings {
+    /// The settings of `cfg`.
+    pub fn from_config(cfg: &rb_kernel_config::Config) -> Self {
+        Self {
+            cors_allowed_origins: cfg.http.cors_allowed_origins.clone(),
+            trust_proxy_hops: cfg.http.trust_proxy_hops,
+            request_timeout: cfg.limits.request_timeout,
+            no_deadline: no_deadline_paths(),
+            body_limit: DEFAULT_BODY_LIMIT,
+            serve_contract: !cfg.is_production() || cfg.http.public_api_docs,
+        }
+    }
+}
+
+/// The contract alone: the base document, `/healthz` and every module under `/v1`, with the
+/// default problem responses. No database, no network (`rb_bin_cli openapi`).
+pub fn document(modules: Vec<ModuleRouter>) -> OpenApi {
+    let (_, doc) = assemble(modules).split_for_parts();
+    finish(doc)
+}
+
+fn assemble(modules: Vec<ModuleRouter>) -> ModuleRouter {
+    let v1 = modules
+        .into_iter()
+        .fold(OpenApiRouter::new(), OpenApiRouter::merge);
+    OpenApiRouter::with_openapi(openapi::base())
+        .routes(routes!(health::healthz))
+        .nest(BASE_PATH, v1)
+}
+
+fn finish(mut doc: OpenApi) -> OpenApi {
+    openapi::add_default_problem(&mut doc);
+    doc
+}
+
+/// The whole HTTP app and its contract. Middleware, outermost first: request context (id, client,
+/// problem `requestId`, 5xx log), access log, CORS, panic catch, request deadline, body limit.
+pub fn build(
+    settings: &HttpSettings,
+    modules: Vec<ModuleRouter>,
+    readiness: &Readiness,
+) -> (Router, OpenApi) {
+    let (router, doc) = assemble(modules).split_for_parts();
+    let doc = finish(doc);
+
+    let mut router = router
+        .merge(readiness.router())
+        .fallback(mw::not_found)
+        .method_not_allowed_fallback(mw::method_not_allowed);
+    if settings.serve_contract {
+        router = router.merge(contract_routes(&doc));
+    }
+
+    let timeout = TimeoutSettings {
+        timeout: settings.request_timeout,
+        skip: Arc::from(settings.no_deadline.clone()),
+    };
+    let context = ContextSettings {
+        trust_proxy_hops: settings.trust_proxy_hops,
+    };
+    let router = router
+        .layer(DefaultBodyLimit::max(settings.body_limit))
+        .layer(axum::middleware::from_fn_with_state(
+            timeout,
+            mw::request_timeout,
+        ))
+        .layer(CatchPanicLayer::custom(mw::panic_response))
+        .layer(ServiceBuilder::new().option_layer(mw::cors(&settings.cors_allowed_origins)))
+        .layer(axum::middleware::from_fn(mw::access_log))
+        .layer(axum::middleware::from_fn_with_state(
+            context,
+            request_context,
+        ));
+    (router, doc)
+}
+
+/// `/openapi.json` and `/openapi.yaml` (ENG-572); the `/docs` page is not served yet.
+fn contract_routes(doc: &OpenApi) -> Router {
+    let json = doc.to_json().unwrap_or_default();
+    let yaml = openapi::to_yaml(doc).unwrap_or_default();
+    Router::new()
+        .route(
+            "/openapi.json",
+            get(move || {
+                let body = json.clone();
+                async move {
+                    (
+                        [(
+                            header::CONTENT_TYPE,
+                            HeaderValue::from_static("application/json"),
+                        )],
+                        body,
+                    )
+                        .into_response()
+                }
+            }),
+        )
+        .route(
+            "/openapi.yaml",
+            get(move || {
+                let body = yaml.clone();
+                async move {
+                    (
+                        [(
+                            header::CONTENT_TYPE,
+                            HeaderValue::from_static("application/yaml"),
+                        )],
+                        body,
+                    )
+                        .into_response()
+                }
+            }),
+        )
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: build with no module serves /healthz, /readyz and 404 problems elsewhere"]
+    fn empty_app() {}
+
+    #[test]
+    #[ignore = "test ticket: module routers are nested under /v1 in the router and the document"]
+    fn modules_under_v1() {}
+
+    #[test]
+    #[ignore = "test ticket: production without PUBLIC_API_DOCS answers 404 on /openapi.json and /openapi.yaml"]
+    fn contract_hidden_in_production() {}
+}

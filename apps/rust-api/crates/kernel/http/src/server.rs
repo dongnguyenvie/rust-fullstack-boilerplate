@@ -1,0 +1,144 @@
+//! [`serve`]: the HTTP server and the HTTP steps of the ENG-575 shutdown (Go `app.Run` and
+//! `app.shutdown`). On the signal `/readyz` turns 503, the server keeps serving for
+//! `SHUTDOWN_DRAIN_MS`, then the graceful shutdown gets 40 % of what is left of
+//! `SHUTDOWN_TIMEOUT_MS`. The deadline is returned so `rb_app` runs the later steps (hub, queue,
+//! the other components) inside the same budget.
+
+use std::future::{Future, IntoFuture};
+use std::net::SocketAddr;
+use std::time::Duration;
+
+use axum::Router;
+use tokio::net::TcpListener;
+use tokio::sync::oneshot;
+use tokio::time::Instant;
+
+use crate::health::Readiness;
+
+/// Share of what is left after the drain that HTTP (and the realtime hub) get (Go `httpShare`).
+pub const HTTP_SHARE: f64 = 0.4;
+
+/// `SHUTDOWN_TIMEOUT_MS` and `SHUTDOWN_DRAIN_MS`.
+#[derive(Debug, Clone, Copy)]
+pub struct ShutdownBudget {
+    /// The whole shutdown.
+    pub timeout: Duration,
+    /// How long the process keeps serving with `/readyz` at 503.
+    pub drain: Duration,
+}
+
+impl ShutdownBudget {
+    /// The budget of `cfg`.
+    pub fn from_config(cfg: &rb_kernel_config::Config) -> Self {
+        Self {
+            timeout: cfg.limits.shutdown_timeout,
+            drain: cfg.limits.shutdown_drain,
+        }
+    }
+}
+
+/// Resolves on SIGTERM or Ctrl-C (ENG-599).
+pub async fn shutdown_signal() {
+    let ctrl_c = async {
+        if let Err(e) = tokio::signal::ctrl_c().await {
+            tracing::error!(err = %e, "ctrl-c handler");
+            std::future::pending::<()>().await;
+        }
+    };
+    #[cfg(unix)]
+    let term = async {
+        match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+            Ok(mut s) => {
+                s.recv().await;
+            }
+            Err(e) => {
+                tracing::error!(err = %e, "SIGTERM handler");
+                std::future::pending::<()>().await;
+            }
+        }
+    };
+    #[cfg(not(unix))]
+    let term = std::future::pending::<()>();
+    tokio::select! {
+        () = ctrl_c => {},
+        () = term => {},
+    }
+}
+
+/// Serves `app` on `listener` until `signal`, then runs the HTTP shutdown steps. Returns the
+/// deadline of the whole shutdown (`signal` time + `budget.timeout`); an error when the server
+/// failed on its own (then no drain).
+pub async fn serve(
+    listener: TcpListener,
+    app: Router,
+    readiness: Readiness,
+    budget: ShutdownBudget,
+    signal: impl Future<Output = ()> + Send + 'static,
+) -> std::io::Result<Instant> {
+    let (started_tx, started_rx) = oneshot::channel::<Instant>();
+    let (graceful_tx, graceful_rx) = oneshot::channel::<()>();
+    tokio::spawn(async move {
+        signal.await;
+        let deadline = Instant::now() + budget.timeout;
+        tracing::info!("shutting down");
+        readiness.stop();
+        let _ = started_tx.send(deadline);
+        if !budget.drain.is_zero() {
+            tracing::info!(
+                drain_ms = budget.drain.as_millis() as u64,
+                "shutdown: draining, /readyz answers 503"
+            );
+            tokio::time::sleep(budget.drain).await;
+        }
+        let _ = graceful_tx.send(());
+    });
+
+    let server = axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<SocketAddr>(),
+    )
+    .with_graceful_shutdown(async move {
+        let _ = graceful_rx.await;
+    })
+    .into_future();
+    tokio::pin!(server);
+    tokio::pin!(started_rx);
+
+    let deadline = tokio::select! {
+        res = &mut server => {
+            // The server stopped by itself: a listener failure.
+            res?;
+            return Ok(Instant::now());
+        }
+        deadline = &mut started_rx => deadline.unwrap_or_else(|_| Instant::now()),
+    };
+
+    // The drain runs while the server still serves; once it ends the graceful shutdown starts and
+    // gets HTTP_SHARE of what is left.
+    let drain_end = deadline - budget.timeout + budget.drain;
+    tokio::select! {
+        res = &mut server => { res?; return Ok(deadline); }
+        () = tokio::time::sleep_until(drain_end) => {}
+    }
+    let left = deadline.saturating_duration_since(Instant::now());
+    let http_budget = left.mul_f64(HTTP_SHARE);
+    match tokio::time::timeout(http_budget, &mut server).await {
+        Ok(res) => res?,
+        Err(_) => tracing::warn!(
+            budget_ms = http_budget.as_millis() as u64,
+            "http shutdown: connections still open past the budget, dropped"
+        ),
+    }
+    Ok(deadline)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: on the signal /readyz turns 503 and requests are still served during SHUTDOWN_DRAIN_MS"]
+    fn drain_keeps_serving() {}
+
+    #[test]
+    #[ignore = "test ticket: the graceful shutdown ends within 40% of what is left of SHUTDOWN_TIMEOUT_MS"]
+    fn http_share_of_budget() {}
+}

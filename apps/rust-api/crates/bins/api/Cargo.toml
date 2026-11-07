@@ -6,3 +6,11 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+rb_kernel_config = { path = "../../kernel/config" }
+rb_kernel_http = { path = "../../kernel/http" }
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
