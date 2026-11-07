@@ -9,11 +9,11 @@ workspace = true
 
 [features]
 default = ["s3"]
-# The S3-compatible driver (AWS S3, MinIO, R2) on opendal.
-s3 = ["dep:opendal"]
+# The S3-compatible driver (AWS S3, MinIO, R2) on aws-sdk-s3.
+s3 = ["dep:aws-sdk-s3"]
 
 [dependencies]
 async-trait.workspace = true
 chrono.workspace = true
-opendal = { workspace = true, optional = true }
+aws-sdk-s3 = { workspace = true, optional = true }
 thiserror.workspace = true

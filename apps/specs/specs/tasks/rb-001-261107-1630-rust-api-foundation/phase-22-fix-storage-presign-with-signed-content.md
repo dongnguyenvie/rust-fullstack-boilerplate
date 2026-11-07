@@ -3,19 +3,22 @@ title: "RB-1.22 Fix: storage: presign with signed Content-Length on aws-sdk-s3"
 id: RB-1.22
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-22
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 22
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 5
 ---
 
 # RB-1.22 Fix: storage: presign with signed Content-Length on aws-sdk-s3
@@ -46,3 +49,6 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 5m: S3Store moved from opendal to aws-sdk-s3 (=1.157.0); presigned PUT signs Content-Type and Content-Length; opendal removed from the workspace. Tests needed (unit): presign_put headers include content-length/content-type and no host; (integration, MinIO): oversized body rejected, head of missing key is NotFound.
