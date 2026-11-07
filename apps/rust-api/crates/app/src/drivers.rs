@@ -470,7 +470,8 @@ mod tests {
         assert!(at("analytics") < at("pubsub"), "{log}");
         assert!(at("pubsub") < at("cache"), "{log}");
         assert!(at("cache") < at("db"), "{log}");
-        assert!(!log.contains("WARN"), "{log}");
+        // A dependency may warn while building (the S3 client does); rb_app must not.
+        assert!(!log.contains("WARN rb_app"), "{log}");
     }
 
     #[tokio::test]
