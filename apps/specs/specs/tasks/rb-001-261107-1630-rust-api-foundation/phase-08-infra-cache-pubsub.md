@@ -3,18 +3,21 @@ title: "RB-1.8 infra cache, pubsub, ratelimit: traits, memory and redis drivers"
 id: RB-1.8
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-8
 blocked_by: [RB-1.4, RB-1.5]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 8
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 0
 ---
 
 # RB-1.8 infra cache, pubsub, ratelimit: traits, memory and redis drivers
@@ -50,4 +53,14 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- Shipped: `rb_infra_cache` (`Cache` trait, `MemoryCache` on moka, `RedisCache` on deadpool-redis with a Lua `incr` that keeps the window's expiry), `rb_infra_pubsub` (`PubSub` + `Subscription`, `MemoryPubSub` on tokio broadcast, `RedisPubSub`), `rb_infra_ratelimit` (`Limiter`, `FixedWindow` on any `Cache`; governor not used, the window on the cache is simpler and identical on both drivers). Features: `memory` (default), `redis`, `contract` (skipped test stubs). `close()` on each.
+- Redis key prefix is a constructor argument (wiring passes `REDIS_KEY_PREFIX` from kernel config).
+- Outside Files owned (additive, `apps/rust-api/Cargo.toml` `[workspace.dependencies]`): `async-trait =0.1.89` (dyn-compatible async traits for `Arc<dyn Trait>` in Deps; used by nearly every async Rust service) and `futures-util =0.3.31` (stream of redis pubsub messages; std feature only). `redis` gets the `script` feature in the cache crate only.
+- clippy `double_must_use` is allowed on the three async_trait traits (false positive).
+- RB-1.2 rules not merged yet; cites `RB-1 Design`.
+- Tests needed (all unit/integration, run by RB-1.20): `cache/src/contract.rs`, `pubsub/src/contract.rs`, `ratelimit/src/contract.rs` hold the ignored stubs: get/set roundtrip, ttl expiry, delete missing, incr fixed window and NotInteger, closed fails; fan-out, topic isolation, slow subscriber drops, close, redis across-processes (integration, needs REDIS_URL); limit per window, keys and windows, disabled rule. The driver factories to run them with are still to write in RB-1.20.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 0m: cache, pubsub, ratelimit traits with memory and redis drivers behind features, contract stubs

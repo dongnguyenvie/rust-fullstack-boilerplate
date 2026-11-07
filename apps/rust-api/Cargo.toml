@@ -25,6 +25,8 @@ tower-http = { version = "=0.7.1", default-features = false, features = ["trace"
 utoipa = { version = "=6.0.0", features = ["uuid", "chrono"] }
 utoipa-axum = "=0.3.0"
 sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+async-trait = "=0.1.89"
+futures-util = { version = "=0.3.31", default-features = false, features = ["std"] }
 thiserror = "=2.0.21"
 anyhow = "=1.0.104"
 figment = { version = "=0.10.19", features = ["env"] }
