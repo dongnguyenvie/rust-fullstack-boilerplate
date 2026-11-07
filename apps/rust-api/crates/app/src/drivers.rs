@@ -283,15 +283,24 @@ fn unsupported(component: &'static str, var: &str) -> AppRunError {
     )
 }
 
-/// The JWT provider; without `JWT_PUBLIC_KEY` a provider that refuses every token, so the
-/// process (and `cli openapi`) boots and auth answers 401 (Go refuses at boot in production,
-/// which `rb_kernel_config` already does).
+/// The JWT provider. Outside production with both JWT keys empty, a throwaway RS256 pair is made
+/// at boot (ENG-576, as the Go loader does): access tokens end at restart. Otherwise without
+/// `JWT_PUBLIC_KEY` a provider that refuses every token, so the process (and `cli openapi`) boots
+/// and auth answers 401 (production refuses the empty keys in `rb_kernel_config`).
 fn tokens(cfg: &Config) -> Result<Arc<dyn TokenProvider>, AppRunError> {
+    let private = secret(&cfg.auth.jwt_private_key);
     let public = secret(&cfg.auth.jwt_public_key);
+    if private.trim().is_empty() && public.trim().is_empty() && !cfg.is_production() {
+        let pair = rb_infra_security::generate_key_pair()
+            .map_err(|e| AppRunError::component("tokens", e))?;
+        let provider = rb_infra_security::JwtProvider::new(&pair.private_b64, &pair.public_b64)
+            .map_err(|e| AppRunError::component("tokens", e))?;
+        return Ok(Arc::new(provider));
+    }
     if public.trim().is_empty() {
         return Ok(Arc::new(MissingKeys));
     }
-    let provider = rb_infra_security::JwtProvider::new(secret(&cfg.auth.jwt_private_key), public)
+    let provider = rb_infra_security::JwtProvider::new(private, public)
         .map_err(|e| AppRunError::component("tokens", e))?;
     Ok(Arc::new(provider))
 }

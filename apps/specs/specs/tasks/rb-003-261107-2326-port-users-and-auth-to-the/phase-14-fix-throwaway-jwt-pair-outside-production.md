@@ -3,19 +3,22 @@ title: "RB-3.14 Fix: throwaway JWT pair outside production"
 id: RB-3.14
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-14
 blocked_by: []
 fixes: RB-3.10
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 14
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 2
 ---
 
 # RB-3.14 Fix: throwaway JWT pair outside production
@@ -30,7 +33,7 @@ Plan: [RB-3](./plan) · found by [RB-3.10](./phase-10-tests-a-users-and-auth-con
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/rust-api/crates/app/src/drivers.rs` (`tokens()`: a throwaway pair outside production when both JWT keys are empty)
 
 ## Steps
 
@@ -41,8 +44,14 @@ Plan: [RB-3](./plan) · found by [RB-3.10](./phase-10-tests-a-users-and-auth-con
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:rust`); RB-3.10 reruns the tests -->
+- [x] `pnpm gates:rust` passes; RB-3.10 reruns the tests
 
 ## Notes
 
+- Fix: `tokens()` calls `rb_infra_security::generate_key_pair()` when both JWT keys are empty and APP_ENV is not production, then builds the provider from that pair (as Go's `checkJWTKeys`). Production keeps the config refusal; a set private key with an empty public key keeps the refusing provider.
+- Tests needed (RB-3.10): `users_auth_http.rs` brings its own keys with a comment about RB-3.14; after this fix it can drop that workaround and boot with empty keys to cover the throwaway pair. Not changed here.
+
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 2m: tokens() in apps/rust-api/crates/app/src/drivers.rs makes a throwaway RS256 pair (rb_infra_security::generate_key_pair) at boot when both JWT keys are empty outside production; gates:rust passes
