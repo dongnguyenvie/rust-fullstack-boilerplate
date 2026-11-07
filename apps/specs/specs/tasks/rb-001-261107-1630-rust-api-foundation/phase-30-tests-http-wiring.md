@@ -3,18 +3,22 @@ title: "RB-1.30 Tests B: http, wiring, appconfig, realtime hub"
 id: RB-1.30
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
-blocked_by: [RB-1.19, RB-1.26, RB-1.28]
+owner: Nolan
+branch: task/rb-1-30
+blocked_by: [RB-1.19, RB-1.26, RB-1.28, RB-1.32]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 30
+started: "2026-11-07"
+rerun: yes
+minutes: 19
+finished: "2026-11-07"
 ---
 
 # RB-1.30 Tests B: http, wiring, appconfig, realtime hub
@@ -52,3 +56,7 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → blocked (Nolan): waiting for RB-1.32
+- 2026-11-07 blocked → done (Nolan): Real tests for rb_kernel_http (problem+json, healthz/readyz, context, extract, openapi, server), rb_app (boot single/cluster, refusals, shutdown order, run test with SIGTERM, worker role), rb_mod_appconfig (fakes, PgStore in a rolled-back tx), rb_infra_realtime (real WebSocket hub), and a Go-vs-Rust parity test (byte-identical success bodies on a seeded DB; 422 wording filed as RB-1.32). rb_kernel_testkit has no code, so no tests.

@@ -136,15 +136,79 @@ fn header_str<'a>(headers: &'a HeaderMap, name: &str) -> &'a str {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: a well-formed X-Request-Id is kept and echoed, a malformed one replaced by a UUID v7"]
-    fn request_id_kept_or_new() {}
+    use axum::http::Request;
+
+    use super::{client_ip, valid_request_id};
+    use crate::testutil::*;
+
+    fn with_id(id: &str) -> Request<axum::body::Body> {
+        Request::builder()
+            .uri("/v1/ping")
+            .header("x-request-id", id)
+            .body(axum::body::Body::empty())
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn request_id_kept_or_replaced() {
+        let app = app();
+        let res = call(&app, with_id("abc.DEF_123-x")).await;
+        assert_eq!(res.headers()["x-request-id"], "abc.DEF_123-x");
+
+        for bad in ["has space", "semi;colon", &"a".repeat(129)] {
+            let res = call(&app, with_id(bad)).await;
+            let id = res.headers()["x-request-id"].to_str().unwrap().to_owned();
+            assert_ne!(id, bad);
+            let u = uuid_version(&id);
+            assert_eq!(u, '7', "{id}");
+        }
+        let res = call(&app, get_req("/v1/ping")).await;
+        assert_eq!(
+            uuid_version(res.headers()["x-request-id"].to_str().unwrap()),
+            '7'
+        );
+        assert!(valid_request_id("a") && !valid_request_id("") && !valid_request_id("é"));
+    }
+
+    fn uuid_version(id: &str) -> char {
+        assert_eq!(id.len(), 36, "{id}");
+        id.as_bytes()[14] as char
+    }
 
     #[test]
-    #[ignore = "test ticket: client_ip reads TRUST_PROXY_HOPS from the right of X-Forwarded-For like Go ClientIP"]
-    fn client_ip_hops() {}
+    fn client_ip_from_the_right() {
+        assert_eq!(
+            client_ip("9.9.9.9", "1.1.1.1, 2.2.2.2, 3.3.3.3", 0),
+            "9.9.9.9"
+        );
+        assert_eq!(client_ip("9.9.9.9", "", 1), "9.9.9.9");
+        assert_eq!(
+            client_ip("9.9.9.9", "1.1.1.1, 2.2.2.2, 3.3.3.3", 1),
+            "3.3.3.3"
+        );
+        assert_eq!(
+            client_ip("9.9.9.9", "1.1.1.1, 2.2.2.2, 3.3.3.3", 2),
+            "2.2.2.2"
+        );
+        // More hops than entries: the leftmost.
+        assert_eq!(client_ip("9.9.9.9", "1.1.1.1, 2.2.2.2", 5), "1.1.1.1");
+        // Junk falls back to the peer.
+        assert_eq!(client_ip("9.9.9.9", "1.1.1.1, nonsense", 1), "9.9.9.9");
+    }
 
-    #[test]
-    #[ignore = "test ticket: every problem body gets the requestId of the X-Request-Id header"]
-    fn problem_gets_request_id() {}
+    #[tokio::test]
+    async fn problem_carries_request_id() {
+        let res = call(&app(), with_id_path("/nope", "rid-42")).await;
+        let (_, h, body) = json_of(res).await;
+        assert_eq!(body["requestId"], "rid-42");
+        assert_eq!(h["x-request-id"], "rid-42");
+    }
+
+    fn with_id_path(path: &str, id: &str) -> Request<axum::body::Body> {
+        Request::builder()
+            .uri(path)
+            .header("x-request-id", id)
+            .body(axum::body::Body::empty())
+            .unwrap()
+    }
 }

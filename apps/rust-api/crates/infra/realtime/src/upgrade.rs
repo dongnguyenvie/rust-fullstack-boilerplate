@@ -104,16 +104,157 @@ impl Hub {
 
 #[cfg(test)]
 mod tests {
+    use axum::http::{HeaderMap, HeaderValue, header};
+
+    use super::{bearer_token, move_protocol_token, token_from_protocols};
+    use crate::testutil::*;
+    use crate::{Hub, HubConfig, SUBPROTOCOL};
+
+    fn protocols(values: &[&str]) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        for v in values {
+            h.append(
+                header::SEC_WEBSOCKET_PROTOCOL,
+                HeaderValue::from_str(v).unwrap(),
+            );
+        }
+        h
+    }
+
     #[test]
-    #[ignore = "test ticket: token_from_protocols reads bearer.<t> among app.realtime.v1, across header values"]
-    fn token_from_protocols_cases() {}
+    fn token_from_protocols_cases() {
+        assert_eq!(token_from_protocols(&HeaderMap::new()), None);
+        assert_eq!(token_from_protocols(&protocols(&["app.realtime.v1"])), None);
+        assert_eq!(
+            token_from_protocols(&protocols(&["app.realtime.v1, bearer.abc.def"])),
+            Some("abc.def".into())
+        );
+        // Across header values and in either order.
+        assert_eq!(
+            token_from_protocols(&protocols(&["bearer.t1", "app.realtime.v1"])),
+            Some("t1".into())
+        );
+        assert_eq!(
+            token_from_protocols(&protocols(&["app.realtime.v1", "chat, bearer.t2"])),
+            Some("t2".into())
+        );
+        // An empty token is no token; the next one counts.
+        assert_eq!(
+            token_from_protocols(&protocols(&["bearer.", "bearer.t3"])),
+            Some("t3".into())
+        );
+        assert_eq!(token_from_protocols(&protocols(&["bearer."])), None);
+        // The prefix is case sensitive.
+        assert_eq!(token_from_protocols(&protocols(&["Bearer.t"])), None);
+    }
+
     #[test]
-    #[ignore = "test ticket: move_protocol_token sets Bearer only without an Authorization header"]
-    fn move_protocol_token_keeps_existing_header() {}
+    fn move_protocol_token_keeps_existing_header() {
+        let mut h = protocols(&["app.realtime.v1, bearer.tok"]);
+        move_protocol_token(&mut h);
+        assert_eq!(h[header::AUTHORIZATION], "Bearer tok");
+        assert_eq!(bearer_token(&h), Some("tok".into()));
+
+        let mut h = protocols(&["bearer.tok"]);
+        h.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Bearer real"),
+        );
+        move_protocol_token(&mut h);
+        assert_eq!(h[header::AUTHORIZATION], "Bearer real");
+
+        let mut h = protocols(&["app.realtime.v1"]);
+        move_protocol_token(&mut h);
+        assert!(!h.contains_key(header::AUTHORIZATION));
+    }
+
     #[test]
-    #[ignore = "test ticket: origin_allowed: none, own host, configured host, foreign host, null"]
-    fn origin_rules() {}
+    fn bearer_token_cases() {
+        let with = |v: &str| {
+            let mut h = HeaderMap::new();
+            h.insert(header::AUTHORIZATION, HeaderValue::from_str(v).unwrap());
+            h
+        };
+        assert_eq!(bearer_token(&with("bearer x")), Some("x".into()));
+        assert_eq!(bearer_token(&with("BEARER  x ")), Some("x".into()));
+        assert_eq!(bearer_token(&with("Bearer ")), None);
+        assert_eq!(bearer_token(&with("Basic x")), None);
+        assert_eq!(bearer_token(&HeaderMap::new()), None);
+    }
+
     #[test]
-    #[ignore = "test ticket: http: upgrade selects app.realtime.v1 and never echoes bearer.<t>"]
-    fn upgrade_selects_subprotocol() {}
+    fn origin_rules() {
+        let hub = Hub::new(
+            pubsub(),
+            HubConfig {
+                max_sockets_per_member: 0,
+                allowed_origins: vec![
+                    "https://App.Example.com".into(),
+                    "http://localhost:3001/".into(),
+                ],
+            },
+        );
+        let req = |origin: Option<&str>, host: Option<&str>| {
+            let mut h = HeaderMap::new();
+            if let Some(o) = origin {
+                h.insert(header::ORIGIN, HeaderValue::from_str(o).unwrap());
+            }
+            if let Some(o) = host {
+                h.insert(header::HOST, HeaderValue::from_str(o).unwrap());
+            }
+            h
+        };
+        // No Origin: a native client.
+        assert!(hub.origin_allowed(&req(None, Some("api.example.com"))));
+        // The API's own host.
+        assert!(hub.origin_allowed(&req(
+            Some("https://api.example.com"),
+            Some("api.example.com")
+        )));
+        // A configured host (case insensitive, with a port).
+        assert!(hub.origin_allowed(&req(
+            Some("https://app.example.com"),
+            Some("api.example.com")
+        )));
+        assert!(hub.origin_allowed(&req(Some("http://localhost:3001"), Some("api.example.com"))));
+        // Another host, another port, the literal `null`, junk.
+        assert!(!hub.origin_allowed(&req(
+            Some("https://evil.example.org"),
+            Some("api.example.com")
+        )));
+        assert!(!hub.origin_allowed(&req(Some("http://localhost:9999"), Some("api.example.com"))));
+        assert!(!hub.origin_allowed(&req(Some("null"), Some("api.example.com"))));
+        assert!(!hub.origin_allowed(&req(Some("not a url"), None)));
+    }
+
+    #[tokio::test]
+    async fn upgrade_selects_subprotocol() {
+        let hub = hub(&pubsub(), 0);
+        let addr = serve(&hub).await;
+        let (_ws, res) = try_connect(
+            addr,
+            "user=u1",
+            Some("app.realtime.v1, bearer.secret-token"),
+            None,
+        )
+        .await
+        .unwrap();
+        // Only the fixed protocol is selected: the token is never echoed.
+        assert_eq!(res.headers()["sec-websocket-protocol"], SUBPROTOCOL);
+        assert!(!format!("{:?}", res.headers()).contains("secret-token"));
+    }
+
+    #[tokio::test]
+    async fn foreign_origin_is_403() {
+        let hub = hub(&pubsub(), 0);
+        let addr = serve(&hub).await;
+        let err = try_connect(addr, "user=u1", None, Some("https://evil.example.org"))
+            .await
+            .unwrap_err();
+        match err {
+            tokio_tungstenite::tungstenite::Error::Http(res) => assert_eq!(res.status(), 403),
+            other => panic!("{other:?}"),
+        }
+        assert_eq!(hub.open_sockets(), 0);
+    }
 }

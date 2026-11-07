@@ -196,8 +196,9 @@ RB-1.20.
 | [RB-1.27](./phase-27-fix-push-expo-push-service-like) | Fix: push: Expo push service like Go, drop FCM/APNs | rust | sonnet | no | — |
 | [RB-1.28](./phase-28-fix-appconfig-versions-array-nullable-like) | Fix: appconfig: versions array nullable like the Go contract | rust | haiku | no | — |
 | [RB-1.29](./phase-29-tests-kernel-drivers) | Tests A: kernel (core, config, db) and queue, events, cache, pubsub, ratelimit drivers | test | sonnet | no | RB-1.19, RB-1.26, RB-1.28 |
-| [RB-1.30](./phase-30-tests-http-wiring) | Tests B: http, wiring, appconfig, realtime hub | test | sonnet | no | RB-1.19, RB-1.26, RB-1.28 |
+| [RB-1.30](./phase-30-tests-http-wiring) | Tests B: http, wiring, appconfig, realtime hub | test | sonnet | no | RB-1.19, RB-1.26, RB-1.28, RB-1.32 |
 | [RB-1.31](./phase-31-tests-infra-checks) | Tests C: security, storage, imageproc, mailer, sms, push, checks, generators | test | sonnet | no | RB-1.19, RB-1.27, RB-1.28 |
+| [RB-1.32](./phase-32-fix-validation-422-detail-text-differs) | Fix: Validation 422 detail text differs from Go | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

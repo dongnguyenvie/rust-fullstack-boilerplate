@@ -34,3 +34,8 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }
+tracing-subscriber.workspace = true
+serde_json.workspace = true

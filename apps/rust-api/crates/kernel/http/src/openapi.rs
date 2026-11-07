@@ -130,11 +130,54 @@ pub fn to_yaml(doc: &OpenApi) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: the base document has info API 1.0.0, no servers, memberBearer and adminBearer, Problem and FieldError"]
-    fn base_document() {}
+    use super::{SCHEME_ADMIN, SCHEME_MEMBER, VERSION, add_default_problem, base};
+    use crate::router::document;
+    use crate::testutil::module;
 
     #[test]
-    #[ignore = "test ticket: every operation gets a default application/problem+json Problem response"]
-    fn default_problem_response() {}
+    fn base_document() {
+        let v = serde_json::to_value(base()).unwrap();
+        assert_eq!(v["info"]["title"], "API");
+        assert_eq!(v["info"]["version"], VERSION);
+        assert_eq!(VERSION, "1.0.0");
+        assert!(
+            v.get("servers")
+                .is_none_or(|s| s.as_array().is_some_and(Vec::is_empty))
+        );
+        let schemes = &v["components"]["securitySchemes"];
+        assert_eq!(schemes[SCHEME_MEMBER]["scheme"], "bearer");
+        assert_eq!(schemes[SCHEME_MEMBER]["bearerFormat"], "JWT");
+        assert_eq!(schemes[SCHEME_ADMIN]["scheme"], "bearer");
+        let schemas = &v["components"]["schemas"];
+        assert!(schemas.get("Problem").is_some() && schemas.get("FieldError").is_some());
+        for f in ["code", "status", "title"] {
+            assert!(
+                schemas["Problem"]["required"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|r| r == f)
+            );
+        }
+        assert!(schemas["Problem"]["properties"].get("requestId").is_some());
+    }
+
+    #[test]
+    fn default_problem_response() {
+        let mut doc = document(vec![module()]);
+        add_default_problem(&mut doc); // idempotent: never replaces
+        let v = serde_json::to_value(&doc).unwrap();
+        let paths = v["paths"].as_object().unwrap();
+        assert!(!paths.is_empty());
+        for (path, item) in paths {
+            for (method, op) in item.as_object().unwrap() {
+                let d = &op["responses"]["default"];
+                assert_eq!(
+                    d["content"]["application/problem+json"]["schema"]["$ref"],
+                    "#/components/schemas/Problem",
+                    "{method} {path}"
+                );
+            }
+        }
+    }
 }

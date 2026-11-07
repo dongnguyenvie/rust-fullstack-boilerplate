@@ -21,3 +21,8 @@ serde_json.workspace = true
 sqlx.workspace = true
 utoipa.workspace = true
 axum.workspace = true
+
+[dev-dependencies]
+rb_infra_cache = { path = "../../infra/cache", features = ["memory"] }
+tokio.workspace = true
+tower.workspace = true

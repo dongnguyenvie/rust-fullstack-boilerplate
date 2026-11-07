@@ -31,7 +31,25 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: unpublished types report version 1"]
-    fn unpublished_is_one() {}
+    use rb_kernel_core::enums::{LegalDocumentType, Locale};
+
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn unpublished_is_one() {
+        let c = cases(FakeRepo::with(base_settings(), vec![]));
+        let v = c.consent_versions().await.unwrap();
+        assert_eq!((v.terms.as_str(), v.privacy.as_str()), ("1", "1"));
+        let c = cases(FakeRepo::with(
+            base_settings(),
+            vec![doc(
+                LegalDocumentType::Terms,
+                Locale::En,
+                "4",
+                "2026-03-01T00:00:00Z",
+            )],
+        ));
+        let v = c.consent_versions().await.unwrap();
+        assert_eq!((v.terms.as_str(), v.privacy.as_str()), ("4", "1"));
+    }
 }

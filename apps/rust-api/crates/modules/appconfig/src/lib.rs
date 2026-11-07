@@ -63,8 +63,221 @@ impl Module for AppConfigModule {
 }
 
 #[cfg(test)]
+pub(crate) mod testutil {
+    // Fakes of the unit and HTTP tests: a repository in memory, a lazy pool nothing queries, a
+    // memory cache and a fixed clock. Integration tests of `PgStore` use `TEST_DATABASE_URL`.
+
+    use std::sync::Arc;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use async_trait::async_trait;
+    use chrono::{DateTime, TimeZone, Utc};
+    use rb_infra_cache::memory::MemoryCache;
+    use rb_kernel_core::FixedClock;
+    use rb_kernel_core::enums::{LegalDocumentType, Locale};
+    use rb_kernel_db::{Conn, Db, DbError, DbOptions};
+
+    use crate::app::{Repository, UseCases};
+    use crate::domain::{LegalDocument, Settings};
+
+    pub(crate) fn at(s: &str) -> DateTime<Utc> {
+        DateTime::parse_from_rfc3339(s).unwrap().with_timezone(&Utc)
+    }
+
+    pub(crate) fn base_settings() -> Settings {
+        Settings {
+            min_version_ios: None,
+            min_version_android: None,
+            latest_version_ios: None,
+            latest_version_android: None,
+            store_url_ios: None,
+            store_url_android: None,
+            maintenance_enabled: false,
+            maintenance_message_en: None,
+            maintenance_message_vi: None,
+            maintenance_ends_at: None,
+            updated_at: Utc.with_ymd_and_hms(2026, 1, 1, 0, 0, 0).unwrap(),
+        }
+    }
+
+    pub(crate) fn doc(
+        t: LegalDocumentType,
+        locale: Locale,
+        version: &str,
+        published: &str,
+    ) -> LegalDocument {
+        LegalDocument {
+            id: format!("{}-{}-{version}", t.as_str(), locale.as_str()),
+            doc_type: t,
+            locale,
+            version: version.to_owned(),
+            content: format!("{} {version} in {}", t.as_str(), locale.as_str()),
+            published_at: at(published),
+        }
+    }
+
+    #[derive(Default)]
+    pub(crate) struct FakeRepo {
+        pub(crate) settings: Mutex<Option<Settings>>,
+        pub(crate) docs: Mutex<Vec<LegalDocument>>,
+        pub(crate) config_reads: AtomicUsize,
+        pub(crate) legal_reads: AtomicUsize,
+    }
+
+    impl FakeRepo {
+        pub(crate) fn with(settings: Settings, docs: Vec<LegalDocument>) -> Arc<Self> {
+            Arc::new(Self {
+                settings: Mutex::new(Some(settings)),
+                docs: Mutex::new(docs),
+                ..Self::default()
+            })
+        }
+    }
+
+    #[async_trait]
+    impl Repository for FakeRepo {
+        async fn get_or_create_config(&self, _conn: Conn<'_>) -> Result<Settings, DbError> {
+            self.config_reads.fetch_add(1, Ordering::SeqCst);
+            let mut s = self.settings.lock().unwrap();
+            Ok(s.get_or_insert_with(base_settings).clone())
+        }
+
+        async fn latest_legal(
+            &self,
+            _conn: Conn<'_>,
+            doc_type: LegalDocumentType,
+            locale: Locale,
+        ) -> Result<Option<LegalDocument>, DbError> {
+            self.legal_reads.fetch_add(1, Ordering::SeqCst);
+            Ok(self
+                .docs
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|d| d.doc_type == doc_type && d.locale == locale)
+                .max_by_key(|d| d.published_at)
+                .cloned())
+        }
+    }
+
+    /// A pool that never connects: the fake repository ignores the connection.
+    pub(crate) fn lazy_db() -> Db {
+        Db::connect_lazy(&DbOptions::new("postgres://u:p@127.0.0.1:1/none")).expect("lazy pool")
+    }
+
+    pub(crate) fn clock(now: &str) -> Arc<FixedClock> {
+        Arc::new(FixedClock::new(at(now)))
+    }
+
+    pub(crate) fn use_cases(repo: Arc<FakeRepo>, clock: Arc<FixedClock>) -> Arc<UseCases> {
+        Arc::new(UseCases::new(
+            repo,
+            lazy_db(),
+            Arc::new(MemoryCache::new(100)),
+            clock,
+        ))
+    }
+
+    /// Use cases on a repository holding `docs`, the clock at 2026-06-01.
+    pub(crate) fn cases(repo: Arc<FakeRepo>) -> Arc<UseCases> {
+        use_cases(repo, clock("2026-06-01T00:00:00Z"))
+    }
+
+    /// The database of the integration tests, when the run has one.
+    pub(crate) fn database_url() -> Option<String> {
+        std::env::var("TEST_DATABASE_URL")
+            .ok()
+            .filter(|u| !u.is_empty())
+    }
+
+    /// GETs `path` on the module router (under `/v1`, as `rb_app` nests it) and returns the status
+    /// and the JSON body.
+    pub(crate) async fn get_json(
+        cases: Arc<UseCases>,
+        path: &str,
+    ) -> (axum::http::StatusCode, serde_json::Value) {
+        use tower::ServiceExt;
+        let (router, _) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(cases))
+            .split_for_parts();
+        let res = router
+            .oneshot(
+                axum::http::Request::builder()
+                    .uri(path)
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
+    }
+}
+
+#[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes appStatus, legalDocumentVersions and legalDocument under tag appconfig"]
-    fn router_operations() {}
+    use axum::body::Body;
+    use axum::http::Request;
+    use serde_json::Value;
+    use tower::ServiceExt;
+
+    use crate::testutil::cases;
+
+    #[tokio::test]
+    async fn router_operations() {
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(cases(Default::default())))
+            .split_for_parts();
+        let v: Value = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["appconfig"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        assert_eq!(
+            ops,
+            [
+                (
+                    "get".to_owned(),
+                    "/v1/app/status".to_owned(),
+                    "appStatus".to_owned()
+                ),
+                (
+                    "get".to_owned(),
+                    "/v1/legal-documents".to_owned(),
+                    "legalDocumentVersions".to_owned()
+                ),
+                (
+                    "get".to_owned(),
+                    "/v1/legal-documents/{type}".to_owned(),
+                    "legalDocument".to_owned()
+                ),
+            ]
+        );
+        // The same routes answer.
+        let (router, _) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(cases(Default::default())))
+            .split_for_parts();
+        let res = router
+            .oneshot(
+                Request::builder()
+                    .uri("/v1/app/status")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(res.status(), 200);
+    }
 }

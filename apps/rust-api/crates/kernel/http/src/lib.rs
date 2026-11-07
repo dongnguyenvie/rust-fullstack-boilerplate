@@ -31,3 +31,6 @@ pub use server::{ShutdownBudget, serve, shutdown_signal};
 
 /// Re-exported so module crates name one OpenAPI router type and the `routes!` macro.
 pub use utoipa_axum::{router::OpenApiRouter, routes};
+
+#[cfg(test)]
+pub(crate) mod testutil;

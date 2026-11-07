@@ -67,11 +67,43 @@ pub(crate) fn body_response(problem: &Problem) -> Response {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: HttpError answers the status, application/problem+json and the Go Problem body"]
-    fn http_error_body() {}
+    use axum::response::IntoResponse;
+    use rb_kernel_core::{AppError, FieldError};
 
-    #[test]
-    #[ignore = "test ticket: a 5xx never sends its cause, only the log line carries it"]
-    fn server_error_hides_cause() {}
+    use super::HttpError;
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn http_error_body() {
+        let err = AppError::validation([FieldError::new("body.name", "required")]);
+        let res = HttpError(err).into_response();
+        assert_eq!(res.status(), 422);
+        assert_eq!(res.headers()["content-type"], "application/problem+json");
+        let (_, _, body) = json_of(res).await;
+        assert_eq!(body["status"], 422);
+        assert_eq!(body["code"], "VALIDATION_FAILED");
+        assert_eq!(body["title"], "Unprocessable Entity");
+        assert_eq!(body["errors"][0]["location"], "body.name");
+        assert_eq!(body["errors"][0]["message"], "required");
+
+        let err = AppError::new(409, "CONFLICT", "taken").with_extra("retryAfterSeconds", 3);
+        let (status, _, body) = json_of(HttpError(err).into_response()).await;
+        assert_eq!(status, 409);
+        assert_eq!(body["detail"], "taken");
+        assert_eq!(body["extra"]["retryAfterSeconds"], 3);
+        assert!(body.get("errors").is_none());
+    }
+
+    #[tokio::test]
+    async fn server_error_hides_cause() {
+        let (buf, _g) = capture_logs();
+        let (status, _, body) = json_of(call(&app(), get_req("/v1/fail")).await).await;
+        assert_eq!(status, 500);
+        assert_eq!(body["code"], "INTERNAL");
+        assert!(!body.to_string().contains("secret database detail"));
+        assert!(
+            buf.text().contains("secret database detail"),
+            "the log carries the cause"
+        );
+    }
 }

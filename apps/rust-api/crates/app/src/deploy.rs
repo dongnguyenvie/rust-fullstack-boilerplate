@@ -85,15 +85,135 @@ pub fn check_deploy(cfg: &Config, workers: bool) -> Result<(), AppRunError> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: worker_flag reads --worker, --worker=false, defaults to JOBS_WORKERS, refuses other args"]
-    fn worker_flag_parses() {}
+    use tracing::Level;
+
+    use super::{Role, check_deploy, worker_flag};
+    use crate::testutil::*;
+
+    fn args(a: &[&str]) -> Vec<String> {
+        a.iter().map(|s| (*s).to_owned()).collect()
+    }
 
     #[test]
-    #[ignore = "test ticket: check_deploy refuses --worker=false with QUEUE_DRIVER=memory"]
-    fn workers_off_memory_refused() {}
+    fn worker_flag_parses() {
+        // Absent: the default (JOBS_WORKERS).
+        assert!(worker_flag(args(&[]), true).unwrap());
+        assert!(!worker_flag(args(&[]), false).unwrap());
+        // Bare `--worker` is true; the value forms, any case.
+        assert!(worker_flag(args(&["--worker"]), false).unwrap());
+        assert!(!worker_flag(args(&["--worker=false"]), true).unwrap());
+        assert!(!worker_flag(args(&["--worker=0"]), true).unwrap());
+        assert!(!worker_flag(args(&["--worker=OFF"]), true).unwrap());
+        assert!(worker_flag(args(&["--worker=True"]), false).unwrap());
+        assert!(worker_flag(args(&["--worker=on"]), false).unwrap());
+        // The last one wins.
+        assert!(!worker_flag(args(&["--worker", "--worker=false"]), true).unwrap());
+        // Anything else is refused, with the usage.
+        let e = worker_flag(args(&["--workers"]), true)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("unknown argument") && e.contains("usage"), "{e}");
+        assert!(worker_flag(args(&["serve"]), true).is_err());
+        let e = worker_flag(args(&["--worker=maybe"]), true)
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("want true or false"), "{e}");
+    }
 
     #[test]
-    #[ignore = "test ticket: check_deploy warns once for DEPLOY_MODE=single in production"]
-    fn single_in_production_warns() {}
+    fn roles() {
+        assert_eq!(
+            Role::api(true),
+            Role {
+                http: true,
+                worker: true
+            }
+        );
+        assert_eq!(
+            Role::api(false),
+            Role {
+                http: true,
+                worker: false
+            }
+        );
+        assert_eq!(
+            Role::worker(),
+            Role {
+                http: false,
+                worker: true
+            }
+        );
+    }
+
+    #[test]
+    fn workers_off_memory_refused() {
+        // Memory queue (the default) with workers off: nothing would run the jobs.
+        let memory = cfg(&[]);
+        let e = check_deploy(&memory, false).unwrap_err().to_string();
+        assert!(
+            e.contains("QUEUE_DRIVER") && e.contains("workers off"),
+            "{e}"
+        );
+        assert!(check_deploy(&memory, true).is_ok());
+        // Redis queue: workers off is the cluster API replica, allowed.
+        let redis = cfg(&[
+            ("QUEUE_DRIVER", "redis"),
+            ("REDIS_URL", "redis://localhost:6379"),
+        ]);
+        assert!(check_deploy(&redis, false).is_ok());
+        assert!(check_deploy(&redis, true).is_ok());
+    }
+
+    #[test]
+    fn cluster_refusals() {
+        // Cluster on memory drivers, and a redis driver without REDIS_URL, never load.
+        let e = try_cfg(&[("DEPLOY_MODE", "cluster")])
+            .unwrap_err()
+            .to_string();
+        for var in ["CACHE_DRIVER", "PUBSUB_DRIVER", "QUEUE_DRIVER"] {
+            assert!(e.contains(var), "{var} in {e}");
+        }
+        let e = try_cfg(&[
+            ("DEPLOY_MODE", "cluster"),
+            ("CACHE_DRIVER", "redis"),
+            ("PUBSUB_DRIVER", "redis"),
+            ("QUEUE_DRIVER", "redis"),
+        ])
+        .unwrap_err()
+        .to_string();
+        assert!(e.contains("REDIS_URL"), "{e}");
+        let ok = cfg(&[
+            ("DEPLOY_MODE", "cluster"),
+            ("CACHE_DRIVER", "redis"),
+            ("PUBSUB_DRIVER", "redis"),
+            ("QUEUE_DRIVER", "redis"),
+            ("REDIS_URL", "redis://localhost:6379"),
+        ]);
+        assert!(check_deploy(&ok, false).is_ok());
+        assert!(!ok.warn_single_replica());
+    }
+
+    #[test]
+    fn single_in_production_warns() {
+        let mut pairs = PRODUCTION.to_vec();
+        pairs.push(("DEPLOY_MODE", "single"));
+        let prod = cfg(&pairs);
+        let (sub, buf) = capture(Level::WARN);
+        tracing::subscriber::with_default(sub, || {
+            check_deploy(&prod, true).unwrap();
+        });
+        let log = buf.text();
+        assert_eq!(
+            log.matches("DEPLOY_MODE=single in production").count(),
+            1,
+            "{log}"
+        );
+        assert!(log.contains("WARN"), "{log}");
+
+        // Not in production, or cluster: silent.
+        let dev = cfg(&[]);
+        let (sub, buf) = capture(Level::WARN);
+        tracing::subscriber::with_default(sub, || check_deploy(&dev, true).unwrap());
+        assert_eq!(buf.text(), "");
+    }
 }

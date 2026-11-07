@@ -28,7 +28,23 @@ pub fn is_below(version: &str, target: Option<&str>) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::is_below;
+
     #[test]
-    #[ignore = "test ticket: unit: is_below compares major.minor.patch, ignores suffixes, fails open on junk"]
-    fn is_below_cases() {}
+    fn is_below_cases() {
+        assert!(is_below("1.2.3", Some("1.2.4")));
+        assert!(is_below("1.9.9", Some("1.10.0")));
+        assert!(!is_below("1.10.0", Some("1.9.9")));
+        assert!(!is_below("1.2.3", Some("1.2.3")));
+        // A suffix is ignored.
+        assert!(!is_below("1.2.3-beta.1", Some("1.2.3")));
+        assert!(is_below("1.2.3-beta.1", Some("1.2.4")));
+        assert!(is_below(" 1.0.0 ", Some("1.0.1")));
+        // Fails open on junk, a short version or no target.
+        assert!(!is_below("abc", Some("1.0.0")));
+        assert!(!is_below("", Some("1.0.0")));
+        assert!(!is_below("1.2", Some("1.2.3")));
+        assert!(!is_below("1.0.0", Some("x.y.z")));
+        assert!(!is_below("1.0.0", None));
+    }
 }

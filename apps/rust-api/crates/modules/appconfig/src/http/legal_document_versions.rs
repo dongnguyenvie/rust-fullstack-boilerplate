@@ -61,7 +61,27 @@ pub(super) async fn legal_document_versions(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/legal-documents lists TERMS, PRIVACY, COMMUNITY_GUIDELINES with null version when unpublished"]
-    fn legal_document_versions_http() {}
+    use rb_kernel_core::enums::{LegalDocumentType::*, Locale};
+    use serde_json::json;
+
+    use crate::testutil::*;
+
+    #[tokio::test]
+    async fn legal_document_versions_http() {
+        let c = cases(FakeRepo::with(
+            base_settings(),
+            vec![doc(Terms, Locale::En, "3", "2026-03-01T00:00:00Z")],
+        ));
+        let (status, body) = get_json(c, "/v1/legal-documents").await;
+        assert_eq!(status, 200);
+        // The three types in enum order; unpublished ones have null version and date.
+        assert_eq!(
+            body,
+            json!({ "versions": [
+                { "type": "TERMS", "version": "3", "publishedAt": "2026-03-01T00:00:00Z" },
+                { "type": "PRIVACY", "version": null, "publishedAt": null },
+                { "type": "COMMUNITY_GUIDELINES", "version": null, "publishedAt": null },
+            ]})
+        );
+    }
 }
