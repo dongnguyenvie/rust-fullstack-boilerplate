@@ -51,6 +51,7 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Notes
 
 - From RB-1.8: the cache/pubsub contract stubs need driver factories (memory, redis when REDIS_URL is set) supplied by the test phase. (from RB-1.8)
+- From RB-1.25: run pnpm --filter api db:migrate on an empty database (the apalis migration 20261107102247_queue_apalis_tables.sql was never executed) and a postgres enqueue/dequeue through rb_infra_queue on the app pool. (from RB-1.25)
 
 ## Log
 
