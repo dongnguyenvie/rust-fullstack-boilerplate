@@ -7,15 +7,20 @@ mod auth_members;
 mod build_data_export;
 mod chats_reads;
 mod complete_onboarding;
+mod confirm_email_change;
+mod confirm_phone_change;
 mod consent;
+mod contact_change;
 mod delete_account;
 mod download_data_export;
 mod export_expiry;
 pub mod exports;
+mod link_identity;
 mod me;
 mod member;
 mod members;
 mod my_data_export;
+mod my_identities;
 mod notifications_reads;
 pub mod ports;
 mod publish_deleted;
@@ -25,16 +30,20 @@ mod publish_restored;
 mod purge_account;
 mod purge_sweep;
 mod request_data_export;
+mod request_email_change;
+mod request_phone_change;
 mod restore_account;
 mod revoke_apple_grant;
 mod safety_reads;
 mod subscriptions_reads;
 mod support_reads;
+mod unlink_identity;
 mod update_locale;
 mod update_onboarding;
 
 use std::sync::Arc;
 
+use rb_infra_cache::Cache;
 use rb_infra_events::Publisher;
 use rb_infra_mailer::TemplatedMailer;
 use rb_infra_observability::Analytics;
@@ -48,12 +57,14 @@ use rb_kernel_http::{GuardState, Guards};
 pub use accounts::{Accounts, AppleGrant};
 pub use auth_members::AuthMembersProvider;
 pub use chats_reads::ChatsReadsProvider;
+pub use contact_change::ContactChangeRequest;
 pub use delete_account::AccountDeletion;
 pub use exports::{
     DataExport, DataExportRepository, ExportFile, ExportRecord, Exports, PhotosExport, SafetyExport,
 };
 pub use me::Me;
 pub use members::MemberRow;
+pub use my_identities::MemberIdentity;
 pub use notifications_reads::NotificationsReadsProvider;
 pub use ports::{
     Blocks, ConsentCheck, Consumers, DirectoryCursor, DirectoryQuery, Photos, Repository,
@@ -76,6 +87,7 @@ pub struct UseCases {
     consumers: Consumers,
     exports_repo: Arc<dyn DataExportRepository>,
     mail: Arc<TemplatedMailer>,
+    cache: Arc<dyn Cache>,
     public_web_url: String,
 }
 
@@ -93,6 +105,7 @@ pub struct Components {
     pub consumers: Consumers,
     pub exports_repo: Arc<dyn DataExportRepository>,
     pub mail: Arc<TemplatedMailer>,
+    pub cache: Arc<dyn Cache>,
     pub public_web_url: String,
 }
 
@@ -112,6 +125,7 @@ impl UseCases {
             consumers: c.consumers,
             exports_repo: c.exports_repo,
             mail: c.mail,
+            cache: c.cache,
             public_web_url: c.public_web_url,
         }
     }

@@ -4,14 +4,18 @@
 
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::Locale;
-use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone};
+use rb_kernel_db::{Conn, ConstraintKind};
+use rb_mod_auth_port::{
+    AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
+};
 
 use super::UseCases;
 use crate::domain::{
-    RESTORE_TOKEN_TTL, new_opaque_token, restore_burn_key, restore_key, session_revoked,
-    to_auth_user,
+    Identity, RESTORE_TOKEN_TTL, identity_in_use, new_opaque_token, restore_burn_key, restore_key,
+    session_revoked, to_auth_user,
 };
 
 /// Sessions and consent for the users module.
@@ -150,6 +154,162 @@ impl AccountsProvider {
         self.cases
             .send_phone_changed_notice(previous_e164, new_e164, locale)
             .await;
+    }
+}
+
+fn user_identity(i: Identity) -> UserIdentity {
+    UserIdentity {
+        id: i.id,
+        user_id: i.user_id,
+        provider: i.provider,
+        provider_user_id: i.provider_user_id,
+        email: i.email,
+        email_verified: i.email_verified,
+        refresh_token_enc: i.refresh_token_enc,
+        client_id: i.client_id,
+        created_at: i.created_at,
+        updated_at: i.updated_at,
+    }
+}
+
+/// A unique violation of `identities` is the member-facing `IDENTITY_IN_USE` (Go
+/// `ErrIdentityConflict`); calls join the transaction `conn` belongs to.
+fn conflict(e: rb_kernel_db::DbError) -> AppError {
+    if e.constraint_kind() == Some(ConstraintKind::Unique) {
+        identity_in_use()
+    } else {
+        e.into()
+    }
+}
+
+/// The identity tables the users module reads and writes (Go `port.UsersReads`, RB-3.6).
+impl AccountsProvider {
+    /// The identities of a member, oldest first.
+    pub async fn identities(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<UserIdentity>, AppError> {
+        let rows = self.cases.repo.list_identities(conn, user_id).await?;
+        Ok(rows.into_iter().map(user_identity).collect())
+    }
+
+    /// The identity of a provider subject, or `None`.
+    pub async fn identity_by_subject(
+        &self,
+        conn: Conn<'_>,
+        provider: &str,
+        subject: &str,
+    ) -> Result<Option<UserIdentity>, AppError> {
+        let found = self
+            .cases
+            .repo
+            .find_identity(conn, provider, subject)
+            .await?;
+        Ok(found.map(user_identity))
+    }
+
+    /// Adds an identity; `IDENTITY_IN_USE` on a unique violation.
+    pub async fn create_identity(&self, conn: Conn<'_>, i: UserIdentity) -> Result<(), AppError> {
+        let row = Identity {
+            id: i.id,
+            user_id: i.user_id,
+            provider: i.provider,
+            provider_user_id: i.provider_user_id,
+            email: i.email,
+            email_verified: i.email_verified,
+            refresh_token_enc: i.refresh_token_enc,
+            client_id: i.client_id,
+            created_at: i.created_at,
+            updated_at: i.updated_at,
+        };
+        self.cases
+            .repo
+            .create_identity(conn, &row)
+            .await
+            .map_err(conflict)
+    }
+
+    /// Serialises identity changes of one member until the transaction ends.
+    pub async fn lock_identities(&self, conn: Conn<'_>, user_id: &str) -> Result<(), AppError> {
+        Ok(self.cases.repo.lock_identities(conn, user_id).await?)
+    }
+
+    /// Removes one identity.
+    pub async fn delete_identity(&self, conn: Conn<'_>, id: &str) -> Result<(), AppError> {
+        Ok(self.cases.repo.delete_identity(conn, id).await?)
+    }
+
+    /// Upserts the EMAIL identity; the previous identity email, empty when none.
+    pub async fn set_email_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, AppError> {
+        self.cases
+            .repo
+            .set_email_identity(conn, user_id, email, now)
+            .await
+            .map_err(conflict)
+    }
+
+    /// Upserts the PHONE identity; the previous number, empty when none.
+    pub async fn set_phone_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, AppError> {
+        self.cases
+            .repo
+            .set_phone_identity(conn, user_id, phone, now)
+            .await
+            .map_err(conflict)
+    }
+
+    /// Another member's identity holds the address.
+    pub async fn email_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+    ) -> Result<bool, AppError> {
+        Ok(self.cases.repo.email_taken(conn, user_id, email).await?)
+    }
+
+    /// Another member's identity holds the number.
+    pub async fn phone_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+    ) -> Result<bool, AppError> {
+        Ok(self.cases.repo.phone_taken(conn, user_id, phone).await?)
+    }
+
+    /// The stored Apple refresh token and client id of a member.
+    pub async fn apple_grant_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Option<(String, String)>, AppError> {
+        Ok(self.cases.repo.apple_grant_of(conn, user_id).await?)
+    }
+
+    /// Deletes the sessions, identities and consents of a member (the purge, ACC-61).
+    pub async fn purge_member(&self, conn: Conn<'_>, user_id: &str) -> Result<(), AppError> {
+        Ok(self.cases.repo.purge_member(conn, user_id).await?)
+    }
+}
+
+/// The ban list the identity flows of the users module use (RB-3.6).
+impl AccountsProvider {
+    /// Whether an identity value is on the ban list.
+    pub async fn is_banned(&self, q: &BanListQuery) -> Result<bool, AppError> {
+        self.cases.ban_list.is_banned(q).await
     }
 }
 

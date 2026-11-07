@@ -70,6 +70,16 @@ async fn exec(
         .rows_affected())
 }
 
+/// Takes the member's identity advisory lock on `g` (released when the transaction ends).
+async fn lock(g: &mut sqlx::PgConnection, user_id: &str) -> Result<(), DbError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtext($1))")
+        .bind(format!("identities:{user_id}"))
+        .execute(g)
+        .await
+        .map_err(DbError::from_sqlx)?;
+    Ok(())
+}
+
 /// Every column of `identities`; ids are cast to text.
 const IDENTITY_COLUMNS: &str = "id::text AS id, user_id::text AS user_id, provider, \
     provider_user_id, email, email_verified, refresh_token_enc, client_id, created_at, updated_at";
@@ -429,6 +439,197 @@ impl Repository for PgStore {
             .bind(row.updated_at),
         )
         .await?;
+        Ok(())
+    }
+
+    async fn list_identities(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<Identity>, DbError> {
+        let sql = format!(
+            "SELECT {IDENTITY_COLUMNS} FROM identities WHERE user_id = $1::uuid \
+             ORDER BY created_at ASC"
+        );
+        let mut guard = conn.acquire().await?;
+        let rows: Vec<IdentityRow> = sqlx::query_as(&sql)
+            .bind(user_id)
+            .fetch_all(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn lock_identities(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError> {
+        let mut g = conn.acquire().await?;
+        lock(&mut g, user_id).await
+    }
+
+    async fn delete_identity(&self, conn: Conn<'_>, id: &str) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("DELETE FROM identities WHERE id = $1::uuid").bind(id),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn set_email_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, DbError> {
+        let mut g = conn.acquire().await?;
+        lock(&mut g, user_id).await?;
+        let current: Option<(String, Option<String>)> = sqlx::query_as(
+            "SELECT id::text, email FROM identities WHERE user_id = $1::uuid \
+             AND provider = 'EMAIL' LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&mut *g)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        if let Some((id, previous)) = current {
+            sqlx::query(
+                "UPDATE identities SET provider_user_id = $1, email = $1, \
+                 email_verified = true, updated_at = $2 WHERE id = $3::uuid",
+            )
+            .bind(email)
+            .bind(now)
+            .bind(id)
+            .execute(&mut *g)
+            .await
+            .map_err(DbError::from_sqlx)?;
+            return Ok(previous.unwrap_or_default());
+        }
+        sqlx::query(
+            "INSERT INTO identities (id, user_id, provider, provider_user_id, email, \
+             email_verified, created_at, updated_at) VALUES \
+             ($1::uuid, $2::uuid, 'EMAIL', $3, $3, true, $4, $4)",
+        )
+        .bind(rb_kernel_core::ids::new_string())
+        .bind(user_id)
+        .bind(email)
+        .bind(now)
+        .execute(&mut *g)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(String::new())
+    }
+
+    async fn set_phone_identity(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+        now: DateTime<Utc>,
+    ) -> Result<String, DbError> {
+        let mut g = conn.acquire().await?;
+        lock(&mut g, user_id).await?;
+        let current: Option<(String, String)> = sqlx::query_as(
+            "SELECT id::text, provider_user_id FROM identities WHERE user_id = $1::uuid \
+             AND provider = 'PHONE' LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&mut *g)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        if let Some((id, previous)) = current {
+            sqlx::query(
+                "UPDATE identities SET provider_user_id = $1, updated_at = $2 \
+                 WHERE id = $3::uuid",
+            )
+            .bind(phone)
+            .bind(now)
+            .bind(id)
+            .execute(&mut *g)
+            .await
+            .map_err(DbError::from_sqlx)?;
+            return Ok(previous);
+        }
+        sqlx::query(
+            "INSERT INTO identities (id, user_id, provider, provider_user_id, \
+             email_verified, created_at, updated_at) VALUES \
+             ($1::uuid, $2::uuid, 'PHONE', $3, false, $4, $4)",
+        )
+        .bind(rb_kernel_core::ids::new_string())
+        .bind(user_id)
+        .bind(phone)
+        .bind(now)
+        .execute(&mut *g)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(String::new())
+    }
+
+    async fn email_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        email: &str,
+    ) -> Result<bool, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM identities WHERE user_id <> $1::uuid AND \
+             ((provider = 'EMAIL' AND provider_user_id = $2) OR email = $2))",
+        )
+        .bind(user_id)
+        .bind(email)
+        .fetch_one(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)
+    }
+
+    async fn phone_taken(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        phone: &str,
+    ) -> Result<bool, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM identities WHERE provider = 'PHONE' AND \
+             provider_user_id = $2 AND user_id <> $1::uuid)",
+        )
+        .bind(user_id)
+        .bind(phone)
+        .fetch_one(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)
+    }
+
+    async fn apple_grant_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Option<(String, String)>, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_as(
+            "SELECT refresh_token_enc, client_id FROM identities WHERE user_id = $1::uuid \
+             AND provider = 'APPLE' AND refresh_token_enc IS NOT NULL AND client_id IS NOT NULL \
+             LIMIT 1",
+        )
+        .bind(user_id)
+        .fetch_optional(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)
+    }
+
+    async fn purge_member(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError> {
+        let mut g = conn.acquire().await?;
+        for sql in [
+            "DELETE FROM sessions WHERE user_id = $1::uuid",
+            "DELETE FROM identities WHERE user_id = $1::uuid",
+            "DELETE FROM consents WHERE user_id = $1::uuid",
+        ] {
+            sqlx::query(sql)
+                .bind(user_id)
+                .execute(&mut *g)
+                .await
+                .map_err(DbError::from_sqlx)?;
+        }
         Ok(())
     }
 }

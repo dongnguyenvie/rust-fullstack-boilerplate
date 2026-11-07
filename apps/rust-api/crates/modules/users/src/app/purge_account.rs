@@ -41,7 +41,7 @@ impl UseCases {
     }
 
     /// Queues the Apple revoke so a failing Apple call is retried and never blocks (ACC-63).
-    async fn schedule_apple_revoke(&self, refresh_token_enc: &str, client_id: &str) {
+    pub(super) async fn schedule_apple_revoke(&self, refresh_token_enc: &str, client_id: &str) {
         let payload = RevokeAppleGrantPayload {
             refresh_token_enc: refresh_token_enc.to_owned(),
             client_id: client_id.to_owned(),

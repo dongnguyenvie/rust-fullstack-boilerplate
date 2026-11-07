@@ -12,7 +12,10 @@
 //! `rb_bin_cli openapi` calls it).
 
 /// The session types of `Accounts`, re-exported so the adapter in `rb_app` names them (ENG-581).
-pub use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput};
+pub use rb_mod_auth_port::{
+    AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
+    VerifiedIdentity,
+};
 
 pub mod app;
 pub mod domain;
@@ -61,6 +64,7 @@ impl UsersModule {
                 consumers,
                 exports_repo: Arc::new(infra::PgDataExports),
                 mail: deps.mail.clone(),
+                cache: deps.cache.clone(),
                 public_web_url: deps.config.http.public_web_url.clone(),
             })),
         }

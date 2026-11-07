@@ -10,6 +10,26 @@ pub fn invalid_first_name() -> AppError {
     AppError::bad_request(codes::INVALID_FIRST_NAME, "invalid first name")
 }
 
+/// 409 `IDENTITY_IN_USE`.
+pub fn identity_in_use() -> AppError {
+    AppError::conflict(codes::IDENTITY_IN_USE, "identity in use")
+}
+
+/// 409 `LAST_IDENTITY`.
+pub fn last_identity() -> AppError {
+    AppError::conflict(codes::LAST_IDENTITY, "last sign-in method")
+}
+
+/// 400 `INVALID_EMAIL`.
+pub fn invalid_email() -> AppError {
+    AppError::bad_request(codes::INVALID_EMAIL, "invalid email")
+}
+
+/// 400 `OTP_EXPIRED`.
+pub fn otp_expired() -> AppError {
+    AppError::bad_request(codes::OTP_EXPIRED, "code expired")
+}
+
 /// 404 `NOT_FOUND`.
 pub fn not_found() -> AppError {
     AppError::new(404, codes::NOT_FOUND, "not found")

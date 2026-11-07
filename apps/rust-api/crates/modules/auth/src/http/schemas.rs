@@ -56,18 +56,7 @@ pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
 
-// A plain acknowledgement.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct OkOutputBody {
-    ok: bool,
-}
-
-impl OkOutputBody {
-    pub fn new(ok: bool) -> Self {
-        Self { ok }
-    }
-}
+pub use rb_kernel_http::OkOutputBody;
 
 // The member a session belongs to.
 #[derive(Debug, Serialize, ToSchema)]
