@@ -3,19 +3,22 @@ title: "RB-1.24 Fix: deps: one sqlx and one redis version shared with apalis 0.7
 id: RB-1.24
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-24
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 24
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.24 Fix: deps: one sqlx and one redis version shared with apalis 0.7
@@ -46,3 +49,6 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: Pinned workspace sqlx =0.8.6, redis =0.32.7, deadpool-redis =0.22.1 (the versions apalis-sql/apalis-redis 0.7.4 use); Cargo.lock regenerated; cargo tree -d shows one sqlx and one redis. gates:rust passes. Tests needed: integration - queue postgres driver on the app PgPool (RB-1.20); sqlx 0.8 API in rb_kernel_db unchanged (compiles).
