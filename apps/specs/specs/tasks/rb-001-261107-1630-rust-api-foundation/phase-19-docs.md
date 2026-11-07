@@ -54,5 +54,6 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - ENG-585 (Rust problem+json) follows what the Go code sends (title = HTTP status text, extras under extra, field details under errors); ENG-51 text says title: code and extras at top level. Reconcile ENG-51 with the real behaviour (spec text only). (from RB-1.2)
 - Spec text to reconcile with the code: ENG-585 says INVALID_REQUEST for a schema-refused request, the Go API and Rust send VALIDATION_FAILED; ENG-595 example says rb_module_*, the workspace uses rb_mod_*. (from RB-1.21)
 - ENG-586 wording: repositories take rb_kernel_db::Conn, not impl PgExecutor (RB-1.6). (from RB-1.6)
+- From RB-1.18: document the rust targets in ENG-510 and the generators section of the docs (pnpm gen rust:module / operation / job / event / component, --dry); gen:check now covers them. (from RB-1.18)
 
 ## Log
