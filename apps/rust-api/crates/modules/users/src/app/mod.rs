@@ -4,13 +4,18 @@
 
 pub mod accounts;
 mod auth_members;
+mod build_data_export;
 mod chats_reads;
 mod complete_onboarding;
 mod consent;
 mod delete_account;
+mod download_data_export;
+mod export_expiry;
+pub mod exports;
 mod me;
 mod member;
 mod members;
+mod my_data_export;
 mod notifications_reads;
 pub mod ports;
 mod publish_deleted;
@@ -19,6 +24,7 @@ mod publish_purged;
 mod publish_restored;
 mod purge_account;
 mod purge_sweep;
+mod request_data_export;
 mod restore_account;
 mod revoke_apple_grant;
 mod safety_reads;
@@ -30,6 +36,7 @@ mod update_onboarding;
 use std::sync::Arc;
 
 use rb_infra_events::Publisher;
+use rb_infra_mailer::TemplatedMailer;
 use rb_infra_observability::Analytics;
 use rb_infra_queue::Queue;
 use rb_infra_ratelimit::Limiter;
@@ -42,6 +49,9 @@ pub use accounts::{Accounts, AppleGrant};
 pub use auth_members::AuthMembersProvider;
 pub use chats_reads::ChatsReadsProvider;
 pub use delete_account::AccountDeletion;
+pub use exports::{
+    DataExport, DataExportRepository, ExportFile, ExportRecord, Exports, PhotosExport, SafetyExport,
+};
 pub use me::Me;
 pub use members::MemberRow;
 pub use notifications_reads::NotificationsReadsProvider;
@@ -53,8 +63,6 @@ pub use subscriptions_reads::SubscriptionsReadsProvider;
 pub use support_reads::SupportReadsProvider;
 
 /// The use cases of the module on their shared components.
-// `jobs` and `storage` are read by the lifecycle and export use cases (RB-3.7, RB-3.8).
-#[allow(dead_code)]
 pub struct UseCases {
     repo: Arc<dyn Repository>,
     db: Db,
@@ -66,6 +74,9 @@ pub struct UseCases {
     analytics: Arc<dyn Analytics>,
     guards: Arc<Guards>,
     consumers: Consumers,
+    exports_repo: Arc<dyn DataExportRepository>,
+    mail: Arc<TemplatedMailer>,
+    public_web_url: String,
 }
 
 /// What [`UseCases::new`] binds the use cases to.
@@ -80,6 +91,9 @@ pub struct Components {
     pub analytics: Arc<dyn Analytics>,
     pub guards: Arc<Guards>,
     pub consumers: Consumers,
+    pub exports_repo: Arc<dyn DataExportRepository>,
+    pub mail: Arc<TemplatedMailer>,
+    pub public_web_url: String,
 }
 
 impl UseCases {
@@ -96,6 +110,9 @@ impl UseCases {
             analytics: c.analytics,
             guards: c.guards,
             consumers: c.consumers,
+            exports_repo: c.exports_repo,
+            mail: c.mail,
+            public_web_url: c.public_web_url,
         }
     }
 }

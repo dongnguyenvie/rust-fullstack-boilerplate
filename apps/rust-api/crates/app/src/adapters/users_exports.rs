@@ -1,0 +1,38 @@
+//! `rb_mod_users` consumes the files each module adds to the data export (ACC-141, ENG-583): one
+//! slot per module, empty until the module is ported.
+
+use async_trait::async_trait;
+use rb_kernel_core::AppError;
+use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
+use serde_json::{Value, json};
+
+/// Empty files until the modules are ported.
+pub struct UsersExports;
+
+#[async_trait]
+impl Exports for UsersExports {
+    // TODO(RB-7.3): the photos' rows and original files through the photos port.
+    async fn photos(&self, _user_id: &str) -> Result<PhotosExport, AppError> {
+        Ok(PhotosExport {
+            photos: json!([]),
+            bodies: Vec::new(),
+        })
+    }
+
+    // TODO(RB-7.5): the messages the member sent, through the chats port.
+    async fn messages(&self, _user_id: &str) -> Result<Vec<ExportRecord>, AppError> {
+        Ok(Vec::new())
+    }
+
+    // TODO(RB-7.2): the blocks and reports the member made, through the safety port.
+    async fn safety(&self, _user_id: &str) -> Result<SafetyExport, AppError> {
+        Ok(SafetyExport::default())
+    }
+
+    // TODO(RB-7.8): the store purchases and entitlements, through the subscriptions port.
+    async fn subscriptions(&self, _user_id: &str) -> Result<Value, AppError> {
+        Ok(json!({ "transactions": [], "entitlements": [] }))
+    }
+
+    // TODO(RB-5.3): the notifications slot, once the notifications module exports its rows.
+}

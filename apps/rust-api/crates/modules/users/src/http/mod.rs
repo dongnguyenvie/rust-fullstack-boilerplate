@@ -4,9 +4,12 @@
 
 mod complete_onboarding;
 mod delete_account;
+mod download_data_export;
 mod me;
 mod member;
 mod members;
+mod my_data_export;
+mod request_data_export;
 mod restore_account;
 mod schemas;
 mod update_locale;
@@ -29,6 +32,9 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(member::member))
         .routes(routes!(delete_account::delete_account))
         .routes(routes!(restore_account::restore_account))
+        .routes(routes!(request_data_export::request_data_export))
+        .routes(routes!(my_data_export::my_data_export))
+        .routes(routes!(download_data_export::download_data_export))
         // gen:operations
         .with_state(cases)
 }

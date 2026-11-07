@@ -1,6 +1,6 @@
 //! `rb_mod_users`: the member's own account (`me`, onboarding, locale), the member directory and
 //! the [`AuthMembersProvider`] the auth module signs in through. Port of Go `apps/api/module/users`
-//! (RB-3.2); the lifecycle, identities and export operations come with RB-3.7 and RB-3.8.
+//! (RB-3.2); lifecycle (RB-3.7) and data export (RB-3.8); identities come with RB-3.6.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.
@@ -25,11 +25,12 @@ use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, Q
 
 pub use crate::app::{
     Accounts, AppleGrant, AuthMembersProvider, Blocks, ChatsReadsProvider, ConsentCheck, Consumers,
-    NotificationsReadsProvider, Photos, SafetyReadsProvider, SubscriptionsReadsProvider,
-    SupportReadsProvider,
+    ExportFile, ExportRecord, Exports, NotificationsReadsProvider, Photos, PhotosExport,
+    SafetyExport, SafetyReadsProvider, SubscriptionsReadsProvider, SupportReadsProvider,
 };
 use crate::app::{Components, UseCases};
 use crate::domain::jobs::{
+    BUILD_DATA_EXPORT, BuildDataExportPayload, EXPORT_EXPIRY, EXPORT_RETRY_BACKOFF, EXPORT_TRIES,
     PURGE_ACCOUNT, PURGE_SWEEP, PurgeAccountPayload, RETRY_ATTEMPTS, RETRY_BACKOFF,
     REVOKE_APPLE_GRANT, RevokeAppleGrantPayload,
 };
@@ -58,6 +59,9 @@ impl UsersModule {
                 storage: deps.storage.clone(),
                 guards: deps.guards.clone(),
                 consumers,
+                exports_repo: Arc::new(infra::PgDataExports),
+                mail: deps.mail.clone(),
+                public_web_url: deps.config.http.public_web_url.clone(),
             })),
         }
     }
@@ -144,6 +148,36 @@ impl Module for UsersModule {
                     let cases = cases.clone();
                     async move { cases.run_revoke_apple_grant(payload).await }
                 },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                BUILD_DATA_EXPORT,
+                HandlerOptions::default()
+                    .attempts(EXPORT_TRIES)
+                    .backoff(EXPORT_RETRY_BACKOFF),
+                move |payload: BuildDataExportPayload, job| {
+                    let cases = cases.clone();
+                    async move { cases.run_build_data_export(payload, job.attempt).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                EXPORT_EXPIRY,
+                HandlerOptions::default(),
+                move |_payload: serde_json::Value, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_export_expiry().await }
+                },
+            )?;
+            jobs.schedule(
+                "users.export-expiry",
+                "0 * * * *",
+                EXPORT_EXPIRY,
+                &serde_json::Value::Null,
             )?;
         }
         // gen:jobs

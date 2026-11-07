@@ -194,4 +194,5 @@ pub struct Consumers {
     pub consent: std::sync::Arc<dyn ConsentCheck>,
     pub blocks: std::sync::Arc<dyn Blocks>,
     pub photos: std::sync::Arc<dyn Photos>,
+    pub exports: std::sync::Arc<dyn super::Exports>,
 }

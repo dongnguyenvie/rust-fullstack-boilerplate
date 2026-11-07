@@ -3,18 +3,21 @@ title: "RB-3.8 Module users: data export jobs and operations"
 id: RB-3.8
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-8
 blocked_by: [RB-3.7]
 specs: [ACC-140]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 8
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 4
 ---
 
 # RB-3.8 Module users: data export jobs and operations
@@ -71,7 +74,16 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
-- Shared one-line edits (RB-3.6 may run beside this phase): `mod` lines in `users/src/{app,http,infra}/mod.rs`, route lines; list them here.
+- Shared edits outside *Files owned* (all additive): `users/src/app/mod.rs` (mod and `pub use` lines, `exports_repo` / `mail` / `public_web_url` fields of `UseCases` / `Components`), `users/src/app/ports.rs` (`Consumers.exports`), `users/src/infra/mod.rs` (mod + `PgDataExports`), `users/src/http/mod.rs` (3 route lines, generator), `users/Cargo.toml` (`rb_infra_mailer`, `zip`), workspace `Cargo.toml` (`zip =7.2.0`, default-features off, `deflate`: widely used, already in the cargo cache, pure Rust zip writer), `crates/app/Cargo.toml` (`serde_json`), `app/src/adapters/mod.rs` and `app/src/modules/users.rs` (the `UsersExports` slot). Job files are `build_data_export.rs` / `export_expiry.rs` (the generator's `_job` suffix dropped, as the ticket names them).
+- Go source lines mirrored: archive `biz/build_data_export.go` (README.txt text, key `exports/<userId>/<exportId>.zip`, `application/zip`); files `biz/member_files.go` (`account.json`, `consents.json`, `photos/photos.json` + bodies, `messages.json`, `blocks_reports_made.json` {blocks, reports} with `firstName` / `aboutFirstName`, `subscriptions.json`); JSON indented 2 spaces, README first. 24 h cooldown, 7 d TTL, 5 min presign (`model/constants.go`). Job payload `{exportId}`, dedupe id `users.build-data-export:<id>`, 3 attempts; `users.export-expiry` hourly, 200 per run.
+- Differences from Go: the archive is written with `ObjectStore::put` (Go presigns a PUT and calls it over HTTP). `account.json` identities and `consents.json` are read by SQL on `identities` / `consents` in `infra/data_exports.rs` because `Accounts` has no read yet (RB-3.6 may add one; then move the two reads behind it). Times are formatted like Go (RFC 3339, trailing zeros trimmed).
+- Adapter `users_exports.rs`: neutral values with `TODO(RB-7.3)` photos, `TODO(RB-7.5)` messages, `TODO(RB-7.2)` safety, `TODO(RB-7.8)` subscriptions, `TODO(RB-5.3)` notifications (no slot in the Go trait yet).
+- `pnpm check:rust-contract` reports 7 differences, none in this phase (the three operations, `DataExport` and `DataExportOutputBody` match): all are RB-3.7's `deleteAccount` / `restoreAccount` schemas (`AccountDeletionBody` vs `AccountDeletion`, `RestoredSession`, nullable `reason`, `DeviceInput`).
+- No spec lines added (ACC-140..145 already describe the behaviour).
+- Tests needed (stubs next to the code): unit `app/request_data_export.rs` cooldown / retryAt / enqueue; unit `app/download_data_export.rs` not found / expired / not ready / presign 5 min; job `app/build_data_export.rs` archive layout, READY + mail, no-op unless PENDING, FAILED on the last attempt; unit `go_time`; job `app/export_expiry.rs`; repo `infra/data_exports.rs`; http `http/{request,my,download}_data_export.rs`.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 4m: Three export operations, users.build-data-export and users.export-expiry jobs, repo, UsersExports no-op adapter; contract of the three ops equals Go
