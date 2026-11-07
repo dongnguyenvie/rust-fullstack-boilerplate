@@ -66,6 +66,7 @@ export const GROUPS = [
     words: false,
     patterns: [
       '(?i:go-ts-boilerplate)',
+      '(?i:rust-ts-boilerplate)',
       'com\\.example\\.boilerplate',
       'specs/boilerplate',
       '(?<![A-Za-z0-9])BP-[0-9]+',

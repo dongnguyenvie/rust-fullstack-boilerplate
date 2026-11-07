@@ -13,10 +13,10 @@ board is the [Tasks page](/tasks); the terminal board is `pnpm task list`.
 
 ```
 tasks/
-  bp-012-261027-1430-match-expiry/   a plan: number, created YYMMDD-HHMM, slug
-    plan.md                          BP-12    overview, spec rules, design, phase list
-    phase-01-api-schema.md           BP-12.1  one worker ticket
-    phase-02-web-countdown.md        BP-12.2
+  rb-012-261027-1430-match-expiry/   a plan: number, created YYMMDD-HHMM, slug
+    plan.md                          RB-12    overview, spec rules, design, phase list
+    phase-01-api-schema.md           RB-12.1  one worker ticket
+    phase-02-web-countdown.md        RB-12.2
 ```
 
 The number comes first so folders sort by it; the timestamp keeps two folders from ever having the

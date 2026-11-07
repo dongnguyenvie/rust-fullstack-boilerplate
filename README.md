@@ -1,9 +1,10 @@
-# Boilerplate
+# Rust Boilerplate
 
-A Go + TypeScript boilerplate: REST API, web app, admin console, mobile app and a spec hub.
+A Rust + TypeScript boilerplate: REST API, web app, admin console, mobile app and a spec hub.
 It ships the foundation (auth, users, admin, files, appconfig, support, realtime,
 notifications, cache / pub/sub / queue / outbox) and five demo modules a fork can keep or
-remove: chats, photos, safety, moderation and store subscriptions.
+remove: chats, photos, safety, moderation and store subscriptions. The API is being ported from Go
+(`apps/api`) to Rust (`apps/rust-api`); the Go API stays until the port ends (plan RB-1).
 
 - Product scope, MVP vs later, and business-logic principles: [`SUMMARY.md`](SUMMARY.md)
 - Business spec: [`apps/specs/specs/boilerplate/_index.md`](apps/specs/specs/boilerplate/_index.md)
