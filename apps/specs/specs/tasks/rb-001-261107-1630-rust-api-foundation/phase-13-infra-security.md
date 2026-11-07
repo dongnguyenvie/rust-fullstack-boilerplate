@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-1.4, RB-1.5, RB-1.6]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 13
 ---
 
@@ -48,5 +48,7 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - [ ] `pnpm gates:rust`. Before done: merge `origin/plan/rb-1` and run them again. Work left: `pnpm task status RB-1.13 blocked`, never done.
 
 ## Notes
+
+- From RB-1.5: the throwaway JWT key pair and the sample-key production check of config need sha2/rsa (not pinned yet); add them here and wire the check into rb_kernel_config. (from RB-1.5)
 
 ## Log

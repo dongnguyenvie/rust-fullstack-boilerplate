@@ -52,5 +52,6 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Notes
 
 - ENG-585 (Rust problem+json) follows what the Go code sends (title = HTTP status text, extras under extra, field details under errors); ENG-51 text says title: code and extras at top level. Reconcile ENG-51 with the real behaviour (spec text only). (from RB-1.2)
+- Spec text to reconcile with the code: ENG-585 says INVALID_REQUEST for a schema-refused request, the Go API and Rust send VALIDATION_FAILED; ENG-595 example says rb_module_*, the workspace uses rb_mod_*. (from RB-1.21)
 
 ## Log
