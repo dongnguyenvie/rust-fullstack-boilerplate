@@ -154,6 +154,7 @@ RB-1.20.
 - 2026-11-07: implementation phases need no database: runtime sqlx queries, no `query!` macros,
   no Docker. Tests and DB-backed checks run only in RB-1.20.
 - 2026-11-07 apps/rust-api/package.json and root package.json scripts: each phase adds only its own script lines (RB-1.3 owns the file, RB-1.7 adds openapi, RB-1.21 check:structure, RB-1.17 its checks); the coordinator resolves line conflicts at merge.
+- 2026-11-07 Time crate is chrono (ENG rule from RB-1.2): RB-1.4 replaces the time pin with chrono in [workspace.dependencies] and switches utoipa/sqlx features to chrono. Workspace members are crates/{bins,kernel,infra,modules}/* plus crates/app; a crate outside those (e.g. a tools crate) adds its own members line.
 
 ## Phases
 

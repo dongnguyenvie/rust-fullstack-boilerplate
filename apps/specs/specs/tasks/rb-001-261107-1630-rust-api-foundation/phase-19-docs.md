@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-1.2, RB-1.17, RB-1.18]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 19
 ---
 
@@ -50,5 +50,7 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - [ ] `pnpm gates:docs`, `pnpm format:check`. Before done: merge `origin/plan/rb-1` and run them again. Work left: `pnpm task status RB-1.19 blocked`, never done.
 
 ## Notes
+
+- ENG-585 (Rust problem+json) follows what the Go code sends (title = HTTP status text, extras under extra, field details under errors); ENG-51 text says title: code and extras at top level. Reconcile ENG-51 with the real behaviour (spec text only). (from RB-1.2)
 
 ## Log
