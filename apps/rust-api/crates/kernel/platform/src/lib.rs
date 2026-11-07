@@ -105,11 +105,59 @@ pub trait Module: Send + Sync {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: Module::openapi of a module equals the paths of its router"]
-    fn openapi_matches_router() {}
+    use super::*;
+    use rb_kernel_http::{OpenApiRouter, routes};
+
+    /// A route the test module serves, to give its router one path.
+    #[utoipa::path(get, path = "/ping", responses((status = 200, description = "pong")))]
+    async fn ping() -> &'static str {
+        "pong"
+    }
+
+    /// A module that overrides only the required methods, so the defaults are what runs.
+    struct Bare;
+
+    impl Module for Bare {
+        fn name(&self) -> &'static str {
+            "bare"
+        }
+
+        fn router(&self) -> ModuleRouter {
+            OpenApiRouter::new().routes(routes!(ping))
+        }
+    }
+
+    struct NoRoutes;
+
+    impl EventRouter for NoRoutes {
+        fn route(&self, _lane: &str, _topic: &str) {
+            panic!("a default `jobs` must not route any listener");
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: the default jobs() and seed() of Module register nothing and succeed"]
-    fn module_defaults_are_noops() {}
+    fn openapi_matches_router() {
+        let module = Bare;
+        let (_, from_router) = module.router().split_for_parts();
+        let doc = module.openapi();
+        let paths: Vec<_> = doc.paths.paths.keys().cloned().collect();
+        assert_eq!(paths, vec!["/ping".to_owned()]);
+        assert_eq!(
+            paths,
+            from_router.paths.paths.keys().cloned().collect::<Vec<_>>()
+        );
+    }
+
+    #[tokio::test]
+    async fn module_defaults_are_noops() {
+        let module = Bare;
+        let mut jobs = JobRegistry::new();
+        module
+            .jobs(&mut jobs, &NoRoutes)
+            .expect("default jobs succeeds");
+        let shown = format!("{jobs:?}");
+        assert!(shown.contains("handlers: []"), "{shown}");
+        assert!(shown.contains("schedules: []"), "{shown}");
+        module.seed().await.expect("default seed succeeds");
+    }
 }

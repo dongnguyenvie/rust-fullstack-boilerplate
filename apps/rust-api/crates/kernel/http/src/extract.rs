@@ -162,7 +162,25 @@ fn rejection(status: u16, location: &str, text: String) -> HttpError {
 
 #[cfg(test)]
 mod tests {
+    use super::{HttpError, enum_error};
     use crate::testutil::*;
+
+    #[test]
+    fn enum_422_shape() {
+        let msg = "Failed to deserialize query string: type: unknown variant `bogus`, expected one of `TERMS`, `PRIVACY`";
+        for (name, location) in [(Some("type"), "query.type"), (None, "query")] {
+            let HttpError(e) = enum_error("query", name, msg).expect("an enum error");
+            let body = serde_json::to_value(e.details()).unwrap();
+            assert_eq!(e.status(), 422);
+            assert_eq!(body[0]["location"], location);
+            assert_eq!(
+                body[0]["message"],
+                "expected value to be one of TERMS, PRIVACY"
+            );
+            assert_eq!(body[0]["value"], "bogus");
+        }
+        assert!(enum_error("path", Some("x"), "invalid digit found in string").is_none());
+    }
 
     #[tokio::test]
     async fn json_data_error_is_422() {

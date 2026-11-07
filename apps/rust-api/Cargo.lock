@@ -3524,6 +3524,7 @@ dependencies = [
 name = "rb_kernel_platform"
 version = "0.0.0"
 dependencies = [
+ "axum",
  "rb_infra_audit",
  "rb_infra_cache",
  "rb_infra_events",
@@ -3542,7 +3543,9 @@ dependencies = [
  "rb_kernel_core",
  "rb_kernel_db",
  "rb_kernel_http",
+ "tokio",
  "utoipa",
+ "utoipa-axum",
 ]
 
 [[package]]
