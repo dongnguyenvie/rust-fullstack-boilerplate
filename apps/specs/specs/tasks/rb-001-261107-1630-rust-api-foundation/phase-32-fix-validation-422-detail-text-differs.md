@@ -30,18 +30,19 @@ Plan: [RB-1](./plan) · found by [RB-1.30](./phase-30-tests-http-wiring)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/rust-api/crates/kernel/http/**` (the Json / Query / Path rejection mapping) only. Do not touch tests.
 
 ## Steps
 
-1. Reproduce from the failing test above (read it; run only that test if it is quick).
-2. Fix the implementation code, never the test; a wrong test goes in *Notes* for RB-1.30.
+1. Read the Go side: `apps/api/common/apperror/problem/problem.go` and how huma words a bad query / path enum (the expected wording above). Make the Rust 422 for a query/path value that is not in an enum carry the same `detail` ("validation failed"), and errors entries with `message` "expected value to be one of <values>", `location` "query.<name>" / "path.<name>", and `value` the offending input. Keep the existing correct 422 shapes for body errors.
+2. Run only the failing test if it is quick (`CARGO_INCREMENTAL=0`, shared `CARGO_TARGET_DIR`; Postgres local on your own port; no Docker restart).
+3. Fix the implementation code, never the test; a wrong test goes in *Notes* for RB-1.30.
 3. A failure caused by the environment (a missing generated file, a service not running) is not this
    bug: rebuild it and say so in *Notes*.
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:rust`); RB-1.30 reruns the tests -->
+- [ ] `pnpm gates:rust`, `pnpm format:check`; the go_parity test passes. Merge `origin/plan/rb-1` before the final gate.
 
 ## Notes
 
