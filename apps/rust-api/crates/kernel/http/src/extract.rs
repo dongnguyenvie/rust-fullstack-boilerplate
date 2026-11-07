@@ -4,6 +4,7 @@
 //! (RB-1 Decisions), bad JSON syntax 400 `BAD_REQUEST`, a missing JSON content type 415, a body
 //! over the limit 413; the rejection text goes in `errors[0]` with its location.
 
+use axum::extract::path::ErrorKind;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
@@ -83,14 +84,70 @@ fn json_rejection(e: &JsonRejection) -> HttpError {
 
 fn query_rejection(e: &QueryRejection) -> HttpError {
     // A query that does not deserialise is a value the schema refuses: 422, as huma answers it.
-    rejection(422, "query", e.body_text())
+    let text = e.body_text();
+    let msg = text
+        .strip_prefix("Failed to deserialize query string: ")
+        .unwrap_or(&text);
+    // serde_urlencoded words a field error `<field>: <message>`.
+    let field = msg.split_once(": ").filter(|(f, _)| !f.contains(' '));
+    match field.and_then(|(f, m)| enum_error("query", Some(f), m)) {
+        Some(err) => err,
+        None => validation("query", text),
+    }
 }
 
 fn path_rejection(e: &PathRejection) -> HttpError {
     let status = e.status().as_u16();
     // A path value of the wrong type is 422 (huma); a missing route parameter is the server's bug.
     let status = if status == 400 { 422 } else { status };
-    rejection(status, "path", e.body_text())
+    let text = e.body_text();
+    if status == 422 {
+        let key = match e {
+            PathRejection::FailedToDeserializePathParams(f) => match f.kind() {
+                ErrorKind::ParseErrorAtKey { key, .. }
+                | ErrorKind::DeserializeError { key, .. } => Some(key.as_str()),
+                _ => None,
+            },
+            _ => None,
+        };
+        if let Some(err) = enum_error("path", key, &text) {
+            return err;
+        }
+        return validation("path", text);
+    }
+    rejection(status, "path", text)
+}
+
+/// The huma wording of a value outside an enum (`expected value to be one of A, B`), from serde's
+/// ``unknown variant `X`, expected one of `A`, `B` `` inside `msg`.
+fn enum_error(place: &str, name: Option<&str>, msg: &str) -> Option<HttpError> {
+    let rest = msg.split_once("unknown variant `")?.1;
+    let (value, rest) = rest.split_once('`')?;
+    let list = rest.split_once("expected ")?.1;
+    let list = list.strip_prefix("one of ").unwrap_or(list);
+    let values: Vec<&str> = list
+        .split(", ")
+        .map(|v| v.trim().trim_matches('`'))
+        .collect();
+    let location = match name {
+        Some(n) => format!("{place}.{n}"),
+        None => place.to_owned(),
+    };
+    let field = FieldError::new(
+        location,
+        format!("expected value to be one of {}", values.join(", ")),
+    )
+    .with_value(value);
+    Some(HttpError(
+        AppError::new(422, problem::transport_code(422), "validation failed").with_details([field]),
+    ))
+}
+
+fn validation(location: &str, text: String) -> HttpError {
+    HttpError(
+        AppError::new(422, problem::transport_code(422), "validation failed")
+            .with_details([FieldError::new(location, text)]),
+    )
 }
 
 fn rejection(status: u16, location: &str, text: String) -> HttpError {

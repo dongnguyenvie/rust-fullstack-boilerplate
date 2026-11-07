@@ -3,19 +3,22 @@ title: "RB-1.32 Fix: Validation 422 detail text differs from Go"
 id: RB-1.32
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-32
 blocked_by: []
 fixes: RB-1.30
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 32
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 1
 ---
 
 # RB-1.32 Fix: Validation 422 detail text differs from Go
@@ -47,3 +50,6 @@ Plan: [RB-1](./plan) · found by [RB-1.30](./phase-30-tests-http-wiring)
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 1m: Query/path 422 now detail 'validation failed'; enum errors give 'expected value to be one of ...', location query.<name>/path.<name>, value. Not run: go_parity (needs Go API + DB); Tests needed: unit test for the enum 422 shape.
