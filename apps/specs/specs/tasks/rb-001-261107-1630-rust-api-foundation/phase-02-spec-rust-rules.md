@@ -3,7 +3,7 @@ title: "RB-1.2 Spec: Rust API engineering rules"
 id: RB-1.2
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: spec
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 2
 started: "2026-11-07"
-started_at: "2026-11-07T09:47:41.935Z"
+finished: "2026-11-07"
+minutes: 1
 ---
 
 # RB-1.2 Spec: Rust API engineering rules
@@ -94,3 +95,4 @@ Tests needed: none (spec only).
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 1m: Rust API rules ENG-580..599 in engineering.md (layout, deps, layers, ports, wiring, errors/problem+json, Tx, components, apalis jobs, outbox, realtime, config, contract, schema, gates, naming, core sync, library policy, chrono+UUIDv7, HTTP runtime)
