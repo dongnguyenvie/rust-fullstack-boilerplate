@@ -6,11 +6,12 @@
  *    uncommitted changes into it (tracked diffs and untracked files), so the check covers the
  *    templates as they are now. Your checkout is never written to.
  * 2. Installs and generates there (`pnpm install --frozen-lockfile --prefer-offline`, `pnpm generate`).
- * 3. Generates one sample of every target (Go module `samples`, enum `SampleKind`, hooks and
+ * 3. Generates one sample of every target (Rust module `rsamples` with operations, jobs, events and a
+ *    component, Go module `samples`, enum `SampleKind`, hooks and
  *    composables over the sample operations, …), checks the Go module has the file set of the
  *    reference module `chats` (ENG-350, ENG-517), reruns each to show it adds nothing twice,
  *    regenerates `openapi.yaml` and both Orval clients, and has a screen call the sample hooks.
- * 4. Runs the gates the samples touch, then removes the worktree (`--keep` leaves it for a look).
+ * 4. Runs the gates the samples touch (the Rust ones: fmt, clippy, check:structure, openapi), then removes the worktree (`--keep` leaves it for a look).
  *
  * It takes minutes, so it is not part of `typecheck:all`: run it after changing a generator
  * template, a structure gate or a rule a template follows (ENG-516).
@@ -59,6 +60,31 @@ const SAMPLES = [
   ['mobile:screen', 'samples/[sampleId]'],
 ];
 /**
+ * Rust targets (RB-1.18): a module with every kind of operation, both kinds of job, an event heard in
+ * the same and in another module, a component with two drivers. Generated into the temp copy, then
+ * `cargo fmt --check`, clippy, check:structure and the offline openapi build run over them.
+ */
+const RUST_SAMPLES = [
+  ['rust:module', 'rsamples'],
+  ['rust:module', 'rsamplenotes'],
+  ['rust:operation', 'rsamples', 'createRsample', 'post', '/rsamples'],
+  ['rust:operation', 'rsamples', 'rsample', 'get', '/rsamples/{id}'],
+  ['rust:operation', 'rsamples', 'updateRsample', 'patch', '/rsamples/{id}'],
+  ['rust:operation', 'rsamples', 'rsampleSettings', 'get', '/rsample-settings'],
+  ['rust:operation', 'rsamples', 'adminRsample', 'get', '/admin/rsamples/{id}'],
+  ['rust:job', 'rsamples', 'nightly-recount', '--cron', '0 3 * * *'],
+  ['rust:job', 'rsamples', 'send-digest'],
+  ['rust:event', 'rsamples', 'rsampleCreated', '--listen', 'rsamples'],
+  ['rust:event', 'rsamples', 'rsampleArchived', '--listen', 'rsamplenotes'],
+  ['rust:component', 'rsamplesearch', 'memory'],
+  ['rust:component', 'rsamplesearch', 'redis'],
+];
+/** Rust refusals: a staff operation outside /admin, a bad method. */
+const RUST_REFUSED = [
+  [['rust:operation', 'rsamples', 'adminOther', 'get', '/rsamples/other'], /\/admin/],
+  [['rust:operation', 'rsamples', 'badMethod', 'fetch', '/rsamples/bad'], /method is one of/],
+];
+/**
  * Hooks and composables over the sample operations (need `apps/api/openapi.yaml` with them): read,
  * one-shot read, page, write, none; the admin console's page and read. They add the `samples` /
  * `admin-samples` tags to both `orval.config.ts`.
@@ -94,6 +120,11 @@ const EXPECTED_FILES = [
   'apps/api/component/samplesearch/samplesearchtest/suite.go',
   'apps/api/component/samplesearch/memory/memory_test.go',
   'apps/api/internal/enum/sample.go',
+  'apps/rust-api/crates/modules/rsamples/src/app/send_digest_job.rs',
+  'apps/rust-api/crates/modules/rsamples_port/src/lib.rs',
+  'apps/rust-api/crates/modules/rsamplenotes/src/app/on_rsample_archived.rs',
+  'apps/rust-api/crates/infra/rsamplesearch/src/contract.rs',
+  'apps/rust-api/crates/infra/rsamplesearch/src/redis.rs',
 ];
 /** The mobile hooks a screen calls, so knip (`lint:unused`) sees them used, as an author would. */
 const MOBILE_HOOK_USE = {
@@ -108,6 +139,7 @@ const MOBILE_HOOK_USE = {
 };
 
 const API = ['pnpm', '--filter', 'api'];
+const RUST = ['pnpm', '--filter', 'rust-api'];
 const GATES = [
   ['names', 'pnpm', 'lint:names'],
   ['format', 'pnpm', 'format:check'],
@@ -127,6 +159,12 @@ const GATES = [
   ['mobile structure', 'pnpm', '--filter', 'mobile', 'check:structure'],
   ['mobile unused', 'pnpm', '--filter', 'mobile', 'lint:unused'],
   ['mobile typecheck', 'pnpm', '--filter', 'mobile', 'typecheck'],
+  ['rust format', ...RUST, 'format:check'],
+  ['rust typecheck', ...RUST, 'typecheck'],
+  ['rust lint', ...RUST, 'lint'],
+  ['rust structure', ...RUST, 'check:structure'],
+  ['rust openapi with the samples', ...RUST, 'openapi'],
+  ['rust schema names', ...RUST, 'check:schema-names'],
 ];
 
 /**
@@ -272,6 +310,15 @@ try {
     step(label, dir, 'pnpm', args);
   for (const args of HOOK_SAMPLES) gen(args);
   rerun(HOOK_SAMPLES);
+  for (const args of RUST_SAMPLES) gen(args);
+  rerun(RUST_SAMPLES);
+  for (const [args, expected] of RUST_REFUSED) {
+    const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args]);
+    const ok = res.status === 1 && expected.test(res.stderr);
+    results.push({ label: `refused: gen ${args.join(' ')}`, ok });
+    console.log(`  ${ok ? '✓' : '✗'} refused gen ${args.join(' ')}`);
+    if (!ok) console.log(`${res.stdout}${res.stderr}`.trim().replace(/^/gm, '      '));
+  }
   for (const [args, expected] of DRY_SAMPLES) {
     const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args, '--dry']);
     const ok = res.status === 0 && expected.test(res.stdout);
