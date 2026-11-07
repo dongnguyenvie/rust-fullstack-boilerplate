@@ -3,9 +3,11 @@
 //! under `/v1`.
 
 mod complete_onboarding;
+mod delete_account;
 mod me;
 mod member;
 mod members;
+mod restore_account;
 mod schemas;
 mod update_locale;
 mod update_onboarding;
@@ -25,6 +27,8 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(update_locale::update_locale))
         .routes(routes!(members::members))
         .routes(routes!(member::member))
+        .routes(routes!(delete_account::delete_account))
+        .routes(routes!(restore_account::restore_account))
         // gen:operations
         .with_state(cases)
 }

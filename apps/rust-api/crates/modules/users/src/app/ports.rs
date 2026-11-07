@@ -12,7 +12,9 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, DbError};
 use rb_mod_users_port::AuthMember;
+use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
+use super::Accounts;
 use crate::domain::User;
 
 /// The keyset of the member directory: the JSON inside the cursor, as Go `DirectoryCursor` (field
@@ -41,6 +43,33 @@ pub struct DirectoryQuery {
 pub trait Repository: Send + Sync {
     /// The row, or `None` (a malformed id is no row).
     async fn find_user(&self, conn: Conn<'_>, id: &str) -> Result<Option<User>, DbError>;
+
+    /// The users among `ids`, one query; an invalid id is no row.
+    async fn find_users(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<User>, DbError>;
+
+    /// The mail fields of the users among `ids`, one query; an invalid id is no row (MKT-8..10).
+    async fn mail_members(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+    ) -> Result<Vec<MailMember>, DbError>;
+
+    /// The id of the user with this address, ignoring case (MKT-18).
+    async fn mail_member_id_by_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<String>, DbError>;
+
+    /// The members passing the user-side part of MKT-9 for `q`, with an id above `after_id` (empty:
+    /// no bound), in id order.
+    async fn mail_audience(
+        &self,
+        conn: Conn<'_>,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, DbError>;
 
     /// Sets `first_name` and `updated_at`.
     async fn set_first_name(
@@ -95,6 +124,46 @@ pub trait Repository: Send + Sync {
         now: DateTime<Utc>,
         throttle: Duration,
     ) -> Result<(), DbError>;
+
+    /// Sets DELETED keeping the previous status, so a suspension or ban survives a restore; false
+    /// when the member is missing or already deleted.
+    async fn mark_deleted(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+        purge_after: DateTime<Utc>,
+        reason: Option<&str>,
+    ) -> Result<bool, DbError>;
+
+    /// Sets `status` back on a deleted, not purged account; false when it is not.
+    async fn restore(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError>;
+
+    /// Deleted, not purged accounts whose `purge_after` is before `before`, oldest first, as
+    /// `(id, purge_after)`.
+    async fn overdue_purges(
+        &self,
+        conn: Conn<'_>,
+        before: DateTime<Utc>,
+        limit: i64,
+    ) -> Result<Vec<(String, DateTime<Utc>)>, DbError>;
+
+    /// The storage keys of the member's data export files.
+    async fn export_storage_keys(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<String>, DbError>;
+
+    /// Deletes the data export rows and turns the row into the anonymised tombstone (ACC-61).
+    async fn purge_user(&self, conn: Conn<'_>, id: &str, now: DateTime<Utc>)
+    -> Result<(), DbError>;
 }
 
 /// The current-consent check (ACC-27): a member without it is refused with `CONSENT_REQUIRED` and
@@ -121,6 +190,7 @@ pub trait Photos: Send + Sync {
 /// The providers the users module consumes, bound at boot by `rb_app::modules::users`.
 #[derive(Clone)]
 pub struct Consumers {
+    pub accounts: std::sync::Arc<dyn Accounts>,
     pub consent: std::sync::Arc<dyn ConsentCheck>,
     pub blocks: std::sync::Arc<dyn Blocks>,
     pub photos: std::sync::Arc<dyn Photos>,

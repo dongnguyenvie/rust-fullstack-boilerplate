@@ -4,7 +4,9 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_db::{Conn, DbError, first};
 use rb_mod_users_port::AuthMember;
+use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
+use super::notifications_reads;
 use crate::app::{DirectoryQuery, Repository};
 use crate::domain::User;
 
@@ -103,6 +105,52 @@ impl Repository for PgStore {
         )
         .await?;
         Ok(row.map(Into::into))
+    }
+
+    async fn find_users(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<User>, DbError> {
+        let valid: Vec<String> = ids
+            .iter()
+            .filter(|id| rb_kernel_core::ids::valid(id.as_str()))
+            .cloned()
+            .collect();
+        if valid.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut guard = conn.acquire().await?;
+        let rows: Vec<UserRow> = sqlx::query_as(&format!(
+            "SELECT {COLUMNS} FROM users WHERE id = ANY($1::uuid[])"
+        ))
+        .bind(&valid)
+        .fetch_all(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn mail_members(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+    ) -> Result<Vec<MailMember>, DbError> {
+        notifications_reads::mail_members(conn, ids).await
+    }
+
+    async fn mail_member_id_by_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<String>, DbError> {
+        notifications_reads::mail_member_id_by_email(conn, email).await
+    }
+
+    async fn mail_audience(
+        &self,
+        conn: Conn<'_>,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, DbError> {
+        notifications_reads::mail_audience(conn, q, after_id, limit).await
     }
 
     async fn set_first_name(
@@ -267,6 +315,113 @@ impl Repository for PgStore {
             .bind(now - window),
         )
         .await?;
+        Ok(())
+    }
+    async fn mark_deleted(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+        purge_after: DateTime<Utc>,
+        reason: Option<&str>,
+    ) -> Result<bool, DbError> {
+        // One statement: the old `status` is what `status_before_deletion` takes, and the row lock
+        // makes two deletions at once delete once.
+        let n = exec(
+            conn,
+            sqlx::query(
+                "UPDATE users SET status_before_deletion = status, status = 'DELETED', \
+                 deleted_at = $2, purge_after = $3, deletion_reason = $4, updated_at = $2 \
+                 WHERE id = $1::uuid AND status <> 'DELETED'",
+            )
+            .bind(id)
+            .bind(now)
+            .bind(purge_after)
+            .bind(reason),
+        )
+        .await?;
+        Ok(n > 0)
+    }
+
+    async fn restore(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError> {
+        let n = exec(
+            conn,
+            sqlx::query(
+                "UPDATE users SET status = $2, deleted_at = NULL, purge_after = NULL, \
+                 deletion_reason = NULL, status_before_deletion = NULL, updated_at = $3 \
+                 WHERE id = $1::uuid AND status = 'DELETED' AND purged_at IS NULL",
+            )
+            .bind(id)
+            .bind(status)
+            .bind(now),
+        )
+        .await?;
+        Ok(n > 0)
+    }
+
+    async fn overdue_purges(
+        &self,
+        conn: Conn<'_>,
+        before: DateTime<Utc>,
+        limit: i64,
+    ) -> Result<Vec<(String, DateTime<Utc>)>, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_as::<_, (String, DateTime<Utc>)>(
+            "SELECT id::text, purge_after FROM users WHERE status = 'DELETED' \
+             AND purged_at IS NULL AND purge_after < $1 ORDER BY purge_after ASC LIMIT $2",
+        )
+        .bind(before)
+        .bind(limit)
+        .fetch_all(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)
+    }
+
+    async fn export_storage_keys(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<String>, DbError> {
+        let mut guard = conn.acquire().await?;
+        let rows: Vec<(String,)> = sqlx::query_as(
+            "SELECT storage_key FROM data_exports WHERE user_id = $1::uuid \
+             AND storage_key IS NOT NULL",
+        )
+        .bind(user_id)
+        .fetch_all(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(|r| r.0).collect())
+    }
+
+    async fn purge_user(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query("DELETE FROM data_exports WHERE user_id = $1::uuid")
+            .bind(id)
+            .execute(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        sqlx::query(
+            "UPDATE users SET email = $2, phone = NULL, name = NULL, first_name = NULL, \
+             deletion_reason = NULL, purged_at = $3, updated_at = $3 WHERE id = $1::uuid",
+        )
+        .bind(id)
+        .bind(crate::domain::purged_email(id))
+        .bind(now)
+        .execute(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
         Ok(())
     }
 }

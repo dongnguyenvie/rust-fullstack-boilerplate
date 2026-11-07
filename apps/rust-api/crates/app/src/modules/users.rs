@@ -16,6 +16,7 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
 pub(crate) fn consumers(deps: &Deps) -> Consumers {
     Consumers {
         consent: Arc::new(UsersAuth::new(deps)),
+        accounts: Arc::new(UsersAuth::new(deps)),
         blocks: Arc::new(UsersSafety),
         photos: Arc::new(UsersPhotos),
     }

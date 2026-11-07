@@ -7,6 +7,12 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use serde::{Deserialize, Serialize};
 
+pub mod chats;
+pub mod notifications;
+pub mod safety;
+pub mod subscriptions;
+pub mod support;
+
 /// Topic `users.onboarded`: onboarding finished, the member is now ACTIVE (ACC-182).
 pub const ONBOARDED: &str = "users.onboarded";
 
@@ -52,4 +58,36 @@ impl From<CreateAuthMemberError> for AppError {
             CreateAuthMemberError::Other(e) => e,
         }
     }
+}
+
+/// Topic `users.deleted`: the member deleted their account (ACC-60); the sessions end and the
+/// purge is scheduled.
+pub const DELETED: &str = "users.deleted";
+
+/// The payload of `users.deleted`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Deleted {
+    pub user_id: String,
+}
+
+/// Topic `users.restored`: a deleted account was restored within the 30 days (ACC-62).
+pub const RESTORED: &str = "users.restored";
+
+/// The payload of `users.restored`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Restored {
+    pub user_id: String,
+}
+
+/// Topic `users.purged`: the purge removed the member's data (ACC-61); modules owning member data
+/// listen and delete or anonymise their rows.
+pub const PURGED: &str = "users.purged";
+
+/// The payload of `users.purged`: ids, not entities (ENG-483). Delivery is at least once.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Purged {
+    pub user_id: String,
 }

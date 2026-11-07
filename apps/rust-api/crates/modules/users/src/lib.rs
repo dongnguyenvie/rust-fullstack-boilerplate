@@ -11,6 +11,9 @@
 //! `UsersModule::new` only wires structs: no query, no dial (the offline build of
 //! `rb_bin_cli openapi` calls it).
 
+/// The session types of `Accounts`, re-exported so the adapter in `rb_app` names them (ENG-581).
+pub use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput};
+
 pub mod app;
 pub mod domain;
 pub mod http;
@@ -18,10 +21,19 @@ pub mod infra;
 
 use std::sync::Arc;
 
-use rb_kernel_platform::{Deps, Module, ModuleRouter};
+use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
-pub use crate::app::{AuthMembersProvider, Blocks, ConsentCheck, Consumers, Photos};
+pub use crate::app::{
+    Accounts, AppleGrant, AuthMembersProvider, Blocks, ChatsReadsProvider, ConsentCheck, Consumers,
+    NotificationsReadsProvider, Photos, SafetyReadsProvider, SubscriptionsReadsProvider,
+    SupportReadsProvider,
+};
 use crate::app::{Components, UseCases};
+use crate::domain::jobs::{
+    PURGE_ACCOUNT, PURGE_SWEEP, PurgeAccountPayload, RETRY_ATTEMPTS, RETRY_BACKOFF,
+    REVOKE_APPLE_GRANT, RevokeAppleGrantPayload,
+};
+use rb_infra_queue::HandlerOptions;
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "users";
@@ -42,10 +54,37 @@ impl UsersModule {
                 jobs: deps.jobs.clone(),
                 events: deps.events.clone(),
                 analytics: deps.analytics.clone(),
+                limiter: deps.ratelimit.clone(),
+                storage: deps.storage.clone(),
                 guards: deps.guards.clone(),
                 consumers,
             })),
         }
+    }
+
+    /// The member reads of the chats module (RB-7.4 adapts it).
+    pub fn chats_reads(&self) -> Arc<ChatsReadsProvider> {
+        Arc::new(ChatsReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The member reads of the safety module (RB-7.2 adapts it).
+    pub fn safety_reads(&self) -> Arc<SafetyReadsProvider> {
+        Arc::new(SafetyReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The member reads of the support module (RB-5.8 adapts it).
+    pub fn support_reads(&self) -> Arc<SupportReadsProvider> {
+        Arc::new(SupportReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The member reads of the subscriptions module (RB-7.8 adapts it).
+    pub fn subscriptions_reads(&self) -> Arc<SubscriptionsReadsProvider> {
+        Arc::new(SubscriptionsReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The member reads of the notifications module (RB-5.3 adapts it).
+    pub fn notifications_reads(&self) -> Arc<NotificationsReadsProvider> {
+        Arc::new(NotificationsReadsProvider::new(self.cases.clone()))
     }
 
     /// The provider the auth module consumes through the port crate (RB-3.3 adapts it).
@@ -61,6 +100,54 @@ impl Module for UsersModule {
 
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
+    }
+
+    fn jobs(&self, jobs: &mut JobRegistry, _outbox: &dyn EventRouter) -> Result<(), QueueError> {
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                PURGE_ACCOUNT,
+                HandlerOptions::default()
+                    .attempts(RETRY_ATTEMPTS)
+                    .backoff(RETRY_BACKOFF),
+                move |payload: PurgeAccountPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_purge_account(payload).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                PURGE_SWEEP,
+                HandlerOptions::default(),
+                move |_payload: serde_json::Value, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_purge_sweep().await }
+                },
+            )?;
+            jobs.schedule(
+                "users.purge-sweep",
+                "0 * * * *",
+                PURGE_SWEEP,
+                &serde_json::Value::Null,
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                REVOKE_APPLE_GRANT,
+                HandlerOptions::default()
+                    .attempts(RETRY_ATTEMPTS)
+                    .backoff(RETRY_BACKOFF),
+                move |payload: RevokeAppleGrantPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_revoke_apple_grant(payload).await }
+                },
+            )?;
+        }
+        // gen:jobs
+        Ok(())
     }
 }
 
