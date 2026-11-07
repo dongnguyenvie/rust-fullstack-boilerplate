@@ -3,7 +3,7 @@ title: "RB-1.17 Checks: contract, enums and shared constants"
 id: RB-1.17
 kind: phase
 plan: RB-1
-status: blocked
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-07"
 order: 17
 started: "2026-11-07"
 minutes: 1
+finished: "2026-11-07"
 ---
 
 # RB-1.17 Checks: contract, enums and shared constants
@@ -66,3 +67,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 - 2026-11-07 todo → in-progress (Nolan)
 - 2026-11-07 in-progress → blocked (Nolan): check:rust-contract needs RB-1.28 (versions nullable); re-run and mark done after it merges
+- 2026-11-07 blocked → done (Nolan): contract check green after RB-1.28
