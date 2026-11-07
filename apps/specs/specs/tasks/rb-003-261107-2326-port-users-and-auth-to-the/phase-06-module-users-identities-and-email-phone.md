@@ -3,7 +3,7 @@ title: "RB-3.6 Module users: identities and email / phone change"
 id: RB-3.6
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 6
 started: "2026-11-08"
-started_at: "2026-11-07T20:46:30.605Z"
+finished: "2026-11-08"
+minutes: 10
 ---
 
 # RB-3.6 Module users: identities and email / phone change
@@ -79,3 +80,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 10m: nine identity and email/phone change operations equal Go; gates pass; see Notes for outside-owned edits and tests needed
