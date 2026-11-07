@@ -139,9 +139,10 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 | [RB-3.7](./phase-07-module-users-lifecycle-delete-restore-purge) | Module users lifecycle: delete, restore, purge jobs and users events | rust | sonnet | no | RB-3.3 |
 | [RB-3.8](./phase-08-module-users-data-export-jobs-and) | Module users: data export jobs and operations | rust | sonnet | no | RB-3.7 |
 | [RB-3.9](./phase-09-module-users-read-providers-for-later) | Module users: read providers for later modules (users_port DTOs) | rust | haiku | no | RB-3.2 |
-| [RB-3.10](./phase-10-tests-a-users-and-auth-contract) | Tests A: users and auth contract parity with Go, repositories on Postgres | test | sonnet | no | RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9 |
+| [RB-3.10](./phase-10-tests-a-users-and-auth-contract) | Tests A: users and auth contract parity with Go, repositories on Postgres | test | sonnet | no | RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9, RB-3.13 |
 | [RB-3.11](./phase-11-tests-b-auth-flows-users-jobs) | Tests B: auth flows, users jobs and events | test | sonnet | no | RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9 |
 | [RB-3.12](./phase-12-tests-c-close-rb-3-adapters) | Tests C: close RB-3, adapters, boot, success criteria | test | sonnet | no | RB-3.10, RB-3.11 |
+| [RB-3.13](./phase-13-fix-users-contract-diffs-vs-go) | Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, data export) | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria
