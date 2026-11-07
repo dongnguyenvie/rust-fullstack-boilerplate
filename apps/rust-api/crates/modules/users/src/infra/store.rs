@@ -4,7 +4,9 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_db::{Conn, DbError, first};
 use rb_mod_users_port::AuthMember;
+use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
+use super::notifications_reads;
 use crate::app::{DirectoryQuery, Repository};
 use crate::domain::User;
 
@@ -103,6 +105,52 @@ impl Repository for PgStore {
         )
         .await?;
         Ok(row.map(Into::into))
+    }
+
+    async fn find_users(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<User>, DbError> {
+        let valid: Vec<String> = ids
+            .iter()
+            .filter(|id| rb_kernel_core::ids::valid(id.as_str()))
+            .cloned()
+            .collect();
+        if valid.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut guard = conn.acquire().await?;
+        let rows: Vec<UserRow> = sqlx::query_as(&format!(
+            "SELECT {COLUMNS} FROM users WHERE id = ANY($1::uuid[])"
+        ))
+        .bind(&valid)
+        .fetch_all(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn mail_members(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+    ) -> Result<Vec<MailMember>, DbError> {
+        notifications_reads::mail_members(conn, ids).await
+    }
+
+    async fn mail_member_id_by_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<String>, DbError> {
+        notifications_reads::mail_member_id_by_email(conn, email).await
+    }
+
+    async fn mail_audience(
+        &self,
+        conn: Conn<'_>,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, DbError> {
+        notifications_reads::mail_audience(conn, q, after_id, limit).await
     }
 
     async fn set_first_name(

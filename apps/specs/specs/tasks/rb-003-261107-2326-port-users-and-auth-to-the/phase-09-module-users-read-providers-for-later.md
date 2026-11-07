@@ -3,18 +3,20 @@ title: "RB-3.9 Module users: read providers for later modules (users_port DTOs)"
 id: RB-3.9
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-9
 blocked_by: [RB-3.2]
 specs: [ENG-567]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 9
+started: "2026-11-08"
+started_at: "2026-11-07T17:18:04.052Z"
 ---
 
 # RB-3.9 Module users: read providers for later modules (users_port DTOs)
@@ -66,5 +68,40 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+**Toolchain**: Node 24.22.0, pnpm 10.34.8 (corepack), Go 1.27.3, cargo 1.99.1; `pnpm install --frozen-lockfile && pnpm generate` ran clean. No DB, Docker or dev server used.
+
+**Go port → Rust provider** (acceptance table; `ChatsReadsProvider` etc. in `app/<x>_reads.rs`, built by `UsersModule::<x>_reads()`):
+
+| Go (`port/*_reads.go`) | Rust provider method |
+|---|---|
+| `ChatsReads.ChatMembers(ids)` | `ChatsReadsProvider::chat_members(&[String])` |
+| `SupportReads.Members(ids)` | `SupportReadsProvider::members(&[String])` |
+| `SubscriptionsReads.Account(userID)` | `SubscriptionsReadsProvider::account(&str)` |
+| `SafetyReads.Exists(id)` | `SafetyReadsProvider::exists(&str)` |
+| `SafetyReads.Shown(ids)` | `SafetyReadsProvider::shown(&[String])` |
+| `SafetyReads.Identities(id)` | `SafetyReadsProvider::identities(&str)`: partial, see below |
+| `NotificationsReads.MailMembers(ids)` | `NotificationsReadsProvider::mail_members(&[String])` |
+| `NotificationsReads.MailMemberIDByEmail(email)` | `NotificationsReadsProvider::mail_member_id_by_email(&str)` |
+| `NotificationsReads.MailAudience(q, afterID, limit)` | `NotificationsReadsProvider::mail_audience(&MailAudienceQuery, &str, i64)` |
+
+DTOs: `rb_mod_users_port::{chats, support, subscriptions, safety, notifications}`, serde only, no traits.
+
+**Deviations (all outside Files owned, needed to compile and to fit the design):**
+- `app/ports.rs`: four `Repository` methods (`find_users`, `mail_members`, `mail_member_id_by_email`, `mail_audience`). `infra/store.rs`: their delegations and `find_users`. `infra/notifications_reads.rs` holds the mail SQL.
+- `users/src/lib.rs`: the five constructors and re-exports. `users_port/src/lib.rs`: the five `pub mod` lines. `app/mod.rs` and `infra/mod.rs`: the owned one-liners.
+- Mail queries read `users.is_active`, which the `User` domain row does not carry, so they select their own columns rather than widen that row.
+- `SafetyReads.Identities`: Go takes phone and subject values from the auth module's `identities` rows, which Rust does not read yet. The Rust version lists only the canonical account email (ACC-73 `canonical_email`, `safety_reads.rs`). It is marked `// TODO(RB-3.6)`: RB-3.6 (identities) should replace it.
+
+**Tests needed** (all `#[ignore]` stubs next to the code; RB-3.10 / RB-3.11):
+- repo: `chat_members` (members among ids, unknown id missing) — `app/chats_reads.rs`
+- repo: `members` gives a nil email for an account without one — `app/support_reads.rs`
+- repo: `account` is None for unknown or malformed id, flags deleted — `app/subscriptions_reads.rs`
+- repo: `shown` leaves SUSPENDED / BANNED / DELETED out; `identities` lists canonical email — `app/safety_reads.rs`
+- repo: `mail_members` keys by id; `mail_member_id_by_email` ignores case — `app/notifications_reads.rs`
+- repo: `mail_audience` keeps the MKT-9 filter and the after-id keyset in id order — `infra/notifications_reads.rs`
+
+**Checks** (run after `cargo fmt`): `pnpm gates:rust` passes; `pnpm check:rust-contract` (16 operations match Go, 111 not ported); `check:enums` (46 enums, 98 codes); `check:schema-names` (31 names, no collision).
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
