@@ -6,24 +6,34 @@ mod accept_consent;
 mod accounts;
 mod consents;
 mod my_sessions;
+mod otp;
+mod phone_countries;
 mod ports;
 mod publish_signed_out;
 mod publish_signed_out_everywhere;
 mod publish_signed_up;
 mod refresh_session;
+mod request_email_otp;
+mod request_phone_otp;
 mod revoke_session;
+mod send_phone_changed_notice;
 mod session_issuer;
+mod sign_in;
 mod sign_out;
 mod sign_out_everywhere;
 mod subscriptions_reads;
 mod validator;
+mod verify_email_otp;
+mod verify_phone_otp;
 
 pub use accounts::AccountsProvider;
 pub use consents::ConsentProvider;
 pub use my_sessions::MemberSession;
+pub use phone_countries::PhoneCountry;
 pub use ports::{
     BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
 };
+pub use sign_in::SignInContext;
 pub use subscriptions_reads::SubscriptionsReadsProvider;
 pub use validator::MemberTokenValidator;
 
@@ -32,18 +42,26 @@ use std::time::Duration;
 
 use rb_infra_cache::Cache;
 use rb_infra_events::Publisher;
+use rb_infra_mailer::TemplatedMailer;
+use rb_infra_observability::Analytics;
 use rb_infra_ratelimit::Limiter;
 use rb_infra_security::TokenProvider;
+use rb_infra_sms::Sender as SmsSender;
 use rb_kernel_core::Clock;
 use rb_kernel_db::Db;
 use rb_kernel_http::{GuardState, Guards};
 
-/// The session lifetimes and cap, from `config.auth` (Go `biz.Settings`).
-#[derive(Debug, Clone, Copy)]
+/// The session lifetimes and cap, the OTP secret and the SMS countries, from `config` (Go
+/// `biz.Settings`).
+#[derive(Clone)]
 pub struct Settings {
     pub access_ttl: Duration,
     pub refresh_ttl: Duration,
     pub max_sessions: u32,
+    /// `AUTH_OTP_SECRET`: the HMAC key of OTP codes (ACC-5); empty refuses every code.
+    pub otp_secret: String,
+    /// `SMS_ALLOWED_COUNTRIES`, ISO 3166-1 alpha-2; empty means `VN` (ACC-151).
+    pub allowed_countries: Vec<String>,
 }
 
 /// What `UseCases::new` takes.
@@ -56,6 +74,9 @@ pub struct Components {
     pub limiter: Arc<dyn Limiter>,
     pub tokens: Arc<dyn TokenProvider>,
     pub guards: Arc<Guards>,
+    pub mail: Arc<TemplatedMailer>,
+    pub sms: Arc<dyn SmsSender>,
+    pub analytics: Arc<dyn Analytics>,
     pub settings: Settings,
     pub consents: Arc<ConsentProvider>,
     pub consumers: Consumers,
@@ -71,14 +92,13 @@ pub struct UseCases {
     limiter: Arc<dyn Limiter>,
     tokens: Arc<dyn TokenProvider>,
     guards: Arc<Guards>,
+    mail: Arc<TemplatedMailer>,
+    sms: Arc<dyn SmsSender>,
+    analytics: Arc<dyn Analytics>,
     settings: Settings,
     consents: Arc<ConsentProvider>,
     members: Arc<dyn Members>,
-    // Read by the sign-in operations (RB-3.4, RB-3.5).
-    #[allow(dead_code)]
     ban_list: Arc<dyn BanListChecker>,
-    // Read by the sign-in operations (RB-3.4, RB-3.5).
-    #[allow(dead_code)]
     appeals: Arc<dyn SanctionAppeals>,
 }
 
@@ -94,6 +114,9 @@ impl UseCases {
             limiter: c.limiter,
             tokens: c.tokens,
             guards: c.guards,
+            mail: c.mail,
+            sms: c.sms,
+            analytics: c.analytics,
             settings: c.settings,
             consents: c.consents,
             members: c.consumers.members,

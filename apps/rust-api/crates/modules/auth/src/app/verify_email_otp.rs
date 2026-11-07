@@ -1,0 +1,44 @@
+use rb_kernel_core::AppError;
+use rb_kernel_core::enums::AuthProvider;
+use rb_mod_auth_port::AuthPayload;
+
+use super::UseCases;
+use super::otp::OtpKind;
+use super::sign_in::{SignInContext, VerifiedSignIn};
+
+impl UseCases {
+    /// The verified email of an email challenge, burning it (Go `VerifyOtp.Email`, ACC-152); the
+    /// users module's contact change calls it through the accounts provider.
+    pub async fn verify_email_code(
+        &self,
+        challenge_id: &str,
+        code: &str,
+    ) -> Result<String, AppError> {
+        self.verify_otp(OtpKind::Email, challenge_id, code).await
+    }
+
+    /// Signs in with an email code (Go `VerifyEmailOtp`, ACC-1..15): the first verify signs up.
+    pub async fn verify_email_otp(
+        &self,
+        challenge_id: &str,
+        code: &str,
+        sc: &SignInContext,
+    ) -> Result<AuthPayload, AppError> {
+        let email = self.verify_email_code(challenge_id, code).await?;
+        let v = VerifiedSignIn {
+            provider: AuthProvider::Email,
+            subject: email.clone(),
+            email: Some(email),
+            email_verified: true,
+            name: None,
+        };
+        self.sign_in(&v, sc).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: integration: verifyEmailOtp signs up on the first verify and signs in after; a phone challenge is OTP_EXPIRED"]
+    fn verify_email_otp_rules() {}
+}

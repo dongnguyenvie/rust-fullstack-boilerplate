@@ -123,3 +123,189 @@ impl From<port::AuthPayload> for SessionOutputBody {
         Self { session: p.into() }
     }
 }
+
+/// 429 `RATE_LIMITED` with `Retry-After` in whole seconds, rounded up (Go `middleware.RateLimit`).
+pub fn rate_limited(wait: std::time::Duration) -> axum::response::Response {
+    use axum::http::{HeaderValue, header};
+    use axum::response::IntoResponse;
+    let mut res = HttpError(AppError::rate_limited()).into_response();
+    let secs = wait.as_secs_f64().ceil() as u64;
+    res.headers_mut()
+        .insert(header::RETRY_AFTER, HeaderValue::from(secs));
+    res
+}
+
+/// A 422 when `value` has more than `max` characters, as huma answers `maxLength`.
+pub fn check_max(location: &str, value: &str, max: usize) -> Result<(), AppError> {
+    if value.chars().count() > max {
+        return Err(invalid(location, &format!("expected length <= {max}")));
+    }
+    Ok(())
+}
+
+/// A 422 when `value` is not a uuid, as huma answers `format: uuid`.
+pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
+    if !rb_kernel_core::ids::valid(value) {
+        return Err(invalid(location, "expected string to be RFC 4122 uuid"));
+    }
+    Ok(())
+}
+
+// The language of a code message.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Deserialize, ToSchema)]
+#[schema(default = "en")]
+pub enum OtpLocale {
+    #[default]
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "vi")]
+    Vi,
+}
+
+impl From<OtpLocale> for rb_kernel_core::enums::Locale {
+    fn from(l: OtpLocale) -> Self {
+        match l {
+            OtpLocale::En => Self::En,
+            OtpLocale::Vi => Self::Vi,
+        }
+    }
+}
+
+// A sign-in code was sent.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OtpChallenge {
+    challenge_id: String,
+    resend_available_at: DateTime<Utc>,
+}
+
+impl From<port::OtpChallenge> for OtpChallenge {
+    fn from(c: port::OtpChallenge) -> Self {
+        Self {
+            challenge_id: c.challenge_id,
+            resend_available_at: c.resend_available_at,
+        }
+    }
+}
+
+// The platform of a device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, ToSchema)]
+pub enum DevicePlatformInput {
+    #[serde(rename = "IOS")]
+    Ios,
+    #[serde(rename = "ANDROID")]
+    Android,
+    #[serde(rename = "WEB")]
+    Web,
+}
+
+impl DevicePlatformInput {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Ios => "IOS",
+            Self::Android => "ANDROID",
+            Self::Web => "WEB",
+        }
+    }
+}
+
+// The device a session is opened on.
+#[derive(Debug, serde::Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DeviceInput {
+    /// UUID generated and persisted by the client
+    #[schema(format = Uuid)]
+    device_id: String,
+    #[schema(inline)]
+    platform: DevicePlatformInput,
+    #[schema(max_length = 120, nullable = false)]
+    device_name: Option<String>,
+    #[schema(max_length = 32, nullable = false)]
+    app_version: Option<String>,
+}
+
+impl DeviceInput {
+    /// Checks the fields as huma does and maps to the port's device.
+    pub fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError> {
+        check_uuid(&format!("{at}.deviceId"), &self.device_id)?;
+        if let Some(n) = &self.device_name {
+            check_max(&format!("{at}.deviceName"), n, 120)?;
+        }
+        if let Some(v) = &self.app_version {
+            check_max(&format!("{at}.appVersion"), v, 32)?;
+        }
+        Ok(port::DeviceInput {
+            device_id: self.device_id,
+            platform: self.platform.as_str().to_owned(),
+            device_name: self.device_name,
+            app_version: self.app_version,
+        })
+    }
+}
+
+// The Terms and Privacy versions accepted with a sign-up.
+#[derive(Debug, serde::Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ConsentInput {
+    #[schema(max_length = 32)]
+    terms_version: String,
+    #[schema(max_length = 32)]
+    privacy_version: String,
+}
+
+impl ConsentInput {
+    /// Checks the fields as huma does and maps to the versions.
+    pub fn into_versions(self, at: &str) -> Result<crate::app::LegalVersions, AppError> {
+        check_max(&format!("{at}.termsVersion"), &self.terms_version, 32)?;
+        check_max(&format!("{at}.privacyVersion"), &self.privacy_version, 32)?;
+        Ok(crate::app::LegalVersions {
+            terms: self.terms_version,
+            privacy: self.privacy_version,
+        })
+    }
+}
+
+// Signs in with a code.
+#[derive(Debug, serde::Deserialize, ToSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct VerifyOtpInput {
+    #[schema(format = Uuid)]
+    pub challenge_id: String,
+    #[schema(max_length = 16)]
+    pub code: String,
+    #[schema(nullable = false)]
+    pub consent: Option<ConsentInput>,
+    pub device: DeviceInput,
+}
+
+impl VerifyOtpInput {
+    /// The checked challenge id, code and sign-in context.
+    pub fn into_parts(
+        self,
+        ctx: &RequestContext,
+    ) -> Result<(String, String, crate::app::SignInContext), AppError> {
+        check_uuid("body.challengeId", &self.challenge_id)?;
+        check_max("body.code", &self.code, 16)?;
+        let consent = self
+            .consent
+            .map(|c| c.into_versions("body.consent"))
+            .transpose()?;
+        let device = self.device.into_port("body.device")?;
+        Ok((
+            self.challenge_id,
+            self.code,
+            crate::app::SignInContext {
+                consent,
+                device,
+                meta: client_meta(ctx),
+            },
+        ))
+    }
+}
+
+// The response of a code request.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RequestOtpOutputBody {
+    pub challenge: OtpChallenge,
+}
