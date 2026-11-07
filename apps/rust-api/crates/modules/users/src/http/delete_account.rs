@@ -16,12 +16,13 @@ use crate::domain::DELETION_REASON_MAX;
 #[derive(Debug, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct DeleteAccountInput {
-    #[schema(max_length = 500)]
+    #[schema(max_length = 500, nullable = false)]
     reason: Option<String>,
 }
 
 // When the account was deleted and when the purge removes it (ACC-61).
 #[derive(Debug, Serialize, ToSchema)]
+#[schema(as = AccountDeletion)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AccountDeletionBody {
     deleted_at: DateTime<Utc>,

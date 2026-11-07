@@ -5,6 +5,7 @@ use std::sync::Arc;
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use chrono::{DateTime, Utc};
+pub use port::schemas::{AuthPayloadBody as AuthPayload, DeviceInputBody as DeviceInput};
 use rb_kernel_core::{AppError, FieldError};
 use rb_kernel_http::{HttpError, MemberAuth, RequestContext};
 use rb_mod_auth_port as port;
@@ -66,48 +67,6 @@ pub struct OkOutputBody {
 impl OkOutputBody {
     pub fn new(ok: bool) -> Self {
         Self { ok }
-    }
-}
-
-// The member a session belongs to.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct AuthUser {
-    id: String,
-    #[schema(required = true)]
-    email: Option<String>,
-    #[schema(required = true)]
-    name: Option<String>,
-    status: String,
-}
-
-// A new or refreshed session.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct AuthPayload {
-    access_token: String,
-    refresh_token: String,
-    access_token_expires_at: DateTime<Utc>,
-    user: AuthUser,
-    is_new_user: bool,
-    needs_consent: bool,
-}
-
-impl From<port::AuthPayload> for AuthPayload {
-    fn from(p: port::AuthPayload) -> Self {
-        Self {
-            access_token: p.access_token,
-            refresh_token: p.refresh_token,
-            access_token_expires_at: p.access_token_expires_at,
-            user: AuthUser {
-                id: p.user.id,
-                email: p.user.email,
-                name: p.user.name,
-                status: p.user.status,
-            },
-            is_new_user: p.is_new_user,
-            needs_consent: p.needs_consent,
-        }
     }
 }
 
@@ -188,45 +147,13 @@ impl From<port::OtpChallenge> for OtpChallenge {
     }
 }
 
-// The platform of a device.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, ToSchema)]
-pub enum DevicePlatformInput {
-    #[serde(rename = "IOS")]
-    Ios,
-    #[serde(rename = "ANDROID")]
-    Android,
-    #[serde(rename = "WEB")]
-    Web,
+/// Checks the fields of a device as huma does and maps it to the port's device.
+pub trait DeviceInputExt {
+    fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError>;
 }
 
-impl DevicePlatformInput {
-    fn as_str(self) -> &'static str {
-        match self {
-            Self::Ios => "IOS",
-            Self::Android => "ANDROID",
-            Self::Web => "WEB",
-        }
-    }
-}
-
-// The device a session is opened on.
-#[derive(Debug, serde::Deserialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct DeviceInput {
-    /// UUID generated and persisted by the client
-    #[schema(format = Uuid)]
-    device_id: String,
-    #[schema(inline)]
-    platform: DevicePlatformInput,
-    #[schema(max_length = 120, nullable = false)]
-    device_name: Option<String>,
-    #[schema(max_length = 32, nullable = false)]
-    app_version: Option<String>,
-}
-
-impl DeviceInput {
-    /// Checks the fields as huma does and maps to the port's device.
-    pub fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError> {
+impl DeviceInputExt for DeviceInput {
+    fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError> {
         check_uuid(&format!("{at}.deviceId"), &self.device_id)?;
         if let Some(n) = &self.device_name {
             check_max(&format!("{at}.deviceName"), n, 120)?;

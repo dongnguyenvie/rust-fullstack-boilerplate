@@ -28,7 +28,7 @@ pub struct DataExport {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DataExportOutputBody {
-    #[schema(required = true)]
+    #[schema(required = true, nullable = false)]
     data_export: Option<DataExport>,
 }
 
