@@ -3,7 +3,7 @@ title: "RB-1.14 infra realtime: WebSocket hub over pubsub"
 id: RB-1.14
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 14
 started: "2026-11-07"
-started_at: "2026-11-07T10:19:25.968Z"
+finished: "2026-11-07"
+minutes: 4
 ---
 
 # RB-1.14 infra realtime: WebSocket hub over pubsub
@@ -83,3 +84,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 4m: rb_infra_realtime: Hub (Sender/Closer over pubsub, Go frame JSON), close codes 1001/4001/4008/4029, SessionCheck recheck on 30s ping, slow-reader 4008, cap 4029, close(budget), axum upgrade helper with subprotocol token
