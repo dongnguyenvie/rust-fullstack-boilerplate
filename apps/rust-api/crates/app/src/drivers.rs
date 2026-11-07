@@ -202,6 +202,7 @@ impl Runtime {
             realtime_closer: Arc::clone(&hub) as Arc<dyn rb_infra_realtime::Closer>,
             hub,
             images: Arc::new(rb_infra_imageproc::ImageRsProcessor::new()),
+            guards: Arc::new(rb_kernel_http::Guards::new()),
         };
         Ok(Self {
             deps,

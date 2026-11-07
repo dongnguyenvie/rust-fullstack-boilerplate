@@ -63,6 +63,9 @@ pub struct Deps {
     /// The hub itself: only the realtime module (the `/v1/realtime` upgrade) uses it.
     pub hub: Arc<rb_infra_realtime::Hub>,
     pub images: Arc<dyn rb_infra_imageproc::Processor>,
+    /// The member and staff validators of the `MemberAuth` / `AdminAuth` extractors, bound late:
+    /// auth binds the member one, admin the staff one (Go `middleware.Guards`).
+    pub guards: Arc<rb_kernel_http::Guards>,
 }
 
 impl std::fmt::Debug for Deps {
