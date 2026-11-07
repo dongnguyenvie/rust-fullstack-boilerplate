@@ -3,18 +3,21 @@ title: "RB-1.34 Tests E: cluster boot with Redis (api --worker=false beside work
 id: RB-1.34
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: test
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-34
 blocked_by: [RB-1.20]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 34
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 1
 ---
 
 # RB-1.34 Tests E: cluster boot with Redis (api --worker=false beside worker)
@@ -43,12 +46,20 @@ RB-1.2 rules (deploy modes, ENG-488, ENG-569, ENG-575). Read `apps/rust-api/.env
 
 ## Acceptance
 
-- [ ] Steps 3 and 4 hold and criterion 3 is ticked, or the failure is filed as a fix phase.
+- [x] Steps 3 and 4 hold and criterion 3 is ticked, or the failure is filed as a fix phase.
 
 ## Gates
 
-- [ ] `pnpm gates:rust` if you touched Rust files; `pnpm format:check`. Work left: `pnpm task status RB-1.34 blocked`, never done.
+- [x] `pnpm gates:rust` if you touched Rust files; `pnpm format:check`. Work left: `pnpm task status RB-1.34 blocked`, never done.
 
 ## Notes
 
+- Added `apps/rust-api/scripts/cluster-smoke.sh` (refusals, healthz/readyz, enqueue, worker run, SIGTERM stop) and the example `crates/app/examples/cluster_enqueue.rs` (enqueues `housekeeping.events-outbox-sweep`, the sweep every worker registers).
+- Environment: no Docker. Own Postgres 18 on port 55432 (goose migrations applied) and Redis on 56379 (brew), both stopped after the run. The Postgres socket dir is `/tmp/rb134pg` (a scratchpad path exceeds the unix socket limit).
+- Result: both refusals hold (`CACHE_DRIVER must be redis with DEPLOY_MODE=cluster`; `QUEUE_DRIVER is memory with workers off`). `--worker=false` api and worker both healthy, the api-enqueued job ran in the worker, SIGTERM stopped both with exit 0 and `stopped` in the logs, and the api never ran the job. `rb_bin_cli openapi` prints without `DATABASE_URL`, so plan criterion 3 is ticked.
+- Gates: `pnpm gates:rust` and `pnpm format:check` pass.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 1m: Cluster smoke (scripts/cluster-smoke.sh) on redis drivers: both refusals hold, api --worker=false and worker healthy, api-enqueued job ran in the worker, SIGTERM exit 0 on both; plan criterion 3 ticked
