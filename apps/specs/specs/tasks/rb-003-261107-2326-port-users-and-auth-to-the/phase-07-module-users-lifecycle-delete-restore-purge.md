@@ -3,18 +3,20 @@ title: "RB-3.7 Module users lifecycle: delete, restore, purge jobs and users eve
 id: RB-3.7
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-7
 blocked_by: [RB-3.3]
 specs: [ACC-60, ACC-61, ENG-129]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+started_at: "2026-11-07T17:12:56.501Z"
 ---
 
 # RB-3.7 Module users lifecycle: delete, restore, purge jobs and users events
@@ -73,5 +75,32 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+Jobs, Go and Rust side by side (lane `users`):
+
+| Job | Payload JSON (Go = Rust) | Retries | Cron |
+|---|---|---|---|
+| `users.purge-account` | `{"userId":"<id>"}`; job id `purge:<userId>:<purgeAt unixMilli>` (a restore cancels it) | 10 attempts, 1 min backoff | none (delayed to `purgeAt`) |
+| `users.purge-sweep` | none (`null`) | queue default | `0 * * * *`, schedule id `users.purge-sweep` |
+| `users.revoke-apple-grant` | `{"refreshTokenEnc":"<enc>","clientId":"<id>"}` | 10 attempts, 1 min backoff | none |
+
+Events (published in the use-case transaction, ENG-589): `users.deleted`, `users.restored`, `users.purged`, payload `{"userId":"<id>"}`.
+
+Edits outside Files owned: `crates/app/src/adapters/users_auth.rs` (`UsersAuth` also implements `Accounts`), `crates/app/src/modules/users.rs` (`accounts` consumer), `rb_mod_users` re-exports `AuthPayload`, `ClientMeta`, `DeviceInput` from `rb_mod_auth_port` (check:structure refuses an app to port edge).
+
+TODO(RB-3.5) left in `users_auth.rs`: `apple_grant_of`, `revoke_apple_grant` (no Apple grant store or client yet) and `purge_member` (the auth module has no purge call: identities, sessions and consents rows stay after a purge until it gets one). `UsersAuth::accounts()` builds an `AuthModule` lazily on first use (breaks the auth to users to auth cycle); it binds the member validator a second time, which logs a warning and keeps the first. An `accounts_provider(deps, consumers)` helper in `rb_mod_auth`, like `consent_provider`, removes that build.
+
+Schema names: `restoreAccount` responds with `RestoredSession` / `RestoredUser` (same JSON as Go `AuthPayload` / `AuthUser`) because `check:schema-names` forbids the auth module's names a second time; a shared schema in a port needs `utoipa` there.
+
+Tests needed (all `#[ignore]` stubs next to the code):
+
+- job, `app/purge_account.rs`: tombstone, `data_exports` dropped, `users.purged` in one transaction; no-op when restored or purged; reschedule when early.
+- unit, `app/purge_account.rs`: `schedule_purge` payload and id.
+- job, `app/purge_sweep.rs`: re-enqueues deleted accounts overdue by more than an hour, oldest first, 500 at most.
+- job, `app/revoke_apple_grant.rs`: calls the provider, retries on error.
+- integration, `app/delete_account.rs`: marks DELETED, keeps the prior status, publishes `users.deleted`, ends sessions, schedules the purge, NOT_FOUND when missing.
+- integration, `app/restore_account.rs`: ACTIVE or ONBOARDING, keeps SUSPENDED (`ACCOUNT_SUSPENDED` with `until`), refuses BANNED, `RESTORE_UNAVAILABLE` for a used token or a purged account; rate limit 10 per 10 minutes.
+- http, `http/delete_account.rs` and `http/restore_account.rs`: contract, 401, 422, 429 with `Retry-After`.
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

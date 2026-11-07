@@ -11,6 +11,9 @@
 //! `UsersModule::new` only wires structs: no query, no dial (the offline build of
 //! `rb_bin_cli openapi` calls it).
 
+/// The session types of `Accounts`, re-exported so the adapter in `rb_app` names them (ENG-581).
+pub use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput};
+
 pub mod app;
 pub mod domain;
 pub mod http;
@@ -18,10 +21,17 @@ pub mod infra;
 
 use std::sync::Arc;
 
-use rb_kernel_platform::{Deps, Module, ModuleRouter};
+use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
-pub use crate::app::{AuthMembersProvider, Blocks, ConsentCheck, Consumers, Photos};
+pub use crate::app::{
+    Accounts, AppleGrant, AuthMembersProvider, Blocks, ConsentCheck, Consumers, Photos,
+};
 use crate::app::{Components, UseCases};
+use crate::domain::jobs::{
+    PURGE_ACCOUNT, PURGE_SWEEP, PurgeAccountPayload, RETRY_ATTEMPTS, RETRY_BACKOFF,
+    REVOKE_APPLE_GRANT, RevokeAppleGrantPayload,
+};
+use rb_infra_queue::HandlerOptions;
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "users";
@@ -42,6 +52,8 @@ impl UsersModule {
                 jobs: deps.jobs.clone(),
                 events: deps.events.clone(),
                 analytics: deps.analytics.clone(),
+                limiter: deps.ratelimit.clone(),
+                storage: deps.storage.clone(),
                 guards: deps.guards.clone(),
                 consumers,
             })),
@@ -61,6 +73,54 @@ impl Module for UsersModule {
 
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
+    }
+
+    fn jobs(&self, jobs: &mut JobRegistry, _outbox: &dyn EventRouter) -> Result<(), QueueError> {
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                PURGE_ACCOUNT,
+                HandlerOptions::default()
+                    .attempts(RETRY_ATTEMPTS)
+                    .backoff(RETRY_BACKOFF),
+                move |payload: PurgeAccountPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_purge_account(payload).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                PURGE_SWEEP,
+                HandlerOptions::default(),
+                move |_payload: serde_json::Value, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_purge_sweep().await }
+                },
+            )?;
+            jobs.schedule(
+                "users.purge-sweep",
+                "0 * * * *",
+                PURGE_SWEEP,
+                &serde_json::Value::Null,
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                REVOKE_APPLE_GRANT,
+                HandlerOptions::default()
+                    .attempts(RETRY_ATTEMPTS)
+                    .backoff(RETRY_BACKOFF),
+                move |payload: RevokeAppleGrantPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_revoke_apple_grant(payload).await }
+                },
+            )?;
+        }
+        // gen:jobs
+        Ok(())
     }
 }
 
