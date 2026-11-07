@@ -4,7 +4,9 @@
 
 mod accept_consent;
 mod accounts;
+mod apple_grants;
 mod consents;
+mod identity_tokens;
 mod my_sessions;
 mod ports;
 mod publish_signed_out;
@@ -19,7 +21,11 @@ mod subscriptions_reads;
 mod validator;
 
 pub use accounts::AccountsProvider;
+pub use apple_grants::AppleGrantStore;
 pub use consents::ConsentProvider;
+pub use identity_tokens::{
+    AppleGrants, IdentityVerifier, Idp, IdpError, IdpSettings, non_empty_ids,
+};
 pub use my_sessions::MemberSession;
 pub use ports::{
     BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
@@ -59,6 +65,9 @@ pub struct Components {
     pub settings: Settings,
     pub consents: Arc<ConsentProvider>,
     pub consumers: Consumers,
+    /// The identity providers (RB-3.5).
+    pub idp: Idp,
+    pub grant_store: Arc<dyn AppleGrantStore>,
 }
 
 /// The use cases of the module on their shared components.
@@ -80,6 +89,8 @@ pub struct UseCases {
     // Read by the sign-in operations (RB-3.4, RB-3.5).
     #[allow(dead_code)]
     appeals: Arc<dyn SanctionAppeals>,
+    idp: Idp,
+    grant_store: Arc<dyn AppleGrantStore>,
 }
 
 impl UseCases {
@@ -99,6 +110,8 @@ impl UseCases {
             members: c.consumers.members,
             ban_list: c.consumers.ban_list,
             appeals: c.consumers.appeals,
+            idp: c.idp,
+            grant_store: c.grant_store,
         }
     }
 

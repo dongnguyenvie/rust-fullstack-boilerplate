@@ -101,3 +101,15 @@ pub struct AppealOffer {
     /// Single-use, 30 min; only with `appeal_status` `NONE`.
     pub appeal_token: Option<String>,
 }
+
+/// A checked Google, Apple or Facebook token (Go `port.VerifiedIdentity`, ACC-13).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VerifiedIdentity {
+    pub subject: String,
+    /// Lower-cased and trimmed; `None` when the token carries none.
+    pub email: Option<String>,
+    pub email_verified: bool,
+    pub name: Option<String>,
+    /// The Apple `aud` (bundle or services id), the client id of ACC-17; empty otherwise.
+    pub audience: String,
+}

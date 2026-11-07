@@ -27,3 +27,8 @@ pub fn invalid_access_token() -> AppError {
 pub fn session_ended() -> AppError {
     AppError::unauthenticated("session ended")
 }
+
+/// 401 `INVALID_ID_TOKEN`: a provider token that does not verify, or an unconfigured provider.
+pub fn invalid_id_token() -> AppError {
+    AppError::new(401, codes::INVALID_ID_TOKEN, "invalid identity token")
+}

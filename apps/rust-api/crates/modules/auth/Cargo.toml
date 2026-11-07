@@ -29,3 +29,6 @@ rb_infra_cache = { path = "../../infra/cache", default-features = false }
 rb_infra_ratelimit = { path = "../../infra/ratelimit", default-features = false }
 rb_infra_security = { path = "../../infra/security" }
 rb_mod_users_port = { path = "../users_port" }
+jsonwebtoken.workspace = true
+reqwest.workspace = true
+rb_kernel_config = { path = "../../kernel/config" }
