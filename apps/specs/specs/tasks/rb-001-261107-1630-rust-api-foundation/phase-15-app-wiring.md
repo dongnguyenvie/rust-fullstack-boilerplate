@@ -3,7 +3,7 @@ title: "RB-1.15 app wiring: Deps, drivers, Module trait, deploy modes, bins/work
 id: RB-1.15
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 15
 started: "2026-11-07"
-started_at: "2026-11-07T10:28:40.388Z"
+finished: "2026-11-07"
+minutes: 8
 ---
 
 # RB-1.15 app wiring: Deps, drivers, Module trait, deploy modes, bins/worker, cli
@@ -67,3 +68,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 8m: Deps + Module trait in rb_kernel_platform; rb_app Runtime (drivers by config, offline build), module list, deploy flag and refusals, run() with the ENG-575 shutdown steps, ready checks; bins api/worker/cli (openapi offline, seed stub). check-structure + ENG-581 allow platform -> infra.
