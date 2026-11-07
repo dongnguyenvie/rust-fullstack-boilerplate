@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-1.19, RB-1.26, RB-1.28]
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 29
 ---
 
@@ -53,3 +53,5 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 
 
 ## Log
+
+- 2026-11-07 todo → todo: restarted with corrected run notes
