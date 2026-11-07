@@ -72,7 +72,7 @@ apps/rust-api/
                           ports, router merge, job registry, shutdown
 ```
 
-**Dependency rules** (Cargo enforces most; RB-1.17 checks the rest with `cargo metadata`):
+**Dependency rules** (Cargo enforces most; RB-1.21 checks the rest with `cargo metadata`):
 `bins` → `app` → `modules/*` → `modules/*_port`, `infra/*`, `kernel/*`. A module never depends on
 another module's crate, only on its `_port`; `kernel/*` and `infra/*` never depend on `modules/*`.
 A consumer declares the trait it needs; `app` adapts the provider to it. `Providers` structs have
@@ -129,12 +129,13 @@ warnings`, `cargo check --workspace --all-targets`; part of `typecheck:all`; `pn
 | infra: cache+pubsub+ratelimit, queue, events, messaging, storage, security, realtime | 7 × M | RB-1.8..1.14 |
 | Wiring, bins, deploy modes | M | RB-1.15 |
 | Reference module `appconfig` (public reads) | M | RB-1.16 |
-| Structure, contract, enum checks | M | RB-1.17 |
+| Structure check (guard rail, right after the skeleton) | S | RB-1.21 |
+| Contract, enum and constants checks | M | RB-1.17 |
 | Generators | M | RB-1.18 |
 | Docs | M | RB-1.19 |
 | Tests | L (may split into fix phases) | RB-1.20 |
 
-Waves (3–4 workers): RB-1.1 → RB-1.2, RB-1.3 → RB-1.4, RB-1.5, RB-1.6 → RB-1.7, RB-1.8, RB-1.9,
+Waves (3–4 workers): RB-1.1 → RB-1.2, RB-1.3 → RB-1.4, RB-1.5, RB-1.6, RB-1.21 → RB-1.7, RB-1.8, RB-1.9,
 RB-1.11 → RB-1.10, RB-1.12, RB-1.13, RB-1.14 → RB-1.15 → RB-1.16 → RB-1.17, RB-1.18 → RB-1.19 →
 RB-1.20.
 
@@ -196,8 +197,8 @@ RB-1.20.
 
 - Porting modules other than `appconfig`'s public reads (next plans: auth + users + admin; files,
   support, notifications, realtime module; the demo modules).
-- Switching Orval to the Rust contract, moving migrations to sqlx, deleting the Go API (the last
-  plan of the port).
+- Switching Orval to the Rust contract, moving migrations to sqlx, deleting the Go API: plan RB-2
+  (*Remove the Go API*), blocked until every module is ported.
 
 ## Open questions
 
