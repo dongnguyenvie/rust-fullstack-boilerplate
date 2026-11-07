@@ -3,7 +3,7 @@ title: "RB-1.10 infra events: outbox publish, relay, listeners"
 id: RB-1.10
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 10
 started: "2026-11-07"
-started_at: "2026-11-07T10:22:38.181Z"
+finished: "2026-11-07"
+minutes: 4
 ---
 
 # RB-1.10 infra events: outbox publish, relay, listeners
@@ -71,3 +72,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 4m: rb_infra_events: outbox publish on Tx, Postgres + memory drivers, relay (SKIP LOCKED, after_commit wake + 1 s poll), listen::<T>, retention sweep schedule
