@@ -1,0 +1,66 @@
+---
+title: "RB-7.9 Tests A: demo modules contract parity with Go, repositories on Postgres"
+id: RB-7.9
+kind: phase
+plan: RB-7
+status: todo
+area: test
+model: sonnet
+brainstorm: no
+priority: P1
+owner:
+branch:
+blocked_by: [RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8]
+specs: [ENG-592, ENG-593]
+created: 2026-11-07
+updated: "2026-11-07"
+order: 9
+---
+
+# RB-7.9 Tests A: demo modules contract parity with Go, repositories on Postgres
+
+Plan: [RB-7](./plan)
+
+## Goal
+
+The 42 operations answer the same as Go on the same data, `pnpm check:rust-contract` reports every Go operation served (end of the port), and every repository of the five modules passes on a goose-migrated Postgres.
+
+## Spec
+
+ENG-592, ENG-593, ENG-441.
+
+## Files owned
+
+- Create: test files under `apps/rust-api/crates/modules/{safety,photos,chats,moderation,subscriptions}/tests/` where no stub exists
+- Modify: `apps/rust-api/crates/app/tests/go_parity.rs` (cases of these tags)
+- Modify: test stubs in those crates
+- Modify: `apps/rust-api/crates/kernel/testkit` (builders: additive)
+
+## Operations, tables, jobs, events
+
+- `pnpm check:rust-contract`: all Go operations served, 0 differing.
+- Repositories: the 15 tables of the plan *Design*.
+
+## Steps
+
+1. Repository tests for every `infra/` method of the five modules.
+2. Extend `go_parity.rs` with two seeded members and one staff account: conversation reads, photos, notices, moderation queues, subscription state compared Go vs Rust.
+3. HTTP tests per operation: success, problem codes, guard / RBAC refusals, rate-limit refusals of chats.
+
+Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local Postgres on a 557xx port is fine); containers `rb-7-9-*`, removed after. Postgres is migrated with `pnpm --filter api db:migrate` (goose owns the schema, ENG-593), tests read `TEST_DATABASE_URL`. Fill the `#[ignore = "test ticket: …"]` stubs the implementation phases left (`grep -rn 'test ticket:' apps/rust-api/crates/modules`) and the *Tests needed* lines of their Notes before writing new files. A bug in implementation code becomes `pnpm task fix RB-7.9 "<wrong behaviour>" --area rust --test "<file::name>" --expected "…" --actual "…"`; never fix implementation code here; a wrong test is fixed here. Commit `test: <what>`, last line `RB-7.9`; merge `plan/rb-7` (never rebase) before the final gate.
+
+## Acceptance
+
+- [ ] Every operation has an HTTP test and a parity case or a reason in Notes; contract check shows no Go operation missing.
+
+## Gates
+
+- [ ] `pnpm --filter rust-api test` (DB suites on, `TEST_DATABASE_URL` set) passes; every remaining ignored test of this scope has a reason or a fix phase.
+- [ ] `pnpm check:rust-contract`, `pnpm gates:rust`, `pnpm format:check`.
+- [ ] `go_parity` run with `GO_API_PORT` and `RUST_API_PORT` set.
+- [ ] Before done: merge `plan/rb-7` and run them again. Bugs open: `pnpm task status <id> blocked` (the fix phases are its blockers), never done.
+
+## Notes
+
+
+## Log

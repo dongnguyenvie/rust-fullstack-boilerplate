@@ -1,0 +1,81 @@
+---
+title: "RB-7.6 Module moderation A: actions, ban list, notices, appeals, suspension jobs"
+id: RB-7.6
+kind: phase
+plan: RB-7
+status: todo
+area: rust
+model: sonnet
+brainstorm: no
+priority: P1
+owner:
+branch:
+blocked_by: [RB-7.2]
+specs: [MOD-16, MOD-20, MOD-36, MOD-80, ACC-70]
+created: 2026-11-07
+updated: "2026-11-07"
+order: 6
+---
+
+# RB-7.6 Module moderation A: actions, ban list, notices, appeals, suspension jobs
+
+Plan: [RB-7](./plan)
+
+## Goal
+
+`rb_mod_moderation` serves the three member operations and the staff operations of actions, ban list and appeals; publishes `moderation.actionTaken`; runs `end-suspension` and `sweep-suspension`; replaces the auth ban-list / appeal no-ops and adds the realtime `moderation.actionTaken` listener.
+
+## Spec
+
+MOD-16..35, MOD-20..24, MOD-25..28, MOD-36..38, MOD-80..90, ACC-70..74; ENG-589.
+
+## Files owned
+
+- Create: `apps/rust-api/crates/modules/moderation/**`, `apps/rust-api/crates/modules/moderation_port/**`
+- Create: `apps/rust-api/crates/app/src/modules/moderation.rs`
+- Create: `apps/rust-api/crates/app/src/adapters/{moderation_users,moderation_safety,moderation_admin}.rs`
+- Create: `apps/rust-api/crates/modules/realtime/src/app/on_action_taken.rs` (listener, generator; only if RB-6.1 is on the base, else a TODO(RB-6.1) line in Notes)
+- Modify: `apps/rust-api/crates/app/src/adapters/{auth_moderation,admin_users,admin_metrics}.rs` (replace TODO(RB-7.6))
+
+## Go to mirror
+
+- `apps/api/module/moderation/model/{action,ban_entry,appeal,constants,errors,events,jobs}.go`
+- `apps/api/module/moderation/biz/{act,action,record,moderation_actions,end_suspension,add_ban_entry,remove_ban_entry,ban_entries,ban_hash,find_ban,on_ban_list,notices,acknowledge_notice,submit_appeal,appeal_queue,appeal_items,appeal_offers,appeal_tokens,decide_appeal,day_counts,offset,deps}.go`
+- `apps/api/module/moderation/storage/{moderation_actions,ban_entries,ban_appeals,store}.go`
+- `apps/api/module/moderation/transport/http/{submit_ban_appeal,my_moderation_notices,acknowledge_moderation_notice,admin_moderate_user,admin_moderation_actions,admin_ban_entries,admin_add_ban_entry,admin_remove_ban_entry,admin_appeal_queue,admin_decide_ban_appeal,schemas,routes}.go`
+- `apps/api/module/moderation/{users_reads,module}.go`
+- `apps/api/module/moderation/port/*.go`
+
+## Operations, tables, jobs, events
+
+- Ops: `submitBanAppeal` POST /v1/moderation/appeals, `myModerationNotices` GET /v1/moderation/notices, `acknowledgeModerationNotice` POST /v1/moderation/notices/{id}/acknowledge, `adminModerateUser` POST /v1/admin/moderation/users/{userId}/actions, `adminModerationActions` GET /v1/admin/moderation/users/{userId}/actions, `adminBanEntries` GET /v1/admin/moderation/ban-entries, `adminAddBanEntry` POST /v1/admin/moderation/ban-entries, `adminRemoveBanEntry` POST /v1/admin/moderation/ban-entries/{id}/remove, `adminAppealQueue` GET /v1/admin/moderation/appeals, `adminDecideBanAppeal` POST /v1/admin/moderation/appeals/{id}/decide.
+- Tables: `moderation_actions`, `ban_entries`, `ban_appeals`.
+- Jobs: `moderation.end-suspension`, `moderation.sweep-suspension` (cron as Go).
+- Events: `moderation.actionTaken` (`--listen realtime`).
+
+## Steps
+
+1. `pnpm gen rust:module moderation`; operations ×10 (staff ones tag `admin-moderation`, `AdminAuth`, RBAC as Go); jobs ×2 with the Go names; `pnpm gen rust:event moderation actionTaken --listen realtime` (when RB-6.1 is merged).
+2. Ban hash (normalized email / phone hashed as `ban_hash.go`) shared with the auth sign-in check; appeal tokens and offers as Go.
+3. An action revokes sessions through the auth provider and publishes `actionTaken` in the same transaction.
+4. Replace the auth `BanListChecker` / `SanctionAppeals` no-ops (`adapters/auth_moderation.rs`).
+
+Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md` (*Port a Go module*) and the reference module `apps/rust-api/crates/modules/appconfig` first; run `pnpm generate` once so `apps/api/openapi.yaml` exists. Commit on the phase branch (`rust: <what>`, last line the phase id); `git merge plan/rb-7` (never rebase) before the final gate. No database, Docker or dev server. No real tests (ENG-441): each test you would write is a `#[ignore = "test ticket: <scenario>"]` stub next to the code and a line under *Tests needed* in Notes (unit / repo / http / job, file, scenario). Adapters (ENG-570, ENG-583): when the provider is on your base, write the real adapter in `crates/app/src/adapters/<consumer>_<provider>.rs`; otherwise a no-op that returns the neutral value with `// TODO(<provider phase id>)`; replace every `TODO(<this phase id>)` you find. A new library: widely used, never a pre-release, exact pin in `[workspace.dependencies]`, reason in Notes. Small additive edits outside *Files owned* (one `mod` line, one route line) go in Notes. `Cargo.lock` conflicts: take one side, run `cargo check`.
+
+## Acceptance
+
+- [ ] The ten operations equal Go; ban hash and appeal token format listed in Notes next to Go.
+
+## Gates
+
+- [ ] `pnpm gates:rust` (includes `pnpm --filter rust-api check:structure`).
+- [ ] `pnpm check:rust-contract`: every operation of this phase is counted as served and equal to Go; none differs.
+- [ ] `pnpm --filter rust-api check:enums` and `pnpm --filter rust-api check:schema-names`.
+- [ ] Before done: merge `plan/rb-7` and run them again. Work left: `pnpm task status <id> blocked`, never done.
+
+## Notes
+
+- Shared one-line edits (RB-7.4 runs beside this phase): `crates/app/src/modules/mod.rs` line; list it here.
+
+
+## Log

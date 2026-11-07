@@ -1,0 +1,65 @@
+---
+title: "RB-3.11 Tests B: auth flows, users jobs and events"
+id: RB-3.11
+kind: phase
+plan: RB-3
+status: todo
+area: test
+model: sonnet
+brainstorm: no
+priority: P1
+owner:
+branch:
+blocked_by: [RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9]
+specs: [ACC-1, ACC-30, ACC-60, ENG-588]
+created: 2026-11-07
+updated: "2026-11-07"
+order: 11
+---
+
+# RB-3.11 Tests B: auth flows, users jobs and events
+
+Plan: [RB-3](./plan)
+
+## Goal
+
+The auth flows (OTP sign-up / sign-in, refresh rotation and reuse, revoke, sign out everywhere, OAuth with stub IdPs, consent) and the users jobs and events behave like Go end to end on the Rust app.
+
+## Spec
+
+ACC-1..11, ACC-13..17, ACC-30.., ACC-60..64, ACC-140..145, ACC-150..160; ENG-588, ENG-589.
+
+## Files owned
+
+- Create: `apps/rust-api/crates/app/tests/users_auth_flows.rs`
+- Modify: test stubs in `crates/modules/{users,auth}/**`
+- Modify: `apps/rust-api/crates/kernel/testkit` (fake IdP JWKS server, fake mail / sms capture: additive)
+
+## Operations, tables, jobs, events
+
+- Jobs: `users.purge-account`, `users.purge-sweep`, `users.revoke-apple-grant`, `users.build-data-export`, `users.export-expiry`.
+- Events: `auth.signedUp`, `auth.signedOut`, `auth.signedOutEverywhere`, `users.onboarded`, `users.deleted`, `users.restored`, `users.purged`.
+
+## Steps
+
+1. Flows on the booted app (memory drivers, Postgres): email OTP sign-up (mail captured, code from the fake mailer), phone OTP (sms captured), ratelimit refusals, refresh rotation and reuse detection, revoke one / all, consent required then accepted.
+2. OAuth with a local JWKS server and signed test tokens: Google, Apple (with grant exchange stubbed), Facebook limited token; identity link / unlink rules; email and phone change.
+3. Jobs: run each handler through `rb_infra_queue` memory driver; purge removes exactly the registry rows; export archive layout equals Go; expiry removes it.
+4. Events: each use case writes its `outbox_events` row in the same transaction (rollback leaves none); payload JSON equals the Go payload.
+
+Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local Postgres on a 557xx port is fine); containers `rb-3-11-*`, removed after. Postgres is migrated with `pnpm --filter api db:migrate` (goose owns the schema, ENG-593), tests read `TEST_DATABASE_URL`. Fill the `#[ignore = "test ticket: …"]` stubs the implementation phases left (`grep -rn 'test ticket:' apps/rust-api/crates/modules`) and the *Tests needed* lines of their Notes before writing new files. A bug in implementation code becomes `pnpm task fix RB-3.11 "<wrong behaviour>" --area rust --test "<file::name>" --expected "…" --actual "…"`; never fix implementation code here; a wrong test is fixed here. Commit `test: <what>`, last line `RB-3.11`; merge `plan/rb-3` (never rebase) before the final gate.
+
+## Acceptance
+
+- [ ] Every flow, job and topic above has a test or a fix phase.
+
+## Gates
+
+- [ ] `pnpm --filter rust-api test` (DB suites on, `TEST_DATABASE_URL` set) passes; every remaining ignored test of this scope has a reason or a fix phase.
+- [ ] `pnpm check:rust-contract`, `pnpm gates:rust`, `pnpm format:check`.
+- [ ] Before done: merge `plan/rb-3` and run them again. Bugs open: `pnpm task status <id> blocked` (the fix phases are its blockers), never done.
+
+## Notes
+
+
+## Log

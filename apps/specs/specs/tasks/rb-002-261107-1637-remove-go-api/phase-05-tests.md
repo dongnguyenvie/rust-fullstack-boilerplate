@@ -23,27 +23,33 @@ Plan: [RB-2](./plan)
 
 ## Goal
 
-The full suite passes on the Rust API alone: `pnpm verify`, `pnpm --filter rust-api test` with the DB suites, `pnpm e2e:web` against `rb_bin_api`, the worker boots in cluster mode, `pnpm typecheck:all` with no Go toolchain installed.
+The full suite passes on the Rust API alone, on a machine without Go: `pnpm verify`, `pnpm --filter rust-api test` with the DB suites (sqlx-migrated Postgres), `pnpm e2e:web` against `rb_bin_api`, the API + worker in cluster mode with Redis, `pnpm typecheck:all`, `pnpm run setup` from a fresh clone.
 
 ## Spec
 
-RB-1.2 Rust rules; plan RB-2 *Spec*. Waits for the port plans (plan *Overview*).
+ENG-441 (tests last), ENG-532, ENG-530; plan *Success criteria*.
 
 ## Files owned
 
-- Modify: tests and smoke scripts only; bugs become `pnpm task fix RB-2.5 ...`.
+- Modify: tests and smoke scripts only (`apps/rust-api/crates/**/tests`, `scripts/e2e-web/**`); bugs become `pnpm task fix RB-2.5 "<wrong behaviour>" --area <area> --test "<file::name>" --expected "…" --actual "…"`; plan *Success criteria* checkboxes.
 
 ## Steps
 
-1. Written in full when the port plans are done (`pnpm task set` / edit before dispatch): the coordinator re-reads the repo then, since paths and scripts will have moved.
+1. Fresh clone of `plan/rb-2` in a temp dir, `PATH` without `go`: `pnpm install && pnpm run setup` (Docker on 01 mini-m4 or 04 lap-m2; containers `rb-2-5-*`, removed after).
+2. `pnpm verify` and `pnpm typecheck:all`.
+3. `pnpm --filter rust-api test` with `TEST_DATABASE_URL` on a Postgres migrated by `rb_bin_cli migrate up` (DB suites on); every ignored test has a reason.
+4. `pnpm e2e:web` against `rb_bin_api` (web smoke: sign-in, members, chat, photos, admin console).
+5. Cluster: `rb_bin_api --worker=false` ×2 + `rb_bin_worker` on Redis; a chat message reaches a socket on the other instance and a cron job runs once.
+6. Tick the plan success criteria; list the others with the reason.
 
 ## Acceptance
 
-- [ ] The *Goal* holds.
+- [ ] Every step above passes or has a fix phase.
 
 ## Gates
 
-- [ ] `pnpm typecheck:all`, the gates of the areas touched, `pnpm format:check`.
+- [ ] `pnpm verify`, `pnpm typecheck:all`, `pnpm --filter rust-api test` (DB suites), `pnpm e2e:web`, `pnpm format:check`, `pnpm task check`.
+- [ ] Before done: merge `plan/rb-2` and run them again. Bugs open: `pnpm task status RB-2.5 blocked` (the fix phases are its blockers), never done.
 
 ## Notes
 
