@@ -3,7 +3,7 @@ title: "RB-3.4 Module auth: email OTP and phone OTP sign-in"
 id: RB-3.4
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 4
 started: "2026-11-08"
-started_at: "2026-11-07T17:14:24.700Z"
+finished: "2026-11-08"
+minutes: 16
 ---
 
 # RB-3.4 Module auth: email OTP and phone OTP sign-in
@@ -102,3 +103,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 16m: Five OTP operations served and equal to Go; gates:rust, enums, schema-names pass. check:rust-contract's remaining 8 diffs are RB-3.7 users deleteAccount/restoreAccount schemas (see Notes).
