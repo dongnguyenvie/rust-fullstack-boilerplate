@@ -63,7 +63,10 @@ impl RedisBackend {
             .map_err(backend_err)?;
         let config = apalis_redis::Config::default()
             .set_namespace(&format!("{}queue:jobs", o.key_prefix))
-            .set_poll_interval(o.poll_interval);
+            .set_poll_interval(o.poll_interval)
+            // apalis-redis moves due delayed jobs to the ready list only every 30s by default,
+            // which would make every delay and retry backoff up to 30s late.
+            .set_enqueue_scheduled(o.poll_interval);
         let storage = RedisStorage::new_with_config(conn, config);
         let keys = redis::Client::open(o.url.as_str())
             .map_err(backend_err)?

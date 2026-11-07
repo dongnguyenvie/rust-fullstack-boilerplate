@@ -191,11 +191,91 @@ impl Envelope {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: retry_delay doubles from backoff and caps at MAX_BACKOFF"]
-    fn retry_delay_doubles_and_caps() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
 
     #[test]
-    #[ignore = "test ticket: validate_name accepts users.send-otp, refuses Users.x, users., users.Send_otp"]
-    fn validate_name_rules() {}
+    fn retry_delay_doubles_and_caps() {
+        let o = HandlerOptions::default().backoff(Duration::from_secs(5));
+        assert_eq!(o.retry_delay(0), Duration::from_secs(5));
+        assert_eq!(o.retry_delay(1), Duration::from_secs(5));
+        assert_eq!(o.retry_delay(2), Duration::from_secs(10));
+        assert_eq!(o.retry_delay(3), Duration::from_secs(20));
+        assert_eq!(o.retry_delay(4), Duration::from_secs(40));
+        assert_eq!(o.retry_delay(40), MAX_BACKOFF);
+        assert_eq!(o.retry_delay(u32::MAX), MAX_BACKOFF);
+        let zero = HandlerOptions::default().backoff(Duration::ZERO);
+        assert_eq!(zero.retry_delay(9), Duration::ZERO);
+        let big = HandlerOptions::default().backoff(Duration::from_secs(7200));
+        assert_eq!(
+            big.retry_delay(1),
+            MAX_BACKOFF,
+            "even the first delay is capped"
+        );
+    }
+
+    #[test]
+    fn validate_name_rules() {
+        for ok in [
+            "users.send-otp",
+            "a.b",
+            "lane2.job-2-x",
+            "notifications.send-digest",
+        ] {
+            assert!(validate_name(ok).is_ok(), "{ok}");
+        }
+        for bad in [
+            "Users.x",
+            "users.",
+            "users.Send_otp",
+            ".x",
+            "x",
+            "",
+            "a..b",
+            "users.-a",
+            "users.a-",
+            "users.a--b",
+            "1users.x",
+            "us-ers.x",
+            "users.send_otp",
+            "users.a.b",
+            "users.sé",
+        ] {
+            assert!(
+                matches!(validate_name(bad), Err(crate::QueueError::InvalidName(_))),
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn options_builders_and_payload_decoding() {
+        assert_eq!(HandlerOptions::default().attempts(0).max_attempts, 1);
+        assert_eq!(EnqueueOptions::new().max_attempts(0).max_attempts, Some(1));
+        let o = EnqueueOptions::new()
+            .dedupe_id("a:b:c")
+            .delay(Duration::from_secs(2));
+        assert_eq!(o.dedupe_id.as_deref(), Some("a:b:c"));
+        assert_eq!(o.delay, Some(Duration::from_secs(2)));
+
+        #[derive(Deserialize, Debug, PartialEq)]
+        struct P {
+            n: u32,
+        }
+        let mut job = Job {
+            id: "i".into(),
+            name: "a.b".into(),
+            payload: serde_json::json!({ "n": 4 }),
+            attempt: 1,
+            enqueued_at: Utc::now(),
+        };
+        assert_eq!(job.payload::<P>().unwrap(), P { n: 4 });
+        job.payload = serde_json::json!({ "n": "x" });
+        let err = job.payload::<P>().unwrap_err();
+        assert!(
+            err.is_permanent(),
+            "an undecodable payload never succeeds on retry"
+        );
+        assert!(!JobError::retry("x").is_permanent());
+    }
 }

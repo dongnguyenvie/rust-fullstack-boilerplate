@@ -3,18 +3,21 @@ title: "RB-1.29 Tests A: kernel (core, config, db) and queue, events, cache, pub
 id: RB-1.29
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-29
 blocked_by: [RB-1.19, RB-1.26, RB-1.28]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 29
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 18
 ---
 
 # RB-1.29 Tests A: kernel (core, config, db) and queue, events, cache, pubsub, ratelimit drivers
@@ -55,3 +58,5 @@ Test phase rules: this phase writes and runs real tests (the owner's rule: tests
 ## Log
 
 - 2026-11-07 todo → todo: restarted with corrected run notes
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 18m: Every stub of core, config, db, cache, pubsub, ratelimit, queue and events filled (no #[ignore] left). Memory driver suites plus Postgres (migrated empty DB incl. apalis, enqueue/dequeue on the app pool, dedupe, retry, permanent failure, schedules once per tick across two processes, outbox relay with SKIP LOCKED, sweep, tx/savepoint/after_commit) and Redis (verified earlier on Docker redis; the final run had no Redis because the Docker VM went read-only when the host disk filled). One-line fix: queue redis driver set_enqueue_scheduled(poll_interval) (apalis-redis promoted delayed jobs and retries only every 30s). Added apps/rust-api/scripts/test-stack.sh.

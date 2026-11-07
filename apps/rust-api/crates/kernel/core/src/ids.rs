@@ -20,7 +20,27 @@ pub fn valid(s: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: ids are v7, time-ordered and valid() accepts them"]
-    fn v7_ids() {}
+    fn v7_ids() {
+        let a = new();
+        assert_eq!(a.get_version_num(), 7);
+        assert!(valid(&a.to_string()));
+        let s = new_string();
+        assert_eq!(s.len(), 36);
+        assert!(valid(&s));
+        assert!(!valid("not-a-uuid"));
+        assert!(!valid(""));
+        let ids: Vec<String> = (0..50)
+            .map(|_| {
+                std::thread::sleep(std::time::Duration::from_millis(1));
+                new_string()
+            })
+            .collect();
+        let mut sorted = ids.clone();
+        sorted.sort();
+        assert_eq!(ids, sorted, "v7 ids sort chronologically");
+    }
 }

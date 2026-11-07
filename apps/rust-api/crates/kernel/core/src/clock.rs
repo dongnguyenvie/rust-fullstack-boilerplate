@@ -57,7 +57,27 @@ impl Clock for FixedClock {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+    use chrono::TimeZone;
+
     #[test]
-    #[ignore = "test ticket: FixedClock returns its instant and advance moves it"]
-    fn fixed_clock() {}
+    fn fixed_clock() {
+        let at = Utc.with_ymd_and_hms(2026, 1, 2, 3, 4, 5).unwrap();
+        let clock = FixedClock::new(at);
+        assert_eq!(clock.now(), at);
+        assert_eq!(clock.now(), at, "a fixed clock does not tick");
+        clock.advance(Duration::from_secs(90));
+        assert_eq!(clock.now(), at + chrono::Duration::seconds(90));
+        let later = Utc.with_ymd_and_hms(2030, 1, 1, 0, 0, 0).unwrap();
+        clock.set(later);
+        assert_eq!(clock.now(), later);
+    }
+
+    #[test]
+    fn system_clock_moves_forward() {
+        let a = SystemClock.now();
+        let b = SystemClock.now();
+        assert!(b >= a);
+    }
 }

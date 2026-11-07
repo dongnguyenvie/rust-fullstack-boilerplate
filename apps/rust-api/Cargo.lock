@@ -3290,6 +3290,7 @@ dependencies = [
  "async-trait",
  "deadpool-redis",
  "moka",
+ "rb_infra_cache",
  "redis",
  "thiserror",
  "tokio",
@@ -3355,6 +3356,7 @@ dependencies = [
  "async-trait",
  "deadpool-redis",
  "futures-util",
+ "rb_infra_pubsub",
  "redis",
  "thiserror",
  "tokio",
@@ -3384,6 +3386,7 @@ dependencies = [
  "redis",
  "serde",
  "serde_json",
+ "sqlx",
  "thiserror",
  "tokio",
  "tracing",
@@ -3396,6 +3399,8 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "rb_infra_cache",
+ "rb_infra_ratelimit",
+ "tokio",
 ]
 
 [[package]]
