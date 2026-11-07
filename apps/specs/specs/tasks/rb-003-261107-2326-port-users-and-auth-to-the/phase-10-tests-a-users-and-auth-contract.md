@@ -3,7 +3,7 @@ title: "RB-3.10 Tests A: users and auth contract parity with Go, repositories on
 id: RB-3.10
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 10
 started: "2026-11-08"
 rerun: yes
 minutes: 9
+finished: "2026-11-08"
 ---
 
 # RB-3.10 Tests A: users and auth contract parity with Go, repositories on Postgres
@@ -68,8 +69,8 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 - DB: a local Homebrew Postgres on port 55710 (goose-migrated) was used because Docker's disk is read-only on this machine; removed after.
 - Done: repository tests for every `infra/` method of auth (sessions, consents, identities, contacts, purge) and users (users, onboarding, directory, auth members, delete/restore/purge, mail audience, data exports, archive reads): `crates/modules/{auth,users}/tests/store.rs`. HTTP tests in `crates/app/tests/users_auth_http.rs` (in process, real modules, goose DB): a 401 table over the 25 member operations, public operations, the email OTP flow (cooldown, wrong code, CONSENT_REQUIRED), me / onboarding / locale / identities, consent, sessions (refresh rotation, reuse revokes the session as in Go, revoke, sign out, sign out everywhere), members, data exports, account deletion.
-- Bug filed: RB-3.14, Rust boots without a throwaway JWT pair outside production, sign-in answers 500 until JWT keys are set (the tests generate their own pair). This blocks RB-3.10.
-- Not done (left for a follow-up once RB-3.14 lands): HTTP cases for email / phone change, phone OTP, social sign-in and identity linking (need provider fakes), restore account success, download of a ready export; the live `go_parity` extension (Go minted sessions, cross-accepted tokens) was not run: it needs both APIs on one DB. The `unit:` / job / event stubs belong to RB-3.11 / RB-3.12.
+- Bug filed and fixed: RB-3.14 (Rust booted without a throwaway JWT pair outside production); merged from plan/rb-3, the tests no longer generate their own pair.
+- Also done after RB-3.14: HTTP cases for email change, phone sign-in and phone change, restore account with its token, social sign-in and linking (a bad provider token answers 401 INVALID_ID_TOKEN; no provider fakes, so the success path is not covered), download before the export is ready. Live `go_parity` run done: Go (`TZ=UTC GOTOOLCHAIN=auto go run ./cmd/api`, PORT=7421) and Rust (`rb_bin_api`, PORT=7422) on one DB with one JWT pair, `GO_API_PORT=7421 RUST_API_PORT=7422 TEST_DATABASE_URL=... cargo test -p rb_app --test go_parity`; a token minted by the test is accepted by both; members cursors are opaque and differ in text (Go trims a trailing zero of the instant) but each API accepts the other's. Still stubs, left to RB-3.11 / RB-3.12: the `unit:` / job / event tests.
 - Note: the kernel runs `after_commit` hooks spawned, so a session cache entry drops a few ms after sign-out; tests poll for it.
 
 ## Log
@@ -77,3 +78,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 waiting for RB-3.13 too
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-3.14
+- 2026-11-08 blocked → done (Nolan): users and auth repository, HTTP and live Go parity tests pass on a local Postgres (55710)

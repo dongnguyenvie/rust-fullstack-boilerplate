@@ -36,12 +36,8 @@ pub async fn app() -> Option<App> {
         .with_env_filter("warn,rb_=debug")
         .try_init();
     let url = std::env::var("TEST_DATABASE_URL").ok()?;
-    // RB-3.14: Rust makes no throwaway pair outside production, so the test brings its own.
-    let keys = rb_infra_security::generate_key_pair().unwrap();
     let pairs = [
         ("DATABASE_URL", url.as_str()),
-        ("JWT_PRIVATE_KEY", keys.private_b64.as_str()),
-        ("JWT_PUBLIC_KEY", keys.public_b64.as_str()),
         ("AUTH_OTP_SECRET", "otp-secret-otp-secret-otp-secret"),
         ("SMTP_HOST", ""),
     ];
@@ -137,6 +133,36 @@ impl App {
                 ) == hash
             })
             .expect("code found")
+    }
+
+    /// The code of the open challenge of a subject (an email or an E.164 number), for the change
+    /// flows whose responses carry no challenge id.
+    async fn code_for(&self, subject: &str) -> String {
+        let key = format!(
+            "otp:active:{}",
+            rb_infra_security::sha256_hex(subject.as_bytes())
+        );
+        let id = self
+            .rt
+            .deps
+            .cache
+            .get(&key)
+            .await
+            .unwrap()
+            .expect("active challenge");
+        self.code_of(&String::from_utf8(id).unwrap()).await
+    }
+
+    /// Lets a subject ask for a new code at once (the resend cooldown is a cache entry).
+    async fn reset_cooldown(&self, subject: &str) {
+        let h = rb_infra_security::sha256_hex(subject.as_bytes());
+        let keys = [format!("otp:cd:{h}"), format!("otp:cdat:{h}")];
+        self.rt
+            .deps
+            .cache
+            .delete(&[keys[0].as_str(), keys[1].as_str()])
+            .await
+            .unwrap();
     }
 
     /// Signs a new member in through the email OTP operations, accepting the current legal
@@ -643,4 +669,278 @@ async fn deleting_the_account_ends_its_sessions_and_blocks_sign_in() {
         401,
         "UNAUTHENTICATED",
     );
+}
+
+fn phone_number() -> String {
+    // a Vietnamese mobile number, unique per call
+    format!("97{:07}", rb_kernel_core::ids::new().as_u128() % 10_000_000)
+}
+
+#[tokio::test]
+async fn email_change_requests_a_code_and_confirms_it() {
+    let Some(app) = app().await else { return };
+    let m = app.sign_in("echange").await;
+    let t = Some(m.access.as_str());
+    let new_email = rb_kernel_testkit::email("echange-new");
+    refused(
+        &app.call(
+            "POST",
+            "/v1/me/email-change",
+            t,
+            Some(json!({"newEmail": "bad"})),
+        )
+        .await,
+        400,
+        "INVALID_EMAIL",
+    );
+    let r = app
+        .call(
+            "POST",
+            "/v1/me/email-change",
+            t,
+            Some(json!({"newEmail": new_email})),
+        )
+        .await;
+    assert!(
+        ok(&r)["request"]["resendAvailableAt"].is_string(),
+        "{:?}",
+        r.body
+    );
+    let bad = app
+        .call(
+            "POST",
+            "/v1/me/email-change/confirm",
+            t,
+            Some(json!({"code": "12ab56"})),
+        )
+        .await;
+    assert_eq!(bad.status, 422, "{:?}", bad.body);
+    let wrong = app
+        .call(
+            "POST",
+            "/v1/me/email-change/confirm",
+            t,
+            Some(json!({"code": "000000"})),
+        )
+        .await;
+    assert!(
+        is_problem(&wrong) && (400..500).contains(&wrong.status),
+        "{:?}",
+        wrong.body
+    );
+    let code = app.code_for(&new_email).await;
+    let r = app
+        .call(
+            "POST",
+            "/v1/me/email-change/confirm",
+            t,
+            Some(json!({"code": code})),
+        )
+        .await;
+    assert_eq!(ok(&r)["email"], new_email, "{:?}", r.body);
+    assert_eq!(
+        ok(&app.call("GET", "/v1/me", t, None).await)["me"]["email"],
+        new_email
+    );
+    // the address is taken now: another member cannot move onto it
+    let other = app.sign_in("echange-other").await;
+    let r = app
+        .call(
+            "POST",
+            "/v1/me/email-change",
+            Some(&other.access),
+            Some(json!({"newEmail": new_email})),
+        )
+        .await;
+    assert!(
+        is_problem(&r) && (400..500).contains(&r.status),
+        "{:?}",
+        r.body
+    );
+}
+
+#[tokio::test]
+async fn phone_sign_in_and_phone_change() {
+    let Some(app) = app().await else { return };
+    // phone sign-in as a new member
+    let number = phone_number();
+    let r = app
+        .call(
+            "POST",
+            "/v1/auth/phone-otp",
+            None,
+            Some(json!({"phone": number, "country": "VN"})),
+        )
+        .await;
+    let challenge = ok(&r)["challenge"]["challengeId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let e164 = r.body["phone"].as_str().unwrap_or_default().to_owned();
+    assert!(e164.starts_with("+84"), "{:?}", r.body);
+    let code = app.code_of(&challenge).await;
+    let dev = rb_kernel_core::ids::new_string();
+    let r = app
+        .call("POST", "/v1/auth/phone-otp/verify", None, Some(json!({"challengeId": challenge, "code": code, "device": device(&dev), "consent": {"termsVersion": "1", "privacyVersion": "1"}})))
+        .await;
+    let s = ok(&r)["session"].clone();
+    assert_eq!(s["isNewUser"], true);
+    let t = s["accessToken"].as_str().unwrap().to_owned();
+    let me = ok(&app.call("GET", "/v1/me", Some(&t), None).await)["me"].clone();
+    assert_eq!(me["phone"], e164);
+    // a bad country is refused
+    let r = app
+        .call(
+            "POST",
+            "/v1/auth/phone-otp",
+            None,
+            Some(json!({"phone": "123", "country": "VN"})),
+        )
+        .await;
+    assert!(
+        is_problem(&r) && (400..500).contains(&r.status),
+        "{:?}",
+        r.body
+    );
+
+    // phone change
+    let next = phone_number();
+    let r = app
+        .call(
+            "POST",
+            "/v1/me/phone-change",
+            Some(&t),
+            Some(json!({"newPhone": next, "country": "VN"})),
+        )
+        .await;
+    assert!(
+        ok(&r)["request"]["resendAvailableAt"].is_string(),
+        "{:?}",
+        r.body
+    );
+    let wrong = app
+        .call(
+            "POST",
+            "/v1/me/phone-change/confirm",
+            Some(&t),
+            Some(json!({"code": "000000"})),
+        )
+        .await;
+    assert!(
+        is_problem(&wrong) && (400..500).contains(&wrong.status),
+        "{:?}",
+        wrong.body
+    );
+    let code = app.code_for(&format!("+84{next}")).await;
+    let r = app
+        .call(
+            "POST",
+            "/v1/me/phone-change/confirm",
+            Some(&t),
+            Some(json!({"code": code})),
+        )
+        .await;
+    assert!(
+        ok(&r)["phone"].as_str().unwrap().starts_with("+84"),
+        "{:?}",
+        r.body
+    );
+    assert_ne!(r.body["phone"], e164);
+}
+
+#[tokio::test]
+async fn social_sign_in_and_linking_refuse_a_bad_token() {
+    let Some(app) = app().await else { return };
+    let dev = device(&rb_kernel_core::ids::new_string());
+    for (path, mut body) in [
+        ("/v1/auth/google", json!({"idToken": "garbage"})),
+        (
+            "/v1/auth/apple",
+            json!({"identityToken": "garbage", "rawNonce": "n"}),
+        ),
+        (
+            "/v1/auth/facebook",
+            json!({"token": "garbage", "kind": "ACCESS_TOKEN"}),
+        ),
+    ] {
+        body["device"] = dev.clone();
+        let r = app.call("POST", path, None, Some(body)).await;
+        assert!(
+            is_problem(&r) && (400..600).contains(&r.status) && r.status != 200,
+            "{path} {:?}",
+            r.body
+        );
+        println!("{path} -> {} {}", r.status, r.code());
+    }
+    let m = app.sign_in("link").await;
+    for (path, body) in [
+        ("/v1/me/identities/google", json!({"idToken": "garbage"})),
+        (
+            "/v1/me/identities/apple",
+            json!({"identityToken": "garbage", "rawNonce": "n"}),
+        ),
+        (
+            "/v1/me/identities/facebook",
+            json!({"token": "garbage", "kind": "ACCESS_TOKEN"}),
+        ),
+    ] {
+        let r = app.call("POST", path, Some(&m.access), Some(body)).await;
+        assert!(is_problem(&r) && r.status != 200, "{path} {:?}", r.body);
+        println!("{path} -> {} {}", r.status, r.code());
+    }
+}
+
+#[tokio::test]
+async fn a_deleted_account_is_restored_with_its_token() {
+    let Some(app) = app().await else { return };
+    let m = app.sign_in("restore").await;
+    let r = app
+        .call("POST", "/v1/me/deletion", Some(&m.access), Some(json!({})))
+        .await;
+    ok(&r);
+    // signing in again is refused with a restore token (ACC-62)
+    app.reset_cooldown(&m.email).await;
+    let r = app
+        .call(
+            "POST",
+            "/v1/auth/email-otp",
+            None,
+            Some(json!({"email": m.email})),
+        )
+        .await;
+    let challenge = ok(&r)["challenge"]["challengeId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let code = app.code_of(&challenge).await;
+    let r = app
+        .call("POST", "/v1/auth/email-otp/verify", None, Some(json!({"challengeId": challenge, "code": code, "device": device(&rb_kernel_core::ids::new_string())})))
+        .await;
+    assert_eq!(r.code(), "ACCOUNT_PENDING_DELETION", "{:?}", r.body);
+    let token = r.body["extra"]["restoreToken"].as_str().unwrap().to_owned();
+    // a wrong token is refused
+    let r = app.call("POST", "/v1/account-restores", None, Some(json!({"restoreToken": "nope", "device": device(&rb_kernel_core::ids::new_string())}))).await;
+    assert!(
+        is_problem(&r) && (400..500).contains(&r.status),
+        "{:?}",
+        r.body
+    );
+    let dev = rb_kernel_core::ids::new_string();
+    let r = app
+        .call(
+            "POST",
+            "/v1/account-restores",
+            None,
+            Some(json!({"restoreToken": token, "device": device(&dev)})),
+        )
+        .await;
+    let s = ok(&r)["session"].clone();
+    ok(&app
+        .call(
+            "GET",
+            "/v1/me",
+            Some(s["accessToken"].as_str().unwrap()),
+            None,
+        )
+        .await);
 }
