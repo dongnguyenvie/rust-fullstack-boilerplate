@@ -52,5 +52,6 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Notes
 
 - From RB-1.6: impl From<rb_kernel_db::DbError> for rb_kernel_core::AppError is missing; add it in rb_kernel_db (it owns DbError and depends on core), mapping constraint errors through map_constraint. (from RB-1.6)
+- From RB-1.7: left for rb_app: hyper server timeouts (read header / idle like Go), /docs, the DB and cache ReadyChecks behind /readyz, and the later ENG-575 shutdown steps (workers, relay, hub, drivers close) after the HTTP drain. Details in RB-1.7 Notes. (from RB-1.7)
 
 ## Log
