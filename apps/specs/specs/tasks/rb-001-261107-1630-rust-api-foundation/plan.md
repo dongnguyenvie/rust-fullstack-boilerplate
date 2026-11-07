@@ -159,6 +159,8 @@ RB-1.20.
 - 2026-11-07 Repositories take rb_kernel_db::Conn (not impl PgExecutor), so app-layer traits stay sqlx-free and object safe.
 - 2026-11-07 One sqlx and one redis version in the tree: the workspace uses the sqlx and redis lines apalis 0.7 depends on (sqlx 0.8, redis 0.32), so the queue shares the app's PgPool and no crate is compiled twice.
 - 2026-11-07 rb_kernel_platform may depend on infra crates (Deps holds the infra traits); ENG-581 and check:structure allow it.
+- 2026-11-07 Push goes through the Expo push service, as the Go API does (component/push/expo, EXPO_ACCESS_TOKEN; the mobile app stores Expo push tokens). FCM / APNs drivers, the a2 crate and PUSH_PROVIDER are removed; the plan's FCM/APNs line was wrong.
+- 2026-11-07 Store verification (Go component/storeverify, Deps.Stores) is not in RB-1; the subscriptions port plan adds rb_infra_storeverify. The other Go components were checked against RB-1 and match (2026-11-07 audit after the push mismatch).
 
 ## Phases
 
@@ -183,13 +185,14 @@ RB-1.20.
 | [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23, RB-1.24, RB-1.25, RB-1.26 |
+| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23, RB-1.24, RB-1.25, RB-1.26, RB-1.27 |
 | [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
 | [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
 | [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
 | [RB-1.24](./phase-24-fix-deps-one-sqlx-and-one) | Fix: deps: one sqlx and one redis version shared with apalis 0.7 | rust | sonnet | no | — |
 | [RB-1.25](./phase-25-fix-queue-goose-migration-for-apalis) | Fix: queue: goose migration for apalis tables, QUEUE_DRIVER=postgres | rust | haiku | no | RB-1.24 |
 | [RB-1.26](./phase-26-fix-wiring-leftovers-server-timeouts-docs) | Fix: wiring leftovers: server timeouts, /docs, DbError to AppError, PUSH_PROVIDER | rust | sonnet | no | — |
+| [RB-1.27](./phase-27-fix-push-expo-push-service-like) | Fix: push: Expo push service like Go, drop FCM/APNs | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

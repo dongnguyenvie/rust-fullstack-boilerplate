@@ -21,7 +21,7 @@ rb_infra_imageproc = { path = "../infra/imageproc" }
 rb_infra_mailer = { path = "../infra/mailer", features = ["smtp"] }
 rb_infra_observability = { path = "../infra/observability" }
 rb_infra_pubsub = { path = "../infra/pubsub", features = ["memory", "redis"] }
-rb_infra_push = { path = "../infra/push", default-features = false }
+rb_infra_push = { path = "../infra/push" }
 rb_infra_queue = { path = "../infra/queue", features = ["postgres", "redis"] }
 rb_infra_ratelimit = { path = "../infra/ratelimit", default-features = false }
 rb_infra_realtime = { path = "../infra/realtime" }

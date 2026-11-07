@@ -156,6 +156,7 @@ impl Runtime {
         );
         let cipher = rb_infra_security::AesGcmCipher::new(secret(&cfg.auth.encryption_key))
             .map_err(|e| AppRunError::component("cipher", e))?;
+        let push = push(&cfg)?;
         let storage = rb_infra_storage::s3::S3Store::new(rb_infra_storage::s3::S3Options {
             bucket: cfg.storage.bucket.clone().unwrap_or_default(),
             region: cfg.storage.region.clone(),
@@ -194,7 +195,7 @@ impl Runtime {
             mailer: d.mailer,
             mail,
             sms: d.sms,
-            push: Arc::new(rb_infra_push::LogSender),
+            push,
             audit: d.audit,
             analytics: d.analytics,
             realtime: Arc::clone(&hub) as Arc<dyn rb_infra_realtime::Sender>,
@@ -324,6 +325,13 @@ fn mailer(cfg: &Config) -> Result<Arc<dyn rb_infra_mailer::Mailer>, AppRunError>
     })
     .map_err(|e| AppRunError::component("mailer", e))?;
     Ok(Arc::new(smtp))
+}
+
+/// The Expo push service like Go (`EXPO_ACCESS_TOKEN`, an empty token is allowed).
+fn push(cfg: &Config) -> Result<Arc<dyn rb_infra_push::Sender>, AppRunError> {
+    let sender = rb_infra_push::ExpoSender::new(secret(&cfg.push.expo_access_token))
+        .map_err(|e| AppRunError::component("push", e))?;
+    Ok(Arc::new(sender))
 }
 
 /// `SMS_PROVIDER`: stub, email (a catch-all SMTP sandbox only) or twilio.

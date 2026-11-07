@@ -132,11 +132,40 @@ pub fn build(
     (router, doc)
 }
 
-/// `/openapi.json` and `/openapi.yaml` (ENG-572); the `/docs` page is not served yet.
+/// The Stoplight Elements page huma serves at `/docs`, reading `/openapi.json`.
+const DOCS_HTML: &str = r#"<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API Reference</title>
+    <link rel="stylesheet" href="https://unpkg.com/@stoplight/elements@8.4.2/styles.min.css" />
+    <script src="https://unpkg.com/@stoplight/elements@8.4.2/web-components.min.js"></script>
+  </head>
+  <body style="height: 100vh">
+    <elements-api apiDescriptionUrl="/openapi.json" router="hash" layout="sidebar"></elements-api>
+  </body>
+</html>
+"#;
+
+/// `/openapi.json`, `/openapi.yaml` and the `/docs` page (ENG-572), as huma serves them in Go.
 fn contract_routes(doc: &OpenApi) -> Router {
     let json = doc.to_json().unwrap_or_default();
     let yaml = openapi::to_yaml(doc).unwrap_or_default();
     Router::new()
+        .route(
+            "/docs",
+            get(|| async {
+                (
+                    [(
+                        header::CONTENT_TYPE,
+                        HeaderValue::from_static("text/html; charset=utf-8"),
+                    )],
+                    DOCS_HTML,
+                )
+                    .into_response()
+            }),
+        )
         .route(
             "/openapi.json",
             get(move || {

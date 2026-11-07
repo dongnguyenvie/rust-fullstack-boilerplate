@@ -22,6 +22,8 @@ tokio = { version = "=1.54.1", features = ["macros", "rt-multi-thread", "signal"
 axum = { version = "=0.8.9", default-features = false, features = ["json", "query", "tokio", "http1", "http2", "matched-path", "original-uri"] }
 tower = { version = "=0.5.3", default-features = false, features = ["util", "timeout", "limit"] }
 tower-http = { version = "=0.7.1", default-features = false, features = ["trace", "cors", "compression-gzip", "request-id", "timeout", "catch-panic", "sensitive-headers", "limit"] }
+hyper = { version = "=1.12.0", default-features = false, features = ["http1", "http2", "server"] }
+hyper-util = { version = "=0.1.21", default-features = false, features = ["tokio", "server-auto", "server-graceful", "service", "http1", "http2"] }
 utoipa = { version = "=6.0.0", features = ["uuid", "chrono", "yaml"] }
 utoipa-axum = "=0.3.0"
 sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
@@ -47,7 +49,6 @@ deadpool-redis = { version = "=0.22.1", default-features = false, features = ["r
 governor = "=0.10.4"
 lettre = { version = "=0.11.23", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier", "builder", "hostname"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "form", "rustls"] }
-a2 = { version = "=0.10.0", default-features = false, features = ["ring"] }
 aws-sdk-s3 = { version = "=1.157.0", default-features = false, features = ["rustls", "rt-tokio", "behavior-version-latest"] }
 webp = { version = "=0.3.1", default-features = false }
 libheif-rs = { version = "=3.0.0", default-features = false, features = ["v1_17"] }

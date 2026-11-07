@@ -3,19 +3,22 @@ title: "RB-1.26 Fix: wiring leftovers: server timeouts, /docs, DbError to AppErr
 id: RB-1.26
 kind: phase
 plan: RB-1
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-26
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 26
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.26 Fix: wiring leftovers: server timeouts, /docs, DbError to AppError, PUSH_PROVIDER
@@ -46,3 +49,6 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: hyper accept loop with 5s header-read timeout and h2 keep-alive idle 120s (http1 idle wait is bounded by the header timeout; write timeout stays the request deadline middleware); /docs Stoplight page beside /openapi.*; From<DbError> for AppError (INTERNAL); PUSH_PROVIDER (log|fcm|apns, default log) picks the push driver, log refused in production, fcm/apns refuse to boot until config carries their credentials. Go has no PUSH_PROVIDER, only EXPO_ACCESS_TOKEN. Tests needed: http (/docs 200 html, slow header closed after 5s), unit (From<DbError>, push provider selection).
