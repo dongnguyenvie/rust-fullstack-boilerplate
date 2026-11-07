@@ -3,18 +3,21 @@ title: "RB-3.8 Module users: data export jobs and operations"
 id: RB-3.8
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-8
 blocked_by: [RB-3.7]
 specs: [ACC-140]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 8
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 4
 ---
 
 # RB-3.8 Module users: data export jobs and operations
@@ -75,3 +78,6 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 4m: Three export operations, users.build-data-export and users.export-expiry jobs, repo, UsersExports no-op adapter; contract of the three ops equals Go
