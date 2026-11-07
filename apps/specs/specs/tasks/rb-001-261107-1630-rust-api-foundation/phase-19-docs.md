@@ -3,18 +3,20 @@ title: "RB-1.19 Docs: Rust API architecture and agent guides"
 id: RB-1.19
 kind: phase
 plan: RB-1
-status: todo
+status: in-progress
 area: docs
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-19
 blocked_by: [RB-1.2, RB-1.17, RB-1.18]
 specs: []
 created: 2026-11-07
 updated: "2026-11-07"
 order: 19
+started: "2026-11-07"
+started_at: "2026-11-07T13:29:45.701Z"
 ---
 
 # RB-1.19 Docs: Rust API architecture and agent guides
@@ -57,3 +59,5 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 - From RB-1.18: document the rust targets in ENG-510 and the generators section of the docs (pnpm gen rust:module / operation / job / event / component, --dry); gen:check now covers them. (from RB-1.18)
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)

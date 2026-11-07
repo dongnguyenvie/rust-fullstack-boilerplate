@@ -3,6 +3,7 @@
 How to take a task from start to commit in this repo. The rules are in
 `apps/specs/specs/boilerplate/engineering.md` *Workflow* (ENG-530..539); this page is the order and
 the commands. Where code goes in each app: [`api-architecture.md`](api-architecture.md),
+[`rust-api-architecture.md`](rust-api-architecture.md),
 [`web-architecture.md`](web-architecture.md), [`mobile-architecture.md`](mobile-architecture.md).
 
 ## 1. Toolchain and setup (ENG-530)
@@ -27,7 +28,9 @@ the commands. Where code goes in each app: [`api-architecture.md`](api-architect
   The typechecks read `@repo/core` and `@repo/email` from their `dist`, the clients need
   `apps/api/openapi.yaml` and their Orval output, and the Go mailer needs the exported templates;
   none of it is committed (ENG-545), and a stale one shows up as hundreds of unrelated type errors
-  or a mail send that answers 500. Go 1.27 (`apps/api/go.mod`) builds the API.
+  or a mail send that answers 500. Go 1.27 (`apps/api/go.mod`) builds the Go API; Rust stable through
+  rustup (`apps/rust-api/rust-toolchain.toml`) builds the Rust API, and on a machine with several
+  worktrees `export CARGO_TARGET_DIR="$HOME/.cache/rust-ts-target"` shares one target folder.
 
 ## 2. Plan or pick up a task (ENG-538, ENG-539)
 
@@ -82,7 +85,8 @@ pnpm gen <target> <args> --dry  # the plan, nothing written
 
 Targets: `api:module`, `api:operation`, `api:job`, `api:event`, `api:component`, `api:migration`,
 `web:page` (`pnpm gen:page`), `web:feature` (`pnpm gen:feature`), `web:admin-page`,
-`web:composable`, `mobile:feature`, `mobile:screen`, `mobile:hook`, `core:enum`.
+`web:composable`, `rust:module`, `rust:operation`, `rust:job`, `rust:event`, `rust:component`,
+`mobile:feature`, `mobile:screen`, `mobile:hook`, `core:enum`.
 A client call starts from the API operation: write it (`pnpm gen api:operation`), `pnpm --filter api
 openapi`, `pnpm generate` (Orval), then `pnpm gen web:composable <feature> <use-name> --operation
 <operationId>` or `pnpm gen mobile:hook <feature> <use-name> --operation <operationId>`. Run the
@@ -107,13 +111,14 @@ Then the typecheck of each app you touched, and `pnpm typecheck:all` before you 
 | Touched | Command |
 |---|---|
 | `apps/api` | `pnpm check:go` (format, lint, typecheck, structure incl. the transaction carrier and table ownership, openapi, enums, user-data, migrations); `pnpm gates:api` adds `lint:names` |
+| `apps/rust-api` | `pnpm gates:rust` (`check:rust`: fmt, clippy, check, structure; `lint:names`; `format:check`), plus `pnpm check:rust-contract` and `pnpm --filter rust-api check:enums` when an operation or enum changes (ENG-594) |
 | `apps/web` | `pnpm --filter web check-types` (runs `check:api:web` and `check:web-structure` first, ENG-386, ENG-463), `pnpm check:api:web` |
 | `apps/mobile` | `pnpm --filter mobile typecheck`, `pnpm check:api:mobile`, `pnpm --filter mobile check:structure`, `pnpm --filter mobile lint:unused` |
 | `packages/email` | `pnpm --filter @repo/email check-types` |
 | everything | `pnpm typecheck:all` (builds `@repo/core` first; adds `check:lockfile`, `check:go`, `check:i18n`, both `check:api:*`, ENG-550..552) |
 
 A ticket's *Gates* line names one bundle per area, which is the whole gate, never a subset: `pnpm
-gates:api`, `gates:web`, `gates:mobile`, `gates:core`, `gates:email`, `gates:spec`, `gates:docs`
+gates:api`, `gates:rust`, `gates:web`, `gates:mobile`, `gates:core`, `gates:email`, `gates:spec`, `gates:docs`
 (`check:docs` and `lint:spec`), `gates:infra` (`gen:check`, `lint:names`, `format:check`, `task check`).
 
 And when the change:

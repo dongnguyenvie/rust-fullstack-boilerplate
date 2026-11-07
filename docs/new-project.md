@@ -207,6 +207,7 @@ baseline once, while it has no deployed database (§3.7).
 | Spec `_index.md` | Rewrite product, glossary, principles, constants, module map; keep *Spec conventions* |
 | `apps/specs/specs/tasks/bp-*` | Remove (old plans) |
 | `mockups/boilerplate-redesign.html`, `docs/design-guidelines.md` palette | Replace with the new design |
+| `apps/rust-api` | Keep while the Rust port is the product's backend direction; rename the `rb_` crate prefix (ENG-595) in one commit, and note the Go `apps/api` is the contract source until the port ends (`docs/rust-api-architecture.md`). A fork that stays on Go deletes `apps/rust-api` whole with its root scripts (`check:rust*`, `gates:rust`) |
 | `.github/workflows/api-image.yml`, `apps/api/Dockerfile`, `docker-compose.*`, `.env*.example` | Keep, rename |
 
 ## 3. Procedure
@@ -281,7 +282,7 @@ Gate: `pnpm lint:names`, `pnpm lint:spec`, `pnpm check:docs`, `pnpm format:check
 
 ### 3.4 Setup, then prove the clone works
 
-Toolchain: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`), Docker.
+Toolchain: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`), Rust stable (`apps/rust-api/rust-toolchain.toml`) when `apps/rust-api` stays, Docker.
 
 ```sh
 pnpm run setup        # env files, dev containers, install, pnpm generate, goose migrations, Go seed

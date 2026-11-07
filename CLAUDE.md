@@ -16,6 +16,7 @@ payment-processor code.
 | Path | What | Read |
 |---|---|---|
 | `apps/api` | Go REST API (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose, in-process queue and realtime hub, port 7001 | `apps/api/CLAUDE.md`, `apps/api/README.md`, `docs/api-architecture.md` |
+| `apps/rust-api` | Rust API (Cargo workspace: axum + utoipa + sqlx), ported from `apps/api` module by module (RB-1); the Go API stays the contract and schema source until the port ends | `apps/rust-api/CLAUDE.md`, `docs/rust-api-architecture.md` |
 | `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (home, members, chat, photos, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
 | `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables + Orval service layer | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
@@ -32,7 +33,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
 1. **Spec first** (ENG-531): behaviour the spec does not describe is written into the spec in the
    same commit; `pnpm lint:spec` reports 0 duplicates.
 2. **Generators first** (ENG-510): an API module, operation, job, event, component driver or
-   migration, and a web page, feature, composable, mobile feature, screen, hook or core enum starts
+   migration, a Rust module, operation, job, event or component (`rust:*`), and a web page, feature, composable, mobile feature, screen, hook or core enum starts
    from `pnpm gen <target>` (`pnpm gen --help`).
 3. **Names**: web and mobile files and folders kebab-case; Go packages lowercase without
    separators, Go files snake_case (`pnpm lint:names`); API infrastructure in `component/`,
@@ -51,7 +52,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
    `apps/api/module/users/registry.go` (ENG-129, `pnpm --filter api check:user-data`). Another
    module is used only through `module/<other>/port`, and a consumer declares the interface it
    needs in its own `biz` (ENG-473, ENG-475).
-9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`) (ENG-530). After a
+9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`), Rust stable (`apps/rust-api/rust-toolchain.toml`, rustup) (ENG-530, ENG-580). After a
    pull: `pnpm install && pnpm generate` (core and email `dist`, the exported mail templates,
    `apps/api/openapi.yaml`, both Orval outputs; generated code is gitignored and never committed,
    ENG-545, `pnpm check:generated`).
@@ -59,7 +60,7 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
     a bare `pnpm update`; `react` / `react-dom` / their types are pinned once in
     `pnpm-workspace.yaml` `overrides`.
 11. **Gates before a commit** (ENG-532): `pnpm format` and `pnpm format:check` (markdown is
-    formatted by hand); the gates of each app touched (api `pnpm check:go`; web `pnpm --filter web
+    formatted by hand); the gates of each app touched (api `pnpm check:go`; rust-api `pnpm gates:rust`, and `pnpm check:rust-contract` when an operation changes, ENG-594; web `pnpm --filter web
     check-types` and `pnpm check:api:web`; mobile `pnpm --filter mobile typecheck` and
     `pnpm check:api:mobile`); `pnpm typecheck:all` before syncing. No `build`; tests only in test
     tickets (ENG-441).
