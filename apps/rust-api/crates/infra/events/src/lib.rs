@@ -96,6 +96,8 @@ mod drivers;
 mod listen;
 mod relay;
 mod routes;
+#[cfg(test)]
+mod testutil;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -288,19 +290,94 @@ pub fn register_sweep(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job_name turns chats.messageSent into safety.on-chats-message-sent"]
-    fn job_name_kebabs_topic() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+    use rb_kernel_core::FixedClock;
 
     #[test]
-    #[ignore = "test ticket: job_id is <lane>:on:<eventId>"]
-    fn job_id_format() {}
+    fn job_name_kebabs_topic() {
+        assert_eq!(
+            job_name("safety", "chats.messageSent"),
+            "safety.on-chats-message-sent"
+        );
+        assert_eq!(job_name("a", "users.registered"), "a.on-users-registered");
+        assert_eq!(
+            job_name("push", "store.subscriptionRenewedEarly"),
+            "push.on-store-subscription-renewed-early"
+        );
+        // every produced name is a valid queue job name
+        for (l, t) in [("safety", "chats.messageSent"), ("x", "a.bC")] {
+            rb_infra_queue::validate_name(&job_name(l, t)).unwrap();
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: publish_json refuses an empty topic and an unserializable payload"]
-    fn publish_refuses_empty_topic() {}
+    fn job_id_format() {
+        assert_eq!(job_id("safety", "0190-abc"), "safety:on:0190-abc");
+    }
 
     #[test]
-    #[ignore = "test ticket: register_sweep registers the job and the 04:40 UTC schedule"]
-    fn register_sweep_job_and_schedule() {}
+    fn publish_refuses_empty_topic() {
+        assert!(matches!(check_topic(""), Err(EventsError::EmptyTopic)));
+        assert!(check_topic("a.b").is_ok());
+        let out = MemoryOutbox::new(None);
+        assert!(matches!(
+            out.record("", serde_json::json!(1)),
+            Err(EventsError::EmptyTopic)
+        ));
+        assert!(out.published("").is_empty(), "nothing stored on refusal");
+        assert!(EventsError::Queue(QueueError::Closed).is_closed());
+        assert!(!EventsError::NoQueue.is_closed());
+    }
+
+    #[test]
+    fn register_sweep_job_and_schedule() {
+        let mut reg = JobRegistry::new();
+        let out: Arc<dyn Outbox> = Arc::new(MemoryOutbox::new(None));
+        register_sweep(&mut reg, out.clone(), Arc::new(FixedClock::new(Utc::now()))).unwrap();
+        assert!(reg.names().any(|n| n == JOB_SWEEP));
+        assert!(reg.check().is_ok());
+        assert_eq!(JOB_SWEEP, "housekeeping.events-outbox-sweep");
+        assert_eq!(SCHEDULE_SWEEP, "housekeeping-events-outbox-sweep");
+        assert_eq!(CRON_SWEEP, "40 4 * * *");
+        // twice is refused: handler and schedule are one registration
+        assert!(register_sweep(&mut reg, out, Arc::new(FixedClock::new(Utc::now()))).is_err());
+    }
+
+    #[tokio::test]
+    async fn sweep_job_deletes_old_relayed_events() {
+        // The registered job sweeps what was relayed more than RETENTION before the clock.
+        let out = Arc::new(MemoryOutbox::new(Some(Arc::new(
+            crate::testutil::RecQueue::new(crate::testutil::Mode::Ok),
+        ))));
+        out.routes().route("l", "a.b");
+        out.record("a.b", serde_json::json!(1)).unwrap();
+        out.relay_once().await.unwrap();
+        let later = Utc::now() + chrono::Duration::days(8);
+        let mut reg = JobRegistry::new();
+        register_sweep(&mut reg, out.clone(), Arc::new(FixedClock::new(later))).unwrap();
+        let svc = rb_infra_queue::QueueService::memory();
+        let w = svc
+            .start(reg, rb_infra_queue::WorkerConfig::default())
+            .unwrap();
+        rb_infra_queue::Queue::enqueue(
+            &svc,
+            JOB_SWEEP,
+            serde_json::Value::Null,
+            Default::default(),
+        )
+        .await
+        .unwrap();
+        for _ in 0..100 {
+            if out.published("").is_empty() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        w.shutdown().await;
+        assert!(
+            out.published("").is_empty(),
+            "the sweep job removed the old relayed event"
+        );
+    }
 }

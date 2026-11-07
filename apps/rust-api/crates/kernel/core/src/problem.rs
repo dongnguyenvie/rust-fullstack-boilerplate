@@ -103,11 +103,64 @@ pub fn transport_code(status: u16) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: Problem JSON has the Go field names and omits empty members"]
-    fn problem_json_shape() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+    use crate::codes;
 
     #[test]
-    #[ignore = "test ticket: transport_code maps each framework status like Go statusCode"]
-    fn transport_codes() {}
+    fn problem_json_shape() {
+        let err = AppError::not_found("no such row").wrap(std::io::Error::other("secret cause"));
+        let p = Problem::from_error(&err, Some("req-1"));
+        let json = serde_json::to_value(&p).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "title": "Not Found",
+                "status": 404,
+                "code": "NOT_FOUND",
+                "detail": "no such row",
+                "requestId": "req-1",
+            })
+        );
+        assert!(!json.to_string().contains("secret cause"));
+
+        let p = Problem::from_error(
+            &AppError::rate_limited().with_extra("retryAfterSeconds", 5),
+            Some(""),
+        );
+        let json = serde_json::to_value(&p).unwrap();
+        assert!(json.get("requestId").is_none(), "empty request id omitted");
+        assert!(json.get("errors").is_none());
+        assert_eq!(json["extra"]["retryAfterSeconds"], 5);
+
+        let v = AppError::validation([FieldError::new("body.x", "bad")]);
+        let json = serde_json::to_value(Problem::from_error(&v, None)).unwrap();
+        assert_eq!(json["errors"][0]["location"], "body.x");
+        assert!(json["errors"][0].get("value").is_none());
+        assert_eq!(CONTENT_TYPE, "application/problem+json");
+        let back: Problem = serde_json::from_value(json).unwrap();
+        assert_eq!(back.status, 422);
+    }
+
+    #[test]
+    fn transport_codes() {
+        for (status, code) in [
+            (400, codes::BAD_REQUEST),
+            (422, codes::VALIDATION_FAILED),
+            (401, codes::UNAUTHENTICATED),
+            (403, codes::FORBIDDEN),
+            (404, codes::NOT_FOUND),
+            (405, codes::METHOD_NOT_ALLOWED),
+            (406, codes::NOT_ACCEPTABLE),
+            (413, codes::PAYLOAD_TOO_LARGE),
+            (415, codes::UNSUPPORTED_MEDIA_TYPE),
+            (429, codes::RATE_LIMITED),
+            (500, codes::INTERNAL),
+            (418, codes::INTERNAL),
+        ] {
+            assert_eq!(transport_code(status), code, "{status}");
+        }
+        assert_eq!(status_text(429), "Too Many Requests");
+        assert_eq!(status_text(499), "");
+    }
 }

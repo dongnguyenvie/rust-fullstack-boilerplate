@@ -41,7 +41,59 @@ pub fn one_of<T: PartialEq>(v: &T, allowed: &[T]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: email, e164 and version accept and refuse the same inputs as the Go validate tests"]
-    fn validators() {}
+    fn validators() {
+        for ok in ["a@b.co", "user.name+tag@example.com", "x@sub.example.org"] {
+            assert!(email(ok), "{ok}");
+        }
+        for bad in [
+            "",
+            "plain",
+            "a@",
+            "@b.co",
+            "a b@c.co",
+            "Name <a@b.co>",
+            "a@b.co ",
+        ] {
+            assert!(!email(bad), "{bad:?}");
+        }
+        assert!(!email(&format!("{}@example.com", "a".repeat(250))));
+        assert_eq!(normalize_email("  Foo@Bar.COM "), "foo@bar.com");
+
+        for ok in ["+84901234567", "+14155552671", "+1234567"] {
+            assert!(e164(ok), "{ok}");
+        }
+        for bad in [
+            "84901234567",
+            "+0123456789",
+            "+123456",
+            "+1234567890123456",
+            "+84 901234567",
+            "+84a01234567",
+            "+",
+            "",
+        ] {
+            assert!(!e164(bad), "{bad:?}");
+        }
+
+        for ok in ["1.0.0", "10.20.30", "0.0.1"] {
+            assert!(version(ok), "{ok}");
+        }
+        for bad in [
+            "1.0",
+            "1.0.0.0",
+            "1..0",
+            "a.b.c",
+            "",
+            "1.0.0-beta",
+            "v1.0.0",
+        ] {
+            assert!(!version(bad), "{bad:?}");
+        }
+        assert!(one_of(&"a", &["a", "b"]));
+        assert!(!one_of(&"c", &["a", "b"]));
+    }
 }

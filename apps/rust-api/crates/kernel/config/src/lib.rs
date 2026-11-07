@@ -108,27 +108,214 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: defaults equal apps/api/.env.example values"]
-    fn defaults_match_env_example() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use super::*;
+
+    const EXAMPLE: &str = include_str!("../../../../../api/.env.example");
+
+    const NO_DEFAULT: [&str; 7] = [
+        "SUPPORT_INBOX_EMAIL",
+        "REDIS_URL",
+        "S3_BUCKET",
+        "S3_ENDPOINT",
+        "S3_FORCE_PATH_STYLE",
+        "S3_PUBLIC_URL",
+        "S3_KEY_PREFIX",
+    ];
+
+    fn example_vars() -> Vars {
+        let pairs = EXAMPLE
+            .lines()
+            .map(str::trim)
+            .filter(|l| !l.is_empty() && !l.starts_with('#'))
+            .filter_map(|l| l.split_once('='))
+            // Sample values for variables that have no default (an address, a bucket, a
+            // placeholder prefix): the example fills them in, the code leaves them unset.
+            .filter(|(k, _)| !NO_DEFAULT.contains(k))
+            .map(|(k, v)| (k.to_owned(), v.trim_matches('"').to_owned()));
+        Vars::from_pairs(pairs)
+    }
+
+    fn cfg(pairs: &[(&str, &str)]) -> Result<Config, ConfigErrors> {
+        Config::from_vars(&Vars::from_pairs(pairs.iter().copied()))
+    }
+
+    fn vars_of(err: &ConfigErrors) -> Vec<&str> {
+        err.0.iter().map(ConfigError::var).collect()
+    }
+
+    /// A production environment that passes every check.
+    fn prod() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("APP_ENV", "production"),
+            ("AUTH_OTP_SECRET", "s"),
+            ("APP_ENCRYPTION_KEY", "s"),
+            ("MARKETING_UNSUBSCRIBE_SECRET", "s"),
+            ("JWT_PRIVATE_KEY", "priv"),
+            ("JWT_PUBLIC_KEY", "pub"),
+            ("BAN_LIST_SECRET", "s"),
+            ("SMS_PROVIDER", "twilio"),
+            ("SMTP_HOST", "smtp.example.com"),
+        ]
+    }
 
     #[test]
-    #[ignore = "test ticket: cluster needs redis drivers and REDIS_URL"]
-    fn cluster_refuses_memory_drivers() {}
+    fn defaults_match_env_example() {
+        let from_example = Config::from_vars(&example_vars()).expect("the example boots");
+        let from_empty = cfg(&[]).expect("an empty environment boots on defaults");
+        assert_eq!(format!("{from_example:?}"), format!("{from_empty:?}"));
+        assert_eq!(from_empty.http.port, 7001);
+        assert_eq!(from_empty.db.statement_timeout.as_millis(), 10_000);
+        assert_eq!(from_empty.db.max_open_conns, 20);
+        assert_eq!(from_empty.drivers.queue, Driver::Memory);
+        assert_eq!(from_empty.drivers.deploy_mode, DeployMode::Single);
+        assert!(from_empty.drivers.jobs_workers);
+        assert_eq!(from_empty.redis.key_prefix, "app:");
+        assert!(!from_empty.is_production());
+    }
 
     #[test]
-    #[ignore = "test ticket: workers off with memory queue is refused"]
-    fn workers_off_memory_queue_refused() {}
+    fn cluster_refuses_memory_drivers() {
+        let err = cfg(&[("DEPLOY_MODE", "cluster")]).unwrap_err();
+        let v = vars_of(&err);
+        for var in ["CACHE_DRIVER", "PUBSUB_DRIVER", "QUEUE_DRIVER"] {
+            assert!(v.contains(&var), "{var} in {v:?}");
+        }
+        let err = cfg(&[
+            ("DEPLOY_MODE", "cluster"),
+            ("CACHE_DRIVER", "redis"),
+            ("PUBSUB_DRIVER", "redis"),
+            ("QUEUE_DRIVER", "redis"),
+        ])
+        .unwrap_err();
+        assert_eq!(vars_of(&err), ["REDIS_URL"]);
+        let ok = cfg(&[
+            ("DEPLOY_MODE", "cluster"),
+            ("CACHE_DRIVER", "redis"),
+            ("PUBSUB_DRIVER", "redis"),
+            ("QUEUE_DRIVER", "redis"),
+            ("REDIS_URL", "redis://localhost:6379/0"),
+        ])
+        .unwrap();
+        assert!(ok.is_cluster() && ok.uses_redis());
+        // a postgres queue is not redis, so a cluster refuses it too
+        let err = cfg(&[
+            ("DEPLOY_MODE", "cluster"),
+            ("CACHE_DRIVER", "redis"),
+            ("PUBSUB_DRIVER", "redis"),
+            ("QUEUE_DRIVER", "postgres"),
+            ("REDIS_URL", "redis://x"),
+        ])
+        .unwrap_err();
+        assert_eq!(vars_of(&err), ["QUEUE_DRIVER"]);
+        // the postgres driver is for the queue only
+        assert!(cfg(&[("CACHE_DRIVER", "postgres")]).is_err());
+        assert!(cfg(&[("QUEUE_DRIVER", "postgres")]).is_ok());
+        assert!(cfg(&[("DEPLOY_MODE", "swarm")]).is_err());
+    }
 
     #[test]
-    #[ignore = "test ticket: production requires secrets, refuses stub/email SMS and empty SMTP_HOST"]
-    fn production_refusals() {}
+    fn workers_off_memory_queue_refused() {
+        let c = cfg(&[]).unwrap();
+        assert!(c.check_workers(true).is_ok());
+        let e = c.check_workers(false).unwrap_err();
+        assert_eq!(e.var(), "QUEUE_DRIVER");
+        let c = cfg(&[("QUEUE_DRIVER", "redis"), ("REDIS_URL", "redis://x")]).unwrap();
+        assert!(c.check_workers(false).is_ok());
+        let c = cfg(&[("QUEUE_DRIVER", "postgres")]).unwrap();
+        assert!(c.check_workers(false).is_ok());
+    }
 
     #[test]
-    #[ignore = "test ticket: Secret Debug never prints the value"]
-    fn secret_debug_redacted() {}
+    fn production_refusals() {
+        assert!(cfg(&prod()).is_ok());
+        let c = cfg(&prod()).unwrap();
+        assert!(c.is_production());
+        assert!(c.warn_single_replica());
+
+        let err = cfg(&[("APP_ENV", "production"), ("SMTP_HOST", "")]).unwrap_err();
+        let v = vars_of(&err);
+        for var in [
+            "AUTH_OTP_SECRET",
+            "APP_ENCRYPTION_KEY",
+            "MARKETING_UNSUBSCRIBE_SECRET",
+            "JWT_PRIVATE_KEY",
+            "JWT_PUBLIC_KEY",
+            "BAN_LIST_SECRET",
+            "SMS_PROVIDER",
+        ] {
+            assert!(v.contains(&var), "{var} in {v:?}");
+        }
+        // SMTP_HOST defaults to localhost when empty, so it is satisfied.
+        for provider in ["stub", "email"] {
+            let mut p = prod();
+            p.push(("SMS_PROVIDER", provider));
+            let err = cfg(&p).unwrap_err();
+            assert_eq!(vars_of(&err), ["SMS_PROVIDER"], "{provider}");
+        }
+        // NODE_ENV alone selects production when APP_ENV is unset
+        let mut p = prod();
+        p.retain(|(k, _)| *k != "APP_ENV");
+        p.push(("NODE_ENV", "production"));
+        assert!(cfg(&p).unwrap().is_production());
+        // development accepts missing secrets
+        assert!(cfg(&[("APP_ENV", "development")]).is_ok());
+    }
 
     #[test]
-    #[ignore = "test ticket: process env wins over .env file values"]
-    fn process_env_over_dotenv() {}
+    fn production_refuses_the_sample_jwt_key() {
+        let sample = "LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FROEFNSUlCQ2dLQ0FRRUF0VjNyNEhVT3VwQ0RxRHVKUkFpRgo4TVRsWkVmbnJFQlZSYXZ4SEdncmRkYk4wOWthMnBCQmtreFd3ZG0wTE1CK1VRK0hISDdXZzFQL1FsVS9jQTRzCmo1WjdENlZKRllUWkFyYS9ULzhnQ2x4Vzg4dUdER25PWEVULzFodkpLbUhPVTdibnlLeDc5VlZwalQzdTFRRkYKQmdyeWdTbWZXUWROeXp0L0tEd1BBQmRUaSt5Y0ZDSGRSaGNHVENST2VOcEtzN3BaNHNFNXFmb2pEODcyeHRENAo4ampvZnQrTDN3NDFnVTlHMWFHNFFmZ0d1cnkwOFJOQUo1ZkpQcDVTYWhmU2EydU53dG42SytycEs3MThocVVMCmVoYUtGZTl4ZW5OaU1RRytCMXBjbDRKWHZkZmNWZSswaXMvOEs0ZlFpM0d3a0FOT213OHNrMFcvNllPMGdFM1UKVFFJREFRQUIKLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==";
+        let mut p = prod();
+        p.retain(|(k, _)| *k != "JWT_PUBLIC_KEY");
+        p.push(("JWT_PUBLIC_KEY", sample));
+        let err = cfg(&p).unwrap_err();
+        assert_eq!(vars_of(&err), ["JWT_PUBLIC_KEY"]);
+    }
+
+    #[test]
+    fn runtime_limits_are_checked() {
+        assert!(cfg(&[("DB_STATEMENT_TIMEOUT_MS", "20000")]).is_err());
+        assert!(cfg(&[("SHUTDOWN_DRAIN_MS", "15000")]).is_err());
+        assert!(cfg(&[("DB_MAX_IDLE_CONNS", "30")]).is_err());
+        assert!(cfg(&[("DB_MAX_OPEN_CONNS", "0"), ("DB_MAX_IDLE_CONNS", "0")]).is_err());
+        let err = cfg(&[("PORT", "abc"), ("JOBS_WORKERS", "off")]).unwrap_err();
+        assert_eq!(vars_of(&err), ["PORT"], "every error names its variable");
+    }
+
+    #[test]
+    fn secret_debug_redacted() {
+        let s = Secret::new("hunter2".to_owned());
+        assert_eq!(s.expose(), "hunter2");
+        assert!(!format!("{s:?}").contains("hunter2"));
+        assert!(format!("{s:?}").contains("redacted"));
+        let c = cfg(&[("DATABASE_URL", "postgres://u:pw-secret@h/db")]).unwrap();
+        assert!(!format!("{c:?}").contains("pw-secret"));
+        assert_eq!(c.db.url.expose(), "postgres://u:pw-secret@h/db");
+    }
+
+    #[test]
+    fn process_env_over_dotenv() {
+        // `HOME` is in every process environment; the file sets it and another name too.
+        let dir = std::env::temp_dir().join(format!("rb-config-test-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join(".env"),
+            "HOME=from-dotenv\nRB_ONLY_IN_DOTENV=file-value\n",
+        )
+        .unwrap();
+        let prev = std::env::current_dir().unwrap();
+        std::env::set_current_dir(&dir).unwrap();
+        let loaded = Vars::from_process();
+        std::env::set_current_dir(prev).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        let vars = loaded.unwrap();
+        let r = Reader::new(&vars);
+        let home = std::env::var("HOME").unwrap();
+        assert_eq!(r.plain("HOME"), home, "process env wins over .env");
+        assert_eq!(
+            r.plain("RB_ONLY_IN_DOTENV"),
+            "file-value",
+            "the file fills what is unset"
+        );
+    }
 }
