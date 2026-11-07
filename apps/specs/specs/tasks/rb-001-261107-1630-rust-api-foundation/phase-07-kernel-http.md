@@ -3,7 +3,7 @@ title: "RB-1.7 kernel/http and bins/api: router, middleware, health, shutdown, O
 id: RB-1.7
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 7
 started: "2026-11-07"
-started_at: "2026-11-07T10:09:43.141Z"
+finished: "2026-11-07"
+minutes: 7
 ---
 
 # RB-1.7 kernel/http and bins/api: router, middleware, health, shutdown, OpenAPI
@@ -95,3 +96,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 7m: kernel/http (problem errors, Json/Query/Path 422 VALIDATION_FAILED, request id/context, access log, deadline, panic, CORS, 404/405, /healthz, /readyz, OpenAPI assembly, serve + ENG-575 HTTP shutdown steps); bins/api boots with no modules; cli openapi + pnpm openapi
