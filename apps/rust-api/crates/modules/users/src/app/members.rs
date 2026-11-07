@@ -90,8 +90,4 @@ mod tests {
     #[test]
     #[ignore = "test ticket: unit: members pages newest first, refuses a malformed cursor, drops blocked members"]
     fn members_rules() {}
-
-    #[test]
-    #[ignore = "test ticket: repo: list_directory filters ACTIVE, viewer, exclude, name contains, keyset after"]
-    fn list_directory_filters() {}
 }

@@ -87,10 +87,3 @@ impl AuthMembersProvider {
             .await?)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: create returns Conflict on a taken email, touch_last_active writes once per window"]
-    fn auth_members_repo() {}
-}

@@ -34,3 +34,7 @@ rb_infra_cache = { path = "../../infra/cache", default-features = false }
 rb_infra_mailer = { path = "../../infra/mailer", default-features = false }
 zip.workspace = true
 tokio.workspace = true
+
+[dev-dependencies]
+rb_kernel_testkit = { path = "../../kernel/testkit" }
+tokio = { workspace = true, features = ["test-util"] }
