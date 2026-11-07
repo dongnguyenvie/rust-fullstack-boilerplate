@@ -39,6 +39,14 @@ impl ExpoSender {
         })
     }
 
+    /// Points the sender at a mock server (tests).
+    #[cfg(test)]
+    pub(crate) fn with_base(mut self, base: &str) -> Self {
+        self.url = format!("{base}/send");
+        self.receipts_url = format!("{base}/receipts");
+        self
+    }
+
     async fn post(&self, url: &str, payload: &impl Serialize) -> Result<Vec<u8>, PushError> {
         let mut req = self
             .client

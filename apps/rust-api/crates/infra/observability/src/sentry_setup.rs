@@ -73,3 +73,51 @@ pub fn capture_error(err: &(dyn std::error::Error + 'static)) {
 ///     .layer(NewSentryLayer::<axum::http::Request<axum::body::Body>>::new_from_top());
 /// ```
 pub use sentry_tower::{NewSentryLayer, SentryHttpLayer};
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use super::*;
+
+    const DSN: &str = "https://public@localhost.invalid/1";
+
+    // One test: `sentry::init` binds a global hub.
+    #[test]
+    fn sentry_defaults() {
+        // off without a DSN
+        let off = init_sentry(&SentryOptions::default()).unwrap();
+        assert!(!off.enabled());
+        assert!(format!("{off:?}").contains("false"));
+        capture_error(&std::io::Error::other("ignored")); // no-op when off
+        // a bad DSN is an error, not a panic
+        assert!(
+            init_sentry(&SentryOptions {
+                dsn: "not a dsn".into(),
+                ..Default::default()
+            })
+            .is_err()
+        );
+        // default trace rate: 0.1 in production, 1 elsewhere, an explicit rate wins
+        let rate = |production: bool, explicit: Option<f32>| {
+            let g = init_sentry(&SentryOptions {
+                dsn: DSN.into(),
+                production,
+                traces_sample_rate: explicit,
+                environment: Some("test".into()),
+                release: Some("r1".into()),
+            })
+            .unwrap();
+            assert!(g.enabled());
+            let r = match g.0.as_ref().unwrap().options().traces_sampling_strategy {
+                sentry::TracesSamplingStrategy::FixedRate(r) => r,
+                _ => panic!("expected a fixed rate"),
+            };
+            let env = g.0.as_ref().unwrap().options().environment.clone();
+            assert_eq!(env.as_deref(), Some("test"));
+            r
+        };
+        assert!((rate(true, None) - 0.1).abs() < f32::EPSILON);
+        assert!((rate(false, None) - 1.0).abs() < f32::EPSILON);
+        assert!((rate(true, Some(0.5)) - 0.5).abs() < f32::EPSILON);
+    }
+}

@@ -63,16 +63,278 @@ pub fn ensure_allowed(driver: &'static str, production: bool) -> Result<(), Mail
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: render every exported template for en and vi with and without optional props"]
-    fn renders_exported_templates() {}
+    use std::sync::{Arc, Mutex};
+
+    use serde_json::json;
+
+    use super::*;
+
+    fn renderer() -> Renderer {
+        Renderer::new(Renderer::default_dir())
+    }
+
+    fn manifest() -> serde_json::Value {
+        let raw = std::fs::read(Renderer::default_dir().join("manifest.json")).unwrap();
+        serde_json::from_slice(&raw).unwrap()
+    }
+
+    /// Every combination of the dimensions of a template.
+    fn combos(dims: &[String]) -> Vec<Data> {
+        let mut out = vec![Data::new()];
+        for d in dims {
+            let values: Vec<Vec<(&str, serde_json::Value)>> = match d.as_str() {
+                "locale" => vec![vec![("locale", json!("en"))], vec![("locale", json!("vi"))]],
+                "audience" => vec![
+                    vec![("audience", json!("member"))],
+                    vec![("audience", json!("inbox"))],
+                ],
+                "cta" => vec![
+                    vec![],
+                    vec![
+                        ("ctaLabel", json!("Go")),
+                        ("ctaUrl", json!("https://x.test")),
+                    ],
+                ],
+                "outcome" => vec![
+                    vec![("outcome", json!("upheld"))],
+                    vec![("outcome", json!("overturned"))],
+                ],
+                "sanction" => vec![
+                    vec![("sanction", json!("suspension"))],
+                    vec![("sanction", json!("ban"))],
+                ],
+                other => panic!("unknown dim {other}"),
+            };
+            out = out
+                .into_iter()
+                .flat_map(|base| {
+                    values.iter().map(move |v| {
+                        let mut d = base.clone();
+                        d.extend(v.iter().map(|(k, x)| ((*k).to_owned(), x.clone())));
+                        d
+                    })
+                })
+                .collect();
+        }
+        out
+    }
 
     #[test]
-    #[ignore = "test ticket: missing export fails with NotGenerated, unknown name with UnknownTemplate"]
-    fn missing_export_errors() {}
+    fn renders_exported_templates() {
+        let r = renderer();
+        let m = manifest();
+        assert!(m.as_object().unwrap().len() >= 9);
+        for (name, e) in m.as_object().unwrap() {
+            assert!(r.has(name));
+            let dims: Vec<String> = e["dims"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|d| d.as_str().unwrap().to_owned())
+                .collect();
+            let keys: Vec<String> = e["keys"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|d| d.as_str().unwrap().to_owned())
+                .collect();
+            for base in combos(&dims) {
+                // with every prop
+                let mut full = base.clone();
+                for k in &keys {
+                    full.entry(k.clone())
+                        .or_insert_with(|| json!(format!("VAL-{k}")));
+                }
+                let out = r
+                    .render(name, &full)
+                    .unwrap_or_else(|e| panic!("{name} {base:?}: {e}"));
+                assert!(!out.subject.is_empty(), "{name} {base:?}");
+                assert!(
+                    !out.html.is_empty() && !out.text.is_empty(),
+                    "{name} {base:?}"
+                );
+                for part in [&out.subject, &out.html, &out.text] {
+                    assert!(!part.contains("{{"), "{name} {base:?}: placeholder left");
+                }
+                // without optional props: renders, nothing left unfilled
+                let bare = r.render(name, &base).unwrap();
+                assert!(
+                    !bare.html.contains("{{") && !bare.text.contains("{{"),
+                    "{name}"
+                );
+            }
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: smtp request carries from, to, reply-to, headers and both bodies"]
-    fn smtp_builds_multipart_message() {}
+    fn render_fills_and_escapes_values() {
+        let r = renderer();
+        let mut d = Data::new();
+        d.insert("locale".into(), json!("vi"));
+        d.insert("code".into(), json!("<b>12&34</b>"));
+        d.insert("expiresInMinutes".into(), json!(10));
+        let out = r.render("otp-code", &d).unwrap();
+        assert!(out.html.contains("&lt;b&gt;12&amp;34&lt;/b&gt;"));
+        assert!(!out.html.contains("<b>12"));
+        assert!(out.html.contains("10"));
+        // locale other than vi falls back to en
+        d.insert("locale".into(), json!("fr"));
+        let en = r.render("otp-code", &d).unwrap();
+        d.insert("locale".into(), json!("en"));
+        assert_eq!(en.subject, r.render("otp-code", &d).unwrap().subject);
+        // a cta shows only with both label and url
+        let mut c = Data::new();
+        c.insert("ctaLabel".into(), json!("Open"));
+        let no_cta = r.render("marketing-campaign", &c).unwrap();
+        c.insert("ctaUrl".into(), json!("https://x.test/a"));
+        let cta = r.render("marketing-campaign", &c).unwrap();
+        assert!(!no_cta.html.contains("https://x.test/a"));
+        assert!(cta.html.contains("https://x.test/a"));
+    }
+
+    #[test]
+    fn missing_export_errors() {
+        let dir = std::env::temp_dir().join(format!("rb-mailer-empty-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let empty = Renderer::new(&dir);
+        assert!(matches!(
+            empty.render("otp-code", &Data::new()),
+            Err(MailError::NotGenerated)
+        ));
+        assert!(!empty.has("otp-code"));
+        assert!(matches!(
+            renderer().render("no-such-template", &Data::new()),
+            Err(MailError::UnknownTemplate(n)) if n == "no-such-template"
+        ));
+        // a manifest entry whose files are gone
+        std::fs::write(
+            dir.join("manifest.json"),
+            r#"{"x":{"dir":"x","dims":[],"keys":[]}}"#,
+        )
+        .unwrap();
+        assert!(matches!(
+            Renderer::new(&dir).render("x", &Data::new()),
+            Err(MailError::TemplateFile { .. })
+        ));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn production_refuses_log_driver() {
+        assert!(matches!(
+            ensure_allowed("log", true),
+            Err(MailError::RefusedInProduction("log"))
+        ));
+        assert!(ensure_allowed("log", false).is_ok());
+        assert!(ensure_allowed("smtp", true).is_ok());
+    }
+
+    #[derive(Default)]
+    struct Capture(Mutex<Vec<Message>>);
+    impl Mailer for Capture {
+        fn send<'a>(&'a self, m: &'a Message) -> BoxFuture<'a, Result<(), MailError>> {
+            self.0.lock().unwrap().push(m.clone());
+            Box::pin(async { Ok(()) })
+        }
+    }
+
+    #[tokio::test]
+    async fn templated_mailer_renders_and_sends() {
+        let cap = Arc::new(Capture::default());
+        let t = TemplatedMailer::new(renderer(), cap.clone());
+        let mut d = Data::new();
+        d.insert("code".into(), json!("123456"));
+        t.send("otp-code", "a@b.test", &d).await.unwrap();
+        {
+            let sent = cap.0.lock().unwrap();
+            assert_eq!(sent[0].to, vec!["a@b.test"]);
+            assert!(sent[0].text.contains("123456"));
+            assert!(sent[0].html.contains("123456"));
+        }
+        assert!(matches!(
+            t.send("nope", "a@b.test", &Data::new()).await,
+            Err(MailError::UnknownTemplate(_))
+        ));
+        assert!(LogMailer.send(&Message::default()).await.is_ok());
+    }
+
+    #[cfg(feature = "smtp")]
+    mod smtp {
+        use super::*;
+
+        fn mailer() -> SmtpMailer {
+            SmtpMailer::new(&SmtpOptions {
+                host: "localhost".into(),
+                port: 1025,
+                user: String::new(),
+                password: String::new(),
+                secure: false,
+                from: "Boilerplate <no-reply@example.test>".into(),
+            })
+            .unwrap()
+        }
+
+        fn wire(m: &Message) -> String {
+            String::from_utf8(mailer().build(m).unwrap().formatted()).unwrap()
+        }
+
+        fn base() -> Message {
+            Message {
+                to: vec!["a@b.test".into(), "Bee <c@d.test>".into()],
+                reply_to: "support@example.test".into(),
+                subject: "Hello".into(),
+                html: "<p>hi</p>".into(),
+                text: "hi".into(),
+                ..Message::default()
+            }
+        }
+
+        #[test]
+        fn smtp_builds_multipart_message() {
+            let w = wire(&base());
+            assert!(
+                w.contains("From: Boilerplate <no-reply@example.test>"),
+                "{w}"
+            );
+            assert!(w.contains("To: a@b.test, Bee <c@d.test>"), "{w}");
+            assert!(w.contains("Reply-To: support@example.test"), "{w}");
+            assert!(w.contains("Subject: Hello"), "{w}");
+            assert!(w.contains("multipart/alternative"), "{w}");
+            assert!(w.contains("text/plain") && w.contains("text/html"), "{w}");
+            assert!(w.contains("<p>hi</p>") && w.contains("\r\n\r\nhi"), "{w}");
+            // an explicit from wins over the default sender
+            let mut m = base();
+            m.from = "Other <o@x.test>".into();
+            assert!(wire(&m).contains("From: Other <o@x.test>"));
+        }
+
+        #[test]
+        fn smtp_single_part_and_bad_addresses() {
+            let mut m = base();
+            m.text.clear();
+            let w = wire(&m);
+            assert!(w.contains("text/html") && !w.contains("multipart"), "{w}");
+            let mut m = base();
+            m.html.clear();
+            let w = wire(&m);
+            assert!(w.contains("text/plain") && !w.contains("multipart"), "{w}");
+            let mut m = base();
+            m.to = vec!["not an address".into()];
+            assert!(matches!(mailer().build(&m), Err(MailError::Build(_))));
+            let mut m = base();
+            m.reply_to = "bad".into();
+            assert!(matches!(mailer().build(&m), Err(MailError::Build(_))));
+        }
+
+        #[test]
+        #[ignore = "bug RB-1.31 fix: SmtpMailer::build drops Message.headers (see task fix)"]
+        fn smtp_carries_custom_headers() {
+            let mut m = base();
+            m.headers
+                .insert("List-Unsubscribe".into(), "<https://x.test/u>".into());
+            assert!(wire(&m).contains("List-Unsubscribe: <https://x.test/u>"));
+        }
+    }
 }

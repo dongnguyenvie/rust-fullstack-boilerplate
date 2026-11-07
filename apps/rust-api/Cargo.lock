@@ -3280,6 +3280,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 
@@ -3331,6 +3332,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+ "tokio",
  "tracing",
 ]
 
@@ -3338,6 +3340,7 @@ dependencies = [
 name = "rb_infra_observability"
 version = "0.0.0"
 dependencies = [
+ "axum",
  "chrono",
  "reqwest",
  "sentry",
@@ -3366,6 +3369,7 @@ dependencies = [
 name = "rb_infra_push"
 version = "0.0.0"
 dependencies = [
+ "axum",
  "reqwest",
  "serde",
  "serde_json",
@@ -3433,6 +3437,7 @@ dependencies = [
  "rb_kernel_core",
  "rsa",
  "serde",
+ "serde_json",
  "sha2 0.11.1",
  "thiserror",
  "uuid",
@@ -3442,9 +3447,11 @@ dependencies = [
 name = "rb_infra_sms"
 version = "0.0.0"
 dependencies = [
+ "base64 0.22.1",
  "rb_infra_mailer",
  "reqwest",
  "thiserror",
+ "tokio",
  "tracing",
 ]
 
@@ -3454,8 +3461,10 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "aws-sdk-s3",
+ "axum",
  "chrono",
  "thiserror",
+ "tokio",
 ]
 
 [[package]]

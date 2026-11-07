@@ -209,12 +209,145 @@ impl ObjectStore for S3Store {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: presign_put signs content type and length, drops the host header"]
-    fn presign_put_headers() {}
+    use super::*;
+
+    fn store(prefix: &str, endpoint: &str) -> S3Store {
+        S3Store::new(S3Options {
+            bucket: "bkt".into(),
+            region: "us-east-1".into(),
+            access_key_id: Some("AKIDEXAMPLE".into()),
+            secret_access_key: Some("secret".into()),
+            endpoint: Some(endpoint.into()),
+            key_prefix: prefix.into(),
+        })
+        .unwrap()
+    }
 
     #[test]
-    #[ignore = "test ticket: head of a missing key is NotFound (MinIO, integration)"]
-    fn head_missing_is_not_found() {}
+    fn key_prefix_normalised() {
+        let e = "http://localhost:9";
+        assert_eq!(store("", e).key("a/b.jpg"), "a/b.jpg");
+        assert_eq!(store("env", e).key("a/b.jpg"), "env/a/b.jpg");
+        assert_eq!(store("env/", e).key("a/b.jpg"), "env/a/b.jpg");
+        assert_eq!(store("env", e).key("/a/b.jpg"), "env/a/b.jpg");
+        assert_eq!(store("env/", e).key("///a"), "env/a");
+    }
+
+    #[tokio::test]
+    async fn presign_put_headers() {
+        let s = store("env", "http://localhost:9000");
+        let r = s
+            .presign_put(
+                "photos/1.jpg",
+                "image/jpeg",
+                12345,
+                Duration::from_secs(300),
+            )
+            .await
+            .unwrap();
+        assert_eq!(r.method, "PUT");
+        assert!(
+            r.url
+                .starts_with("http://localhost:9000/bkt/env/photos/1.jpg?"),
+            "{}",
+            r.url
+        );
+        assert!(r.url.contains("X-Amz-Signature="));
+        assert!(r.url.contains("X-Amz-Expires=300"));
+        // content-length and content-type are part of the signature
+        let signed = r.url.split("X-Amz-SignedHeaders=").nth(1).unwrap();
+        let signed = signed.split('&').next().unwrap().replace("%3B", ";");
+        for h in ["content-length", "content-type", "host"] {
+            assert!(
+                signed.split(';').any(|x| x == h),
+                "{h} not signed: {signed}"
+            );
+        }
+        // the client is told to send them, but not host
+        assert_eq!(
+            r.headers.get("content-type").map(String::as_str),
+            Some("image/jpeg")
+        );
+        assert_eq!(
+            r.headers.get("content-length").map(String::as_str),
+            Some("12345")
+        );
+        assert!(!r.headers.keys().any(|k| k.eq_ignore_ascii_case("host")));
+        let left = (r.expires_at - chrono::Utc::now()).num_seconds();
+        assert!((290..=300).contains(&left), "{left}");
+        // another size gives another signature
+        let r2 = s
+            .presign_put("photos/1.jpg", "image/jpeg", 999, Duration::from_secs(300))
+            .await
+            .unwrap();
+        assert_ne!(
+            r.url.split("X-Amz-Signature=").nth(1),
+            r2.url.split("X-Amz-Signature=").nth(1)
+        );
+        // a ttl over 7 days is a config error, not a panic
+        assert!(matches!(
+            s.presign_put("k", "t", 1, Duration::from_secs(8 * 86400))
+                .await,
+            Err(StorageError::Config(_))
+        ));
+        assert_eq!(s.bucket(), "bkt");
+    }
+
+    #[tokio::test]
+    async fn presign_get_url() {
+        let s = store("env/", "http://localhost:9000");
+        let u = s
+            .presign_get("/a.jpg", Duration::from_secs(60))
+            .await
+            .unwrap();
+        assert!(u.starts_with("http://localhost:9000/bkt/env/a.jpg?"), "{u}");
+        assert!(u.contains("X-Amz-Signature=") && u.contains("X-Amz-Expires=60"));
+    }
+
+    async fn serve(app: axum::Router) -> String {
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", l.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+        base
+    }
+
+    #[tokio::test]
+    async fn head_missing_is_not_found() {
+        use axum::http::StatusCode;
+        use axum::routing::any;
+        // MinIO is not available on this machine (image pull denied), so a mock S3 answers.
+        let base =
+            serve(axum::Router::new().fallback(any(|| async { StatusCode::NOT_FOUND }))).await;
+        let s = store("", &base);
+        assert!(matches!(
+            s.head("missing.jpg").await,
+            Err(StorageError::NotFound)
+        ));
+        // an unreachable store is a backend error
+        let down = store("", "http://127.0.0.1:1");
+        assert!(matches!(
+            down.head("x").await,
+            Err(StorageError::Backend(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn head_reads_metadata() {
+        use axum::http::{HeaderMap, HeaderValue, StatusCode};
+        use axum::routing::any;
+        let base = serve(axum::Router::new().fallback(any(|| async {
+            let mut h = HeaderMap::new();
+            h.insert("content-type", HeaderValue::from_static("image/png"));
+            h.insert("content-length", HeaderValue::from_static("42"));
+            h.insert("etag", HeaderValue::from_static("\"abc123\""));
+            (StatusCode::OK, h)
+        })))
+        .await;
+        let info = store("env", &base).head("a.png").await.unwrap();
+        assert_eq!(info.size, 42);
+        assert_eq!(info.content_type, "image/png");
+        assert_eq!(info.etag, "abc123");
+    }
 }

@@ -17,3 +17,7 @@ async-trait.workspace = true
 chrono.workspace = true
 aws-sdk-s3 = { workspace = true, optional = true }
 thiserror.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+tokio.workspace = true
