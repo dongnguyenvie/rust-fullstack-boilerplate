@@ -14,6 +14,7 @@ use rb_kernel_db::{Conn, DbError};
 use rb_mod_users_port::AuthMember;
 use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
+use super::Accounts;
 use crate::domain::User;
 
 /// The keyset of the member directory: the JSON inside the cursor, as Go `DirectoryCursor` (field
@@ -123,6 +124,46 @@ pub trait Repository: Send + Sync {
         now: DateTime<Utc>,
         throttle: Duration,
     ) -> Result<(), DbError>;
+
+    /// Sets DELETED keeping the previous status, so a suspension or ban survives a restore; false
+    /// when the member is missing or already deleted.
+    async fn mark_deleted(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+        purge_after: DateTime<Utc>,
+        reason: Option<&str>,
+    ) -> Result<bool, DbError>;
+
+    /// Sets `status` back on a deleted, not purged account; false when it is not.
+    async fn restore(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError>;
+
+    /// Deleted, not purged accounts whose `purge_after` is before `before`, oldest first, as
+    /// `(id, purge_after)`.
+    async fn overdue_purges(
+        &self,
+        conn: Conn<'_>,
+        before: DateTime<Utc>,
+        limit: i64,
+    ) -> Result<Vec<(String, DateTime<Utc>)>, DbError>;
+
+    /// The storage keys of the member's data export files.
+    async fn export_storage_keys(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<String>, DbError>;
+
+    /// Deletes the data export rows and turns the row into the anonymised tombstone (ACC-61).
+    async fn purge_user(&self, conn: Conn<'_>, id: &str, now: DateTime<Utc>)
+    -> Result<(), DbError>;
 }
 
 /// The current-consent check (ACC-27): a member without it is refused with `CONSENT_REQUIRED` and
@@ -149,6 +190,7 @@ pub trait Photos: Send + Sync {
 /// The providers the users module consumes, bound at boot by `rb_app::modules::users`.
 #[derive(Clone)]
 pub struct Consumers {
+    pub accounts: std::sync::Arc<dyn Accounts>,
     pub consent: std::sync::Arc<dyn ConsentCheck>,
     pub blocks: std::sync::Arc<dyn Blocks>,
     pub photos: std::sync::Arc<dyn Photos>,

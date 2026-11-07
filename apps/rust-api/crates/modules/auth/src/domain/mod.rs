@@ -175,6 +175,41 @@ pub fn to_auth_user(m: &AuthMember) -> AuthUser {
     }
 }
 
+/// A row of `identities` (Go `model.Identity`): one sign-in method of a member.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Identity {
+    pub id: String,
+    pub user_id: String,
+    /// An `AuthProvider` string.
+    pub provider: String,
+    pub provider_user_id: String,
+    pub email: Option<String>,
+    pub email_verified: bool,
+    pub refresh_token_enc: Option<String>,
+    pub client_id: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// The `users.email` of a member who signed up with a phone number (Go `PhoneUserEmail`, ACC-152).
+pub fn phone_user_email(user_id: &str) -> String {
+    format!("phone-{user_id}{PHONE_EMAIL_SUFFIX}")
+}
+
+/// The ban-list form of an address (Go `CanonicalEmail`, ACC-73): lower case, no `+tag`, Gmail
+/// dots dropped.
+pub fn canonical_email(raw: &str) -> String {
+    let lower = raw.trim().to_lowercase();
+    let (local, domain) = lower.split_once('@').unwrap_or((lower.as_str(), ""));
+    let mut name = local.split_once('+').map_or(local, |(n, _)| n).to_owned();
+    let mut domain = domain.to_owned();
+    if domain == "gmail.com" || domain == "googlemail.com" {
+        domain = "gmail.com".to_owned();
+        name = name.replace('.', "");
+    }
+    format!("{name}@{domain}")
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -184,4 +219,8 @@ mod tests {
     #[test]
     #[ignore = "test ticket: unit: to_auth_user hides an @phone.invalid email"]
     fn auth_user_email() {}
+
+    #[test]
+    #[ignore = "test ticket: unit: canonical_email lowercases, drops +tag and Gmail dots, maps googlemail.com"]
+    fn canonical_email_rules() {}
 }

@@ -7,7 +7,7 @@ use rb_kernel_core::ids;
 use rb_kernel_db::{Conn, DbError, first};
 
 use crate::app::Repository;
-use crate::domain::{Consent, Session};
+use crate::domain::{Consent, Identity, Session};
 
 /// Postgres implementation of [`Repository`]. Stateless: the connection comes in as a [`Conn`].
 pub struct PgStore;
@@ -68,6 +68,42 @@ async fn exec(
         .await
         .map_err(DbError::from_sqlx)?
         .rows_affected())
+}
+
+/// Every column of `identities`; ids are cast to text.
+const IDENTITY_COLUMNS: &str = "id::text AS id, user_id::text AS user_id, provider, \
+    provider_user_id, email, email_verified, refresh_token_enc, client_id, created_at, updated_at";
+
+/// A row of `identities`.
+#[derive(sqlx::FromRow)]
+struct IdentityRow {
+    id: String,
+    user_id: String,
+    provider: String,
+    provider_user_id: String,
+    email: Option<String>,
+    email_verified: bool,
+    refresh_token_enc: Option<String>,
+    client_id: Option<String>,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<IdentityRow> for Identity {
+    fn from(r: IdentityRow) -> Self {
+        Self {
+            id: r.id,
+            user_id: r.user_id,
+            provider: r.provider,
+            provider_user_id: r.provider_user_id,
+            email: r.email,
+            email_verified: r.email_verified,
+            refresh_token_enc: r.refresh_token_enc,
+            client_id: r.client_id,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+        }
+    }
 }
 
 /// The query of one session row matching `clause`.
@@ -344,6 +380,57 @@ impl Repository for PgStore {
         .await
         .map_err(DbError::from_sqlx)
     }
+
+    async fn find_identity(
+        &self,
+        conn: Conn<'_>,
+        provider: &str,
+        subject: &str,
+    ) -> Result<Option<Identity>, DbError> {
+        let sql = format!(
+            "SELECT {IDENTITY_COLUMNS} FROM identities WHERE provider = $1 \
+             AND provider_user_id = $2 LIMIT 1"
+        );
+        let q = sqlx::query_as::<_, IdentityRow>(&sql)
+            .bind(provider)
+            .bind(subject);
+        Ok(first(conn, q).await?.map(Into::into))
+    }
+
+    async fn find_identity_by_verified_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<Identity>, DbError> {
+        let sql = format!(
+            "SELECT {IDENTITY_COLUMNS} FROM identities WHERE email = $1 AND email_verified LIMIT 1"
+        );
+        let q = sqlx::query_as::<_, IdentityRow>(&sql).bind(email);
+        Ok(first(conn, q).await?.map(Into::into))
+    }
+
+    async fn create_identity(&self, conn: Conn<'_>, row: &Identity) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query(
+                "INSERT INTO identities (id, user_id, provider, provider_user_id, email, \
+                 email_verified, refresh_token_enc, client_id, created_at, updated_at) VALUES \
+                 ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10)",
+            )
+            .bind(&row.id)
+            .bind(&row.user_id)
+            .bind(&row.provider)
+            .bind(&row.provider_user_id)
+            .bind(&row.email)
+            .bind(row.email_verified)
+            .bind(&row.refresh_token_enc)
+            .bind(&row.client_id)
+            .bind(row.created_at)
+            .bind(row.updated_at),
+        )
+        .await?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -363,4 +450,8 @@ mod tests {
     #[test]
     #[ignore = "test ticket: repo: has_consent per document and version; shares_device across two members"]
     fn consents_and_devices() {}
+
+    #[test]
+    #[ignore = "test ticket: repo: create_identity is a unique violation on a taken provider subject; find_identity_by_verified_email skips unverified rows"]
+    fn identities() {}
 }

@@ -11,9 +11,9 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, DbError};
 use rb_mod_auth_port::{AppealOffer, BanListQuery};
-use rb_mod_users_port::AuthMember;
+use rb_mod_users_port::{AuthMember, CreateAuthMemberError};
 
-use crate::domain::{Consent, Session};
+use crate::domain::{Consent, Identity, Session};
 
 /// The `sessions` and `consents` tables (Go `storage/sessions.go`, `storage/consents.go`).
 #[async_trait]
@@ -91,6 +91,22 @@ pub trait Repository: Send + Sync {
     async fn create_consents(&self, conn: Conn<'_>, rows: &[Consent]) -> Result<(), DbError>;
     /// Whether the two members were ever signed in on the same device id (SUB-35).
     async fn shares_device(&self, conn: Conn<'_>, a: &str, b: &str) -> Result<bool, DbError>;
+    /// The identity of `provider` and `subject`, or `None` (Go `FindIdentity`).
+    async fn find_identity(
+        &self,
+        conn: Conn<'_>,
+        provider: &str,
+        subject: &str,
+    ) -> Result<Option<Identity>, DbError>;
+    /// An identity holding `email` as verified, or `None` (Go `FindIdentityByVerifiedEmail`).
+    async fn find_identity_by_verified_email(
+        &self,
+        conn: Conn<'_>,
+        email: &str,
+    ) -> Result<Option<Identity>, DbError>;
+    /// Inserts the identity; a taken provider subject is a unique violation (`DbError`
+    /// `constraint_kind` `Unique`).
+    async fn create_identity(&self, conn: Conn<'_>, row: &Identity) -> Result<(), DbError>;
 }
 
 /// The members table as sign-in needs it (Go `biz.Members`); adapted from
@@ -99,6 +115,11 @@ pub trait Repository: Send + Sync {
 pub trait Members: Send + Sync {
     /// The member, or `None`.
     async fn find(&self, conn: Conn<'_>, id: &str) -> Result<Option<AuthMember>, AppError>;
+    /// Inserts the member (sign-up); a taken email or phone is
+    /// [`CreateAuthMemberError::Conflict`].
+    async fn create(&self, conn: Conn<'_>, m: &AuthMember) -> Result<(), CreateAuthMemberError>;
+    /// Sets the display name.
+    async fn set_name(&self, conn: Conn<'_>, id: &str, name: &str) -> Result<(), AppError>;
     /// Stamps `last_active_at` at most once per `throttle`.
     async fn touch_last_active(
         &self,
@@ -141,8 +162,6 @@ pub trait SanctionAppeals: Send + Sync {
 pub struct Consumers {
     pub members: Arc<dyn Members>,
     pub legal: Arc<dyn Legal>,
-    /// Read by the sign-in operations (RB-3.4, RB-3.5).
     pub ban_list: Arc<dyn BanListChecker>,
-    /// Read by the sign-in operations (RB-3.4, RB-3.5).
     pub appeals: Arc<dyn SanctionAppeals>,
 }
