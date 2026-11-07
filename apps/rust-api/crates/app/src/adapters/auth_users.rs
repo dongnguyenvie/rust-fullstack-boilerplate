@@ -7,7 +7,7 @@ use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_db::Conn;
 use rb_kernel_platform::Deps;
-use rb_mod_auth::{AuthMember, Members};
+use rb_mod_auth::{AuthMember, CreateAuthMemberError, Members};
 use rb_mod_users::{AuthMembersProvider, UsersModule};
 
 /// The users `AuthMembersProvider` as the auth module's [`Members`].
@@ -29,6 +29,14 @@ impl AuthUsers {
 impl Members for AuthUsers {
     async fn find(&self, conn: Conn<'_>, id: &str) -> Result<Option<AuthMember>, AppError> {
         self.members.find(conn, id).await
+    }
+
+    async fn create(&self, conn: Conn<'_>, m: &AuthMember) -> Result<(), CreateAuthMemberError> {
+        self.members.create(conn, m).await
+    }
+
+    async fn set_name(&self, conn: Conn<'_>, id: &str, name: &str) -> Result<(), AppError> {
+        self.members.set_name(conn, id, name).await
     }
 
     async fn touch_last_active(

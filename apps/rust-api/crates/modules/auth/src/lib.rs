@@ -1,7 +1,7 @@
 //! `rb_mod_auth`: sessions (issue, refresh, list, revoke, sign out), consent to the legal
 //! documents, the member token validator every `MemberAuth` runs, and the auth events. Port of Go
-//! `apps/api/module/auth` (RB-3.3, ACC-25..27, ACC-30.., ACC-90..96); the sign-in operations come
-//! with RB-3.4 and RB-3.5.
+//! `apps/api/module/auth` (RB-3.3, ACC-25..27, ACC-30.., ACC-90..96), email and phone OTP sign-in
+//! (RB-3.4, ACC-1..11, ACC-70..74, ACC-150..160); the provider sign-ins come with RB-3.5.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.
@@ -29,7 +29,7 @@ use crate::app::{Components, Settings, UseCases};
 /// The DTOs and topics of the module, for `rb_app` adapters.
 pub use rb_mod_auth_port as port;
 /// The member shape of [`Members`], from the users port.
-pub use rb_mod_users_port::AuthMember;
+pub use rb_mod_users_port::{AuthMember, CreateAuthMemberError};
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "auth";
@@ -64,10 +64,19 @@ impl AuthModule {
             limiter: deps.ratelimit.clone(),
             tokens: deps.tokens.clone(),
             guards: deps.guards.clone(),
+            mail: deps.mail.clone(),
+            sms: deps.sms.clone(),
+            analytics: deps.analytics.clone(),
             settings: Settings {
                 access_ttl: auth.access_ttl,
                 refresh_ttl: auth.refresh_ttl,
                 max_sessions: auth.max_sessions,
+                otp_secret: auth
+                    .otp_secret
+                    .as_ref()
+                    .map(|s| s.expose().clone())
+                    .unwrap_or_default(),
+                allowed_countries: deps.config.sms.allowed_countries.clone(),
             },
             consents: consent_provider(deps, consumers.legal.clone()),
             consumers,

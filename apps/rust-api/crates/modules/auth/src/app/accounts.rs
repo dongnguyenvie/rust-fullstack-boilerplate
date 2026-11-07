@@ -1,10 +1,12 @@
-//! The provider the users module consumes (Go `port.Accounts`, the session part): start a session,
-//! revoke every session, the consent check and the restore token (RB-3.6 and RB-3.7 adapt it).
+//! The provider the users module consumes (Go `port.Accounts`): start a session, revoke every
+//! session, the consent check, the restore token and the codes of the contact change flows
+//! (RB-3.6 and RB-3.7 adapt it).
 
 use std::sync::Arc;
 
 use rb_kernel_core::AppError;
-use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput};
+use rb_kernel_core::enums::Locale;
+use rb_mod_auth_port::{AuthPayload, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone};
 
 use super::UseCases;
 use crate::domain::{
@@ -92,6 +94,62 @@ impl AccountsProvider {
             .await
             .map_err(AppError::internal)?;
         Ok(Some(String::from_utf8_lossy(&raw).into_owned()))
+    }
+
+    /// Mails a code to an address (Go `RequestEmailOtp`; the email change flow, ACC-155).
+    pub async fn request_email_otp(
+        &self,
+        email: &str,
+        locale: Locale,
+        ip: &str,
+    ) -> Result<OtpChallenge, AppError> {
+        self.cases.request_email_otp(email, locale, ip).await
+    }
+
+    /// The verified email of an email challenge, burning it (Go `VerifyOtp.Email`).
+    pub async fn verify_email_otp(
+        &self,
+        challenge_id: &str,
+        code: &str,
+    ) -> Result<String, AppError> {
+        self.cases.verify_email_code(challenge_id, code).await
+    }
+
+    /// Parses a typed number (Go `ParsePhone`, ACC-150, ACC-151).
+    pub fn parse_phone(&self, raw: &str, country: &str) -> Result<ParsedPhone, AppError> {
+        self.cases.parse_phone(raw, country)
+    }
+
+    /// Texts a code to a parsed number (Go `RequestPhoneOtp`; the phone change flow, ACC-157).
+    pub async fn request_phone_otp(
+        &self,
+        phone: &ParsedPhone,
+        locale: Locale,
+        ip: &str,
+    ) -> Result<OtpChallenge, AppError> {
+        self.cases.request_phone_otp(phone, locale, ip).await
+    }
+
+    /// The verified E.164 number of a phone challenge, burning it (Go `VerifyOtp.Phone`).
+    pub async fn verify_phone_otp(
+        &self,
+        challenge_id: &str,
+        code: &str,
+    ) -> Result<String, AppError> {
+        self.cases.verify_phone_code(challenge_id, code).await
+    }
+
+    /// Texts the old number that the account moved (Go `SendPhoneChangedNotice`, ACC-158); best
+    /// effort.
+    pub async fn send_phone_changed_notice(
+        &self,
+        previous_e164: &str,
+        new_e164: &str,
+        locale: Locale,
+    ) {
+        self.cases
+            .send_phone_changed_notice(previous_e164, new_e164, locale)
+            .await;
     }
 }
 

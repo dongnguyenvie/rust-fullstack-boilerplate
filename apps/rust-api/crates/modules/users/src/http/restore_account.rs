@@ -19,6 +19,7 @@ use crate::domain::clip_user_agent;
 
 // The device a session belongs to.
 #[derive(Debug, Deserialize, ToSchema)]
+#[schema(as = RestoreDeviceInput)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct DeviceInput {
     /// UUID generated and persisted by the client

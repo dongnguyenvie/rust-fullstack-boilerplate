@@ -4,11 +4,16 @@
 
 mod accept_consent;
 mod my_sessions;
+mod phone_countries;
 mod refresh_session;
+mod request_email_otp;
+mod request_phone_otp;
 mod revoke_session;
 mod schemas;
 mod sign_out;
 mod sign_out_everywhere;
+mod verify_email_otp;
+mod verify_phone_otp;
 
 use std::sync::Arc;
 
@@ -25,6 +30,11 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(sign_out::sign_out))
         .routes(routes!(sign_out_everywhere::sign_out_everywhere))
         .routes(routes!(accept_consent::accept_consent))
+        .routes(routes!(request_email_otp::request_email_otp))
+        .routes(routes!(verify_email_otp::verify_email_otp))
+        .routes(routes!(phone_countries::phone_countries))
+        .routes(routes!(request_phone_otp::request_phone_otp))
+        .routes(routes!(verify_phone_otp::verify_phone_otp))
         // gen:operations
         .with_state(cases)
 }

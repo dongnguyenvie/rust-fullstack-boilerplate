@@ -101,3 +101,21 @@ pub struct AppealOffer {
     /// Single-use, 30 min; only with `appeal_status` `NONE`.
     pub appeal_token: Option<String>,
 }
+
+/// An issued code (Go `port.OtpChallenge`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtpChallenge {
+    pub challenge_id: String,
+    pub resend_available_at: DateTime<Utc>,
+}
+
+/// A number typed by the member (Go `port.ParsedPhone`, ACC-150, ACC-151).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParsedPhone {
+    /// `+84912345678`.
+    pub e164: String,
+    /// ISO 3166-1 alpha-2.
+    pub country: String,
+    /// The calling code plus the first 4 national digits (ACC-153 limits).
+    pub prefix: String,
+}
