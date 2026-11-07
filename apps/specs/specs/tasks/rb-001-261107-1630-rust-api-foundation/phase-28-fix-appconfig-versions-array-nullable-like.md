@@ -3,19 +3,21 @@ title: "RB-1.28 Fix: appconfig: versions array nullable like the Go contract"
 id: RB-1.28
 kind: phase
 plan: RB-1
-status: todo
+status: in-progress
 area: rust
 model: haiku
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-28
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 28
+started: "2026-11-07"
+started_at: "2026-11-07T13:18:42.218Z"
 ---
 
 # RB-1.28 Fix: appconfig: versions array nullable like the Go contract
@@ -30,7 +32,7 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 
 ## Files owned
 
-- Modify: <!-- the implementation files the fix touches; not the tests -->
+- Modify: `apps/rust-api/crates/modules/appconfig/src/http/legal_document_versions.rs`
 
 ## Steps
 
@@ -41,8 +43,23 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 
 ## Gates
 
-- [ ] <!-- fast checks only (`pnpm gates:rust`); RB-1.20 reruns the tests -->
+- [x] fast checks only (`pnpm gates:rust`); RB-1.20 reruns the tests
 
 ## Notes
 
+- No runnable failing test: the Bug entry names none. The only test near this code is the
+  `#[ignore]`d stub `legal_document_versions_http` in the same file (a placeholder for RB-1.20).
+  Reproduced by reading the Go handler and the regenerated schema instead.
+- Go handler (`apps/api/module/appconfig/transport/http/legal_document_versions.go`) builds the list
+  with `make(..., 0, n)`, so it sends `[]`, never `null`. The Rust handler now wraps the list in
+  `Some(...)`, so it also sends `[]`.
+- Schema: `versions` is now `Option<Vec<Version>>` with `required`; `pnpm --filter rust-api openapi`
+  gives `type: [array, "null"]` with `items` ref to `Version`, the same as `apps/api/openapi.yaml`.
+- Checks run: `pnpm gates:rust` passes; `pnpm --filter rust-api check:contract` passes (4 operations).
+- Tests needed (RB-1.20): http, `GET /v1/legal-documents` returns `{"versions": []}` (not null) when
+  no version is listed, and the three types with `null` version when unpublished; an openapi
+  assertion that `versions` is nullable.
+
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)

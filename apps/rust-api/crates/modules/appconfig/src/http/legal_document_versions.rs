@@ -28,7 +28,9 @@ pub struct Version {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LegalDocumentVersionsOutputBody {
-    versions: Vec<Version>,
+    // Nullable in the Go contract; the handler always sends a list (`[]` when empty), as Go does.
+    #[schema(required = true)]
+    versions: Option<Vec<Version>>,
 }
 
 #[utoipa::path(
@@ -52,7 +54,9 @@ pub(super) async fn legal_document_versions(
             published_at: v.published_at,
         })
         .collect();
-    Ok(Json(LegalDocumentVersionsOutputBody { versions }))
+    Ok(Json(LegalDocumentVersionsOutputBody {
+        versions: Some(versions),
+    }))
 }
 
 #[cfg(test)]
