@@ -50,6 +50,8 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 
 ## Notes
 
+- From RB-1.8: the cache/pubsub contract stubs need driver factories (memory, redis when REDIS_URL is set) supplied by the test phase. (from RB-1.8)
+
 ## Log
 
 - 2026-11-07 waiting for RB-1.22 too
