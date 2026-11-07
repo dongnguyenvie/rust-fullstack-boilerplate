@@ -3,7 +3,7 @@ title: "RB-3.13 Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, 
 id: RB-3.13
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -17,7 +17,8 @@ created: 2026-11-08
 updated: "2026-11-08"
 order: 13
 started: "2026-11-08"
-started_at: "2026-11-07T20:46:22.148Z"
+finished: "2026-11-08"
+minutes: 2
 ---
 
 # RB-3.13 Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, data export)
@@ -50,3 +51,4 @@ Plan: [RB-3](./plan) · found by [RB-3.10](./phase-10-tests-a-users-and-auth-con
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 2m: users deleteAccount/restoreAccount/data export match Go; AuthPayload/DeviceInput/AuthUser schemas shared via rb_mod_auth_port::schemas; check:rust-contract 0 diffs, gates:rust green
