@@ -7,12 +7,14 @@ use crate::{Reader, Secret};
 
 type Sec = Option<Secret<String>>;
 
-/// Component driver (CACHE_DRIVER, PUBSUB_DRIVER, QUEUE_DRIVER).
+/// Component driver (CACHE_DRIVER, PUBSUB_DRIVER, QUEUE_DRIVER). `Postgres` is accepted by
+/// QUEUE_DRIVER only (apalis-sql on the app database; the tables come from a goose migration).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Driver {
     #[default]
     Memory,
     Redis,
+    Postgres,
 }
 
 /// DEPLOY_MODE (ENG-488).
@@ -255,19 +257,27 @@ impl Redis {
     }
 }
 
-fn driver(r: &mut Reader, name: &'static str) -> Driver {
-    match r.string(name, "memory").as_str() {
-        "memory" => Driver::Memory,
-        "redis" => Driver::Redis,
-        other => {
-            r.push(crate::ConfigError::Invalid {
-                var: name,
-                value: other.to_string(),
-                reason: "is not implemented (memory, redis)".into(),
-            });
-            Driver::Memory
-        }
+/// Values a component driver variable accepts, with their driver.
+const COMPONENT_DRIVERS: &[(&str, Driver)] =
+    &[("memory", Driver::Memory), ("redis", Driver::Redis)];
+const QUEUE_DRIVERS: &[(&str, Driver)] = &[
+    ("memory", Driver::Memory),
+    ("redis", Driver::Redis),
+    ("postgres", Driver::Postgres),
+];
+
+fn driver(r: &mut Reader, name: &'static str, accepted: &[(&str, Driver)]) -> Driver {
+    let value = r.string(name, "memory");
+    if let Some((_, d)) = accepted.iter().find(|(k, _)| *k == value) {
+        return *d;
     }
+    let names: Vec<&str> = accepted.iter().map(|(k, _)| *k).collect();
+    r.push(crate::ConfigError::Invalid {
+        var: name,
+        value,
+        reason: format!("is not implemented ({})", names.join(", ")),
+    });
+    Driver::Memory
 }
 
 impl Drivers {
@@ -285,9 +295,9 @@ impl Drivers {
             }
         };
         Self {
-            cache: driver(r, "CACHE_DRIVER"),
-            pubsub: driver(r, "PUBSUB_DRIVER"),
-            queue: driver(r, "QUEUE_DRIVER"),
+            cache: driver(r, "CACHE_DRIVER", COMPONENT_DRIVERS),
+            pubsub: driver(r, "PUBSUB_DRIVER", COMPONENT_DRIVERS),
+            queue: driver(r, "QUEUE_DRIVER", QUEUE_DRIVERS),
             deploy_mode,
             jobs_workers: !r.string("JOBS_WORKERS", "on").eq_ignore_ascii_case("off"),
         }
