@@ -3,18 +3,21 @@ title: "RB-3.2 Module users core: account, onboarding, locale, directory, AuthMe
 id: RB-3.2
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-2
 blocked_by: [RB-3.1]
 specs: [ACC-100, ACC-180, ACC-190]
 created: 2026-11-07
 updated: "2026-11-07"
 order: 2
+started: "2026-11-07"
+finished: "2026-11-07"
+minutes: 9
 ---
 
 # RB-3.2 Module users core: account, onboarding, locale, directory, AuthMember provider
@@ -73,5 +76,28 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+Shipped: `rb_mod_users` and `rb_mod_users_port`; the six operations equal to Go (`pnpm check:rust-contract`: 10 operations match); `users.onboarded` (payload `{userId}`) published inside the `completeOnboarding` transaction; `AuthMembersProvider` (find, create, set_name, touch_last_active) from `UsersModule::auth_members()` for RB-3.3 to adapt.
+
+Decisions:
+- Go puts `MemberAuth` then `ConsentGuard` on all six operations; the `ConsentedMember` extractor (`http/schemas.rs`) does the same in that order.
+- The directory cursor is the Go JSON (`{"At","ID"}`), so either API reads the other's cursors.
+- huma validations done by hand with a 422 `VALIDATION_FAILED`: `firstName` max 100, `first` 1..50, `query` max 100.
+- `completeOnboarding` drives `db.begin()` / commit itself: `in_tx` cannot borrow `self` in its closure.
+- The consent trait is `ConsentCheck` in `app/ports.rs`; RB-3.7 creates the `accounts.rs` one.
+
+New dependencies (exact pins, workspace): `regex 1.13.1` (the Unicode first-name patterns), `unicode-normalization 0.1.26` (NFC / NFKC / NFD for the first-name and social-handle rules). Both were already in `Cargo.lock`.
+
+Outside *Files owned* (additive): `crates/app/src/adapters/{users_auth,users_photos,users_safety}.rs` and their `mod` lines in `adapters/mod.rs`; `async-trait` in `crates/app/Cargo.toml`. Consumer traits are no-ops: photos `TODO(RB-7.3)`, safety blocked ids `TODO(RB-7.2)`, auth consent `TODO(RB-3.3)` (returns true).
+
+Tests needed (stubs are `#[ignore]` next to the code):
+- unit `domain/first_name.rs`: Unicode, length, social-handle cases.
+- unit `app/members.rs`, `app/member.rs`, `app/consent.rs`: paging newest first, malformed cursor, blocked members dropped, `CONSENT_REQUIRED`.
+- repo `infra/store.rs`: `list_directory` filters and keyset; `create_auth_member` conflict; `touch_last_active` once per window.
+- integration `app/publish_onboarded.rs`: one outbox row that rolls back with the transaction.
+- http, one per operation in `http/*.rs`: contract and problem codes (401, 403 `CONSENT_REQUIRED`, 404, 422).
+
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 9m: users module: six operations equal to Go, users.onboarded, AuthMembersProvider; consumer traits no-op

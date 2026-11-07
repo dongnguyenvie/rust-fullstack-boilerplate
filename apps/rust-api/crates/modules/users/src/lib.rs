@@ -1,0 +1,72 @@
+//! `rb_mod_users`: the member's own account (`me`, onboarding, locale), the member directory and
+//! the [`AuthMembersProvider`] the auth module signs in through. Port of Go `apps/api/module/users`
+//! (RB-3.2); the lifecycle, identities and export operations come with RB-3.7 and RB-3.8.
+//!
+//! Layout every module follows (RB-1 Design):
+//! - [`domain`]: entities and rules, no IO.
+//! - [`app`]: one use case per file on [`app::UseCases`].
+//! - [`infra`]: the sqlx repository.
+//! - [`http`]: one file per operation (handler, query / path / body DTOs), plus the router.
+//!
+//! `UsersModule::new` only wires structs: no query, no dial (the offline build of
+//! `rb_bin_cli openapi` calls it).
+
+pub mod app;
+pub mod domain;
+pub mod http;
+pub mod infra;
+
+use std::sync::Arc;
+
+use rb_kernel_platform::{Deps, Module, ModuleRouter};
+
+pub use crate::app::{AuthMembersProvider, Blocks, ConsentCheck, Consumers, Photos};
+use crate::app::{Components, UseCases};
+
+/// The module name: the tag of its operations and its job lane.
+pub const NAME: &str = "users";
+
+/// The users module, built once at boot by `rb_app::modules::users`.
+pub struct UsersModule {
+    cases: Arc<UseCases>,
+}
+
+impl UsersModule {
+    /// Wires the repository and the use cases on the shared components and the consumed providers.
+    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
+        Self {
+            cases: Arc::new(UseCases::new(Components {
+                repo: Arc::new(infra::PgStore),
+                db: deps.db.clone(),
+                clock: deps.clock.clone(),
+                jobs: deps.jobs.clone(),
+                events: deps.events.clone(),
+                analytics: deps.analytics.clone(),
+                guards: deps.guards.clone(),
+                consumers,
+            })),
+        }
+    }
+
+    /// The provider the auth module consumes through the port crate (RB-3.3 adapts it).
+    pub fn auth_members(&self) -> Arc<AuthMembersProvider> {
+        Arc::new(AuthMembersProvider::new(self.cases.clone()))
+    }
+}
+
+impl Module for UsersModule {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn router(&self) -> ModuleRouter {
+        http::router(self.cases.clone())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: router exposes the operations of the module under tag users"]
+    fn router_operations() {}
+}

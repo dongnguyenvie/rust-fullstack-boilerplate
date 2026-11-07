@@ -1,0 +1,282 @@
+use std::time::Duration;
+
+use async_trait::async_trait;
+use chrono::{DateTime, Utc};
+use rb_kernel_db::{Conn, DbError, first};
+use rb_mod_users_port::AuthMember;
+
+use crate::app::{DirectoryQuery, Repository};
+use crate::domain::User;
+
+/// Postgres implementation of [`Repository`]. Stateless: the connection comes in as a [`Conn`].
+pub struct PgStore;
+
+/// Every column the module reads; ids are cast to text.
+const COLUMNS: &str = "id::text AS id, email, phone, name, status, suspended_until, first_name, \
+    last_active_at, time_zone, locale, onboarding_completed_at, deleted_at, purge_after, \
+    purged_at, deletion_reason, status_before_deletion, created_at, updated_at";
+
+/// A row of `users`.
+#[derive(sqlx::FromRow)]
+struct UserRow {
+    id: String,
+    email: String,
+    phone: Option<String>,
+    name: Option<String>,
+    status: String,
+    suspended_until: Option<DateTime<Utc>>,
+    first_name: Option<String>,
+    last_active_at: Option<DateTime<Utc>>,
+    time_zone: String,
+    locale: String,
+    onboarding_completed_at: Option<DateTime<Utc>>,
+    deleted_at: Option<DateTime<Utc>>,
+    purge_after: Option<DateTime<Utc>>,
+    purged_at: Option<DateTime<Utc>>,
+    deletion_reason: Option<String>,
+    status_before_deletion: Option<String>,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<UserRow> for User {
+    fn from(r: UserRow) -> Self {
+        Self {
+            id: r.id,
+            email: r.email,
+            phone: r.phone,
+            name: r.name,
+            status: r.status,
+            suspended_until: r.suspended_until,
+            first_name: r.first_name,
+            last_active_at: r.last_active_at,
+            time_zone: r.time_zone,
+            locale: r.locale,
+            onboarding_completed_at: r.onboarding_completed_at,
+            deleted_at: r.deleted_at,
+            purge_after: r.purge_after,
+            purged_at: r.purged_at,
+            deletion_reason: r.deletion_reason,
+            status_before_deletion: r.status_before_deletion,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+        }
+    }
+}
+
+/// A `LIKE` pattern matching `s` literally: `\`, `%` and `_` escaped (Go `escapeLike`).
+fn like_contains(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('%');
+    for c in s.chars() {
+        if matches!(c, '\\' | '%' | '_') {
+            out.push('\\');
+        }
+        out.push(c);
+    }
+    out.push('%');
+    out
+}
+
+/// Runs one statement and returns the rows it changed.
+async fn exec(
+    conn: Conn<'_>,
+    q: sqlx::query::Query<'_, sqlx::Postgres, sqlx::postgres::PgArguments>,
+) -> Result<u64, DbError> {
+    let mut guard = conn.acquire().await?;
+    Ok(q.execute(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?
+        .rows_affected())
+}
+
+#[async_trait]
+impl Repository for PgStore {
+    async fn find_user(&self, conn: Conn<'_>, id: &str) -> Result<Option<User>, DbError> {
+        // A malformed id is no row: the uuid cast would fail the query instead.
+        if !rb_kernel_core::ids::valid(id) {
+            return Ok(None);
+        }
+        let row: Option<UserRow> = first(
+            conn,
+            sqlx::query_as(&format!("SELECT {COLUMNS} FROM users WHERE id = $1::uuid")).bind(id),
+        )
+        .await?;
+        Ok(row.map(Into::into))
+    }
+
+    async fn set_first_name(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        first_name: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("UPDATE users SET first_name = $2, updated_at = $3 WHERE id = $1::uuid")
+                .bind(id)
+                .bind(first_name)
+                .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn set_locale(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        locale: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("UPDATE users SET locale = $2, updated_at = $3 WHERE id = $1::uuid")
+                .bind(id)
+                .bind(locale)
+                .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn complete_onboarding(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError> {
+        let n = exec(
+            conn,
+            sqlx::query(
+                "UPDATE users SET status = 'ACTIVE', onboarding_completed_at = $2, updated_at = $2 \
+                 WHERE id = $1::uuid AND status = 'ONBOARDING' AND onboarding_completed_at IS NULL",
+            )
+            .bind(id)
+            .bind(now),
+        )
+        .await?;
+        Ok(n > 0)
+    }
+
+    async fn list_directory(
+        &self,
+        conn: Conn<'_>,
+        q: &DirectoryQuery,
+    ) -> Result<Vec<User>, DbError> {
+        let mut sql = format!(
+            "SELECT {COLUMNS} FROM users WHERE status = 'ACTIVE' AND id <> $1::uuid \
+             AND id <> ALL($2::uuid[])"
+        );
+        let mut n = 2;
+        if !q.query.is_empty() {
+            n += 1;
+            sql.push_str(&format!(" AND first_name ILIKE ${n}"));
+        }
+        if q.after.is_some() {
+            sql.push_str(&format!(
+                " AND (created_at, id) < (${}::timestamptz, ${}::uuid)",
+                n + 1,
+                n + 2
+            ));
+            n += 2;
+        }
+        sql.push_str(&format!(
+            " ORDER BY created_at DESC, id DESC LIMIT ${}",
+            n + 1
+        ));
+        let mut query = sqlx::query_as::<_, UserRow>(&sql)
+            .bind(&q.viewer_id)
+            .bind(&q.exclude);
+        if !q.query.is_empty() {
+            query = query.bind(like_contains(&q.query));
+        }
+        if let Some((at, id)) = &q.after {
+            query = query.bind(*at).bind(id);
+        }
+        let mut guard = conn.acquire().await?;
+        let rows = query
+            .bind(q.limit)
+            .fetch_all(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn create_auth_member(&self, conn: Conn<'_>, m: &AuthMember) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query(
+                "INSERT INTO users (id, email, phone, name, status, suspended_until, deleted_at, \
+                 purge_after, purged_at, onboarding_completed_at, created_at, updated_at) \
+                 VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            )
+            .bind(&m.id)
+            .bind(&m.email)
+            .bind(&m.phone)
+            .bind(&m.name)
+            .bind(&m.status)
+            .bind(m.suspended_until)
+            .bind(m.deleted_at)
+            .bind(m.purge_after)
+            .bind(m.purged_at)
+            .bind(m.onboarding_completed_at)
+            .bind(m.created_at)
+            .bind(m.updated_at),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn set_auth_member_name(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        name: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("UPDATE users SET name = $2, updated_at = $3 WHERE id = $1::uuid")
+                .bind(id)
+                .bind(name)
+                .bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn touch_last_active(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+        throttle: Duration,
+    ) -> Result<(), DbError> {
+        let window =
+            chrono::Duration::from_std(throttle).unwrap_or_else(|_| chrono::Duration::zero());
+        exec(
+            conn,
+            sqlx::query(
+                "UPDATE users SET last_active_at = $2 WHERE id = $1::uuid \
+                 AND (last_active_at IS NULL OR last_active_at < $3)",
+            )
+            .bind(id)
+            .bind(now)
+            .bind(now - window),
+        )
+        .await?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::like_contains;
+
+    #[test]
+    fn like_escapes() {
+        assert_eq!(like_contains("a%b_c\\"), "%a\\%b\\_c\\\\%");
+    }
+}
