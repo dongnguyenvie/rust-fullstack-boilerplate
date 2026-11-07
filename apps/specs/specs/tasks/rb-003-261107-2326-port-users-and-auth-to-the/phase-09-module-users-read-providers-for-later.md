@@ -3,7 +3,7 @@ title: "RB-3.9 Module users: read providers for later modules (users_port DTOs)"
 id: RB-3.9
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 9
 started: "2026-11-08"
-started_at: "2026-11-07T17:18:04.052Z"
+finished: "2026-11-08"
+minutes: 1
 ---
 
 # RB-3.9 Module users: read providers for later modules (users_port DTOs)
@@ -105,3 +106,4 @@ DTOs: `rb_mod_users_port::{chats, support, subscriptions, safety, notifications}
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 1m: Users read providers (chats, support, subscriptions, safety, notifications) on rb_mod_users with DTOs in rb_mod_users_port; safety identities partial until RB-3.6
