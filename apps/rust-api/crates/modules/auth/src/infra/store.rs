@@ -633,26 +633,3 @@ impl Repository for PgStore {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: create_session replaces the same device and revokes the oldest beyond max_sessions"]
-    fn create_session_cap() {}
-
-    #[test]
-    #[ignore = "test ticket: repo: rotate_session moves the hash once; a second rotation with the old hash changes nothing"]
-    fn rotate_session_once() {}
-
-    #[test]
-    #[ignore = "test ticket: repo: revoke_own_session ignores another member's session; revoke_all_sessions returns the live ids"]
-    fn revoke_sessions() {}
-
-    #[test]
-    #[ignore = "test ticket: repo: has_consent per document and version; shares_device across two members"]
-    fn consents_and_devices() {}
-
-    #[test]
-    #[ignore = "test ticket: repo: create_identity is a unique violation on a taken provider subject; find_identity_by_verified_email skips unverified rows"]
-    fn identities() {}
-}

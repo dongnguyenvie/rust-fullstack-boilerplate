@@ -134,10 +134,3 @@ pub(super) async fn mail_audience(
         })
         .collect())
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: mail_audience keeps the MKT-9 filter and the after-id keyset in id order"]
-    fn mail_audience_repo() {}
-}

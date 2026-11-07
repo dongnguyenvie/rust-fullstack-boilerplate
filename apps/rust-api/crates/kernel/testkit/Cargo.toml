@@ -6,3 +6,9 @@ publish = false
 
 [lints]
 workspace = true
+
+[dependencies]
+rb_kernel_core = { path = "../core" }
+rb_kernel_db = { path = "../db" }
+chrono.workspace = true
+sqlx.workspace = true
