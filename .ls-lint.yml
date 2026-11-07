@@ -6,6 +6,11 @@ ls:
     .go: snakecase
     .sql: regex:^[0-9]{14}_[a-z0-9_]+$
 
+  apps/rust-api/crates:
+    # Rust conventions (RB-1 Design): crate folders and .rs files snake_case.
+    .dir: snakecase
+    .rs: snakecase
+
   apps/mobile/src:
     .dir: kebab-case
     .ts: kebab-case
@@ -66,6 +71,7 @@ ignore:
   - .git
   - .worktrees
   - apps/mobile/.expo
+  - apps/rust-api/target
   - apps/mobile/src/core/api/__generated__
   - apps/web/app/core/api/__generated__
   # shadcn-vue CLI output (PascalCase .vue files, kept as generated, ENG-263)

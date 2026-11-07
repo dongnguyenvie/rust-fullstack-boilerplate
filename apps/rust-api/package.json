@@ -1,0 +1,13 @@
+{
+  "name": "rust-api",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "cargo run -p rb_bin_api",
+    "format": "cargo fmt --all",
+    "format:check": "cargo fmt --all --check",
+    "lint": "cargo clippy --workspace --all-targets -- -D warnings",
+    "typecheck": "cargo check --workspace --all-targets",
+    "test": "cargo test --workspace"
+  }
+}
