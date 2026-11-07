@@ -157,6 +157,7 @@ RB-1.20.
 - 2026-11-07 Time crate is chrono (ENG rule from RB-1.2): RB-1.4 replaces the time pin with chrono in [workspace.dependencies] and switches utoipa/sqlx features to chrono. Workspace members are crates/{bins,kernel,infra,modules}/* plus crates/app; a crate outside those (e.g. a tools crate) adds its own members line.
 - 2026-11-07 The 422 code for a request the schema refuses is VALIDATION_FAILED, as the Go API sends it (common/apperror/problem/problem.go); RB-1.7 uses it. Crate prefix for modules is rb_mod_* (workspace). infra crates may depend on other infra crates (realtime on pubsub).
 - 2026-11-07 Repositories take rb_kernel_db::Conn (not impl PgExecutor), so app-layer traits stay sqlx-free and object safe.
+- 2026-11-07 One sqlx and one redis version in the tree: the workspace uses the sqlx and redis lines apalis 0.7 depends on (sqlx 0.8, redis 0.32), so the queue shares the app's PgPool and no crate is compiled twice.
 
 ## Phases
 
@@ -171,7 +172,7 @@ RB-1.20.
 | [RB-1.7](./phase-07-kernel-http) | kernel/http and bins/api: router, middleware, health, shutdown, OpenAPI | rust | opus | no | RB-1.4, RB-1.5 |
 | [RB-1.8](./phase-08-infra-cache-pubsub) | infra cache, pubsub, ratelimit: traits, memory and redis drivers | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.9](./phase-09-infra-queue) | infra queue: apalis wrapper, jobs, schedules, drivers | rust | opus | no | RB-1.6 |
-| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9 |
+| [RB-1.10](./phase-10-infra-events) | infra events: outbox publish, relay, listeners | rust | opus | no | RB-1.6, RB-1.9, RB-1.24 |
 | [RB-1.11](./phase-11-infra-messaging) | infra mailer, sms, push | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.12](./phase-12-infra-storage) | infra storage and imageproc: opendal S3 presign, image | rust | sonnet | no | RB-1.4, RB-1.5 |
 | [RB-1.13](./phase-13-infra-security) | infra security, audit, observability | rust | sonnet | no | RB-1.4, RB-1.5, RB-1.6 |
@@ -181,10 +182,12 @@ RB-1.20.
 | [RB-1.17](./phase-17-checks) | Checks: contract, enums and shared constants | rust | sonnet | no | RB-1.16, RB-1.21 |
 | [RB-1.18](./phase-18-generators) | Generators: rust module, operation, job, event | rust | sonnet | no | RB-1.16 |
 | [RB-1.19](./phase-19-docs) | Docs: Rust API architecture and agent guides | docs | sonnet | no | RB-1.2, RB-1.17, RB-1.18 |
-| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23 |
+| [RB-1.20](./phase-20-tests) | Tests: kernel, infra drivers, wiring, appconfig, checks | test | sonnet | no | RB-1.1, RB-1.2, RB-1.3, RB-1.4, RB-1.5, RB-1.6, RB-1.7, RB-1.8, RB-1.9, RB-1.10, RB-1.11, RB-1.12, RB-1.13, RB-1.14, RB-1.15, RB-1.16, RB-1.17, RB-1.18, RB-1.19, RB-1.21, RB-1.22, RB-1.23, RB-1.24, RB-1.25 |
 | [RB-1.21](./phase-21-structure-check) | Structure check: crate dependency and layout rules | rust | sonnet | no | RB-1.3 |
 | [RB-1.22](./phase-22-fix-storage-presign-with-signed-content) | Fix: storage: presign with signed Content-Length on aws-sdk-s3 | rust | sonnet | no | — |
 | [RB-1.23](./phase-23-fix-imageproc-heic-input-and-lossy) | Fix: imageproc: HEIC input and lossy WebP like Go | rust | sonnet | no | — |
+| [RB-1.24](./phase-24-fix-deps-one-sqlx-and-one) | Fix: deps: one sqlx and one redis version shared with apalis 0.7 | rust | sonnet | no | — |
+| [RB-1.25](./phase-25-fix-queue-goose-migration-for-apalis) | Fix: queue: goose migration for apalis tables, QUEUE_DRIVER=postgres | rust | haiku | no | RB-1.24 |
 <!-- phases:end -->
 
 ## Success criteria

@@ -24,7 +24,7 @@ tower = { version = "=0.5.3", default-features = false, features = ["util", "tim
 tower-http = { version = "=0.7.1", default-features = false, features = ["trace", "cors", "compression-gzip", "request-id", "timeout", "catch-panic", "sensitive-headers", "limit"] }
 utoipa = { version = "=6.0.0", features = ["uuid", "chrono", "yaml"] }
 utoipa-axum = "=0.3.0"
-sqlx = { version = "=0.9.0", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
 async-trait = "=0.1.92"
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
 thiserror = "=2.0.21"
@@ -42,8 +42,8 @@ apalis-sql = { version = "=0.7.4", default-features = false, features = ["postgr
 apalis-redis = { version = "=0.7.4", default-features = false, features = ["tokio-comp"] }
 apalis-cron = "=0.7.4"
 moka = { version = "=0.12.16", features = ["future"] }
-redis = { version = "=1.8.1", default-features = false, features = ["tokio-comp", "connection-manager"] }
-deadpool-redis = { version = "=0.23.1", default-features = false, features = ["rt_tokio_1"] }
+redis = { version = "=0.32.7", default-features = false, features = ["tokio-comp", "connection-manager"] }
+deadpool-redis = { version = "=0.22.1", default-features = false, features = ["rt_tokio_1"] }
 governor = "=0.10.4"
 lettre = { version = "=0.11.23", default-features = false, features = ["smtp-transport", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier", "builder", "hostname"] }
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "form", "rustls"] }
