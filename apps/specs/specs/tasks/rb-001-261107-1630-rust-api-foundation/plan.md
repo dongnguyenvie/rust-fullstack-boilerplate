@@ -160,6 +160,7 @@ RB-1.20.
 - 2026-11-07 One sqlx and one redis version in the tree: the workspace uses the sqlx and redis lines apalis 0.7 depends on (sqlx 0.8, redis 0.32), so the queue shares the app's PgPool and no crate is compiled twice.
 - 2026-11-07 rb_kernel_platform may depend on infra crates (Deps holds the infra traits); ENG-581 and check:structure allow it.
 - 2026-11-07 Push goes through the Expo push service, as the Go API does (component/push/expo, EXPO_ACCESS_TOKEN; the mobile app stores Expo push tokens). FCM / APNs drivers, the a2 crate and PUSH_PROVIDER are removed; the plan's FCM/APNs line was wrong.
+- 2026-11-07 Store verification (Go component/storeverify, Deps.Stores) is not in RB-1; the subscriptions port plan adds rb_infra_storeverify. The other Go components were checked against RB-1 and match (2026-11-07 audit after the push mismatch).
 
 ## Phases
 
