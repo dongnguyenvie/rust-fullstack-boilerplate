@@ -10,6 +10,10 @@ use rb_kernel_core::{AppError, codes};
 use rb_mod_auth_port::AuthUser;
 use rb_mod_users_port::AuthMember;
 
+mod errors;
+
+pub use errors::*;
+
 /// How long a validated session stays cached (Go `ActiveCacheTTL`).
 pub const ACTIVE_CACHE_TTL: Duration = Duration::from_secs(60);
 /// How long a held consent stays cached (Go `ConsentCacheTTL`).
@@ -122,31 +126,6 @@ pub fn clip_user_agent(ua: &str) -> String {
         end -= 1;
     }
     ua[..end].to_owned()
-}
-
-/// 401 `SESSION_REVOKED`.
-pub fn session_revoked() -> AppError {
-    AppError::new(401, codes::SESSION_REVOKED, "session revoked")
-}
-
-/// 403 `CONSENT_REQUIRED`.
-pub fn consent_required() -> AppError {
-    AppError::forbidden(codes::CONSENT_REQUIRED, "consent required")
-}
-
-/// 403 `CONSENT_OUTDATED`.
-pub fn consent_outdated() -> AppError {
-    AppError::forbidden(codes::CONSENT_OUTDATED, "consent outdated")
-}
-
-/// 401 `UNAUTHENTICATED` for a token that does not verify.
-pub fn invalid_access_token() -> AppError {
-    AppError::unauthenticated("invalid or expired access token")
-}
-
-/// 401 `UNAUTHENTICATED` for a session that ended (ACC-36).
-pub fn session_ended() -> AppError {
-    AppError::unauthenticated("session ended")
 }
 
 /// A time as Go writes it in JSON (RFC 3339, UTC, `Z`).

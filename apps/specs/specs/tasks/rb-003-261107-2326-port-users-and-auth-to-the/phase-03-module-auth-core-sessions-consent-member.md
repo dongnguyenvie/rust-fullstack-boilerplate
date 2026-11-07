@@ -3,7 +3,7 @@ title: "RB-3.3 Module auth core: sessions, consent, member token validator, auth
 id: RB-3.3
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -13,10 +13,11 @@ branch: task/rb-3-3
 blocked_by: [RB-3.2]
 specs: [ACC-25, ACC-30, ACC-90]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 3
 started: "2026-11-07"
-started_at: "2026-11-07T16:52:38.966Z"
+finished: "2026-11-08"
+minutes: 19
 ---
 
 # RB-3.3 Module auth core: sessions, consent, member token validator, auth events
@@ -162,3 +163,4 @@ The `OkOutputBody` schema is now declared by auth. If another module declares it
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 19m: rb_mod_auth + port: session issuer, 6 operations matching Go, member validator bound, auth events, consent provider wired into users; moderation/subscriptions no-op adapters (RB-7.6/RB-7.8); test stubs listed in Notes
