@@ -3308,6 +3308,19 @@ dependencies = [
 [[package]]
 name = "rb_infra_events"
 version = "0.0.0"
+dependencies = [
+ "chrono",
+ "rb_infra_queue",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "uuid",
+]
 
 [[package]]
 name = "rb_infra_imageproc"
