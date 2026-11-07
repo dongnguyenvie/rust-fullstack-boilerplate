@@ -200,6 +200,7 @@ RB-1.20.
 | [RB-1.31](./phase-31-tests-infra-checks) | Tests C: security, storage, imageproc, mailer, sms, push, checks, generators | test | sonnet | no | RB-1.19, RB-1.27, RB-1.28, RB-1.33 |
 | [RB-1.32](./phase-32-fix-validation-422-detail-text-differs) | Fix: Validation 422 detail text differs from Go | rust | sonnet | no | — |
 | [RB-1.33](./phase-33-fix-smtp-mailer-drops-custom-headers) | Fix: SMTP mailer drops custom headers | rust | haiku | no | — |
+| [RB-1.34](./phase-34-tests-cluster-boot) | Tests E: cluster boot with Redis (api --worker=false beside worker) | test | haiku | no | RB-1.20 |
 <!-- phases:end -->
 
 ## Success criteria
