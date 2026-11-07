@@ -3,19 +3,21 @@ title: "RB-3.13 Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, 
 id: RB-3.13
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-13
 blocked_by: []
 fixes: RB-3.10
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 13
+started: "2026-11-08"
+started_at: "2026-11-07T20:46:22.148Z"
 ---
 
 # RB-3.13 Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, data export)
@@ -46,3 +48,5 @@ Plan: [RB-3](./plan) · found by [RB-3.10](./phase-10-tests-a-users-and-auth-con
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

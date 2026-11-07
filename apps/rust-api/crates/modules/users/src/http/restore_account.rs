@@ -6,53 +6,15 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
-use chrono::{DateTime, Utc};
-use rb_kernel_core::enums::DevicePlatform;
 use rb_kernel_core::{AppError, FieldError, ids};
 use rb_kernel_http::{HttpError, Json, RequestContext};
 use rb_mod_auth_port as port;
+use rb_mod_auth_port::schemas::{AuthPayloadBody, DeviceInputBody};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::app::UseCases;
 use crate::domain::clip_user_agent;
-
-// The device a session belongs to.
-#[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = RestoreDeviceInput)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct DeviceInput {
-    /// UUID generated and persisted by the client
-    #[schema(format = Uuid)]
-    device_id: String,
-    #[schema(inline)]
-    platform: Platform,
-    #[schema(max_length = 120)]
-    device_name: Option<String>,
-    #[schema(max_length = 32)]
-    app_version: Option<String>,
-}
-
-// The platform of a device.
-#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
-enum Platform {
-    #[serde(rename = "IOS")]
-    Ios,
-    #[serde(rename = "ANDROID")]
-    Android,
-    #[serde(rename = "WEB")]
-    Web,
-}
-
-impl From<Platform> for DevicePlatform {
-    fn from(p: Platform) -> Self {
-        match p {
-            Platform::Ios => DevicePlatform::Ios,
-            Platform::Android => DevicePlatform::Android,
-            Platform::Web => DevicePlatform::Web,
-        }
-    }
-}
 
 // The token of `extra.restoreToken` in the `ACCOUNT_PENDING_DELETION` error.
 #[derive(Debug, Deserialize, ToSchema)]
@@ -60,57 +22,19 @@ impl From<Platform> for DevicePlatform {
 pub struct RestoreAccountInput {
     #[schema(max_length = 128)]
     restore_token: String,
-    device: DeviceInput,
-}
-
-// The member a session belongs to.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct RestoredUser {
-    id: String,
-    #[schema(required = true)]
-    email: Option<String>,
-    #[schema(required = true)]
-    name: Option<String>,
-    status: String,
-}
-
-// A new or refreshed session.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct RestoredSession {
-    access_token: String,
-    refresh_token: String,
-    access_token_expires_at: DateTime<Utc>,
-    user: RestoredUser,
-    is_new_user: bool,
-    needs_consent: bool,
+    device: DeviceInputBody,
 }
 
 // The new session.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct RestoreAccountOutputBody {
-    session: RestoredSession,
+    session: AuthPayloadBody,
 }
 
 impl From<port::AuthPayload> for RestoreAccountOutputBody {
     fn from(p: port::AuthPayload) -> Self {
-        Self {
-            session: RestoredSession {
-                access_token: p.access_token,
-                refresh_token: p.refresh_token,
-                access_token_expires_at: p.access_token_expires_at,
-                user: RestoredUser {
-                    id: p.user.id,
-                    email: p.user.email,
-                    name: p.user.name,
-                    status: p.user.status,
-                },
-                is_new_user: p.is_new_user,
-                needs_consent: p.needs_consent,
-            },
-        }
+        Self { session: p.into() }
     }
 }
 
@@ -163,7 +87,7 @@ pub(super) async fn restore_account(
     }
     let device = port::DeviceInput {
         device_id: d.device_id,
-        platform: DevicePlatform::from(d.platform).as_str().to_owned(),
+        platform: d.platform.as_str().to_owned(),
         device_name: d.device_name,
         app_version: d.app_version,
     };
