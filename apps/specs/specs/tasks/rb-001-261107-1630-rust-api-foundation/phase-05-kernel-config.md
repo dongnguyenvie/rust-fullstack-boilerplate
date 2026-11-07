@@ -3,7 +3,7 @@ title: "RB-1.5 kernel/config: typed env config of every group"
 id: RB-1.5
 kind: phase
 plan: RB-1
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 5
 started: "2026-11-07"
-started_at: "2026-11-07T10:04:18.023Z"
+finished: "2026-11-07"
+minutes: 2
 ---
 
 # RB-1.5 kernel/config: typed env config of every group
@@ -62,3 +63,4 @@ Always: read the plan's *Design* and *Decisions* first, and cite the RB-1.2 rule
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 2m: typed Config of 14 groups, boot refusals, .env.example; JWT throwaway/sample-key check left to RB-1.13
