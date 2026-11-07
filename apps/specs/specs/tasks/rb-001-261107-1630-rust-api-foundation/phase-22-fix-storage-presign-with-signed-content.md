@@ -3,19 +3,21 @@ title: "RB-1.22 Fix: storage: presign with signed Content-Length on aws-sdk-s3"
 id: RB-1.22
 kind: phase
 plan: RB-1
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P0
-owner:
-branch:
+owner: Nolan
+branch: task/rb-1-22
 blocked_by: []
 fixes: RB-1.20
 specs: []
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-07"
 order: 22
+started: "2026-11-07"
+started_at: "2026-11-07T10:11:50.877Z"
 ---
 
 # RB-1.22 Fix: storage: presign with signed Content-Length on aws-sdk-s3
@@ -46,3 +48,5 @@ Plan: [RB-1](./plan) · found by [RB-1.20](./phase-20-tests)
 ## Notes
 
 ## Log
+
+- 2026-11-07 todo → in-progress (Nolan)
