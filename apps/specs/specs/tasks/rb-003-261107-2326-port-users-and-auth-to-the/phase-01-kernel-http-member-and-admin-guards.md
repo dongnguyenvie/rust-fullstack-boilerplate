@@ -3,7 +3,7 @@ title: "RB-3.1 Kernel http: member and admin guards with late-bound validators"
 id: RB-3.1
 kind: phase
 plan: RB-3
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-07"
 order: 1
 started: "2026-11-07"
-started_at: "2026-11-07T16:37:51.391Z"
+finished: "2026-11-07"
+minutes: 3
 ---
 
 # RB-3.1 Kernel http: member and admin guards with late-bound validators
@@ -87,3 +88,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-07 todo → in-progress (Nolan)
+- 2026-11-07 in-progress → done (Nolan) in 3m: MemberAuth/AdminAuth extractors over late-bound Guards in Deps, Go bearer/refusal behaviour, member_security/admin_security helpers; schemes equal Go
