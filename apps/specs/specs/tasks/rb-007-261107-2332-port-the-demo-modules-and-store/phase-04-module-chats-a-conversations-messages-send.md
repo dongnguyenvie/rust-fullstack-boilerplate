@@ -83,7 +83,7 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 - Blocks: through `Blocks` / `Gate` adapters on the safety block reads (`adapters/chats_safety.rs`); members through `chats_users.rs`; files through `chats_files.rs`.
 - Adapters replaced: `SafetyChats` (safety_users.rs) and `NotificationsChats::conversation_open` are real. Still `TODO(RB-7.5)`: `NotificationsChats::is_viewing` and `unread_messages`.
 - `chats_admin.rs` not created: admin counts, metrics and section belong to RB-7.5 with mark read, typing, viewing, unread summary, resolve_photo, retention and export.
-- `ChatPageInfo` is not a schema (it refs the shared `PageInfo` declared by users) because `check:schema-names` forbids a second `PageInfo`.
+- Pages use the shared `rb_kernel_http::PageInfoBody` (merged from plan/rb-3); the merge also fixed `moderation_admin.rs` for the new `admin_users_consumers(&Deps)` signature (shared edit).
 - Shared / outside edits: `crates/app/src/modules/mod.rs`, `crates/app/Cargo.toml`, `adapters/{mod.rs,safety_users.rs,notifications_chats.rs}`, `modules/{realtime.rs,notifications.rs}` (registers `ChatsRealtime`, passes `deps` to `NotificationsChats`); notifications `Cargo.toml`, `src/lib.rs`, `src/app/mod.rs`, `src/app/provider.rs` (`enqueue_push` helper) and the generated `on_message_sent.rs`.
 - The ticket says merge `plan/rb-7`; the plan branch is `plan/rb-3`.
 
