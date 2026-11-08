@@ -10,10 +10,10 @@ brainstorm: no
 priority: P1
 owner:
 branch:
-blocked_by: [RB-3.12, RB-5.8]
+blocked_by: [RB-5.1]
 specs: [PHO-1]
 created: 2026-11-07
-updated: 2026-11-07
+updated: "2026-11-08"
 order: 3
 ---
 

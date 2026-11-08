@@ -6,10 +6,10 @@ priority: P1
 owner:
 specs: [ADM-1, ADM-4, ADM-15, ADM-40, ACC-80, APP-8]
 mode: coordinated
-planBranch: plan/rb-4
+planBranch: plan/rb-3
 created: 2026-11-07
 order: 4
-updated: "2026-11-07"
+updated: "2026-11-08"
 ---
 
 # RB-4 Port the admin console API to the Rust API
@@ -93,12 +93,12 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
 
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
-| [RB-4.1](./phase-01-module-admin-staff-auth-totp-staff) | Module admin: staff auth, TOTP, staff validator | rust | opus | no | RB-3.12 |
+| [RB-4.1](./phase-01-module-admin-staff-auth-totp-staff) | Module admin: staff auth, TOTP, staff validator | rust | opus | no | — |
 | [RB-4.2](./phase-02-module-admin-staff-accounts-roles-audit) | Module admin: staff accounts, roles, audit log and audit provider | rust | sonnet | no | RB-4.1 |
 | [RB-4.3](./phase-03-module-admin-metrics-and-metrics-jobs) | Module admin: metrics and metrics jobs | rust | sonnet | no | RB-4.1 |
 | [RB-4.4](./phase-04-module-admin-member-search-and-member) | Module admin: member search and member detail | rust | sonnet | no | RB-4.1 |
 | [RB-4.5](./phase-05-module-appconfig-admin-operations-app-settings) | Module appconfig: admin operations (app settings, legal documents) | rust | sonnet | no | RB-4.2 |
-| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5 |
+| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-3.12 |
 | [RB-4.7](./phase-07-tests-b-staff-sign-in-flows) | Tests B: staff sign-in flows, TOTP, audit, metrics jobs | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5 |
 | [RB-4.8](./phase-08-tests-c-close-rb-4-adapters) | Tests C: close RB-4, adapters, boot, success criteria | test | haiku | no | RB-4.6, RB-4.7 |
 <!-- phases:end -->

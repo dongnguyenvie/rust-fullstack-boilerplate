@@ -6,10 +6,10 @@ priority: P1
 owner:
 specs: [ENG-342, APP-15, NTF-1, NTF-7, MKT-1, MKT-7]
 mode: coordinated
-planBranch: plan/rb-5
+planBranch: plan/rb-3
 created: 2026-11-07
 order: 5
-updated: "2026-11-07"
+updated: "2026-11-08"
 ---
 
 # RB-5 Port files, support and notifications to the Rust API
@@ -100,12 +100,12 @@ Waves: RB-5.1, RB-5.3 → RB-5.2, RB-5.4 → RB-5.5 → RB-5.6, RB-5.7 → RB-5.
 
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
-| [RB-5.1](./phase-01-module-files-presigned-uploads-confirmation-orphan) | Module files: presigned uploads, confirmation, orphan cleanup, files provider | rust | sonnet | no | RB-3.12 |
+| [RB-5.1](./phase-01-module-files-presigned-uploads-confirmation-orphan) | Module files: presigned uploads, confirmation, orphan cleanup, files provider | rust | sonnet | no | — |
 | [RB-5.2](./phase-02-module-support-member-requests-screenshots-staff) | Module support: member requests, screenshots, staff queue, support mail | rust | sonnet | no | RB-5.1 |
-| [RB-5.3](./phase-03-module-notifications-core-push-tokens-preferences) | Module notifications core: push tokens, preferences, push delivery, receipts, listeners | rust | opus | no | RB-3.12 |
+| [RB-5.3](./phase-03-module-notifications-core-push-tokens-preferences) | Module notifications core: push tokens, preferences, push delivery, receipts, listeners | rust | opus | no | — |
 | [RB-5.4](./phase-04-module-notifications-marketing-email-consent-unsubscribe) | Module notifications: marketing email consent, unsubscribe, email webhooks | rust | sonnet | no | RB-5.3 |
 | [RB-5.5](./phase-05-module-notifications-campaigns-staff-and-marketing) | Module notifications: campaigns (staff) and marketing jobs | rust | sonnet | no | RB-5.4 |
-| [RB-5.6](./phase-06-tests-a-files-support-notifications-contract) | Tests A: files, support, notifications contract parity, repositories on Postgres | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5 |
+| [RB-5.6](./phase-06-tests-a-files-support-notifications-contract) | Tests A: files, support, notifications contract parity, repositories on Postgres | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-3.12 |
 | [RB-5.7](./phase-07-tests-b-uploads-push-delivery-webhooks) | Tests B: uploads, push delivery, webhooks, campaign jobs, listeners | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5 |
 | [RB-5.8](./phase-08-tests-c-close-rb-5-adapters) | Tests C: close RB-5, adapters, boot, success criteria | test | haiku | no | RB-5.6, RB-5.7 |
 <!-- phases:end -->
