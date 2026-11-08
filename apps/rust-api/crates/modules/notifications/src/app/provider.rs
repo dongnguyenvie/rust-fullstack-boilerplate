@@ -24,29 +24,35 @@ impl NotificationsProvider {
     /// adds no second waiting job. The gate runs when the job runs. The queue is not
     /// transactional: a caller enqueues after its commit (or from a listener).
     pub async fn send_push(&self, req: &PushRequest) -> Result<(), AppError> {
-        let payload = PushPayload {
-            kind: req.kind,
-            recipient_id: req.recipient_id.clone(),
-            actor_id: req.actor_id.clone(),
-            conversation_id: req.conversation_id.clone(),
-            text: req.text.clone(),
-        };
-        let mut opts = EnqueueOptions::new().dedupe_id(req.dedupe_id.clone());
-        if let Some(d) = req.delay.filter(|d| !d.is_zero()) {
-            opts = opts.delay(d);
-        }
-        self.cases
-            .jobs
-            .enqueue_json(PUSH, &payload, opts)
-            .await
-            .map(|_| ())
-            .map_err(|e| {
-                AppError::internal(format!(
-                    "enqueueing push {:?} for {}: {e}",
-                    req.kind, req.recipient_id
-                ))
-            })
+        enqueue_push(&self.cases.jobs, req).await
     }
+}
+
+/// Queues `notifications.push` for `req` (shared with the listeners of this module).
+pub(super) async fn enqueue_push(
+    jobs: &std::sync::Arc<dyn rb_infra_queue::Queue>,
+    req: &PushRequest,
+) -> Result<(), AppError> {
+    let payload = PushPayload {
+        kind: req.kind,
+        recipient_id: req.recipient_id.clone(),
+        actor_id: req.actor_id.clone(),
+        conversation_id: req.conversation_id.clone(),
+        text: req.text.clone(),
+    };
+    let mut opts = EnqueueOptions::new().dedupe_id(req.dedupe_id.clone());
+    if let Some(d) = req.delay.filter(|d| !d.is_zero()) {
+        opts = opts.delay(d);
+    }
+    jobs.enqueue_json(PUSH, &payload, opts)
+        .await
+        .map(|_| ())
+        .map_err(|e| {
+            AppError::internal(format!(
+                "enqueueing push {:?} for {}: {e}",
+                req.kind, req.recipient_id
+            ))
+        })
 }
 
 #[cfg(test)]
