@@ -55,7 +55,6 @@ sqlx.workspace = true
 axum.workspace = true
 tower.workspace = true
 rb_kernel_testkit = { path = "../kernel/testkit" }
-rb_mod_admin_port = { path = "../modules/admin_port" }
 rb_infra_security = { path = "../infra/security" }
 sqlx.workspace = true
 chrono.workspace = true

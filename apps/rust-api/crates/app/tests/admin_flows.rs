@@ -13,15 +13,13 @@ use std::sync::{Arc, Mutex};
 use admin_common::*;
 use async_trait::async_trait;
 use chrono::{TimeZone, Utc};
+use rb_infra_audit::AuditEvent;
 use rb_infra_queue::{BoxFuture, EnqueueOptions, Queue, QueueError};
 use rb_kernel_core::enums::AdminMetric;
 use rb_kernel_core::{AppError, FixedClock};
-use rb_mod_admin::app::{
-    AuditProvider, AuditRecorder, MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents,
-};
+use rb_mod_admin::app::{MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents};
 use rb_mod_admin::domain::jobs::{INITIAL_BACKFILL_ID, METRICS_BACKFILL, MetricsBackfillPayload};
 use rb_mod_admin::infra::PgDailyMetrics;
-use rb_mod_admin_port::StaffAction;
 use serde_json::json;
 
 macro_rules! app {
@@ -87,18 +85,20 @@ async fn go_hashed_password_signs_in_through_totp_to_an_authorized_call() {
 
 // ---- audit ----------------------------------------------------------------------------------
 
-fn action(actor: &str, name: &str, entity: &str) -> StaffAction {
-    StaffAction {
-        actor_id: actor.to_owned(),
+fn action(actor: &str, name: &str, entity: &str) -> AuditEvent {
+    AuditEvent {
+        id: None,
+        actor_id: Some(actor.parse().unwrap()),
         action: name.to_owned(),
         entity_type: "admin_account".to_owned(),
         entity_id: Some(entity.to_owned()),
         target_user_id: None,
-        before: None,
-        after: Some(json!({"status": "x"})),
         request_id: None,
-        ip: Some("203.0.113.9".to_owned()),
+        before_state: None,
+        after_state: Some(json!({"status": "x"})),
+        actor_ip: Some("203.0.113.9".to_owned()),
         user_agent: Some("rb-test".to_owned()),
+        created_at: None,
     }
 }
 
@@ -114,18 +114,18 @@ async fn audit_count(a: &App, entity: &str) -> i64 {
 async fn audit_row_lives_and_dies_with_its_transaction() {
     let a = app!();
     let actor = a.staff("admin").await;
-    let rec = AuditRecorder::new(a.rt.deps.audit.clone(), a.rt.deps.clock.clone());
+    let rec = a.rt.deps.audit.clone();
     let entity = rb_kernel_core::ids::new_string();
     // rolled back: no row
     let mut tx = a.rt.deps.db.begin().await.unwrap();
-    rec.record(&mut tx, action(&actor.id, "admin.disable", &entity))
+    rec.write(&mut tx, action(&actor.id, "admin.disable", &entity))
         .await
         .unwrap();
     tx.rollback().await.unwrap();
     assert_eq!(audit_count(&a, &entity).await, 0);
     // committed: one row, ip and user agent stored hashed, not raw
     let mut tx = a.rt.deps.db.begin().await.unwrap();
-    rec.record(&mut tx, action(&actor.id, "admin.disable", &entity))
+    rec.write(&mut tx, action(&actor.id, "admin.disable", &entity))
         .await
         .unwrap();
     tx.commit().await.unwrap();

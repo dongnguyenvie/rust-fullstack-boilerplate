@@ -3,7 +3,7 @@ title: "RB-4.7 Tests B: staff sign-in flows, TOTP, audit, metrics jobs"
 id: RB-4.7
 kind: phase
 plan: RB-4
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 7
 started: "2026-11-08"
-started_at: "2026-11-08T07:20:08.149Z"
+finished: "2026-11-08"
+minutes: 15
 ---
 
 # RB-4.7 Tests B: staff sign-in flows, TOTP, audit, metrics jobs
@@ -65,3 +66,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 15m: admin_flows.rs on Postgres: Go-hashed password sign-in through TOTP to an authorized call, audit row rolls back with its transaction and ips are hashed, refused create writes no audit row, metrics daily/backfill/initial backfill/failing source against daily_metrics. Sign-in, TOTP replay, recovery, lockout, disabled account already covered by admin_http.rs (RB-4.6).
