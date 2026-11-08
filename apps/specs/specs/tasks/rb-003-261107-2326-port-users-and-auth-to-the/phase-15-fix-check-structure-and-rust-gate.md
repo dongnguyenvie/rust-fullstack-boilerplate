@@ -3,7 +3,7 @@ title: "RB-3.15 Fix: check_structure and rust gate scripts fail on Windows path 
 id: RB-3.15
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: infra
 model: haiku
 brainstorm: no
@@ -18,6 +18,7 @@ updated: "2026-11-08"
 order: 15
 started: "2026-11-08"
 minutes: 15
+finished: "2026-11-08"
 ---
 
 # RB-3.15 Fix: check_structure and rust gate scripts fail on Windows path separators
@@ -58,3 +59,4 @@ Plan: [RB-3](./plan) · found by [RB-3.12](./phase-12-tests-c-close-rb-3-adapter
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Fix done and committed (328ff612): check-structure, doc-anchors and task renumber now split paths on path.sep; pnpm check:structure passes. pnpm gates:infra is blocked by rust format on plan/rb-3 tip 162f2937, not by this ticket: cargo fmt --all --check flags apps/rust-api/crates/modules/admin/src/app/mod.rs (4 hunks) and admin/src/infra/mod.rs (1 hunk). Fix: run cargo fmt on the plan (admin owner), then rerun gates:infra here. Gate also hit 'No space left on device' once on the shared cargo target (~4.4 GiB free on /System/Volumes/Data).
+- 2026-11-08 blocked → done (Nolan): Path separators fixed in check-structure, check-doc-anchors and task renumber; pnpm gates:infra passes on the merged plan tip; four bash-only scripts listed in Notes.
