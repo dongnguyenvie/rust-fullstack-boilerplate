@@ -32,6 +32,7 @@ pub struct AppleKey {
 pub struct AppleSignIn {
     key: AppleKey,
     cipher: Arc<dyn Cipher>,
+    base: String,
 }
 
 #[derive(Serialize)]
@@ -45,7 +46,16 @@ struct SecretClaims<'a> {
 
 impl AppleSignIn {
     pub fn new(key: AppleKey, cipher: Arc<dyn Cipher>) -> Self {
-        Self { key, cipher }
+        Self::with_base(key, cipher, APPLE_ISSUER)
+    }
+
+    /// The same against another Apple host (the test seam of RB-3.16).
+    pub fn with_base(key: AppleKey, cipher: Arc<dyn Cipher>, base: impl Into<String>) -> Self {
+        Self {
+            key,
+            cipher,
+            base: base.into(),
+        }
     }
 
     fn configured(&self) -> bool {
@@ -91,7 +101,7 @@ impl AppleSignIn {
         }
         let secret = self.client_secret(client_id)?;
         let res = client()
-            .post(format!("{APPLE_ISSUER}/auth/token"))
+            .post(format!("{}/auth/token", self.base))
             .form(&[
                 ("client_id", client_id),
                 ("client_secret", &secret),
@@ -122,7 +132,7 @@ impl AppleSignIn {
             .map_err(|e| IdpError::new(e.to_string()))?;
         let secret = self.client_secret(client_id)?;
         let res = client()
-            .post(format!("{APPLE_ISSUER}/auth/revoke"))
+            .post(format!("{}/auth/revoke", self.base))
             .form(&[
                 ("client_id", client_id),
                 ("client_secret", secret.as_str()),
@@ -151,7 +161,7 @@ impl AppleSignIn {
             iss: &self.key.team_id,
             iat: now,
             exp: now + ttl,
-            aud: [APPLE_ISSUER],
+            aud: [self.base.as_str()],
             sub: client_id,
         };
         Ok(jsonwebtoken::encode(&header, &claims, &key)?)

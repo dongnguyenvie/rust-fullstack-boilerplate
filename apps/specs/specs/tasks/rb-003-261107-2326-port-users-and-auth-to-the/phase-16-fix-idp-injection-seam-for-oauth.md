@@ -3,19 +3,22 @@ title: "RB-3.16 Fix: IdP injection seam for OAuth tests"
 id: RB-3.16
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-16
 blocked_by: []
 fixes: RB-3.11
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 16
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 1
 ---
 
 # RB-3.16 Fix: IdP injection seam for OAuth tests
@@ -46,3 +49,6 @@ Plan: [RB-3](./plan) · found by [RB-3.11](./phase-11-tests-b-auth-flows-users-j
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 1m: IdpEndpoints seam: IDP_GOOGLE_CERTS_URL/IDP_APPLE_BASE_URL/IDP_FACEBOOK_BASE_URL/IDP_GRAPH_BASE_URL config overrides; Verifier::with_endpoints, AppleSignIn::with_base. Tests needed (RB-3.11): booted OAuth sign-in/link, facebook_access_token_rules, exchange_encrypts (now unblocked).
