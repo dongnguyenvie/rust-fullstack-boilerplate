@@ -58,7 +58,16 @@ impl UseCases {
                 "subscriptions: refresh failed"
             ),
         }
-        let before = self.ent.plan_from_database(self.db.conn(), user_id).await?;
+        // The entitlement is already past its end, so the plan now is FREE; the plan before is the
+        // one the member had an instant before the transaction ended.
+        let before = self
+            .ent
+            .plan_as_of(
+                self.db.conn(),
+                user_id,
+                t.expires_at - chrono::Duration::seconds(1),
+            )
+            .await?;
         let mut tx = self.db.begin().await?;
         let r = async {
             self.repo
