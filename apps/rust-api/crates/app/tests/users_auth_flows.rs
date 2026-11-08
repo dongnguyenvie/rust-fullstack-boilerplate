@@ -92,6 +92,127 @@ fn keys() -> (String, String) {
     (b64(&private), b64(&public))
 }
 
+/// An in-memory S3 (path style: PUT, GET, HEAD, DELETE of `/<bucket>/<key>`) on a local port, so
+/// the data export can be built without MinIO. Objects are kept by key (the bucket is dropped).
+struct FakeS3 {
+    url: String,
+    objects: Arc<Mutex<std::collections::HashMap<String, Vec<u8>>>>,
+}
+
+fn fake_s3() -> &'static FakeS3 {
+    use std::io::{BufRead, BufReader};
+    static S3: std::sync::OnceLock<FakeS3> = std::sync::OnceLock::new();
+    S3.get_or_init(|| {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let objects: Arc<Mutex<std::collections::HashMap<String, Vec<u8>>>> = Arc::default();
+        let store = objects.clone();
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let Ok(stream) = stream else { continue };
+                let store = store.clone();
+                std::thread::spawn(move || {
+                    let mut w = stream.try_clone().unwrap();
+                    let mut r = BufReader::new(stream);
+                    loop {
+                        let mut line = String::new();
+                        if r.read_line(&mut line).unwrap_or(0) == 0 {
+                            return;
+                        }
+                        let mut parts = line.split_whitespace();
+                        let method = parts.next().unwrap_or_default().to_owned();
+                        let path = parts.next().unwrap_or_default().to_owned();
+                        let mut headers = std::collections::HashMap::new();
+                        loop {
+                            let mut h = String::new();
+                            r.read_line(&mut h).unwrap();
+                            let h = h.trim_end();
+                            if h.is_empty() {
+                                break;
+                            }
+                            if let Some((k, v)) = h.split_once(':') {
+                                headers.insert(k.trim().to_lowercase(), v.trim().to_owned());
+                            }
+                        }
+                        let chunked = headers
+                            .get("content-encoding")
+                            .is_some_and(|v| v.contains("aws-chunked"))
+                            || headers
+                                .get("x-amz-content-sha256")
+                                .is_some_and(|v| v.starts_with("STREAMING"));
+                        let mut body = Vec::new();
+                        if chunked {
+                            loop {
+                                let mut size = String::new();
+                                r.read_line(&mut size).unwrap();
+                                let n = usize::from_str_radix(
+                                    size.trim().split(';').next().unwrap(),
+                                    16,
+                                )
+                                .unwrap_or(0);
+                                if n == 0 {
+                                    // trailers up to the blank line
+                                    loop {
+                                        let mut t = String::new();
+                                        r.read_line(&mut t).unwrap();
+                                        if t.trim().is_empty() {
+                                            break;
+                                        }
+                                    }
+                                    break;
+                                }
+                                let mut chunk = vec![0u8; n];
+                                r.read_exact(&mut chunk).unwrap();
+                                body.extend(chunk);
+                                let mut crlf = [0u8; 2];
+                                r.read_exact(&mut crlf).unwrap();
+                            }
+                        } else if let Some(n) = headers
+                            .get("content-length")
+                            .and_then(|v| v.parse::<usize>().ok())
+                        {
+                            body = vec![0u8; n];
+                            r.read_exact(&mut body).unwrap();
+                        }
+                        let key = path
+                            .split('?')
+                            .next()
+                            .unwrap_or_default()
+                            .trim_start_matches('/')
+                            .split_once('/')
+                            .map(|(_, k)| k.to_owned())
+                            .unwrap_or_default();
+                        let (status, out): (&str, Vec<u8>) = match method.as_str() {
+                            "PUT" => {
+                                store.lock().unwrap().insert(key, body);
+                                ("200 OK", Vec::new())
+                            }
+                            "DELETE" => {
+                                store.lock().unwrap().remove(&key);
+                                ("204 No Content", Vec::new())
+                            }
+                            "GET" | "HEAD" => match store.lock().unwrap().get(&key) {
+                                Some(v) => ("200 OK", v.clone()),
+                                None => ("404 Not Found", Vec::new()),
+                            },
+                            _ => ("405 Method Not Allowed", Vec::new()),
+                        };
+                        let len = out.len();
+                        let head = format!(
+                            "HTTP/1.1 {status}\r\ncontent-length: {len}\r\netag: \"fake\"\r\n\r\n"
+                        );
+                        w.write_all(head.as_bytes()).unwrap();
+                        if method != "HEAD" {
+                            w.write_all(&out).unwrap();
+                        }
+                    }
+                });
+            }
+        });
+        FakeS3 { url, objects }
+    })
+}
+
 fn config(port: u16, db: &str) -> Config {
     let (private, public) = keys();
     let port = port.to_string();
@@ -104,6 +225,11 @@ fn config(port: u16, db: &str) -> Config {
         ("JWT_PUBLIC_KEY", public.as_str()),
         ("AUTH_OTP_SECRET", "rb-3-11-otp-secret-0123456789abcdef"),
         ("SMTP_HOST", ""),
+        ("TRUST_PROXY_HOPS", "1"),
+        ("S3_BUCKET", "rb-test"),
+        ("S3_ACCESS_KEY_ID", "test"),
+        ("S3_SECRET_ACCESS_KEY", "test-secret"),
+        ("S3_ENDPOINT", fake_s3().url.as_str()),
     ];
     Config::from_vars(&Vars::from_pairs(pairs)).unwrap()
 }
@@ -126,9 +252,14 @@ async fn call(
         let mut s = TcpStream::connect(("127.0.0.1", port)).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
         let payload = body.map(|b| b.to_string()).unwrap_or_default();
-        let auth = token
-            .map(|t| format!("authorization: Bearer {t}\r\n"))
-            .unwrap_or_default();
+        // A fresh client address per call (the proxy hop is trusted), so the per-IP public limits
+        // of the many sign-ins do not meet each other.
+        static NEXT_IP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(1);
+        let n = NEXT_IP.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let auth = format!("x-forwarded-for: 10.1.{}.{}\r\n", (n >> 8) & 255, n & 255)
+            + &token
+                .map(|t| format!("authorization: Bearer {t}\r\n"))
+                .unwrap_or_default();
         write!(
             s,
             "{method} {path} HTTP/1.1\r\nhost: localhost\r\nconnection: close\r\n{auth}content-type: application/json\r\ncontent-length: {}\r\n\r\n{payload}",
@@ -218,6 +349,7 @@ async fn auth_flows_on_the_booted_app() {
     rate_limit_and_cooldown(port, &logs).await;
     sign_out_flows(port, &db, &logs).await;
     lifecycle_events_and_jobs(port, &db, &logs, &config(free_port(), &db)).await;
+    identity_unlink_and_apple_revoke(port, &db, &logs).await;
 
     task.abort();
 }
@@ -548,19 +680,59 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     assert_eq!(again.status, 400, "{:?}", again.body);
     assert_eq!(again.body["code"], "EXPORT_RATE_LIMITED");
     let export_id = r.body["dataExport"]["id"].as_str().unwrap().to_owned();
-    // The app's storage is always S3 (no bucket here), so the build job cannot finish: the row
-    // stays PENDING and the job retries. A READY row without a file stands in for the expiry run.
+    // The build job runs against the fake S3: READY with a 7 day expiry, the archive at
+    // exports/<userId>/<exportId>.zip with the Go layout, and the data-export-ready mail.
+    until("export ready", || {
+        psql(
+            db,
+            &format!("SELECT status FROM data_exports WHERE id='{export_id}'"),
+        ) == "READY"
+    })
+    .await;
+    let key = format!("exports/{user_id}/{export_id}.zip");
     assert_eq!(
         psql(
             db,
-            &format!("SELECT status FROM data_exports WHERE id='{export_id}'")
+            &format!("SELECT storage_key FROM data_exports WHERE id='{export_id}'")
         ),
-        "PENDING"
+        key
     );
-    psql(
-        db,
-        &format!("UPDATE data_exports SET status='READY', ready_at=now() WHERE id='{export_id}'"),
+    assert_eq!(
+        psql(
+            db,
+            &format!(
+                "SELECT round(extract(epoch FROM (expires_at - ready_at))/86400) FROM data_exports WHERE id='{export_id}'"
+            )
+        ),
+        "7"
     );
+    let zip = fake_s3().objects.lock().unwrap().get(&key).cloned().expect("archive stored");
+    let path = std::env::temp_dir().join(format!("rb-3-11-{export_id}.zip"));
+    std::fs::write(&path, &zip).unwrap();
+    let listing = Command::new("unzip").args(["-Z1", path.to_str().unwrap()]).output().unwrap();
+    std::fs::remove_file(&path).ok();
+    let names = String::from_utf8(listing.stdout).unwrap();
+    for f in [
+        "README.txt",
+        "account.json",
+        "consents.json",
+        "messages.json",
+        "blocks_reports_made.json",
+        "subscriptions.json",
+    ] {
+        assert!(names.lines().any(|n| n == f), "{f} in {names}");
+    }
+    until("data-export-ready mail", || logs.text().contains("data_export_ready")).await;
+    let dl = call(
+        port,
+        "POST",
+        &format!("/v1/me/data-exports/{export_id}/download"),
+        Some(&token),
+        None,
+    )
+    .await;
+    assert_eq!(dl.status, 200, "{:?}", dl.body);
+    assert!(dl.body["url"].as_str().unwrap().contains(&key));
     let latest = call(
         port,
         "GET",
@@ -600,6 +772,7 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         ),
         ""
     );
+    assert!(!fake_s3().objects.lock().unwrap().contains_key(&key), "archive deleted");
 
     // users.deleted, then sign-in answers ACCOUNT_PENDING_DELETION with a restore token.
     let r = call(
@@ -642,29 +815,65 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     );
     assert!(outbox(db, "users.purged", &user_id).is_empty());
 
-    // Restore: users.restored; a purge after the restore is a no-op.
-    let sign = |email: String| async move {
-        let r = call(
-            port,
-            "POST",
-            "/v1/auth/email-otp",
-            None,
-            Some(json!({ "email": email })),
-        )
-        .await;
-        r
-    };
-    let _ = sign;
-    psql(
-        db,
-        &format!(
-            "UPDATE users SET status='ACTIVE', deleted_at=NULL, purge_after=NULL WHERE id='{user_id}'"
-        ),
+    // Restore: sign-in is refused with a restore token (ACC-62); redeeming it publishes
+    // users.restored once and the token works once.
+    let mut r = call(port, "POST", "/v1/auth/email-otp", None, Some(json!({ "email": email }))).await;
+    if r.status == 429 {
+        let wait = r.body["extra"]["retryAfterSeconds"].as_u64().unwrap_or(60);
+        tokio::time::sleep(Duration::from_secs(wait + 1)).await;
+        r = call(port, "POST", "/v1/auth/email-otp", None, Some(json!({ "email": email }))).await;
+    }
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    let challenge = r.body["challenge"]["challengeId"].as_str().unwrap().to_owned();
+    let r = call(
+        port,
+        "POST",
+        "/v1/auth/email-otp/verify",
+        None,
+        Some(json!({ "challengeId": challenge, "code": code_for(logs, &email), "device": device(&uuid()) })),
+    )
+    .await;
+    assert_eq!(r.status, 403, "{:?}", r.body);
+    assert_eq!(r.body["code"], "ACCOUNT_PENDING_DELETION");
+    assert!(r.body["extra"]["purgeAt"].is_string());
+    let restore = r.body["extra"]["restoreToken"].as_str().unwrap().to_owned();
+    let r = call(
+        port,
+        "POST",
+        "/v1/account-restores",
+        None,
+        Some(json!({ "restoreToken": restore, "device": device(&uuid()) })),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    let t2 = r.body["session"]["accessToken"].as_str().unwrap().to_owned();
+    assert_eq!(
+        psql(db, &format!("SELECT status || ' ' || (deleted_at IS NULL) || ' ' || (purge_after IS NULL) FROM users WHERE id='{user_id}'")),
+        "ACTIVE true true"
     );
+    assert_eq!(
+        outbox(db, "users.restored", &user_id),
+        vec![json!({ "userId": user_id })]
+    );
+    let again = call(
+        port,
+        "POST",
+        "/v1/account-restores",
+        None,
+        Some(json!({ "restoreToken": restore, "device": device(&uuid()) })),
+    )
+    .await;
+    assert_eq!(again.body["code"], "RESTORE_UNAVAILABLE", "{:?}", again.body);
+    assert_eq!(outbox(db, "users.restored", &user_id).len(), 1);
+    // A purge after the restore is a no-op.
+    rig.queue
+        .enqueue_json("users.purge-account", &json!({ "userId": user_id }), EnqueueOptions::new())
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert!(outbox(db, "users.purged", &user_id).is_empty());
 
     // Delete again, make it overdue: the purge job tombstones and publishes users.purged.
-    let fresh = sign_up(port, logs, &email, &uuid()).await;
-    let t2 = fresh["accessToken"].as_str().unwrap().to_owned();
     let r = call(port, "POST", "/v1/me/deletion", Some(&t2), Some(json!({}))).await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     psql(
@@ -724,5 +933,93 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         psql(db, &format!("SELECT count(*) FROM outbox_events WHERE payload->>'userId'='{user_id}' AND relayed_at IS NULL")) == "0"
     })
     .await;
+    rig.relay.shutdown(Duration::from_secs(1)).await;
+}
+
+/// Identity unlink rules (ACC-22, ACC-23, ACC-63): a phone identity added by a phone change goes
+/// without touching the email; the last identity stays (LAST_IDENTITY); an Apple identity holding
+/// a grant leaves and the `users.revoke-apple-grant` job (Apple is not configured: a no-op) ends.
+async fn identity_unlink_and_apple_revoke(port: u16, db: &str, logs: &Logs) {
+    use rb_infra_queue::{EnqueueOptions, QueueExt};
+    let email = format!("ids-{}@example.com", &uuid()[..8]);
+    let s = sign_up(port, logs, &email, &uuid()).await;
+    let user_id = s["user"]["id"].as_str().unwrap().to_owned();
+    let token = s["accessToken"].as_str().unwrap().to_owned();
+
+    // phone change adds a PHONE identity
+    let national = format!("98{:07}", std::process::id() % 10_000_000);
+    let r = call(
+        port,
+        "POST",
+        "/v1/me/phone-change",
+        Some(&token),
+        Some(json!({ "newPhone": national, "country": "VN" })),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    let r = call(
+        port,
+        "POST",
+        "/v1/me/phone-change/confirm",
+        Some(&token),
+        Some(json!({ "code": code_for(logs, &format!("+84{national}")) })),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    let list = call(port, "GET", "/v1/me/identities", Some(&token), None).await;
+    let ids = list.body["identities"].as_array().unwrap().clone();
+    assert_eq!(ids.len(), 2, "{:?}", list.body);
+    let of = |provider: &str| {
+        ids.iter()
+            .find(|i| i["provider"] == provider)
+            .unwrap_or_else(|| panic!("{provider} in {ids:?}"))["id"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let (email_id, phone_id) = (of("EMAIL"), of("PHONE"));
+
+    // an Apple identity with a stored grant
+    let apple_id = uuid();
+    psql(
+        db,
+        &format!(
+            "INSERT INTO identities (id, user_id, provider, provider_user_id, email, email_verified, refresh_token_enc, client_id, created_at, updated_at) \
+             VALUES ('{apple_id}', '{user_id}', 'APPLE', 'apple-{apple_id}', NULL, false, 'enc', 'com.test', now(), now())"
+        ),
+    );
+    // someone else's identity is NOT_FOUND
+    let other = call(port, "DELETE", &format!("/v1/me/identities/{}", uuid()), Some(&token), None).await;
+    assert_eq!(other.status, 404, "{:?}", other.body);
+
+    let r = call(port, "DELETE", &format!("/v1/me/identities/{apple_id}"), Some(&token), None).await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    assert_eq!(
+        psql(db, &format!("SELECT count(*) FROM identities WHERE id='{apple_id}'")),
+        "0"
+    );
+    let r = call(port, "DELETE", &format!("/v1/me/identities/{phone_id}"), Some(&token), None).await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    assert_eq!(
+        psql(db, &format!("SELECT coalesce(phone,'') || '|' || email FROM users WHERE id='{user_id}'")),
+        format!("|{email}"),
+        "phone cleared, email kept"
+    );
+    let r = call(port, "DELETE", &format!("/v1/me/identities/{email_id}"), Some(&token), None).await;
+    assert_eq!(r.status, 409, "{:?}", r.body);
+    assert_eq!(r.body["code"], "LAST_IDENTITY");
+
+    // users.revoke-apple-grant runs to the end without retrying (Apple is off: a no-op)
+    let rig = job_rig(config(free_port(), db)).await;
+    rig.queue
+        .enqueue_json(
+            "users.revoke-apple-grant",
+            &json!({ "refreshTokenEnc": "enc", "clientId": "com.test" }),
+            EnqueueOptions::new(),
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert!(!logs.text().contains("revoke-apple-grant failed"), "{}", logs.text());
     rig.relay.shutdown(Duration::from_secs(1)).await;
 }

@@ -39,10 +39,3 @@ pub(super) async fn verify_phone_otp(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/phone-otp/verify answers a session, 422 on a bad challengeId/deviceId, OTP_* problems"]
-    fn verify_phone_otp_http() {}
-}

@@ -304,6 +304,13 @@ mod tests {
     fn enqueue_build_data_export_dedupe() {}
 
     #[test]
-    #[ignore = "test ticket: unit: go_time trims trailing zeros of the fraction like Go RFC3339Nano"]
-    fn go_time_format() {}
+    fn go_time_format() {
+        use chrono::{TimeZone, Utc};
+        let at = |n| Utc.with_ymd_and_hms(2026, 11, 8, 6, 5, 4).unwrap() + chrono::TimeDelta::nanoseconds(n);
+        assert_eq!(super::go_time(at(0)), "2026-11-08T06:05:04Z");
+        assert_eq!(super::go_time(at(500_000_000)), "2026-11-08T06:05:04.5Z");
+        assert_eq!(super::go_time(at(120_000_000)), "2026-11-08T06:05:04.12Z");
+        assert_eq!(super::go_time(at(123_456_789)), "2026-11-08T06:05:04.123456789Z");
+        assert_eq!(super::go_time(at(1_000)), "2026-11-08T06:05:04.000001Z");
+    }
 }

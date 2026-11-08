@@ -49,10 +49,3 @@ pub(super) async fn request_email_change(
         .await?;
     Ok(Json(r.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/email-change answers the pending change, INVALID_EMAIL, IDENTITY_IN_USE, 422 on a long address"]
-    fn request_email_change_http() {}
-}

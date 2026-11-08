@@ -68,10 +68,3 @@ pub(super) async fn my_sessions(
         sessions: Some(rows.into_iter().map(Into::into).collect()),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/auth/sessions lists live sessions with the caller's marked current"]
-    fn my_sessions_http() {}
-}

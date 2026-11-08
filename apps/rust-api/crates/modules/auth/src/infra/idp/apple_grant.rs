@@ -174,15 +174,95 @@ fn parse_p8(raw: &str) -> Result<EncodingKey, IdpError> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: exchange and revoke are no-ops without team id, key id or private key"]
-    fn unconfigured_noop() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use std::process::{Command, Stdio};
+
+    use jsonwebtoken::{DecodingKey, Validation};
+    use rb_infra_security::CryptoError;
+    use serde_json::Value;
+
+    use super::*;
+
+    struct Reverse;
+    impl Cipher for Reverse {
+        fn encrypt(&self, p: &str) -> Result<String, CryptoError> {
+            Ok(p.chars().rev().collect())
+        }
+        fn decrypt(&self, c: &str) -> Result<String, CryptoError> {
+            Ok(c.chars().rev().collect())
+        }
+    }
+
+    fn run(args: &[&str], stdin: Option<&str>) -> String {
+        use std::io::Write;
+        let mut c = Command::new("openssl")
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        if let Some(s) = stdin {
+            c.stdin.take().unwrap().write_all(s.as_bytes()).unwrap();
+        }
+        let out = c.wait_with_output().unwrap();
+        assert!(out.status.success(), "openssl {args:?}");
+        String::from_utf8(out.stdout).unwrap()
+    }
+
+    /// A P-256 .p8 (PKCS#8 PEM) and its public PEM.
+    fn p8() -> (String, String) {
+        let ec = run(&["ecparam", "-genkey", "-name", "prime256v1", "-noout"], None);
+        let pkcs8 = run(&["pkcs8", "-topk8", "-nocrypt"], Some(&ec));
+        let public = run(&["ec", "-pubout"], Some(&ec));
+        (pkcs8, public)
+    }
+
+    fn signin(key: AppleKey) -> AppleSignIn {
+        AppleSignIn::new(key, Arc::new(Reverse))
+    }
+
+    #[tokio::test]
+    async fn unconfigured_noop() {
+        let (pem, _) = p8();
+        for key in [
+            AppleKey::default(),
+            AppleKey { team_id: "T".into(), key_id: "K".into(), private_key: String::new() },
+            AppleKey { team_id: String::new(), key_id: "K".into(), private_key: pem.clone() },
+            AppleKey { team_id: "T".into(), key_id: String::new(), private_key: pem },
+        ] {
+            let a = signin(key);
+            assert_eq!(a.exchange("code", "com.app").await, "");
+            assert!(a.revoke("enc", "com.app").await.is_ok());
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: client_secret is ES256 with kid, iss team, sub client id, aud appleid, exp iat+300; parse_p8 takes PEM or base64 PEM"]
-    fn client_secret_claims() {}
+    fn client_secret_claims() {
+        let (pem, public) = p8();
+        let key = AppleKey { team_id: "TEAM1".into(), key_id: "KEY1".into(), private_key: pem.clone() };
+        let t = signin(key).client_secret("com.app").unwrap();
+        let header = jsonwebtoken::decode_header(&t).unwrap();
+        assert_eq!(header.alg, Algorithm::ES256);
+        assert_eq!(header.kid.as_deref(), Some("KEY1"));
+        let mut v = Validation::new(Algorithm::ES256);
+        v.set_audience(&[APPLE_ISSUER]);
+        let c = jsonwebtoken::decode::<Value>(&t, &DecodingKey::from_ec_pem(public.as_bytes()).unwrap(), &v)
+            .unwrap()
+            .claims;
+        assert_eq!(c["iss"], "TEAM1");
+        assert_eq!(c["sub"], "com.app");
+        assert_eq!(c["aud"], serde_json::json!([APPLE_ISSUER]));
+        assert_eq!(c["exp"].as_i64().unwrap() - c["iat"].as_i64().unwrap(), 300);
+
+        // the key may also come as base64 of the PEM; garbage is refused
+        let b64 = STANDARD.encode(pem.as_bytes());
+        assert!(parse_p8(&b64).is_ok());
+        assert!(parse_p8(&pem).is_ok());
+        assert!(parse_p8("not a key").is_err());
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: exchange answers the refresh token encrypted with the cipher, empty on non-200 or no refresh_token"]
+    #[ignore = "test ticket: unit: exchange answers the refresh token encrypted with the cipher, empty on non-200 or no refresh_token (the token endpoint is the const APPLE_ISSUER, so a local server cannot answer it: needs a seam in apple_grant.rs)"]
     fn exchange_encrypts() {}
 }

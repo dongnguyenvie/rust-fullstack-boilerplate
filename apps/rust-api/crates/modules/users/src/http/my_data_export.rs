@@ -25,10 +25,3 @@ pub(super) async fn my_data_export(
     let export = cases.my_data_export(&member.user_id).await?;
     Ok(Json(DataExportOutputBody::of(export)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/me/data-exports/latest answers {dataExport: null} without an export, the newest otherwise, 401 without a token"]
-    fn my_data_export_http() {}
-}

@@ -99,10 +99,3 @@ pub(super) async fn members(
         },
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/members answers its contract and the problem codes"]
-    fn members_http() {}
-}

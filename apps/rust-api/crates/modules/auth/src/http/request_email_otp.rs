@@ -58,10 +58,3 @@ pub(super) async fn request_email_otp(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/email-otp answers the challenge, 422 on a long email, 429 with Retry-After past 10 calls"]
-    fn request_email_otp_http() {}
-}

@@ -162,15 +162,114 @@ pub(super) fn audiences(claims: &Claims) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: a known kid is served from cache for 24 h; an unknown kid refetches at most once a minute"]
-    fn cache_ttl_and_refetch_floor() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    #[test]
-    #[ignore = "test ticket: unit: a failed refetch keeps serving the stale known key"]
-    fn stale_key_on_outage() {}
+    use std::sync::atomic::Ordering;
+    use std::time::{Duration, Instant};
 
-    #[test]
-    #[ignore = "test ticket: unit: verify refuses a non-RS256 token, a wrong issuer, a missing exp and an audience outside the list"]
-    fn verify_rules() {}
+    use jsonwebtoken::Algorithm;
+    use serde_json::json;
+
+    use super::super::testidp::{FakeIdp, in_secs};
+    use super::*;
+
+    const ISS: &str = "https://issuer.test";
+    const AUD: &str = "client-1";
+
+    fn claims() -> Value {
+        json!({"iss": ISS, "aud": AUD, "sub": "s1", "exp": in_secs(300)})
+    }
+
+    fn auds() -> Vec<String> {
+        vec![AUD.to_owned()]
+    }
+
+    /// Pretends the last fetch happened `ago` ago.
+    fn age(jwks: &Jwks, ago: Duration) {
+        let mut s = jwks.state.lock().unwrap();
+        let at = Instant::now().checked_sub(ago).unwrap();
+        s.fetched_at = Some(at);
+        s.attempted_at = Some(at);
+    }
+
+    #[tokio::test]
+    async fn cache_ttl_and_refetch_floor() {
+        let idp = FakeIdp::start(&["k1"]);
+        let jwks = Jwks::new(&idp.url);
+        let t = idp.sign("k1", &claims());
+        jwks.verify(&t, &[ISS], &auds()).await.unwrap();
+        jwks.verify(&t, &[ISS], &auds()).await.unwrap();
+        assert_eq!(idp.hits.load(Ordering::SeqCst), 1, "known kid: from cache");
+
+        let unknown = idp.sign("nope", &claims());
+        for _ in 0..3 {
+            assert!(jwks.verify(&unknown, &[ISS], &auds()).await.is_err());
+        }
+        assert_eq!(
+            idp.hits.load(Ordering::SeqCst),
+            1,
+            "unknown kid inside the floor does not refetch"
+        );
+
+        age(&jwks, JWKS_REFETCH_INTERVAL + Duration::from_secs(1));
+        assert!(jwks.verify(&unknown, &[ISS], &auds()).await.is_err());
+        assert_eq!(idp.hits.load(Ordering::SeqCst), 2, "past the floor: one refetch");
+        assert!(jwks.verify(&unknown, &[ISS], &auds()).await.is_err());
+        assert_eq!(idp.hits.load(Ordering::SeqCst), 2, "then the floor holds again");
+
+        age(&jwks, JWKS_CACHE_TTL + Duration::from_secs(1));
+        jwks.verify(&t, &[ISS], &auds()).await.unwrap();
+        assert_eq!(idp.hits.load(Ordering::SeqCst), 3, "past the TTL: refetched");
+    }
+
+    #[tokio::test]
+    async fn stale_key_on_outage() {
+        let idp = FakeIdp::start(&["k1"]);
+        let jwks = Jwks::new(&idp.url);
+        let t = idp.sign("k1", &claims());
+        jwks.verify(&t, &[ISS], &auds()).await.unwrap();
+        idp.up.store(false, Ordering::SeqCst);
+        age(&jwks, JWKS_CACHE_TTL + Duration::from_secs(1));
+        jwks.verify(&t, &[ISS], &auds())
+            .await
+            .expect("the stale known key keeps serving");
+        // An unknown kid during the outage has no stale key to fall back on.
+        age(&jwks, JWKS_REFETCH_INTERVAL + Duration::from_secs(1));
+        assert!(
+            jwks.verify(&idp.sign("other", &claims()), &[ISS], &auds())
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn verify_rules() {
+        let idp = FakeIdp::start(&["k1"]);
+        let jwks = Jwks::new(&idp.url);
+        let ok = idp.sign("k1", &claims());
+        let got = jwks.verify(&ok, &[ISS, "other"], &auds()).await.unwrap();
+        assert_eq!(got.get("sub").and_then(Value::as_str), Some("s1"));
+
+        let hs = idp.sign_with(Algorithm::HS256, "k1", &claims());
+        assert!(jwks.verify(&hs, &[ISS], &auds()).await.is_err(), "non-RS256");
+
+        let wrong_iss = idp.sign("k1", &json!({"iss": "https://evil", "aud": AUD, "exp": in_secs(300)}));
+        assert!(jwks.verify(&wrong_iss, &[ISS], &auds()).await.is_err(), "issuer");
+
+        let no_exp = idp.sign("k1", &json!({"iss": ISS, "aud": AUD}));
+        assert!(jwks.verify(&no_exp, &[ISS], &auds()).await.is_err(), "missing exp");
+
+        let expired = idp.sign("k1", &json!({"iss": ISS, "aud": AUD, "exp": in_secs(-5)}));
+        assert!(jwks.verify(&expired, &[ISS], &auds()).await.is_err(), "expired");
+
+        let other_aud = idp.sign("k1", &json!({"iss": ISS, "aud": "someone", "exp": in_secs(300)}));
+        assert!(jwks.verify(&other_aud, &[ISS], &auds()).await.is_err(), "audience");
+
+        let arr = idp.sign("k1", &json!({"iss": ISS, "aud": ["x", AUD], "exp": in_secs(300)}));
+        assert!(jwks.verify(&arr, &[ISS], &auds()).await.is_ok(), "one aud of an array");
+        assert_eq!(
+            audiences(&jwks.verify(&arr, &[ISS], &auds()).await.unwrap()),
+            vec!["x".to_owned(), AUD.to_owned()]
+        );
+    }
 }
