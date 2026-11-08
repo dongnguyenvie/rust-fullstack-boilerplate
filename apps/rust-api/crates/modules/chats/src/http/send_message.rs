@@ -88,7 +88,69 @@ pub(super) async fn send_message(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/conversations/{conversationId}/messages answers its contract and the problem codes"]
-    fn send_message_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn send_message_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, _b, cid) = h.pair().await;
+        let url = format!("/v1/conversations/{cid}/messages");
+        let body = json!({"clientMessageId": "c-1", "text": "hello"});
+        let (st, _) = h.call("POST", &url, None, Some(body.clone())).await;
+        assert_eq!(st, 401);
+        let (st, v) = h.call("POST", &url, Some(&a), Some(body.clone())).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(
+            (
+                v["message"]["text"].as_str(),
+                v["message"]["status"].as_str()
+            ),
+            (Some("hello"), Some("SENT"))
+        );
+        let (_, again) = h.call("POST", &url, Some(&a), Some(body)).await;
+        assert_eq!(again["message"]["id"], v["message"]["id"]);
+        let cases = [
+            (json!({"clientMessageId": "c-2"}), 400, "MESSAGE_EMPTY"),
+            (
+                json!({"clientMessageId": "c-2", "text": "x".repeat(1001)}),
+                400,
+                "MESSAGE_TOO_LONG",
+            ),
+            (
+                json!({"clientMessageId": "", "text": "x"}),
+                422,
+                "VALIDATION_FAILED",
+            ),
+            (
+                json!({"clientMessageId": "x".repeat(65), "text": "x"}),
+                422,
+                "VALIDATION_FAILED",
+            ),
+            (
+                json!({"clientMessageId": "c-2", "photoUploadId": "x"}),
+                422,
+                "VALIDATION_FAILED",
+            ),
+            (
+                json!({"clientMessageId": "c-2", "text": "x", "photoUploadId": ids::new_string()}),
+                400,
+                "PHOTO_UNSUPPORTED",
+            ),
+        ];
+        for (b, status, code) in cases {
+            let (st, v) = h.call("POST", &url, Some(&a), Some(b.clone())).await;
+            assert_eq!((st, v["code"].as_str()), (status, Some(code)), "{b}");
+        }
+        let (st, _) = h
+            .call(
+                "POST",
+                &url,
+                Some(&h.user()),
+                Some(json!({"clientMessageId": "z", "text": "x"})),
+            )
+            .await;
+        assert_eq!(st, 404);
+    }
 }

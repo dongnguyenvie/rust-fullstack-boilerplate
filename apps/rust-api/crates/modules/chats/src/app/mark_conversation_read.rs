@@ -76,13 +76,28 @@ mod tests {
         let (a, b, cid) = h.pair().await;
         let (m1, m2) = (h.say(&cid, &a, "1").await, h.say(&cid, &a, "2").await);
         for id in [ids::new_string(), "x".to_owned()] {
-            assert_eq!(h.cases.mark_conversation_read(&b, &cid, &id).await.unwrap_err().status(), 404);
+            assert_eq!(
+                h.cases
+                    .mark_conversation_read(&b, &cid, &id)
+                    .await
+                    .unwrap_err()
+                    .status(),
+                404
+            );
         }
         assert_eq!(
-            h.cases.mark_conversation_read(&h.user(), &cid, &m1.id).await.unwrap_err().status(),
+            h.cases
+                .mark_conversation_read(&h.user(), &cid, &m1.id)
+                .await
+                .unwrap_err()
+                .status(),
             404
         );
-        let r = h.cases.mark_conversation_read(&b, &cid, &m2.id).await.unwrap();
+        let r = h
+            .cases
+            .mark_conversation_read(&b, &cid, &m2.id)
+            .await
+            .unwrap();
         assert_eq!(r.last_read_message_id.as_deref(), Some(m2.id.as_str()));
         assert!(r.last_read_at.is_some());
         let pushed = h.announcer.all();
@@ -90,16 +105,38 @@ mod tests {
         assert!(matches!(&pushed[0], Pushed::Read(u, _) if *u == b));
         assert!(matches!(&pushed[1], Pushed::Read(u, _) if *u == a));
         h.announcer.clear();
-        let back = h.cases.mark_conversation_read(&b, &cid, &m1.id).await.unwrap();
+        let back = h
+            .cases
+            .mark_conversation_read(&b, &cid, &m1.id)
+            .await
+            .unwrap();
         assert_eq!(back.last_read_message_id.as_deref(), Some(m2.id.as_str()));
         assert!(h.announcer.all().is_empty());
         let page = h
             .cases
-            .messages(&a, &cid, crate::app::MessagesInput { first: 5, ..Default::default() })
+            .messages(
+                &a,
+                &cid,
+                crate::app::MessagesInput {
+                    first: 5,
+                    ..Default::default()
+                },
+            )
             .await
             .unwrap();
-        assert!(page.data.iter().all(|m| m.status.as_deref() == Some("READ")));
+        assert!(
+            page.data
+                .iter()
+                .all(|m| m.status.as_deref() == Some("READ"))
+        );
         let p = h.photo(&cid, &a, "PENDING").await;
-        assert_eq!(h.cases.mark_conversation_read(&b, &cid, &p.id).await.unwrap_err().status(), 404);
+        assert_eq!(
+            h.cases
+                .mark_conversation_read(&b, &cid, &p.id)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
     }
 }

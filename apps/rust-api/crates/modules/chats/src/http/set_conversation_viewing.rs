@@ -54,7 +54,32 @@ pub(super) async fn set_conversation_viewing(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: PUT /v1/conversations/{conversationId}/viewing answers its contract and the problem codes"]
-    fn set_conversation_viewing_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn set_conversation_viewing_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, _b, cid) = h.pair().await;
+        let url = format!("/v1/conversations/{cid}/viewing");
+        let (st, _) = h
+            .call("PUT", &url, None, Some(json!({"viewing": true})))
+            .await;
+        assert_eq!(st, 401);
+        let (st, v) = h
+            .call("PUT", &url, Some(&a), Some(json!({"viewing": true})))
+            .await;
+        assert_eq!((st, &v["ok"]), (200, &json!(true)));
+        assert!(h.provider().is_viewing(&a, &cid).await);
+        let (st, _) = h
+            .call("PUT", &url, Some(&a), Some(json!({"viewing": false})))
+            .await;
+        assert_eq!(st, 200);
+        assert!(!h.provider().is_viewing(&a, &cid).await);
+        let (st, _) = h
+            .call("PUT", &url, Some(&h.user()), Some(json!({"viewing": true})))
+            .await;
+        assert_eq!(st, 404);
+    }
 }

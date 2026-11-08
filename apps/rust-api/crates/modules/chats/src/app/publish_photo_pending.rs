@@ -31,13 +31,35 @@ mod tests {
         // rolled back with the transaction: no row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_photo_pending(&mut tx, &PhotoPending { message_id: id.clone(), sender_id: "s".into(), storage_key: "k".into(), bucket: "b".into() }).await.unwrap();
+        h.cases
+            .publish_photo_pending(
+                &mut tx,
+                &PhotoPending {
+                    message_id: id.clone(),
+                    sender_id: "s".into(),
+                    storage_key: "k".into(),
+                    bucket: "b".into(),
+                },
+            )
+            .await
+            .unwrap();
         drop(tx);
         assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &id).await, 0);
         // committed with it: exactly one row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_photo_pending(&mut tx, &PhotoPending { message_id: id.clone(), sender_id: "s".into(), storage_key: "k".into(), bucket: "b".into() }).await.unwrap();
+        h.cases
+            .publish_photo_pending(
+                &mut tx,
+                &PhotoPending {
+                    message_id: id.clone(),
+                    sender_id: "s".into(),
+                    storage_key: "k".into(),
+                    bucket: "b".into(),
+                },
+            )
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
         assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &id).await, 1);
     }

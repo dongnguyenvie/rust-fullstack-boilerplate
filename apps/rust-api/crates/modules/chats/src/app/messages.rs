@@ -87,7 +87,11 @@ mod tests {
             before: before.map(Into::into),
             after: after.map(Into::into),
         };
-        let p = h.cases.messages(&b, &cid, input(2, None, None)).await.unwrap();
+        let p = h
+            .cases
+            .messages(&b, &cid, input(2, None, None))
+            .await
+            .unwrap();
         assert_eq!(
             p.data.iter().map(|m| m.id.clone()).collect::<Vec<_>>(),
             vec![sent[4].clone(), sent[3].clone()]
@@ -110,14 +114,26 @@ mod tests {
             .unwrap();
         assert_eq!(newer.data.len(), 2);
         assert!(newer.page_info.has_previous_page && !newer.page_info.has_next_page);
-        let one = h.cases.messages(&b, &cid, input(0, None, None)).await.unwrap();
+        let one = h
+            .cases
+            .messages(&b, &cid, input(0, None, None))
+            .await
+            .unwrap();
         assert_eq!(one.data.len(), 1);
         assert!(one.data[0].status.is_none() && !one.data[0].mine);
-        let mine = h.cases.messages(&a, &cid, input(1, None, None)).await.unwrap();
+        let mine = h
+            .cases
+            .messages(&a, &cid, input(1, None, None))
+            .await
+            .unwrap();
         assert_eq!(mine.data[0].status.as_deref(), Some("SENT"));
         h.close(&cid);
         assert_eq!(
-            h.cases.messages(&b, &cid, input(2, None, None)).await.unwrap_err().status(),
+            h.cases
+                .messages(&b, &cid, input(2, None, None))
+                .await
+                .unwrap_err()
+                .status(),
             404
         );
     }

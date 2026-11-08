@@ -3,18 +3,20 @@ title: "RB-7.16 Tests F: chats unit stubs with in-memory harness"
 id: RB-7.16
 kind: phase
 plan: RB-7
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-16
 blocked_by: [RB-7.12]
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 16
+started: "2026-11-08"
+started_at: "2026-11-08T08:50:00.402Z"
 ---
 
 # RB-7.16 Tests F: chats unit stubs with in-memory harness
@@ -60,3 +62,5 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of c
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

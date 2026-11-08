@@ -96,8 +96,22 @@ mod tests {
         assert_eq!(typing(&h), 3);
         h.cases.set_typing(&a, &cid, true).await.unwrap();
         assert_eq!(typing(&h), 4);
-        assert_eq!(h.cases.set_typing(&h.user(), &cid, true).await.unwrap_err().status(), 404);
+        assert_eq!(
+            h.cases
+                .set_typing(&h.user(), &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
         h.close(&cid);
-        assert_eq!(h.cases.set_typing(&a, &cid, true).await.unwrap_err().status(), 404);
+        assert_eq!(
+            h.cases
+                .set_typing(&a, &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
     }
 }

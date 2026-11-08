@@ -60,8 +60,19 @@ mod tests {
         let h = Harness::new();
         let (a, b, cid) = h.pair().await;
         let m = h.say(&cid, &a, "oops").await;
-        for (uid, id) in [(b.clone(), m.id.clone()), (a.clone(), ids::new_string()), (a.clone(), "x".into())] {
-            assert_eq!(h.cases.unsend_message(&uid, &id).await.unwrap_err().status(), 404);
+        for (uid, id) in [
+            (b.clone(), m.id.clone()),
+            (a.clone(), ids::new_string()),
+            (a.clone(), "x".into()),
+        ] {
+            assert_eq!(
+                h.cases
+                    .unsend_message(&uid, &id)
+                    .await
+                    .unwrap_err()
+                    .status(),
+                404
+            );
         }
         h.clock.advance(Duration::from_secs(14 * 60));
         let v = h.cases.unsend_message(&a, &m.id).await.unwrap();

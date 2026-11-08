@@ -31,13 +31,43 @@ mod tests {
         // rolled back with the transaction: no row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_message_sent(&mut tx, &MessageSent { message_id: id.clone(), conversation_id: "c".into(), sender_id: "s".into(), recipient_id: "r".into(), kind: "TEXT".into(), text: None, first: false, created_at: chrono::Utc::now() }).await.unwrap();
+        h.cases
+            .publish_message_sent(
+                &mut tx,
+                &MessageSent {
+                    message_id: id.clone(),
+                    conversation_id: "c".into(),
+                    sender_id: "s".into(),
+                    recipient_id: "r".into(),
+                    kind: "TEXT".into(),
+                    text: None,
+                    first: false,
+                    created_at: chrono::Utc::now(),
+                },
+            )
+            .await
+            .unwrap();
         drop(tx);
         assert_eq!(h.outbox_rows(MESSAGE_SENT, "messageId", &id).await, 0);
         // committed with it: exactly one row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_message_sent(&mut tx, &MessageSent { message_id: id.clone(), conversation_id: "c".into(), sender_id: "s".into(), recipient_id: "r".into(), kind: "TEXT".into(), text: None, first: false, created_at: chrono::Utc::now() }).await.unwrap();
+        h.cases
+            .publish_message_sent(
+                &mut tx,
+                &MessageSent {
+                    message_id: id.clone(),
+                    conversation_id: "c".into(),
+                    sender_id: "s".into(),
+                    recipient_id: "r".into(),
+                    kind: "TEXT".into(),
+                    text: None,
+                    first: false,
+                    created_at: chrono::Utc::now(),
+                },
+            )
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
         assert_eq!(h.outbox_rows(MESSAGE_SENT, "messageId", &id).await, 1);
     }

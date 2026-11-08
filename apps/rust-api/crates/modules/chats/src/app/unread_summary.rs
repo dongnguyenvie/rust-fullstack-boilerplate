@@ -78,7 +78,12 @@ mod tests {
             sender_id: s.into(),
             count: n,
         };
-        let rows = [row("c1", "a", 2), row("c1", "a", 1), row("c2", "b", 4), row("c3", "z", 9)];
+        let rows = [
+            row("c1", "a", 2),
+            row("c1", "a", 1),
+            row("c2", "b", 4),
+            row("c3", "z", 9),
+        ];
         let open: HashSet<String> = ["a", "b"].map(String::from).into();
         let blocked: HashSet<String> = ["b"].map(String::from).into();
         let c = unread_counts(&rows, &open, &blocked);
@@ -107,7 +112,10 @@ mod tests {
         h.set_status(&o3, "DELETED");
         let s = h.cases.unread_summary(&me).await.unwrap();
         assert_eq!((s.conversations, s.messages), (1, 2));
-        h.cases.mark_conversation_read(&me, &c1, &last.id).await.unwrap();
+        h.cases
+            .mark_conversation_read(&me, &c1, &last.id)
+            .await
+            .unwrap();
         let s = h.cases.unread_summary(&me).await.unwrap();
         assert_eq!((s.conversations, s.messages), (0, 0));
     }

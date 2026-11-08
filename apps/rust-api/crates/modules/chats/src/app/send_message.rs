@@ -174,8 +174,8 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::testing::{Harness, Pushed, settle};
     use crate::app::SendMessageInput;
+    use crate::app::testing::{Harness, Pushed, settle};
     use rb_kernel_core::enums::FileFeatureType;
     use rb_mod_chats_port::{MESSAGE_SENT, MessageSent, PHOTO_PENDING};
 
@@ -203,78 +203,162 @@ mod tests {
 
         // validation: empty, blank, too long, text with a photo
         for t in ["", "   \n"] {
-            let e = h.cases.send_message(&a, &cid, text("c0", t)).await.unwrap_err();
+            let e = h
+                .cases
+                .send_message(&a, &cid, text("c0", t))
+                .await
+                .unwrap_err();
             assert_eq!(code(e), (400, "MESSAGE_EMPTY"));
         }
         let long = "é".repeat(1001);
-        let e = h.cases.send_message(&a, &cid, text("c0", &long)).await.unwrap_err();
+        let e = h
+            .cases
+            .send_message(&a, &cid, text("c0", &long))
+            .await
+            .unwrap_err();
         assert_eq!(code(e), (400, "MESSAGE_TOO_LONG"));
-        h.cases.send_message(&a, &cid, text("c1", &"é".repeat(1000))).await.unwrap();
+        h.cases
+            .send_message(&a, &cid, text("c1", &"é".repeat(1000)))
+            .await
+            .unwrap();
         let up = h.files.upload(FileFeatureType::ChatPhoto);
-        let both = SendMessageInput { text: Some("hi".into()), ..photo("c0", &up) };
+        let both = SendMessageInput {
+            text: Some("hi".into()),
+            ..photo("c0", &up)
+        };
         let e = h.cases.send_message(&a, &cid, both).await.unwrap_err();
         assert_eq!(code(e), (400, "PHOTO_UNSUPPORTED"));
         // access comes first: a stranger, a blocked pair and a closed conversation are NOT_FOUND
-        let e = h.cases.send_message(&h.user(), &cid, text("c0", "")).await.unwrap_err();
+        let e = h
+            .cases
+            .send_message(&h.user(), &cid, text("c0", ""))
+            .await
+            .unwrap_err();
         assert_eq!(e.status(), 404);
 
         // a text goes out: trimmed, SENT, both members pushed, one event with `first` set once
         let h2 = Harness::with_db().unwrap();
         let (a, b, cid) = h2.pair().await;
-        let v = h2.cases.send_message(&a, &cid, text("c1", "  hello  ")).await.unwrap();
-        assert_eq!((v.text.as_deref(), v.status.as_deref(), v.mine), (Some("hello"), Some("SENT"), true));
+        let v = h2
+            .cases
+            .send_message(&a, &cid, text("c1", "  hello  "))
+            .await
+            .unwrap();
+        assert_eq!(
+            (v.text.as_deref(), v.status.as_deref(), v.mine),
+            (Some("hello"), Some("SENT"), true)
+        );
         assert!(v.unsendable_until.is_some());
         settle().await;
         let pushed = h2.announcer.all();
         assert_eq!(pushed.len(), 2);
         assert!(matches!(&pushed[0], Pushed::Added(u, m) if *u == a && m.mine));
-        assert!(matches!(&pushed[1], Pushed::Added(u, m) if *u == b && !m.mine && m.status.is_none()));
+        assert!(
+            matches!(&pushed[1], Pushed::Added(u, m) if *u == b && !m.mine && m.status.is_none())
+        );
         let events = h2.events.0.lock().unwrap().clone();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].0, MESSAGE_SENT);
         let sent: MessageSent = serde_json::from_value(events[0].1.clone()).unwrap();
-        assert_eq!((sent.first, sent.recipient_id.as_str(), sent.text.as_deref()), (true, b.as_str(), Some("hello")));
-        h2.cases.send_message(&a, &cid, text("c2", "again")).await.unwrap();
-        let second: MessageSent = serde_json::from_value(h2.events.0.lock().unwrap()[1].1.clone()).unwrap();
+        assert_eq!(
+            (sent.first, sent.recipient_id.as_str(), sent.text.as_deref()),
+            (true, b.as_str(), Some("hello"))
+        );
+        h2.cases
+            .send_message(&a, &cid, text("c2", "again"))
+            .await
+            .unwrap();
+        let second: MessageSent =
+            serde_json::from_value(h2.events.0.lock().unwrap()[1].1.clone()).unwrap();
         assert!(!second.first);
         // the push preview keeps 80 characters
-        h2.cases.send_message(&a, &cid, text("c3", &"x".repeat(200))).await.unwrap();
-        let third: MessageSent = serde_json::from_value(h2.events.0.lock().unwrap()[2].1.clone()).unwrap();
+        h2.cases
+            .send_message(&a, &cid, text("c3", &"x".repeat(200)))
+            .await
+            .unwrap();
+        let third: MessageSent =
+            serde_json::from_value(h2.events.0.lock().unwrap()[2].1.clone()).unwrap();
         assert_eq!(third.text.unwrap().chars().count(), 80);
 
         // a repeated clientMessageId answers the same message, with no second event
         let n = h2.events.0.lock().unwrap().len();
-        let again = h2.cases.send_message(&a, &cid, text("c1", "different")).await.unwrap();
-        assert_eq!((again.id.as_str(), again.text.as_deref()), (v.id.as_str(), Some("hello")));
+        let again = h2
+            .cases
+            .send_message(&a, &cid, text("c1", "different"))
+            .await
+            .unwrap();
+        assert_eq!(
+            (again.id.as_str(), again.text.as_deref()),
+            (v.id.as_str(), Some("hello"))
+        );
         assert_eq!(h2.events.0.lock().unwrap().len(), n);
         // ...but never from another conversation
         let other = h2.user();
         let cid2 = h2.conversation_of(&a, &other).await;
-        let e = h2.cases.send_message(&a, &cid2, text("c1", "hello")).await.unwrap_err();
+        let e = h2
+            .cases
+            .send_message(&a, &cid2, text("c1", "hello"))
+            .await
+            .unwrap_err();
         assert_eq!(e.status(), 404);
 
         // a photo: the wrong kind of file, a refused attach
         let doc = h2.files.upload(FileFeatureType::ProfilePhoto);
-        let e = h2.cases.send_message(&a, &cid, photo("p0", &doc)).await.unwrap_err();
+        let e = h2
+            .cases
+            .send_message(&a, &cid, photo("p0", &doc))
+            .await
+            .unwrap_err();
         assert_eq!(code(e), (400, "PHOTO_UNSUPPORTED"));
         let up = h2.files.upload(FileFeatureType::ChatPhoto);
         *h2.files.attach_ok.lock().unwrap() = false;
-        let e = h2.cases.send_message(&a, &cid, photo("p0", &up)).await.unwrap_err();
+        let e = h2
+            .cases
+            .send_message(&a, &cid, photo("p0", &up))
+            .await
+            .unwrap_err();
         assert_eq!(code(e), (400, "PHOTO_UNSUPPORTED"));
         *h2.files.attach_ok.lock().unwrap() = true;
         // a good photo is SENDING, goes to the check and is not pushed or bumped yet
-        let before = h2.repo.conversations.lock().unwrap().iter().find(|c| c.conversation.id == cid).unwrap().conversation.last_message_id.clone();
+        let before = h2
+            .repo
+            .conversations
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|c| c.conversation.id == cid)
+            .unwrap()
+            .conversation
+            .last_message_id
+            .clone();
         settle().await;
         h2.announcer.clear();
         let n = h2.events.0.lock().unwrap().len();
-        let p = h2.cases.send_message(&a, &cid, photo("p1", &up)).await.unwrap();
+        let p = h2
+            .cases
+            .send_message(&a, &cid, photo("p1", &up))
+            .await
+            .unwrap();
         settle().await;
-        assert_eq!((p.kind.as_str(), p.status.as_deref()), ("PHOTO", Some("SENDING")));
+        assert_eq!(
+            (p.kind.as_str(), p.status.as_deref()),
+            ("PHOTO", Some("SENDING"))
+        );
         assert!(h2.announcer.all().is_empty());
         let events = h2.events.0.lock().unwrap().clone();
         assert_eq!(events.len(), n + 1);
         assert_eq!(events[n].0, PHOTO_PENDING);
-        let after = h2.repo.conversations.lock().unwrap().iter().find(|c| c.conversation.id == cid).unwrap().conversation.last_message_id.clone();
+        let after = h2
+            .repo
+            .conversations
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|c| c.conversation.id == cid)
+            .unwrap()
+            .conversation
+            .last_message_id
+            .clone();
         assert_eq!(before, after);
     }
 
@@ -284,12 +368,24 @@ mod tests {
         let (a, _b, cid) = h.pair().await;
         let winner = h.say(&cid, &a, "winner").await;
         // the winner is stored after the first lookup would have missed it
-        h.repo.messages.lock().unwrap().retain(|m| m.id != winner.id);
+        h.repo
+            .messages
+            .lock()
+            .unwrap()
+            .retain(|m| m.id != winner.id);
         *h.repo.race.lock().unwrap() = Some(winner.clone());
         let up = h.files.upload(FileFeatureType::ChatPhoto);
         let v = h
             .cases
-            .send_message(&a, &cid, SendMessageInput { client_message_id: winner.client_message_id.clone(), text: None, photo_upload_id: Some(up.clone()) })
+            .send_message(
+                &a,
+                &cid,
+                SendMessageInput {
+                    client_message_id: winner.client_message_id.clone(),
+                    text: None,
+                    photo_upload_id: Some(up.clone()),
+                },
+            )
             .await
             .unwrap();
         assert_eq!(v.id, winner.id);
@@ -302,9 +398,16 @@ mod tests {
         let Some(h) = Harness::with_db() else { return };
         let (a, _b, cid) = h.pair().await;
         for i in 0..20 {
-            h.cases.send_message(&a, &cid, text(&format!("r{i}"), "x")).await.unwrap();
+            h.cases
+                .send_message(&a, &cid, text(&format!("r{i}"), "x"))
+                .await
+                .unwrap();
         }
-        let e = h.cases.send_message(&a, &cid, text("r20", "x")).await.unwrap_err();
+        let e = h
+            .cases
+            .send_message(&a, &cid, text("r20", "x"))
+            .await
+            .unwrap_err();
         assert_eq!(e.status(), 429);
         assert!(e.extra().get("retryAfterSeconds").is_some());
     }
@@ -314,21 +417,39 @@ mod tests {
         let Some(h) = Harness::pg() else { return };
         let (a, b) = (h.user(), h.user());
         let cid = h.cases.create_conversation(&a, &b).await.unwrap().id;
-        let v = h.cases.send_message(&a, &cid, text("tx-1", "hello")).await.unwrap();
+        let v = h
+            .cases
+            .send_message(&a, &cid, text("tx-1", "hello"))
+            .await
+            .unwrap();
         // the message, the bump and the outbox row are all there
         let conv = h.cases.conversation(&a, &cid).await.unwrap();
-        assert_eq!(conv.last_message.as_ref().map(|m| m.id.as_str()), Some(v.id.as_str()));
+        assert_eq!(
+            conv.last_message.as_ref().map(|m| m.id.as_str()),
+            Some(v.id.as_str())
+        );
         assert_eq!(h.outbox_rows(MESSAGE_SENT, "messageId", &v.id).await, 1);
         assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &v.id).await, 0);
         // a photo is stored pending, and only the photo check is queued
         let up = h.files.upload(FileFeatureType::ChatPhoto);
-        let p = h.cases.send_message(&a, &cid, photo("tx-2", &up)).await.unwrap();
+        let p = h
+            .cases
+            .send_message(&a, &cid, photo("tx-2", &up))
+            .await
+            .unwrap();
         assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &p.id).await, 1);
         assert_eq!(h.outbox_rows(MESSAGE_SENT, "messageId", &p.id).await, 0);
         let conv = h.cases.conversation(&a, &cid).await.unwrap();
-        assert_eq!(conv.last_message.as_ref().map(|m| m.id.as_str()), Some(v.id.as_str()), "no bump while pending");
+        assert_eq!(
+            conv.last_message.as_ref().map(|m| m.id.as_str()),
+            Some(v.id.as_str()),
+            "no bump while pending"
+        );
         // a replay writes nothing more
-        h.cases.send_message(&a, &cid, text("tx-1", "hello")).await.unwrap();
+        h.cases
+            .send_message(&a, &cid, text("tx-1", "hello"))
+            .await
+            .unwrap();
         assert_eq!(h.outbox_rows(MESSAGE_SENT, "messageId", &v.id).await, 1);
     }
 }

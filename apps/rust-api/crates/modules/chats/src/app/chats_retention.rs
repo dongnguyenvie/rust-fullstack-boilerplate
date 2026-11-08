@@ -122,9 +122,9 @@ impl UseCases {
 mod tests {
     use crate::app::testing::{Harness, RETENTION_LOCK};
     use crate::app::{Repository, RetentionStore};
-    use rb_kernel_core::Clock;
     use crate::infra::PgChats;
     use chrono::Duration;
+    use rb_kernel_core::Clock;
 
     async fn eligible(h: &Harness) -> i64 {
         let cutoff = h.clock.now() - Duration::days(180);
@@ -143,11 +143,13 @@ mod tests {
     }
 
     async fn exists(h: &Harness, table: &str, id: &str) -> bool {
-        sqlx::query_scalar(&format!("SELECT count(*) > 0 FROM {table} WHERE id = $1::uuid"))
-            .bind(id)
-            .fetch_one(h.db.pool())
-            .await
-            .unwrap()
+        sqlx::query_scalar(&format!(
+            "SELECT count(*) > 0 FROM {table} WHERE id = $1::uuid"
+        ))
+        .bind(id)
+        .fetch_one(h.db.pool())
+        .await
+        .unwrap()
     }
 
     #[tokio::test]
@@ -188,10 +190,20 @@ mod tests {
         let released = h.files.released.lock().unwrap().clone();
         assert!(released.contains(photo.photo_file_id.as_ref().unwrap()));
         assert!(released.contains(stale.photo_file_id.as_ref().unwrap()));
-        let scrubbed = PgChats.unsent_to_scrub(h.db.conn(), now, 1000).await.unwrap();
-        assert!(scrubbed.iter().all(|m| m.id != stale.id), "stale one is scrubbed");
+        let scrubbed = PgChats
+            .unsent_to_scrub(h.db.conn(), now, 1000)
+            .await
+            .unwrap();
+        assert!(
+            scrubbed.iter().all(|m| m.id != stale.id),
+            "stale one is scrubbed"
+        );
         assert!(scrubbed.iter().any(|m| m.id == fresh.id), "fresh one waits");
-        let row = PgChats.message(h.db.conn(), &stale.id).await.unwrap().unwrap();
+        let row = PgChats
+            .message(h.db.conn(), &stale.id)
+            .await
+            .unwrap()
+            .unwrap();
         assert!(row.scrubbed_at.is_some() && row.photo_file_id.is_none() && row.text.is_none());
         // idempotent: a second run releases nothing more
         let n = h.files.released.lock().unwrap().len();

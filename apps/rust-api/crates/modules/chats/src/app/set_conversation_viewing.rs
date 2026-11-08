@@ -41,21 +41,38 @@ mod tests {
         let key = format!("chats:viewing:{a}:{cid}");
         let provider = h.provider();
         assert!(!provider.is_viewing(&a, &cid).await);
-        h.cases.set_conversation_viewing(&a, &cid, true).await.unwrap();
+        h.cases
+            .set_conversation_viewing(&a, &cid, true)
+            .await
+            .unwrap();
         assert!(h.cache.get(&key).await.unwrap().is_some());
         assert!(provider.is_viewing(&a, &cid).await);
-        h.cases.set_conversation_viewing(&a, &cid, false).await.unwrap();
+        h.cases
+            .set_conversation_viewing(&a, &cid, false)
+            .await
+            .unwrap();
         assert!(!provider.is_viewing(&a, &cid).await);
         let stranger = h.user();
         assert_eq!(
-            h.cases.set_conversation_viewing(&stranger, &cid, true).await.unwrap_err().status(),
+            h.cases
+                .set_conversation_viewing(&stranger, &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
             404
         );
         h.close(&cid);
         assert_eq!(
-            h.cases.set_conversation_viewing(&a, &cid, true).await.unwrap_err().status(),
+            h.cases
+                .set_conversation_viewing(&a, &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
             404
         );
-        h.cases.set_conversation_viewing(&stranger, &cid, false).await.unwrap();
+        h.cases
+            .set_conversation_viewing(&stranger, &cid, false)
+            .await
+            .unwrap();
     }
 }

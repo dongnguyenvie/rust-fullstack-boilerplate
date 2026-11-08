@@ -306,7 +306,12 @@ async fn list_conversations_orders_by_activity_and_pages() {
     assert_eq!(page.len(), 2);
     let last = &page[1].conversation;
     let rest = PgChats
-        .list_conversations(db.conn(), &me, Some((last.last_message_at.unwrap(), last.id.clone())), 10)
+        .list_conversations(
+            db.conn(),
+            &me,
+            Some((last.last_message_at.unwrap(), last.id.clone())),
+            10,
+        )
         .await
         .unwrap();
     assert_eq!(rest.len(), 1);

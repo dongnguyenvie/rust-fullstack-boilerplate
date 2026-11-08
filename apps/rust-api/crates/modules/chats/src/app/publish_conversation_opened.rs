@@ -30,14 +30,42 @@ mod tests {
         // rolled back with the transaction: no row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_conversation_opened(&mut tx, &ConversationOpened { conversation_id: id.clone(), opened_by: "u".into(), member_id: "m".into() }).await.unwrap();
+        h.cases
+            .publish_conversation_opened(
+                &mut tx,
+                &ConversationOpened {
+                    conversation_id: id.clone(),
+                    opened_by: "u".into(),
+                    member_id: "m".into(),
+                },
+            )
+            .await
+            .unwrap();
         drop(tx);
-        assert_eq!(h.outbox_rows(CONVERSATION_OPENED, "conversationId", &id).await, 0);
+        assert_eq!(
+            h.outbox_rows(CONVERSATION_OPENED, "conversationId", &id)
+                .await,
+            0
+        );
         // committed with it: exactly one row
         let id = rb_kernel_core::ids::new_string();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_conversation_opened(&mut tx, &ConversationOpened { conversation_id: id.clone(), opened_by: "u".into(), member_id: "m".into() }).await.unwrap();
+        h.cases
+            .publish_conversation_opened(
+                &mut tx,
+                &ConversationOpened {
+                    conversation_id: id.clone(),
+                    opened_by: "u".into(),
+                    member_id: "m".into(),
+                },
+            )
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
-        assert_eq!(h.outbox_rows(CONVERSATION_OPENED, "conversationId", &id).await, 1);
+        assert_eq!(
+            h.outbox_rows(CONVERSATION_OPENED, "conversationId", &id)
+                .await,
+            1
+        );
     }
 }

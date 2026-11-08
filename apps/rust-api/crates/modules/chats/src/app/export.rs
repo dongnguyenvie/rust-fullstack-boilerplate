@@ -63,11 +63,13 @@ mod tests {
         let unsent = h.pg_say(&cid, &lo, "TEXT", now).await;
         let deleted = h.pg_say(&cid, &lo, "TEXT", now).await;
         for (col, id) in [("unsent_at", &unsent.id), ("deleted_at", &deleted.id)] {
-            sqlx::query(&format!("UPDATE messages SET {col} = now() WHERE id = $1::uuid"))
-                .bind(id)
-                .execute(h.db.pool())
-                .await
-                .unwrap();
+            sqlx::query(&format!(
+                "UPDATE messages SET {col} = now() WHERE id = $1::uuid"
+            ))
+            .bind(id)
+            .execute(h.db.pool())
+            .await
+            .unwrap();
         }
         let out = h.provider_pg().export(&lo).await.unwrap();
         // own live messages only, oldest first
@@ -78,14 +80,20 @@ mod tests {
         // text only for TEXT, and the recipient is the other member
         assert_eq!(out[0].text.as_deref(), Some("hi"));
         assert_eq!(out[1].text, None, "a photo has no text");
-        assert!(out.iter().all(|m| m.recipient_id == hi && m.conversation_id == cid));
+        assert!(
+            out.iter()
+                .all(|m| m.recipient_id == hi && m.conversation_id == cid)
+        );
         // the row keeps Go's keys and leaves the recipient out
         let row = out[0].row();
         assert_eq!(row["id"], first.id);
         assert!(row.get("recipientId").is_none() && row.get("sentAt").is_some());
         // the other member exports theirs
         let other = h.provider_pg().export(&hi).await.unwrap();
-        assert_eq!(other.iter().map(|m| m.id.clone()).collect::<Vec<_>>(), vec![theirs.id]);
+        assert_eq!(
+            other.iter().map(|m| m.id.clone()).collect::<Vec<_>>(),
+            vec![theirs.id]
+        );
         assert_eq!(other[0].recipient_id, lo);
     }
 }

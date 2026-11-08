@@ -43,7 +43,32 @@ pub(super) async fn unread_summary(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/conversations/unread-summary answers its contract"]
-    fn unread_summary_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn unread_summary_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b, cid) = h.pair().await;
+        let (st, _) = h
+            .call("GET", "/v1/conversations/unread-summary", None, None)
+            .await;
+        assert_eq!(st, 401);
+        let (st, v) = h
+            .call("GET", "/v1/conversations/unread-summary", Some(&b), None)
+            .await;
+        assert_eq!((st, &v), (200, &json!({"conversations": 0, "messages": 0})));
+        h.say(&cid, &a, "1").await;
+        h.say(&cid, &a, "2").await;
+        let (_, v) = h
+            .call("GET", "/v1/conversations/unread-summary", Some(&b), None)
+            .await;
+        assert_eq!(v, json!({"conversations": 1, "messages": 2}));
+        h.block(&a);
+        let (_, v) = h
+            .call("GET", "/v1/conversations/unread-summary", Some(&b), None)
+            .await;
+        assert_eq!(v, json!({"conversations": 0, "messages": 0}));
+    }
 }

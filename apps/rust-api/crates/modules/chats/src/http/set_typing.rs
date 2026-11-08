@@ -60,7 +60,44 @@ pub(super) async fn set_typing(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/conversations/{conversationId}/typing answers its contract and the problem codes"]
-    fn set_typing_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn set_typing_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, _b, cid) = h.pair().await;
+        let url = format!("/v1/conversations/{cid}/typing");
+        let (st, _) = h
+            .call("POST", &url, None, Some(json!({"isTyping": true})))
+            .await;
+        assert_eq!(st, 401);
+        let (st, v) = h
+            .call("POST", &url, Some(&a), Some(json!({"isTyping": true})))
+            .await;
+        assert_eq!((st, &v["ok"]), (200, &json!(true)));
+        let (st, _) = h
+            .call("POST", &url, Some(&a), Some(json!({"isTyping": false})))
+            .await;
+        assert_eq!(st, 200);
+        let (st, _) = h
+            .call(
+                "POST",
+                &url,
+                Some(&h.user()),
+                Some(json!({"isTyping": true})),
+            )
+            .await;
+        assert_eq!(st, 404);
+        let (st, v) = h
+            .call(
+                "POST",
+                "/v1/conversations/x/typing",
+                Some(&a),
+                Some(json!({"isTyping": true})),
+            )
+            .await;
+        assert_eq!((st, v["code"].as_str()), (422, Some("VALIDATION_FAILED")));
+    }
 }

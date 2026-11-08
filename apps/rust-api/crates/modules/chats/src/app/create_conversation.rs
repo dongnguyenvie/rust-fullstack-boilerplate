@@ -63,11 +63,42 @@ mod tests {
         assert_eq!(code(e), (400, "INVALID_TARGET"));
         // an inactive or unknown member, a paused or removed caller
         let paused = h.user_with("PAUSED");
-        assert_eq!(h.cases.create_conversation(&a, &paused).await.unwrap_err().status(), 404);
-        assert_eq!(h.cases.create_conversation(&a, &h.user_with("DELETED")).await.unwrap_err().status(), 404);
-        assert_eq!(h.cases.create_conversation(&a, &uuid_like()).await.unwrap_err().status(), 404);
-        assert_eq!(h.cases.create_conversation(&h.user_with("DELETED"), &b).await.unwrap_err().status(), 404);
-        assert!(h.cases.create_conversation(&paused, &b).await.is_ok(), "a paused caller may open");
+        assert_eq!(
+            h.cases
+                .create_conversation(&a, &paused)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        assert_eq!(
+            h.cases
+                .create_conversation(&a, &h.user_with("DELETED"))
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        assert_eq!(
+            h.cases
+                .create_conversation(&a, &uuid_like())
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        assert_eq!(
+            h.cases
+                .create_conversation(&h.user_with("DELETED"), &b)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        assert!(
+            h.cases.create_conversation(&paused, &b).await.is_ok(),
+            "a paused caller may open"
+        );
         assert!(h.events.topics().len() == 1);
         h.events.0.lock().unwrap().clear();
         // the gate
@@ -80,7 +111,10 @@ mod tests {
         assert_eq!(v.other_user_id, b);
         assert_eq!(h.events.topics(), vec![CONVERSATION_OPENED.to_owned()]);
         let again = h.cases.create_conversation(&b, &a).await.unwrap();
-        assert_eq!((again.id.as_str(), again.other_user_id.as_str()), (v.id.as_str(), a.as_str()));
+        assert_eq!(
+            (again.id.as_str(), again.other_user_id.as_str()),
+            (v.id.as_str(), a.as_str())
+        );
         assert_eq!(h.events.topics().len(), 1);
     }
 

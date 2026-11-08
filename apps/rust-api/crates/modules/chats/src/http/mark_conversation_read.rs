@@ -65,7 +65,43 @@ pub(super) async fn mark_conversation_read(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/conversations/{conversationId}/read answers its contract and the problem codes"]
-    fn mark_conversation_read_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn mark_conversation_read_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b, cid) = h.pair().await;
+        let m = h.say(&cid, &a, "hi").await;
+        let url = format!("/v1/conversations/{cid}/read");
+        let body = json!({"messageId": m.id});
+        let (st, _) = h.call("POST", &url, None, Some(body.clone())).await;
+        assert_eq!(st, 401);
+        let (st, v) = h.call("POST", &url, Some(&b), Some(body)).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(v["receipt"]["lastReadMessageId"], m.id);
+        let (st, v) = h
+            .call("POST", &url, Some(&b), Some(json!({"messageId": "x"})))
+            .await;
+        assert_eq!((st, v["code"].as_str()), (422, Some("VALIDATION_FAILED")));
+        let (st, _) = h
+            .call(
+                "POST",
+                &url,
+                Some(&b),
+                Some(json!({"messageId": ids::new_string()})),
+            )
+            .await;
+        assert_eq!(st, 404);
+        let (st, _) = h
+            .call(
+                "POST",
+                &url,
+                Some(&h.user()),
+                Some(json!({"messageId": m.id})),
+            )
+            .await;
+        assert_eq!(st, 404);
+    }
 }

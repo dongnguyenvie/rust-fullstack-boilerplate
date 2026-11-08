@@ -77,17 +77,24 @@ mod tests {
         let (lo, hi, c1) = h.pg_pair().await;
         let (_, _, c2) = h.pg_pair().await;
         // c1: first message before the window, two inside; c2: first message inside
-        h.pg_say(&c1, &lo, "TEXT", start - Duration::minutes(1)).await;
+        h.pg_say(&c1, &lo, "TEXT", start - Duration::minutes(1))
+            .await;
         h.pg_say(&c1, &hi, "TEXT", start).await;
         h.pg_say(&c1, &lo, "TEXT", end - Duration::minutes(1)).await;
         let c2_sender = ids_of(&h, &c2).await;
-        h.pg_say(&c2, &c2_sender, "TEXT", start + Duration::minutes(5)).await;
+        h.pg_say(&c2, &c2_sender, "TEXT", start + Duration::minutes(5))
+            .await;
         // the end is exclusive
         h.pg_say(&c2, &c2_sender, "TEXT", end).await;
         let p = h.provider_pg();
         assert_eq!(p.messages_between(start, end).await.unwrap(), 3);
         assert_eq!(p.first_messages_between(start, end).await.unwrap(), 1);
-        assert_eq!(p.first_messages_between(start - Duration::hours(1), start).await.unwrap(), 1);
+        assert_eq!(
+            p.first_messages_between(start - Duration::hours(1), start)
+                .await
+                .unwrap(),
+            1
+        );
         // a member's activity: messages sent, open and closed conversations
         let (_, _, c3) = h.pg_pair_with(&lo).await;
         sqlx::query("UPDATE conversations SET closed_at = now() WHERE id = $1::uuid")
@@ -96,8 +103,21 @@ mod tests {
             .await
             .unwrap();
         let s = p.stats(&lo).await.unwrap();
-        assert_eq!((s.messages_sent, s.open_conversations, s.closed_conversations), (2, 1, 1));
-        assert_eq!(p.stats(&crate::app::testing::new_id()).await.unwrap().messages_sent, 0);
+        assert_eq!(
+            (
+                s.messages_sent,
+                s.open_conversations,
+                s.closed_conversations
+            ),
+            (2, 1, 1)
+        );
+        assert_eq!(
+            p.stats(&crate::app::testing::new_id())
+                .await
+                .unwrap()
+                .messages_sent,
+            0
+        );
     }
 
     async fn ids_of(h: &Harness, cid: &str) -> String {

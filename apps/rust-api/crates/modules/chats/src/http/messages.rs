@@ -91,7 +91,50 @@ pub(super) async fn messages(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/conversations/{conversationId}/messages answers its contract and the problem codes"]
-    fn messages_http() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn messages_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b, cid) = h.pair().await;
+        let mut sent = vec![];
+        for i in 0..3 {
+            sent.push(h.say(&cid, &a, &format!("m{i}")).await.id);
+        }
+        let url = format!("/v1/conversations/{cid}/messages");
+        let (st, _) = h.call("GET", &url, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = h
+            .call("GET", &format!("{url}?first=2"), Some(&b), None)
+            .await;
+        assert_eq!(st, 200);
+        assert_eq!(v["data"][0]["id"], sent[2]);
+        assert_eq!(v["data"][0]["mine"], false);
+        assert_eq!(v["pageInfo"]["hasNextPage"], true);
+        let (_, v) = h
+            .call("GET", &format!("{url}?before={}", sent[1]), Some(&b), None)
+            .await;
+        assert_eq!(v["data"][0]["id"], sent[0]);
+        let (_, v) = h
+            .call("GET", &format!("{url}?after={}", sent[0]), Some(&a), None)
+            .await;
+        assert_eq!(v["data"].as_array().unwrap().len(), 2);
+        assert_eq!(v["data"][0]["status"], "SENT");
+        for bad in ["first=0", "first=101", "before=x", "after=x"] {
+            let (st, v) = h.call("GET", &format!("{url}?{bad}"), Some(&a), None).await;
+            assert_eq!(
+                (st, v["code"].as_str()),
+                (422, Some("VALIDATION_FAILED")),
+                "{bad}"
+            );
+        }
+        let (st, _) = h.call("GET", &url, Some(&h.user()), None).await;
+        assert_eq!(st, 404);
+        let (st, _) = h
+            .call("GET", "/v1/conversations/x/messages", Some(&a), None)
+            .await;
+        assert_eq!(st, 422);
+    }
 }

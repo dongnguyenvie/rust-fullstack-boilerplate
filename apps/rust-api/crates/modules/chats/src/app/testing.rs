@@ -12,7 +12,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, TimeZone, Utc};
 use rb_infra_cache::Cache;
 use rb_infra_cache::memory::MemoryCache;
-use rb_infra_events::{EventsError, Publisher, PostgresOutbox};
+use rb_infra_events::{EventsError, PostgresOutbox, Publisher};
 use rb_infra_observability::NoopAnalytics;
 use rb_infra_queue::{BoxFuture, QueueService};
 use rb_infra_ratelimit::FixedWindow;
@@ -73,7 +73,11 @@ fn cmp_member(c: &ConversationRow, user: &str) -> bool {
 
 #[async_trait]
 impl Repository for FakeRepo {
-    async fn conversation(&self, _: Conn<'_>, id: &str) -> Result<Option<ConversationRow>, DbError> {
+    async fn conversation(
+        &self,
+        _: Conn<'_>,
+        id: &str,
+    ) -> Result<Option<ConversationRow>, DbError> {
         Ok(self
             .conversations
             .lock()
@@ -116,8 +120,10 @@ impl Repository for FakeRepo {
             .filter(|c| match &after {
                 None => true,
                 Some((at, id)) => {
-                    (c.conversation.last_message_at.unwrap(), c.conversation.id.clone())
-                        < (*at, id.clone())
+                    (
+                        c.conversation.last_message_at.unwrap(),
+                        c.conversation.id.clone(),
+                    ) < (*at, id.clone())
                 }
             })
             .cloned()
@@ -250,7 +256,9 @@ impl Repository for FakeRepo {
         msgs.push(m.clone());
         if bump {
             let mut convs = self.conversations.lock().unwrap();
-            if let Some(c) = convs.iter_mut().find(|c| c.conversation.id == m.conversation_id)
+            if let Some(c) = convs
+                .iter_mut()
+                .find(|c| c.conversation.id == m.conversation_id)
                 && c.conversation
                     .last_message_id
                     .as_ref()
@@ -404,10 +412,20 @@ impl RetentionStore for FakeRepo {
     ) -> Result<Vec<Message>, DbError> {
         unimplemented!("retention runs on Postgres")
     }
-    async fn scrub_messages(&self, _: Conn<'_>, _: &[String], _: DateTime<Utc>) -> Result<(), DbError> {
+    async fn scrub_messages(
+        &self,
+        _: Conn<'_>,
+        _: &[String],
+        _: DateTime<Utc>,
+    ) -> Result<(), DbError> {
         unimplemented!()
     }
-    async fn closed_before(&self, _: Conn<'_>, _: DateTime<Utc>, _: i64) -> Result<Vec<String>, DbError> {
+    async fn closed_before(
+        &self,
+        _: Conn<'_>,
+        _: DateTime<Utc>,
+        _: i64,
+    ) -> Result<Vec<String>, DbError> {
         unimplemented!()
     }
     async fn message_files(&self, _: Conn<'_>, _: &[String]) -> Result<Vec<String>, DbError> {
@@ -427,10 +445,20 @@ impl ExportStore for FakeRepo {
 
 #[async_trait]
 impl CountsStore for FakeRepo {
-    async fn count_messages(&self, _: Conn<'_>, _: DateTime<Utc>, _: DateTime<Utc>) -> Result<i64, DbError> {
+    async fn count_messages(
+        &self,
+        _: Conn<'_>,
+        _: DateTime<Utc>,
+        _: DateTime<Utc>,
+    ) -> Result<i64, DbError> {
         unimplemented!()
     }
-    async fn count_first_messages(&self, _: Conn<'_>, _: DateTime<Utc>, _: DateTime<Utc>) -> Result<i64, DbError> {
+    async fn count_first_messages(
+        &self,
+        _: Conn<'_>,
+        _: DateTime<Utc>,
+        _: DateTime<Utc>,
+    ) -> Result<i64, DbError> {
         unimplemented!()
     }
     async fn chat_stats(&self, _: Conn<'_>, _: &str) -> Result<ChatStats, DbError> {
@@ -506,7 +534,11 @@ pub struct FakeBlocks(pub Mutex<HashSet<String>>);
 impl Blocks for FakeBlocks {
     async fn blocked_among(&self, _: &str, ids: &[String]) -> Result<HashSet<String>, AppError> {
         let blocked = self.0.lock().unwrap();
-        Ok(ids.iter().filter(|i| blocked.contains(*i)).cloned().collect())
+        Ok(ids
+            .iter()
+            .filter(|i| blocked.contains(*i))
+            .cloned()
+            .collect())
     }
 }
 
@@ -573,16 +605,28 @@ impl RecAnnouncer {
 #[async_trait]
 impl Announcer for RecAnnouncer {
     async fn message_added(&self, user_id: &str, m: &MessageView) {
-        self.0.lock().unwrap().push(Pushed::Added(user_id.into(), m.clone()));
+        self.0
+            .lock()
+            .unwrap()
+            .push(Pushed::Added(user_id.into(), m.clone()));
     }
     async fn message_unsent(&self, user_id: &str, m: &MessageView) {
-        self.0.lock().unwrap().push(Pushed::Unsent(user_id.into(), m.clone()));
+        self.0
+            .lock()
+            .unwrap()
+            .push(Pushed::Unsent(user_id.into(), m.clone()));
     }
     async fn typing_changed(&self, user_id: &str, c: &TypingChange) {
-        self.0.lock().unwrap().push(Pushed::Typing(user_id.into(), c.clone()));
+        self.0
+            .lock()
+            .unwrap()
+            .push(Pushed::Typing(user_id.into(), c.clone()));
     }
     async fn conversation_read(&self, user_id: &str, r: &ReadReceipt) {
-        self.0.lock().unwrap().push(Pushed::Read(user_id.into(), r.clone()));
+        self.0
+            .lock()
+            .unwrap()
+            .push(Pushed::Read(user_id.into(), r.clone()));
     }
 }
 
@@ -652,8 +696,9 @@ pub fn test_db() -> Option<Db> {
 impl Harness {
     /// Fakes only; a transaction fails (no database), so only paths without one run.
     pub fn new() -> Self {
-        let db = test_db()
-            .unwrap_or_else(|| Db::connect_lazy(&DbOptions::new("postgres://u:p@127.0.0.1:1/none")).unwrap());
+        let db = test_db().unwrap_or_else(|| {
+            Db::connect_lazy(&DbOptions::new("postgres://u:p@127.0.0.1:1/none")).unwrap()
+        });
         Self::build(db, None)
     }
 
@@ -693,7 +738,10 @@ impl Harness {
         let (repo_dyn, events_dyn): (Arc<dyn Repository>, Arc<dyn Publisher>) = match pg {
             Some(pg) => (
                 pg,
-                Arc::new(PostgresOutbox::new(db.clone(), Arc::new(QueueService::memory()))),
+                Arc::new(PostgresOutbox::new(
+                    db.clone(),
+                    Arc::new(QueueService::memory()),
+                )),
             ),
             None => (repo.clone(), events.clone()),
         };
@@ -773,7 +821,13 @@ impl Harness {
     pub async fn conversation_of(&self, a: &str, b: &str) -> String {
         let (low, high) = ordered_pair(a, b);
         self.repo
-            .open_for_pair(self.db.conn(), &ids::new_string(), low, high, self.clock.now())
+            .open_for_pair(
+                self.db.conn(),
+                &ids::new_string(),
+                low,
+                high,
+                self.clock.now(),
+            )
             .await
             .unwrap()
             .0
@@ -797,7 +851,12 @@ impl Harness {
             unsent_at: None,
             scrubbed_at: None,
         };
-        assert!(self.repo.create_message(self.db.conn(), &m, true).await.unwrap());
+        assert!(
+            self.repo
+                .create_message(self.db.conn(), &m, true)
+                .await
+                .unwrap()
+        );
         m
     }
 
@@ -821,7 +880,13 @@ impl Harness {
         let (lo, hi) = ordered_pair(&a, &b);
         let (lo, hi) = (lo.to_owned(), hi.to_owned());
         let (id, _) = PgChats
-            .open_for_pair(self.db.conn(), &ids::new_string(), &lo, &hi, self.clock.now())
+            .open_for_pair(
+                self.db.conn(),
+                &ids::new_string(),
+                &lo,
+                &hi,
+                self.clock.now(),
+            )
             .await
             .unwrap();
         (lo, hi, id)
@@ -833,7 +898,13 @@ impl Harness {
         let (lo, hi) = ordered_pair(me, &other);
         let (lo, hi) = (lo.to_owned(), hi.to_owned());
         let (id, _) = PgChats
-            .open_for_pair(self.db.conn(), &ids::new_string(), &lo, &hi, self.clock.now())
+            .open_for_pair(
+                self.db.conn(),
+                &ids::new_string(),
+                &lo,
+                &hi,
+                self.clock.now(),
+            )
             .await
             .unwrap();
         (lo, hi, id)
@@ -868,25 +939,67 @@ impl Harness {
             m.photo_bucket = Some("b".into());
             m.photo_status = Some("APPROVED".into());
         }
-        assert!(PgChats.create_message(self.db.conn(), &m, true).await.unwrap());
+        assert!(
+            PgChats
+                .create_message(self.db.conn(), &m, true)
+                .await
+                .unwrap()
+        );
         m
     }
 
     /// Outbox rows of `topic` whose payload has `key` = `value`.
     pub async fn outbox_rows(&self, topic: &str, key: &str, value: &str) -> i64 {
-        sqlx::query_scalar("SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload->>$2 = $3")
-            .bind(topic)
-            .bind(key)
-            .bind(value)
-            .fetch_one(self.db.pool())
+        sqlx::query_scalar(
+            "SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload->>$2 = $3",
+        )
+        .bind(topic)
+        .bind(key)
+        .bind(value)
+        .fetch_one(self.db.pool())
+        .await
+        .unwrap()
+    }
+
+    /// One request to the module router (under `/v1`, as `rb_app` nests it) as member `user`
+    /// (the bearer token is the id); the status and the JSON body.
+    pub async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        user: Option<&str>,
+        body: Option<serde_json::Value>,
+    ) -> (u16, serde_json::Value) {
+        use tower::ServiceExt;
+        let (router, _) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(self.cases.clone()))
+            .split_for_parts();
+        let mut req = axum::http::Request::builder().method(method).uri(path);
+        if let Some(u) = user {
+            req = req.header("authorization", format!("Bearer {u}"));
+        }
+        let req = match body {
+            Some(b) => req
+                .header("content-type", "application/json")
+                .body(axum::body::Body::from(b.to_string())),
+            None => req.body(axum::body::Body::empty()),
+        }
+        .unwrap();
+        let res = router.oneshot(req).await.unwrap();
+        let status = res.status().as_u16();
+        let bytes = axum::body::to_bytes(res.into_body(), usize::MAX)
             .await
-            .unwrap()
+            .unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or_default())
     }
 
     /// Closes the conversation.
     pub fn close(&self, cid: &str) {
         let mut c = self.repo.conversations.lock().unwrap();
-        c.iter_mut().find(|c| c.conversation.id == cid).unwrap().conversation.closed_at =
-            Some(self.clock.now());
+        c.iter_mut()
+            .find(|c| c.conversation.id == cid)
+            .unwrap()
+            .conversation
+            .closed_at = Some(self.clock.now());
     }
 }
