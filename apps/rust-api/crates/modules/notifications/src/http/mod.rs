@@ -2,6 +2,15 @@
 //! its handler and its query / path / body DTOs. `router` lists them; `rb_app` nests the result
 //! under `/v1`.
 
+mod admin_campaign;
+mod admin_campaign_audience;
+mod admin_campaign_preview;
+mod admin_campaigns;
+mod admin_cancel_campaign;
+mod admin_create_campaign;
+mod admin_schedule_campaign;
+mod admin_test_send_campaign;
+mod admin_update_campaign;
 mod marketing_email_consent;
 mod notification_preferences;
 mod register_push_token;
@@ -39,6 +48,15 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .route("/email/unsubscribe", post(webhooks::one_click))
         .route("/email/events", post(webhooks::provider_events))
         .route("/email/events/ses", post(webhooks::ses_events))
+        .routes(routes!(admin_campaign_audience::admin_campaign_audience))
+        .routes(routes!(admin_campaigns::admin_campaigns))
+        .routes(routes!(admin_create_campaign::admin_create_campaign))
+        .routes(routes!(admin_campaign::admin_campaign))
+        .routes(routes!(admin_update_campaign::admin_update_campaign))
+        .routes(routes!(admin_cancel_campaign::admin_cancel_campaign))
+        .routes(routes!(admin_campaign_preview::admin_campaign_preview))
+        .routes(routes!(admin_schedule_campaign::admin_schedule_campaign))
+        .routes(routes!(admin_test_send_campaign::admin_test_send_campaign))
         // gen:operations
         .with_state(cases)
 }
