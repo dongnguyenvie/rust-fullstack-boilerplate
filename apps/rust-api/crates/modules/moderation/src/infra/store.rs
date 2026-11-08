@@ -1,6 +1,8 @@
 //! The sqlx implementation of [`Repository`] (Go `module/moderation/storage`). Stateless: every
 //! method takes the [`Conn`] to run on.
 
+use std::collections::HashMap;
+
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_db::{Conn, DbError, first};
@@ -8,7 +10,7 @@ use sqlx::postgres::{PgArguments, PgRow};
 use sqlx::query::{Query, QueryAs};
 
 use crate::app::Repository;
-use crate::domain::{Action, BanEntry};
+use crate::domain::{Action, Appeal, BanEntry};
 
 /// The repository of the module's tables.
 pub struct PgStore;
@@ -72,6 +74,46 @@ impl From<BanRow> for BanEntry {
         }
     }
 }
+
+#[derive(sqlx::FromRow)]
+struct AppealRow {
+    id: String,
+    user_id: String,
+    action_id: String,
+    sanction_type: String,
+    message: String,
+    locale: String,
+    status: String,
+    note: Option<String>,
+    decided_by_id: Option<String>,
+    decided_at: Option<DateTime<Utc>>,
+    ip: Option<String>,
+    created_at: DateTime<Utc>,
+    updated_at: DateTime<Utc>,
+}
+
+impl From<AppealRow> for Appeal {
+    fn from(r: AppealRow) -> Self {
+        Self {
+            id: r.id,
+            user_id: r.user_id,
+            action_id: r.action_id,
+            sanction_type: r.sanction_type,
+            message: r.message,
+            locale: r.locale,
+            status: r.status,
+            note: r.note,
+            decided_by_id: r.decided_by_id,
+            decided_at: r.decided_at,
+            ip: r.ip,
+            created_at: r.created_at,
+            updated_at: r.updated_at,
+        }
+    }
+}
+
+const APPEAL_COLUMNS: &str = "id::text, user_id::text, action_id::text, sanction_type, message, \
+     locale, status, note, decided_by_id::text, decided_at, ip, created_at, updated_at";
 
 const ACTION_COLUMNS: &str = "id::text, user_id::text, type, reason, note, expires_at, \
      actor_id::text, report_id::text, acknowledged_at, created_at";
@@ -318,5 +360,153 @@ impl Repository for PgStore {
         )
         .await?;
         Ok(())
+    }
+
+    async fn action_by_id(&self, conn: Conn<'_>, id: &str) -> Result<Option<Action>, DbError> {
+        let sql = format!("SELECT {ACTION_COLUMNS} FROM moderation_actions WHERE id = $1::uuid");
+        Ok(first(conn, sqlx::query_as::<_, ActionRow>(&sql).bind(id))
+            .await?
+            .map(Into::into))
+    }
+
+    async fn actions_by_id(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<Action>, DbError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let sql =
+            format!("SELECT {ACTION_COLUMNS} FROM moderation_actions WHERE id = ANY($1::uuid[])");
+        let rows: Vec<ActionRow> = all(conn, sqlx::query_as(&sql).bind(ids.to_vec())).await?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn latest_action(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        typ: &str,
+    ) -> Result<Option<Action>, DbError> {
+        let sql = format!(
+            "SELECT {ACTION_COLUMNS} FROM moderation_actions \
+             WHERE user_id = $1::uuid AND type = $2 ORDER BY created_at DESC LIMIT 1"
+        );
+        Ok(first(
+            conn,
+            sqlx::query_as::<_, ActionRow>(&sql).bind(user_id).bind(typ),
+        )
+        .await?
+        .map(Into::into))
+    }
+
+    async fn count_ban_entries_of_actions(
+        &self,
+        conn: Conn<'_>,
+        action_ids: &[String],
+    ) -> Result<HashMap<String, i64>, DbError> {
+        if action_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let rows: Vec<(String, i64)> = all(
+            conn,
+            sqlx::query_as(
+                "SELECT action_id::text, count(*) FROM ban_entries \
+                 WHERE action_id = ANY($1::uuid[]) GROUP BY action_id",
+            )
+            .bind(action_ids.to_vec()),
+        )
+        .await?;
+        Ok(rows.into_iter().collect())
+    }
+
+    async fn create_appeal(&self, conn: Conn<'_>, a: &Appeal) -> Result<bool, DbError> {
+        let n = exec(
+            conn,
+            sqlx::query(
+                "INSERT INTO ban_appeals (id, user_id, action_id, sanction_type, message, \
+                 locale, status, ip, created_at, updated_at) \
+                 VALUES ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10) \
+                 ON CONFLICT DO NOTHING",
+            )
+            .bind(&a.id)
+            .bind(&a.user_id)
+            .bind(&a.action_id)
+            .bind(&a.sanction_type)
+            .bind(&a.message)
+            .bind(&a.locale)
+            .bind(&a.status)
+            .bind(&a.ip)
+            .bind(a.created_at)
+            .bind(a.updated_at),
+        )
+        .await?;
+        Ok(n > 0)
+    }
+
+    async fn appeal_by_id(&self, conn: Conn<'_>, id: &str) -> Result<Option<Appeal>, DbError> {
+        let sql = format!("SELECT {APPEAL_COLUMNS} FROM ban_appeals WHERE id = $1::uuid");
+        Ok(first(conn, sqlx::query_as::<_, AppealRow>(&sql).bind(id))
+            .await?
+            .map(Into::into))
+    }
+
+    async fn appeal_by_action(
+        &self,
+        conn: Conn<'_>,
+        action_id: &str,
+    ) -> Result<Option<Appeal>, DbError> {
+        let sql = format!("SELECT {APPEAL_COLUMNS} FROM ban_appeals WHERE action_id = $1::uuid");
+        Ok(
+            first(conn, sqlx::query_as::<_, AppealRow>(&sql).bind(action_id))
+                .await?
+                .map(Into::into),
+        )
+    }
+
+    async fn appeals_by_status(
+        &self,
+        conn: Conn<'_>,
+        status: &str,
+        offset: i64,
+        limit: i64,
+    ) -> Result<Vec<Appeal>, DbError> {
+        let order = if status == "PENDING" {
+            "created_at ASC, id ASC"
+        } else {
+            "created_at DESC, id DESC"
+        };
+        let sql = format!(
+            "SELECT {APPEAL_COLUMNS} FROM ban_appeals WHERE status = $1 \
+             ORDER BY {order} OFFSET $2 LIMIT $3"
+        );
+        let rows: Vec<AppealRow> = all(
+            conn,
+            sqlx::query_as(&sql).bind(status).bind(offset).bind(limit),
+        )
+        .await?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn decide_appeal(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        note: &str,
+        actor_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<bool, DbError> {
+        let n = exec(
+            conn,
+            sqlx::query(
+                "UPDATE ban_appeals SET status = $2, note = $3, decided_by_id = $4::uuid, \
+                 decided_at = $5, updated_at = $5 WHERE id = $1::uuid AND status = 'PENDING'",
+            )
+            .bind(id)
+            .bind(status)
+            .bind(note)
+            .bind(actor_id)
+            .bind(at),
+        )
+        .await?;
+        Ok(n > 0)
     }
 }
