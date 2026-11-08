@@ -3,7 +3,7 @@ title: "RB-4.2 Module admin: staff accounts, roles, audit log and audit provider
 id: RB-4.2
 kind: phase
 plan: RB-4
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 2
 started: "2026-11-08"
-started_at: "2026-11-08T06:24:48.054Z"
+finished: "2026-11-08"
+minutes: 7
 ---
 
 # RB-4.2 Module admin: staff accounts, roles, audit log and audit provider
@@ -86,3 +87,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 7m: seven admin account/audit operations equal Go; AuditProvider in admin app (StaffAction DTO in admin_port); gates green after merging plan/rb-3
