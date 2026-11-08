@@ -3,18 +3,22 @@ title: "RB-7.18 Tests H: subscriptions unit stubs with in-memory harness"
 id: RB-7.18
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-7.12]
+owner: Nolan
+branch: task/rb-7-18
+blocked_by: [RB-7.12, RB-7.20]
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 18
+started: "2026-11-08"
+rerun: yes
+minutes: 0
+finished: "2026-11-08"
 ---
 
 # RB-7.18 Tests H: subscriptions unit stubs with in-memory harness
@@ -60,3 +64,7 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of s
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-7.20
+- 2026-11-08 blocked → done (Nolan): All 29 stubs are real tests in subscriptions (34 passing over a fake repository and the storeverify fakes, plus 1 ignored test for the bug in RB-7.20); none deleted as a duplicate. Use cases: entitlements, store notifications, apply, restore, App Store, Google Play, purge, provider, reconcile, my_subscription, expiry sweep; lib router and jobs; 8 http tests. Transaction paths need TEST_DATABASE_URL (an empty database is enough) and return early without it. unique_violation moved to rb_kernel_testkit (ENG-582). Bug found: the expiry sweep never publishes subscriptions.ended (RB-7.20).

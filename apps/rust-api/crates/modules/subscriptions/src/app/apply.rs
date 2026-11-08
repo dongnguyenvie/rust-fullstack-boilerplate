@@ -202,11 +202,105 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: apply refuses an unknown product (UNKNOWN_PRODUCT) and a purchase bound to another member (409), creates then updates one transaction and one entitlement per purchase, ends GRACE at grace_expires_at and REVOKED at revoked_at or now"]
-    fn apply_rows() {}
+    use chrono::Duration;
+    use rb_kernel_core::codes;
+    use rb_kernel_core::enums::{StoreTransactionStatus as S, SubscriptionStore as St};
 
-    #[test]
-    #[ignore = "test ticket: apply retries once when a concurrent verify created the same (store, original transaction) first"]
-    fn apply_duplicate_retry() {}
+    use crate::app::testing::*;
+
+    #[tokio::test]
+    async fn apply_rows() {
+        let Some(h) = Harness::with_db() else { return };
+        let (u, other) = (h.user(), h.user());
+        // An unknown product is refused and nothing is written.
+        let bad = h.subscription("o0", "bp_premium_3m", &u);
+        let e = h.cases.apply(&u, St::AppStore, &bad).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, codes::UNKNOWN_PRODUCT));
+        assert!(h.repo.state().txs.is_empty());
+        // One transaction and one entitlement per purchase, created then updated.
+        let mut st = h.subscription("o1", "bp_premium_1m", &u);
+        h.cases.apply(&u, St::AppStore, &st).await.unwrap();
+        let t = h.repo.tx_of("APP_STORE", "o1").unwrap();
+        assert_eq!(
+            (t.user_id.as_str(), t.status.as_str()),
+            (u.as_str(), "ACTIVE")
+        );
+        assert_eq!(t.product_id, "bp_premium_1m");
+        let ents = h.repo.ents_of(&u);
+        assert_eq!(ents.len(), 1);
+        assert_eq!(ents[0].plan, "PREMIUM");
+        assert_eq!(ents[0].source, "STORE");
+        assert_eq!(ents[0].transaction_id.as_deref(), Some(t.id.as_str()));
+        assert_eq!(ents[0].expires_at, st.expires_at);
+        st.expires_at += Duration::days(30);
+        st.transaction_id = "o1-t2".into();
+        h.cases.apply(&u, St::AppStore, &st).await.unwrap();
+        assert_eq!(h.repo.state().txs.len(), 1);
+        let t2 = h.repo.tx_of("APP_STORE", "o1").unwrap();
+        assert_eq!(
+            (t2.id.as_str(), t2.transaction_id.as_str()),
+            (t.id.as_str(), "o1-t2")
+        );
+        let ents = h.repo.ents_of(&u);
+        assert_eq!(ents.len(), 1);
+        assert_eq!(ents[0].expires_at, st.expires_at);
+        // Bound to another member: 409, nothing changes.
+        let e = h.cases.apply(&other, St::AppStore, &st).await.unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (409, codes::PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT)
+        );
+        assert!(h.repo.ents_of(&other).is_empty());
+        // GRACE ends at grace_expires_at.
+        let mut g = h.subscription("o2", "bp_premium_1m", &u);
+        g.status = S::Grace;
+        g.grace_expires_at = Some(h.now() + Duration::days(3));
+        h.cases.apply(&u, St::AppStore, &g).await.unwrap();
+        let e = h.repo.tx_of("APP_STORE", "o2").unwrap();
+        let ent = h
+            .repo
+            .ents_of(&u)
+            .into_iter()
+            .find(|x| x.transaction_id.as_deref() == Some(e.id.as_str()))
+            .unwrap();
+        assert_eq!(
+            (ent.status.as_str(), ent.expires_at),
+            ("GRACE", h.now() + Duration::days(3))
+        );
+        // REVOKED ends at revoked_at, or now without one.
+        let at = h.now() - Duration::hours(2);
+        for (original, revoked_at, end) in [("o3", Some(at), at), ("o4", None, h.now())] {
+            let mut r = h.subscription(original, "bp_premium_1m", &u);
+            r.status = S::Revoked;
+            r.revoked_at = revoked_at;
+            h.cases.apply(&u, St::AppStore, &r).await.unwrap();
+            let t = h.repo.tx_of("APP_STORE", original).unwrap();
+            assert_eq!(t.status, "REVOKED");
+            let ent = h
+                .repo
+                .ents_of(&u)
+                .into_iter()
+                .find(|x| x.transaction_id.as_deref() == Some(t.id.as_str()))
+                .unwrap();
+            assert_eq!((ent.status.as_str(), ent.expires_at), ("REVOKED", end));
+        }
+        // The first purchase made the member PREMIUM: one `subscriptions.started`.
+        assert_eq!(h.events.topics(), ["subscriptions.started"]);
+    }
+
+    #[tokio::test]
+    async fn apply_duplicate_retry() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        let st = h.subscription("o1", "bp_premium_1m", &u);
+        // A concurrent verify created the same (store, original) first: the retry updates it.
+        let winner = h.seed(&u, "APP_STORE", "o1", "ACTIVE", st.expires_at);
+        h.repo.state().txs.clear();
+        h.repo.state().ents.clear();
+        h.repo.state().race = Some(winner.clone());
+        h.cases.apply(&u, St::AppStore, &st).await.unwrap();
+        assert_eq!(h.repo.state().txs.len(), 1);
+        assert_eq!(h.repo.tx_of("APP_STORE", "o1").unwrap().id, winner.id);
+        assert_eq!(h.repo.ents_of(&u).len(), 1);
+    }
 }

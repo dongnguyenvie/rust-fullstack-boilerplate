@@ -95,6 +95,18 @@ impl Entitlements {
         Ok(catalog::tier(&c.plan))
     }
 
+    /// The member's plan as of `at`, never from the cache: the plan the member had just before
+    /// an entitlement ran past its end (the expiry sweep reads it before ending that entitlement).
+    pub async fn plan_as_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<SubscriptionTier, AppError> {
+        let c = self.compute(conn, user_id, at).await?;
+        Ok(catalog::tier(&c.plan))
+    }
+
     /// Whether the member's plan has feature `f` (Go `Has`).
     pub async fn has(
         &self,
@@ -191,11 +203,156 @@ fn or_unknown(s: Option<&str>) -> &str {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: plan_of computes the best current plan, caches it until the first end and recomputes after it; a cache failure still answers"]
-    fn plan_of_cache() {}
+    use std::time::Duration;
 
-    #[test]
-    #[ignore = "test ticket: after_change publishes subscriptions.started (plan gained) on FREE to PREMIUM, subscriptions.ended (plan lost) on PREMIUM to FREE, nothing otherwise; analytics and the cache drop run after commit"]
-    fn after_change_events() {}
+    use rb_infra_cache::Cache;
+    use rb_kernel_core::enums::SubscriptionTier;
+    use rb_mod_subscriptions_port::{ENDED, STARTED, SubscriptionEvent};
+
+    use super::key;
+    use crate::app::testing::*;
+
+    fn hours(n: i64) -> chrono::Duration {
+        chrono::Duration::hours(n)
+    }
+
+    #[tokio::test]
+    async fn plan_of_cache() {
+        let h = Harness::new();
+        let u = h.user();
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Free
+        );
+        h.cache.delete(&[&key(&u)]).await.unwrap();
+        // The best plan of the current entitlements; the cache lasts until the first end.
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", h.now() + hours(1));
+        h.seed(&u, "PLAY_STORE", "o2", "GRACE", h.now() + hours(2));
+        h.seed(&u, "APP_STORE", "o3", "EXPIRED", h.now() + hours(5));
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Premium
+        );
+        let raw = h.cache.get(&key(&u)).await.unwrap().unwrap();
+        let cached: super::CachedPlan = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(cached.plan, "PREMIUM");
+        assert_eq!(cached.until, Some(h.now() + hours(1)));
+        // Served from the cache while the first end is ahead, even when the rows are gone.
+        h.repo.state().ents.clear();
+        h.clock.advance(Duration::from_secs(30 * 60));
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Premium
+        );
+        // Recomputed after it.
+        h.clock.advance(Duration::from_secs(31 * 60));
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Free
+        );
+        // `plan_from_database` never reads the cache.
+        h.seed(&u, "APP_STORE", "o4", "ACTIVE", h.now() + hours(1));
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Free
+        );
+        assert_eq!(
+            h.ent.plan_from_database(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Premium
+        );
+        // `has` follows the plan.
+        h.ent.invalidate(&u).await;
+        assert!(
+            h.ent
+                .has(h.db.conn(), &u, rb_kernel_core::enums::Entitlement::Premium)
+                .await
+                .unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn plan_of_cache_failure_still_answers() {
+        let Some(h) = Harness::with_cache(std::sync::Arc::new(BrokenCache)) else {
+            return;
+        };
+        let u = h.user();
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Free
+        );
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", h.now() + hours(1));
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Premium
+        );
+        // A failed drop after commit is logged, not raised.
+        h.ent.invalidate(&u).await;
+    }
+
+    #[tokio::test]
+    async fn after_change_events() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        let free = SubscriptionTier::Free;
+        let premium = SubscriptionTier::Premium;
+        let after = |before: SubscriptionTier| {
+            let (h, u) = (&h, u.clone());
+            async move {
+                let mut tx = h.db.begin().await.unwrap();
+                h.ent
+                    .after_change(
+                        &mut tx,
+                        &u,
+                        before,
+                        Some("bp_premium_1m".into()),
+                        Some("APP_STORE".into()),
+                    )
+                    .await
+                    .unwrap();
+                tx
+            }
+        };
+        // FREE to FREE and PREMIUM to PREMIUM change nothing.
+        after(free).await.commit().await.unwrap();
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", h.now() + hours(1));
+        after(premium).await.commit().await.unwrap();
+        assert!(h.events.topics().is_empty());
+        // The plan was gained: FREE to PREMIUM. Nothing runs before the commit.
+        h.cache.set(&key(&u), b"x", Duration::ZERO).await.unwrap();
+        let tx = after(free).await;
+        assert!(h.analytics.0.lock().unwrap().is_empty());
+        tx.commit().await.unwrap();
+        settle().await;
+        assert_eq!(h.events.topics(), [STARTED]);
+        let ev: SubscriptionEvent =
+            serde_json::from_value(h.events.0.lock().unwrap()[0].1.clone()).unwrap();
+        assert_eq!(
+            ev,
+            SubscriptionEvent {
+                user_id: u.clone(),
+                plan: "PREMIUM".into(),
+                product_id: Some("bp_premium_1m".into()),
+                store: Some("APP_STORE".into()),
+            }
+        );
+        {
+            let a = h.analytics.0.lock().unwrap();
+            assert_eq!(
+                (a[0].0.as_str(), a[0].1.as_str()),
+                (u.as_str(), "subscription_started")
+            );
+            assert_eq!(a[0].2["plan"], "PREMIUM");
+            assert_eq!(a[0].2["store"], "APP_STORE");
+        }
+        assert!(h.cache.get(&key(&u)).await.unwrap().is_none());
+        // The plan was lost: PREMIUM to FREE reports the plan lost.
+        h.repo.state().ents.clear();
+        after(premium).await.commit().await.unwrap();
+        settle().await;
+        assert_eq!(h.events.topics(), [STARTED, ENDED]);
+        let ev: SubscriptionEvent =
+            serde_json::from_value(h.events.0.lock().unwrap()[1].1.clone()).unwrap();
+        assert_eq!(ev.plan, "PREMIUM");
+        assert_eq!(h.analytics.0.lock().unwrap()[1].1, "subscription_ended");
+    }
 }
