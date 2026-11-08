@@ -295,7 +295,42 @@ mod tests {
         assert!(parse_p8("not a key").is_err());
     }
 
-    #[test]
-    #[ignore = "test ticket: unit: exchange answers the refresh token encrypted with the cipher, empty on non-200 or no refresh_token (the token endpoint is the const APPLE_ISSUER, so a local server cannot answer it: needs a seam in apple_grant.rs)"]
-    fn exchange_encrypts() {}
+    #[tokio::test]
+    async fn exchange_encrypts() {
+        use super::super::testidp::FakeRoutes;
+        let apple = FakeRoutes::start(|_, path, body| {
+            assert_eq!(path, "/auth/token");
+            if body.contains("code=nogrant") {
+                (200, "{}".to_owned())
+            } else if body.contains("code=garbage") {
+                (200, "not json".to_owned())
+            } else if body.contains("code=denied") {
+                (400, r#"{"error":"invalid_grant"}"#.to_owned())
+            } else {
+                (200, r#"{"refresh_token":"rt-abc"}"#.to_owned())
+            }
+        });
+        let (pem, _) = p8();
+        let key = AppleKey {
+            team_id: "TEAM1".into(),
+            key_id: "KEY1".into(),
+            private_key: pem,
+        };
+        let a = AppleSignIn::with_base(key, Arc::new(Reverse), apple.url.clone());
+        // the refresh token comes back encrypted (the test cipher reverses it)
+        assert_eq!(a.exchange("good", "com.app").await, "cba-tr");
+        let sent = apple.seen.lock().unwrap()[0].clone();
+        for part in [
+            "client_id=com.app",
+            "code=good",
+            "grant_type=authorization_code",
+            "client_secret=",
+        ] {
+            assert!(sent.contains(part), "{part} in {sent}");
+        }
+        // no refresh token, an unreadable body and a non-200 are no grant
+        for code in ["nogrant", "garbage", "denied"] {
+            assert_eq!(a.exchange(code, "com.app").await, "", "{code}");
+        }
+    }
 }

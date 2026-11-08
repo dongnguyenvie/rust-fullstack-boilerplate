@@ -362,7 +362,64 @@ mod tests {
         );
     }
 
-    #[test]
-    #[ignore = "test ticket: unit: facebook access token refuses invalid, other app, expired and a /me id unlike debug_token user_id (the Graph base is a const, so the call cannot reach a local server: needs a seam in verifier.rs)"]
-    fn facebook_access_token_rules() {}
+    #[tokio::test]
+    async fn facebook_access_token_rules() {
+        use super::super::testidp::FakeRoutes;
+        // the token under test picks the answers: `ok`, `invalid`, `otherapp`, `expired`,
+        // `nouser`, `mismatch`, `graph500`
+        let graph = FakeRoutes::start(|_, path, _| {
+            let q = |k: &str| {
+                path.split_once('?')
+                    .map(|(_, q)| q)
+                    .unwrap_or_default()
+                    .split('&')
+                    .find_map(|p| p.strip_prefix(&format!("{k}=")).map(str::to_owned))
+                    .unwrap_or_default()
+            };
+            if path.starts_with("/debug_token") {
+                let (valid, app, user, exp) = match q("input_token").as_str() {
+                    "invalid" => (false, "app-1", "u-1", 0),
+                    "otherapp" => (true, "app-2", "u-1", 0),
+                    "expired" => (true, "app-1", "u-1", 1),
+                    "nouser" => (true, "app-1", "", 0),
+                    "mismatch" => (true, "app-1", "u-1", 0),
+                    "graph500" => return (500, "{}".to_owned()),
+                    _ => (true, "app-1", "u-1", 0),
+                };
+                (
+                    200,
+                    json!({"data": {"is_valid": valid, "app_id": app, "user_id": user, "expires_at": exp}}).to_string(),
+                )
+            } else if q("access_token") == "mismatch" {
+                (
+                    200,
+                    json!({"id": "u-other", "email": "m@x.io", "first_name": "M"}).to_string(),
+                )
+            } else {
+                (
+                    200,
+                    json!({"id": "u-1", "email": "U@X.io", "first_name": "Una"}).to_string(),
+                )
+            }
+        });
+        let v = Verifier::with_endpoints(&IdpEndpoints {
+            graph_base: graph.url.clone(),
+            ..IdpEndpoints::default()
+        });
+        let id = v.facebook_access_token("ok", "app-1", "sec").await.unwrap();
+        assert_eq!(id.subject, "u-1");
+        assert_eq!(id.email.as_deref(), Some("u@x.io"), "email is lowercased");
+        assert_eq!(id.name.as_deref(), Some("Una"));
+        assert!(!id.email_verified, "a Facebook email is never verified");
+        // the app token is `<app id>|<secret>`
+        assert!(graph.seen.lock().unwrap()[0].contains("access_token=app-1"));
+        for bad in [
+            "invalid", "otherapp", "expired", "nouser", "mismatch", "graph500",
+        ] {
+            assert!(
+                v.facebook_access_token(bad, "app-1", "sec").await.is_err(),
+                "{bad} is refused"
+            );
+        }
+    }
 }
