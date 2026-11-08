@@ -86,8 +86,8 @@ Waves: RB-2.1, RB-2.2 → RB-2.3 → RB-2.4 → RB-2.5.
 
 - [ ] `apps/api` does not exist and `git grep -nE '\bgo (run|build|test)|go\.mod|apps/api\b'` prints nothing outside
       the task history (ENG-530).
-- [ ] Web and mobile generate their API layer from `apps/rust-api/openapi.yaml` (ENG-23, ENG-131, ENG-572).
-- [ ] The schema is one sqlx baseline that equals the goose schema; `check:migrations` and `check:user-data`
+- [x] Web and mobile generate their API layer from `apps/rust-api/openapi.yaml` (ENG-23, ENG-131, ENG-572).
+- [x] The schema is one sqlx baseline that equals the goose schema; `check:migrations` and `check:user-data`
       run without Go (ENG-400, ENG-129).
 - [ ] `pnpm install && pnpm run setup && pnpm verify && pnpm typecheck:all` pass on a machine without Go;
       `pnpm e2e:web` passes against `rb_bin_api` (ENG-532).

@@ -3,18 +3,20 @@ title: "RB-2.5 Tests: full suite and web smoke on the Rust API only"
 id: RB-2.5
 kind: phase
 plan: RB-2
-status: blocked
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-2-5
 blocked_by: [RB-2.1, RB-2.2, RB-2.3, RB-2.4, RB-3.17, RB-3.22, RB-5.12, RB-7.15, RB-7.16, RB-7.17, RB-7.18]
 specs: []
 created: 2026-11-07
-updated: "2026-11-08"
+updated: "2026-11-09"
 order: 5
+started: "2026-11-09"
+started_at: "2026-11-08T17:45:58.961Z"
 ---
 
 # RB-2.5 Tests: full suite and web smoke on the Rust API only
@@ -56,3 +58,4 @@ ENG-441 (tests last), ENG-532, ENG-530; plan *Success criteria*.
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
+- 2026-11-09 blocked → in-progress (Nolan)
