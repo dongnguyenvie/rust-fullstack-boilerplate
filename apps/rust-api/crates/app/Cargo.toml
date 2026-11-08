@@ -35,6 +35,7 @@ rb_mod_admin = { path = "../modules/admin" }
 rb_mod_realtime = { path = "../modules/realtime" }
 rb_mod_files = { path = "../modules/files" }
 rb_mod_support = { path = "../modules/support" }
+rb_mod_photos = { path = "../modules/photos" }
 rb_mod_notifications = { path = "../modules/notifications" }
 async-trait.workspace = true
 serde_json.workspace = true
