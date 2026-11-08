@@ -10,7 +10,7 @@ use sqlx::postgres::{PgArguments, PgRow};
 use sqlx::query::{Query, QueryAs};
 
 use crate::app::Repository;
-use crate::domain::{Action, Appeal, BanEntry};
+use crate::domain::{Action, Appeal, BanEntry, ClaimRow};
 
 /// The repository of the module's tables.
 pub struct PgStore;
@@ -137,6 +137,23 @@ where
 {
     let mut guard = conn.acquire().await?;
     q.fetch_all(&mut *guard).await.map_err(DbError::from_sqlx)
+}
+
+#[derive(sqlx::FromRow)]
+struct ClaimDbRow {
+    item_id: String,
+    moderator_id: String,
+    created_at: DateTime<Utc>,
+    expires_at: DateTime<Utc>,
+}
+
+async fn count(
+    conn: Conn<'_>,
+    q: QueryAs<'_, sqlx::Postgres, (i64,), PgArguments>,
+) -> Result<i64, DbError> {
+    let mut guard = conn.acquire().await?;
+    let (n,) = q.fetch_one(&mut *guard).await.map_err(DbError::from_sqlx)?;
+    Ok(n)
 }
 
 #[async_trait]
@@ -508,5 +525,148 @@ impl Repository for PgStore {
         )
         .await?;
         Ok(n > 0)
+    }
+    async fn take_claim(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_id: &str,
+        moderator_id: &str,
+        expires: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError> {
+        // One statement, so two moderators racing for a free item cannot both win.
+        let n = exec(
+            conn,
+            sqlx::query(
+                "INSERT INTO moderation_claims (id, item_type, item_id, moderator_id, expires_at, \
+                 created_at, updated_at) \
+                 VALUES (gen_random_uuid(), $1, $2::uuid, $3::uuid, $4, $5, $5) \
+                 ON CONFLICT (item_type, item_id) DO UPDATE \
+                   SET moderator_id = EXCLUDED.moderator_id, expires_at = EXCLUDED.expires_at, \
+                       updated_at = EXCLUDED.updated_at, \
+                       created_at = CASE WHEN moderation_claims.moderator_id = EXCLUDED.moderator_id \
+                         THEN moderation_claims.created_at ELSE EXCLUDED.created_at END \
+                   WHERE moderation_claims.moderator_id = EXCLUDED.moderator_id \
+                      OR moderation_claims.expires_at <= $5",
+            )
+            .bind(item_type)
+            .bind(item_id)
+            .bind(moderator_id)
+            .bind(expires)
+            .bind(now),
+        )
+        .await?;
+        Ok(n > 0)
+    }
+
+    async fn release_claim(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_id: &str,
+        moderator_id: &str,
+    ) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query(
+                "DELETE FROM moderation_claims WHERE item_type = $1 AND item_id = $2::uuid \
+                 AND moderator_id = $3::uuid",
+            )
+            .bind(item_type)
+            .bind(item_id)
+            .bind(moderator_id),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn drop_claims(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_ids: &[String],
+    ) -> Result<(), DbError> {
+        if item_ids.is_empty() {
+            return Ok(());
+        }
+        exec(
+            conn,
+            sqlx::query(
+                "DELETE FROM moderation_claims WHERE item_type = $1 AND item_id = ANY($2::uuid[])",
+            )
+            .bind(item_type)
+            .bind(item_ids),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn live_claims(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_ids: &[String],
+        now: DateTime<Utc>,
+    ) -> Result<Vec<ClaimRow>, DbError> {
+        if item_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let rows: Vec<ClaimDbRow> = all(
+            conn,
+            sqlx::query_as(
+                "SELECT item_id::text, moderator_id::text, created_at, expires_at \
+                 FROM moderation_claims \
+                 WHERE item_type = $1 AND item_id = ANY($2::uuid[]) AND expires_at > $3",
+            )
+            .bind(item_type)
+            .bind(item_ids)
+            .bind(now),
+        )
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| ClaimRow {
+                item_id: r.item_id,
+                moderator_id: r.moderator_id,
+                created_at: r.created_at,
+                expires_at: r.expires_at,
+            })
+            .collect())
+    }
+
+    async fn count_live_claims(
+        &self,
+        conn: Conn<'_>,
+        moderator_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<i64, DbError> {
+        count(
+            conn,
+            sqlx::query_as(
+                "SELECT count(*) FROM moderation_claims \
+                 WHERE moderator_id = $1::uuid AND expires_at > $2",
+            )
+            .bind(moderator_id)
+            .bind(now),
+        )
+        .await
+    }
+
+    async fn sweep_claims(&self, conn: Conn<'_>, now: DateTime<Utc>) -> Result<(), DbError> {
+        exec(
+            conn,
+            sqlx::query("DELETE FROM moderation_claims WHERE expires_at < $1").bind(now),
+        )
+        .await?;
+        Ok(())
+    }
+
+    async fn pending_appeals(&self, conn: Conn<'_>) -> Result<i64, DbError> {
+        count(
+            conn,
+            sqlx::query_as("SELECT count(*) FROM ban_appeals WHERE status = 'PENDING'"),
+        )
+        .await
     }
 }

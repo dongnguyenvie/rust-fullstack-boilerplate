@@ -21,8 +21,9 @@ use std::sync::Arc;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 use crate::app::{Components, UseCases};
-use crate::domain::jobs::SWEEP_SUSPENSION;
 use crate::domain::jobs::{END_SUSPENSION, EndSuspensionPayload};
+use crate::domain::jobs::{SWEEP_CLAIMS, SWEEP_CLAIMS_CRON, SWEEP_SUSPENSION};
+pub use crate::http::sections::ReportsSectionProvider;
 use rb_infra_queue::HandlerOptions;
 
 /// The module name: the tag of its operations and its job lane.
@@ -52,6 +53,11 @@ pub fn admin_sections(deps: &Deps, accounts: Arc<dyn Accounts>) -> AdminSections
         accounts,
         ban_secret(deps),
     )
+}
+
+/// The "reports" block of the console member page, on its own use cases.
+pub fn reports_section(deps: &Deps, consumers: Consumers) -> ReportsSectionProvider {
+    ReportsSectionProvider::new(ModerationModule::new(deps, consumers).cases)
 }
 
 /// The HMAC key of the ban list; the config check refuses a boot without it in production.
@@ -91,6 +97,7 @@ impl ModerationModule {
                 limiter: deps.ratelimit.clone(),
                 mail: deps.mail.clone(),
                 web_url: deps.config.http.public_web_url.clone(),
+                storage: deps.storage.clone(),
                 consumers,
             })),
         }
@@ -132,6 +139,23 @@ impl Module for ModerationModule {
                 "moderation.sweep-suspension-schedule",
                 "0 * * * *",
                 SWEEP_SUSPENSION,
+                &serde_json::json!({}),
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                SWEEP_CLAIMS,
+                HandlerOptions::default(),
+                move |_payload: serde_json::Value, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_sweep_claims().await }
+                },
+            )?;
+            jobs.schedule(
+                "moderation.sweep-claims-schedule",
+                SWEEP_CLAIMS_CRON,
+                SWEEP_CLAIMS,
                 &serde_json::json!({}),
             )?;
         }
