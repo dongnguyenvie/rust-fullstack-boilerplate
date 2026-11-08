@@ -217,3 +217,210 @@ async fn go_and_rust_users_and_auth_answer_the_same() {
         );
     }
 }
+
+/// The demo modules (photos, chats, moderation, subscriptions, safety): the read operations of a
+/// member with a photo, a conversation and a message answer the same on both APIs, and the refusals
+/// carry the same status and code (RB-7.9). Same environment as the test above.
+#[tokio::test]
+async fn go_and_rust_demo_modules_answer_the_same() {
+    use rb_infra_security::{Claims, JwtProvider, TokenProvider};
+    let (Some(go), Some(rs)) = (port("GO_API_PORT"), port("RUST_API_PORT")) else {
+        eprintln!("skipped: set GO_API_PORT and RUST_API_PORT (both APIs on one seeded database)");
+        return;
+    };
+    let (Some(db), Ok(private), Ok(public)) = (
+        rb_kernel_testkit::db(),
+        std::env::var("JWT_PRIVATE_KEY"),
+        std::env::var("JWT_PUBLIC_KEY"),
+    ) else {
+        eprintln!("skipped: set TEST_DATABASE_URL, JWT_PRIVATE_KEY and JWT_PUBLIC_KEY");
+        return;
+    };
+    let jwt = JwtProvider::new(&private, &public).unwrap();
+    let member = |tag: &'static str| {
+        let db = &db;
+        let jwt = &jwt;
+        async move {
+            let id = rb_kernel_testkit::seed_user(db, &rb_kernel_testkit::email(tag)).await;
+            sqlx::query("UPDATE users SET first_name = $2, onboarding_completed_at = now() WHERE id = $1::uuid")
+                .bind(&id)
+                .bind(tag)
+                .execute(db.pool())
+                .await
+                .unwrap();
+            for doc in ["TERMS", "PRIVACY"] {
+                sqlx::query(
+                    "INSERT INTO consents (id, user_id, document, version) VALUES ($1::uuid, $2::uuid, $3, '1')",
+                )
+                .bind(rb_kernel_core::ids::new_string())
+                .bind(&id)
+                .bind(doc)
+                .execute(db.pool())
+                .await
+                .unwrap();
+            }
+            let hash = rb_infra_security::sha256_hex(rb_kernel_core::ids::new_string().as_bytes());
+            let session = rb_kernel_testkit::seed_session(
+                db,
+                &id,
+                &rb_kernel_core::ids::new_string(),
+                &hash,
+                chrono::Utc::now(),
+            )
+            .await;
+            let mut claims = Claims::new(&id, &session, "member");
+            claims.id = rb_kernel_core::ids::new_string();
+            claims.issued_at = Some(chrono::Utc::now());
+            let token = jwt
+                .issue(claims, chrono::TimeDelta::minutes(10))
+                .unwrap()
+                .value;
+            (id, token)
+        }
+    };
+    let (me, token) = member("parity-a").await;
+    let (other, _) = member("parity-b").await;
+
+    // a photo, a conversation and one message, written straight to the tables both APIs read
+    let file = rb_kernel_core::ids::new_string();
+    sqlx::query(
+        "INSERT INTO photos (id, user_id, file_id, storage_key, bucket, position, width, height, \
+         content_type, size_bytes, updated_at) \
+         VALUES ($1::uuid, $2::uuid, $3::uuid, 'k', 'b', 0, 10, 20, 'image/jpeg', 100, now())",
+    )
+    .bind(rb_kernel_core::ids::new_string())
+    .bind(&me)
+    .bind(&file)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    let (lo, hi) = if me < other {
+        (&me, &other)
+    } else {
+        (&other, &me)
+    };
+    let cid = rb_kernel_core::ids::new_string();
+    sqlx::query(
+        "INSERT INTO conversations (id, user_low_id, user_high_id, updated_at) \
+         VALUES ($1::uuid, $2::uuid, $3::uuid, now())",
+    )
+    .bind(&cid)
+    .bind(lo)
+    .bind(hi)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    for u in [&me, &other] {
+        sqlx::query("INSERT INTO conversation_members (conversation_id, user_id) VALUES ($1::uuid, $2::uuid)")
+            .bind(&cid)
+            .bind(u)
+            .execute(db.pool())
+            .await
+            .unwrap();
+    }
+    let mid = rb_kernel_core::ids::new_string();
+    sqlx::query(
+        "INSERT INTO messages (id, conversation_id, sender_id, kind, text, client_message_id) \
+         VALUES ($1::uuid, $2::uuid, $3::uuid, 'TEXT', 'hello', 'parity-1')",
+    )
+    .bind(&mid)
+    .bind(&cid)
+    .bind(&other)
+    .execute(db.pool())
+    .await
+    .unwrap();
+    sqlx::query("UPDATE conversations SET last_message_id = $2::uuid, last_message_at = now() WHERE id = $1::uuid")
+        .bind(&cid)
+        .bind(&mid)
+        .execute(db.pool())
+        .await
+        .unwrap();
+
+    // a presigned URL carries a per-signer query (order, checksum mode, signature): compare it up
+    // to the query
+    fn bare(v: &mut serde_json::Value) {
+        match v {
+            serde_json::Value::Object(o) => o.iter_mut().for_each(|(k, x)| {
+                if k == "url" || k.ends_with("Url") {
+                    if let Some(u) = x.as_str() {
+                        *x = u.split('?').next().unwrap_or_default().into();
+                    }
+                } else {
+                    bare(x);
+                }
+            }),
+            serde_json::Value::Array(a) => a.iter_mut().for_each(bare),
+            _ => {}
+        }
+    }
+    let call = |port: u16, m: &str, path: &str, t: Option<&str>| {
+        let (status, body) = send(port, m, path, t);
+        let mut v = serde_json::from_str::<serde_json::Value>(&body).unwrap_or_default();
+        bare(&mut v);
+        (status, v)
+    };
+    // success: the same status and body (ids and stored instants are the rows written above)
+    for path in [
+        "/v1/photos".to_owned(),
+        format!("/v1/members/{me}/photos"),
+        "/v1/conversations/unread-summary".to_owned(),
+        format!("/v1/conversations/{cid}"),
+        format!("/v1/conversations/{cid}/messages"),
+        "/v1/moderation/notices".to_owned(),
+        "/v1/subscriptions/me".to_owned(),
+        "/v1/subscriptions/products".to_owned(),
+    ] {
+        let (a, b) = (
+            call(go, "GET", &path, Some(&token)),
+            call(rs, "GET", &path, Some(&token)),
+        );
+        assert_eq!(a.0, 200, "{path}: go {a:?}");
+        assert_eq!(a, b, "{path}");
+    }
+    // the conversation list: the same rows
+    let (a, b) = (
+        call(go, "GET", "/v1/conversations?first=5", Some(&token)),
+        call(rs, "GET", "/v1/conversations?first=5", Some(&token)),
+    );
+    assert_eq!(a.0, 200, "go {a:?}");
+    assert_eq!(a.1["data"], b.1["data"]);
+    // refusals: the same status and code
+    let missing = rb_kernel_core::ids::new_string();
+    for (m, path, t) in [
+        ("GET", "/v1/photos".to_owned(), None),
+        ("GET", "/v1/conversations".to_owned(), None),
+        ("GET", "/v1/subscriptions/me".to_owned(), None),
+        (
+            "GET",
+            format!("/v1/conversations/{missing}"),
+            Some(token.as_str()),
+        ),
+        (
+            "GET",
+            format!("/v1/conversations/{missing}/messages"),
+            Some(token.as_str()),
+        ),
+        (
+            "DELETE",
+            format!("/v1/photos/{missing}"),
+            Some(token.as_str()),
+        ),
+        (
+            "POST",
+            format!("/v1/messages/{missing}/unsend"),
+            Some(token.as_str()),
+        ),
+        (
+            "GET",
+            "/v1/admin/moderation/reports".to_owned(),
+            Some(token.as_str()),
+        ),
+    ] {
+        let (a, b) = (call(go, m, &path, t), call(rs, m, &path, t));
+        assert_eq!(
+            (a.0, &a.1["code"]),
+            (b.0, &b.1["code"]),
+            "{m} {path}: go {a:?} rust {b:?}"
+        );
+    }
+}
