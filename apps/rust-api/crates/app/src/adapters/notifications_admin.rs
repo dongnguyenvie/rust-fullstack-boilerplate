@@ -18,7 +18,7 @@ pub struct NotificationsAdmin {
 impl NotificationsAdmin {
     /// Builds the provider on its own admin module: the constructor only wires structs.
     pub fn new(deps: &Deps) -> Self {
-        let admin = AdminModule::new(deps, super::admin_users_consumers());
+        let admin = AdminModule::new(deps, super::admin_users_consumers(deps));
         Self {
             reads: admin.notifications_reads(),
         }

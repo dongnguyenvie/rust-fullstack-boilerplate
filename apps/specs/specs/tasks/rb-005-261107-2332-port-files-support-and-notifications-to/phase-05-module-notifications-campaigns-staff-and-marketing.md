@@ -3,18 +3,21 @@ title: "RB-5.5 Module notifications: campaigns (staff) and marketing jobs"
 id: RB-5.5
 kind: phase
 plan: RB-5
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-5
 blocked_by: [RB-5.4]
 specs: [MKT-7]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 5
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 18
 ---
 
 # RB-5.5 Module notifications: campaigns (staff) and marketing jobs
@@ -71,5 +74,13 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Jobs: `marketing.dispatch` (timeout 1 h, batch size 500) and `marketing.send` (5 attempts, paced at 10 sends/s through `send_delay`). Frequency cap 7 days, schedule limit 30 days, page size max 100.
+- Tests needed: each file under `modules/notifications/src/app/` of the campaign use cases has an `#[ignore = "test ticket: ..."]` stub: create/update/cancel/schedule transitions (repo), audience and frequency-cap filtering (unit, repo), preview and test send rendering (unit), `dispatch_campaign` batching and dedupe ids (job), `send_campaign` consent, suppression and retry (job), nine admin operations incl. `CampaignWrite` refusal (http).
+- Edits outside Files owned: `lib.rs` (job registration, `Marketing` config), `app/mod.rs`, `app/ports.rs` (`MailMembers::mail_audience`, `Admins`), `infra/mod.rs`, `http/schemas.rs`, `Cargo.toml` and `Cargo.lock` (`rb_infra_audit`, `rb_infra_mailer`, `rb_mod_admin_port`, `uuid`), `crates/app/src/adapters/{mod,notifications_admin,notifications_users}.rs`, `crates/app/src/modules/notifications.rs`.
+- `ctaUrl` format is validated in code (`into_domain()`), since utoipa has no `uri` format. `OkOutputBody` naming stays the repo-wide contract difference; the 22 remaining contract differences are in other modules.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 18m: nine admin-notifications operations, marketing.dispatch (1 h) and marketing.send jobs
