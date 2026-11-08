@@ -21,6 +21,13 @@ pub mod contract;
 pub mod fake;
 #[cfg(feature = "googleplay")]
 pub mod googleplay;
+#[cfg(all(
+    test,
+    feature = "appstore",
+    feature = "googleplay",
+    feature = "contract"
+))]
+mod testkit;
 
 /// Store failure (Go `ErrInvalid` / `ErrUnavailable`).
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

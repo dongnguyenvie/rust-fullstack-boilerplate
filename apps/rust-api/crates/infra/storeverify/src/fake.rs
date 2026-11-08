@@ -320,8 +320,4 @@ mod tests {
         p.set_unavailable(true);
         assert_eq!(p.subscription("tok").await, Err(StoreError::Unavailable));
     }
-
-    #[test]
-    #[ignore = "test ticket: fake passes the shared contract suite (run per case in contract.rs)"]
-    fn fake_contract() {}
 }

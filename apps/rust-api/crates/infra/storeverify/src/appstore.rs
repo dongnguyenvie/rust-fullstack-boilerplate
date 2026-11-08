@@ -512,23 +512,329 @@ impl AppStore for AppStoreVerifier {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: appstore passes the shared contract suite with recorded payloads"]
-    fn appstore_contract() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    #[test]
-    #[ignore = "test ticket: Production rejects Sandbox data unless accept_sandbox; Sandbox takes Xcode and LocalTesting"]
-    fn environments() {}
+    use super::*;
+    use crate::contract;
+    use crate::testkit::{API_KEY, ROOT, serve, sign_apple_valid};
+    use axum::Router;
+    use axum::extract::Path;
+    use axum::http::StatusCode;
+    use axum::routing::get;
+    use chrono::{Duration as Days, Utc};
+    use rb_kernel_core::FixedClock;
 
-    #[test]
-    #[ignore = "test ticket: without API credentials current_state derives the status from the dates and the renewal info"]
-    fn derived_state() {}
+    const BUNDLE: &str = "com.test.app";
 
-    #[test]
-    #[ignore = "test ticket: lookup maps 404/400 to Invalid, 5xx to Unavailable, API status 1..5 to the enum"]
-    fn lookup_statuses() {}
+    fn config(environment: &str) -> Config {
+        Config {
+            bundle_id: BUNDLE.into(),
+            issuer_id: "issuer".into(),
+            key_id: "KEY1234567".into(),
+            private_key: API_KEY.into(),
+            environment: environment.into(),
+            app_apple_id: "1234567890".into(),
+            root_certs: vec![ROOT.trim().into()],
+            accept_sandbox: false,
+        }
+    }
 
-    #[test]
-    #[ignore = "test ticket: a notification for another bundle or appAppleId is Invalid"]
-    fn notification_other_app() {}
+    /// The same without API credentials: states come from the signed data.
+    fn offline(environment: &str) -> Config {
+        Config {
+            private_key: String::new(),
+            ..config(environment)
+        }
+    }
+
+    fn ms(d: chrono::DateTime<Utc>) -> i64 {
+        d.timestamp_millis()
+    }
+
+    fn transaction(env: &str, expires: chrono::DateTime<Utc>) -> Value {
+        json!({
+            "transactionId": "2000000000000002", "originalTransactionId": "2000000000000001",
+            "bundleId": BUNDLE, "productId": "bp_premium_1m",
+            "purchaseDate": ms(Utc::now() - Days::days(1)), "expiresDate": ms(expires),
+            "appAccountToken": "member-1", "environment": env,
+        })
+    }
+
+    fn verifier(cfg: Config) -> AppStoreVerifier {
+        AppStoreVerifier::new(cfg)
+    }
+
+    #[tokio::test]
+    async fn appstore_contract() {
+        // The Server API: one known subscription, everything else 404.
+        let signed = sign_apple_valid(&transaction("Sandbox", Utc::now() + Days::days(30)));
+        let body = json!({ "data": [{ "lastTransactions": [{
+            "originalTransactionId": "2000000000000001", "status": 1,
+            "signedTransactionInfo": signed.clone(),
+        }]}]});
+        let app = Router::new().route(
+            "/inApps/v1/subscriptions/{id}",
+            get(move |Path(id): Path<String>| {
+                let body = body.clone();
+                async move {
+                    if id == "2000000000000001" {
+                        (StatusCode::OK, axum::Json(body)).into_response_pair()
+                    } else {
+                        (StatusCode::NOT_FOUND, axum::Json(json!({}))).into_response_pair()
+                    }
+                }
+            }),
+        );
+        let base = serve(app).await;
+        let v = verifier(config("Sandbox")).with_hosts(base.clone(), base);
+        assert_eq!(contract::app_store_rejects_garbage(&v).await, Ok(()));
+        assert_eq!(
+            contract::app_store_unknown_lookup_is_invalid(&v, "unknown").await,
+            Ok(())
+        );
+        assert_eq!(
+            contract::app_store_verified_then_looked_up(&v, &signed).await,
+            Ok(())
+        );
+        // Unconfigured, garbage is never accepted either.
+        assert_eq!(
+            contract::app_store_rejects_garbage(&verifier(Config::default())).await,
+            Ok(())
+        );
+    }
+
+    /// `(StatusCode, Json)` as the handler's response type.
+    trait Pair {
+        fn into_response_pair(self) -> axum::response::Response;
+    }
+    impl Pair for (StatusCode, axum::Json<Value>) {
+        fn into_response_pair(self) -> axum::response::Response {
+            axum::response::IntoResponse::into_response(self)
+        }
+    }
+
+    #[tokio::test]
+    async fn environments() {
+        let sandbox = sign_apple_valid(&transaction("Sandbox", Utc::now() + Days::days(5)));
+        let production = sign_apple_valid(&transaction("Production", Utc::now() + Days::days(5)));
+        let xcode = sign_apple_valid(&transaction("Xcode", Utc::now() + Days::days(5)));
+        let local = sign_apple_valid(&transaction("LocalTesting", Utc::now() + Days::days(5)));
+
+        // Production refuses Sandbox data unless accept_sandbox.
+        let v = verifier(offline("Production"));
+        assert!(v.verify_transaction(&production).await.is_ok());
+        assert_eq!(
+            v.verify_transaction(&sandbox).await,
+            Err(StoreError::Invalid)
+        );
+        assert_eq!(v.verify_transaction(&xcode).await, Err(StoreError::Invalid));
+        let v = verifier(Config {
+            accept_sandbox: true,
+            ..offline("Production")
+        });
+        assert_eq!(
+            v.verify_transaction(&sandbox).await.unwrap().environment,
+            StoreEnvironment::Sandbox
+        );
+        assert_eq!(v.verify_transaction(&xcode).await, Err(StoreError::Invalid));
+
+        // Sandbox takes Sandbox, Xcode and LocalTesting, never Production.
+        let v = verifier(offline("Sandbox"));
+        for ok in [&sandbox, &xcode, &local] {
+            assert!(v.verify_transaction(ok).await.is_ok());
+        }
+        assert_eq!(
+            v.verify_transaction(&production).await,
+            Err(StoreError::Invalid)
+        );
+
+        // Another bundle id is Invalid.
+        let mut other = transaction("Sandbox", Utc::now() + Days::days(5));
+        other["bundleId"] = json!("com.other.app");
+        assert_eq!(
+            v.verify_transaction(&sign_apple_valid(&other)).await,
+            Err(StoreError::Invalid)
+        );
+        // No root configured: Unavailable, not accepted.
+        let v = verifier(Config {
+            root_certs: vec![],
+            ..offline("Sandbox")
+        });
+        assert_eq!(
+            v.verify_transaction(&sandbox).await,
+            Err(StoreError::Unavailable)
+        );
+    }
+
+    #[tokio::test]
+    async fn derived_state() {
+        let now = Utc::now();
+        let clock = Arc::new(FixedClock::new(now));
+        let v = AppStoreVerifier::with_clock(offline("Sandbox"), clock);
+        let state = |expires: chrono::DateTime<Utc>, revoked: bool, renewal: &str| {
+            let mut t = transaction("Sandbox", expires);
+            if revoked {
+                t["revocationDate"] = json!(ms(now));
+            }
+            let signed = sign_apple_valid(&t);
+            let renewal = renewal.to_owned();
+            let v = &v;
+            async move {
+                let tx = v.verify_transaction(&signed).await.unwrap();
+                v.current_state(&tx, &renewal).await.unwrap()
+            }
+        };
+
+        let s = state(now + Days::days(3), false, "").await;
+        assert_eq!(s.status, StoreTransactionStatus::Active);
+        assert!(
+            s.auto_renew,
+            "no renewal info: an active subscription renews"
+        );
+        assert_eq!(s.original_transaction_id, "2000000000000001");
+        assert_eq!(s.account_token, "member-1");
+
+        let renewal = sign_apple_valid(&json!({ "autoRenewStatus": 0 }));
+        let s = state(now + Days::days(3), false, &renewal).await;
+        assert_eq!(
+            (s.status, s.auto_renew),
+            (StoreTransactionStatus::Active, false)
+        );
+
+        let s = state(now - Days::days(1), false, "").await;
+        assert_eq!(s.status, StoreTransactionStatus::Expired);
+        assert!(!s.auto_renew);
+
+        let grace = sign_apple_valid(
+            &json!({ "autoRenewStatus": 1, "gracePeriodExpiresDate": ms(now + Days::days(2)) }),
+        );
+        let s = state(now - Days::days(1), false, &grace).await;
+        assert_eq!(s.status, StoreTransactionStatus::Grace);
+        assert!(s.grace_expires_at.is_some());
+
+        let s = state(now + Days::days(3), true, "").await;
+        assert_eq!(s.status, StoreTransactionStatus::Revoked);
+        assert!(s.revoked_at.is_some());
+
+        // A renewal info that does not verify is ignored, not an error.
+        let s = state(now + Days::days(3), false, "forged.renewal.info").await;
+        assert_eq!(s.status, StoreTransactionStatus::Active);
+
+        // Without credentials the lookup alone has nothing to ask.
+        assert_eq!(
+            v.lookup("2000000000000001", StoreEnvironment::Sandbox)
+                .await,
+            Err(StoreError::Unavailable)
+        );
+    }
+
+    #[tokio::test]
+    async fn lookup_statuses() {
+        use std::sync::Mutex;
+        let signed = sign_apple_valid(&transaction("Sandbox", Utc::now() + Days::days(30)));
+        let reply: Arc<Mutex<(u16, i64)>> = Arc::new(Mutex::new((200, 1)));
+        let r = reply.clone();
+        let app = Router::new().route(
+            "/inApps/v1/subscriptions/{id}",
+            get(
+                move |Path(id): Path<String>, headers: axum::http::HeaderMap| {
+                    let (code, status) = *r.lock().unwrap();
+                    let signed = signed.clone();
+                    async move {
+                        // The bearer token is an ES256 JWT for the app.
+                        let auth = headers.get("authorization").unwrap().to_str().unwrap();
+                        let token = auth.strip_prefix("Bearer ").unwrap();
+                        let header = jsonwebtoken::decode_header(token).unwrap();
+                        assert_eq!(header.alg, Algorithm::ES256);
+                        assert_eq!(header.kid.as_deref(), Some("KEY1234567"));
+                        let body = json!({ "data": [{ "lastTransactions": [{
+                            "originalTransactionId": id, "status": status,
+                            "signedTransactionInfo": signed,
+                        }]}]});
+                        (StatusCode::from_u16(code).unwrap(), axum::Json(body)).into_response_pair()
+                    }
+                },
+            ),
+        );
+        let base = serve(app).await;
+        let v = verifier(config("Sandbox")).with_hosts(base.clone(), base);
+        let lookup = || v.lookup("2000000000000001", StoreEnvironment::Sandbox);
+
+        for (code, want) in [
+            (404, StoreError::Invalid),
+            (400, StoreError::Invalid),
+            (500, StoreError::Unavailable),
+            (503, StoreError::Unavailable),
+            (401, StoreError::Unavailable),
+        ] {
+            *reply.lock().unwrap() = (code, 1);
+            assert_eq!(lookup().await.unwrap_err(), want, "HTTP {code}");
+        }
+        for (api, want) in [
+            (1, StoreTransactionStatus::Active),
+            (2, StoreTransactionStatus::Expired),
+            (3, StoreTransactionStatus::OnHold),
+            (4, StoreTransactionStatus::Grace),
+            (5, StoreTransactionStatus::Revoked),
+        ] {
+            *reply.lock().unwrap() = (200, api);
+            assert_eq!(lookup().await.unwrap().status, want, "API status {api}");
+        }
+        // An unknown API status falls back to the dates (the transaction expires in 30 days).
+        *reply.lock().unwrap() = (200, 9);
+        assert_eq!(
+            lookup().await.unwrap().status,
+            StoreTransactionStatus::Active
+        );
+
+        // A host that is down is Unavailable.
+        let v = verifier(config("Sandbox")).with_hosts("http://127.0.0.1:1", "http://127.0.0.1:1");
+        assert_eq!(
+            v.lookup("x", StoreEnvironment::Sandbox).await,
+            Err(StoreError::Unavailable)
+        );
+    }
+
+    #[tokio::test]
+    async fn notification_other_app() {
+        let v = verifier(offline("Production"));
+        let notification = |bundle: &str, app_id: Value, env: &str| {
+            sign_apple_valid(&json!({
+                "notificationType": "DID_RENEW", "notificationUUID": "n-1",
+                "data": { "bundleId": bundle, "appAppleId": app_id, "environment": env,
+                          "signedTransactionInfo": "t", "signedRenewalInfo": "r" },
+            }))
+        };
+        let n = v
+            .verify_notification(&notification(BUNDLE, json!(1234567890), "Production"))
+            .await
+            .unwrap();
+        assert_eq!(
+            (n.r#type.as_str(), n.notification_uuid.as_str()),
+            ("DID_RENEW", "n-1")
+        );
+        assert_eq!(n.signed_transaction_info, "t");
+        // appAppleId may be a string too.
+        assert!(
+            v.verify_notification(&notification(BUNDLE, json!("1234567890"), "Production"))
+                .await
+                .is_ok()
+        );
+        // Another bundle, another appAppleId (Production), another environment: Invalid.
+        for bad in [
+            notification("com.other.app", json!(1234567890), "Production"),
+            notification(BUNDLE, json!(999), "Production"),
+            notification(BUNDLE, json!(1234567890), "Sandbox"),
+        ] {
+            assert_eq!(v.verify_notification(&bad).await, Err(StoreError::Invalid));
+        }
+        // The appAppleId is checked in Production only.
+        let sandbox = verifier(offline("Sandbox"));
+        assert!(
+            sandbox
+                .verify_notification(&notification(BUNDLE, json!(999), "Sandbox"))
+                .await
+                .is_ok()
+        );
+    }
 }
