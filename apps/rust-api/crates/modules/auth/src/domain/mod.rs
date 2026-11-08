@@ -278,7 +278,10 @@ mod tests {
 
     #[test]
     fn auth_user_email() {
-        assert_eq!(to_auth_user(&member("ACTIVE")).email.as_deref(), Some("a@b.co"));
+        assert_eq!(
+            to_auth_user(&member("ACTIVE")).email.as_deref(),
+            Some("a@b.co")
+        );
         let mut m = member("ACTIVE");
         m.email = phone_user_email("u1");
         assert_eq!(m.email, "phone-u1@phone.invalid");

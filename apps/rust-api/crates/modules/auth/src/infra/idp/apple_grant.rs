@@ -212,7 +212,10 @@ mod tests {
 
     /// A P-256 .p8 (PKCS#8 PEM) and its public PEM.
     fn p8() -> (String, String) {
-        let ec = run(&["ecparam", "-genkey", "-name", "prime256v1", "-noout"], None);
+        let ec = run(
+            &["ecparam", "-genkey", "-name", "prime256v1", "-noout"],
+            None,
+        );
         let pkcs8 = run(&["pkcs8", "-topk8", "-nocrypt"], Some(&ec));
         let public = run(&["ec", "-pubout"], Some(&ec));
         (pkcs8, public)
@@ -227,9 +230,21 @@ mod tests {
         let (pem, _) = p8();
         for key in [
             AppleKey::default(),
-            AppleKey { team_id: "T".into(), key_id: "K".into(), private_key: String::new() },
-            AppleKey { team_id: String::new(), key_id: "K".into(), private_key: pem.clone() },
-            AppleKey { team_id: "T".into(), key_id: String::new(), private_key: pem },
+            AppleKey {
+                team_id: "T".into(),
+                key_id: "K".into(),
+                private_key: String::new(),
+            },
+            AppleKey {
+                team_id: String::new(),
+                key_id: "K".into(),
+                private_key: pem.clone(),
+            },
+            AppleKey {
+                team_id: "T".into(),
+                key_id: String::new(),
+                private_key: pem,
+            },
         ] {
             let a = signin(key);
             assert_eq!(a.exchange("code", "com.app").await, "");
@@ -240,16 +255,24 @@ mod tests {
     #[test]
     fn client_secret_claims() {
         let (pem, public) = p8();
-        let key = AppleKey { team_id: "TEAM1".into(), key_id: "KEY1".into(), private_key: pem.clone() };
+        let key = AppleKey {
+            team_id: "TEAM1".into(),
+            key_id: "KEY1".into(),
+            private_key: pem.clone(),
+        };
         let t = signin(key).client_secret("com.app").unwrap();
         let header = jsonwebtoken::decode_header(&t).unwrap();
         assert_eq!(header.alg, Algorithm::ES256);
         assert_eq!(header.kid.as_deref(), Some("KEY1"));
         let mut v = Validation::new(Algorithm::ES256);
         v.set_audience(&[APPLE_ISSUER]);
-        let c = jsonwebtoken::decode::<Value>(&t, &DecodingKey::from_ec_pem(public.as_bytes()).unwrap(), &v)
-            .unwrap()
-            .claims;
+        let c = jsonwebtoken::decode::<Value>(
+            &t,
+            &DecodingKey::from_ec_pem(public.as_bytes()).unwrap(),
+            &v,
+        )
+        .unwrap()
+        .claims;
         assert_eq!(c["iss"], "TEAM1");
         assert_eq!(c["sub"], "com.app");
         assert_eq!(c["aud"], serde_json::json!([APPLE_ISSUER]));

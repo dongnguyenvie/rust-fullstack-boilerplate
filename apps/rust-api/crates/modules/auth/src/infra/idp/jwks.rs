@@ -213,13 +213,25 @@ mod tests {
 
         age(&jwks, JWKS_REFETCH_INTERVAL + Duration::from_secs(1));
         assert!(jwks.verify(&unknown, &[ISS], &auds()).await.is_err());
-        assert_eq!(idp.hits.load(Ordering::SeqCst), 2, "past the floor: one refetch");
+        assert_eq!(
+            idp.hits.load(Ordering::SeqCst),
+            2,
+            "past the floor: one refetch"
+        );
         assert!(jwks.verify(&unknown, &[ISS], &auds()).await.is_err());
-        assert_eq!(idp.hits.load(Ordering::SeqCst), 2, "then the floor holds again");
+        assert_eq!(
+            idp.hits.load(Ordering::SeqCst),
+            2,
+            "then the floor holds again"
+        );
 
         age(&jwks, JWKS_CACHE_TTL + Duration::from_secs(1));
         jwks.verify(&t, &[ISS], &auds()).await.unwrap();
-        assert_eq!(idp.hits.load(Ordering::SeqCst), 3, "past the TTL: refetched");
+        assert_eq!(
+            idp.hits.load(Ordering::SeqCst),
+            3,
+            "past the TTL: refetched"
+        );
     }
 
     #[tokio::test]
@@ -251,22 +263,49 @@ mod tests {
         assert_eq!(got.get("sub").and_then(Value::as_str), Some("s1"));
 
         let hs = idp.sign_with(Algorithm::HS256, "k1", &claims());
-        assert!(jwks.verify(&hs, &[ISS], &auds()).await.is_err(), "non-RS256");
+        assert!(
+            jwks.verify(&hs, &[ISS], &auds()).await.is_err(),
+            "non-RS256"
+        );
 
-        let wrong_iss = idp.sign("k1", &json!({"iss": "https://evil", "aud": AUD, "exp": in_secs(300)}));
-        assert!(jwks.verify(&wrong_iss, &[ISS], &auds()).await.is_err(), "issuer");
+        let wrong_iss = idp.sign(
+            "k1",
+            &json!({"iss": "https://evil", "aud": AUD, "exp": in_secs(300)}),
+        );
+        assert!(
+            jwks.verify(&wrong_iss, &[ISS], &auds()).await.is_err(),
+            "issuer"
+        );
 
         let no_exp = idp.sign("k1", &json!({"iss": ISS, "aud": AUD}));
-        assert!(jwks.verify(&no_exp, &[ISS], &auds()).await.is_err(), "missing exp");
+        assert!(
+            jwks.verify(&no_exp, &[ISS], &auds()).await.is_err(),
+            "missing exp"
+        );
 
         let expired = idp.sign("k1", &json!({"iss": ISS, "aud": AUD, "exp": in_secs(-5)}));
-        assert!(jwks.verify(&expired, &[ISS], &auds()).await.is_err(), "expired");
+        assert!(
+            jwks.verify(&expired, &[ISS], &auds()).await.is_err(),
+            "expired"
+        );
 
-        let other_aud = idp.sign("k1", &json!({"iss": ISS, "aud": "someone", "exp": in_secs(300)}));
-        assert!(jwks.verify(&other_aud, &[ISS], &auds()).await.is_err(), "audience");
+        let other_aud = idp.sign(
+            "k1",
+            &json!({"iss": ISS, "aud": "someone", "exp": in_secs(300)}),
+        );
+        assert!(
+            jwks.verify(&other_aud, &[ISS], &auds()).await.is_err(),
+            "audience"
+        );
 
-        let arr = idp.sign("k1", &json!({"iss": ISS, "aud": ["x", AUD], "exp": in_secs(300)}));
-        assert!(jwks.verify(&arr, &[ISS], &auds()).await.is_ok(), "one aud of an array");
+        let arr = idp.sign(
+            "k1",
+            &json!({"iss": ISS, "aud": ["x", AUD], "exp": in_secs(300)}),
+        );
+        assert!(
+            jwks.verify(&arr, &[ISS], &auds()).await.is_ok(),
+            "one aud of an array"
+        );
         assert_eq!(
             audiences(&jwks.verify(&arr, &[ISS], &auds()).await.unwrap()),
             vec!["x".to_owned(), AUD.to_owned()]

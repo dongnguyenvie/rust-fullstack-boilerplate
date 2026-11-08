@@ -271,19 +271,36 @@ mod tests {
             )
         };
         let auds = vec!["com.app".to_owned(), "other".to_owned()];
-        let id = v.apple(&mk(json!(true), &nonce), "raw-nonce", &auds).await.unwrap();
+        let id = v
+            .apple(&mk(json!(true), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
         assert!(id.email_verified);
         assert_eq!(id.audience, "com.app", "the first aud");
         assert_eq!(id.email.as_deref(), Some("a@b.co"));
         assert_eq!(id.name, None);
-        let id = v.apple(&mk(json!("true"), &nonce), "raw-nonce", &auds).await.unwrap();
+        let id = v
+            .apple(&mk(json!("true"), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
         assert!(id.email_verified, "the string true");
-        let id = v.apple(&mk(json!("false"), &nonce), "raw-nonce", &auds).await.unwrap();
+        let id = v
+            .apple(&mk(json!("false"), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
         assert!(!id.email_verified);
 
         // the nonce claim must be hex sha256(rawNonce): the raw nonce itself is refused
-        assert!(v.apple(&mk(json!(true), "raw-nonce"), "raw-nonce", &auds).await.is_err());
-        assert!(v.apple(&mk(json!(true), &nonce), "other-raw", &auds).await.is_err());
+        assert!(
+            v.apple(&mk(json!(true), "raw-nonce"), "raw-nonce", &auds)
+                .await
+                .is_err()
+        );
+        assert!(
+            v.apple(&mk(json!(true), &nonce), "other-raw", &auds)
+                .await
+                .is_err()
+        );
     }
 
     #[tokio::test]
@@ -305,9 +322,21 @@ mod tests {
         assert_eq!(id.name.as_deref(), Some("Fay"), "given_name is the name");
         assert_eq!(id.email.as_deref(), Some("f@x.io"));
         assert!(!id.email_verified);
-        assert!(v.facebook_limited(&mk("https://evil", "app-9", "n1"), "app-9", "n1").await.is_err());
-        assert!(v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-8", "n1"), "app-9", "n1").await.is_err());
-        assert!(v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-9", "n2"), "app-9", "n1").await.is_err());
+        assert!(
+            v.facebook_limited(&mk("https://evil", "app-9", "n1"), "app-9", "n1")
+                .await
+                .is_err()
+        );
+        assert!(
+            v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-8", "n1"), "app-9", "n1")
+                .await
+                .is_err()
+        );
+        assert!(
+            v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-9", "n2"), "app-9", "n1")
+                .await
+                .is_err()
+        );
     }
 
     #[test]

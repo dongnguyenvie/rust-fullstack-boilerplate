@@ -706,10 +706,19 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         ),
         "7"
     );
-    let zip = fake_s3().objects.lock().unwrap().get(&key).cloned().expect("archive stored");
+    let zip = fake_s3()
+        .objects
+        .lock()
+        .unwrap()
+        .get(&key)
+        .cloned()
+        .expect("archive stored");
     let path = std::env::temp_dir().join(format!("rb-3-11-{export_id}.zip"));
     std::fs::write(&path, &zip).unwrap();
-    let listing = Command::new("unzip").args(["-Z1", path.to_str().unwrap()]).output().unwrap();
+    let listing = Command::new("unzip")
+        .args(["-Z1", path.to_str().unwrap()])
+        .output()
+        .unwrap();
     std::fs::remove_file(&path).ok();
     let names = String::from_utf8(listing.stdout).unwrap();
     for f in [
@@ -722,7 +731,10 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     ] {
         assert!(names.lines().any(|n| n == f), "{f} in {names}");
     }
-    until("data-export-ready mail", || logs.text().contains("data_export_ready")).await;
+    until("data-export-ready mail", || {
+        logs.text().contains("data_export_ready")
+    })
+    .await;
     let dl = call(
         port,
         "POST",
@@ -772,7 +784,10 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         ),
         ""
     );
-    assert!(!fake_s3().objects.lock().unwrap().contains_key(&key), "archive deleted");
+    assert!(
+        !fake_s3().objects.lock().unwrap().contains_key(&key),
+        "archive deleted"
+    );
 
     // users.deleted, then sign-in answers ACCOUNT_PENDING_DELETION with a restore token.
     let r = call(
@@ -815,17 +830,33 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     );
     assert!(outbox(db, "users.purged", &user_id).is_empty());
 
-<<<<<<< HEAD
     // Restore: sign-in is refused with a restore token (ACC-62); redeeming it publishes
     // users.restored once and the token works once.
-    let mut r = call(port, "POST", "/v1/auth/email-otp", None, Some(json!({ "email": email }))).await;
+    let mut r = call(
+        port,
+        "POST",
+        "/v1/auth/email-otp",
+        None,
+        Some(json!({ "email": email })),
+    )
+    .await;
     if r.status == 429 {
         let wait = r.body["extra"]["retryAfterSeconds"].as_u64().unwrap_or(60);
         tokio::time::sleep(Duration::from_secs(wait + 1)).await;
-        r = call(port, "POST", "/v1/auth/email-otp", None, Some(json!({ "email": email }))).await;
+        r = call(
+            port,
+            "POST",
+            "/v1/auth/email-otp",
+            None,
+            Some(json!({ "email": email })),
+        )
+        .await;
     }
     assert_eq!(r.status, 200, "{:?}", r.body);
-    let challenge = r.body["challenge"]["challengeId"].as_str().unwrap().to_owned();
+    let challenge = r.body["challenge"]["challengeId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     let r = call(
         port,
         "POST",
@@ -847,29 +878,18 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     )
     .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
-    let t2 = r.body["session"]["accessToken"].as_str().unwrap().to_owned();
+    let t2 = r.body["session"]["accessToken"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     assert_eq!(
-        psql(db, &format!("SELECT status || ' ' || (deleted_at IS NULL) || ' ' || (purge_after IS NULL) FROM users WHERE id='{user_id}'")),
-        "ACTIVE true true"
-=======
-    // Restore: users.restored; a purge after the restore is a no-op.
-    let sign = |email: String| async move {
-        call(
-            port,
-            "POST",
-            "/v1/auth/email-otp",
-            None,
-            Some(json!({ "email": email })),
-        )
-        .await
-    };
-    let _ = sign;
-    psql(
-        db,
-        &format!(
-            "UPDATE users SET status='ACTIVE', deleted_at=NULL, purge_after=NULL WHERE id='{user_id}'"
+        psql(
+            db,
+            &format!(
+                "SELECT status || ' ' || (deleted_at IS NULL) || ' ' || (purge_after IS NULL) FROM users WHERE id='{user_id}'"
+            )
         ),
->>>>>>> origin/plan/rb-3
+        "ACTIVE true true"
     );
     assert_eq!(
         outbox(db, "users.restored", &user_id),
@@ -883,11 +903,19 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         Some(json!({ "restoreToken": restore, "device": device(&uuid()) })),
     )
     .await;
-    assert_eq!(again.body["code"], "RESTORE_UNAVAILABLE", "{:?}", again.body);
+    assert_eq!(
+        again.body["code"], "RESTORE_UNAVAILABLE",
+        "{:?}",
+        again.body
+    );
     assert_eq!(outbox(db, "users.restored", &user_id).len(), 1);
     // A purge after the restore is a no-op.
     rig.queue
-        .enqueue_json("users.purge-account", &json!({ "userId": user_id }), EnqueueOptions::new())
+        .enqueue_json(
+            "users.purge-account",
+            &json!({ "userId": user_id }),
+            EnqueueOptions::new(),
+        )
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_millis(800)).await;
@@ -1009,23 +1037,57 @@ async fn identity_unlink_and_apple_revoke(port: u16, db: &str, logs: &Logs) {
         ),
     );
     // someone else's identity is NOT_FOUND
-    let other = call(port, "DELETE", &format!("/v1/me/identities/{}", uuid()), Some(&token), None).await;
+    let other = call(
+        port,
+        "DELETE",
+        &format!("/v1/me/identities/{}", uuid()),
+        Some(&token),
+        None,
+    )
+    .await;
     assert_eq!(other.status, 404, "{:?}", other.body);
 
-    let r = call(port, "DELETE", &format!("/v1/me/identities/{apple_id}"), Some(&token), None).await;
+    let r = call(
+        port,
+        "DELETE",
+        &format!("/v1/me/identities/{apple_id}"),
+        Some(&token),
+        None,
+    )
+    .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     assert_eq!(
-        psql(db, &format!("SELECT count(*) FROM identities WHERE id='{apple_id}'")),
+        psql(
+            db,
+            &format!("SELECT count(*) FROM identities WHERE id='{apple_id}'")
+        ),
         "0"
     );
-    let r = call(port, "DELETE", &format!("/v1/me/identities/{phone_id}"), Some(&token), None).await;
+    let r = call(
+        port,
+        "DELETE",
+        &format!("/v1/me/identities/{phone_id}"),
+        Some(&token),
+        None,
+    )
+    .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     assert_eq!(
-        psql(db, &format!("SELECT coalesce(phone,'') || '|' || email FROM users WHERE id='{user_id}'")),
+        psql(
+            db,
+            &format!("SELECT coalesce(phone,'') || '|' || email FROM users WHERE id='{user_id}'")
+        ),
         format!("|{email}"),
         "phone cleared, email kept"
     );
-    let r = call(port, "DELETE", &format!("/v1/me/identities/{email_id}"), Some(&token), None).await;
+    let r = call(
+        port,
+        "DELETE",
+        &format!("/v1/me/identities/{email_id}"),
+        Some(&token),
+        None,
+    )
+    .await;
     assert_eq!(r.status, 409, "{:?}", r.body);
     assert_eq!(r.body["code"], "LAST_IDENTITY");
 
@@ -1040,6 +1102,10 @@ async fn identity_unlink_and_apple_revoke(port: u16, db: &str, logs: &Logs) {
         .await
         .unwrap();
     tokio::time::sleep(Duration::from_secs(1)).await;
-    assert!(!logs.text().contains("revoke-apple-grant failed"), "{}", logs.text());
+    assert!(
+        !logs.text().contains("revoke-apple-grant failed"),
+        "{}",
+        logs.text()
+    );
     rig.relay.shutdown(Duration::from_secs(1)).await;
 }

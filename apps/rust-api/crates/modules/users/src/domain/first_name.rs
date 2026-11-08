@@ -91,7 +91,10 @@ mod tests {
         // NFC: a decomposed "e" + acute comes back composed
         assert_eq!(clean_first_name("Re\u{301}my").unwrap(), "R\u{e9}my");
         assert_eq!(clean_first_name("Nguy\u{1ec5}n").unwrap(), "Nguy\u{1ec5}n");
-        assert_eq!(clean_first_name("Mary-Jane O'Neil").unwrap(), "Mary-Jane O'Neil");
+        assert_eq!(
+            clean_first_name("Mary-Jane O'Neil").unwrap(),
+            "Mary-Jane O'Neil"
+        );
 
         // 30 characters pass, 31 do not; empty and blank do not
         assert!(clean_first_name(&"a".repeat(30)).is_ok());
@@ -100,13 +103,29 @@ mod tests {
         assert!(clean_first_name("   ").is_err());
 
         // charset: letters first, no digits or symbols
-        for bad in ["-Ann", "'Ann", " 1Ann", "Ann1", "A@nn", "Ann.", "Ann_x", "An/n", "\u{1f600}"] {
+        for bad in [
+            "-Ann",
+            "'Ann",
+            " 1Ann",
+            "Ann1",
+            "A@nn",
+            "Ann.",
+            "Ann_x",
+            "An/n",
+            "\u{1f600}",
+        ] {
             let e = clean_first_name(bad).unwrap_err();
             assert_eq!(e.status(), 400, "{bad}");
         }
 
         // a social handle is contact info
-        for bad in ["insta - bob", "IG-bob", "fb @ jane", "zalo:bob", "Ann snap-ann"] {
+        for bad in [
+            "insta - bob",
+            "IG-bob",
+            "fb @ jane",
+            "zalo:bob",
+            "Ann snap-ann",
+        ] {
             let e = clean_first_name(bad);
             assert!(e.is_err(), "{bad}");
         }
