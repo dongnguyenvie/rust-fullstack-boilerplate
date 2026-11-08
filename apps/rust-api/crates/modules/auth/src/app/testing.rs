@@ -678,6 +678,12 @@ impl Harness {
         Some(Self::build(IdpSettings::default(), vec![], &url))
     }
 
+    /// `with_db` with provider settings; skips (panics) only when called without a database.
+    pub fn with_db_and(idp: IdpSettings) -> Self {
+        let url = database_url().expect("TEST_DATABASE_URL");
+        Self::build(idp, vec![], &url)
+    }
+
     fn build(idp: IdpSettings, allowed_countries: Vec<String>, url: &str) -> Self {
         let repo = Arc::new(FakeRepo::default());
         let clock = FixedClock::at_noon();

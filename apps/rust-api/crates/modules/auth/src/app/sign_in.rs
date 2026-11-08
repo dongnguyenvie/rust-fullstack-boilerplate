@@ -363,23 +363,220 @@ fn new_identity(user_id: &str, v: &VerifiedSignIn, now: DateTime<Utc>) -> Identi
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: sign_in refuses a ban-listed email/phone/subject with ACCOUNT_BANNED and the appeal fields"]
-    fn ban_list() {}
+    use super::*;
+    use crate::app::testing::{Harness, member, sign_in_ctx};
+    use rb_kernel_core::Clock;
+    use rb_mod_auth_port::SIGNED_UP;
+    use std::sync::atomic::Ordering;
 
-    #[test]
-    #[ignore = "test ticket: integration: first verify creates an ONBOARDING member, identity, TERMS+PRIVACY consents and auth.signedUp; isNewUser true"]
-    fn sign_up() {}
+    fn email(addr: &str) -> VerifiedSignIn {
+        VerifiedSignIn {
+            provider: AuthProvider::Email,
+            subject: addr.into(),
+            email: Some(addr.into()),
+            email_verified: true,
+            name: None,
+        }
+    }
 
-    #[test]
-    #[ignore = "test ticket: integration: a verified email links to the member of a verified identity (ACC-15); Facebook never links (ACC-174)"]
-    fn link_by_email() {}
+    fn identity(user: &str, provider: &str, subject: &str, mail: &str) -> Identity {
+        let now = Utc::now();
+        Identity {
+            id: format!("i-{user}-{provider}"),
+            user_id: user.into(),
+            provider: provider.into(),
+            provider_user_id: subject.into(),
+            email: Some(mail.into()),
+            email_verified: true,
+            refresh_token_enc: None,
+            client_id: None,
+            created_at: now,
+            updated_at: now,
+        }
+    }
 
-    #[test]
-    #[ignore = "test ticket: integration: a deleted member gets ACCOUNT_PENDING_DELETION with purgeAt and a restore token"]
-    fn refuse_deleted() {}
+    #[tokio::test]
+    async fn ban_list() {
+        let h = Harness::new();
+        h.bans.banned.store(true, Ordering::SeqCst);
+        let ctx = sign_in_ctx("d1");
+        let phone = VerifiedSignIn {
+            provider: AuthProvider::Phone,
+            subject: "+84900000001".into(),
+            email: None,
+            email_verified: false,
+            name: None,
+        };
+        let google = VerifiedSignIn {
+            provider: AuthProvider::Google,
+            subject: "g1".into(),
+            email: Some("A.B+x@Gmail.com".into()),
+            email_verified: true,
+            name: None,
+        };
+        for v in [email("a@x.io"), phone, google] {
+            let e = h.cases.sign_in(&v, &ctx).await.unwrap_err();
+            assert_eq!((e.status(), e.code()), (403, "ACCOUNT_BANNED"));
+            let extra = format!("{:?}", e.extra());
+            for k in ["appealStatus", "reasonCategory", "appealToken"] {
+                assert!(extra.contains(k), "{k} in {extra}");
+            }
+        }
+        let asked = h.bans.asked.lock().unwrap().clone();
+        assert_eq!(asked[0].email, "a@x.io");
+        assert_eq!(asked[1].phone, "+84900000001");
+        assert_eq!(asked[2].subject, "google:g1");
+        assert_eq!(asked[2].email, canonical_email("A.B+x@Gmail.com"));
+        // nothing was created
+        assert!(h.members.rows.lock().unwrap().is_empty());
+    }
 
-    #[test]
-    #[ignore = "test ticket: integration: a lost race of two first sign-ins retries once, then IDENTITY_IN_USE"]
-    fn conflict_retry() {}
+    #[tokio::test]
+    async fn sign_up() {
+        let Some(h) = Harness::with_db() else {
+            return;
+        };
+        let ctx = sign_in_ctx("d1");
+        let p = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap();
+        assert!(p.is_new_user);
+        assert!(!p.needs_consent);
+        let rows = h.members.rows.lock().unwrap().clone();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].status, "ONBOARDING");
+        assert_eq!(rows[0].email, "a@x.io");
+        assert_eq!(p.user.id, rows[0].id);
+        let ids = h.repo.identities.lock().unwrap().clone();
+        assert_eq!(ids.len(), 1);
+        assert_eq!((ids[0].provider.as_str(), ids[0].user_id.as_str()), ("EMAIL", rows[0].id.as_str()));
+        let mut docs: Vec<(String, String)> = h
+            .repo
+            .consents
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|c| (c.document.clone(), c.version.clone()))
+            .collect();
+        docs.sort();
+        assert_eq!(
+            docs,
+            vec![("PRIVACY".to_owned(), "p1".to_owned()), ("TERMS".to_owned(), "t1".to_owned())]
+        );
+        assert_eq!(h.repo.sessions.lock().unwrap().len(), 1);
+        h.until("auth.signedUp", || h.events.topics() == vec![SIGNED_UP]).await;
+        // the next sign-in is the same member
+        let again = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap();
+        assert!(!again.is_new_user);
+        assert!(!again.needs_consent);
+        assert_eq!(again.user.id, p.user.id);
+        assert_eq!(h.members.rows.lock().unwrap().len(), 1);
+        // no consent given and none on record: the first sign-in is refused
+        let mut none = sign_in_ctx("d2");
+        none.consent = None;
+        let e = h.cases.sign_in(&email("b@x.io"), &none).await.unwrap_err();
+        assert_eq!(e.code(), "CONSENT_REQUIRED");
+    }
+
+    #[tokio::test]
+    async fn link_by_email() {
+        let Some(h) = Harness::with_db() else {
+            return;
+        };
+        let ctx = sign_in_ctx("d1");
+        h.members.put(member("u1", "a@x.io", "ACTIVE"));
+        h.repo
+            .identities
+            .lock()
+            .unwrap()
+            .push(identity("u1", "EMAIL", "a@x.io", "a@x.io"));
+        let google = VerifiedSignIn {
+            provider: AuthProvider::Google,
+            subject: "g1".into(),
+            email: Some("a@x.io".into()),
+            email_verified: true,
+            name: Some("Ada".into()),
+        };
+        let p = h.cases.sign_in(&google, &ctx).await.unwrap();
+        assert_eq!(p.user.id, "u1");
+        assert!(!p.is_new_user);
+        assert_eq!(h.repo.identities.lock().unwrap().len(), 2);
+        // the missing name is filled from the provider
+        assert_eq!(h.members.rows.lock().unwrap()[0].name.as_deref(), Some("Ada"));
+        // Facebook never links by email (ACC-174)
+        let fb = VerifiedSignIn {
+            provider: AuthProvider::Facebook,
+            subject: "f1".into(),
+            email: Some("a@x.io".into()),
+            email_verified: true,
+            name: None,
+        };
+        let e = h.cases.sign_in(&fb, &ctx).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "IDENTITY_IN_USE"));
+        assert_eq!(h.repo.identities.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn deleted_pending() {
+        let h = Harness::new();
+        let ctx = sign_in_ctx("d1");
+        let mut m = member("u1", "a@x.io", "DELETED");
+        m.deleted_at = Some(h.clock.now() - TimeDelta::days(1));
+        h.members.put(m);
+        h.repo
+            .identities
+            .lock()
+            .unwrap()
+            .push(identity("u1", "EMAIL", "a@x.io", "a@x.io"));
+        let e = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap_err();
+        assert_eq!(e.code(), "ACCOUNT_PENDING_DELETION");
+        let extra = format!("{:?}", e.extra());
+        assert!(extra.contains("purgeAt"), "{extra}");
+        assert!(extra.contains("restoreToken"), "{extra}");
+        // the purge date is deletion + 30 days
+        let want = wire_time(h.clock.now() - TimeDelta::days(1) + TimeDelta::days(DELETION_GRACE_DAYS));
+        assert!(extra.contains(&want), "{want} in {extra}");
+        // the token restores the member once
+        let token = extra.split("restoreToken").nth(1).unwrap();
+        let token = token.split('"').nth(2).unwrap().to_owned();
+        let a = h.accounts();
+        assert_eq!(a.redeem_restore_token(&token).await.unwrap().as_deref(), Some("u1"));
+        // a purged member gets no token
+        let h = Harness::new();
+        let mut m = member("u1", "a@x.io", "DELETED");
+        m.deleted_at = Some(h.clock.now() - TimeDelta::days(40));
+        m.purged_at = Some(h.clock.now() - TimeDelta::days(1));
+        h.members.put(m);
+        h.repo
+            .identities
+            .lock()
+            .unwrap()
+            .push(identity("u1", "EMAIL", "a@x.io", "a@x.io"));
+        let e = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap_err();
+        assert_eq!(e.code(), "ACCOUNT_PENDING_DELETION");
+    }
+
+    #[tokio::test]
+    async fn lost_race() {
+        let Some(h) = Harness::with_db() else {
+            return;
+        };
+        let ctx = sign_in_ctx("d1");
+        // the other sign-in wins: its member and identity exist on the second pass
+        h.members.conflicts.store(1, Ordering::SeqCst);
+        *h.members.winner.lock().unwrap() = Some(member("u9", "a@x.io", "ONBOARDING"));
+        h.repo
+            .identities
+            .lock()
+            .unwrap()
+            .push(identity("u9", "EMAIL", "a@x.io", "a@x.io"));
+        let p = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap();
+        assert_eq!(p.user.id, "u9");
+        assert!(!p.is_new_user);
+        assert_eq!(h.members.creates.load(Ordering::SeqCst), 1);
+        // two lost races in a row: IDENTITY_IN_USE
+        let h = Harness::with_db().unwrap();
+        h.members.conflicts.store(2, Ordering::SeqCst);
+        let e = h.cases.sign_in(&email("c@x.io"), &ctx).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "IDENTITY_IN_USE"));
+        assert_eq!(h.members.creates.load(Ordering::SeqCst), 2);
+    }
 }
