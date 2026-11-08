@@ -516,23 +516,475 @@ impl GooglePlay for GooglePlayVerifier {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: googleplay passes the shared contract suite with recorded payloads"]
-    fn googleplay_contract() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-    #[test]
-    #[ignore = "test ticket: subscriptionsv2 states map to ACTIVE / GRACE / ON_HOLD / EXPIRED, CANCELED keeps access until expiry, PENDING grants nothing"]
-    fn subscription_states() {}
+    use super::*;
+    use crate::contract;
+    use crate::testkit::{GOOGLE_KEY, GOOGLE_PUB, serve};
+    use axum::Router;
+    use axum::extract::{Path, State};
+    use axum::http::StatusCode;
+    use axum::response::{IntoResponse, Response};
+    use axum::routing::{get, post};
+    use chrono::Duration as Days;
+    use rb_kernel_core::FixedClock;
+    use std::sync::Mutex as StdMutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
-    #[test]
-    #[ignore = "test ticket: 400 / 404 / 410 are Invalid, 5xx and a token failure Unavailable"]
-    fn error_mapping() {}
+    const PACKAGE: &str = "com.test.app";
+    const AUDIENCE: &str = "https://api.example.test/webhooks/google-play";
+    const EMAIL: &str = "push@project.iam.gserviceaccount.com";
 
-    #[test]
-    #[ignore = "test ticket: the access token is cached until a minute before it expires"]
-    fn token_cached() {}
+    /// What the mocked Google answers.
+    struct Google {
+        token_calls: AtomicUsize,
+        expires_in: i64,
+        token_status: u16,
+        /// purchase token → (HTTP status, body)
+        subs: StdMutex<HashMap<String, (u16, Value)>>,
+        acks: StdMutex<Vec<String>>,
+    }
 
-    #[test]
-    #[ignore = "test ticket: verify_push takes a Google-signed token for the audience and the verified service email only"]
-    fn verify_push() {}
+    impl Google {
+        fn new() -> Arc<Self> {
+            Arc::new(Self {
+                token_calls: AtomicUsize::new(0),
+                expires_in: 3600,
+                token_status: 200,
+                subs: StdMutex::new(HashMap::new()),
+                acks: StdMutex::new(Vec::new()),
+            })
+        }
+    }
+
+    async fn token(State(g): State<Arc<Google>>) -> Response {
+        g.token_calls.fetch_add(1, Ordering::SeqCst);
+        (
+            StatusCode::from_u16(g.token_status).unwrap(),
+            axum::Json(json!({ "access_token": "at-1", "expires_in": g.expires_in })),
+        )
+            .into_response()
+    }
+
+    async fn get_sub(
+        State(g): State<Arc<Google>>,
+        Path((_pkg, tok)): Path<(String, String)>,
+    ) -> Response {
+        let found = g.subs.lock().unwrap().get(&tok).cloned();
+        match found {
+            Some((code, body)) => {
+                (StatusCode::from_u16(code).unwrap(), axum::Json(body)).into_response()
+            }
+            None => StatusCode::NOT_FOUND.into_response(),
+        }
+    }
+
+    /// The mocked token endpoint and Android Publisher API; the verifier on them with `clock`.
+    async fn verifier(g: &Arc<Google>, clock: Arc<FixedClock>) -> GooglePlayVerifier {
+        let app = Router::new()
+            .route("/token", post(token))
+            .route(
+                "/applications/{pkg}/purchases/subscriptionsv2/tokens/{tok}",
+                get(get_sub),
+            )
+            .route(
+                "/applications/{pkg}/purchases/products/{product}/tokens/{tok}",
+                get(|Path((_p, _pr, tok)): Path<(String, String, String)>| async move {
+                    if tok == "p-ok" {
+                        axum::Json(json!({
+                            "purchaseState": 0, "orderId": "GPA.1", "obfuscatedExternalAccountId": "member-1",
+                        }))
+                        .into_response()
+                    } else {
+                        StatusCode::GONE.into_response()
+                    }
+                }),
+            )
+            .route(
+                "/applications/{pkg}/purchases/subscriptions/{product}/tokens/{tail}",
+                post(
+                    |State(g): State<Arc<Google>>, Path((_p, _pr, tail)): Path<(String, String, String)>| async move {
+                        // `{token}:acknowledge` is one path segment.
+                        match tail.strip_suffix(":acknowledge") {
+                            Some(tok) if tok != "unknown" => {
+                                g.acks.lock().unwrap().push(tok.to_owned());
+                                axum::Json(json!({})).into_response()
+                            }
+                            _ => StatusCode::NOT_FOUND.into_response(),
+                        }
+                    },
+                ),
+            )
+            .with_state(g.clone());
+        let base = serve(app).await;
+        let account = json!({
+            "client_email": "sa@project.iam.gserviceaccount.com", "private_key": GOOGLE_KEY,
+            "token_uri": format!("{base}/token"),
+        });
+        GooglePlayVerifier::with_clock(
+            Config {
+                package_name: PACKAGE.into(),
+                service_account: account.to_string(),
+                pubsub_audience: AUDIENCE.into(),
+                pubsub_service_email: EMAIL.into(),
+            },
+            clock,
+        )
+        .with_api_base(base)
+    }
+
+    fn sub_body(state: &str, expires: DateTime<Utc>) -> Value {
+        json!({
+            "subscriptionState": state, "startTime": "2026-01-01T00:00:00Z",
+            "acknowledgementState": "ACKNOWLEDGEMENT_STATE_PENDING",
+            "externalAccountIdentifiers": { "obfuscatedExternalAccountId": "member-1" },
+            "lineItems": [{
+                "productId": "bp_premium_1m", "expiryTime": expires.to_rfc3339(),
+                "latestSuccessfulOrderId": "GPA.1-1",
+                "autoRenewingPlan": { "autoRenewEnabled": true },
+            }],
+        })
+    }
+
+    fn clock() -> Arc<FixedClock> {
+        Arc::new(FixedClock::new(Utc::now()))
+    }
+
+    #[tokio::test]
+    async fn googleplay_contract() {
+        let g = Google::new();
+        let now = Utc::now();
+        g.subs.lock().unwrap().insert(
+            "tok-1".into(),
+            (
+                200,
+                sub_body("SUBSCRIPTION_STATE_ACTIVE", now + Days::days(30)),
+            ),
+        );
+        let v = verifier(&g, clock()).await;
+        assert_eq!(contract::google_play_rejects_bad_push(&v).await, Ok(()));
+        assert_eq!(
+            contract::google_play_unknown_token_is_invalid(&v, "unknown").await,
+            Ok(())
+        );
+        assert_eq!(
+            contract::google_play_subscription_keeps_token(&v, "tok-1").await,
+            Ok(())
+        );
+        assert_eq!(g.acks.lock().unwrap().as_slice(), ["tok-1"]);
+        // A one-time product purchase.
+        let p = v.product("coins", "p-ok").await.unwrap();
+        assert_eq!(
+            (p.purchase_state, p.order_id.as_str(), p.account_id.as_str()),
+            (0, "GPA.1", "member-1")
+        );
+        assert_eq!(v.product("coins", "gone").await, Err(StoreError::Invalid));
+        // Unconfigured: Unavailable and no push accepted.
+        let off = GooglePlayVerifier::new(Config::default());
+        assert_eq!(off.subscription("t").await, Err(StoreError::Unavailable));
+        assert_eq!(contract::google_play_rejects_bad_push(&off).await, Ok(()));
+    }
+
+    #[tokio::test]
+    async fn subscription_states() {
+        let g = Google::new();
+        let c = clock();
+        let now = c.now();
+        let future = now + Days::days(10);
+        let past = now - Days::days(1);
+        let cases = [
+            (
+                "SUBSCRIPTION_STATE_ACTIVE",
+                future,
+                StoreTransactionStatus::Active,
+            ),
+            // Canceled by the member keeps access until the paid period ends.
+            (
+                "SUBSCRIPTION_STATE_CANCELED",
+                future,
+                StoreTransactionStatus::Active,
+            ),
+            (
+                "SUBSCRIPTION_STATE_CANCELED",
+                past,
+                StoreTransactionStatus::Expired,
+            ),
+            (
+                "SUBSCRIPTION_STATE_ACTIVE",
+                past,
+                StoreTransactionStatus::Expired,
+            ),
+            (
+                "SUBSCRIPTION_STATE_IN_GRACE_PERIOD",
+                future,
+                StoreTransactionStatus::Grace,
+            ),
+            (
+                "SUBSCRIPTION_STATE_ON_HOLD",
+                future,
+                StoreTransactionStatus::OnHold,
+            ),
+            (
+                "SUBSCRIPTION_STATE_PAUSED",
+                future,
+                StoreTransactionStatus::OnHold,
+            ),
+            (
+                "SUBSCRIPTION_STATE_EXPIRED",
+                past,
+                StoreTransactionStatus::Expired,
+            ),
+            (
+                "SUBSCRIPTION_STATE_PENDING",
+                future,
+                StoreTransactionStatus::Expired,
+            ),
+        ];
+        for (i, (state, expires, _)) in cases.iter().enumerate() {
+            g.subs
+                .lock()
+                .unwrap()
+                .insert(format!("t{i}"), (200, sub_body(state, *expires)));
+        }
+        let v = verifier(&g, c).await;
+        for (i, (state, _, want)) in cases.iter().enumerate() {
+            let s = v.subscription(&format!("t{i}")).await.unwrap();
+            assert_eq!(s.status, *want, "{state}");
+            assert_eq!(s.original_transaction_id, format!("t{i}"));
+            assert_eq!(s.product_id, "bp_premium_1m");
+            assert_eq!(s.account_token, "member-1");
+            assert_eq!(s.transaction_id, "GPA.1-1");
+            // Only a live ACTIVE / GRACE state renews.
+            assert_eq!(
+                s.auto_renew,
+                matches!(
+                    *state,
+                    "SUBSCRIPTION_STATE_ACTIVE" | "SUBSCRIPTION_STATE_IN_GRACE_PERIOD"
+                ),
+                "{state}"
+            );
+            assert_eq!(
+                s.grace_expires_at.is_some(),
+                *want == StoreTransactionStatus::Grace
+            );
+            // Pending grants nothing: flagged so, and its status is not Active.
+            assert_eq!(s.pending, *state == "SUBSCRIPTION_STATE_PENDING");
+            assert!(!s.acknowledged);
+        }
+        // A test purchase is Sandbox, offer tags give the trial and promo types (SUB-25), a
+        // linked purchase token and the acknowledged state are carried.
+        let mut b = sub_body("SUBSCRIPTION_STATE_ACTIVE", future);
+        b["testPurchase"] = json!({});
+        b["linkedPurchaseToken"] = json!("old-token");
+        b["acknowledgementState"] = json!("ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED");
+        b["lineItems"][0]["offerDetails"] = json!({ "offerTags": ["trial"] });
+        g.subs
+            .lock()
+            .unwrap()
+            .insert("trial".into(), (200, b.clone()));
+        b["lineItems"][0]["offerDetails"] = json!({ "offerTags": ["promo"] });
+        g.subs.lock().unwrap().insert("promo".into(), (200, b));
+        let t = v.subscription("trial").await.unwrap();
+        assert_eq!(t.environment, StoreEnvironment::Sandbox);
+        assert!(t.is_trial && t.acknowledged);
+        assert_eq!(t.offer_type, Some(StoreOfferType::Introductory));
+        assert_eq!(t.linked_purchase_token, "old-token");
+        let p = v.subscription("promo").await.unwrap();
+        assert!(!p.is_trial);
+        assert_eq!(p.offer_type, Some(StoreOfferType::OfferCode));
+        // A body without a line item or an expiry is not a purchase.
+        g.subs.lock().unwrap().insert(
+            "empty".into(),
+            (
+                200,
+                json!({ "subscriptionState": "SUBSCRIPTION_STATE_ACTIVE" }),
+            ),
+        );
+        assert_eq!(v.subscription("empty").await, Err(StoreError::Invalid));
+    }
+
+    #[tokio::test]
+    async fn error_mapping() {
+        let g = Google::new();
+        for (tok, code) in [
+            ("c400", 400),
+            ("c404", 404),
+            ("c410", 410),
+            ("c500", 500),
+            ("c503", 503),
+            ("c403", 403),
+        ] {
+            g.subs.lock().unwrap().insert(tok.into(), (code, json!({})));
+        }
+        let v = verifier(&g, clock()).await;
+        for tok in ["c400", "c404", "c410"] {
+            assert_eq!(v.subscription(tok).await, Err(StoreError::Invalid), "{tok}");
+        }
+        for tok in ["c500", "c503", "c403"] {
+            assert_eq!(
+                v.subscription(tok).await,
+                Err(StoreError::Unavailable),
+                "{tok}"
+            );
+        }
+        // A token endpoint that fails makes every call Unavailable.
+        let bad = Arc::new(Google {
+            token_status: 500,
+            ..Arc::try_unwrap(Google::new()).ok().unwrap()
+        });
+        let v = verifier(&bad, clock()).await;
+        assert_eq!(v.subscription("c404").await, Err(StoreError::Unavailable));
+        // A service account that does not parse is Unavailable too.
+        let v = GooglePlayVerifier::new(Config {
+            package_name: PACKAGE.into(),
+            service_account: "{not json".into(),
+            ..Config::default()
+        });
+        assert_eq!(v.subscription("t").await, Err(StoreError::Unavailable));
+    }
+
+    #[tokio::test]
+    async fn token_cached() {
+        let g = Arc::new(Google {
+            expires_in: 3600,
+            ..Arc::try_unwrap(Google::new()).ok().unwrap()
+        });
+        g.subs.lock().unwrap().insert(
+            "t".into(),
+            (
+                200,
+                sub_body("SUBSCRIPTION_STATE_ACTIVE", Utc::now() + Days::days(30)),
+            ),
+        );
+        let c = clock();
+        let v = verifier(&g, c.clone()).await;
+        for _ in 0..3 {
+            v.subscription("t").await.unwrap();
+        }
+        assert_eq!(g.token_calls.load(Ordering::SeqCst), 1);
+        // Still cached 58 minutes on.
+        c.advance(Duration::from_secs(58 * 60));
+        v.subscription("t").await.unwrap();
+        assert_eq!(g.token_calls.load(Ordering::SeqCst), 1);
+        // A minute before the hour it is renewed.
+        c.advance(Duration::from_secs(2 * 60));
+        v.subscription("t").await.unwrap();
+        assert_eq!(g.token_calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[derive(serde::Serialize)]
+    struct PushClaims<'a> {
+        iss: &'a str,
+        aud: &'a str,
+        email: &'a str,
+        email_verified: bool,
+        exp: i64,
+    }
+
+    fn push_token(
+        kid: &str,
+        aud: &str,
+        email: &str,
+        verified: bool,
+        exp: i64,
+        iss: &str,
+    ) -> String {
+        let mut h = Header::new(Algorithm::RS256);
+        h.kid = Some(kid.into());
+        jsonwebtoken::encode(
+            &h,
+            &PushClaims {
+                iss,
+                aud,
+                email,
+                email_verified: verified,
+                exp,
+            },
+            &EncodingKey::from_rsa_pem(GOOGLE_KEY.as_bytes()).unwrap(),
+        )
+        .unwrap()
+    }
+
+    #[tokio::test]
+    async fn verify_push() {
+        let g = Google::new();
+        let v = verifier(&g, clock()).await;
+        // Google's key for kid `k1`, as fetched (the cache is warm, so no network).
+        {
+            let key = DecodingKey::from_rsa_pem(GOOGLE_PUB.as_bytes()).unwrap();
+            let mut certs = v.certs.lock().await;
+            certs.keys.insert("k1".into(), key);
+            certs.fetched_at = Some(std::time::Instant::now());
+        }
+        let exp = Utc::now().timestamp() + 600;
+        let good = |t: String| format!("Bearer {t}");
+        let ok = push_token(
+            "k1",
+            AUDIENCE,
+            EMAIL,
+            true,
+            exp,
+            "https://accounts.google.com",
+        );
+        assert!(v.verify_push(&good(ok.clone())).await);
+        assert!(v.verify_push(&format!("bearer   {ok}")).await);
+        assert!(
+            v.verify_push(&good(push_token(
+                "k1",
+                AUDIENCE,
+                "PUSH@project.iam.gserviceaccount.com",
+                true,
+                exp,
+                "accounts.google.com"
+            )))
+            .await,
+            "email compares case-insensitively; both issuers accepted"
+        );
+        // Wrong audience, wrong or unverified email, other issuer, expired, unknown kid.
+        for bad in [
+            push_token(
+                "k1",
+                "https://elsewhere.test",
+                EMAIL,
+                true,
+                exp,
+                "accounts.google.com",
+            ),
+            push_token(
+                "k1",
+                AUDIENCE,
+                "other@project.iam.gserviceaccount.com",
+                true,
+                exp,
+                "accounts.google.com",
+            ),
+            push_token("k1", AUDIENCE, EMAIL, false, exp, "accounts.google.com"),
+            push_token("k1", AUDIENCE, EMAIL, true, exp, "https://evil.test"),
+            push_token(
+                "k1",
+                AUDIENCE,
+                EMAIL,
+                true,
+                Utc::now().timestamp() - 10,
+                "accounts.google.com",
+            ),
+            push_token("zz", AUDIENCE, EMAIL, true, exp, "accounts.google.com"),
+        ] {
+            assert!(!v.verify_push(&good(bad)).await);
+        }
+        // A token signed by another key does not verify.
+        let mut tampered: Vec<String> = ok.split('.').map(str::to_owned).collect();
+        tampered[1] = tampered[1].replacen('e', "f", 1);
+        assert!(!v.verify_push(&good(tampered.join("."))).await);
+        // Headers that are not a bearer token.
+        for h in ["", "Bearer", "Bearer ", "Basic abc", &ok] {
+            assert!(!v.verify_push(h).await, "{h:?}");
+        }
+        // No audience or service email configured: nothing verifies.
+        let unset = GooglePlayVerifier::new(Config {
+            package_name: PACKAGE.into(),
+            ..Config::default()
+        });
+        assert!(!unset.verify_push(&good(ok)).await);
+    }
 }
