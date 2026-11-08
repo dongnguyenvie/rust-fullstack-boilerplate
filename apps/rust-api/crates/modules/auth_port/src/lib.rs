@@ -148,6 +148,18 @@ pub struct UserIdentity {
     pub updated_at: DateTime<Utc>,
 }
 
+/// One active session of a member as the admin detail reads it (Go `port.UserSession`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserSession {
+    pub id: String,
+    pub device_name: Option<String>,
+    pub platform: String,
+    pub app_version: Option<String>,
+    pub ip: Option<String>,
+    pub last_used_at: DateTime<Utc>,
+    pub created_at: DateTime<Utc>,
+}
+
 /// The OpenAPI shapes of the session payload and the device, shared by auth and users so one
 /// component name has one type (ENG-592, `check:schema-names`).
 pub mod schemas {

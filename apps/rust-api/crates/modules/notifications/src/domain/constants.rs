@@ -17,3 +17,21 @@ pub const RECEIPTS_DELAY: Duration = Duration::from_secs(15 * 60);
 /// The longest push token and device id the operations accept (Go huma tags).
 pub const TOKEN_MAX: usize = 300;
 pub const DEVICE_ID_MAX: usize = 200;
+
+/// MKT-10: a member gets at most one campaign mail per this many days.
+pub const FREQUENCY_CAP_DAYS: i64 = 7;
+
+/// MKT-11: a campaign cannot be scheduled further ahead than this.
+pub const MAX_SCHEDULE_AHEAD_DAYS: i64 = 30;
+
+/// MKT-12: marketing mails per second across all workers.
+pub const SENDS_PER_SECOND: u32 = 10;
+
+/// The members the dispatch scans and creates deliveries for in one step.
+pub const DISPATCH_BATCH: usize = 500;
+
+/// MKT-8: a member still onboarding after this many hours is `ONBOARDING_UNFINISHED`.
+pub const UNFINISHED_AFTER_HOURS: i64 = 24;
+
+/// The largest page of `adminCampaigns`.
+pub const MAX_PAGE_SIZE: usize = 100;

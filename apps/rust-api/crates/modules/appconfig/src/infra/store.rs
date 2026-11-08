@@ -4,13 +4,17 @@ use rb_kernel_core::enums::{LegalDocumentType, Locale};
 use rb_kernel_db::{Conn, DbError, first};
 
 use crate::app::Repository;
-use crate::domain::{LegalDocument, Settings};
+use crate::domain::{LegalDocument, Settings, SettingsChanges};
 
-/// Id of the single `app_configs` row.
-const ROW_ID: &str = "default";
+use crate::domain::CONFIG_ROW_ID as ROW_ID;
 
 /// Postgres implementation of [`Repository`]. Stateless: the connection comes in as a [`Conn`].
 pub struct PgStore;
+
+const CONFIG_SELECT: &str = "SELECT min_version_ios, min_version_android, latest_version_ios, latest_version_android, \
+             store_url_ios, store_url_android, maintenance_enabled, maintenance_message_en, \
+             maintenance_message_vi, maintenance_ends_at, updated_at \
+             FROM app_configs WHERE id = $1";
 
 /// A row of `app_configs`.
 #[derive(sqlx::FromRow)]
@@ -99,16 +103,11 @@ impl Repository for PgStore {
         .execute(&mut *guard)
         .await
         .map_err(DbError::from_sqlx)?;
-        let row: ConfigRow = sqlx::query_as(
-            "SELECT min_version_ios, min_version_android, latest_version_ios, latest_version_android, \
-             store_url_ios, store_url_android, maintenance_enabled, maintenance_message_en, \
-             maintenance_message_vi, maintenance_ends_at, updated_at \
-             FROM app_configs WHERE id = $1",
-        )
-        .bind(ROW_ID)
-        .fetch_one(&mut *guard)
-        .await
-        .map_err(DbError::from_sqlx)?;
+        let row: ConfigRow = sqlx::query_as(CONFIG_SELECT)
+            .bind(ROW_ID)
+            .fetch_one(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
         Ok(row.into())
     }
 
@@ -129,6 +128,82 @@ impl Repository for PgStore {
         )
         .await?;
         row.map(LegalRow::into_domain).transpose()
+    }
+
+    async fn save_config(
+        &self,
+        conn: Conn<'_>,
+        c: &SettingsChanges,
+        actor_id: &str,
+    ) -> Result<Settings, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query(
+            "INSERT INTO app_configs (id, updated_at) VALUES ($1, now()) ON CONFLICT DO NOTHING",
+        )
+        .bind(ROW_ID)
+        .execute(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        let mut q = sqlx::QueryBuilder::<sqlx::Postgres>::new(
+            "UPDATE app_configs SET updated_at = now(), updated_by_id = ",
+        );
+        q.push_bind(actor_id).push("::uuid");
+        let texts = [
+            ("min_version_ios", &c.min_version_ios),
+            ("min_version_android", &c.min_version_android),
+            ("latest_version_ios", &c.latest_version_ios),
+            ("latest_version_android", &c.latest_version_android),
+            ("store_url_ios", &c.store_url_ios),
+            ("store_url_android", &c.store_url_android),
+            ("maintenance_message_en", &c.maintenance_message_en),
+            ("maintenance_message_vi", &c.maintenance_message_vi),
+        ];
+        for (col, patch) in texts {
+            if let Some(v) = patch {
+                q.push(", ").push(col).push(" = ").push_bind(v.clone());
+            }
+        }
+        if let Some(v) = c.maintenance_enabled {
+            q.push(", maintenance_enabled = ").push_bind(v);
+        }
+        if let Some(v) = c.maintenance_ends_at {
+            q.push(", maintenance_ends_at = ").push_bind(v);
+        }
+        q.push(" WHERE id = ").push_bind(ROW_ID);
+        q.build()
+            .execute(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        let row: ConfigRow = sqlx::query_as(CONFIG_SELECT)
+            .bind(ROW_ID)
+            .fetch_one(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        Ok(row.into())
+    }
+
+    async fn create_legal(
+        &self,
+        conn: Conn<'_>,
+        d: &LegalDocument,
+        actor_id: &str,
+    ) -> Result<(), DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query(
+            "INSERT INTO legal_documents (id, type, locale, version, content, published_by_id, published_at) \
+             VALUES ($1::uuid, $2, $3, $4, $5, $6::uuid, $7)",
+        )
+        .bind(&d.id)
+        .bind(d.doc_type.as_str())
+        .bind(d.locale.as_str())
+        .bind(&d.version)
+        .bind(&d.content)
+        .bind(actor_id)
+        .bind(d.published_at)
+        .execute(&mut *guard)
+        .await
+        .map_err(DbError::from_sqlx)?;
+        Ok(())
     }
 }
 

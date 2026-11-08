@@ -10,6 +10,7 @@ use rb_kernel_core::AppError;
 use rb_kernel_core::enums::AdminMetric;
 use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{MetricDay, MetricSource, MetricValue};
+use rb_mod_moderation::ModerationProvider;
 use rb_mod_subscriptions::SubscriptionsProvider;
 
 /// A source whose provider module is not on this base: it lists the metrics it will own and
@@ -31,10 +32,33 @@ impl MetricSource for NoopSource {
     }
 }
 
+/// BANS: the members banned in the day, one per BAN action (Go `moderation/biz/day_counts.go`).
+struct BansSource(ModerationProvider);
+
+#[async_trait]
+impl MetricSource for BansSource {
+    fn metrics(&self) -> Vec<AdminMetric> {
+        vec![AdminMetric::Bans]
+    }
+
+    async fn compute(
+        &self,
+        day: &MetricDay,
+        _snapshots: bool,
+    ) -> Result<Vec<MetricValue>, AppError> {
+        let banned = self.0.banned_between(day.start, day.end).await?;
+        Ok(vec![MetricValue {
+            metric: AdminMetric::Bans,
+            dimensions: Default::default(),
+            value: banned.len() as f64,
+        }])
+    }
+}
+
 // TODO(RB-3.9): DAU / WAU / MAU, sign-ups and onboarding completions from the users module
 // (`module/users/biz/member_metrics.go`): the users module has no member-metrics provider yet.
 // TODO(RB-7.5): first messages and messages from chats.
-// TODO(RB-7.6): reports and bans from moderation.
+// TODO(RB-7.7): reports from moderation (safety `reporters_between`).
 /// ACTIVE_SUBSCRIPTIONS and REVENUE (Go `subscriptions.Metrics`).
 struct SubscriptionsSource(SubscriptionsProvider);
 
@@ -77,7 +101,8 @@ pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
             AdminMetric::FirstMessages,
             AdminMetric::Messages,
         ])),
-        Arc::new(NoopSource(&[AdminMetric::Reports, AdminMetric::Bans])),
+        Arc::new(NoopSource(&[AdminMetric::Reports])),
+        Arc::new(BansSource(rb_mod_moderation::provider(deps))),
         Arc::new(SubscriptionsSource(rb_mod_subscriptions::provider(deps))),
     ]
 }

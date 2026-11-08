@@ -3,18 +3,20 @@ title: "RB-7.6 Module moderation A: actions, ban list, notices, appeals, suspens
 id: RB-7.6
 kind: phase
 plan: RB-7
-status: todo
+status: blocked
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-6
 blocked_by: [RB-7.2]
 specs: [MOD-16, MOD-20, MOD-36, MOD-80, ACC-70]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 6
+started: "2026-11-08"
+minutes: 17
 ---
 
 # RB-7.6 Module moderation A: actions, ban list, notices, appeals, suspension jobs
@@ -75,7 +77,16 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
-- Shared one-line edits (RB-7.4 runs beside this phase): `crates/app/src/modules/mod.rs` line; list it here.
+- Shared one-line edits (RB-7.4 runs beside this phase): `crates/app/src/modules/mod.rs` (`mod moderation;` and `moderation::module(deps)` after safety); `crates/app/Cargo.toml` (`rb_mod_moderation`); `crates/app/src/adapters/mod.rs` (three `mod` and `pub use` lines); `crates/app/src/modules/{auth,admin}.rs` and `adapters/{users_auth,moderation_admin}.rs` (`AuthModeration::new(deps)`, `metric_sources(deps)`); `crates/modules/realtime/{Cargo.toml,src/lib.rs,src/app/mod.rs}` (listener, `rb_mod_moderation_port`).
+- Shipped: seven operations (`myModerationNotices`, `acknowledgeModerationNotice`, `adminModerateUser`, `adminModerationActions`, `adminBanEntries`, `adminAddBanEntry`, `adminRemoveBanEntry`), event `moderation.actionTaken` (payload `{actionId, userId, type, reason, expiresAt}`), jobs `end-suspension` (delayed, dedupe `suspension-end:<actionId>`) and `sweep-suspension`, the realtime listener (closes sockets on SUSPEND / BAN), the auth ban-list check (`AuthModeration::is_banned`) and the BANS metric.
+- Ban hash: HMAC-SHA256 hex of the canonical value keyed with `BAN_LIST_SECRET`; `hashPrefix` is its first 12 characters; an EMAIL is lowercased (the identity values are already canonical: no `+tag`, gmail dots removed), PHONE is `+` and digits, PROVIDER_SUBJECT is `provider:subject` with the provider lowercased.
+- Appeal token (Go, not ported yet): 32 random bytes, base64 URL-safe unpadded; cache key `sanction-appeal:` + sha256 hex of the token; value `{"UserID","ActionID"}`; 30 minutes; single use (get then delete); `submitBanAppeal` is limited to 5 per IP per hour (`appeal:<ip>`).
+- NOT DONE (task is blocked): `submitBanAppeal`, `adminAppealQueue`, `adminDecideBanAppeal` (not generated: `pnpm gen rust:operation moderation ...`), the appeal offers of `AuthModeration` (`SanctionAppeals` stays `unavailable`), the admin user detail sections `sanctions` / `banList` (`adapters/admin_users.rs`, TODO(RB-7.6) remains), the REPORTS metric (needs a safety `reporters_between` provider method; RB-7.7).
+- Deviations: the flag resolve, session revoke and `end-suspension` enqueue run after the commit (best effort, the sweep catches a lost job); audit rows are written in the decision's transaction through `deps.audit`; no `permission_denied` audit row; `ModerationAdmin` builds an admin module on first use (second validator bind, as `UsersAuth` does for auth).
+- Tests needed: unit `domain::ban` hash and canonical forms; unit `act` transitions (warn/suspend/ban/restore, INVALID_TARGET, INVALID_DURATION, NOTE_REQUIRED); job `end-suspension` and `sweep-suspension` idempotent; repo `PgStore` keyset paging of ban entries and `delete_ban_entries_of_bans` (keeps `underage`); http: the seven operations and their problem codes; realtime `on_action_taken` closes only SUSPEND / BAN.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): appeals not ported: submitBanAppeal, adminAppealQueue, adminDecideBanAppeal, auth appeal offers, admin user sections sanctions/banList, REPORTS metric

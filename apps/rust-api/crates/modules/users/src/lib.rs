@@ -14,7 +14,7 @@
 /// The session types of `Accounts`, re-exported so the adapter in `rb_app` names them (ENG-581).
 pub use rb_mod_auth_port::{
     AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
-    VerifiedIdentity,
+    UserSession, VerifiedIdentity,
 };
 
 pub mod app;
@@ -27,9 +27,10 @@ use std::sync::Arc;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 pub use crate::app::{
-    Accounts, AppleGrant, AuthMembersProvider, Blocks, ChatsReadsProvider, ConsentCheck, Consumers,
-    ExportFile, ExportRecord, Exports, NotificationsReadsProvider, Photos, PhotosExport,
-    SafetyExport, SafetyReadsProvider, SubscriptionsReadsProvider, SupportReadsProvider,
+    Accounts, AdminDirectoryProvider, AdminIndex, AdminListItem, AdminSearch, AppleGrant,
+    AuthMembersProvider, Blocks, ChatsReadsProvider, ConsentCheck, Consumers, ExportFile,
+    ExportRecord, Exports, NotificationsReadsProvider, Photos, PhotosExport, SafetyExport,
+    SafetyReadsProvider, SubscriptionsReadsProvider, SupportReadsProvider,
 };
 use crate::app::{Components, UseCases};
 use crate::domain::jobs::{
@@ -68,6 +69,11 @@ impl UsersModule {
                 public_web_url: deps.config.http.public_web_url.clone(),
             })),
         }
+    }
+
+    /// The member directory and detail sections of the admin console (adapted by `rb_app`).
+    pub fn admin_directory(&self) -> Arc<AdminDirectoryProvider> {
+        Arc::new(AdminDirectoryProvider::new(self.cases.clone()))
     }
 
     /// The member reads of the chats module (RB-7.4 adapts it).

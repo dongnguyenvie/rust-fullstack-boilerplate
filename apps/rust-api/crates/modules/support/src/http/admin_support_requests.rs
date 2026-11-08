@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
@@ -38,26 +38,13 @@ fn default_first() -> i64 {
     20
 }
 
-// `pageInfo` of a page.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct SupportPageInfo {
-    has_next_page: bool,
-    has_previous_page: bool,
-    #[schema(required = true)]
-    start_cursor: Option<String>,
-    #[schema(required = true)]
-    end_cursor: Option<String>,
-}
-
 // The response of `adminSupportRequests`: a page (ENG-61).
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AdminSupportRequestsOutputBody {
     #[schema(nullable = true)]
     data: Vec<SupportRequest>,
-    #[schema(inline)]
-    page_info: SupportPageInfo,
+    page_info: PageInfoBody,
     #[schema(format = Int64)]
     total_count: i64,
 }
@@ -95,12 +82,7 @@ pub(super) async fn admin_support_requests(
         .await?;
     Ok(Json(AdminSupportRequestsOutputBody {
         data: page.rows.into_iter().map(Into::into).collect(),
-        page_info: SupportPageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
         total_count: page.total_count,
     }))
 }

@@ -10,7 +10,7 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, DbError};
-use rb_mod_users_port::notifications::MailMember;
+use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
 use crate::domain::{Preferences, PushToken};
 
@@ -144,6 +144,21 @@ pub trait MailMembers: Send + Sync {
 
     /// The id of the member with this address, ignoring case.
     async fn mail_member_id_by_email(&self, email: &str) -> Result<Option<String>, AppError>;
+
+    /// Up to `limit` members matching `q` with an id above `after_id`, in id order (MKT-8).
+    async fn mail_audience(
+        &self,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, AppError>;
+}
+
+/// Staff accounts, from the admin module.
+#[async_trait]
+pub trait Admins: Send + Sync {
+    /// The staff member's email, or `None` when unknown.
+    async fn admin_email(&self, admin_id: &str) -> Result<Option<String>, AppError>;
 }
 
 /// The providers the module consumes, adapted in `rb_app`.
@@ -152,4 +167,5 @@ pub struct Consumers {
     pub accounts: Arc<dyn Accounts>,
     pub blocks: Arc<dyn Blocks>,
     pub chats: Arc<dyn Chats>,
+    pub admins: Arc<dyn Admins>,
 }

@@ -40,6 +40,7 @@ rb_mod_notifications = { path = "../modules/notifications" }
 rb_mod_safety = { path = "../modules/safety" }
 rb_mod_subscriptions = { path = "../modules/subscriptions" }
 rb_infra_storeverify = { path = "../infra/storeverify", default-features = false, features = ["appstore", "googleplay"] }
+rb_mod_moderation = { path = "../modules/moderation" }
 async-trait.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
