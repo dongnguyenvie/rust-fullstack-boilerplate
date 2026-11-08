@@ -3435,6 +3435,7 @@ dependencies = [
  "rb_mod_auth",
  "rb_mod_files",
  "rb_mod_notifications",
+ "rb_mod_photos",
  "rb_mod_realtime",
  "rb_mod_support",
  "rb_mod_users",
@@ -3957,6 +3958,38 @@ name = "rb_mod_notifications_port"
 version = "0.0.0"
 dependencies = [
  "rb_kernel_core",
+]
+
+[[package]]
+name = "rb_mod_photos"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rb_infra_events",
+ "rb_infra_imageproc",
+ "rb_infra_queue",
+ "rb_infra_storage",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_photos_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_photos_port"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "serde",
 ]
 
 [[package]]
