@@ -154,15 +154,15 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 
 ## Success criteria
 
-- [x] The 34 operations of tags `users` and `auth` are served by `rb_bin_api` and equal Go (RB-3.12: `check:rust-contract` lists 10 differences, all `admin-*` / AdminUser schemas = RB-4.4, none on users or auth):
+- [x] The 34 operations of tags `users` and `auth` are served by `rb_bin_api` and equal Go (RB-3.12: `check:rust-contract` lists 6 differences, all admin metrics / AdminUser / UserListItem / AuditEntry schemas = RB-4.x, none on users, auth or realtime):
       `pnpm check:rust-contract` counts them served with no difference; `go_parity` answers the same on
       the same data (ACC-90..96, ACC-100..108, ENG-592).
-- [ ] A session issued by the Go API is accepted by the Rust API and back (shared keys, ENG-592).
+- [ ] A session issued by the Go API is accepted by the Rust API and back (shared keys, ENG-592). (RB-3.12: open, no Go process was run in the test stack.)
 - [x] The member guard refuses a missing, expired, revoked or banned-member token with the Go codes.
 - [x] The five users jobs run on the Rust worker with the Go names and schedules; the seven topics are
       published to `outbox_events` in the use case's transaction (ENG-588, ENG-589).
 - [ ] Repositories pass on a goose-migrated Postgres (ENG-593); `pnpm gates:rust`, `pnpm typecheck:all`
-      green.
+      green. (RB-3.12: repositories pass and `gates:rust` is green; `typecheck:all` stops at `check:rust-contract` on the RB-4 admin differences, its other steps pass; open until RB-4 lands.)
 
 ## Out of scope
 
