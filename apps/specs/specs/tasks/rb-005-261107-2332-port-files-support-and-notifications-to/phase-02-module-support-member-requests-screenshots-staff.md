@@ -3,7 +3,7 @@ title: "RB-5.2 Module support: member requests, screenshots, staff queue, suppor
 id: RB-5.2
 kind: phase
 plan: RB-5
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 2
 started: "2026-11-08"
-started_at: "2026-11-08T06:13:39.691Z"
+finished: "2026-11-08"
+minutes: 9
 ---
 
 # RB-5.2 Module support: member requests, screenshots, staff queue, support mail
@@ -93,3 +94,4 @@ Tests needed (all `#[ignore = "test ticket: ..."]` stubs sit next to the code):
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 9m: Support module: 3 support + 3 admin-support operations, support.mail job, files/users/staff adapters; contract equals Go; tests are ignored stubs
