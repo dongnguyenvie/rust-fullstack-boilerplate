@@ -644,15 +644,14 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
 
     // Restore: users.restored; a purge after the restore is a no-op.
     let sign = |email: String| async move {
-        let r = call(
+        call(
             port,
             "POST",
             "/v1/auth/email-otp",
             None,
             Some(json!({ "email": email })),
         )
-        .await;
-        r
+        .await
     };
     let _ = sign;
     psql(
