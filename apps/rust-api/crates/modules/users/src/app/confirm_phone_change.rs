@@ -73,7 +73,68 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: confirm_phone_change answers OTP_EXPIRED without a pending change, upserts the PHONE identity and users.phone in one transaction, sends the phone-changed notice to the previous number without awaiting it"]
-    fn confirm_phone_change_rules() {}
+    use super::super::contact_change::{PendingChange, phone_change_key};
+    use crate::app::Repository;
+    use crate::app::testing::*;
+    use rb_kernel_core::codes;
+
+    #[tokio::test]
+    async fn confirm_phone_change_rules() {
+        use rb_infra_cache::Cache;
+        let Some((h, db)) = Harness::pg() else { return };
+        let id = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("ph")).await;
+
+        let e = h
+            .cases
+            .confirm_phone_change(&id, "123456")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::OTP_EXPIRED);
+
+        let n = format!(
+            "+8490{}",
+            &rb_kernel_core::ids::new_string()[24..31].replace(|c: char| !c.is_ascii_digit(), "7")
+        );
+        h.cases
+            .set_pending_change(
+                &phone_change_key(&id),
+                &PendingChange {
+                    challenge_id: "chal".into(),
+                    value: n.clone(),
+                },
+            )
+            .await
+            .unwrap();
+        *h.accounts.otp_phone.lock().unwrap() = Some(n.clone());
+        *h.accounts.previous_phone.lock().unwrap() = "+84900000001".into();
+        let got = h.cases.confirm_phone_change(&id, "123456").await.unwrap();
+        assert_eq!(got, n);
+        let u = crate::infra::PgStore
+            .find_user(db.conn(), &id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.phone.as_deref(), Some(n.as_str()));
+        assert_eq!(
+            h.accounts.phone_identity_calls.lock().unwrap().as_slice(),
+            [(id.clone(), n.clone())]
+        );
+        assert_eq!(
+            h.accounts.identity_locks.lock().unwrap().as_slice(),
+            [id.clone()]
+        );
+        assert!(h.cache.get(&phone_change_key(&id)).await.unwrap().is_none());
+
+        // The notice goes to the previous number from a spawned task.
+        for _ in 0..100 {
+            if !h.accounts.phone_notices.lock().unwrap().is_empty() {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        assert_eq!(
+            h.accounts.phone_notices.lock().unwrap().as_slice(),
+            [("+84900000001".to_owned(), n)]
+        );
+    }
 }

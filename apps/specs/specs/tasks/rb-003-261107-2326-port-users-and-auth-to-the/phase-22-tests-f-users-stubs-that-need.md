@@ -3,18 +3,20 @@ title: "RB-3.22 Tests F: users stubs that need Postgres (transactional use cases
 id: RB-3.22
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-22
 blocked_by: [RB-3.21]
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 22
+started: "2026-11-08"
+started_at: "2026-11-08T08:36:01.944Z"
 ---
 
 # RB-3.22 Tests F: users stubs that need Postgres (transactional use cases, outbox publishers, restore/purge/confirm/delete/unlink, data export job, repository reads)
@@ -59,3 +61,5 @@ The ~20 `rb_mod_users` stubs that need a database (transactional use cases, `pub
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

@@ -113,7 +113,31 @@ mod tests {
         );
     }
 
-    #[test]
-    #[ignore = "test ticket: repo: complete_onboarding sets ACTIVE once and writes one users.onboarded outbox row"]
-    fn complete_onboarding_publishes() {}
+    #[tokio::test]
+    async fn complete_onboarding_publishes() {
+        use rb_mod_users_port::ONBOARDED;
+        let Some((h, db)) = Harness::pg() else { return };
+        let id =
+            rb_kernel_testkit::seed_user_with(&db, &rb_kernel_testkit::email("onb"), "ONBOARDING")
+                .await;
+        sqlx::query("UPDATE users SET first_name = 'Lan' WHERE id = $1::uuid")
+            .bind(&id)
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let me = h.cases.complete_onboarding(&id).await.unwrap();
+        assert!(me.onboarding.completed);
+        let row = crate::infra::PgStore;
+        let u = crate::app::Repository::find_user(&row, db.conn(), &id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.status, "ACTIVE");
+        assert!(u.onboarding_completed_at.is_some());
+        assert_eq!(outbox_count(&db, ONBOARDED, &id).await, 1);
+
+        // Once: a second call answers as is and publishes nothing.
+        h.cases.complete_onboarding(&id).await.unwrap();
+        assert_eq!(outbox_count(&db, ONBOARDED, &id).await, 1);
+    }
 }

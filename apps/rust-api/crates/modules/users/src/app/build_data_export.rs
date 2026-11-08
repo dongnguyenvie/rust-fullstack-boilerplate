@@ -296,9 +296,136 @@ fn go_time(t: DateTime<Utc>) -> String {
 #[cfg(test)]
 mod tests {
     use crate::app::testing::*;
-    #[test]
-    #[ignore = "test ticket: job: run_build_data_export zips README.txt, account.json, consents.json, photos/, messages.json, blocks_reports_made.json, subscriptions.json at exports/<userId>/<exportId>.zip, marks READY with a 7 day expiry and mails data-export-ready; no-op unless PENDING; the last failed attempt marks FAILED"]
-    fn build_data_export_job() {}
+    #[tokio::test]
+    async fn build_data_export_job() {
+        use crate::app::{DataExportRepository, Repository};
+        use crate::domain::jobs::BuildDataExportPayload;
+        use crate::infra::PgDataExports;
+        use rb_infra_storage::ObjectStore;
+        use std::io::Read;
+        let Some((h, db)) = Harness::pg() else { return };
+        let member = seed_member(&db, "ACTIVE").await;
+        let other = seed_member(&db, "ACTIVE").await;
+        *h.module_exports.blocked.lock().unwrap() = Some(other);
+        sqlx::query(
+            "INSERT INTO consents (id, user_id, document, version) VALUES ($1::uuid, $2::uuid, 'TERMS', 'v1')",
+        )
+        .bind(rb_kernel_core::ids::new_string())
+        .bind(&member)
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let eid = rb_kernel_core::ids::new_string();
+        PgDataExports
+            .create_export(db.conn(), &eid, &member, h.clock.now())
+            .await
+            .unwrap();
+        let job = || BuildDataExportPayload {
+            export_id: eid.clone(),
+        };
+
+        h.cases.run_build_data_export(job(), 1).await.unwrap();
+        let row = PgDataExports
+            .find_export(db.conn(), &eid)
+            .await
+            .unwrap()
+            .unwrap();
+        let key = format!("exports/{member}/{eid}.zip");
+        assert_eq!(row.status, "READY");
+        assert_eq!(row.storage_key.as_deref(), Some(key.as_str()));
+        assert_eq!(row.ready_at, Some(h.clock.now()));
+        assert_eq!(
+            row.expires_at,
+            Some(h.clock.now() + chrono::TimeDelta::days(7))
+        );
+        let body = h.storage.get(&key).await.unwrap();
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(body)).unwrap();
+        let mut names: Vec<String> = zip.file_names().map(str::to_owned).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            [
+                "README.txt",
+                "account.json",
+                "blocks_reports_made.json",
+                "consents.json",
+                "messages.json",
+                "photos/p1.jpg",
+                "photos/photos.json",
+                "subscriptions.json",
+            ]
+        );
+        let mut blocks = String::new();
+        zip.by_name("blocks_reports_made.json")
+            .unwrap()
+            .read_to_string(&mut blocks)
+            .unwrap();
+        assert!(blocks.contains("\"firstName\": \"Lan\""), "{blocks}");
+        let mut consents = String::new();
+        zip.by_name("consents.json")
+            .unwrap()
+            .read_to_string(&mut consents)
+            .unwrap();
+        assert!(consents.contains("\"document\": \"TERMS\""), "{consents}");
+        let email = crate::infra::PgStore
+            .find_user(db.conn(), &member)
+            .await
+            .unwrap()
+            .unwrap()
+            .email;
+        assert_eq!(h.mail.to(&email).len(), 1, "data-export-ready mailed");
+
+        // Not PENDING any more (a redelivery) and no such row: no-ops, no second mail.
+        h.cases.run_build_data_export(job(), 2).await.unwrap();
+        h.cases
+            .run_build_data_export(
+                BuildDataExportPayload {
+                    export_id: rb_kernel_core::ids::new_string(),
+                },
+                1,
+            )
+            .await
+            .unwrap();
+        assert_eq!(h.mail.sent().len(), 1);
+
+        // A failing build retries until the last attempt, which marks the export FAILED.
+        let eid2 = rb_kernel_core::ids::new_string();
+        PgDataExports
+            .create_export(db.conn(), &eid2, &member, h.clock.now())
+            .await
+            .unwrap();
+        h.module_exports
+            .fail
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let again = |n| {
+            h.cases.run_build_data_export(
+                BuildDataExportPayload {
+                    export_id: eid2.clone(),
+                },
+                n,
+            )
+        };
+        assert!(again(1).await.is_err());
+        assert_eq!(
+            PgDataExports
+                .find_export(db.conn(), &eid2)
+                .await
+                .unwrap()
+                .unwrap()
+                .status,
+            "PENDING"
+        );
+        assert!(again(3).await.is_err());
+        assert_eq!(
+            PgDataExports
+                .find_export(db.conn(), &eid2)
+                .await
+                .unwrap()
+                .unwrap()
+                .status,
+            "FAILED"
+        );
+    }
 
     #[tokio::test]
     async fn enqueue_build_data_export_dedupe() {

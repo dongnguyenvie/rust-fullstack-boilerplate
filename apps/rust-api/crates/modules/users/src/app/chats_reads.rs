@@ -48,7 +48,26 @@ impl ChatsReadsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: chat_members returns the members among ids and leaves unknown ids out"]
-    fn chat_members_repo() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn chat_members_repo() {
+        use super::ChatsReadsProvider;
+        let Some((h, db)) = Harness::pg() else { return };
+        let p = ChatsReadsProvider::new(h.cases.clone());
+        let (a, b) = (
+            seed_member(&db, "ACTIVE").await,
+            seed_member(&db, "SUSPENDED").await,
+        );
+        let ghost = rb_kernel_core::ids::new_string();
+        let got = p
+            .chat_members(&[a.clone(), b.clone(), ghost.clone(), "bad".into()])
+            .await
+            .unwrap();
+        assert_eq!(got.len(), 2);
+        assert_eq!(got[&a].status, "ACTIVE");
+        assert_eq!(got[&a].first_name.as_deref(), Some("Lan"));
+        assert_eq!(got[&a].locale, "en");
+        assert_eq!(got[&b].status, "SUSPENDED");
+        assert!(!got.contains_key(&ghost));
+    }
 }

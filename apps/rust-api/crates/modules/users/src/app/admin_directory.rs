@@ -323,9 +323,131 @@ fn item(u: &User, can_see_private: bool, marks: &Marks) -> AdminListItem {
 #[cfg(test)]
 mod tests {
     use crate::app::testing::*;
-    #[test]
-    #[ignore = "test ticket: repo: search filters by id, report id, first name prefix, email and status; keyset on the id; tier, flagged and open-report marks; deleted accounts show no content"]
-    fn admin_search_rules() {}
+    #[tokio::test]
+    async fn admin_search_rules() {
+        use super::{AdminDirectoryProvider, AdminSearch};
+        use rb_kernel_core::enums::{MemberStatus, SubscriptionTier};
+        use rb_kernel_core::paging::PageInput;
+        let Some((h, db)) = Harness::pg() else { return };
+        let p = AdminDirectoryProvider::new(h.cases.clone());
+        let tag = rb_kernel_core::ids::new_string()[24..].to_owned();
+        let name = |s: &str| format!("Qz{tag}{s}");
+        let mk = |status: &'static str, n: String| {
+            let db = db.clone();
+            async move {
+                let id = rb_kernel_testkit::seed_user_with(
+                    &db,
+                    &rb_kernel_testkit::email("adm"),
+                    status,
+                )
+                .await;
+                sqlx::query("UPDATE users SET first_name = $2 WHERE id = $1::uuid")
+                    .bind(&id)
+                    .bind(n)
+                    .execute(db.pool())
+                    .await
+                    .unwrap();
+                id
+            }
+        };
+        let (a, b, c) = (
+            mk("ACTIVE", name("a")).await,
+            mk("ACTIVE", name("b")).await,
+            mk("SUSPENDED", name("c")).await,
+        );
+        let gone = mk("ACTIVE", name("d")).await;
+        h.cases.delete_account(&gone, None).await.unwrap();
+        let search = |q: &str| AdminSearch {
+            query: q.to_owned(),
+            can_see_private: true,
+            page: PageInput {
+                first: 20,
+                after: None,
+            },
+            ..Default::default()
+        };
+        let ids_of = |page: &rb_kernel_core::paging::Page<super::AdminListItem>| {
+            page.data.iter().map(|i| i.id.clone()).collect::<Vec<_>>()
+        };
+
+        // First name prefix (case-insensitive), newest id first.
+        let by_name = p.search(search(&format!("qz{tag}"))).await.unwrap();
+        let mut want = vec![a.clone(), b.clone(), c.clone(), gone.clone()];
+        want.sort();
+        want.reverse();
+        assert_eq!(ids_of(&by_name), want);
+        // Member id, and the member a report id points to.
+        assert_eq!(
+            ids_of(&p.search(search(&a)).await.unwrap()),
+            vec![a.clone()]
+        );
+        let report = rb_kernel_core::ids::new_string();
+        h.admin_index
+            .reports
+            .lock()
+            .unwrap()
+            .insert(report.clone(), b.clone());
+        assert_eq!(
+            ids_of(&p.search(search(&report)).await.unwrap()),
+            vec![b.clone()]
+        );
+        // Email: whole for read_private, refused without.
+        let mail = db_email(&db, &a).await;
+        assert_eq!(
+            ids_of(&p.search(search(&mail.to_uppercase())).await.unwrap()),
+            vec![a.clone()]
+        );
+        let mut no_private = search(&mail);
+        no_private.can_see_private = false;
+        assert!(p.search(no_private).await.is_err());
+        // Status.
+        let mut s = search(&format!("qz{tag}"));
+        s.status = Some(MemberStatus::Suspended);
+        assert_eq!(ids_of(&p.search(s).await.unwrap()), vec![c.clone()]);
+        // Keyset on the id: two per page, then the rest.
+        let mut s = search(&format!("qz{tag}"));
+        s.page = PageInput {
+            first: 2,
+            after: None,
+        };
+        let first = p.search(s.clone()).await.unwrap();
+        assert_eq!(ids_of(&first), want[..2].to_vec());
+        assert!(first.page_info.has_next_page);
+        s.page.after = first.page_info.end_cursor.clone();
+        let second = p.search(s).await.unwrap();
+        assert_eq!(ids_of(&second), want[2..].to_vec());
+        assert!(!second.page_info.has_next_page);
+        // Marks: tier, flagged and open report.
+        h.admin_index.paid.lock().unwrap().insert(a.clone());
+        h.admin_index.flagged.lock().unwrap().insert(b.clone());
+        h.admin_index.reported.lock().unwrap().insert(b.clone());
+        let mut s = search(&format!("qz{tag}"));
+        s.tier = Some(SubscriptionTier::Premium);
+        assert_eq!(ids_of(&p.search(s.clone()).await.unwrap()), vec![a.clone()]);
+        s.tier = Some(SubscriptionTier::Free);
+        assert!(!ids_of(&p.search(s).await.unwrap()).contains(&a));
+        let mut s = search(&format!("qz{tag}"));
+        s.flagged = Some(true);
+        let flagged = p.search(s).await.unwrap();
+        assert_eq!(ids_of(&flagged), vec![b.clone()]);
+        assert!(flagged.data[0].flagged && flagged.data[0].has_open_report);
+        let mut s = search(&format!("qz{tag}"));
+        s.has_open_report = Some(false);
+        assert!(!ids_of(&p.search(s).await.unwrap()).contains(&b));
+        // A deleted account shows no content.
+        let row = by_name.data.iter().find(|i| i.id == gone).unwrap();
+        assert!(row.deleted && row.email.is_none() && row.first_name.is_none());
+        let live = by_name.data.iter().find(|i| i.id == a).unwrap();
+        assert_eq!(live.first_name.as_deref(), Some(name("a").as_str()));
+    }
+
+    async fn db_email(db: &rb_kernel_db::Db, id: &str) -> String {
+        sqlx::query_scalar("SELECT email FROM users WHERE id = $1::uuid")
+            .bind(id)
+            .fetch_one(db.pool())
+            .await
+            .unwrap()
+    }
 
     #[tokio::test]
     async fn admin_sections_rules() {

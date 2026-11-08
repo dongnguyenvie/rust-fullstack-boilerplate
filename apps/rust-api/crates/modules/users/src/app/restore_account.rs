@@ -121,9 +121,149 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     use crate::app::testing::*;
-    #[test]
-    #[ignore = "test ticket: integration: restore_account restores ACTIVE / ONBOARDING, keeps SUSPENDED (ACCOUNT_SUSPENDED with until), refuses BANNED, RESTORE_UNAVAILABLE for a used token, a purged or expired account"]
-    fn restore_account_rules() {}
+    use rb_kernel_core::codes;
+    use rb_mod_auth_port::{ClientMeta, DeviceInput};
+    use rb_mod_users_port::RESTORED;
+
+    fn device() -> DeviceInput {
+        DeviceInput {
+            device_id: "d1".into(),
+            platform: "IOS".into(),
+            device_name: None,
+            app_version: None,
+        }
+    }
+
+    /// A member in `status` that deleted the account and holds a restore token `tok`.
+    async fn deleted(h: &Harness, db: &rb_kernel_db::Db, status: &str, tok: &str) -> String {
+        let id = seed_member(db, status).await;
+        h.cases.delete_account(&id, None).await.unwrap();
+        h.accounts
+            .restore_tokens
+            .lock()
+            .unwrap()
+            .insert(tok.to_owned(), id.clone());
+        id
+    }
+
+    async fn status_of(db: &rb_kernel_db::Db, id: &str) -> (String, bool) {
+        sqlx::query_as("SELECT status, deleted_at IS NULL FROM users WHERE id = $1::uuid")
+            .bind(id)
+            .fetch_one(db.pool())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn restore_account_rules() {
+        let Some((h, db)) = Harness::pg() else { return };
+        let meta = ClientMeta::default();
+
+        // ACTIVE comes back ACTIVE and gets a session; one `users.restored` row.
+        let id = deleted(&h, &db, "ACTIVE", "t-active").await;
+        let p = h
+            .cases
+            .restore_account("t-active", &device(), &meta)
+            .await
+            .unwrap();
+        assert_eq!(p.user.id, id);
+        assert_eq!(status_of(&db, &id).await, ("ACTIVE".into(), true));
+        assert_eq!(outbox_count(&db, RESTORED, &id).await, 1);
+        assert_eq!(
+            h.accounts.started_sessions.lock().unwrap().as_slice(),
+            [id.clone()]
+        );
+
+        // The token is single use.
+        let e = h
+            .cases
+            .restore_account("t-active", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::RESTORE_UNAVAILABLE);
+        assert_eq!(outbox_count(&db, RESTORED, &id).await, 1);
+
+        // Never finished onboarding: ONBOARDING.
+        let fresh = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("rs")).await;
+        h.cases.delete_account(&fresh, None).await.unwrap();
+        h.accounts
+            .restore_tokens
+            .lock()
+            .unwrap()
+            .insert("t-onb".into(), fresh.clone());
+        h.cases
+            .restore_account("t-onb", &device(), &meta)
+            .await
+            .unwrap();
+        assert_eq!(status_of(&db, &fresh).await.0, "ONBOARDING");
+
+        // A suspension survives: restored as SUSPENDED, answered ACCOUNT_SUSPENDED with `until`.
+        let sus = deleted(&h, &db, "SUSPENDED", "t-sus").await;
+        let until = h.clock.now() + chrono::TimeDelta::days(7);
+        sqlx::query("UPDATE users SET suspended_until = $2 WHERE id = $1::uuid")
+            .bind(&sus)
+            .bind(until)
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let e = h
+            .cases
+            .restore_account("t-sus", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_SUSPENDED);
+        assert_eq!(
+            e.extra().get("until"),
+            Some(&serde_json::json!(
+                until.to_rfc3339_opts(chrono::SecondsFormat::AutoSi, true)
+            ))
+        );
+        assert_eq!(status_of(&db, &sus).await, ("SUSPENDED".into(), true));
+        assert_eq!(outbox_count(&db, RESTORED, &sus).await, 1);
+
+        // A ban survives: refused, the account stays DELETED.
+        let banned = deleted(&h, &db, "BANNED", "t-ban").await;
+        let e = h
+            .cases
+            .restore_account("t-ban", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_BANNED);
+        assert_eq!(status_of(&db, &banned).await, ("DELETED".into(), false));
+        assert_eq!(outbox_count(&db, RESTORED, &banned).await, 0);
+
+        // Purged: nothing to restore.
+        let purged = deleted(&h, &db, "ACTIVE", "t-purged").await;
+        sqlx::query("UPDATE users SET purged_at = now() WHERE id = $1::uuid")
+            .bind(&purged)
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let e = h
+            .cases
+            .restore_account("t-purged", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::RESTORE_UNAVAILABLE);
+
+        // Past the 30 days: unavailable. An unknown token too.
+        let late = deleted(&h, &db, "ACTIVE", "t-late").await;
+        h.clock
+            .advance(std::time::Duration::from_secs(31 * 24 * 3600));
+        let e = h
+            .cases
+            .restore_account("t-late", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::RESTORE_UNAVAILABLE);
+        assert_eq!(status_of(&db, &late).await.0, "DELETED");
+        let e = h
+            .cases
+            .restore_account("nope", &device(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::RESTORE_UNAVAILABLE);
+    }
 
     #[tokio::test]
     async fn restore_rate_limit() {

@@ -43,7 +43,66 @@ impl MemberMetricsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: active_counts windows are 1, 7 and 30 days up to the day start"]
-    fn active_counts() {}
+    use crate::app::testing::*;
+    use chrono::TimeZone;
+    #[tokio::test]
+    async fn active_counts() {
+        use super::MemberMetricsProvider;
+        let Some((_, db)) = Harness::pg() else { return };
+        let p = MemberMetricsProvider::new(db.clone());
+        // A day start far from the real data: the counts are exact for the members seeded here.
+        let start = chrono::Utc.with_ymd_and_hms(2031, 6, 15, 0, 0, 0).unwrap();
+        // Rows an earlier run left in the window go out of it.
+        sqlx::query("UPDATE users SET last_active_at = NULL WHERE last_active_at >= $1")
+            .bind(start - chrono::Duration::days(60))
+            .execute(db.pool())
+            .await
+            .unwrap();
+        sqlx::query("UPDATE users SET created_at = now() WHERE created_at >= $1 AND created_at < $2")
+            .bind(start)
+            .bind(start + chrono::Duration::days(3))
+            .execute(db.pool())
+            .await
+            .unwrap();
+        sqlx::query("UPDATE users SET onboarding_completed_at = NULL WHERE onboarding_completed_at >= $1 AND onboarding_completed_at < $2")
+            .bind(start)
+            .bind(start + chrono::Duration::days(3))
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let before = p.active_counts(start).await.unwrap();
+        assert_eq!(before, (0, 0, 0), "nothing is active that far out");
+        for hours_ago in [-1, 24 * 3, 24 * 20, 24 * 40] {
+            let id = seed_member(&db, "ACTIVE").await;
+            sqlx::query("UPDATE users SET last_active_at = $2 WHERE id = $1::uuid")
+                .bind(&id)
+                .bind(start - chrono::Duration::hours(hours_ago))
+                .execute(db.pool())
+                .await
+                .unwrap();
+        }
+        // The windows start at the day start, 6 and 29 days before it (the 40 day one is outside all).
+        let (dau, wau, mau) = p.active_counts(start).await.unwrap();
+        assert_eq!((dau, wau, mau), (1, 2, 3));
+        // The sign-up and onboarding counts follow created_at / onboarding_completed_at.
+        let id = seed_member(&db, "ACTIVE").await;
+        let t0 = start + chrono::Duration::days(1);
+        sqlx::query(
+            "UPDATE users SET created_at = $2, onboarding_completed_at = $2 WHERE id = $1::uuid",
+        )
+        .bind(&id)
+        .bind(t0)
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let end = t0 + chrono::Duration::hours(1);
+        assert_eq!(p.sign_up_ids(t0, end).await.unwrap(), vec![id]);
+        assert_eq!(p.onboarding_completions(t0, end).await.unwrap(), 1);
+        assert_eq!(
+            p.onboarding_completions(end, end + chrono::Duration::days(1))
+                .await
+                .unwrap(),
+            0
+        );
+    }
 }
