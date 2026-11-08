@@ -15,7 +15,7 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
 fn consumers(deps: &Deps) -> Consumers {
     Consumers {
         accounts: Arc::new(NotificationsUsers::new(deps)),
-        blocks: Arc::new(NotificationsSafety),
+        blocks: Arc::new(NotificationsSafety::new(deps)),
         chats: Arc::new(NotificationsChats),
     }
 }
