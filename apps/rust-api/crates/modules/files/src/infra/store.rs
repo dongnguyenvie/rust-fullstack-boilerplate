@@ -267,10 +267,3 @@ impl Repository for PgFiles {
         rows.into_iter().map(File::try_from).collect()
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: PgFiles status moves are conditional (confirm, claim, retire, cleanup) on a migrated Postgres"]
-    fn files_status_moves() {}
-}

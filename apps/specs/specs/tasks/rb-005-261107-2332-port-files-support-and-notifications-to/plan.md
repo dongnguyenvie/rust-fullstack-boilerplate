@@ -105,9 +105,10 @@ Waves: RB-5.1, RB-5.3 → RB-5.2, RB-5.4 → RB-5.5 → RB-5.6, RB-5.7 → RB-5.
 | [RB-5.3](./phase-03-module-notifications-core-push-tokens-preferences) | Module notifications core: push tokens, preferences, push delivery, receipts, listeners | rust | opus | no | — |
 | [RB-5.4](./phase-04-module-notifications-marketing-email-consent-unsubscribe) | Module notifications: marketing email consent, unsubscribe, email webhooks | rust | sonnet | no | RB-5.3 |
 | [RB-5.5](./phase-05-module-notifications-campaigns-staff-and-marketing) | Module notifications: campaigns (staff) and marketing jobs | rust | sonnet | no | RB-5.4 |
-| [RB-5.6](./phase-06-tests-a-files-support-notifications-contract) | Tests A: files, support, notifications contract parity, repositories on Postgres | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5 |
+| [RB-5.6](./phase-06-tests-a-files-support-notifications-contract) | Tests A: files, support, notifications contract parity, repositories on Postgres | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.9 |
 | [RB-5.7](./phase-07-tests-b-uploads-push-delivery-webhooks) | Tests B: uploads, push delivery, webhooks, campaign jobs, listeners | test | sonnet | no | RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5 |
 | [RB-5.8](./phase-08-tests-c-close-rb-5-adapters) | Tests C: close RB-5, adapters, boot, success criteria | test | haiku | no | RB-5.6, RB-5.7 |
+| [RB-5.9](./phase-09-fix-align-notifications-and-support-operations) | Fix: Align notifications and support operations with the Go contract | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

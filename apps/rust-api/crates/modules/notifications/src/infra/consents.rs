@@ -160,10 +160,3 @@ impl ConsentRepository for PgStore {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: save_consent upserts the row (created_at kept) and appends one event with ip and user agent; add_suppression keeps an existing row; mark_opened sets opened_at once; delivery_user_id finds the member; delete_user_marketing drops the three tables' rows of the member only"]
-    fn consents_repo() {}
-}

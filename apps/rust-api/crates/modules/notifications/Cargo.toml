@@ -41,3 +41,7 @@ tracing.workspace = true
 uuid.workspace = true
 utoipa.workspace = true
 rb_mod_chats_port = { path = "../chats_port" }
+
+[dev-dependencies]
+rb_kernel_testkit = { path = "../../kernel/testkit" }
+tokio = { workspace = true, features = ["test-util"] }
