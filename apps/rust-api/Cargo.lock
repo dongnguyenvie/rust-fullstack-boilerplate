@@ -3430,6 +3430,7 @@ dependencies = [
  "rb_kernel_http",
  "rb_kernel_platform",
  "rb_kernel_testkit",
+ "rb_mod_admin",
  "rb_mod_appconfig",
  "rb_mod_auth",
  "rb_mod_files",
@@ -3785,6 +3786,42 @@ dependencies = [
  "rb_kernel_core",
  "rb_kernel_db",
  "sqlx",
+]
+
+[[package]]
+name = "rb_mod_admin"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "hmac 0.13.0",
+ "rand 0.10.3",
+ "rb_infra_audit",
+ "rb_infra_ratelimit",
+ "rb_infra_security",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_admin_port",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sqlx",
+ "tokio",
+ "tracing",
+ "utoipa",
+ "uuid",
+]
+
+[[package]]
+name = "rb_mod_admin_port"
+version = "0.0.0"
+dependencies = [
+ "rb_kernel_core",
+ "serde_json",
 ]
 
 [[package]]

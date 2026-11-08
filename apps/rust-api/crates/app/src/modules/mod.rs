@@ -12,6 +12,7 @@
 
 use rb_kernel_platform::{Deps, Module};
 
+mod admin;
 mod appconfig;
 mod auth;
 mod files;
@@ -28,6 +29,7 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         appconfig::module(deps),
         users::module(deps),
         auth::module(deps),
+        admin::module(deps),
         realtime::module(deps),
         files::module(deps),
         support::module(deps),
