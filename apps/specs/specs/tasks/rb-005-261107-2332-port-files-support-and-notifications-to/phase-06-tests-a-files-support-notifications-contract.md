@@ -3,18 +3,20 @@ title: "RB-5.6 Tests A: files, support, notifications contract parity, repositor
 id: RB-5.6
 kind: phase
 plan: RB-5
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-6
 blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5]
 specs: [ENG-592, ENG-593]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 6
+started: "2026-11-08"
+started_at: "2026-11-08T06:58:09.754Z"
 ---
 
 # RB-5.6 Tests A: files, support, notifications contract parity, repositories on Postgres
@@ -64,3 +66,5 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
