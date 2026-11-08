@@ -3817,6 +3817,7 @@ dependencies = [
  "rb_kernel_db",
  "rb_kernel_http",
  "rb_kernel_platform",
+ "rb_kernel_testkit",
  "rb_mod_admin_port",
  "serde",
  "serde_json",

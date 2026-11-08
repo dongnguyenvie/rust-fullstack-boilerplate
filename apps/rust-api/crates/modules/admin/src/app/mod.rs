@@ -25,6 +25,8 @@ mod list_audit_log;
 mod metrics;
 mod metrics_backfill;
 mod metrics_daily;
+#[cfg(test)]
+mod metrics_tests;
 mod moderation_reads;
 mod notifications_reads;
 mod report_metrics;
