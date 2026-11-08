@@ -10,12 +10,22 @@ mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
 mod admin_verify_totp;
+mod compute_metrics;
+mod initial_backfill;
+mod metrics;
+mod metrics_backfill;
+mod metrics_daily;
+mod report_metrics;
 mod shared;
 mod validator;
 
 pub use admin_change_password::AdminChangePasswordInput;
 pub use admin_confirm_totp::AdminConfirmTotpInput;
 pub use admin_verify_totp::AdminVerifyTotpInput;
+pub use metrics::{
+    MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents, MetricsQuery, MetricsReport,
+    MetricsRepository, StoredMetric,
+};
 pub use shared::RateKey;
 pub use validator::AdminTokenValidator;
 

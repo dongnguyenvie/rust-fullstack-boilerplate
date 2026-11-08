@@ -3,18 +3,20 @@ title: "RB-4.3 Module admin: metrics and metrics jobs"
 id: RB-4.3
 kind: phase
 plan: RB-4
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-3
 blocked_by: [RB-4.1]
 specs: [ADM-40]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 3
+started: "2026-11-08"
+started_at: "2026-11-08T06:24:20.161Z"
 ---
 
 # RB-4.3 Module admin: metrics and metrics jobs
@@ -76,3 +78,5 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

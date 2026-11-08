@@ -2,6 +2,7 @@
 //! No IO: the TOTP maths, the secrets and the errors are pure functions.
 
 pub mod errors;
+pub mod jobs;
 pub mod secrets;
 pub mod totp;
 
