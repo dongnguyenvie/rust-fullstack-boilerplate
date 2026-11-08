@@ -424,3 +424,48 @@ async fn go_and_rust_demo_modules_answer_the_same() {
         );
     }
 }
+
+/// `GET /v1/realtime`: a missing, malformed or protocol-offered bad token is refused with the same
+/// status and code by both APIs before any upgrade (RB-6.2; ENG-36).
+#[test]
+fn go_and_rust_refuse_a_bad_socket_token_the_same() {
+    let (Some(go), Some(rs)) = (port("GO_API_PORT"), port("RUST_API_PORT")) else {
+        eprintln!("skipped: set GO_API_PORT and RUST_API_PORT (both APIs on one seeded database)");
+        return;
+    };
+    let ask = |port: u16, extra: &str| {
+        let mut s = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+        s.set_read_timeout(Some(Duration::from_secs(2)))
+            .expect("timeout");
+        write!(
+            s,
+            "GET /v1/realtime HTTP/1.1\r\nhost: localhost\r\nconnection: Upgrade\r\nupgrade: websocket\r\nsec-websocket-version: 13\r\nsec-websocket-key: dGhlIHNhbXBsZSBub25jZQ==\r\n{extra}\r\n"
+        )
+        .expect("write");
+        let mut raw = String::new();
+        s.read_to_string(&mut raw).ok();
+        let status: u16 = raw
+            .split(' ')
+            .nth(1)
+            .and_then(|c| c.parse().ok())
+            .expect("status");
+        let body = raw.split_once("\r\n\r\n").map_or("", |(_, b)| b);
+        let json = match (body.find('{'), body.rfind('}')) {
+            (Some(a), Some(b)) if a <= b => {
+                serde_json::from_str::<serde_json::Value>(&body[a..=b]).unwrap_or_default()
+            }
+            _ => serde_json::Value::Null,
+        };
+        (status, json["code"].clone())
+    };
+    for extra in [
+        "",
+        "authorization: Bearer not-a-jwt\r\n",
+        "sec-websocket-protocol: app.realtime.v1, bearer.not-a-jwt\r\n",
+        "sec-websocket-protocol: app.realtime.v1\r\n",
+    ] {
+        let (a, b) = (ask(go, extra), ask(rs, extra));
+        assert_eq!(a.0, 401, "go {extra:?}: {a:?}");
+        assert_eq!(a, b, "{extra:?}: go {a:?} rust {b:?}");
+    }
+}

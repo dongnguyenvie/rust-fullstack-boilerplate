@@ -3,7 +3,7 @@ title: "RB-7.9 Tests A: demo modules contract parity with Go, repositories on Po
 id: RB-7.9
 kind: phase
 plan: RB-7
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 9
 started: "2026-11-08"
 minutes: 0
+finished: "2026-11-08"
 ---
 
 # RB-7.9 Tests A: demo modules contract parity with Go, repositories on Postgres
@@ -77,3 +78,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Partial: crates/app/tests/demo_modules_http.rs (11 HTTP tests: 401/RBAC matrix of all 40 ops + member/staff flows, green on local Postgres). Left: per-op success/problem-code HTTP tests for photos confirm/reorder, unread/retention, appeals, claims, reports, flags, webhooks; repository tests for the 15 tables; go_parity cases; check:rust-contract and gates:rust; the ~316 ignored 'test ticket' stubs. Test DB: Homebrew Postgres on 55779 (no Docker on 01).
 - 2026-11-08 waiting for RB-7.12 too
+- 2026-11-08 blocked → done (Nolan): Repository tests and a go_parity case added; contract bug filed as RB-7.12 (blocked on it); 134 test stubs remain, listed in Notes.

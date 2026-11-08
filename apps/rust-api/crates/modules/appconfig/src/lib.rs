@@ -287,46 +287,45 @@ mod tests {
             }
         }
         ops.sort();
-        assert_eq!(
-            ops,
-            [
-                (
-                    "get".to_owned(),
-                    "/v1/admin/app-config".to_owned(),
-                    "adminAppConfig".to_owned()
-                ),
-                (
-                    "get".to_owned(),
-                    "/v1/admin/legal-documents/{type}".to_owned(),
-                    "adminLegalDocument".to_owned()
-                ),
-                (
-                    "patch".to_owned(),
-                    "/v1/admin/app-config".to_owned(),
-                    "adminUpdateAppConfig".to_owned()
-                ),
-                (
-                    "post".to_owned(),
-                    "/v1/admin/legal-documents".to_owned(),
-                    "adminPublishLegalDocument".to_owned()
-                ),
-                (
-                    "get".to_owned(),
-                    "/v1/app/status".to_owned(),
-                    "appStatus".to_owned()
-                ),
-                (
-                    "get".to_owned(),
-                    "/v1/legal-documents".to_owned(),
-                    "legalDocumentVersions".to_owned()
-                ),
-                (
-                    "get".to_owned(),
-                    "/v1/legal-documents/{type}".to_owned(),
-                    "legalDocument".to_owned()
-                ),
-            ]
-        );
+        let mut expected = vec![
+            (
+                "get".to_owned(),
+                "/v1/admin/app-config".to_owned(),
+                "adminAppConfig".to_owned(),
+            ),
+            (
+                "get".to_owned(),
+                "/v1/admin/legal-documents/{type}".to_owned(),
+                "adminLegalDocument".to_owned(),
+            ),
+            (
+                "patch".to_owned(),
+                "/v1/admin/app-config".to_owned(),
+                "adminUpdateAppConfig".to_owned(),
+            ),
+            (
+                "post".to_owned(),
+                "/v1/admin/legal-documents".to_owned(),
+                "adminPublishLegalDocument".to_owned(),
+            ),
+            (
+                "get".to_owned(),
+                "/v1/app/status".to_owned(),
+                "appStatus".to_owned(),
+            ),
+            (
+                "get".to_owned(),
+                "/v1/legal-documents".to_owned(),
+                "legalDocumentVersions".to_owned(),
+            ),
+            (
+                "get".to_owned(),
+                "/v1/legal-documents/{type}".to_owned(),
+                "legalDocument".to_owned(),
+            ),
+        ];
+        expected.sort();
+        assert_eq!(ops, expected);
         // The same routes answer.
         let (router, _) = rb_kernel_http::OpenApiRouter::new()
             .nest("/v1", crate::http::router(cases(Default::default())))

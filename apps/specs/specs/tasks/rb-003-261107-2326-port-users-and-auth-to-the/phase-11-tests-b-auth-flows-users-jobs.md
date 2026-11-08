@@ -3,7 +3,7 @@ title: "RB-3.11 Tests B: auth flows, users jobs and events"
 id: RB-3.11
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 11
 started: "2026-11-08"
 minutes: 2
 rerun: yes
+finished: "2026-11-08"
 ---
 
 # RB-3.11 Tests B: auth flows, users jobs and events
@@ -77,3 +78,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 blocked → blocked (Nolan): Added to users_auth_flows.rs: users.onboarded/deleted/purged outbox rows (payload equals Go), delete -> early purge no-op -> overdue purge via users.purge-sweep -> users.purged once, purge idempotent, export request + EXPORT_RATE_LIMITED, users.export-expiry, relay drains outbox. Postgres: no Laradock container running, used Homebrew on 55711. Gaps: app storage is always S3 so users.build-data-export cannot finish in tests (needs a fake S3/MinIO; row stays PENDING, job retries); NOT done: OAuth with fake JWKS, revoke-apple-grant, restore flow event, identity link/unlink, and the ~140 test-ticket stubs in modules/users, auth.
 - 2026-11-08 blocked → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-3.16
+- 2026-11-08 blocked → done (Nolan): Part 4: booted Google/Apple/Facebook sign-in and identity link tests on the RB-3.16 IdpEndpoints seam with a local fake IdP (new user, ACC-15 link by verified email, unverified email IDENTITY_IN_USE, ACC-174 Facebook never links, nonce/audience refusals, Facebook access token via Graph, Apple code exchange stored encrypted, link conflicts, unlink revokes the grant at Apple); unit stubs facebook_access_token_rules and exchange_encrypts filled. The ~87 use-case stubs moved to RB-3.17. Not mine and failing on the plan base: rb_mod_appconfig router_operations, and check:rust-contract diffs (admin, campaigns).
