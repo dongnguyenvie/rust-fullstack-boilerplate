@@ -10,6 +10,7 @@ mod identity_tokens;
 mod my_sessions;
 mod otp;
 mod phone_countries;
+mod platform_reads;
 mod ports;
 mod publish_signed_out;
 mod publish_signed_out_everywhere;
@@ -39,6 +40,7 @@ pub use identity_tokens::{
 };
 pub use my_sessions::MemberSession;
 pub use phone_countries::PhoneCountry;
+pub use platform_reads::PlatformReadsProvider;
 pub use ports::{
     BanListChecker, Consumers, Legal, LegalVersions, Members, Repository, SanctionAppeals,
 };

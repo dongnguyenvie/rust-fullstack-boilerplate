@@ -19,6 +19,7 @@ pub mod exports;
 mod link_identity;
 mod me;
 mod member;
+mod member_metrics;
 mod members;
 mod my_data_export;
 mod my_identities;
@@ -65,6 +66,7 @@ pub use exports::{
     DataExport, DataExportRepository, ExportFile, ExportRecord, Exports, PhotosExport, SafetyExport,
 };
 pub use me::Me;
+pub use member_metrics::MemberMetricsProvider;
 pub use members::MemberRow;
 pub use my_identities::MemberIdentity;
 pub use notifications_reads::NotificationsReadsProvider;
