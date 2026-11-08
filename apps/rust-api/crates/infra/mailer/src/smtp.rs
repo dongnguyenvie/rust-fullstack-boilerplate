@@ -1,6 +1,7 @@
 use lettre::message::header::{ContentType, HeaderName, HeaderValue};
 use lettre::message::{Mailbox, MultiPart, SinglePart};
 use lettre::transport::smtp::authentication::Credentials;
+use lettre::transport::smtp::client::{Tls, TlsParameters};
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message as LettreMessage, Tokio1Executor};
 
 use crate::{BoxFuture, MailError, Mailer, Message};
@@ -12,7 +13,7 @@ pub struct SmtpOptions {
     pub port: u16,
     pub user: String,
     pub password: String,
-    /// Implicit TLS (port 465); otherwise STARTTLS when offered.
+    /// Implicit TLS (port 465); otherwise plain, with STARTTLS when offered.
     pub secure: bool,
     /// Default sender (`MAIL_FROM`).
     pub from: String,
@@ -29,10 +30,16 @@ impl SmtpMailer {
     pub fn new(o: &SmtpOptions) -> Result<Self, MailError> {
         let builder = if o.secure {
             AsyncSmtpTransport::<Tokio1Executor>::relay(&o.host)
+                .map_err(|e| MailError::Build(format!("smtp: {e}")))?
         } else {
-            AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&o.host)
+            // Like Go: plain SMTP, upgraded to STARTTLS only when the server offers it
+            // (Mailpit in dev offers none).
+            let tls = match TlsParameters::new(o.host.clone()) {
+                Ok(p) => Tls::Opportunistic(p),
+                Err(_) => Tls::None,
+            };
+            AsyncSmtpTransport::<Tokio1Executor>::builder_dangerous(&o.host).tls(tls)
         }
-        .map_err(|e| MailError::Build(format!("smtp: {e}")))?
         .port(o.port);
         let builder = if o.user.is_empty() {
             builder
