@@ -9,6 +9,8 @@ mod admin_refresh;
 mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
+mod admin_user;
+mod admin_users;
 mod admin_verify_totp;
 mod schemas;
 
@@ -29,6 +31,8 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(admin_setup_totp::admin_setup_totp))
         .routes(routes!(admin_confirm_totp::admin_confirm_totp))
         .routes(routes!(admin_verify_totp::admin_verify_totp))
+        .routes(routes!(admin_users::admin_users))
+        .routes(routes!(admin_user::admin_user))
         // gen:operations
         .with_state(cases)
 }

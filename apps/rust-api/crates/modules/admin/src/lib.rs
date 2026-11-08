@@ -21,7 +21,10 @@ use std::sync::Arc;
 
 use rb_kernel_platform::{Deps, Module, ModuleRouter};
 
-use crate::app::{AdminTokenValidator, Components, UseCases};
+use crate::app::{
+    AdminTokenValidator, Components, Consumers, ModerationReadsProvider,
+    NotificationsReadsProvider, UseCases,
+};
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "admin";
@@ -34,7 +37,7 @@ pub struct AdminModule {
 impl AdminModule {
     /// Wires the repository and the use cases and binds the staff validator into the shared
     /// guards. Built once per process: a second build keeps the first validator and logs.
-    pub fn new(deps: &Deps) -> Self {
+    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
         let cases = Arc::new(UseCases::new(Components {
             repo: Arc::new(infra::PgStore),
             db: deps.db.clone(),
@@ -45,6 +48,7 @@ impl AdminModule {
             audit: deps.audit.clone(),
             limiter: deps.ratelimit.clone(),
             guards: deps.guards.clone(),
+            consumers,
         }));
         if let Err(e) = deps
             .guards
@@ -53,6 +57,18 @@ impl AdminModule {
             tracing::warn!(error = %e, "admin: staff validator not bound");
         }
         Self { cases }
+    }
+}
+
+impl AdminModule {
+    /// The staff-account reads of the moderation module (RB-7.6 adapts it).
+    pub fn moderation_reads(&self) -> Arc<ModerationReadsProvider> {
+        Arc::new(ModerationReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The staff-account reads of the notifications module (RB-5.5 adapts it).
+    pub fn notifications_reads(&self) -> Arc<NotificationsReadsProvider> {
+        Arc::new(NotificationsReadsProvider::new(self.cases.clone()))
     }
 }
 

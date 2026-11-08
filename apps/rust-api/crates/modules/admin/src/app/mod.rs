@@ -9,13 +9,23 @@ mod admin_refresh;
 mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
+mod admin_user;
+mod admin_users;
 mod admin_verify_totp;
+mod get_user_detail;
+mod moderation_reads;
+mod notifications_reads;
+mod search_users;
 mod shared;
 mod validator;
 
 pub use admin_change_password::AdminChangePasswordInput;
 pub use admin_confirm_totp::AdminConfirmTotpInput;
 pub use admin_verify_totp::AdminVerifyTotpInput;
+pub use get_user_detail::UserDetail;
+pub use moderation_reads::{ModerationReadsProvider, StaffReads};
+pub use notifications_reads::NotificationsReadsProvider;
+pub use search_users::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};
 pub use shared::RateKey;
 pub use validator::AdminTokenValidator;
 
@@ -36,7 +46,7 @@ use crate::domain::{Account, NewSession, Session};
 /// `storage.Store`). A malformed id finds nothing. The methods that write several rows run them on
 /// the one connection they are given, so the caller passes a transaction.
 #[async_trait]
-pub trait Repository: Send + Sync {
+pub trait Repository: StaffReads + Send + Sync {
     async fn account(&self, conn: Conn<'_>, id: &str) -> Result<Option<Account>, DbError>;
     async fn account_by_email(
         &self,
@@ -141,6 +151,8 @@ pub struct Components {
     pub audit: Arc<dyn AuditWriter>,
     pub limiter: Arc<dyn Limiter>,
     pub guards: Arc<Guards>,
+    /// What the member search and detail read of other modules.
+    pub consumers: Consumers,
 }
 
 /// The use cases of the module on their shared components.
@@ -154,6 +166,7 @@ pub struct UseCases {
     audit: Arc<dyn AuditWriter>,
     limiter: Arc<dyn Limiter>,
     guards: Arc<Guards>,
+    consumers: Consumers,
     /// The hash a missing account is verified against, made once (Go `dummyHash`).
     dummy_hash: tokio::sync::OnceCell<String>,
 }
@@ -171,6 +184,7 @@ impl UseCases {
             audit: c.audit,
             limiter: c.limiter,
             guards: c.guards,
+            consumers: c.consumers,
             dummy_hash: tokio::sync::OnceCell::new(),
         }
     }
