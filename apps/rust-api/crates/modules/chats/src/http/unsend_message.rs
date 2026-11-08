@@ -44,7 +44,34 @@ pub(super) async fn unsend_message(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/messages/{messageId}/unsend answers its contract and the problem codes"]
-    fn unsend_message_http() {}
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn unsend_message_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b, cid) = h.pair().await;
+        let m = h.say(&cid, &a, "oops").await;
+        let url = format!("/v1/messages/{}/unsend", m.id);
+        let (st, _) = on(&h, "POST", &url, None, None).await;
+        assert_eq!(st, 401);
+        let (st, _) = on(&h, "POST", &url, Some(&b), None).await;
+        assert_eq!(st, 404, "not the sender");
+        let (st, v) = on(&h, "POST", "/v1/messages/x/unsend", Some(&a), None).await;
+        assert_eq!((st, v["code"].as_str()), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(&h, "POST", &url, Some(&a), None).await;
+        assert_eq!(st, 200, "{v}");
+        assert!(v["message"]["unsentAt"].is_string() && v["message"]["text"].is_null());
+        let late = h.say(&cid, &a, "late").await;
+        h.clock.advance(std::time::Duration::from_secs(16 * 60));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/messages/{}/unsend", late.id),
+            Some(&a),
+            None,
+        )
+        .await;
+        assert_eq!((st, v["code"].as_str()), (400, Some("UNSEND_EXPIRED")));
+    }
 }

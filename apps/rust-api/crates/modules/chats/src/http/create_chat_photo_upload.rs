@@ -68,7 +68,42 @@ pub(super) async fn create_chat_photo_upload(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/chat-uploads/photos answers its contract and the problem codes"]
-    fn create_chat_photo_upload_http() {}
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+    use serde_json::json;
+
+    #[tokio::test]
+    async fn create_chat_photo_upload_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let a = h.user();
+        let url = "/v1/chat-uploads/photos";
+        let ok = json!({"contentType": "image/jpeg", "sizeBytes": 1024});
+        let (st, _) = on(&h, "POST", url, None, Some(ok.clone())).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "POST", url, Some(&a), Some(ok)).await;
+        assert_eq!(st, 200, "{v}");
+        assert!(
+            v["uploadId"].is_string() && v["uploadUrl"].is_string() && v["expiresAt"].is_string()
+        );
+        for (b, status, code) in [
+            (
+                json!({"contentType": "image/gif", "sizeBytes": 1024}),
+                400,
+                "PHOTO_UNSUPPORTED",
+            ),
+            (
+                json!({"contentType": "image/jpeg", "sizeBytes": 10 * 1024 * 1024 + 1}),
+                400,
+                "PHOTO_UNSUPPORTED",
+            ),
+            (
+                json!({"contentType": "image/jpeg", "sizeBytes": 0}),
+                422,
+                "VALIDATION_FAILED",
+            ),
+        ] {
+            let (st, v) = on(&h, "POST", url, Some(&a), Some(b.clone())).await;
+            assert_eq!((st, v["code"].as_str()), (status, Some(code)), "{b}");
+        }
+    }
 }

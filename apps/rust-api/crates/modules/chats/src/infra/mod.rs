@@ -4,5 +4,7 @@ mod admin_counts;
 mod chats_retention;
 mod export;
 mod store;
+#[cfg(test)]
+pub(crate) mod testsql;
 
 pub use store::PgChats;

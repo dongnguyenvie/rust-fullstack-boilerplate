@@ -68,7 +68,59 @@ pub(super) async fn conversations(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/conversations answers its contract and the problem codes"]
-    fn conversations_http() {}
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn conversations_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, _b, cid) = h.pair().await;
+        let (st, _) = on(&h, "GET", "/v1/conversations", None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", "/v1/conversations", Some(&a), None).await;
+        assert_eq!(st, 200);
+        assert_eq!(v["data"].as_array().unwrap().len(), 0, "no message yet");
+        assert_eq!(v["pageInfo"]["hasNextPage"], false);
+        let (other, third) = (h.user(), h.user());
+        let c2 = h.conversation_of(&a, &other).await;
+        let c3 = h.conversation_of(&a, &third).await;
+        h.say(&cid, &a, "one").await;
+        h.clock.advance(std::time::Duration::from_secs(1));
+        h.say(&c2, &other, "two").await;
+        h.clock.advance(std::time::Duration::from_secs(1));
+        h.say(&c3, &third, "three").await;
+        let (st, v) = on(&h, "GET", "/v1/conversations?first=2", Some(&a), None).await;
+        assert_eq!(st, 200);
+        assert_eq!(v["data"][0]["id"], c3);
+        assert_eq!(v["data"][1]["id"], c2);
+        assert_eq!(v["data"][0]["unreadCount"], 1);
+        assert_eq!(v["pageInfo"]["hasNextPage"], true);
+        let after = v["pageInfo"]["endCursor"].as_str().unwrap().to_owned();
+        let (_, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/conversations?first=2&after={after}"),
+            Some(&a),
+            None,
+        )
+        .await;
+        assert_eq!(v["data"][0]["id"], cid);
+        for bad in ["first=0", "first=101", "first=x"] {
+            let (st, v) = on(
+                &h,
+                "GET",
+                &format!("/v1/conversations?{bad}"),
+                Some(&a),
+                None,
+            )
+            .await;
+            assert_eq!(
+                (st, v["code"].as_str()),
+                (422, Some("VALIDATION_FAILED")),
+                "{bad}"
+            );
+        }
+        let (st, v) = on(&h, "GET", "/v1/conversations?after=garbage", Some(&a), None).await;
+        assert_eq!((st, v["code"].as_str()), (404, Some("NOT_FOUND")));
+    }
 }

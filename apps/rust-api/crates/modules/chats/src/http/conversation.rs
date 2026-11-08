@@ -53,7 +53,46 @@ pub(super) async fn conversation(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/conversations/{conversationId} answers its contract and the problem codes"]
-    fn conversation_http() {}
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+    use rb_kernel_core::ids;
+
+    #[tokio::test]
+    async fn conversation_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b, cid) = h.pair().await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/conversations/{cid}"),
+            Some(&a),
+            None,
+        )
+        .await;
+        assert_eq!(st, 200);
+        assert_eq!(v["conversation"]["id"], cid);
+        assert_eq!(v["conversation"]["otherUserId"], b);
+        let (st, v) = on(&h, "GET", &format!("/v1/conversations/{cid}"), None, None).await;
+        assert_eq!(st, 401, "{v}");
+        let (st, v) = on(&h, "GET", "/v1/conversations/not-a-uuid", Some(&a), None).await;
+        assert_eq!((st, v["code"].as_str()), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/conversations/{}", ids::new_string()),
+            Some(&a),
+            None,
+        )
+        .await;
+        assert_eq!((st, v["code"].as_str()), (404, Some("NOT_FOUND")));
+        let (st, _) = on(
+            &h,
+            "GET",
+            &format!("/v1/conversations/{cid}"),
+            Some(&h.user()),
+            None,
+        )
+        .await;
+        assert_eq!(st, 404);
+    }
 }

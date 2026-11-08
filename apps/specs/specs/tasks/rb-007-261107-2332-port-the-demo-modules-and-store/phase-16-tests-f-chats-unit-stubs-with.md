@@ -3,18 +3,21 @@ title: "RB-7.16 Tests F: chats unit stubs with in-memory harness"
 id: RB-7.16
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-16
 blocked_by: [RB-7.12]
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 16
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 3
 ---
 
 # RB-7.16 Tests F: chats unit stubs with in-memory harness
@@ -60,3 +63,6 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of c
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 3m: All chats stubs are real tests: in-memory fakes harness (app/testing.rs, auth pattern) plus Postgres-backed ones that skip when TEST_DATABASE_URL is unset; 11 http tests and router_operations (stub text said seven operations, the router has 11). No duplicates deleted (the full-stack tests in crates/app/tests/demo_modules_http.rs stay). Docker was broken, so a Homebrew postgres@18 on port 55716 ran the DB tests and was stopped afterwards. The RB-7.9 repository test list_conversations_orders_by_activity_and_pages was a wrong test (a conversation needs a message to be listed, CHA-21) and was fixed in place, no implementation bug. Validation errors are 422 VALIDATION_FAILED. Test-only SQL lives in infra/testsql.rs and the router helper in http/testcall.rs to satisfy check:structure (ENG-582).
