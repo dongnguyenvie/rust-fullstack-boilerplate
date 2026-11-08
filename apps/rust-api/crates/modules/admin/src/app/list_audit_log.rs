@@ -81,6 +81,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminAuditLog pages newest first on the id keyset and refuses a bad cursor with INVALID_CURSOR"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminAuditLog pages newest first on the id keyset and refuses a bad cursor with INVALID_CURSOR"]
     fn admin_audit_log_rules() {}
 }

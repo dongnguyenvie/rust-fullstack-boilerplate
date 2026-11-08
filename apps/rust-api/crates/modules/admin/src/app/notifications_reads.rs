@@ -33,6 +33,6 @@ impl NotificationsReadsProvider {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: admin_email returns the account email, None for an unknown or malformed id"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: admin_email returns the account email, None for an unknown or malformed id"]
     fn admin_email_rules() {}
 }

@@ -160,10 +160,10 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: AuditRecorder writes the Go columns (hashed ip and user agent) and rolls back with the transaction"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: repo: AuditRecorder writes the Go columns (hashed ip and user agent) and rolls back with the transaction"]
     fn audit_recorder_row() {}
 
     #[test]
-    #[ignore = "test ticket: unit: require writes permission_denied {operation, required} and answers PERMISSION_REQUIRED for a moderator on an admin operation"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: require writes permission_denied {operation, required} and answers PERMISSION_REQUIRED for a moderator on an admin operation"]
     fn require_writes_denied_row() {}
 }

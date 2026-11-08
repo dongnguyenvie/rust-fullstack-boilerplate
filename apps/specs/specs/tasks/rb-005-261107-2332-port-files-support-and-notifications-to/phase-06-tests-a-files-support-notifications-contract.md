@@ -3,18 +3,21 @@ title: "RB-5.6 Tests A: files, support, notifications contract parity, repositor
 id: RB-5.6
 kind: phase
 plan: RB-5
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5]
+owner: Nolan
+branch: task/rb-5-6
+blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.9]
 specs: [ENG-592, ENG-593]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 6
+started: "2026-11-08"
+rerun: yes
+minutes: 17
 ---
 
 # RB-5.6 Tests A: files, support, notifications contract parity, repositories on Postgres
@@ -62,5 +65,24 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+Partial: a coherent part is committed; the rest is left (ticket blocked by fix RB-5.9 and the remaining work below).
+
+Done:
+
+- Repository suites on Postgres for every `infra/` method of files (4 tests), notifications (6) and support (2): `crates/modules/{files,notifications,support}/tests/store.rs`; their ignored repo stubs are removed.
+- HTTP suite `crates/app/tests/files_support_notifications_http.rs` (8 tests): 401 guard on every member and staff operation, presign, support submit and screenshot refusals, support queue, detail and close, push tokens, preferences, consent, unsubscribe and webhooks, campaign lifecycle with the moderator refused on `campaign:write`. Wrong guesses in the tests were fixed here (the API answers 400 for `CAMPAIGN_NOT_EDITABLE`, `ALREADY_CLOSED`, validation).
+- Postgres: a Homebrew Postgres on its own port (Docker is unusable here), migrated with goose, removed afterwards.
+
+Left:
+
+- `go_parity.rs` extension (member and staff reads): needs the Go API and the Rust API running, not run here.
+- Confirm of a stored file or screenshot (needs a live object store).
+- Pure unit and job stubs (`grep -rn 'test ticket:' apps/rust-api/crates/modules`), about 70.
+- `pnpm check:rust-contract` differs (fix phase RB-5.9 for the files, support and notifications operations; other differences belong to other modules).
+- `pnpm --filter rust-api test`: `rb_app` `run_boots_and_shuts_down` (6 s timing) and `appconfig` `router_operations` (order of operations) fail and are outside this ticket's modules.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-5.9

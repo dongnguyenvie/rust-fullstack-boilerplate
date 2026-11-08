@@ -309,10 +309,3 @@ impl CampaignRepository for PgStore {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: create / find round-trip, list is newest first after a cursor, stats count each status and openings (zero without deliveries), update only while DRAFT, transition only from the given status, start_dispatch keeps started_at"]
-    fn campaigns_repo() {}
-}

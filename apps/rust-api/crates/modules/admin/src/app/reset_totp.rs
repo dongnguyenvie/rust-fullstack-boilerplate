@@ -41,6 +41,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminResetTotp clears the secret, pending secret, enrolment, last step and recovery codes, revokes the sessions, audits admin.totp_reset"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminResetTotp clears the secret, pending secret, enrolment, last step and recovery codes, revokes the sessions, audits admin.totp_reset"]
     fn admin_reset_totp_rules() {}
 }

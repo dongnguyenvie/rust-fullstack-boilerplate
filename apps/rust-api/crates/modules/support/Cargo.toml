@@ -28,3 +28,7 @@ chrono.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
 uuid.workspace = true
+
+[dev-dependencies]
+rb_kernel_testkit = { path = "../../kernel/testkit" }
+tokio = { workspace = true, features = ["test-util"] }

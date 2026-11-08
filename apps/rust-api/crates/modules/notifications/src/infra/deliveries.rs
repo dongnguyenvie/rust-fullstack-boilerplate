@@ -227,10 +227,3 @@ impl DeliveryRepository for PgStore {
         Ok(row.is_some_and(|r| r.0 > 0))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: create_deliveries skips an existing pair, queued_delivery_ids returns QUEUED rows only, settle only touches QUEUED, sent_since excludes the given delivery, opted_in / suppressed_among filter"]
-    fn deliveries_repo() {}
-}

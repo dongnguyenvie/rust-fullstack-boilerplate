@@ -96,6 +96,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminCreateAccount makes a 24 character temporary password with mustChangePassword, audits admin.create {role}, refuses a taken email with EMAIL_IN_USE, keeps the account when the mail fails (inviteEmailQueued false)"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminCreateAccount makes a 24 character temporary password with mustChangePassword, audits admin.create {role}, refuses a taken email with EMAIL_IN_USE, keeps the account when the mail fails (inviteEmailQueued false)"]
     fn admin_create_account_rules() {}
 }

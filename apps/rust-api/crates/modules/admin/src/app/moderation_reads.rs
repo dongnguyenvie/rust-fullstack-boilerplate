@@ -50,6 +50,6 @@ impl ModerationReadsProvider {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: staff_emails of no ids is an empty map without a query; repo: returns id to email of the staff accounts among ids"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: staff_emails of no ids is an empty map without a query; repo: returns id to email of the staff accounts among ids"]
     fn staff_emails_rules() {}
 }
