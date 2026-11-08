@@ -3,18 +3,21 @@ title: "RB-7.10 Tests B: chat, moderation and subscription flows, jobs, events, 
 id: RB-7.10
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-10
 blocked_by: [RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8, RB-7.13]
 specs: [CHA-1, MOD-16, SUB-12, ENG-588]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 10
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 14
 ---
 
 # RB-7.10 Tests B: chat, moderation and subscription flows, jobs, events, store drivers
@@ -66,3 +69,5 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 ## Log
 
 - 2026-11-08 waiting for RB-7.13 too
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 14m: Added crates/app/tests/demo_flows.rs (9 flow tests, green x3: chat send outbox + relay + unsend, retention job scrub, moderation suspend + sweep-suspension + actionTaken event, ban kills session, sweep-claims, App Store purchase + signed webhook + replay + forged 401, Google Play purchase + ack + push, expiry-sweep and reconcile, safety.blocked/reported events) on Homebrew Postgres 55710 with workers and relay in process; filled 7 storeverify stubs (fake driver + contract suite on fake). No implementation bug found. Left for RB-7.14: 134 module stubs (safety 12, photos 16, chats 30, moderation 47, subscriptions 29); storeverify 14 needing recorded Apple/Google payloads (jws chain, appstore, googleplay, tests/ dir); listener push enqueue and realtime socket close; users.purged listeners. Note: plan cache drop after a purchase runs on a spawned task, so tests poll.

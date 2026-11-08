@@ -233,11 +233,95 @@ impl GooglePlay for FakeGooglePlay {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: fake passes the shared contract suite"]
-    fn fake_contract() {}
+    use super::*;
+    use chrono::Utc;
+    use rb_kernel_core::enums::StoreTransactionStatus;
+
+    fn sub(original: &str) -> Subscription {
+        Subscription {
+            product_id: "p".into(),
+            original_transaction_id: original.into(),
+            transaction_id: format!("{original}-t"),
+            environment: StoreEnvironment::Sandbox,
+            account_token: String::new(),
+            purchased_at: Utc::now(),
+            expires_at: Utc::now(),
+            auto_renew: false,
+            status: StoreTransactionStatus::Active,
+            grace_expires_at: None,
+            revoked_at: None,
+            is_trial: false,
+            offer_type: None,
+            payload: serde_json::Value::Null,
+            linked_purchase_token: String::new(),
+            acknowledged: false,
+            pending: false,
+        }
+    }
+
+    #[tokio::test]
+    async fn fake_answers_configured() {
+        let a = FakeAppStore::new();
+        let t = AppTransaction {
+            transaction_id: "t".into(),
+            original_transaction_id: "o".into(),
+            product_id: "p".into(),
+            app_account_token: String::new(),
+            environment: StoreEnvironment::Sandbox,
+            purchase_date: None,
+            expires_date: None,
+            revocation_date: None,
+            offer_type: 0,
+            offer_discount_type: String::new(),
+            raw: serde_json::Value::Null,
+        };
+        a.add_transaction("signed", t.clone());
+        a.set_subscription(sub("o"));
+        assert_eq!(a.verify_transaction("signed").await.unwrap(), t);
+        assert_eq!(
+            a.verify_transaction("other").await,
+            Err(StoreError::Invalid)
+        );
+        // current_state looks the original transaction up in its environment only.
+        assert_eq!(
+            a.current_state(&t, "")
+                .await
+                .unwrap()
+                .original_transaction_id,
+            "o"
+        );
+        assert_eq!(
+            a.lookup("o", StoreEnvironment::Production).await,
+            Err(StoreError::Invalid)
+        );
+        a.set_unavailable(true);
+        assert_eq!(
+            a.verify_transaction("signed").await,
+            Err(StoreError::Unavailable)
+        );
+        assert_eq!(
+            a.lookup("o", StoreEnvironment::Sandbox).await,
+            Err(StoreError::Unavailable)
+        );
+        a.set_unavailable(false);
+        assert!(a.verify_transaction("signed").await.is_ok());
+
+        let p = FakeGooglePlay::new("pkg");
+        assert_eq!(p.package_name(), "pkg");
+        p.set_subscription("tok", sub("tok"));
+        assert!(p.subscription("tok").await.is_ok());
+        assert!(!p.is_acknowledged("p", "tok"));
+        p.acknowledge("p", "tok").await.unwrap();
+        assert!(p.is_acknowledged("p", "tok"));
+        assert_eq!(
+            p.acknowledge("other", "tok").await,
+            Err(StoreError::Invalid)
+        );
+        p.set_unavailable(true);
+        assert_eq!(p.subscription("tok").await, Err(StoreError::Unavailable));
+    }
 
     #[test]
-    #[ignore = "test ticket: a configured transaction, notification and subscription come back; set_unavailable answers Unavailable"]
-    fn fake_answers_configured() {}
+    #[ignore = "test ticket: fake passes the shared contract suite (run per case in contract.rs)"]
+    fn fake_contract() {}
 }
