@@ -22,6 +22,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: update_notification_preferences inserts then updates, an empty body keeps the toggles and stamps updated_at"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): repo: update_notification_preferences inserts then updates, an empty body keeps the toggles and stamps updated_at"]
     fn update_preferences_repo() {}
 }

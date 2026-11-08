@@ -59,6 +59,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: set_marketing_consent writes the row and one event, is a no-op when the state matches (also first opt-out), stores ip and user agent only when set"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): repo: set_marketing_consent writes the row and one event, is a no-op when the state matches (also first opt-out), stores ip and user agent only when set"]
     fn set_marketing_consent_repo() {}
 }

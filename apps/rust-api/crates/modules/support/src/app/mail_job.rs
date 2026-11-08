@@ -17,6 +17,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: run_mail sends the template of the payload and retries a send failure"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: run_mail sends the template of the payload and retries a send failure"]
     fn mail_job() {}
 }

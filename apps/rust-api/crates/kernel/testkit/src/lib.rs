@@ -5,6 +5,10 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod doubles;
+
+pub use doubles::{CaptureMailer, FakePush, MemoryStore};
+
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_core::ids;
 use rb_kernel_db::{Db, DbOptions};

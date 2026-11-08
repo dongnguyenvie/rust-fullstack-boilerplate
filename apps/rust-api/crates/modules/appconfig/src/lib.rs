@@ -286,6 +286,7 @@ mod tests {
                 ));
             }
         }
+        // Sorted by (method, path, operationId) like the code.
         ops.sort();
         assert_eq!(
             ops,
@@ -301,16 +302,6 @@ mod tests {
                     "adminLegalDocument".to_owned()
                 ),
                 (
-                    "patch".to_owned(),
-                    "/v1/admin/app-config".to_owned(),
-                    "adminUpdateAppConfig".to_owned()
-                ),
-                (
-                    "post".to_owned(),
-                    "/v1/admin/legal-documents".to_owned(),
-                    "adminPublishLegalDocument".to_owned()
-                ),
-                (
                     "get".to_owned(),
                     "/v1/app/status".to_owned(),
                     "appStatus".to_owned()
@@ -324,6 +315,16 @@ mod tests {
                     "get".to_owned(),
                     "/v1/legal-documents/{type}".to_owned(),
                     "legalDocument".to_owned()
+                ),
+                (
+                    "patch".to_owned(),
+                    "/v1/admin/app-config".to_owned(),
+                    "adminUpdateAppConfig".to_owned()
+                ),
+                (
+                    "post".to_owned(),
+                    "/v1/admin/legal-documents".to_owned(),
+                    "adminPublishLegalDocument".to_owned()
                 ),
             ]
         );

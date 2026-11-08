@@ -3,18 +3,21 @@ title: "RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listene
 id: RB-5.7
 kind: phase
 plan: RB-5
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.10]
+owner: Nolan
+branch: task/rb-5-7
+blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.10, RB-5.11]
 specs: [ENG-342, NTF-1, MKT-14, ENG-588]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+rerun: yes
+minutes: 21
 ---
 
 # RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listeners
@@ -67,3 +70,5 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 ## Log
 
 - 2026-11-08 waiting for RB-5.10 too
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-5.11

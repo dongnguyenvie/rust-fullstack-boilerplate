@@ -58,6 +58,6 @@ pub(super) async fn enqueue_push(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: send_push enqueues notifications.push with Go's PushJob JSON, the dedupe id and the delay"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: send_push enqueues notifications.push with Go's PushJob JSON, the dedupe id and the delay"]
     fn send_push_enqueues() {}
 }

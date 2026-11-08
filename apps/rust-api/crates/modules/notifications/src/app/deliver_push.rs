@@ -140,6 +140,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: run_push skips when gated or toggled off, sends to valid tokens with collapse id and badge, disables DeviceNotRegistered tokens, schedules receipts 15 min later, retries on a send failure"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): job: run_push skips when gated or toggled off, sends to valid tokens with collapse id and badge, disables DeviceNotRegistered tokens, schedules receipts 15 min later, retries on a send failure"]
     fn run_push_job() {}
 }

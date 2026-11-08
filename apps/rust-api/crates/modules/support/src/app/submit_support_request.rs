@@ -104,6 +104,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: submitSupportRequest rules (EMAIL_REQUIRED signed out, INVALID_EMAIL, message 10..2000, INVALID_ATTACHMENT, release on insert failure)"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: submitSupportRequest rules (EMAIL_REQUIRED signed out, INVALID_EMAIL, message 10..2000, INVALID_ATTACHMENT, release on insert failure)"]
     fn submit_support_request_rules() {}
 }

@@ -75,6 +75,6 @@ pub(super) fn campaign_props(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: {firstName} is filled (bạn / there when blank), the preview falls back to the subject, the unsubscribe link is /vi-prefixed for vi and the token is query-escaped"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: {firstName} is filled (bạn / there when blank), the preview falls back to the subject, the unsubscribe link is /vi-prefixed for vi and the token is query-escaped"]
     fn campaign_props_rules() {}
 }

@@ -24,6 +24,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: confirmSupportScreenshotUpload refuses another feature with INVALID_ATTACHMENT"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: confirmSupportScreenshotUpload refuses another feature with INVALID_ATTACHMENT"]
     fn confirm_support_screenshot_upload_rules() {}
 }

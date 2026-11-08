@@ -57,6 +57,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: newest first, a page of first + 1 sets hasNextPage, a bad cursor is INVALID_CURSOR, first is capped at 100"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: newest first, a page of first + 1 sets hasNextPage, a bad cursor is INVALID_CURSOR, first is capped at 100"]
     fn list_campaigns_rules() {}
 }

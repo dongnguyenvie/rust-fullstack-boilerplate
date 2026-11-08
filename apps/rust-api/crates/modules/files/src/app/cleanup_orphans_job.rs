@@ -46,6 +46,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: run_cleanup_orphans is idempotent and skips a file claimed meanwhile"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: run_cleanup_orphans is idempotent and skips a file claimed meanwhile"]
     fn run_cleanup_orphans_idempotent() {}
 }

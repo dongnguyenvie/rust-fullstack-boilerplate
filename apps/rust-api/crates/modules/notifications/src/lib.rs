@@ -223,6 +223,6 @@ impl Module for NotificationsModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: router exposes the four operations under tag notifications; jobs() registers push (5 attempts, 10 s), receipts, the purge schedule, marketing.dispatch (1 h) and marketing.send (5 attempts) and the four listeners"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the four operations under tag notifications; jobs() registers push (5 attempts, 10 s), receipts, the purge schedule, marketing.dispatch (1 h) and marketing.send (5 attempts) and the four listeners"]
     fn router_operations() {}
 }

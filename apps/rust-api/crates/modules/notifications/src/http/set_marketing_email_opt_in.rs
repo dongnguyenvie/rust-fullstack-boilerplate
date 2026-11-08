@@ -66,6 +66,6 @@ pub(super) async fn set_marketing_email_opt_in(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: PUT /v1/marketing-email-consent opts in and out with the consent returned, a repeat adds no history, 422 on a source outside SETTINGS / ONBOARDING, 401 without a session"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: PUT /v1/marketing-email-consent opts in and out with the consent returned, a repeat adds no history, 422 on a source outside SETTINGS / ONBOARDING, 401 without a session"]
     fn set_marketing_email_opt_in_http() {}
 }

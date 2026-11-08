@@ -159,6 +159,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: skipped without consent, with a suppressed address, an inactive / deleted / .invalid member or inside the 7-day frequency cap; sent with Message-ID, List-Unsubscribe and One-Click headers; a send error retries until attempt 5 then FAILED"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: skipped without consent, with a suppressed address, an inactive / deleted / .invalid member or inside the 7-day frequency cap; sent with Message-ID, List-Unsubscribe and One-Click headers; a send error retries until attempt 5 then FAILED"]
     fn send_campaign_rules() {}
 }

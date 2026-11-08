@@ -82,6 +82,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: only a draft schedules, more than a minute in the past or 30 days ahead is INVALID_SCHEDULE, the dispatch job id is campaign-<id>-<unix ms> with the delay, a lost race cancels the job"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: only a draft schedules, more than a minute in the past or 30 days ahead is INVALID_SCHEDULE, the dispatch job id is campaign-<id>-<unix ms> with the delay, a lost race cancels the job"]
     fn schedule_campaign_rules() {}
 }

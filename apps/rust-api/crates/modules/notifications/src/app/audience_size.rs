@@ -19,6 +19,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: the count equals the sum of the eligible pages of the segment"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: the count equals the sum of the eligible pages of the segment"]
     fn audience_size_rules() {}
 }

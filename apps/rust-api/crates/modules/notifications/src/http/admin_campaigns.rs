@@ -88,6 +88,6 @@ pub(super) async fn admin_campaigns(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/campaigns answers its contract and the problem codes"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: GET /v1/admin/campaigns answers its contract and the problem codes"]
     fn admin_campaigns_http() {}
 }

@@ -35,7 +35,17 @@ pub fn is_expo_token(t: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::is_expo_token;
+
     #[test]
-    #[ignore = "test ticket: unit: is_expo_token accepts Exponent/Expo PushToken[x], refuses empty brackets, extra ']' and other prefixes"]
-    fn expo_token_shape() {}
+    fn expo_token_shape() {
+        assert!(is_expo_token("ExponentPushToken[abc]"));
+        assert!(is_expo_token("ExpoPushToken[abc-123]"));
+        assert!(!is_expo_token("ExpoPushToken[]"));
+        assert!(!is_expo_token("ExpoPushToken[a]b]"));
+        assert!(!is_expo_token("ExpoPushToken[abc"));
+        assert!(!is_expo_token("expopushtoken[abc]"));
+        assert!(!is_expo_token("FcmToken[abc]"));
+        assert!(!is_expo_token(""));
+    }
 }

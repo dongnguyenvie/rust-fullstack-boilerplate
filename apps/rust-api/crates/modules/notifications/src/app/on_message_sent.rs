@@ -27,6 +27,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: on_message_sent queues new_message under message-<id> with the text cut to 80 characters, and is idempotent"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: on_message_sent queues new_message under message-<id> with the text cut to 80 characters, and is idempotent"]
     fn on_message_sent_idempotent() {}
 }
