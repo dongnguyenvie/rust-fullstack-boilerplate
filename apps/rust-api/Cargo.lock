@@ -3839,13 +3839,16 @@ dependencies = [
  "rb_kernel_db",
  "rb_kernel_http",
  "rb_kernel_platform",
+ "rb_mod_admin_port",
  "rb_mod_appconfig_port",
  "serde",
  "serde_json",
  "sqlx",
  "tokio",
  "tower",
+ "tracing",
  "utoipa",
+ "uuid",
 ]
 
 [[package]]

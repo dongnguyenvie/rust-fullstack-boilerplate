@@ -1,6 +1,6 @@
 //! `rb_mod_appconfig`: the reference module (RB-1.16): the public reads `appStatus`,
 //! `legalDocumentVersions` and `legalDocument`, and the [`LegalProvider`] other modules consume through `rb_mod_appconfig_port`. Port of Go
-//! `apps/api/module/appconfig`; admin operations come with the admin plan.
+//! `apps/api/module/appconfig`, with the staff operations (app settings, legal documents).
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.
@@ -22,7 +22,7 @@ use std::sync::Arc;
 use rb_kernel_platform::{Deps, Module, ModuleRouter};
 
 pub use crate::app::LegalProvider;
-use crate::app::UseCases;
+use crate::app::{Audit, UseCases};
 
 /// The module name: the tag of its operations.
 pub const NAME: &str = "appconfig";
@@ -33,8 +33,9 @@ pub struct AppConfigModule {
 }
 
 impl AppConfigModule {
-    /// Wires the repository and the use cases on the shared components.
-    pub fn new(deps: &Deps) -> Self {
+    /// Wires the repository and the use cases on the shared components; `audit` records the
+    /// staff actions (the adapter of the admin module's `AuditProvider`).
+    pub fn new(deps: &Deps, audit: Arc<dyn Audit>) -> Self {
         let repo = Arc::new(infra::PgStore);
         Self {
             cases: Arc::new(UseCases::new(
@@ -42,6 +43,8 @@ impl AppConfigModule {
                 deps.db.clone(),
                 deps.cache.clone(),
                 deps.clock.clone(),
+                audit,
+                deps.guards.clone(),
             )),
         }
     }
@@ -78,7 +81,7 @@ pub(crate) mod testutil {
     use rb_kernel_core::enums::{LegalDocumentType, Locale};
     use rb_kernel_db::{Conn, Db, DbError, DbOptions};
 
-    use crate::app::{Repository, UseCases};
+    use crate::app::{Audit, Repository, UseCases};
     use crate::domain::{LegalDocument, Settings};
 
     pub(crate) fn at(s: &str) -> DateTime<Utc> {
@@ -135,6 +138,20 @@ pub(crate) mod testutil {
         }
     }
 
+    /// An audit that writes nothing.
+    pub(crate) struct NoAudit;
+
+    #[async_trait]
+    impl Audit for NoAudit {
+        async fn record(
+            &self,
+            _tx: &mut rb_kernel_db::Tx<'_>,
+            _action: rb_mod_admin_port::StaffAction,
+        ) -> Result<(), rb_kernel_core::AppError> {
+            Ok(())
+        }
+    }
+
     #[async_trait]
     impl Repository for FakeRepo {
         async fn get_or_create_config(&self, _conn: Conn<'_>) -> Result<Settings, DbError> {
@@ -159,6 +176,24 @@ pub(crate) mod testutil {
                 .max_by_key(|d| d.published_at)
                 .cloned())
         }
+
+        async fn save_config(
+            &self,
+            _conn: Conn<'_>,
+            _changes: &crate::domain::SettingsChanges,
+            _actor_id: &str,
+        ) -> Result<Settings, DbError> {
+            unimplemented!("admin writes are covered by the test ticket")
+        }
+
+        async fn create_legal(
+            &self,
+            _conn: Conn<'_>,
+            _doc: &LegalDocument,
+            _actor_id: &str,
+        ) -> Result<(), DbError> {
+            unimplemented!("admin writes are covered by the test ticket")
+        }
     }
 
     /// A pool that never connects: the fake repository ignores the connection.
@@ -176,6 +211,8 @@ pub(crate) mod testutil {
             lazy_db(),
             Arc::new(MemoryCache::new(100)),
             clock,
+            Arc::new(NoAudit),
+            Arc::new(rb_kernel_http::Guards::new()),
         ))
     }
 
@@ -236,7 +273,12 @@ mod tests {
         let mut ops = Vec::new();
         for (path, item) in v["paths"].as_object().unwrap() {
             for (method, op) in item.as_object().unwrap() {
-                assert_eq!(op["tags"], serde_json::json!(["appconfig"]), "{path}");
+                let tag = if path.starts_with("/v1/admin") {
+                    "admin-appconfig"
+                } else {
+                    "appconfig"
+                };
+                assert_eq!(op["tags"], serde_json::json!([tag]), "{path}");
                 ops.push((
                     method.clone(),
                     path.clone(),
@@ -248,6 +290,26 @@ mod tests {
         assert_eq!(
             ops,
             [
+                (
+                    "get".to_owned(),
+                    "/v1/admin/app-config".to_owned(),
+                    "adminAppConfig".to_owned()
+                ),
+                (
+                    "get".to_owned(),
+                    "/v1/admin/legal-documents/{type}".to_owned(),
+                    "adminLegalDocument".to_owned()
+                ),
+                (
+                    "patch".to_owned(),
+                    "/v1/admin/app-config".to_owned(),
+                    "adminUpdateAppConfig".to_owned()
+                ),
+                (
+                    "post".to_owned(),
+                    "/v1/admin/legal-documents".to_owned(),
+                    "adminPublishLegalDocument".to_owned()
+                ),
                 (
                     "get".to_owned(),
                     "/v1/app/status".to_owned(),

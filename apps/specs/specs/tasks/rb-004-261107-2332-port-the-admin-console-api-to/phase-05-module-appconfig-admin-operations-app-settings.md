@@ -3,18 +3,20 @@ title: "RB-4.5 Module appconfig: admin operations (app settings, legal documents
 id: RB-4.5
 kind: phase
 plan: RB-4
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-5
 blocked_by: [RB-4.2]
 specs: [APP-8, APP-21]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 5
+started: "2026-11-08"
+started_at: "2026-11-08T06:34:22.249Z"
 ---
 
 # RB-4.5 Module appconfig: admin operations (app settings, legal documents)
@@ -70,3 +72,5 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
