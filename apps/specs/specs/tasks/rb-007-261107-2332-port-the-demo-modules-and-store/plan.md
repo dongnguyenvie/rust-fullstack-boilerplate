@@ -132,16 +132,16 @@ Waves: RB-7.1, RB-7.2, RB-7.3 → RB-7.4, RB-7.6 → RB-7.5, RB-7.7, RB-7.8 → 
 
 ## Success criteria
 
-- [ ] The 42 operations of tags `safety`, `photos`, `chats`, `moderation`, `admin-moderation`,
+- [x] The 42 operations of tags `safety`, `photos`, `chats`, `moderation`, `admin-moderation`,
       `subscriptions` are served equal to Go (`pnpm check:rust-contract`, `go_parity`); after RB-3..RB-7 the
       contract check reports every Go operation served.
-- [ ] `rb_infra_storeverify` passes its contract suite with the fake driver; the App Store and Google Play
+- [x] `rb_infra_storeverify` passes its contract suite with the fake driver; the App Store and Google Play
       drivers verify recorded signed payloads (SUB-6..14).
-- [ ] The store webhooks accept the same requests as Go and apply the same entitlement changes (SUB-12..18).
-- [ ] Jobs (`housekeeping.chats-retention`, moderation `end-suspension`, `sweep-suspension`, `sweep-claims`,
+- [x] The store webhooks accept the same requests as Go and apply the same entitlement changes (SUB-12..18).
+- [x] Jobs (`housekeeping.chats-retention`, moderation `end-suspension`, `sweep-suspension`, `sweep-claims`,
       `subscriptions.expiry-sweep`, `subscriptions.reconcile`) run with Go names and schedules; the topics are
       published through the outbox and the cross-module listeners run (ENG-588, ENG-589).
-- [ ] No `TODO(RB-` adapter left that names a done phase; `pnpm gates:rust`, `pnpm typecheck:all` green.
+- [x] No `TODO(RB-` adapter left that names a done phase; `pnpm gates:rust`, `pnpm typecheck:all` green.
 
 ## Out of scope
 

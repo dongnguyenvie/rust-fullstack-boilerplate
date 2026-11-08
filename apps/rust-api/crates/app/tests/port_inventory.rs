@@ -60,6 +60,11 @@ fn go_names(prefix: &str) -> BTreeSet<String> {
     out
 }
 
+/// The Go API was removed from the repo (RB-2.4); the inventory has nothing to read without it.
+fn go_api_present() -> bool {
+    repo().join("apps/api/module").is_dir()
+}
+
 fn rust_source() -> String {
     read_all(repo().join("apps/rust-api/crates"), ".rs")
 }
@@ -74,6 +79,10 @@ fn missing(names: &BTreeSet<String>, rust: &str) -> Vec<String> {
 
 #[test]
 fn every_go_job_name_is_registered_in_rust() {
+    if !go_api_present() {
+        eprintln!("skipped: apps/api (Go) is removed, nothing to compare");
+        return;
+    }
     let jobs = go_names("Job");
     assert!(jobs.len() >= 15, "Go jobs not found: {jobs:?}");
     // Rust job kinds follow ENG-102 (`<module>.<kebab-name>`); RB-4.9 closed the admin pair as a
@@ -99,6 +108,10 @@ fn every_go_job_name_is_registered_in_rust() {
 
 #[test]
 fn every_go_topic_is_declared_in_rust() {
+    if !go_api_present() {
+        eprintln!("skipped: apps/api (Go) is removed, nothing to compare");
+        return;
+    }
     let topics = go_names("Topic");
     assert!(topics.len() >= 12, "Go topics not found: {topics:?}");
     let gone = missing(&topics, &rust_source());
