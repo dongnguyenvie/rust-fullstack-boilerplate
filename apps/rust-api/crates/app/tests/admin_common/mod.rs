@@ -44,10 +44,6 @@ pub struct Staff {
 }
 
 pub async fn app() -> Option<App> {
-    let _ = tracing_subscriber::fmt()
-        .with_test_writer()
-        .with_env_filter("warn")
-        .try_init();
     let url = std::env::var("TEST_DATABASE_URL").ok()?;
     let pairs = [
         ("DATABASE_URL", url.as_str()),
@@ -58,6 +54,16 @@ pub async fn app() -> Option<App> {
             "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
         ),
     ];
+    app_with(&pairs).await
+}
+
+/// The app on explicit config pairs (additive: RB-7.9).
+pub async fn app_with(pairs: &[(&str, &str)]) -> Option<App> {
+    let _ = tracing_subscriber::fmt()
+        .with_test_writer()
+        .with_env_filter("warn")
+        .try_init();
+    let pairs = pairs.to_vec();
     let cfg = Config::from_vars(&Vars::from_pairs(pairs)).unwrap();
     let rt = Runtime::build(cfg).await.unwrap();
     let mods = modules::build(&rt.deps);
