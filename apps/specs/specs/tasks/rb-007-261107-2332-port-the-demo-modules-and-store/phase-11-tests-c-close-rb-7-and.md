@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-7.9, RB-7.10]
 specs: [ENG-441, ENG-570, ENG-592]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 11
 ---
 
@@ -56,5 +56,6 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+- RB-7.20 fixed the expiry sweep (subscriptions.ended); remove the #[ignore] of expiry_sweep_publishes_ended in rb_mod_subscriptions and run it on Postgres. Also rerun the whole cross-check after RB-7.17 and RB-7.15 merge.
 
 ## Log
