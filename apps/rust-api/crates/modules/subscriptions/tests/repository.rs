@@ -304,7 +304,10 @@ async fn metrics_best_plan_per_member_and_production_revenue() {
     let Some(db) = db() else { return };
     let r = PgStore;
     let u = seed_user(&db, &email("sb")).await;
-    let cur = format!("Z{}", &ids::new_string()[..5]).to_uppercase();
+    // The tail of a UUID v7 is random; its head is the timestamp, so two runs close in time
+    // would share the head and count each other's rows.
+    let id = ids::new_string();
+    let cur = format!("Z{}", &id[id.len() - 5..]).to_uppercase();
     let payload = json!({"transaction": {"currency": cur, "price": 4990}});
     let t1 = tx(&u, &format!("o-{}", ids::new_string()), payload.clone());
     let t2 = tx(&u, &format!("o-{}", ids::new_string()), payload);

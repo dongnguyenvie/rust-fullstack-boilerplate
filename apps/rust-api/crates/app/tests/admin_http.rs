@@ -926,7 +926,15 @@ async fn metrics_report_contract_and_refusals() {
     if let Some(m) = dau {
         assert_eq!(m["aggregation"], "AVERAGE");
     }
-    let r = a.call("GET", "/v1/admin/metrics?from=2026-01-01&to=2026-01-03&metrics=SIGN_UPS&metrics=DAU&platform=IOS", Some(&admin.token), None).await;
+    // Go (huma, `query:"metrics"` without explode) reads the first key only, as a comma list.
+    let r = a
+        .call(
+            "GET",
+            "/v1/admin/metrics?from=2026-01-01&to=2026-01-03&metrics=SIGN_UPS,DAU&platform=IOS",
+            Some(&admin.token),
+            None,
+        )
+        .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     assert_eq!(r.body["from"], "2026-01-01");
     assert_eq!(r.body["to"], "2026-01-03");
