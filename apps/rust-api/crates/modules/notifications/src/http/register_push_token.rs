@@ -9,7 +9,7 @@ use rb_mod_auth_port::schemas::DevicePlatformInput;
 use serde::Deserialize;
 use utoipa::ToSchema;
 
-use super::schemas::OkOutputBody;
+use super::schemas::OkAckOutputBody;
 use crate::app::{RegisterPushTokenInput, UseCases};
 use crate::domain::constants::{DEVICE_ID_MAX, TOKEN_MAX};
 
@@ -21,6 +21,7 @@ pub struct RegisterPushTokenInputBody {
     token: String,
     #[schema(min_length = 1, max_length = 200)]
     device_id: String,
+    #[schema(inline)]
     platform: DevicePlatformInput,
 }
 
@@ -45,13 +46,13 @@ fn check_len(errs: &mut Vec<FieldError>, location: &str, v: &str, max: usize) {
     summary = "Register this device's push token",
     request_body = RegisterPushTokenInputBody,
     security(("memberBearer" = [])),
-    responses((status = 200, description = "OK", body = OkOutputBody))
+    responses((status = 200, description = "OK", body = OkAckOutputBody))
 )]
 pub(super) async fn register_push_token(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(m): MemberAuth,
     Json(body): Json<RegisterPushTokenInputBody>,
-) -> HttpResult<Json<OkOutputBody>> {
+) -> HttpResult<Json<OkAckOutputBody>> {
     let mut errs = Vec::new();
     check_len(&mut errs, "body.token", &body.token, TOKEN_MAX);
     check_len(&mut errs, "body.deviceId", &body.device_id, DEVICE_ID_MAX);
@@ -68,7 +69,7 @@ pub(super) async fn register_push_token(
             },
         )
         .await?;
-    Ok(Json(OkOutputBody::new(true)))
+    Ok(Json(OkAckOutputBody::new(true)))
 }
 
 #[cfg(test)]

@@ -13,7 +13,7 @@ use super::schemas::{CategoryChoice, SupportRequest, SupportStatusChoice, invali
 use crate::app::{RequestsPageInput, UseCases};
 use crate::domain::ListFilter;
 
-const FIRST_MAX: i64 = 50;
+const FIRST_MAX: i64 = 100;
 
 // The query of `adminSupportRequests`.
 #[derive(Debug, Deserialize, IntoParams)]
@@ -21,7 +21,7 @@ const FIRST_MAX: i64 = 50;
 pub struct AdminSupportRequestsQuery {
     /// Page size
     #[serde(default = "default_first")]
-    #[param(minimum = 1, maximum = 50, default = 20)]
+    #[param(minimum = 1, maximum = 100, default = 20)]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]

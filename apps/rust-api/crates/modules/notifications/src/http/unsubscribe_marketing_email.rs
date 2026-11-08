@@ -8,7 +8,7 @@ use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use rb_kernel_core::enums::MarketingConsentSource;
 use rb_kernel_core::{AppError, FieldError};
-use rb_kernel_http::{HttpError, Json, OkOutputBody, RequestContext};
+use rb_kernel_http::{HttpError, Json, OkAckOutputBody, RequestContext};
 use serde::Deserialize;
 use utoipa::ToSchema;
 
@@ -29,7 +29,7 @@ pub struct UnsubscribeMarketingEmailInputBody {
     tag = "notifications",
     summary = "Unsubscribe with the signed link token (public)",
     request_body = UnsubscribeMarketingEmailInputBody,
-    responses((status = 200, description = "OK", body = OkOutputBody))
+    responses((status = 200, description = "OK", body = OkAckOutputBody))
 )]
 pub(super) async fn unsubscribe_marketing_email(
     State(cases): State<Arc<UseCases>>,
@@ -61,7 +61,7 @@ pub(super) async fn unsubscribe_marketing_email(
         .unsubscribe(&body.token, MarketingConsentSource::UnsubscribeLink, &meta)
         .await
     {
-        Ok(()) => Json(OkOutputBody::new(true)).into_response(),
+        Ok(()) => Json(OkAckOutputBody::new(true)).into_response(),
         Err(e) => HttpError(e).into_response(),
     }
 }

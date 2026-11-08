@@ -56,6 +56,21 @@ pub async fn run(cfg: Config, role: Role) -> Result<(), AppRunError> {
         Arc::clone(&rt.deps.clock),
     )?;
 
+    // The port is bound before any worker or the relay starts: a taken port fails the boot at
+    // once, with no batch in flight on a database that may not answer (ENG-575).
+    let port = rt.deps.config.http.port;
+    let listener = if role.http {
+        match tokio::net::TcpListener::bind(("0.0.0.0", port)).await {
+            Ok(l) => Some(l),
+            Err(e) => {
+                rt.close(Instant::now() + budget.timeout).await;
+                return Err(AppRunError::Http(e));
+            }
+        }
+    } else {
+        None
+    };
+
     let (stop_tx, stop_rx) = watch::channel(false);
     tokio::spawn(async move {
         shutdown_signal().await;
@@ -84,7 +99,7 @@ pub async fn run(cfg: Config, role: Role) -> Result<(), AppRunError> {
 
     let hub = Arc::clone(&rt.deps.hub);
     let mut failure = None;
-    let deadline = if role.http {
+    let deadline = if let Some(listener) = listener {
         let settings = HttpSettings::from_config(&rt.deps.config);
         let checks: Vec<Arc<dyn ReadyCheck>> = vec![
             Arc::new(DbCheck(rt.deps.db.clone())),
@@ -93,36 +108,27 @@ pub async fn run(cfg: Config, role: Role) -> Result<(), AppRunError> {
         let readiness = Readiness::new(checks);
         let routers = mods.iter().map(|m| m.router()).collect();
         let (app, _doc) = rb_kernel_http::build(&settings, routers, &readiness);
-        let port = rt.deps.config.http.port;
-        match tokio::net::TcpListener::bind(("0.0.0.0", port)).await {
-            Ok(listener) => {
-                tracing::info!(port, "listening");
-                // The hub closes alongside HTTP once the drain ends, within the same share.
-                let hub_rx = stop_rx.clone();
-                let hub_task = tokio::spawn(async move {
-                    stopped(hub_rx).await;
-                    tokio::time::sleep(budget.drain).await;
-                    let share = budget
-                        .timeout
-                        .saturating_sub(budget.drain)
-                        .mul_f64(HTTP_SHARE);
-                    if let Err(e) = hub.close(share).await {
-                        tracing::warn!(err = %e, "realtime hub close");
-                    }
-                });
-                match serve(listener, app, readiness, budget, stopped(stop_rx.clone())).await {
-                    Ok(deadline) => {
-                        let _ = tokio::time::timeout_at(deadline, hub_task).await;
-                        deadline
-                    }
-                    Err(e) => {
-                        hub_task.abort();
-                        failure = Some(AppRunError::Http(e));
-                        Instant::now() + budget.timeout
-                    }
-                }
+        tracing::info!(port, "listening");
+        // The hub closes alongside HTTP once the drain ends, within the same share.
+        let hub_rx = stop_rx.clone();
+        let hub_task = tokio::spawn(async move {
+            stopped(hub_rx).await;
+            tokio::time::sleep(budget.drain).await;
+            let share = budget
+                .timeout
+                .saturating_sub(budget.drain)
+                .mul_f64(HTTP_SHARE);
+            if let Err(e) = hub.close(share).await {
+                tracing::warn!(err = %e, "realtime hub close");
+            }
+        });
+        match serve(listener, app, readiness, budget, stopped(stop_rx.clone())).await {
+            Ok(deadline) => {
+                let _ = tokio::time::timeout_at(deadline, hub_task).await;
+                deadline
             }
             Err(e) => {
+                hub_task.abort();
                 failure = Some(AppRunError::Http(e));
                 Instant::now() + budget.timeout
             }
