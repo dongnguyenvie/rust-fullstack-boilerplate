@@ -167,15 +167,226 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: verify_app_store_purchase: a forged JWS is INVALID_PURCHASE, no app account token is INVALID_PURCHASE, another member's token is 409, a valid one grants PREMIUM and answers mySubscription"]
-    fn verify_app_store_purchase_cases() {}
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
-    #[test]
-    #[ignore = "test ticket: handle_app_store_notification records a notification once (a replay is a no-op), applies only the handled types, REFUND / REVOKE revoke, DID_FAIL_TO_RENEW without GRACE_PERIOD past expiry puts the purchase ON_HOLD, a notification for no member is recorded and skipped"]
-    fn app_store_notifications() {}
+    use rb_kernel_core::codes;
 
-    #[test]
-    #[ignore = "test ticket: restore_each verifies at most 20 items, skips 4xx failures, stops on STORE_UNAVAILABLE or a 5xx, and returns the first failure only when none was restored"]
-    fn restore_each_rules() {}
+    use super::restore_each;
+    use crate::app::testing::*;
+    use crate::domain::errors;
+
+    #[tokio::test]
+    async fn verify_app_store_purchase_cases() {
+        let Some(h) = Harness::with_db() else { return };
+        let (u, other) = (h.user(), h.user());
+        // Forged JWS.
+        let e = h
+            .cases
+            .verify_app_store_purchase(&u, "forged")
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, codes::INVALID_PURCHASE));
+        // No app account token.
+        h.app_purchase("s0", h.subscription("o0", "bp_premium_1m", ""));
+        let e = h
+            .cases
+            .verify_app_store_purchase(&u, "s0")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        // Another member's token.
+        h.app_purchase("s1", h.subscription("o1", "bp_premium_1m", &other));
+        let e = h
+            .cases
+            .verify_app_store_purchase(&u, "s1")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (409, codes::PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT)
+        );
+        assert!(h.repo.state().txs.is_empty());
+        // The token is the member id, case-insensitively; a valid one grants PREMIUM.
+        h.app_purchase(
+            "s2",
+            h.subscription("o2", "bp_premium_1m", &u.to_uppercase()),
+        );
+        let s = h.cases.verify_app_store_purchase(&u, "s2").await.unwrap();
+        assert_eq!(s.plan, "PREMIUM");
+        assert_eq!(s.store.as_deref(), Some("APP_STORE"));
+        assert_eq!(s.status.as_deref(), Some("ACTIVE"));
+        // The store down is a 503.
+        h.app.set_unavailable(true);
+        let e = h
+            .cases
+            .verify_app_store_purchase(&u, "s2")
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (503, codes::STORE_UNAVAILABLE));
+    }
+
+    #[tokio::test]
+    async fn app_store_notifications() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        h.app_purchase("s1", h.subscription("o1", "bp_premium_1m", &u));
+        h.cases.verify_app_store_purchase(&u, "s1").await.unwrap();
+        let status = |h: &Harness, o: &str| h.repo.tx_of("APP_STORE", o).unwrap().status;
+        // Forged, or without a uuid or type: INVALID_PURCHASE.
+        let e = h
+            .cases
+            .handle_app_store_notification("nope")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        h.app_notification("p-empty", "", "REFUND", "", "s1");
+        let e = h
+            .cases
+            .handle_app_store_notification("p-empty")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        // A type that is not handled is recorded and processed, nothing applied.
+        h.app_notification("p-price", "n-price", "PRICE_INCREASE", "", "s1");
+        h.cases
+            .handle_app_store_notification("p-price")
+            .await
+            .unwrap();
+        assert_eq!(h.repo.state().notes.len(), 1);
+        assert!(h.repo.state().notes[0].processed_at.is_some());
+        assert_eq!(status(&h, "o1"), "ACTIVE");
+        // REFUND revokes; a replay of the same uuid is a no-op.
+        h.app_notification("p-refund", "n-refund", "REFUND", "", "s1");
+        h.cases
+            .handle_app_store_notification("p-refund")
+            .await
+            .unwrap();
+        assert_eq!(status(&h, "o1"), "REVOKED");
+        assert!(
+            h.repo
+                .tx_of("APP_STORE", "o1")
+                .unwrap()
+                .revoked_at
+                .is_some()
+        );
+        h.repo.state().txs[0].status = "ACTIVE".into();
+        h.cases
+            .handle_app_store_notification("p-refund")
+            .await
+            .unwrap();
+        assert_eq!(status(&h, "o1"), "ACTIVE");
+        assert_eq!(h.repo.state().notes.len(), 2);
+        // REVOKE too.
+        h.app_notification("p-revoke", "n-revoke", "REVOKE", "", "s1");
+        h.cases
+            .handle_app_store_notification("p-revoke")
+            .await
+            .unwrap();
+        assert_eq!(status(&h, "o1"), "REVOKED");
+        // DID_FAIL_TO_RENEW past expiry: ON_HOLD, unless the subtype is GRACE_PERIOD.
+        let mut late = h.subscription("o1", "bp_premium_1m", &u);
+        late.expires_at = h.now() - chrono::Duration::hours(1);
+        h.app.set_subscription(late);
+        h.app_notification(
+            "p-grace",
+            "n-grace",
+            "DID_FAIL_TO_RENEW",
+            "GRACE_PERIOD",
+            "s1",
+        );
+        h.cases
+            .handle_app_store_notification("p-grace")
+            .await
+            .unwrap();
+        assert_eq!(status(&h, "o1"), "ACTIVE");
+        h.app_notification("p-fail", "n-fail", "DID_FAIL_TO_RENEW", "", "s1");
+        h.cases
+            .handle_app_store_notification("p-fail")
+            .await
+            .unwrap();
+        assert_eq!(status(&h, "o1"), "ON_HOLD");
+        // A notification for no member is recorded and skipped.
+        h.app_purchase("s9", h.subscription("o9", "bp_premium_1m", &new_id()));
+        h.app_notification("p-nobody", "n-nobody", "SUBSCRIBED", "", "s9");
+        h.cases
+            .handle_app_store_notification("p-nobody")
+            .await
+            .unwrap();
+        assert!(h.repo.tx_of("APP_STORE", "o9").is_none());
+        let notes = h.repo.state().notes.clone();
+        let n = notes
+            .iter()
+            .find(|n| n.notification_id == "n-nobody")
+            .unwrap();
+        assert!(n.processed_at.is_some());
+        // A member known by the account token only: SUBSCRIBED creates the purchase.
+        let v = h.user();
+        h.app_purchase("s8", h.subscription("o8", "bp_premium_1m", &v));
+        h.app_notification("p-new", "n-new", "SUBSCRIBED", "", "s8");
+        h.cases
+            .handle_app_store_notification("p-new")
+            .await
+            .unwrap();
+        assert_eq!(h.repo.tx_of("APP_STORE", "o8").unwrap().user_id, v);
+    }
+
+    #[tokio::test]
+    async fn restore_each_rules() {
+        let items: Vec<String> = (0..25).map(|i| i.to_string()).collect();
+        // At most 20 are verified.
+        let calls = AtomicUsize::new(0);
+        restore_each(&items, |_| async {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        })
+        .await
+        .unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 20);
+        // 4xx failures are skipped; one restored is a success.
+        let r = restore_each(&items[..3], |i| async move {
+            if i == "1" {
+                Ok(())
+            } else {
+                Err(errors::invalid_purchase())
+            }
+        })
+        .await;
+        assert!(r.is_ok());
+        // None restored: the first failure.
+        let e = restore_each(&items[..3], |i| async move {
+            if i == "0" {
+                Err(errors::purchase_belongs_to_another_account())
+            } else {
+                Err(errors::invalid_purchase())
+            }
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(e.code(), codes::PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT);
+        // STORE_UNAVAILABLE stops at once, even after a restore.
+        let calls = AtomicUsize::new(0);
+        let e = restore_each(&items, |i| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            async move {
+                if i == "2" {
+                    Err(errors::store_unavailable())
+                } else {
+                    Ok(())
+                }
+            }
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(e.code(), codes::STORE_UNAVAILABLE);
+        assert_eq!(calls.load(Ordering::SeqCst), 3);
+        // So does a 5xx.
+        let e = restore_each(&items, |_| async {
+            Err(rb_kernel_core::AppError::internal("boom"))
+        })
+        .await
+        .unwrap_err();
+        assert!(e.is_server_error());
+        // Nothing to restore is fine.
+        assert!(restore_each(&[], |_| async { Ok(()) }).await.is_ok());
+    }
 }

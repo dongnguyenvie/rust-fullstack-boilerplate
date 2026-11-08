@@ -290,11 +290,261 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: verify_play_purchase: a pending purchase or another product is INVALID_PURCHASE, another member's account id is 409, a valid one grants, ends the linked purchase and acknowledges once"]
-    fn verify_play_purchase_cases() {}
+    use base64::Engine;
+    use base64::engine::general_purpose::STANDARD;
+    use rb_kernel_core::codes;
+    use serde_json::json;
 
-    #[test]
-    #[ignore = "test ticket: handle_play_push: bad base64 or JSON is INVALID_PURCHASE; a replayed messageId is a no-op; SUBSCRIPTION_REVOKED revokes; a voided subscription revokes the stored purchase; another package is recorded and ignored; a 4xx apply is dropped, a 5xx returned"]
-    fn play_push_cases() {}
+    use super::PlayPush;
+    use crate::app::testing::*;
+
+    fn push(id: &str, body: serde_json::Value) -> PlayPush {
+        PlayPush {
+            message_id: id.into(),
+            data: STANDARD.encode(body.to_string()),
+        }
+    }
+
+    fn sub_note(token: &str, kind: i64) -> serde_json::Value {
+        json!({
+            "packageName": PACKAGE,
+            "subscriptionNotification": {"notificationType": kind, "purchaseToken": token}
+        })
+    }
+
+    #[tokio::test]
+    async fn verify_play_purchase_cases() {
+        let Some(h) = Harness::with_db() else { return };
+        let (u, other) = (h.user(), h.user());
+        // Unknown token.
+        let e = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "x")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        // Pending, or another product.
+        let mut pending = h.subscription("t1", "bp_premium_1m", &u);
+        pending.pending = true;
+        h.play_purchase(pending);
+        let e = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t1")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        h.play_purchase(h.subscription("t2", "bp_premium_6m", &u));
+        let e = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t2")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        // Another member's account id.
+        h.play_purchase(h.subscription("t3", "bp_premium_1m", &other));
+        let e = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t3")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (409, codes::PURCHASE_BELONGS_TO_ANOTHER_ACCOUNT)
+        );
+        assert!(!h.play.is_acknowledged("bp_premium_1m", "t3"));
+        // A valid one grants, ends the linked purchase and acknowledges.
+        h.seed(
+            &u,
+            "PLAY_STORE",
+            "old",
+            "ACTIVE",
+            h.now() + chrono::Duration::days(5),
+        );
+        let mut st = h.subscription("t4", "bp_premium_1m", &u);
+        st.linked_purchase_token = "old".into();
+        h.play_purchase(st);
+        let s = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t4")
+            .await
+            .unwrap();
+        assert_eq!(
+            (s.plan.as_str(), s.store.as_deref()),
+            ("PREMIUM", Some("PLAY_STORE"))
+        );
+        assert!(h.play.is_acknowledged("bp_premium_1m", "t4"));
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "old").unwrap().status, "EXPIRED");
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "t4").unwrap().status, "ACTIVE");
+        // A linked purchase of another member is left alone.
+        h.seed(
+            &other,
+            "PLAY_STORE",
+            "theirs",
+            "ACTIVE",
+            h.now() + chrono::Duration::days(5),
+        );
+        let mut st = h.subscription("t5", "bp_premium_1m", &u);
+        st.linked_purchase_token = "theirs".into();
+        h.play_purchase(st);
+        h.cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t5")
+            .await
+            .unwrap();
+        assert_eq!(
+            h.repo.tx_of("PLAY_STORE", "theirs").unwrap().status,
+            "ACTIVE"
+        );
+        // The store down.
+        h.play.set_unavailable(true);
+        let e = h
+            .cases
+            .verify_play_purchase(&u, "bp_premium_1m", "t4")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::STORE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn play_push_cases() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        // Empty, bad base64, bad JSON.
+        for p in [
+            PlayPush::default(),
+            PlayPush {
+                message_id: "m".into(),
+                data: "%%%".into(),
+            },
+            PlayPush {
+                message_id: "m".into(),
+                data: STANDARD.encode("not json"),
+            },
+        ] {
+            let e = h.cases.handle_play_push(&p).await.unwrap_err();
+            assert_eq!(e.code(), codes::INVALID_PURCHASE);
+        }
+        assert!(h.repo.state().notes.is_empty());
+        // A purchase notification for a member known by the account token creates it.
+        h.play_purchase(h.subscription("t1", "bp_premium_1m", &u));
+        h.cases
+            .handle_play_push(&push("m1", sub_note("t1", 4)))
+            .await
+            .unwrap();
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "t1").unwrap().user_id, u);
+        assert!(h.play.is_acknowledged("bp_premium_1m", "t1"));
+        let notes = h.repo.state().notes.clone();
+        assert_eq!(notes[0].r#type, "SUBSCRIPTION_PURCHASED");
+        assert!(notes[0].processed_at.is_some());
+        // A replayed message id is a no-op.
+        h.repo.state().txs[0].status = "EXPIRED".into();
+        h.cases
+            .handle_play_push(&push("m1", sub_note("t1", 2)))
+            .await
+            .unwrap();
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "t1").unwrap().status, "EXPIRED");
+        // SUBSCRIPTION_REVOKED revokes.
+        h.cases
+            .handle_play_push(&push("m2", sub_note("t1", 12)))
+            .await
+            .unwrap();
+        let t = h.repo.tx_of("PLAY_STORE", "t1").unwrap();
+        assert_eq!(t.status, "REVOKED");
+        assert!(!t.auto_renew);
+        // A voided subscription revokes the stored purchase; a voided one-time product is ignored.
+        h.play_purchase(h.subscription("t2", "bp_premium_1m", &u));
+        h.cases
+            .handle_play_push(&push("m3", sub_note("t2", 4)))
+            .await
+            .unwrap();
+        let voided = |token: &str, kind: i64| {
+            json!({
+                "packageName": PACKAGE,
+                "voidedPurchaseNotification": {"purchaseToken": token, "productType": kind}
+            })
+        };
+        h.cases
+            .handle_play_push(&push("m4", voided("t2", 2)))
+            .await
+            .unwrap();
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "t2").unwrap().status, "ACTIVE");
+        h.cases
+            .handle_play_push(&push("m5", voided("t2", 1)))
+            .await
+            .unwrap();
+        assert_eq!(h.repo.tx_of("PLAY_STORE", "t2").unwrap().status, "REVOKED");
+        assert_eq!(
+            h.repo
+                .state()
+                .notes
+                .iter()
+                .find(|n| n.notification_id == "m5")
+                .unwrap()
+                .r#type,
+            "VOIDED_PURCHASE"
+        );
+        // Another package, a test notification and an empty one are recorded and ignored.
+        h.play_purchase(h.subscription("t3", "bp_premium_1m", &u));
+        let mut foreign = sub_note("t3", 4);
+        foreign["packageName"] = json!("com.other");
+        h.cases
+            .handle_play_push(&push("m6", foreign))
+            .await
+            .unwrap();
+        assert!(h.repo.tx_of("PLAY_STORE", "t3").is_none());
+        h.cases
+            .handle_play_push(&push(
+                "m7",
+                json!({"packageName": PACKAGE, "testNotification": {"version": "1.0"}}),
+            ))
+            .await
+            .unwrap();
+        h.cases
+            .handle_play_push(&push("m8", json!({})))
+            .await
+            .unwrap();
+        let notes = h.repo.state().notes.clone();
+        for (id, kind) in [
+            ("m6", "SUBSCRIPTION_PURCHASED"),
+            ("m7", "TEST"),
+            ("m8", "OTHER"),
+        ] {
+            let n = notes.iter().find(|n| n.notification_id == id).unwrap();
+            assert_eq!(n.r#type, kind);
+            assert!(n.processed_at.is_some());
+        }
+        // A 4xx apply is dropped (unknown product), the notification still processed.
+        h.play_purchase(h.subscription("t4", "bp_premium_3m", &u));
+        h.cases
+            .handle_play_push(&push("m9", sub_note("t4", 4)))
+            .await
+            .unwrap();
+        assert!(h.repo.tx_of("PLAY_STORE", "t4").is_none());
+        let n = h
+            .repo
+            .state()
+            .notes
+            .iter()
+            .find(|n| n.notification_id == "m9")
+            .cloned()
+            .unwrap();
+        assert!(n.processed_at.is_some());
+        // A 5xx is returned for Pub/Sub to retry.
+        h.play_purchase(h.subscription("t5", "bp_premium_1m", &u));
+        h.play.set_unavailable(true);
+        let e = h
+            .cases
+            .handle_play_push(&push("m10", sub_note("t5", 4)))
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::STORE_UNAVAILABLE);
+        let n = h
+            .repo
+            .state()
+            .notes
+            .iter()
+            .find(|n| n.notification_id == "m10")
+            .cloned()
+            .unwrap();
+        assert!(n.processed_at.is_none());
+    }
 }

@@ -3,18 +3,21 @@ title: "RB-7.18 Tests H: subscriptions unit stubs with in-memory harness"
 id: RB-7.18
 kind: phase
 plan: RB-7
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-7.12]
+owner: Nolan
+branch: task/rb-7-18
+blocked_by: [RB-7.12, RB-7.20]
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 18
+started: "2026-11-08"
+rerun: yes
+minutes: 0
 ---
 
 # RB-7.18 Tests H: subscriptions unit stubs with in-memory harness
@@ -60,3 +63,6 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of s
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-7.20

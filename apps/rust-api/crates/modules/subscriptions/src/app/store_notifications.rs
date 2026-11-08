@@ -48,11 +48,64 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: claim_notification: a processed notification is not claimed, an unprocessed one reuses its id, a concurrent insert loses"]
-    fn claim_notification_cases() {}
+    use crate::app::testing::*;
+    use crate::domain::StoreNotification;
 
-    #[test]
-    #[ignore = "test ticket: user_from_account_token: a non-uuid or unknown member is empty, a known member is lowercased"]
-    fn account_token_cases() {}
+    fn note(h: &Harness, id: &str) -> StoreNotification {
+        StoreNotification {
+            id: new_id(),
+            store: "APP_STORE".into(),
+            notification_id: id.into(),
+            r#type: "SUBSCRIBED".into(),
+            subtype: None,
+            payload: serde_json::json!({}),
+            received_at: h.now(),
+            processed_at: None,
+            created_at: h.now(),
+        }
+    }
+
+    #[tokio::test]
+    async fn claim_notification_cases() {
+        let h = Harness::new();
+        // A new one is claimed and stored.
+        let mut n = note(&h, "n1");
+        assert!(h.cases.claim_notification(&mut n).await.unwrap());
+        assert_eq!(h.repo.state().notes.len(), 1);
+        // Unprocessed: the earlier row is reused (the id is taken), claimed again.
+        let first = n.id.clone();
+        let mut again = note(&h, "n1");
+        assert!(h.cases.claim_notification(&mut again).await.unwrap());
+        assert_eq!(again.id, first);
+        assert_eq!(h.repo.state().notes.len(), 1);
+        // Processed: not claimed.
+        h.repo.state().notes[0].processed_at = Some(h.now());
+        let mut replay = note(&h, "n1");
+        assert!(!h.cases.claim_notification(&mut replay).await.unwrap());
+        // A concurrent insert loses.
+        h.repo.state().notification_race = true;
+        let mut raced = note(&h, "n2");
+        assert!(!h.cases.claim_notification(&mut raced).await.unwrap());
+    }
+
+    #[tokio::test]
+    async fn account_token_cases() {
+        let h = Harness::new();
+        let known = h.user();
+        let unknown = new_id();
+        for bad in ["", "not-a-uuid", unknown.as_str()] {
+            assert_eq!(h.cases.user_from_account_token(bad).await.unwrap(), "");
+        }
+        assert_eq!(
+            h.cases
+                .user_from_account_token(&known.to_uppercase())
+                .await
+                .unwrap(),
+            known
+        );
+        assert_eq!(
+            h.cases.user_from_account_token(&known).await.unwrap(),
+            known
+        );
+    }
 }

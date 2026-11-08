@@ -6,6 +6,8 @@ mod my_subscription;
 mod restore_purchases;
 mod schemas;
 mod subscription_products;
+#[cfg(test)]
+pub(crate) mod testcall;
 mod verify_app_store_purchase;
 mod verify_play_purchase;
 mod webhooks;
