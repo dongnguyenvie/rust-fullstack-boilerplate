@@ -6,10 +6,10 @@ priority: P1
 owner:
 specs: [ENG-36, ENG-590, CHA-1]
 mode: coordinated
-planBranch: plan/rb-6
+planBranch: plan/rb-3
 created: 2026-11-07
 order: 6
-updated: "2026-11-07"
+updated: "2026-11-08"
 ---
 
 # RB-6 Port the realtime module to the Rust API
@@ -68,8 +68,8 @@ One implementation phase: the module is small and the hub exists; a split would 
 
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
-| [RB-6.1](./phase-01-module-realtime-socket-operation-token-check) | Module realtime: socket operation, token check, catalog, session-close listeners | rust | sonnet | no | RB-3.12 |
-| [RB-6.2](./phase-02-tests-realtime-contract-socket-flows-listeners) | Tests: realtime contract, socket flows, listeners, cluster fan-out; close RB-6 | test | sonnet | no | RB-6.1 |
+| [RB-6.1](./phase-01-module-realtime-socket-operation-token-check) | Module realtime: socket operation, token check, catalog, session-close listeners | rust | sonnet | no | — |
+| [RB-6.2](./phase-02-tests-realtime-contract-socket-flows-listeners) | Tests: realtime contract, socket flows, listeners, cluster fan-out; close RB-6 | test | sonnet | no | RB-6.1, RB-3.12 |
 <!-- phases:end -->
 
 ## Success criteria

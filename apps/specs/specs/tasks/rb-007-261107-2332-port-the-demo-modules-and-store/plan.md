@@ -6,10 +6,10 @@ priority: P1
 owner:
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 mode: coordinated
-planBranch: plan/rb-7
+planBranch: plan/rb-3
 created: 2026-11-07
 order: 7
-updated: "2026-11-07"
+updated: "2026-11-08"
 ---
 
 # RB-7 Port the demo modules and store verification to the Rust API
@@ -107,9 +107,9 @@ Waves: RB-7.1, RB-7.2, RB-7.3 → RB-7.4, RB-7.6 → RB-7.5, RB-7.7, RB-7.8 → 
 
 | Phase | Title | Area | Model | Brainstorm | Blocked by |
 |---|---|---|---|---|---|
-| [RB-7.1](./phase-01-crate-rb-infra-storeverify-app-store) | Crate rb_infra_storeverify: App Store and Google Play lookups, fake driver, contract suite | rust | opus | no | RB-3.12, RB-5.8 |
-| [RB-7.2](./phase-02-module-safety-blocks-reports-flags-auto) | Module safety: blocks, reports, flags, auto-hide, safety events | rust | sonnet | no | RB-3.12, RB-5.8 |
-| [RB-7.3](./phase-03-module-photos-uploads-gallery-reorder-delete) | Module photos: uploads, gallery, reorder, delete | rust | sonnet | no | RB-3.12, RB-5.8 |
+| [RB-7.1](./phase-01-crate-rb-infra-storeverify-app-store) | Crate rb_infra_storeverify: App Store and Google Play lookups, fake driver, contract suite | rust | opus | no | — |
+| [RB-7.2](./phase-02-module-safety-blocks-reports-flags-auto) | Module safety: blocks, reports, flags, auto-hide, safety events | rust | sonnet | no | RB-5.3 |
+| [RB-7.3](./phase-03-module-photos-uploads-gallery-reorder-delete) | Module photos: uploads, gallery, reorder, delete | rust | sonnet | no | RB-5.1 |
 | [RB-7.4](./phase-04-module-chats-a-conversations-messages-send) | Module chats A: conversations, messages, send, unsend, chat photo uploads | rust | sonnet | no | RB-7.2 |
 | [RB-7.5](./phase-05-module-chats-b-read-state-typing) | Module chats B: read state, typing, viewing, unread summary, retention, export, admin counts | rust | sonnet | no | RB-7.4 |
 | [RB-7.6](./phase-06-module-moderation-a-actions-ban-list) | Module moderation A: actions, ban list, notices, appeals, suspension jobs | rust | sonnet | no | RB-7.2 |
