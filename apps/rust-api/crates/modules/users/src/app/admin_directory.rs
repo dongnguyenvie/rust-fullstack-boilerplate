@@ -341,12 +341,12 @@ mod tests {
                     status,
                 )
                 .await;
-                sqlx::query("UPDATE users SET first_name = $2 WHERE id = $1::uuid")
-                    .bind(&id)
-                    .bind(n)
-                    .execute(db.pool())
-                    .await
-                    .unwrap();
+                rb_kernel_testkit::exec(
+                    &db,
+                    "UPDATE users SET first_name = $2 WHERE id = $1::uuid",
+                    &[(&id).into(), (&n).into()],
+                )
+                .await;
                 id
             }
         };
@@ -442,11 +442,12 @@ mod tests {
     }
 
     async fn db_email(db: &rb_kernel_db::Db, id: &str) -> String {
-        sqlx::query_scalar("SELECT email FROM users WHERE id = $1::uuid")
-            .bind(id)
-            .fetch_one(db.pool())
-            .await
-            .unwrap()
+        rb_kernel_testkit::fetch_string(
+            db,
+            "SELECT email FROM users WHERE id = $1::uuid",
+            &[id.into()],
+        )
+        .await
     }
 
     #[tokio::test]

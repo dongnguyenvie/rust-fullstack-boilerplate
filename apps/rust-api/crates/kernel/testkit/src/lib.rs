@@ -25,6 +25,75 @@ pub fn db() -> Option<Db> {
     Some(Db::connect_lazy(&opts).expect("TEST_DATABASE_URL"))
 }
 
+/// A bind value of [`exec`] and the `fetch_*` helpers (module tests keep sqlx out of `app`, ENG-582).
+pub enum Arg<'a> {
+    Str(&'a str),
+    Time(DateTime<Utc>),
+}
+
+impl<'a> From<&'a str> for Arg<'a> {
+    fn from(v: &'a str) -> Self {
+        Arg::Str(v)
+    }
+}
+
+impl<'a> From<&'a String> for Arg<'a> {
+    fn from(v: &'a String) -> Self {
+        Arg::Str(v.as_str())
+    }
+}
+
+impl From<DateTime<Utc>> for Arg<'_> {
+    fn from(v: DateTime<Utc>) -> Self {
+        Arg::Time(v)
+    }
+}
+
+macro_rules! bind_all {
+    ($q:expr, $args:expr) => {{
+        let mut q = $q;
+        for a in $args {
+            q = match a {
+                Arg::Str(v) => q.bind(*v),
+                Arg::Time(v) => q.bind(*v),
+            };
+        }
+        q
+    }};
+}
+
+/// Runs one statement with positional binds (`$1`, `$2`, ...).
+pub async fn exec(db: &Db, sql: &str, args: &[Arg<'_>]) {
+    bind_all!(sqlx::query(sql), args)
+        .execute(db.pool())
+        .await
+        .expect("exec");
+}
+
+/// The one text value of a query.
+pub async fn fetch_string(db: &Db, sql: &str, args: &[Arg<'_>]) -> String {
+    bind_all!(sqlx::query_scalar(sql), args)
+        .fetch_one(db.pool())
+        .await
+        .expect("fetch_string")
+}
+
+/// The one count of a query.
+pub async fn fetch_i64(db: &Db, sql: &str, args: &[Arg<'_>]) -> i64 {
+    bind_all!(sqlx::query_scalar(sql), args)
+        .fetch_one(db.pool())
+        .await
+        .expect("fetch_i64")
+}
+
+/// The one (text, bool) row of a query.
+pub async fn fetch_string_bool(db: &Db, sql: &str, args: &[Arg<'_>]) -> (String, bool) {
+    bind_all!(sqlx::query_as(sql), args)
+        .fetch_one(db.pool())
+        .await
+        .expect("fetch_string_bool")
+}
+
 /// A unique address in the `example.test` domain.
 pub fn email(tag: &str) -> String {
     format!("{tag}-{}@example.test", ids::new_string())
