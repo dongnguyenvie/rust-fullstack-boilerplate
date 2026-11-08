@@ -11,7 +11,7 @@ pub use doubles::{CaptureMailer, FakePush, MemoryStore};
 
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_core::ids;
-use rb_kernel_db::{Db, DbOptions};
+use rb_kernel_db::{ConstraintKind, Db, DbError, DbOptions};
 
 /// The pool of `TEST_DATABASE_URL`, or `None` (the suite prints that it is skipped).
 pub fn db() -> Option<Db> {
@@ -23,6 +23,16 @@ pub fn db() -> Option<Db> {
     opts.min_connections = 0;
     opts.max_connections = 5;
     Some(Db::connect_lazy(&opts).expect("TEST_DATABASE_URL"))
+}
+
+/// A unique-constraint failure as Postgres reports it, for in-memory repositories that fake a
+/// lost insert race (module tests keep sqlx out of `app`, ENG-582).
+pub fn unique_violation() -> DbError {
+    DbError::Constraint {
+        kind: ConstraintKind::Unique,
+        constraint: "unique".into(),
+        source: sqlx::Error::RowNotFound,
+    }
 }
 
 /// A bind value of [`exec`] and the `fetch_*` helpers (module tests keep sqlx out of `app`, ENG-582).

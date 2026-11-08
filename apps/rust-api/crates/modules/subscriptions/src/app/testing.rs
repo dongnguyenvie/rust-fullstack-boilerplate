@@ -21,7 +21,7 @@ use rb_infra_storeverify::fake::{FakeAppStore, FakeGooglePlay};
 use rb_infra_storeverify::{AppNotification, AppTransaction, Stores, Subscription};
 use rb_kernel_core::enums::{StoreEnvironment, StoreTransactionStatus};
 use rb_kernel_core::{AppError, Clock, ids};
-use rb_kernel_db::{Conn, ConstraintKind, Db, DbError, DbOptions, Tx};
+use rb_kernel_db::{Conn, Db, DbError, DbOptions, Tx};
 use rb_kernel_http::{Guards, MemberPrincipal, MemberValidator};
 use rb_mod_subscriptions_port::{ExportEntitlement, ExportTransaction, SubscriptionsExport};
 
@@ -60,14 +60,7 @@ impl Clock for FixedClock {
     }
 }
 
-/// A failure of a unique constraint, as Postgres reports it.
-pub fn unique_violation() -> DbError {
-    DbError::Constraint {
-        kind: ConstraintKind::Unique,
-        constraint: "unique".into(),
-        source: sqlx::Error::RowNotFound,
-    }
-}
+pub use rb_kernel_testkit::unique_violation;
 
 fn is_current(status: &str) -> bool {
     status == "ACTIVE" || status == "GRACE"
