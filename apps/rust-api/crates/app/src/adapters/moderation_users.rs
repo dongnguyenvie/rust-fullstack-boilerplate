@@ -15,7 +15,7 @@ use rb_kernel_core::AppError;
 use rb_kernel_core::enums::{AuthProvider, MemberStatus};
 use rb_kernel_db::{Conn, Db, DbError, Tx, first};
 use rb_kernel_platform::Deps;
-use rb_mod_auth::{AccountsProvider, AuthModule};
+use rb_mod_auth::AccountsProvider;
 use rb_mod_moderation::domain::ban::{KIND_EMAIL, KIND_PHONE, KIND_PROVIDER_SUBJECT};
 use rb_mod_moderation::domain::{IdentityValue, MemberState, Transition};
 use rb_mod_moderation::{Accounts, MemberInfo};
@@ -39,7 +39,7 @@ impl ModerationUsers {
 
     fn auth(&self) -> &Arc<AccountsProvider> {
         self.auth.get_or_init(|| {
-            AuthModule::new(
+            rb_mod_auth::accounts_provider(
                 &self.deps,
                 rb_mod_auth::Consumers {
                     members: Arc::new(AuthUsers::new(&self.deps)),
@@ -48,7 +48,6 @@ impl ModerationUsers {
                     appeals: Arc::new(AuthModeration::new(&self.deps)),
                 },
             )
-            .accounts()
         })
     }
 }

@@ -10,7 +10,7 @@ use rb_kernel_core::enums::{FacebookTokenKind, Locale};
 use rb_kernel_db::Conn;
 use rb_kernel_platform::Deps;
 use rb_mod_auth::port::{BanListQuery, OtpChallenge, ParsedPhone, UserIdentity, VerifiedIdentity};
-use rb_mod_auth::{AccountsProvider, AuthModule, ConsentProvider};
+use rb_mod_auth::{AccountsProvider, ConsentProvider};
 use rb_mod_users::{
     Accounts, AppleGrant, AuthPayload, ClientMeta, ConsentCheck, DeviceInput, UserSession,
 };
@@ -36,12 +36,9 @@ impl UsersAuth {
         }
     }
 
-    // TODO(RB-3.5): the built auth module binds its member validator into the shared guards a
-    // second time (the first build wins and logs); an `accounts_provider(deps, consumers)` helper
-    // in `rb_mod_auth`, like `consent_provider`, removes the extra build.
     fn accounts(&self) -> &Arc<AccountsProvider> {
         self.accounts.get_or_init(|| {
-            AuthModule::new(
+            rb_mod_auth::accounts_provider(
                 &self.deps,
                 rb_mod_auth::Consumers {
                     members: Arc::new(AuthUsers::new(&self.deps)),
@@ -50,7 +47,6 @@ impl UsersAuth {
                     appeals: Arc::new(AuthModeration::new(&self.deps)),
                 },
             )
-            .accounts()
         })
     }
 }
