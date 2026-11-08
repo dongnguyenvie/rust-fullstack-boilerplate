@@ -74,11 +74,51 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: phone_countries lists SMS_ALLOWED_COUNTRIES (VN when empty) with dial codes like Go"]
-    fn phone_countries_list() {}
+    use crate::app::testing::Harness;
+    use crate::app::{IdpSettings, PhoneCountry};
 
-    #[test]
-    #[ignore = "test ticket: unit: parse_phone matches Go for VN local and + numbers, INVALID_PHONE, PHONE_COUNTRY_NOT_ALLOWED, prefix"]
-    fn parse_phone_parity() {}
+    fn with(countries: &[&str]) -> Harness {
+        Harness::with(
+            IdpSettings::default(),
+            countries.iter().map(|c| (*c).to_owned()).collect(),
+        )
+    }
+
+    #[tokio::test]
+    async fn phone_countries_list() {
+        let empty = with(&[]).cases.phone_countries();
+        assert_eq!(
+            empty,
+            vec![PhoneCountry {
+                code: "VN".into(),
+                dial_code: "84".into()
+            }]
+        );
+        let two = with(&["US", "VN"]).cases.phone_countries();
+        assert_eq!(two[0].dial_code, "1");
+        assert_eq!(two[1].dial_code, "84");
+        assert_eq!(with(&["ZZ"]).cases.phone_countries()[0].dial_code, "0");
+    }
+
+    #[tokio::test]
+    async fn parse_phone_parity() {
+        let h = with(&[]);
+        let local = h.cases.parse_phone("0912345678", "VN").unwrap();
+        assert_eq!(local.e164, "+84912345678");
+        assert_eq!(local.country, "VN");
+        assert_eq!(local.prefix, "849123");
+        let plus = h.cases.parse_phone(" +84 912 345 678 ", "").unwrap();
+        assert_eq!(plus.e164, "+84912345678");
+        assert_eq!(
+            h.cases.parse_phone("12", "VN").unwrap_err().code(),
+            "INVALID_PHONE"
+        );
+        assert_eq!(
+            h.cases.parse_phone("abc", "VN").unwrap_err().code(),
+            "INVALID_PHONE"
+        );
+        let us = h.cases.parse_phone("+14155552671", "").unwrap_err();
+        assert_eq!(us.code(), "PHONE_COUNTRY_NOT_ALLOWED");
+        assert!(with(&["US"]).cases.parse_phone("+14155552671", "").is_ok());
+    }
 }

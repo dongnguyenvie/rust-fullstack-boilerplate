@@ -161,11 +161,97 @@ fn refused(provider: &str, e: &IdpError) -> AppError {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: each verify answers INVALID_ID_TOKEN when its provider ids are not configured or the verifier fails"]
-    fn unconfigured_or_failed() {}
+    use crate::app::IdpSettings;
+    use crate::app::testing::Harness;
+    use rb_kernel_core::enums::FacebookTokenKind;
+    use rb_mod_auth_port::VerifiedIdentity;
 
-    #[test]
-    #[ignore = "test ticket: unit: verify_facebook LIMITED_LOGIN without nonce and ACCESS_TOKEN without secret are INVALID_ID_TOKEN"]
-    fn facebook_kind_rules() {}
+    fn ident() -> VerifiedIdentity {
+        VerifiedIdentity {
+            subject: "s1".into(),
+            email: Some("a@example.test".into()),
+            email_verified: true,
+            name: None,
+            audience: String::new(),
+        }
+    }
+
+    fn configured() -> IdpSettings {
+        IdpSettings {
+            google_client_ids: vec!["g".into()],
+            apple_audiences: vec!["a".into()],
+            facebook_app_id: "f".into(),
+            facebook_secret: "sec".into(),
+        }
+    }
+
+    fn invalid<T: std::fmt::Debug>(r: Result<T, rb_kernel_core::AppError>) {
+        let e = r.unwrap_err();
+        assert_eq!((e.status(), e.code()), (401, "INVALID_ID_TOKEN"));
+    }
+
+    #[tokio::test]
+    async fn unconfigured_or_failed() {
+        let off = Harness::new();
+        *off.verifier.0.lock().unwrap() = Some(ident());
+        invalid(off.cases.verify_google("t").await);
+        invalid(off.cases.verify_apple("t", "n").await);
+        invalid(
+            off.cases
+                .verify_facebook("t", FacebookTokenKind::AccessToken, "")
+                .await,
+        );
+
+        let on = Harness::with(configured(), vec![]);
+        invalid(on.cases.verify_google("t").await); // verifier fails
+        invalid(on.cases.verify_apple("t", "n").await);
+        invalid(
+            on.cases
+                .verify_facebook("t", FacebookTokenKind::AccessToken, "")
+                .await,
+        );
+        *on.verifier.0.lock().unwrap() = Some(ident());
+        assert_eq!(on.cases.verify_google("t").await.unwrap().subject, "s1");
+        assert_eq!(on.cases.verify_apple("t", "n").await.unwrap().subject, "s1");
+    }
+
+    #[tokio::test]
+    async fn facebook_kind_rules() {
+        let mut s = configured();
+        let h = Harness::with(s.clone(), vec![]);
+        *h.verifier.0.lock().unwrap() = Some(ident());
+        invalid(
+            h.cases
+                .verify_facebook("t", FacebookTokenKind::LimitedLogin, "")
+                .await,
+        );
+        assert!(
+            h.cases
+                .verify_facebook("t", FacebookTokenKind::LimitedLogin, "n")
+                .await
+                .is_ok()
+        );
+        assert!(
+            h.cases
+                .verify_facebook("t", FacebookTokenKind::AccessToken, "")
+                .await
+                .is_ok()
+        );
+        s.facebook_secret.clear();
+        let nosecret = Harness::with(s, vec![]);
+        *nosecret.verifier.0.lock().unwrap() = Some(ident());
+        invalid(
+            nosecret
+                .cases
+                .verify_facebook("t", FacebookTokenKind::AccessToken, "")
+                .await,
+        );
+        assert!(
+            nosecret
+                .cases
+                .verify_facebook("t", FacebookTokenKind::LimitedLogin, "n")
+                .await
+                .is_ok()
+        );
+    }
 }
