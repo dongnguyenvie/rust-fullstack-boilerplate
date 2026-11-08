@@ -55,7 +55,7 @@ async fn push_tokens_upsert_free_delete_disable() {
     assert_eq!(rows[0].token, t2);
 
     // a disabled token is re-enabled by the next upsert
-    s.disable_tokens(db.conn(), &[t2.clone()], Utc::now())
+    s.disable_tokens(db.conn(), std::slice::from_ref(&t2), Utc::now())
         .await
         .unwrap();
     assert!(s.active_tokens(db.conn(), &u).await.unwrap().is_empty());
@@ -467,7 +467,10 @@ async fn deliveries_and_stats() {
         user(&db).await,
     );
     // zero without deliveries
-    let st = s.campaign_stats(db.conn(), &[c.id.clone()]).await.unwrap();
+    let st = s
+        .campaign_stats(db.conn(), std::slice::from_ref(&c.id))
+        .await
+        .unwrap();
     assert_eq!(st[&c.id].recipients, 0);
     assert_eq!(st[&c.id].opened, 0);
 
@@ -480,7 +483,7 @@ async fn deliveries_and_stats() {
         .unwrap();
     // an existing (campaign, user) pair is skipped
     let dup = delivery(&c.id, &u1, "QUEUED");
-    s.create_deliveries(db.conn(), &[dup.clone()])
+    s.create_deliveries(db.conn(), std::slice::from_ref(&dup))
         .await
         .unwrap();
     assert!(s.find_delivery(db.conn(), &dup.id).await.unwrap().is_none());
@@ -576,7 +579,10 @@ async fn deliveries_and_stats() {
             .is_none()
     );
 
-    let st = s.campaign_stats(db.conn(), &[c.id.clone()]).await.unwrap();
+    let st = s
+        .campaign_stats(db.conn(), std::slice::from_ref(&c.id))
+        .await
+        .unwrap();
     let st = &st[&c.id];
     assert_eq!(
         (
