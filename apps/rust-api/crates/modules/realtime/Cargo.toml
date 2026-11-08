@@ -23,3 +23,9 @@ serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
 rb_mod_moderation_port = { path = "../moderation_port" }
+
+[dev-dependencies]
+rb_infra_pubsub = { path = "../../infra/pubsub", features = ["memory"] }
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true
+chrono.workspace = true
