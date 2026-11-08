@@ -23,7 +23,7 @@ pub fn consumers(deps: &Deps) -> Consumers {
     Consumers {
         members: Arc::new(SafetyMembers::new(deps)),
         snapshots: Arc::new(SafetyMembers::new(deps)),
-        conversations: Arc::new(SafetyChats),
+        conversations: Arc::new(SafetyChats::new(deps)),
         objects: Arc::new(SafetyObjects {
             storage: deps.storage.clone(),
         }),
@@ -114,24 +114,47 @@ impl Snapshots for SafetyMembers {
     }
 }
 
-/// No conversation until the chats module is ported.
-pub struct SafetyChats;
+/// The conversation reads of the chats provider.
+pub struct SafetyChats {
+    chats: Arc<rb_mod_chats::ChatsProvider>,
+}
+
+impl SafetyChats {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            chats: rb_mod_chats::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Conversations for SafetyChats {
-    // TODO(RB-7.4): chats port.
-    async fn shared(&self, _cid: &str, _a: &str, _b: &str) -> Result<bool, AppError> {
-        Ok(false)
+    async fn shared(&self, cid: &str, a: &str, b: &str) -> Result<bool, AppError> {
+        self.chats.shared(cid, a, b).await
     }
 
-    // TODO(RB-7.4): chats port.
-    async fn of_pair(&self, _a: &str, _b: &str) -> Result<Option<String>, AppError> {
-        Ok(None)
+    async fn of_pair(&self, a: &str, b: &str) -> Result<Option<String>, AppError> {
+        self.chats.of_pair(a, b).await
     }
 
-    // TODO(RB-7.4): chats port.
-    async fn last(&self, _cid: &str, _limit: i64) -> Result<(Vec<ChatMessage>, bool), AppError> {
-        Ok((Vec::new(), false))
+    async fn last(&self, cid: &str, limit: i64) -> Result<(Vec<ChatMessage>, bool), AppError> {
+        let (rows, more) = self.chats.last_messages(cid, limit).await?;
+        Ok((
+            rows.into_iter()
+                .map(|m| ChatMessage {
+                    id: m.id,
+                    sender_id: m.sender_id,
+                    kind: m.kind,
+                    text: m.text,
+                    created_at: m.created_at,
+                    photo_status: m.photo_status,
+                    photo_key: m.photo_key,
+                    photo_bucket: m.photo_bucket,
+                    unsent_at: m.unsent_at,
+                })
+                .collect(),
+            more,
+        ))
     }
 }
 

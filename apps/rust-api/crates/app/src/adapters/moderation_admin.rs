@@ -35,7 +35,7 @@ impl ModerationAdmin {
         self.reads.get_or_init(|| {
             AdminModule::with_sources(
                 &self.deps,
-                admin_users_consumers(),
+                admin_users_consumers(&self.deps),
                 metric_sources(&self.deps),
             )
             .moderation_reads()
