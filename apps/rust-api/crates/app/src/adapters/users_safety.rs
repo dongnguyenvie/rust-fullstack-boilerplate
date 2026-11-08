@@ -2,15 +2,26 @@
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
+use rb_mod_safety::SafetyProvider;
 use rb_mod_users::Blocks;
 
-/// No block until the safety module is ported.
-pub struct UsersSafety;
+/// The block reads of the safety provider.
+pub struct UsersSafety {
+    safety: SafetyProvider,
+}
+
+impl UsersSafety {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            safety: rb_mod_safety::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Blocks for UsersSafety {
-    // TODO(RB-7.2): list the members in a block with `user_id`, either way, through the safety port.
-    async fn blocked_ids(&self, _user_id: &str) -> Result<Vec<String>, AppError> {
-        Ok(Vec::new())
+    async fn blocked_ids(&self, user_id: &str) -> Result<Vec<String>, AppError> {
+        self.safety.blocked_ids(user_id).await
     }
 }

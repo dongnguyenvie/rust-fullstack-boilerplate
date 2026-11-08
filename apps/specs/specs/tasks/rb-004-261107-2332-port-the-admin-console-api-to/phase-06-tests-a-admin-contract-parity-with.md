@@ -62,6 +62,7 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+- RB-4.9 closed as a wrong ticket: the Rust job kinds follow ENG-102 (`admin.metrics-daily`, `admin.metrics-backfill`). The job-kind grep against Go must NOT be written: Go's dotted names violate ENG-102 and the two APIs share no queue store.
 
 ## Log
 
