@@ -308,6 +308,9 @@ try {
     ['openapi.yaml with the sample operations', ['--filter', 'api', 'openapi']],
   ])
     step(label, dir, 'pnpm', args);
+  // The clients read the Rust contract (RB-2.1), but the Go samples (until RB-2.3) are the only
+  // ones with the client-hook operations: point that file at the Go document inside this worktree.
+  copyFileSync(join(dir, 'apps/api/openapi.yaml'), join(dir, 'apps/rust-api/openapi.yaml'));
   for (const args of HOOK_SAMPLES) gen(args);
   rerun(HOOK_SAMPLES);
   for (const args of RUST_SAMPLES) gen(args);

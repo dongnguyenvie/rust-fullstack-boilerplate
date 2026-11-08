@@ -3,18 +3,21 @@ title: "RB-2.1 Clients on the Rust contract: Orval inputs and API checks"
 id: RB-2.1
 kind: phase
 plan: RB-2
-status: todo
+status: done
 area: infra
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-2-1
 blocked_by: [RB-1.20, RB-3.12, RB-4.8, RB-5.8, RB-6.2]
 specs: []
 created: 2026-11-07
 updated: "2026-11-08"
 order: 1
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 7
 ---
 
 # RB-2.1 Clients on the Rust contract: Orval inputs and API checks
@@ -63,7 +66,15 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 
 ## Notes
 
+- Done: both Orval inputs, `generate` (no Go: dropped `export:go` and `api openapi`), `check:rust-contract` / `check:contract` and `tools/check_contract` removed (the `check:schema-names` script already existed), `go_parity.rs` deleted, check-web-api / openapi-op reader point at `apps/rust-api/openapi.yaml`.
+- Outside Files owned: `scripts/gen/check.mjs` copies the Go `openapi.yaml` over `apps/rust-api/openapi.yaml` inside its throwaway worktree, because the Go sample operations (`sample`, `createSample`, ...) feed the client-hook samples; RB-2.3 drops it with the Go samples.
+- `.gitignore` keeps `apps/api/openapi.yaml` and `.prettierignore` too (Go still exists): RB-2.3.
+- Docs still naming `apps/api/openapi.yaml` / `check:rust-contract` (RB-2.4): CLAUDE.md (l.45, 57, 63), README.md:62, apps/mobile/CLAUDE.md:32, apps/web/CLAUDE.md:22, apps/rust-api/README.md:11, docs/{api,mobile,web,rust-api}-architecture.md, docs/new-project.md, docs/workflow.md (29, 114), ENG-23, 131, 545, 572, 592, 594 in engineering.md, comments in `port_inventory.rs`, `appconfig/src/http/mod.rs`, `scripts/gen/index.mjs`, `scripts/gen/rust/targets.mjs:179`, `scripts/gen/targets/{api,web,mobile}.mjs`, `scripts/setup.mjs:66`, `scripts/strip-terms.mjs:30`.
+- Not run: `PATH` without `go` check by hand; `pnpm generate` itself no longer calls go.
+
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
 - 2026-11-08 blocked → todo
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 7m: Orval inputs on rust-api/openapi.yaml, generate without Go, Go contract comparison and go_parity.rs retired

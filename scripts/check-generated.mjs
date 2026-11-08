@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * ENG-545: generated output is never committed. Fails on a tracked file that `.gitignore` matches:
- * `apps/api/openapi.yaml`, an Orval `__generated__` folder, the exported Go mail templates
+ * `apps/rust-api/openapi.yaml`, an Orval `__generated__` folder, the exported Go mail templates
  * (`component/mailer/templates/gen`), or anything else ignored that was added with `git add -f`. Untrack it with
  * `git rm --cached <path>`; `pnpm generate` rebuilds the generated files.
  *

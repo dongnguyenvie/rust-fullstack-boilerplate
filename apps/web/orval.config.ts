@@ -1,8 +1,8 @@
 import { defineConfig } from 'orval';
 
 /**
- * Service layer for the Go API, generated from `apps/api/openapi.yaml`
- * (`pnpm --filter api openapi`). Two outputs: the member app (member tags) and
+ * Service layer for the Rust API, generated from `apps/rust-api/openapi.yaml`
+ * (`pnpm --filter rust-api openapi`). Two outputs: the member app (member tags) and
  * the admin console (`admin-*` tags). Features call only the generated tag modules.
  */
 const MEMBER_TAGS = [
@@ -29,7 +29,7 @@ const ADMIN_TAGS = [
   'admin-users',
 ];
 
-const INPUT = '../api/openapi.yaml';
+const INPUT = '../rust-api/openapi.yaml';
 
 /** Spec fixes Orval needs. */
 function fixSpec(spec: any) {
