@@ -41,7 +41,39 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: acceptConsent writes a TERMS and a PRIVACY row; a stale pair is CONSENT_OUTDATED"]
-    fn accept_consent_rules() {}
+    use crate::app::LegalVersions;
+    use crate::app::testing::Harness;
+    use rb_mod_auth_port::ClientMeta;
+
+    fn pair(t: &str, p: &str) -> LegalVersions {
+        LegalVersions { terms: t.into(), privacy: p.into() }
+    }
+
+    #[tokio::test]
+    async fn accept_consent_rules() {
+        let Some(h) = Harness::with_db() else {
+            return;
+        };
+        let meta = ClientMeta { ip: "1.1.1.1".into(), user_agent: "ua".into(), ..Default::default() };
+        let e = h.cases.accept_consent("u1", &pair("t0", "p1"), &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (403, "CONSENT_OUTDATED"));
+        assert!(h.repo.consents.lock().unwrap().is_empty());
+        h.cases.accept_consent("u1", &pair("t1", "p1"), &meta).await.unwrap();
+        let mut rows: Vec<(String, String, Option<String>)> = h
+            .repo
+            .consents
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|c| (c.document.clone(), c.version.clone(), c.ip.clone()))
+            .collect();
+        rows.sort();
+        assert_eq!(
+            rows,
+            vec![
+                ("PRIVACY".to_owned(), "p1".to_owned(), Some("1.1.1.1".to_owned())),
+                ("TERMS".to_owned(), "t1".to_owned(), Some("1.1.1.1".to_owned())),
+            ]
+        );
+    }
 }

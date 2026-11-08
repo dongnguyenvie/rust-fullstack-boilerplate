@@ -50,7 +50,82 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: signInWithApple joins givenName and familyName, ignores the token name, stores the grant only with a code and an audience"]
-    fn sign_in_with_apple_rules() {}
+    use super::AppleSignIn;
+    use crate::app::IdpSettings;
+    use crate::app::testing::{Harness, sign_in_ctx};
+    use rb_mod_auth_port::VerifiedIdentity;
+
+    fn input(code: &str) -> AppleSignIn {
+        AppleSignIn {
+            identity_token: "t".into(),
+            raw_nonce: "n".into(),
+            given_name: "Ada".into(),
+            family_name: "Lovelace".into(),
+            authorization_code: code.into(),
+        }
+    }
+
+    fn verified(aud: &str) -> VerifiedIdentity {
+        VerifiedIdentity {
+            subject: "a1".into(),
+            email: Some("a@x.io".into()),
+            email_verified: true,
+            name: Some("Token Name".into()),
+            audience: aud.into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn sign_in_with_apple_rules() {
+        let Some(_) = Harness::with_db() else {
+            return;
+        };
+        let idp = IdpSettings { apple_audiences: vec!["bundle".into()], ..Default::default() };
+        let h = Harness::with_db_and(idp.clone());
+        *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
+        *h.grants.exchanged.lock().unwrap() = "refresh".into();
+        let p = h
+            .cases
+            .sign_in_with_apple(&input("code"), &sign_in_ctx("d1"))
+            .await
+            .unwrap();
+        assert!(p.is_new_user);
+        // the client's names are joined; the token's name is ignored
+        assert_eq!(h.members.rows.lock().unwrap()[0].name.as_deref(), Some("Ada Lovelace"));
+        // a code and an audience: exchanged and stored
+        assert_eq!(h.grants.exchange_calls.lock().unwrap().clone(), vec![("code".to_owned(), "bundle".to_owned())]);
+        assert_eq!(h.grant_store.stored.lock().unwrap().len(), 1);
+        assert_eq!(h.grant_store.stored.lock().unwrap()[0].0, "a1");
+
+        // no code: no exchange
+        let h = Harness::with_db_and(idp.clone());
+        *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
+        *h.grants.exchanged.lock().unwrap() = "refresh".into();
+        h.cases.sign_in_with_apple(&input(""), &sign_in_ctx("d1")).await.unwrap();
+        assert!(h.grants.exchange_calls.lock().unwrap().is_empty());
+        assert!(h.grant_store.stored.lock().unwrap().is_empty());
+
+        // no audience: no exchange
+        let h = Harness::with_db_and(idp.clone());
+        *h.verifier.0.lock().unwrap() = Some(verified(""));
+        *h.grants.exchanged.lock().unwrap() = "refresh".into();
+        h.cases.sign_in_with_apple(&input("code"), &sign_in_ctx("d1")).await.unwrap();
+        assert!(h.grants.exchange_calls.lock().unwrap().is_empty());
+        assert!(h.grant_store.stored.lock().unwrap().is_empty());
+
+        // no names sent: no name at all (never the token's)
+        let h = Harness::with_db_and(idp);
+        *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
+        let mut i = input("");
+        i.given_name.clear();
+        i.family_name.clear();
+        h.cases.sign_in_with_apple(&i, &sign_in_ctx("d1")).await.unwrap();
+        assert_eq!(h.members.rows.lock().unwrap()[0].name, None);
+
+        // unconfigured: refused
+        let h = Harness::new();
+        *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
+        let e = h.cases.sign_in_with_apple(&input("code"), &sign_in_ctx("d1")).await.unwrap_err();
+        assert_eq!(e.code(), "INVALID_ID_TOKEN");
+    }
 }

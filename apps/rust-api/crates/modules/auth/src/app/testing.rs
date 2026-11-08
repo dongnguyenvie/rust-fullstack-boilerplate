@@ -488,6 +488,11 @@ impl Sender for CaptureSms {
 
 /// A template folder with `otp-code` (dim locale) written once per process.
 fn template_dir() -> std::path::PathBuf {
+    static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
+    DIR.get_or_init(write_templates).clone()
+}
+
+fn write_templates() -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("rb-auth-templates-{}", std::process::id()));
     let _ = std::fs::create_dir_all(dir.join("otp"));
     std::fs::write(
