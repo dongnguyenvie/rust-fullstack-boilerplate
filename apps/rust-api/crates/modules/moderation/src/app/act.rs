@@ -43,6 +43,14 @@ pub(super) struct AppealClose {
     pub actor_id: String,
 }
 
+/// The report a sanction resolves: every open report on its target closes with the action, and
+/// their claims drop, in the decision's transaction (MOD-17, MOD-31).
+pub(super) struct ReportClose {
+    pub report_id: String,
+    pub reported_id: String,
+    pub actor_id: String,
+}
+
 struct Applied {
     action: Action,
     before: MemberState,
@@ -63,7 +71,7 @@ fn audit_action(t: ModerationActionType) -> &'static str {
 impl UseCases {
     /// Takes the decision and returns the action.
     pub async fn act(&self, input: ActInput, meta: &Meta) -> Result<Action, AppError> {
-        self.act_closing(input, meta, None).await
+        Ok(self.act_closing(input, meta, None, None).await?.0)
     }
 
     /// [`Self::act`] that also closes `close` inside the decision's transaction.
@@ -72,7 +80,8 @@ impl UseCases {
         input: ActInput,
         meta: &Meta,
         close: Option<&AppealClose>,
-    ) -> Result<Action, AppError> {
+        report: Option<&ReportClose>,
+    ) -> Result<(Action, Vec<String>), AppError> {
         let now = self.clock.now();
         let action = self.build_action(&input, now)?;
         let before = self
@@ -98,6 +107,16 @@ impl UseCases {
             let _ = tx.rollback().await;
             return Err(e);
         }
+        let mut closed = Vec::new();
+        if let Some(r) = report {
+            match self.close_report_set(&mut tx, r, &applied.action).await {
+                Ok(ids) => closed = ids,
+                Err(e) => {
+                    let _ = tx.rollback().await;
+                    return Err(e);
+                }
+            }
+        }
         if let Some(c) = close
             && let Err(e) = self.close_appeal(&mut tx, c, meta).await
         {
@@ -106,7 +125,7 @@ impl UseCases {
         }
         tx.commit().await?;
         self.after_commit(&applied.action).await;
-        Ok(applied.action)
+        Ok((applied.action, closed))
     }
 
     fn build_action(&self, i: &ActInput, now: DateTime<Utc>) -> Result<Action, AppError> {

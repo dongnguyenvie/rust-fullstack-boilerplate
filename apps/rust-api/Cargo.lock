@@ -3988,6 +3988,7 @@ dependencies = [
  "rb_infra_queue",
  "rb_infra_ratelimit",
  "rb_infra_security",
+ "rb_infra_storage",
  "rb_kernel_core",
  "rb_kernel_db",
  "rb_kernel_http",

@@ -15,11 +15,24 @@ mod appeal_items;
 mod appeal_offers;
 mod appeal_tokens;
 mod audit;
+mod claim_item;
+mod claims;
+mod dismiss_flag;
 mod end_suspension_job;
+mod flag_queue;
+mod flags;
 mod my_moderation_notices;
 mod provider;
 mod publish_action_taken;
+mod queue_counts;
+mod release_item;
+mod report_case;
+mod report_queue;
+mod reports;
+mod reports_section;
+mod resolve_report;
 mod submit_ban_appeal;
+mod sweep_claims;
 mod sweep_suspension_job;
 
 use std::collections::HashMap;
@@ -41,11 +54,19 @@ pub use admin_ban_entries::{BanEntriesPage, BanEntryView};
 pub use admin_moderate_user::ModerateUserInput;
 pub use appeal_items::{AppealAction, AppealItem};
 pub use appeal_offers::{AppealOffer, AppealOffers};
+pub use claims::Claim;
+pub use flags::FlagItem;
 pub use provider::{AdminSections, BanHit, BanQuery, ModerationProvider};
+pub use queue_counts::{QueueCountsView, StatusCount};
+pub use report_case::{Evidence, EvidencePhoto, ReportDetail};
+pub use reports::ReportItem;
+pub use reports_section::{ReportMade, ReportsSectionView};
+pub use resolve_report::{ResolveReportInput, SanctionInput};
 pub use submit_ban_appeal::SubmittedAppeal;
 
 use crate::domain::{
-    Action, Appeal, BanEntry, IdentityValue, MemberState, ReportSummary, Transition,
+    Action, Appeal, BanEntry, ClaimRow, FlagRow, IdentityValue, MemberState, ReportCounts,
+    ReportRow, ReportSummary, SnapshotRow, TargetStat, Transition,
 };
 
 /// Reads and writes of the tables the module owns (Go `biz.Store`).
@@ -147,6 +168,47 @@ pub trait Repository: Send + Sync {
         actor_id: &str,
         at: DateTime<Utc>,
     ) -> Result<bool, DbError>;
+
+    /// Takes or refreshes the claim in one statement; false when someone else holds a live one.
+    async fn take_claim(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_id: &str,
+        moderator_id: &str,
+        expires: DateTime<Utc>,
+        now: DateTime<Utc>,
+    ) -> Result<bool, DbError>;
+    async fn release_claim(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_id: &str,
+        moderator_id: &str,
+    ) -> Result<(), DbError>;
+    async fn drop_claims(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_ids: &[String],
+    ) -> Result<(), DbError>;
+    async fn live_claims(
+        &self,
+        conn: Conn<'_>,
+        item_type: &str,
+        item_ids: &[String],
+        now: DateTime<Utc>,
+    ) -> Result<Vec<ClaimRow>, DbError>;
+    async fn count_live_claims(
+        &self,
+        conn: Conn<'_>,
+        moderator_id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<i64, DbError>;
+    /// Deletes the claims that expired before `now`.
+    async fn sweep_claims(&self, conn: Conn<'_>, now: DateTime<Utc>) -> Result<(), DbError>;
+    /// The size of the appeal queue (MOD-92).
+    async fn pending_appeals(&self, conn: Conn<'_>) -> Result<i64, DbError>;
 }
 
 /// The account state and sessions of members (users and auth, Go `biz.Accounts`).
@@ -193,6 +255,67 @@ pub trait Reports: Send + Sync {
         user_ids: &[String],
         per_member: i64,
     ) -> Result<Vec<ReportSummary>, AppError>;
+    /// The reports of `statuses` (and `reason` when not empty), in the MOD-31 order.
+    async fn report_queue(
+        &self,
+        conn: Conn<'_>,
+        statuses: &[String],
+        reason: &str,
+        offset: i64,
+        limit: i64,
+    ) -> Result<Vec<ReportRow>, AppError>;
+    async fn report(&self, conn: Conn<'_>, id: &str) -> Result<Option<ReportRow>, AppError>;
+    /// The other reports against `reported_id`, newest first.
+    async fn reports_of_target(
+        &self,
+        conn: Conn<'_>,
+        reported_id: &str,
+        except_id: &str,
+        limit: i64,
+    ) -> Result<Vec<ReportRow>, AppError>;
+    async fn reports_by(
+        &self,
+        conn: Conn<'_>,
+        reporter_id: &str,
+        limit: i64,
+    ) -> Result<Vec<ReportRow>, AppError>;
+    /// The OPEN and IN_REVIEW reports against `reported_id`.
+    async fn open_reports_of_target(
+        &self,
+        conn: Conn<'_>,
+        reported_id: &str,
+    ) -> Result<Vec<ReportRow>, AppError>;
+    async fn close_reports(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+        status: &str,
+        resolution: &str,
+        actor_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<(), AppError>;
+    /// Closes one open report; false when it was no longer open.
+    async fn close_report(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        resolution: &str,
+        actor_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<bool, AppError>;
+    async fn count_open_reports(&self, conn: Conn<'_>, reported_id: &str) -> Result<i64, AppError>;
+    async fn target_stats(
+        &self,
+        conn: Conn<'_>,
+        ids: &[String],
+    ) -> Result<HashMap<String, TargetStat>, AppError>;
+    async fn snapshots(
+        &self,
+        conn: Conn<'_>,
+        report_id: &str,
+    ) -> Result<Vec<SnapshotRow>, AppError>;
+    async fn counts(&self, conn: Conn<'_>) -> Result<ReportCounts, AppError>;
 }
 
 /// The staff accounts (admin): moderators carry no name, the console shows their email.
@@ -211,6 +334,28 @@ pub trait Flags: Send + Sync {
         typ: &str,
         resolution: &str,
     ) -> Result<bool, AppError>;
+    /// The unresolved flags (of `typ` when not empty), urgent first, then oldest.
+    async fn flag_queue(
+        &self,
+        conn: Conn<'_>,
+        typ: &str,
+        offset: i64,
+        limit: i64,
+    ) -> Result<Vec<FlagRow>, AppError>;
+    async fn flag(&self, conn: Conn<'_>, id: &str) -> Result<Option<FlagRow>, AppError>;
+    async fn flags_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        limit: i64,
+    ) -> Result<Vec<FlagRow>, AppError>;
+    async fn resolve_flag_by_id(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        resolution: &str,
+        at: DateTime<Utc>,
+    ) -> Result<(), AppError>;
 }
 
 /// The modules whose data the use cases read, as adapters.
@@ -238,6 +383,8 @@ pub struct Components {
     pub mail: Arc<rb_infra_mailer::TemplatedMailer>,
     /// `PUBLIC_WEB_URL`, the base of the links in mails.
     pub web_url: String,
+    /// Signs the evidence images of a report case.
+    pub storage: Arc<dyn rb_infra_storage::ObjectStore>,
     pub consumers: Consumers,
 }
 
@@ -255,6 +402,7 @@ pub struct UseCases {
     limiter: Arc<dyn rb_infra_ratelimit::Limiter>,
     mail: Arc<rb_infra_mailer::TemplatedMailer>,
     web_url: String,
+    storage: Arc<dyn rb_infra_storage::ObjectStore>,
     consumers: Consumers,
 }
 
@@ -274,6 +422,7 @@ impl UseCases {
             limiter: c.limiter,
             mail: c.mail,
             web_url: c.web_url,
+            storage: c.storage,
             consumers: c.consumers,
         }
     }

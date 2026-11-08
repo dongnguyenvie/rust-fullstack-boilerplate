@@ -253,7 +253,7 @@ impl SanctionKind {
 }
 
 // The status of a report.
-#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 pub enum ReportStatusChoice {
     #[serde(rename = "ACTIONED")]
     Actioned,
@@ -266,7 +266,7 @@ pub enum ReportStatusChoice {
 }
 
 impl ReportStatusChoice {
-    fn of(s: &str) -> Self {
+    pub fn of(s: &str) -> Self {
         match s {
             "ACTIONED" => Self::Actioned,
             "DISMISSED" => Self::Dismissed,

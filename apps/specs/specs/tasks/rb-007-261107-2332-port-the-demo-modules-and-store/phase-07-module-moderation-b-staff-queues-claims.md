@@ -3,18 +3,20 @@ title: "RB-7.7 Module moderation B: staff queues, claims, flags, reports"
 id: RB-7.7
 kind: phase
 plan: RB-7
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-7
 blocked_by: [RB-7.6]
 specs: [MOD-12]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+started_at: "2026-11-08T07:14:01.814Z"
 ---
 
 # RB-7.7 Module moderation B: staff queues, claims, flags, reports
@@ -71,3 +73,5 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
