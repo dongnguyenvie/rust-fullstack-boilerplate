@@ -106,7 +106,7 @@ pub struct AdminUsersQuery {
     #[serde(default)]
     #[param(inline)]
     flagged: Option<FlagChoice>,
-    #[serde(default)]
+    #[serde(default, rename = "hasOpenReport")]
     #[param(inline)]
     has_open_report: Option<FlagChoice>,
 }
