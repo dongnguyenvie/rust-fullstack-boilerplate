@@ -101,11 +101,86 @@ impl ConsentProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: assert_current answers CONSENT_REQUIRED without a pair and CONSENT_OUTDATED on a stale one"]
-    fn assert_current_rules() {}
+    use crate::app::LegalVersions;
+    use crate::app::testing::Harness;
+    use crate::domain::{Consent, consent_cache_key};
+    use chrono::Utc;
 
-    #[test]
-    #[ignore = "test ticket: unit: has caches a yes for 5 minutes under the versions and never caches a no"]
-    fn has_caches_yes() {}
+    fn pair(t: &str, p: &str) -> LegalVersions {
+        LegalVersions {
+            terms: t.into(),
+            privacy: p.into(),
+        }
+    }
+
+    fn consent(user: &str, doc: &str, version: &str) -> Consent {
+        Consent {
+            id: format!("{user}-{doc}-{version}"),
+            user_id: user.into(),
+            document: doc.into(),
+            version: version.into(),
+            accepted_at: Utc::now(),
+            ip: None,
+            user_agent: None,
+            platform: None,
+            app_version: None,
+            created_at: Utc::now(),
+        }
+    }
+
+    #[tokio::test]
+    async fn assert_current_rules() {
+        let h = Harness::new();
+        let c = &h.cases.consents;
+        assert_eq!(
+            c.assert_current(None).await.unwrap_err().code(),
+            "CONSENT_REQUIRED"
+        );
+        assert_eq!(
+            c.assert_current(Some(&pair("t0", "p1")))
+                .await
+                .unwrap_err()
+                .code(),
+            "CONSENT_OUTDATED"
+        );
+        c.assert_current(Some(&pair("t1", "p1"))).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn has_caches_yes() {
+        let h = Harness::new();
+        let c = &h.cases.consents;
+        // a no is not cached: the next call reads again
+        assert!(!c.has("u1").await.unwrap());
+        assert!(!c.has("u1").await.unwrap());
+        assert_eq!(*h.repo.consent_reads.lock().unwrap(), 2);
+        // a half pair is a no
+        h.repo
+            .consents
+            .lock()
+            .unwrap()
+            .push(consent("u1", "TERMS", "t1"));
+        assert!(!c.has("u1").await.unwrap());
+        // the full pair is a yes, cached under the versions
+        h.repo
+            .consents
+            .lock()
+            .unwrap()
+            .push(consent("u1", "PRIVACY", "p1"));
+        assert!(c.has("u1").await.unwrap());
+        let reads = *h.repo.consent_reads.lock().unwrap();
+        assert!(c.has("u1").await.unwrap());
+        assert_eq!(*h.repo.consent_reads.lock().unwrap(), reads);
+        use rb_infra_cache::Cache;
+        assert!(
+            h.cache
+                .get(&consent_cache_key("u1", "t1", "p1"))
+                .await
+                .unwrap()
+                .is_some()
+        );
+        // new versions miss the cache
+        *h.legal.0.lock().unwrap() = pair("t2", "p1");
+        assert!(!c.has("u1").await.unwrap());
+    }
 }

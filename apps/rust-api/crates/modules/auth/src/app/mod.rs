@@ -28,6 +28,8 @@ mod sign_in_with_google;
 mod sign_out;
 mod sign_out_everywhere;
 mod subscriptions_reads;
+#[cfg(test)]
+pub(crate) mod testing;
 mod validator;
 mod verify_email_otp;
 mod verify_phone_otp;
