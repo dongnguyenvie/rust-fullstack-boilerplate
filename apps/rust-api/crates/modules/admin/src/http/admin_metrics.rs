@@ -64,7 +64,7 @@ pub struct AdminMetricsQuery {
     #[param(format = Date, explode = false)]
     to: Option<String>,
     /// Comma separated list of metrics
-    #[param(inline, min_items = 1, explode = false)]
+    #[param(inline, min_items = 1, explode = false, nullable = true)]
     metrics: Option<Vec<MetricChoice>>,
     /// Applies to DAU and sign-ups only (ADM-45)
     #[param(inline, explode = false)]
