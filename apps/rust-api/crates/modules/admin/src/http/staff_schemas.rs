@@ -31,7 +31,7 @@ pub struct AccountBody {
 impl From<Account> for AccountBody {
     fn from(a: Account) -> Self {
         Self {
-            totp_enabled: a.totp_enrolled(),
+            totp_enabled: a.totp_enabled_at.is_some(),
             id: a.id,
             email: a.email,
             role: a.role,
