@@ -1,0 +1,134 @@
+//! `rb_mod_safety` consumes members, profile snapshots, chats and the object store (ENG-583, Go
+//! `adapters_safety.go`).
+//!
+//! Members and the profile text read the `users` table directly: the users crate has no provider
+//! for the status transition safety needs inside its own transaction.
+
+use std::sync::Arc;
+
+use async_trait::async_trait;
+use rb_infra_storage::ObjectStore;
+use rb_kernel_core::AppError;
+use rb_kernel_db::{Conn, Db, DbError, first};
+use rb_kernel_platform::Deps;
+use rb_mod_safety::{
+    ChatMessage, Consumers, Conversations, Members, Objects, ProfileText, Snapshots, SourcePhoto,
+};
+
+/// The consumers of the safety module, bound to the platform.
+pub fn consumers(deps: &Deps) -> Consumers {
+    Consumers {
+        members: Arc::new(SafetyMembers::new(deps)),
+        snapshots: Arc::new(SafetyMembers::new(deps)),
+        conversations: Arc::new(SafetyChats),
+        objects: Arc::new(SafetyObjects {
+            storage: deps.storage.clone(),
+        }),
+    }
+}
+
+/// Members and their profile text.
+pub struct SafetyMembers {
+    db: Db,
+}
+
+impl SafetyMembers {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            db: deps.db.clone(),
+        }
+    }
+}
+
+#[async_trait]
+impl Members for SafetyMembers {
+    async fn exists(&self, user_id: &str) -> Result<bool, AppError> {
+        let q = sqlx::query_as::<_, (i32,)>(
+            "SELECT 1 FROM users WHERE id = $1::uuid AND purged_at IS NULL",
+        )
+        .bind(user_id);
+        Ok(first(self.db.conn(), q).await?.is_some())
+    }
+
+    async fn status(&self, user_id: &str) -> Result<Option<String>, AppError> {
+        let q = sqlx::query_as::<_, (String,)>("SELECT status FROM users WHERE id = $1::uuid")
+            .bind(user_id);
+        Ok(first(self.db.conn(), q).await?.map(|r| r.0))
+    }
+
+    async fn transition_status(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<bool, AppError> {
+        let q = sqlx::query(
+            "UPDATE users SET status = $3, updated_at = now() WHERE id = $1::uuid AND status = $2",
+        )
+        .bind(user_id)
+        .bind(from)
+        .bind(to);
+        let mut guard = conn.acquire().await?;
+        let done = q
+            .execute(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?
+            .rows_affected();
+        Ok(done > 0)
+    }
+}
+
+#[async_trait]
+impl Snapshots for SafetyMembers {
+    // TODO(RB-7.3): the live photos of the member through the photos port.
+    async fn snapshot(
+        &self,
+        user_id: &str,
+    ) -> Result<(Option<ProfileText>, Vec<SourcePhoto>), AppError> {
+        let q = sqlx::query_as::<_, (Option<String>,)>(
+            "SELECT first_name FROM users WHERE id = $1::uuid AND purged_at IS NULL",
+        )
+        .bind(user_id);
+        let text = first(self.db.conn(), q)
+            .await?
+            .map(|r| ProfileText { first_name: r.0 });
+        Ok((text, Vec::new()))
+    }
+}
+
+/// No conversation until the chats module is ported.
+pub struct SafetyChats;
+
+#[async_trait]
+impl Conversations for SafetyChats {
+    // TODO(RB-7.4): chats port.
+    async fn shared(&self, _cid: &str, _a: &str, _b: &str) -> Result<bool, AppError> {
+        Ok(false)
+    }
+
+    // TODO(RB-7.4): chats port.
+    async fn of_pair(&self, _a: &str, _b: &str) -> Result<Option<String>, AppError> {
+        Ok(None)
+    }
+
+    // TODO(RB-7.4): chats port.
+    async fn last(&self, _cid: &str, _limit: i64) -> Result<(Vec<ChatMessage>, bool), AppError> {
+        Ok((Vec::new(), false))
+    }
+}
+
+/// The object store, for evidence copies.
+pub struct SafetyObjects {
+    storage: Arc<dyn ObjectStore>,
+}
+
+#[async_trait]
+impl Objects for SafetyObjects {
+    async fn copy(&self, src_key: &str, dst_key: &str) -> Result<(), AppError> {
+        self.storage
+            .copy(src_key, dst_key)
+            .await
+            .map_err(AppError::internal)
+    }
+}

@@ -34,6 +34,7 @@ rb_mod_auth = { path = "../modules/auth" }
 rb_mod_realtime = { path = "../modules/realtime" }
 rb_mod_files = { path = "../modules/files" }
 rb_mod_notifications = { path = "../modules/notifications" }
+rb_mod_safety = { path = "../modules/safety" }
 async-trait.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
@@ -41,6 +42,7 @@ thiserror.workspace = true
 tokio.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
+sqlx.workspace = true
 
 [dev-dependencies]
 axum.workspace = true

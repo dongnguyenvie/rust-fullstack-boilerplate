@@ -17,6 +17,7 @@ mod auth;
 mod files;
 mod notifications;
 mod realtime;
+mod safety;
 mod users;
 
 pub(crate) use users::consumers as users_consumers;
@@ -30,5 +31,6 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         realtime::module(deps),
         files::module(deps),
         notifications::module(deps),
+        safety::module(deps),
     ]
 }

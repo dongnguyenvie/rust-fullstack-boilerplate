@@ -3,18 +3,21 @@ title: "RB-7.2 Module safety: blocks, reports, flags, auto-hide, safety events"
 id: RB-7.2
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-2
 blocked_by: [RB-5.3]
 specs: [SAF-1, SAF-18, SAF-33]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 2
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 10
 ---
 
 # RB-7.2 Module safety: blocks, reports, flags, auto-hide, safety events
@@ -73,6 +76,15 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - The generator adds one line to `crates/app/src/modules/mod.rs`; RB-7.1 / RB-7.3 run beside this phase: list the lines here for the coordinator.
+- Lines outside Files owned: `crates/app/src/modules/mod.rs` gets `mod safety;` and `safety::module(deps)`; `crates/app/Cargo.toml` gets `rb_mod_safety` and `sqlx` (runtime) dependencies; `adapters/mod.rs` registers `safety_users` and exports `safety_consumers`; `modules/users.rs` and `modules/notifications.rs` build the adapters with `::new(deps)`.
+- Adapters: `NotificationsSafety`, `UsersSafety`, `UsersExports::safety` are real, on `rb_mod_safety::provider(deps)` (deps-only, no cycle users ↔ safety). `safety_users.rs`: members read/transition the `users` table with raw SQL (the users crate has no transition provider); profile snapshot returns the first name and no photos `TODO(RB-7.3)`; chats are no-ops `TODO(RB-7.4)`; evidence copies use `deps.storage.copy`.
+- Moderation reads (reports/flags queues, counts, snapshots, `resolve_flag`) are on `SafetyProvider::moderation()` and `resolve_flag` for RB-7.6 / RB-7.7.
+- Topics: `safety.autoHidden/blocked/flagged/reported` published through the outbox; `users.purged` listened (blocks of the member deleted).
+- `check:rust-contract`: no safety line differs; the remaining differences belong to other phases.
+- Tests needed: unit: block_user (self, unknown, already blocked, status transition), report_user (rate limit, evidence), auto_hide thresholds; repo: PgStore blocked_among/export/queues; http: POST /v1/safety/blocks and /reports validation; job: users.purged listener.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 10m: Safety module ported: blockUser, reportUser, flags, auto-hide, events, purge listener, block/moderation reads, export; adapters real except photos (RB-7.3) and chats (RB-7.4)

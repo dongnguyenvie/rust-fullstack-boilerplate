@@ -3,11 +3,23 @@
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
+use rb_mod_safety::SafetyProvider;
 use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
 use serde_json::{Value, json};
 
-/// Empty files until the modules are ported.
-pub struct UsersExports;
+/// Each module's slot; empty until the module is ported.
+pub struct UsersExports {
+    safety: SafetyProvider,
+}
+
+impl UsersExports {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            safety: rb_mod_safety::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Exports for UsersExports {
@@ -24,9 +36,33 @@ impl Exports for UsersExports {
         Ok(Vec::new())
     }
 
-    // TODO(RB-7.2): the blocks and reports the member made, through the safety port.
-    async fn safety(&self, _user_id: &str) -> Result<SafetyExport, AppError> {
-        Ok(SafetyExport::default())
+    async fn safety(&self, user_id: &str) -> Result<SafetyExport, AppError> {
+        let data = self.safety.export(user_id).await?;
+        let blocks = data
+            .blocks
+            .into_iter()
+            .map(|b| ExportRecord {
+                row: json!({ "at": b.at }),
+                key: b.blocked_id.clone(),
+                ref_id: b.blocked_id,
+            })
+            .collect();
+        let reports = data
+            .reports
+            .into_iter()
+            .map(|r| ExportRecord {
+                row: json!({
+                    "reasons": r.reasons,
+                    "details": r.details,
+                    "context": r.context,
+                    "status": r.status,
+                    "at": r.at,
+                }),
+                key: r.reported_id.clone(),
+                ref_id: r.reported_id,
+            })
+            .collect();
+        Ok(SafetyExport { blocks, reports })
     }
 
     // TODO(RB-7.8): the store purchases and entitlements, through the subscriptions port.
