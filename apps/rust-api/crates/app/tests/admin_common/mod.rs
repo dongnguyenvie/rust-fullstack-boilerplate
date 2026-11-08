@@ -4,15 +4,15 @@
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
-use axum::Router;
 use axum::body::Body;
-use axum::http::{Request, header};
-use rb_app::{Runtime, modules};
-use rb_infra_security::{AUDIENCE_ADMIN, Claims};
+use axum::http::{header, Request};
+use axum::Router;
+use rb_app::{modules, Runtime};
+use rb_infra_security::{Claims, AUDIENCE_ADMIN};
 use rb_kernel_config::{Config, Vars};
 use rb_kernel_http::{HttpSettings, Readiness};
 use rb_mod_admin::domain::totp;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use tower::ServiceExt;
 
 pub const PASSWORD: &str = "Correct-Horse-Battery-1";

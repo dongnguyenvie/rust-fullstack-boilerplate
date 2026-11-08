@@ -9,9 +9,9 @@ mod admin_common;
 
 use admin_common::*;
 use chrono::{Duration, Utc};
-use rb_infra_security::{AUDIENCE_MEMBER, Claims};
+use rb_infra_security::{Claims, AUDIENCE_MEMBER};
 use rb_kernel_testkit::{email, seed_session, seed_user};
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 macro_rules! app {
     () => {

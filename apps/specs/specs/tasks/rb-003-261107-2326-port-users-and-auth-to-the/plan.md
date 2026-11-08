@@ -141,22 +141,25 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 | [RB-3.9](./phase-09-module-users-read-providers-for-later) | Module users: read providers for later modules (users_port DTOs) | rust | haiku | no | RB-3.2 |
 | [RB-3.10](./phase-10-tests-a-users-and-auth-contract) | Tests A: users and auth contract parity with Go, repositories on Postgres | test | sonnet | no | RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9, RB-3.13, RB-3.14 |
 | [RB-3.11](./phase-11-tests-b-auth-flows-users-jobs) | Tests B: auth flows, users jobs and events | test | sonnet | no | RB-3.2, RB-3.3, RB-3.4, RB-3.5, RB-3.6, RB-3.7, RB-3.8, RB-3.9, RB-3.16 |
-| [RB-3.12](./phase-12-tests-c-close-rb-3-adapters) | Tests C: close RB-3, adapters, boot, success criteria | test | sonnet | no | RB-3.10, RB-3.11, RB-3.15, RB-3.16 |
+| [RB-3.12](./phase-12-tests-c-close-rb-3-adapters) | Tests C: close RB-3, adapters, boot, success criteria | test | sonnet | no | RB-3.10, RB-3.11, RB-3.15, RB-3.16, RB-3.18, RB-3.19, RB-3.20 |
 | [RB-3.13](./phase-13-fix-users-contract-diffs-vs-go) | Fix: Users contract diffs vs Go (deleteAccount, restoreAccount, data export) | rust | sonnet | no | — |
 | [RB-3.14](./phase-14-fix-throwaway-jwt-pair-outside-production) | Fix: throwaway JWT pair outside production | rust | haiku | no | — |
 | [RB-3.15](./phase-15-fix-check-structure-and-rust-gate) | Fix: check_structure and rust gate scripts fail on Windows path separators | infra | haiku | no | — |
 | [RB-3.16](./phase-16-fix-idp-injection-seam-for-oauth) | Fix: IdP injection seam for OAuth tests | rust | haiku | no | — |
 | [RB-3.17](./phase-17-tests-d-usecases-harness-and-the) | Tests D: UseCases harness and the remaining users and auth unit stubs | test | sonnet | no | RB-3.16 |
+| [RB-3.18](./phase-18-fix-accounts-provider-helper-in-rb) | Fix: accounts_provider helper in rb_mod_auth removes the double auth build | rust | sonnet | no | — |
+| [RB-3.19](./phase-19-fix-users-member-metrics-provider-for) | Fix: Users member-metrics provider for admin metrics | rust | sonnet | no | — |
+| [RB-3.20](./phase-20-fix-smtp-mailer-plaintext-opportunistic-when) | Fix: SMTP mailer: plaintext/opportunistic when SMTP_SECURE=false | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria
 
-- [ ] The 34 operations of tags `users` and `auth` are served by `rb_bin_api` and equal Go:
+- [x] The 34 operations of tags `users` and `auth` are served by `rb_bin_api` and equal Go (RB-3.12: `check:rust-contract` lists 10 differences, all `admin-*` / AdminUser schemas = RB-4.4, none on users or auth):
       `pnpm check:rust-contract` counts them served with no difference; `go_parity` answers the same on
       the same data (ACC-90..96, ACC-100..108, ENG-592).
 - [ ] A session issued by the Go API is accepted by the Rust API and back (shared keys, ENG-592).
-- [ ] The member guard refuses a missing, expired, revoked or banned-member token with the Go codes.
-- [ ] The five users jobs run on the Rust worker with the Go names and schedules; the seven topics are
+- [x] The member guard refuses a missing, expired, revoked or banned-member token with the Go codes.
+- [x] The five users jobs run on the Rust worker with the Go names and schedules; the seven topics are
       published to `outbox_events` in the use case's transaction (ENG-588, ENG-589).
 - [ ] Repositories pass on a goose-migrated Postgres (ENG-593); `pnpm gates:rust`, `pnpm typecheck:all`
       green.
