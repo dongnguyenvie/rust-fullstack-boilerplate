@@ -3,6 +3,7 @@
 //! case never sees sqlx.
 
 pub mod accounts;
+mod admin_directory;
 mod auth_members;
 mod build_data_export;
 mod chats_reads;
@@ -55,6 +56,7 @@ use rb_kernel_db::Db;
 use rb_kernel_http::{GuardState, Guards};
 
 pub use accounts::{Accounts, AppleGrant};
+pub use admin_directory::{AdminDirectoryProvider, AdminListItem, AdminSearch};
 pub use auth_members::AuthMembersProvider;
 pub use chats_reads::ChatsReadsProvider;
 pub use contact_change::ContactChangeRequest;
@@ -67,7 +69,8 @@ pub use members::MemberRow;
 pub use my_identities::MemberIdentity;
 pub use notifications_reads::NotificationsReadsProvider;
 pub use ports::{
-    Blocks, ConsentCheck, Consumers, DirectoryCursor, DirectoryQuery, Photos, Repository,
+    AdminIndex, AdminUserQuery, Blocks, ConsentCheck, Consumers, DirectoryCursor, DirectoryQuery,
+    Photos, Repository,
 };
 pub use safety_reads::SafetyReadsProvider;
 pub use subscriptions_reads::SubscriptionsReadsProvider;

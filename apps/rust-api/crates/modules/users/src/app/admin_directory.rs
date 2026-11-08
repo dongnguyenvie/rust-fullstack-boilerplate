@@ -1,0 +1,332 @@
+//! The provider the admin console reads members through (Go `AdminDirectory` and the users
+//! sections of the member detail, ADM-8..10, `adapters_admin.go`). It answers in its own types;
+//! `rb_app` adapts it to the traits `rb_mod_admin` declares.
+
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use chrono::{DateTime, Utc};
+use rb_kernel_core::enums::{MemberStatus, SubscriptionTier};
+use rb_kernel_core::paging::{self, Page, PageInput};
+use rb_kernel_core::{AppError, codes, ids};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use super::{AdminUserQuery, UseCases};
+use crate::domain::User;
+
+/// The filter of the console member search (Go `port.UserSearch`).
+#[derive(Debug, Clone, Default)]
+pub struct AdminSearch {
+    pub query: String,
+    pub status: Option<MemberStatus>,
+    pub tier: Option<SubscriptionTier>,
+    pub flagged: Option<bool>,
+    pub has_open_report: Option<bool>,
+    /// `user:read_private`: the email is shown whole and searchable.
+    pub can_see_private: bool,
+    pub page: PageInput,
+}
+
+/// One row of the member search (Go `port.UserListItem`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct AdminListItem {
+    pub id: String,
+    pub email: Option<String>,
+    pub first_name: Option<String>,
+    pub status: String,
+    pub deleted: bool,
+    pub created_at: DateTime<Utc>,
+    pub flagged: bool,
+    pub has_open_report: bool,
+}
+
+/// The keyset inside the cursor: Go `{"id": ...}`.
+#[derive(Serialize, Deserialize)]
+struct Cursor {
+    id: String,
+}
+
+/// `ab***@example.com`: enough to recognise an address, not to read it (Go `MaskEmail`).
+pub fn mask_email(email: &str) -> String {
+    let (local, domain) = email.split_once('@').unwrap_or((email, ""));
+    let head: String = local.chars().take(2).collect();
+    format!("{head}***@{domain}")
+}
+
+fn is_deleted(u: &User) -> bool {
+    u.deleted_at.is_some() || u.status == MemberStatus::Deleted.as_str()
+}
+
+/// The owners' answers for one batch of members.
+struct Marks {
+    paid: HashSet<String>,
+    flagged: HashSet<String>,
+    reported: HashSet<String>,
+}
+
+impl Marks {
+    /// True when the member fails the tier, flagged or open-report filter.
+    fn rejects(&self, id: &str, f: &AdminSearch) -> bool {
+        let paid = self.paid.contains(id);
+        match f.tier {
+            Some(SubscriptionTier::Free) if paid => return true,
+            Some(SubscriptionTier::Premium) if !paid => return true,
+            _ => {}
+        }
+        if f.flagged
+            .is_some_and(|want| self.flagged.contains(id) != want)
+        {
+            return true;
+        }
+        f.has_open_report
+            .is_some_and(|want| self.reported.contains(id) != want)
+    }
+}
+
+/// Gives the admin module the member search and the users sections of the detail.
+pub struct AdminDirectoryProvider {
+    cases: Arc<UseCases>,
+}
+
+impl AdminDirectoryProvider {
+    pub(crate) fn new(cases: Arc<UseCases>) -> Self {
+        Self { cases }
+    }
+
+    /// The member search: member id, report id, first name prefix; email and provider subject need
+    /// `user:read_private`. Newest first, cursor paged (ADM-8..10).
+    pub async fn search(&self, f: AdminSearch) -> Result<Page<AdminListItem>, AppError> {
+        let c = &self.cases;
+        let mut q = AdminUserQuery {
+            status: f.status.map(|s| s.as_str().to_owned()),
+            ..Default::default()
+        };
+        let text = f.query.trim();
+        if !text.is_empty() {
+            if text.contains('@') {
+                if !f.can_see_private {
+                    return Err(AppError::forbidden(
+                        codes::PERMISSION_REQUIRED,
+                        "user:read_private is required",
+                    ));
+                }
+                q.email = Some(text.to_lowercase());
+            } else if ids::valid(text) {
+                let id = text.to_lowercase();
+                let mut want = vec![id.clone()];
+                if let Some(reported) = c.consumers.admin_index.reported_user_of(&id).await? {
+                    want.push(reported);
+                }
+                q.ids = Some(want);
+            } else {
+                q.first_name_prefix = text.to_owned();
+                if f.can_see_private {
+                    q.or_ids = c
+                        .consumers
+                        .accounts
+                        .user_ids_by_subject(c.db.conn(), text)
+                        .await?;
+                }
+            }
+        }
+        if let Some(after) = f.page.after() {
+            q.after_id = Some(paging::decode::<Cursor>(after)?.id);
+        }
+        let items = self.scan(q, &f).await?;
+        paging::build(items, &f.page, |r| Cursor { id: r.id.clone() })
+    }
+
+    /// Reads members newest first in batches, keeps the ones the tier, flagged and open-report
+    /// filters accept and stops at one row past the page.
+    async fn scan(
+        &self,
+        mut q: AdminUserQuery,
+        f: &AdminSearch,
+    ) -> Result<Vec<AdminListItem>, AppError> {
+        let c = &self.cases;
+        let want = f.page.fetch_limit();
+        let batch = want.max(100);
+        let mut items: Vec<AdminListItem> = Vec::new();
+        while items.len() < want {
+            q.limit = i64::try_from(batch).unwrap_or(100);
+            let rows = c.repo.search_users(c.db.conn(), &q).await?;
+            if rows.is_empty() {
+                break;
+            }
+            let batch_ids: Vec<String> = rows.iter().map(|u| u.id.clone()).collect();
+            let marks = self.marks(&batch_ids, f.tier).await?;
+            for u in &rows {
+                if items.len() == want {
+                    break;
+                }
+                if marks.rejects(&u.id, f) {
+                    continue;
+                }
+                items.push(item(u, f.can_see_private, &marks));
+            }
+            if rows.len() < batch {
+                break;
+            }
+            q.after_id = rows.last().map(|u| u.id.clone());
+        }
+        Ok(items)
+    }
+
+    async fn marks(
+        &self,
+        batch_ids: &[String],
+        tier: Option<SubscriptionTier>,
+    ) -> Result<Marks, AppError> {
+        let index = &self.cases.consumers.admin_index;
+        let paid = match tier {
+            None => HashSet::new(),
+            // Free is every member without a paid entitlement of any tier.
+            Some(SubscriptionTier::Free) => index.paid_among(batch_ids, None).await?,
+            Some(t) => index.paid_among(batch_ids, Some(t.as_str())).await?,
+        };
+        Ok(Marks {
+            paid,
+            flagged: index.flagged_among(batch_ids).await?,
+            reported: index.open_reported_among(batch_ids).await?,
+        })
+    }
+
+    /// Whether the member exists.
+    pub async fn exists(&self, user_id: &str) -> Result<bool, AppError> {
+        if !ids::valid(user_id) {
+            return Ok(false);
+        }
+        let row = self
+            .cases
+            .repo
+            .find_user(self.cases.db.conn(), user_id)
+            .await?;
+        Ok(row.is_some())
+    }
+
+    /// The `account` section; `null` when there is no such member.
+    pub async fn account(&self, user_id: &str, can_see_private: bool) -> Result<Value, AppError> {
+        let c = &self.cases;
+        let Some(u) = c.repo.find_user(c.db.conn(), user_id).await? else {
+            return Ok(Value::Null);
+        };
+        let mut info = json!({
+            "status": u.status,
+            "suspendedUntil": u.suspended_until,
+            "createdAt": u.created_at,
+            "lastActiveAt": u.last_active_at,
+            "deletedAt": u.deleted_at,
+            "purgeAfter": u.purge_after,
+            "email": Value::Null,
+            "signInMethods": [],
+        });
+        if is_deleted(&u) {
+            return Ok(info);
+        }
+        let mask = |e: &str| {
+            if can_see_private {
+                e.to_owned()
+            } else {
+                mask_email(e)
+            }
+        };
+        let identities = c
+            .consumers
+            .accounts
+            .identities(c.db.conn(), user_id)
+            .await?;
+        let methods: Vec<Value> = identities
+            .iter()
+            .map(|i| {
+                json!({
+                    "provider": i.provider,
+                    "email": i.email.as_deref().map(mask),
+                    "createdAt": i.created_at,
+                })
+            })
+            .collect();
+        info["email"] = json!(mask(&u.email));
+        info["signInMethods"] = Value::Array(methods);
+        Ok(info)
+    }
+
+    /// The `member` section; `null` when there is no such member, empty for a deleted account.
+    pub async fn member(&self, user_id: &str) -> Result<Value, AppError> {
+        let c = &self.cases;
+        let Some(u) = c.repo.find_user(c.db.conn(), user_id).await? else {
+            return Ok(Value::Null);
+        };
+        if is_deleted(&u) {
+            return Ok(json!({ "firstName": Value::Null, "locale": Value::Null, "paused": false }));
+        }
+        Ok(json!({
+            "firstName": u.first_name,
+            "locale": u.locale,
+            "paused": u.status == MemberStatus::Paused.as_str(),
+        }))
+    }
+
+    /// The `sessions` section: the active sessions, empty without `user:read_private`.
+    pub async fn sessions(&self, user_id: &str, can_see_private: bool) -> Result<Value, AppError> {
+        if !can_see_private {
+            return Ok(json!([]));
+        }
+        let c = &self.cases;
+        let rows = c
+            .consumers
+            .accounts
+            .active_sessions(c.db.conn(), user_id)
+            .await?;
+        let out: Vec<Value> = rows
+            .into_iter()
+            .map(|s| {
+                json!({
+                    "id": s.id,
+                    "deviceName": s.device_name,
+                    "platform": s.platform,
+                    "appVersion": s.app_version,
+                    "ip": s.ip,
+                    "lastUsedAt": s.last_used_at,
+                    "createdAt": s.created_at,
+                })
+            })
+            .collect();
+        Ok(Value::Array(out))
+    }
+}
+
+fn item(u: &User, can_see_private: bool, marks: &Marks) -> AdminListItem {
+    let deleted = is_deleted(u);
+    let mut row = AdminListItem {
+        id: u.id.clone(),
+        email: None,
+        first_name: None,
+        status: u.status.clone(),
+        deleted,
+        created_at: u.created_at,
+        flagged: marks.flagged.contains(&u.id),
+        has_open_report: marks.reported.contains(&u.id),
+    };
+    // ADM-10: a deleted account shows no content, only its moderation history.
+    if !deleted {
+        row.first_name = u.first_name.clone();
+        row.email = Some(if can_see_private {
+            u.email.clone()
+        } else {
+            mask_email(&u.email)
+        });
+    }
+    row
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: repo: search filters by id, report id, first name prefix, email and status; keyset on the id; tier, flagged and open-report marks; deleted accounts show no content"]
+    fn admin_search_rules() {}
+
+    #[test]
+    #[ignore = "test ticket: unit: account, member and sessions sections equal Go for a live and a deleted member; sessions empty without user:read_private"]
+    fn admin_sections_rules() {}
+}

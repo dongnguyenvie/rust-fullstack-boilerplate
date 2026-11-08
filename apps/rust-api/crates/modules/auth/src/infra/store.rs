@@ -391,6 +391,19 @@ impl Repository for PgStore {
         .map_err(DbError::from_sqlx)
     }
 
+    async fn user_ids_by_subject(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+    ) -> Result<Vec<String>, DbError> {
+        let mut guard = conn.acquire().await?;
+        sqlx::query_scalar("SELECT user_id::text FROM identities WHERE provider_user_id = $1")
+            .bind(subject)
+            .fetch_all(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)
+    }
+
     async fn find_identity(
         &self,
         conn: Conn<'_>,
