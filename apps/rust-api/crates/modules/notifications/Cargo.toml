@@ -36,3 +36,4 @@ serde_json.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
+rb_mod_chats_port = { path = "../chats_port" }

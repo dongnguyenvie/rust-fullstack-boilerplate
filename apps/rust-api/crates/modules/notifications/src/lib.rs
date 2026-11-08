@@ -22,6 +22,7 @@ use rb_infra_events::{Delivery, listen};
 use rb_infra_queue::HandlerOptions;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 use rb_mod_auth_port::{SIGNED_OUT, SIGNED_OUT_EVERYWHERE, SignedOut, SignedOutEverywhere};
+use rb_mod_chats_port::{MESSAGE_SENT, MessageSent};
 use rb_mod_users_port::{DELETED, Deleted, PURGED, Purged};
 
 pub use rb_mod_users_port::notifications::MailMember;
@@ -128,6 +129,19 @@ impl Module for NotificationsModule {
                 CRON_PURGE_STALE,
                 PURGE_STALE_TOKENS,
                 &serde_json::Value::Null,
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            listen(
+                jobs,
+                outbox,
+                LANE,
+                MESSAGE_SENT,
+                move |event: MessageSent, _delivery| {
+                    let cases = cases.clone();
+                    async move { cases.on_message_sent(event).await }
+                },
             )?;
         }
         // gen:jobs

@@ -7,6 +7,7 @@ mod deliver_push;
 mod get_consent;
 mod listeners;
 mod notification_preferences;
+mod on_message_sent;
 pub mod ports;
 mod provider;
 mod provider_event;

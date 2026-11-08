@@ -38,6 +38,7 @@ rb_mod_support = { path = "../modules/support" }
 rb_mod_photos = { path = "../modules/photos" }
 rb_mod_notifications = { path = "../modules/notifications" }
 rb_mod_safety = { path = "../modules/safety" }
+rb_mod_chats = { path = "../modules/chats" }
 async-trait.workspace = true
 serde_json.workspace = true
 chrono.workspace = true
