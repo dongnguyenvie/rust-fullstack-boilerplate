@@ -5,15 +5,21 @@
 mod acknowledge_moderation_notice;
 mod act;
 mod admin_add_ban_entry;
+mod admin_appeal_queue;
 mod admin_ban_entries;
+mod admin_decide_ban_appeal;
 mod admin_moderate_user;
 mod admin_moderation_actions;
 mod admin_remove_ban_entry;
+mod appeal_items;
+mod appeal_offers;
+mod appeal_tokens;
 mod audit;
 mod end_suspension_job;
 mod my_moderation_notices;
 mod provider;
 mod publish_action_taken;
+mod submit_ban_appeal;
 mod sweep_suspension_job;
 
 use std::collections::HashMap;
@@ -33,9 +39,14 @@ pub use act::{ActInput, Meta};
 pub use admin_add_ban_entry::AddBanEntryInput;
 pub use admin_ban_entries::{BanEntriesPage, BanEntryView};
 pub use admin_moderate_user::ModerateUserInput;
-pub use provider::{BanHit, BanQuery, ModerationProvider};
+pub use appeal_items::{AppealAction, AppealItem};
+pub use appeal_offers::{AppealOffer, AppealOffers};
+pub use provider::{AdminSections, BanHit, BanQuery, ModerationProvider};
+pub use submit_ban_appeal::SubmittedAppeal;
 
-use crate::domain::{Action, BanEntry, IdentityValue, MemberState, Transition};
+use crate::domain::{
+    Action, Appeal, BanEntry, IdentityValue, MemberState, ReportSummary, Transition,
+};
 
 /// Reads and writes of the tables the module owns (Go `biz.Store`).
 #[async_trait]
@@ -95,6 +106,47 @@ pub trait Repository: Send + Sync {
     ) -> Result<Option<BanEntry>, DbError>;
     async fn ban_entry_by_id(&self, conn: Conn<'_>, id: &str) -> Result<Option<BanEntry>, DbError>;
     async fn delete_ban_entry(&self, conn: Conn<'_>, id: &str) -> Result<(), DbError>;
+    async fn action_by_id(&self, conn: Conn<'_>, id: &str) -> Result<Option<Action>, DbError>;
+    async fn actions_by_id(&self, conn: Conn<'_>, ids: &[String]) -> Result<Vec<Action>, DbError>;
+    /// The member's newest action of a type.
+    async fn latest_action(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        typ: &str,
+    ) -> Result<Option<Action>, DbError>;
+    /// Ban-list entries each action wrote, by action id.
+    async fn count_ban_entries_of_actions(
+        &self,
+        conn: Conn<'_>,
+        action_ids: &[String],
+    ) -> Result<HashMap<String, i64>, DbError>;
+    /// False when the action already has an appeal.
+    async fn create_appeal(&self, conn: Conn<'_>, a: &Appeal) -> Result<bool, DbError>;
+    async fn appeal_by_id(&self, conn: Conn<'_>, id: &str) -> Result<Option<Appeal>, DbError>;
+    async fn appeal_by_action(
+        &self,
+        conn: Conn<'_>,
+        action_id: &str,
+    ) -> Result<Option<Appeal>, DbError>;
+    /// Pending oldest first, decided newest first.
+    async fn appeals_by_status(
+        &self,
+        conn: Conn<'_>,
+        status: &str,
+        offset: i64,
+        limit: i64,
+    ) -> Result<Vec<Appeal>, DbError>;
+    /// Closes a PENDING appeal; false when someone decided it first.
+    async fn decide_appeal(
+        &self,
+        conn: Conn<'_>,
+        id: &str,
+        status: &str,
+        note: &str,
+        actor_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<bool, DbError>;
 }
 
 /// The account state and sessions of members (users and auth, Go `biz.Accounts`).
@@ -118,6 +170,29 @@ pub trait Accounts: Send + Sync {
         limit: i64,
     ) -> Result<Vec<String>, AppError>;
     async fn revoke_sessions(&self, user_id: &str) -> Result<(), AppError>;
+    /// The account facts of the members that exist, by id.
+    async fn states(&self, user_ids: &[String]) -> Result<HashMap<String, MemberInfo>, AppError>;
+}
+
+/// What the appeal queue and the sign-in offer read of a member (Go `Accounts.States`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct MemberInfo {
+    pub name: Option<String>,
+    pub status: String,
+    pub email: String,
+    pub locale: String,
+    pub suspended_until: Option<DateTime<Utc>>,
+}
+
+/// The reports of the safety module.
+#[async_trait]
+pub trait Reports: Send + Sync {
+    /// For each member, its newest `per_member` reports with their evidence counts.
+    async fn reports_about(
+        &self,
+        user_ids: &[String],
+        per_member: i64,
+    ) -> Result<Vec<ReportSummary>, AppError>;
 }
 
 /// The staff accounts (admin): moderators carry no name, the console shows their email.
@@ -144,6 +219,7 @@ pub struct Consumers {
     pub accounts: Arc<dyn Accounts>,
     pub staff: Arc<dyn Staff>,
     pub flags: Arc<dyn Flags>,
+    pub reports: Arc<dyn Reports>,
 }
 
 /// What [`UseCases::new`] binds the use cases to.
@@ -157,6 +233,11 @@ pub struct Components {
     pub guards: Arc<Guards>,
     /// `BAN_LIST_SECRET`, the HMAC key of the ban list.
     pub ban_secret: Vec<u8>,
+    pub cache: Arc<dyn rb_infra_cache::Cache>,
+    pub limiter: Arc<dyn rb_infra_ratelimit::Limiter>,
+    pub mail: Arc<rb_infra_mailer::TemplatedMailer>,
+    /// `PUBLIC_WEB_URL`, the base of the links in mails.
+    pub web_url: String,
     pub consumers: Consumers,
 }
 
@@ -170,6 +251,10 @@ pub struct UseCases {
     audit: Arc<dyn AuditWriter>,
     guards: Arc<Guards>,
     ban_secret: Vec<u8>,
+    cache: Arc<dyn rb_infra_cache::Cache>,
+    limiter: Arc<dyn rb_infra_ratelimit::Limiter>,
+    mail: Arc<rb_infra_mailer::TemplatedMailer>,
+    web_url: String,
     consumers: Consumers,
 }
 
@@ -185,6 +270,10 @@ impl UseCases {
             audit: c.audit,
             guards: c.guards,
             ban_secret: c.ban_secret,
+            cache: c.cache,
+            limiter: c.limiter,
+            mail: c.mail,
+            web_url: c.web_url,
             consumers: c.consumers,
         }
     }

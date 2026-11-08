@@ -33,6 +33,36 @@ impl MetricSource for NoopSource {
     }
 }
 
+/// REPORTS: the reports filed in the day, one per report (Go `safety/biz/day_counts.go`).
+struct ReportsSource {
+    safety: rb_mod_safety::SafetyProvider,
+    db: rb_kernel_db::Db,
+}
+
+#[async_trait]
+impl MetricSource for ReportsSource {
+    fn metrics(&self) -> Vec<AdminMetric> {
+        vec![AdminMetric::Reports]
+    }
+
+    async fn compute(
+        &self,
+        day: &MetricDay,
+        _snapshots: bool,
+    ) -> Result<Vec<MetricValue>, AppError> {
+        let reporters = self
+            .safety
+            .moderation()
+            .reporters_between(self.db.conn(), day.start, day.end)
+            .await?;
+        Ok(vec![MetricValue {
+            metric: AdminMetric::Reports,
+            dimensions: Default::default(),
+            value: reporters.len() as f64,
+        }])
+    }
+}
+
 /// BANS: the members banned in the day, one per BAN action (Go `moderation/biz/day_counts.go`).
 struct BansSource(ModerationProvider);
 
@@ -89,7 +119,6 @@ impl MetricSource for ChatsSource {
 
 // TODO(RB-3.9): DAU / WAU / MAU, sign-ups and onboarding completions from the users module
 // (`module/users/biz/member_metrics.go`): the users module has no member-metrics provider yet.
-// TODO(RB-7.7): reports from moderation (safety `reporters_between`).
 /// ACTIVE_SUBSCRIPTIONS and REVENUE (Go `subscriptions.Metrics`).
 struct SubscriptionsSource(SubscriptionsProvider);
 
@@ -129,7 +158,10 @@ pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
             AdminMetric::OnboardingCompletions,
         ])),
         Arc::new(ChatsSource(rb_mod_chats::provider(deps))),
-        Arc::new(NoopSource(&[AdminMetric::Reports])),
+        Arc::new(ReportsSource {
+            safety: rb_mod_safety::provider(deps),
+            db: deps.db.clone(),
+        }),
         Arc::new(BansSource(rb_mod_moderation::provider(deps))),
         Arc::new(SubscriptionsSource(rb_mod_subscriptions::provider(deps))),
     ]

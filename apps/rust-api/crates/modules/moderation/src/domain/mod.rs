@@ -21,6 +21,50 @@ pub const ACTIONS_SHOWN: i64 = 100;
 /// The reason of a ban an appeal cannot reach (MOD-22).
 pub const UNAPPEALABLE_REASON: &str = "underage";
 
+/// Shortest and longest appeal message, in characters (MOD-82).
+pub const APPEAL_MESSAGE_MIN: usize = 20;
+pub const APPEAL_MESSAGE_MAX: usize = 2000;
+/// How long an appeal token lives (MOD-81).
+pub const APPEAL_TOKEN_TTL: Duration = Duration::from_secs(30 * 60);
+/// Appeals one IP files per window (MOD-82).
+pub const APPEAL_RATE_MAX: u32 = 5;
+pub const APPEAL_RATE_WINDOW: Duration = Duration::from_secs(3600);
+/// Reports shown with an appeal (MOD-84).
+pub const APPEAL_REPORTS_SHOWN: i64 = 20;
+/// The reason key of the restore an overturn runs (MOD-86).
+pub const APPEAL_OVERTURNED_REASON: &str = "appeal_overturned";
+
+/// A row of `ban_appeals` (Go `model.Appeal`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Appeal {
+    pub id: String,
+    pub user_id: String,
+    pub action_id: String,
+    pub sanction_type: String,
+    pub message: String,
+    pub locale: String,
+    pub status: String,
+    pub note: Option<String>,
+    pub decided_by_id: Option<String>,
+    pub decided_at: Option<DateTime<Utc>>,
+    pub ip: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// A report on a member as the appeal queue shows it (MOD-84).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReportSummary {
+    pub id: String,
+    pub reported_id: String,
+    pub reasons: Vec<String>,
+    pub details: Option<String>,
+    pub status: String,
+    pub resolution: Option<String>,
+    pub evidence_count: i64,
+    pub created_at: DateTime<Utc>,
+}
+
 /// A moderation action (Go `model.Action`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {

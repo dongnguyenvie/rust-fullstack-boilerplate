@@ -4,12 +4,15 @@
 
 mod acknowledge_moderation_notice;
 mod admin_add_ban_entry;
+mod admin_appeal_queue;
 mod admin_ban_entries;
+mod admin_decide_ban_appeal;
 mod admin_moderate_user;
 mod admin_moderation_actions;
 mod admin_remove_ban_entry;
 mod my_moderation_notices;
 mod schemas;
+mod submit_ban_appeal;
 
 use std::sync::Arc;
 
@@ -29,6 +32,9 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(admin_ban_entries::admin_ban_entries))
         .routes(routes!(admin_add_ban_entry::admin_add_ban_entry))
         .routes(routes!(admin_remove_ban_entry::admin_remove_ban_entry))
+        .routes(routes!(submit_ban_appeal::submit_ban_appeal))
+        .routes(routes!(admin_appeal_queue::admin_appeal_queue))
+        .routes(routes!(admin_decide_ban_appeal::admin_decide_ban_appeal))
         // gen:operations
         .with_state(cases)
 }

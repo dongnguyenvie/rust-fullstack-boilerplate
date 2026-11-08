@@ -26,3 +26,8 @@ tracing.workspace = true
 rb_infra_audit = { path = "../../infra/audit" }
 rb_infra_security = { path = "../../infra/security" }
 rb_mod_admin_port = { path = "../admin_port" }
+base64.workspace = true
+rand.workspace = true
+rb_infra_cache = { path = "../../infra/cache", default-features = false }
+rb_infra_ratelimit = { path = "../../infra/ratelimit", default-features = false }
+rb_infra_mailer = { path = "../../infra/mailer", default-features = false }

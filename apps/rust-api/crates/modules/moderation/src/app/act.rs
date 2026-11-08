@@ -35,6 +35,14 @@ pub struct ActInput {
     pub report_id: Option<String>,
 }
 
+/// An appeal an overturn closes in the same transaction as its restore (MOD-86).
+pub(super) struct AppealClose {
+    pub appeal: crate::domain::Appeal,
+    pub status: &'static str,
+    pub note: String,
+    pub actor_id: String,
+}
+
 struct Applied {
     action: Action,
     before: MemberState,
@@ -55,6 +63,16 @@ fn audit_action(t: ModerationActionType) -> &'static str {
 impl UseCases {
     /// Takes the decision and returns the action.
     pub async fn act(&self, input: ActInput, meta: &Meta) -> Result<Action, AppError> {
+        self.act_closing(input, meta, None).await
+    }
+
+    /// [`Self::act`] that also closes `close` inside the decision's transaction.
+    pub(super) async fn act_closing(
+        &self,
+        input: ActInput,
+        meta: &Meta,
+        close: Option<&AppealClose>,
+    ) -> Result<Action, AppError> {
         let now = self.clock.now();
         let action = self.build_action(&input, now)?;
         let before = self
@@ -77,6 +95,12 @@ impl UseCases {
             }
         };
         if let Err(e) = self.record_act(&mut tx, meta, &input, &applied).await {
+            let _ = tx.rollback().await;
+            return Err(e);
+        }
+        if let Some(c) = close
+            && let Err(e) = self.close_appeal(&mut tx, c, meta).await
+        {
             let _ = tx.rollback().await;
             return Err(e);
         }
