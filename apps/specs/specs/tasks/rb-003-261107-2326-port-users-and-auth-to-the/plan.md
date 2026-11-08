@@ -151,6 +151,7 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 | [RB-3.19](./phase-19-fix-users-member-metrics-provider-for) | Fix: Users member-metrics provider for admin metrics | rust | sonnet | no | — |
 | [RB-3.20](./phase-20-fix-smtp-mailer-plaintext-opportunistic-when) | Fix: SMTP mailer: plaintext/opportunistic when SMTP_SECURE=false | rust | sonnet | no | — |
 | [RB-3.21](./phase-21-tests-e-users-module-usecases-harness) | Tests E: users module UseCases harness and the remaining users unit stubs | test | sonnet | no | RB-3.16 |
+| [RB-3.22](./phase-22-tests-f-users-stubs-that-need) | Tests F: users stubs that need Postgres (transactional use cases, outbox publishers, restore/purge/confirm/delete/unlink, data export job, repository reads) | test | sonnet | no | RB-3.21 |
 <!-- phases:end -->
 
 ## Success criteria

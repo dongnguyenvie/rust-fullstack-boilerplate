@@ -3,7 +3,7 @@ title: "RB-3.21 Tests E: users module UseCases harness and the remaining users u
 id: RB-3.21
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 21
 started: "2026-11-08"
 minutes: 9
+finished: "2026-11-08"
 ---
 
 # RB-3.21 Tests E: users module UseCases harness and the remaining users unit stubs
@@ -66,8 +67,10 @@ Done (no Postgres): harness `crates/modules/users/src/app/testing.rs` (in-memory
 Left (20 stubs still `#[ignore = "test ticket: ..."]`, all need Postgres: use cases that call `db.begin()` or repo queries): complete_onboarding (repo), confirm_email_change, confirm_phone_change, delete_account, unlink_identity, restore_account, purge_account job, publish_onboarded / deleted / restored / purged (outbox rollback), build_data_export job, admin_directory search, and the repo reads in safety_reads, member_metrics, notifications_reads, chats_reads, support_reads, my_data_export, subscriptions_reads. No Postgres was reachable in this session (Docker off, no Laradock), so they stay for a follow-up with a test database.
 
 Environment: the worktree has no `node_modules`, so `pnpm format:check` (prettier) and `lint:names` (ls-lint) could not run; `cargo fmt` and the cargo gates (check, clippy, structure) pass.
+- closed by coordinator: 27 unit tests done; the 20 Postgres-dependent stubs move to RB-3.22
 
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): 20 Postgres-only users stubs left; no test database reachable (see Notes)
+- 2026-11-08 blocked → done (Nolan)
