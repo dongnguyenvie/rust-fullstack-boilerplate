@@ -15,6 +15,7 @@ use rb_kernel_platform::{Deps, Module};
 mod appconfig;
 mod auth;
 mod files;
+mod notifications;
 mod photos;
 mod realtime;
 mod users;
@@ -30,5 +31,6 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         realtime::module(deps),
         files::module(deps),
         photos::module(deps),
+        notifications::module(deps),
     ]
 }

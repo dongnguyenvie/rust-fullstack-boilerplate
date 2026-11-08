@@ -1,0 +1,33 @@
+[package]
+name = "rb_infra_storeverify"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Drivers behind features (ENG-587). `contract` is the shared driver suite.
+[features]
+default = ["appstore", "googleplay", "fake"]
+# App Store: signed JWS verified against the Apple roots, App Store Server API (ES256 JWT).
+appstore = ["dep:base64", "dep:jsonwebtoken", "dep:reqwest", "dep:x509-parser"]
+contract = []
+# Google Play: Android Publisher API with a service account, Pub/Sub push JWT check.
+googleplay = ["dep:base64", "dep:jsonwebtoken", "dep:reqwest", "dep:tokio"]
+# In-memory stores answering configured purchases (dev and tests).
+fake = []
+
+[dependencies]
+async-trait.workspace = true
+base64 = { workspace = true, optional = true }
+chrono.workspace = true
+jsonwebtoken = { workspace = true, optional = true }
+rb_kernel_core = { path = "../../kernel/core" }
+reqwest = { workspace = true, optional = true }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, optional = true }
+tracing.workspace = true
+x509-parser = { workspace = true, optional = true }
+
+[lints]
+workspace = true
