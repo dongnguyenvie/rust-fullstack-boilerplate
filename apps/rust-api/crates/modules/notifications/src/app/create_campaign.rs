@@ -61,6 +61,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: the draft is stored trimmed with blank call-to-action columns NULL, created_by is the actor, an audit row campaign.create is written"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: the draft is stored trimmed with blank call-to-action columns NULL, created_by is the actor, an audit row campaign.create is written"]
     fn create_campaign_rules() {}
 }

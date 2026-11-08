@@ -36,6 +36,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: createSupportScreenshotUpload presigns a SUPPORT_SCREENSHOT for the member"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: createSupportScreenshotUpload presigns a SUPPORT_SCREENSHOT for the member"]
     fn create_support_screenshot_upload_rules() {}
 }

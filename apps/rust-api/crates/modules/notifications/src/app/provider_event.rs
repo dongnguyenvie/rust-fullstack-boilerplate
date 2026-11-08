@@ -104,10 +104,10 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: use case: a bounce or complaint adds the suppression (hash of the lowercased address) once and opts the member out with source BOUNCE / COMPLAINT, an email-less event finds the address through the delivery, an open sets opened_at once, an unknown address only suppresses"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): use case: a bounce or complaint adds the suppression (hash of the lowercased address) once and opts the member out with source BOUNCE / COMPLAINT, an email-less event finds the address through the delivery, an open sets opened_at once, an unknown address only suppresses"]
     fn provider_event_rules() {}
 
     #[test]
-    #[ignore = "test ticket: unit: webhook_authorized refuses an empty configured secret, an empty or wrong header, accepts the equal one"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: webhook_authorized refuses an empty configured secret, an empty or wrong header, accepts the equal one"]
     fn webhook_secret() {}
 }

@@ -110,6 +110,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: create_presigned_upload caps by feature, content types, key layout and public only for profile photos"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: create_presigned_upload caps by feature, content types, key layout and public only for profile photos"]
     fn create_presigned_upload_rules() {}
 }

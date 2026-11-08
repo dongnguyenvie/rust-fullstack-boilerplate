@@ -90,6 +90,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: allow_push skips unknown, purged, suspended or blocked members, a closed or viewed conversation; actor name and recipient locale (Go push_gate_test.go)"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: allow_push skips unknown, purged, suspended or blocked members, a closed or viewed conversation; actor name and recipient locale (Go push_gate_test.go)"]
     fn allow_push_cases() {}
 }

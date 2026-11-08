@@ -50,6 +50,6 @@ pub(super) async fn unregister_push_token(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: DELETE /v1/push-tokens?token= drops only the caller's token, ok without a token, 422 past 300 characters"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: DELETE /v1/push-tokens?token= drops only the caller's token, ok without a token, 422 past 300 characters"]
     fn unregister_push_token_http() {}
 }

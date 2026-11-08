@@ -12,6 +12,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminSupportRequest answers 404 for an unknown id"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: adminSupportRequest answers 404 for an unknown id"]
     fn admin_support_request_rules() {}
 }

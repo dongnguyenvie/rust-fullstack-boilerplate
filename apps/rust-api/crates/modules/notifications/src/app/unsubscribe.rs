@@ -119,6 +119,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: a token signed by the Go API (fixed vector) verifies; use case: a bad token is 400 INVALID_UNSUBSCRIBE_TOKEN, a non-uuid or unknown member is a no-op, a valid token opts the member out with source UNSUBSCRIBE_LINK"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: a token signed by the Go API (fixed vector) verifies; use case: a bad token is 400 INVALID_UNSUBSCRIBE_TOKEN, a non-uuid or unknown member is a no-op, a valid token opts the member out with source UNSUBSCRIBE_LINK"]
     fn unsubscribe_go_vector() {}
 }

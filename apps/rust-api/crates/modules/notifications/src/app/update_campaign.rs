@@ -43,6 +43,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: a non-draft campaign is CAMPAIGN_NOT_EDITABLE, a draft keeps its status and takes the trimmed content, audit campaign.update has before and after"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: a non-draft campaign is CAMPAIGN_NOT_EDITABLE, a draft keeps its status and takes the trimmed content, audit campaign.update has before and after"]
     fn update_campaign_rules() {}
 }

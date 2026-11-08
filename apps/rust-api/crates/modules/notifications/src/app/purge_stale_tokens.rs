@@ -25,6 +25,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: run_purge_stale_tokens drops tokens with last_seen_at older than 90 days and keeps the rest"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): job: run_purge_stale_tokens drops tokens with last_seen_at older than 90 days and keeps the rest"]
     fn purge_stale_tokens_job() {}
 }

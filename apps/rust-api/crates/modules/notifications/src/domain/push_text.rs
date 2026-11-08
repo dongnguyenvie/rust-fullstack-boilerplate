@@ -83,7 +83,32 @@ pub fn deep_link(t: NotificationType, conversation_id: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
+    fn input(name: &str, text: &str, count: i64) -> PushTextInput {
+        PushTextInput {
+            name: name.into(),
+            text: text.into(),
+            count,
+        }
+    }
+
     #[test]
-    #[ignore = "test ticket: unit: push_text_for EN/VI, empty name is Someone/Ai đó, count > 1 collapses, empty text is the photo marker (Go push_text_test.go)"]
-    fn push_text_cases() {}
+    fn push_text_cases() {
+        let t = NotificationType::NewMessage;
+        let en = push_text_for(t, "en", &input(" Ann ", " hi ", 1));
+        assert_eq!((en.title.as_str(), en.body.as_str()), ("Ann", "hi"));
+        let anon = push_text_for(t, "en", &input("  ", "", 1));
+        assert_eq!(
+            (anon.title.as_str(), anon.body.as_str()),
+            ("Someone", "📷 Photo")
+        );
+        let vi = push_text_for(t, "vi", &input("", "", 1));
+        assert_eq!((vi.title.as_str(), vi.body.as_str()), ("Ai đó", "📷 Ảnh"));
+        let many = push_text_for(t, "vi", &input("An", "x", 3));
+        assert_eq!(many.body, "Đã gửi 3 tin nhắn");
+        let many_en = push_text_for(t, "fr", &input("An", "x", 2));
+        assert_eq!(many_en.body, "Sent 2 messages");
+        assert_eq!(deep_link(t, "c1"), "boilerplate://chats/c1");
+    }
 }

@@ -46,6 +46,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: confirm_file_upload HEAD mismatch, missing object, already confirmed, lost race"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: confirm_file_upload HEAD mismatch, missing object, already confirmed, lost race"]
     fn confirm_file_upload_rules() {}
 }

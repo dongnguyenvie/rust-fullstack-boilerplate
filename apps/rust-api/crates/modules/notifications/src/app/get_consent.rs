@@ -114,6 +114,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: marketing_consent is optIn false with null changedAt and source until the member chose, then the stored row"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: marketing_consent is optIn false with null changedAt and source until the member chose, then the stored row"]
     fn marketing_consent_default() {}
 }

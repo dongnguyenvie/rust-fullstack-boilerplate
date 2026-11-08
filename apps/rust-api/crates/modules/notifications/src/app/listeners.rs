@@ -40,6 +40,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: signedOut drops one device's tokens, signedOutEverywhere and users.deleted all tokens, users.purged tokens and preferences; a redelivery is a no-op"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): job: signedOut drops one device's tokens, signedOutEverywhere and users.deleted all tokens, users.purged tokens and preferences; a redelivery is a no-op"]
     fn listeners_delete() {}
 }

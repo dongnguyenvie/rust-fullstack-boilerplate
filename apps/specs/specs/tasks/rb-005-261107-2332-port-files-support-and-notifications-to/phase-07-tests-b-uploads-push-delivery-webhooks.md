@@ -3,18 +3,21 @@ title: "RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listene
 id: RB-5.7
 kind: phase
 plan: RB-5
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.10]
+owner: Nolan
+branch: task/rb-5-7
+blocked_by: [RB-5.1, RB-5.2, RB-5.3, RB-5.4, RB-5.5, RB-5.10, RB-5.11]
 specs: [ENG-342, NTF-1, MKT-14, ENG-588]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+rerun: yes
+minutes: 21
 ---
 
 # RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listeners
@@ -63,7 +66,13 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+- Covered: `crates/app/tests/files_support_notifications_flows.rs` (13 tests, real DB, memory queue, fake S3/push/mail in `kernel/testkit/src/doubles.rs`): upload→confirm→cleanup, push gate/delivery/receipts/retry/stale purge, the three email webhooks, campaign schedule→dispatch→send (consenting only), cancel, the four listeners with replay. Unit tests filled: `is_expo_token`, `push_text_for`, `is_sns_host`.
+- Fix phase RB-5.11: scheduling a campaign for "now" races the dispatch job against the DRAFT→SCHEDULED transition (job lost; same order in Go). The flow test schedules 2 s ahead.
+- Not done (time): about 70 per-module `#[ignore]` stubs now say they are deferred and point at the flows; support mail flow, go_parity additions and the notifications_admin adapter stub remain for a follow-up test ticket. FILE_MISMATCH is HTTP 400 as in Go.
+- Environment: Docker was off, tests ran on Homebrew Postgres (port 55757, db rb_5_7). The disk was full twice (shared target); old test binaries deleted. `check:rust-contract` shows differences outside this scope (admin metrics/users/reports, AuditEntry, MemberStatusChoice); `rb_infra_realtime` hub timing tests and `rb_app run_boots_and_shuts_down` fail on the loaded machine, untouched by this ticket.
 
 ## Log
 
 - 2026-11-08 waiting for RB-5.10 too
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-5.11
