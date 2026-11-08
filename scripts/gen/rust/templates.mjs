@@ -591,4 +591,11 @@ mod tests {
     fn ping_succeeds() {}
 }
 `,
+
+  migration: ({ m, what }) => `-- ${sentence(what)} (${m}). TODO: spec reference.
+-- Never edit this file once it is applied (ENG-400): a later change is a new migration.
+
+-- TODO: the change, e.g. ALTER TABLE … ADD COLUMN …;
+SELECT 1;
+`,
 };

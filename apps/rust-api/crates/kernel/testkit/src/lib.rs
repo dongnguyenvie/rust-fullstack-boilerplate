@@ -1,6 +1,7 @@
 //! `rb_kernel_testkit`: builders for the Postgres suites (RB-3.10). A suite reads
-//! `TEST_DATABASE_URL` (a database migrated by `pnpm --filter api db:migrate`, goose owns the
-//! schema, ENG-593) through [`db`] and is skipped when it is not set. Every builder uses a fresh
+//! `TEST_DATABASE_URL` through [`db`] (a database migrated by `pnpm --filter rust-api db:migrate`)
+//! or [`migrated_db`] (runs the embedded sqlx migrations, `rb_kernel_db::MIGRATOR`, once per test
+//! process) and is skipped when it is not set. Every builder uses a fresh
 //! UUID v7 and a unique address, so suites never clean up and never collide.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -16,13 +17,28 @@ use rb_kernel_db::{ConstraintKind, Db, DbError, DbOptions};
 /// The pool of `TEST_DATABASE_URL`, or `None` (the suite prints that it is skipped).
 pub fn db() -> Option<Db> {
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
-        eprintln!("skipped: set TEST_DATABASE_URL (a goose-migrated Postgres)");
+        eprintln!("skipped: set TEST_DATABASE_URL (a Postgres migrated by rb_bin_cli migrate up)");
         return None;
     };
     let mut opts = DbOptions::new(url);
     opts.min_connections = 0;
     opts.max_connections = 5;
     Some(Db::connect_lazy(&opts).expect("TEST_DATABASE_URL"))
+}
+
+/// The pool of `TEST_DATABASE_URL` after the sqlx migrations ran on it (once per test process;
+/// a migrated database is left as it is), or `None` (the suite prints that it is skipped).
+pub async fn migrated_db() -> Option<Db> {
+    static MIGRATED: tokio::sync::OnceCell<()> = tokio::sync::OnceCell::const_new();
+    let db = db()?;
+    MIGRATED
+        .get_or_init(|| async {
+            rb_kernel_db::migrate_up(&db)
+                .await
+                .expect("migrate TEST_DATABASE_URL");
+        })
+        .await;
+    Some(db)
 }
 
 /// A unique-constraint failure as Postgres reports it, for in-memory repositories that fake a

@@ -8,6 +8,7 @@
  * Modules carry two markers the targets edit: `// gen:operations` in `http/mod.rs` and
  * `// gen:jobs` in the module's `Module::jobs`. A module written by hand gets them by hand.
  */
+import { readdirSync } from 'node:fs';
 import { GenError, camel, pascal, snake, upperSnake } from '../lib/names.mjs';
 import { templates } from './templates.mjs';
 
@@ -16,6 +17,7 @@ const CRATES = `${RUST}/crates`;
 const MODULES = `${CRATES}/modules`;
 const INFRA = `${CRATES}/infra`;
 const APP = `${CRATES}/app`;
+const MIGRATIONS = `${RUST}/migrations`;
 /** A module folder: lowercase letters and digits, as the Go packages (the tag, the job lane, ENG-102). */
 const MOD_NAME = /^[a-z][a-z0-9]*$/;
 const SNAKE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
@@ -368,5 +370,43 @@ export function rustComponent(plan, [name, driver]) {
   );
   plan.next(
     'cargo check (updates Cargo.lock; commit it); run the contract suite from the driver (RB-1.20 shape)',
+  );
+}
+
+// --------------------------------------------------------------- migration
+
+/** `<YYYYMMDDHHMMSS>` in UTC, one second past the newest file when the clock is behind it. */
+function nextStamp(plan) {
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  let stamp = `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
+  const taken = new Set([
+    ...readdirSync(plan.abs(MIGRATIONS)).map((f) => f.slice(0, 14)),
+    ...[...plan.pending.keys()]
+      .filter((k) => k.startsWith(`${MIGRATIONS}/`))
+      .map((k) => k.slice(MIGRATIONS.length + 1, MIGRATIONS.length + 15)),
+  ]);
+  const newest = [...taken].sort().at(-1);
+  if (newest && stamp <= newest) stamp = String(BigInt(newest) + 1n);
+  while (taken.has(stamp)) stamp = String(BigInt(stamp) + 1n);
+  return stamp;
+}
+
+/**
+ * `rust:migration <module> <what>`: `apps/rust-api/migrations/<YYYYMMDDHHMMSS>_<module>_<what>.sql`,
+ * a forward-only sqlx migration (ENG-400, check:migrations) embedded by `rb_kernel_db::MIGRATOR`.
+ */
+export function rustMigration(plan, [m, what]) {
+  if (!m || !MOD_NAME.test(m))
+    throw new GenError(`module is lowercase letters and digits (e.g. badges), got "${m ?? ''}"`);
+  if (!what || !SNAKE.test(what))
+    throw new GenError(`<what> is snake_case (e.g. add_badge_level), got "${what ?? ''}"`);
+  const existing = readdirSync(plan.abs(MIGRATIONS)).find((f) => f.endsWith(`_${m}_${what}.sql`));
+  if (existing) throw new GenError(`${MIGRATIONS}/${existing} already exists; nothing written`);
+  const file = `${MIGRATIONS}/${nextStamp(plan)}_${m}_${what}.sql`;
+  plan.createNew(file, templates.migration({ m, what }));
+  plan.next(`pnpm --filter rust-api db:migrate   (applies ${file.slice(RUST.length + 1)})`);
+  plan.next(
+    'a table with a member-id column goes in crates/modules/users/src/domain/registry.rs (check:user-data, ENG-129)',
   );
 }

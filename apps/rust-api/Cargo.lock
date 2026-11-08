@@ -3474,10 +3474,16 @@ name = "rb_bin_cli"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "chrono",
  "rb_app",
+ "rb_infra_security",
  "rb_kernel_config",
+ "rb_kernel_core",
+ "rb_kernel_db",
  "rb_kernel_http",
+ "sqlx",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -3802,6 +3808,7 @@ dependencies = [
  "rb_kernel_core",
  "rb_kernel_db",
  "sqlx",
+ "tokio",
 ]
 
 [[package]]

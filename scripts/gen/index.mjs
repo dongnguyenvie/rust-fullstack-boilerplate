@@ -12,7 +12,14 @@ import { fileURLToPath } from 'node:url';
 import { Plan } from './lib/plan.mjs';
 import { GenError } from './lib/names.mjs';
 import { apiComponent, apiEvent, apiJob, apiMigration, apiModule, apiOperation } from './targets/api.mjs';
-import { rustComponent, rustEvent, rustJob, rustModule, rustOperation } from './rust/targets.mjs';
+import {
+  rustComponent,
+  rustEvent,
+  rustJob,
+  rustMigration,
+  rustModule,
+  rustOperation,
+} from './rust/targets.mjs';
 import { coreEnum } from './targets/core.mjs';
 import { mobileFeature, mobileHook, mobileScreen } from './targets/mobile.mjs';
 import { webAdminPage, webComposable, webFeature, webPage } from './targets/web.mjs';
@@ -225,6 +232,15 @@ export const TARGETS = {
       'An infra component (ENG-587): crates/infra/<name> (rb_infra_<name>): the trait, its error, the driver',
       'behind a cargo feature and the `contract` suite every driver passes. An existing component gets only',
       'the new driver.',
+    ],
+  },
+  'rust:migration': {
+    run: rustMigration,
+    usage: 'rust:migration <module> <what_snake>',
+    example: 'pnpm gen rust:migration badges add_badge_level',
+    what: [
+      'A sqlx migration (ENG-400, check:migrations): apps/rust-api/migrations/<YYYYMMDDHHMMSS>_<module>_<what>.sql,',
+      'forward only, with a timestamp no other file uses; `pnpm --filter rust-api db:migrate` applies it.',
     ],
   },
   'core:enum': {
