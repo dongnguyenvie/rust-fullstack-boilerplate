@@ -3,19 +3,22 @@ title: "RB-7.13 Fix: gates:rust red on plan/rb-3: OkAckOutputBody import and pub
 id: RB-7.13
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-13
 blocked_by: []
 fixes: RB-7.10
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 13
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 3
 ---
 
 # RB-7.13 Fix: gates:rust red on plan/rb-3: OkAckOutputBody import and pubsub clippy
@@ -46,3 +49,6 @@ Plan: [RB-7](./plan) · found by [RB-7.10](./phase-10-tests-b-chat-moderation-an
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 3m: gates:rust green on plan/rb-3 tip 4ad5371d (merged). rb_kernel_http re-exports OkAckOutputBody (kernel/http/src/lib.rs:30) so the notifications import resolves; clippy -D warnings clean, no pubsub warnings reproduce. No code change needed on this tip.
