@@ -57,4 +57,5 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(admin_resolve_report::admin_resolve_report))
         // gen:operations
         .with_state(cases)
+        .merge(sections::section_schemas())
 }

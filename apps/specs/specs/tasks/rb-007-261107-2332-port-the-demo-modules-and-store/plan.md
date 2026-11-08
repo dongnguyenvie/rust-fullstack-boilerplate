@@ -121,6 +121,10 @@ Waves: RB-7.1, RB-7.2, RB-7.3 → RB-7.4, RB-7.6 → RB-7.5, RB-7.7, RB-7.8 → 
 | [RB-7.12](./phase-12-fix-match-go-schemas-for-reportdetail) | Fix: Match Go schemas for ReportDetail, Evidence, FlagItem | rust | sonnet | no | — |
 | [RB-7.13](./phase-13-fix-gates-rust-red-on-plan) | Fix: gates:rust red on plan/rb-3: OkAckOutputBody import and pubsub clippy | rust | haiku | no | — |
 | [RB-7.14](./phase-14-tests-d-remaining-stubs-of-safety) | Tests D: remaining stubs of safety, photos, chats, moderation, subscriptions and storeverify | test | sonnet | no | RB-7.12 |
+| [RB-7.15](./phase-15-tests-e-safety-and-photos-unit) | Tests E: safety and photos unit stubs with in-memory harness | test | sonnet | no | RB-7.12 |
+| [RB-7.16](./phase-16-tests-f-chats-unit-stubs-with) | Tests F: chats unit stubs with in-memory harness | test | sonnet | no | RB-7.12 |
+| [RB-7.17](./phase-17-tests-g-moderation-unit-stubs-with) | Tests G: moderation unit stubs with in-memory harness | test | sonnet | no | RB-7.12 |
+| [RB-7.18](./phase-18-tests-h-subscriptions-unit-stubs-with) | Tests H: subscriptions unit stubs with in-memory harness | test | sonnet | no | RB-7.12 |
 <!-- phases:end -->
 
 ## Success criteria

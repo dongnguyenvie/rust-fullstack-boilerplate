@@ -29,5 +29,12 @@ tokio = { workspace = true, optional = true }
 tracing.workspace = true
 x509-parser = { workspace = true, optional = true }
 
+[dev-dependencies]
+# The shared suite and every driver are compiled for this crate's own tests; the stores are
+# stood in for by local axum servers answering recorded payloads.
+rb_infra_storeverify = { path = ".", features = ["appstore", "googleplay", "fake", "contract"] }
+axum.workspace = true
+tokio = { workspace = true }
+
 [lints]
 workspace = true

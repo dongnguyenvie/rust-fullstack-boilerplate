@@ -105,7 +105,21 @@ pub fn offer_type(s: &str) -> Option<StoreOfferType> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: domain: entitlement_of maps ACTIVE, GRACE, ON_HOLD, EXPIRED, REVOKED to ACTIVE, GRACE, EXPIRED, EXPIRED, REVOKED"]
-    fn entitlement_of_statuses() {}
+    fn entitlement_of_statuses() {
+        use EntitlementStatus as E;
+        use StoreTransactionStatus as S;
+        assert_eq!(
+            [S::Active, S::Grace, S::OnHold, S::Expired, S::Revoked].map(entitlement_of),
+            [E::Active, E::Grace, E::Expired, E::Expired, E::Revoked]
+        );
+        // Every store status is covered, and an unknown stored one reads as EXPIRED.
+        for s in S::ALL.iter().copied() {
+            let _ = entitlement_of(s);
+        }
+        assert_eq!(transaction_status("bogus"), S::Expired);
+        assert_eq!(transaction_status(S::Grace.as_str()), S::Grace);
+    }
 }

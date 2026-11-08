@@ -146,15 +146,104 @@ pub(super) fn parse_roots(values: &[String]) -> Result<Vec<Root>, String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: a recorded Apple JWS with the Apple root verifies and returns the payload"]
-    fn recorded_jws_verifies() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::*;
+    use crate::testkit::{INTER, LEAF, LEAF_NO_MARKER, OTHER_ROOT, ROOT, sign_apple};
+    use serde_json::json;
+
+    fn roots() -> Vec<Root> {
+        parse_roots(&[ROOT.to_owned()]).unwrap()
+    }
+
+    fn sample() -> serde_json::Value {
+        json!({ "transactionId": "1000000000000001", "productId": "bp_premium_1m" })
+    }
 
     #[test]
-    #[ignore = "test ticket: a chain whose root is not configured, a missing marker, a wrong alg or a tampered signature is rejected"]
-    fn tampered_jws_rejected() {}
+    fn recorded_jws_verifies() {
+        let signed = sign_apple(&sample(), &[LEAF, INTER, ROOT]);
+        let raw = verify_jws(&signed, &roots(), Utc::now()).unwrap();
+        assert_eq!(
+            serde_json::from_slice::<serde_json::Value>(&raw).unwrap(),
+            sample()
+        );
+    }
 
     #[test]
-    #[ignore = "test ticket: an expired leaf at `now` is rejected"]
-    fn expired_chain_rejected() {}
+    fn tampered_jws_rejected() {
+        let now = Utc::now();
+        // A root that is not configured.
+        let signed = sign_apple(&sample(), &[LEAF, INTER, OTHER_ROOT]);
+        assert!(
+            verify_jws(&signed, &roots(), now)
+                .unwrap_err()
+                .contains("not an Apple root")
+        );
+        // Configured roots do not include the chain's root.
+        let signed = sign_apple(&sample(), &[LEAF, INTER, ROOT]);
+        let other = parse_roots(&[OTHER_ROOT.to_owned()]).unwrap();
+        assert!(verify_jws(&signed, &other, now).is_err());
+        // A leaf without Apple's marker extension.
+        let signed = sign_apple(&sample(), &[LEAF_NO_MARKER, INTER, ROOT]);
+        assert!(
+            verify_jws(&signed, &roots(), now)
+                .unwrap_err()
+                .contains("markers")
+        );
+        // A chain of two.
+        let signed = sign_apple(&sample(), &[LEAF, INTER]);
+        assert!(verify_jws(&signed, &roots(), now).is_err());
+        // A wrong alg.
+        let good = sign_apple(&sample(), &[LEAF, INTER, ROOT]);
+        let mut parts: Vec<String> = good.split('.').map(str::to_owned).collect();
+        let mut header: serde_json::Value =
+            serde_json::from_slice(&URL_SAFE_NO_PAD.decode(&parts[0]).unwrap()).unwrap();
+        header["alg"] = json!("HS256");
+        parts[0] = URL_SAFE_NO_PAD.encode(header.to_string());
+        assert!(
+            verify_jws(&parts.join("."), &roots(), now)
+                .unwrap_err()
+                .contains("alg")
+        );
+        // A tampered payload keeps the header and signature but no longer verifies.
+        let good = sign_apple(&sample(), &[LEAF, INTER, ROOT]);
+        let mut parts: Vec<String> = good.split('.').map(str::to_owned).collect();
+        parts[1] = URL_SAFE_NO_PAD.encode(json!({ "transactionId": "forged" }).to_string());
+        assert!(
+            verify_jws(&parts.join("."), &roots(), now)
+                .unwrap_err()
+                .contains("signature")
+        );
+        // Not a compact JWS.
+        for bad in ["", "a.b", "a.b.c.d", "a.b.c"] {
+            assert!(verify_jws(bad, &roots(), now).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn expired_chain_rejected() {
+        let signed = sign_apple(&sample(), &[LEAF, INTER, ROOT]);
+        // The fixture leaf is valid for 10 years.
+        let later = Utc::now() + chrono::Duration::days(365 * 11);
+        assert!(
+            verify_jws(&signed, &roots(), later)
+                .unwrap_err()
+                .contains("expired")
+        );
+        // Before the certificates exist.
+        let earlier = Utc::now() - chrono::Duration::days(365);
+        assert!(
+            verify_jws(&signed, &roots(), earlier)
+                .unwrap_err()
+                .contains("expired")
+        );
+    }
+
+    #[test]
+    fn roots_must_be_certificates() {
+        assert!(parse_roots(&["not base64!".into()]).is_err());
+        assert!(parse_roots(&["AAAA".into()]).is_err());
+        assert!(parse_roots(&["  ".into()]).unwrap().is_empty());
+    }
 }
