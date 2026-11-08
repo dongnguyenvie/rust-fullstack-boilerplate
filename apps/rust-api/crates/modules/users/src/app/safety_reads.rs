@@ -5,6 +5,7 @@
 use std::sync::Arc;
 
 use rb_kernel_core::AppError;
+use rb_kernel_core::enums::AuthProvider;
 use rb_mod_users_port::safety::{Account, SafetyIdentities};
 
 use super::UseCases;
@@ -73,11 +74,30 @@ impl SafetyReadsProvider {
         let Some(u) = self.cases.repo.find_user(self.cases.db.conn(), id).await? else {
             return Ok(SafetyIdentities::default());
         };
-        // TODO(RB-3.6): the phone and subject identities live in the auth module's `identities`
-        // rows; until RB-3.6 provides them through a port, only the account email is listed here.
         let mut out = SafetyIdentities::default();
-        if u.email.contains('@') && !u.email.ends_with(".invalid") {
-            out.emails.push(canonical_email(&u.email));
+        let add_email = |raw: &str, out: &mut SafetyIdentities| {
+            if raw.contains('@') && !raw.ends_with(".invalid") {
+                let e = canonical_email(raw);
+                if !out.emails.contains(&e) {
+                    out.emails.push(e);
+                }
+            }
+        };
+        add_email(&u.email, &mut out);
+        let rows = self
+            .cases
+            .consumers
+            .accounts
+            .identities(self.cases.db.conn(), id)
+            .await?;
+        for r in rows {
+            if r.provider == AuthProvider::Phone.as_str() {
+                if !out.phones.contains(&r.provider_user_id) {
+                    out.phones.push(r.provider_user_id);
+                }
+            } else if let Some(e) = r.email.as_deref() {
+                add_email(e, &mut out);
+            }
         }
         Ok(out)
     }

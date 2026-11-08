@@ -1,7 +1,7 @@
 //! `rb_mod_admin` reads members for the console search and detail (ENG-583, Go
 //! `adapters_admin.go`): one slot per providing module. The users module provides the directory
-//! and the account / member / sessions sections; the other providers are not ported, so each of
-//! their slots answers the neutral value and names the phase that replaces it.
+//! and the account / member / sessions sections; photos, moderation, chats and subscriptions
+//! provide the rest.
 
 use std::sync::Arc;
 
@@ -168,24 +168,22 @@ impl DetailSection for ChatSection {
     }
 }
 
-/// A detail section whose provider is not ported: an empty value under the Go section name.
-struct Pending {
-    name: &'static str,
-    empty: serde_json::Value,
-}
+/// The `photos` section (Go `photosport.Section`): the gallery with signed URLs, removed ones included.
+struct PhotosSection(Arc<rb_mod_photos::PhotosProvider>);
 
 #[async_trait]
-impl DetailSection for Pending {
+impl DetailSection for PhotosSection {
     fn name(&self) -> &'static str {
-        self.name
+        "photos"
     }
 
     async fn load(
         &self,
-        _user_id: &str,
+        user_id: &str,
         _can_see_private: bool,
     ) -> Result<serde_json::Value, AppError> {
-        Ok(self.empty.clone())
+        let photos = self.0.admin_photos(user_id).await?;
+        serde_json::to_value(photos).map_err(AppError::internal)
     }
 }
 
@@ -212,7 +210,6 @@ impl DetailSection for SubscriptionSection {
 pub fn consumers(deps: &Deps) -> Consumers {
     // Builds the provider on its own users module: the constructors only wire structs.
     let users = UsersModule::new(deps, crate::modules::users_consumers(deps)).admin_directory();
-    let list = || serde_json::json!([]);
     let own = |name| {
         Arc::new(UsersSection {
             name,
@@ -229,7 +226,6 @@ pub fn consumers(deps: &Deps) -> Consumers {
             sections: sections.clone(),
         }) as Arc<dyn DetailSection>
     };
-    let slot = |name, empty| Arc::new(Pending { name, empty }) as Arc<dyn DetailSection>;
     Consumers {
         users: Arc::new(AdminUsers {
             users: users.clone(),
@@ -238,8 +234,7 @@ pub fn consumers(deps: &Deps) -> Consumers {
             own("account"),
             own("member"),
             own("sessions"),
-            // TODO(RB-7.3): photos.
-            slot("photos", list()),
+            Arc::new(PhotosSection(super::UsersPhotos::new(deps).provider())),
             Arc::new(ReportsSection(rb_mod_moderation::reports_section(
                 deps,
                 crate::modules::moderation_consumers(deps),
