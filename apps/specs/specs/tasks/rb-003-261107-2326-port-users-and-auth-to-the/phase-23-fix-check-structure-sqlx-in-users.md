@@ -3,19 +3,22 @@ title: "RB-3.23 Fix: check:structure: sqlx in users app layer (ENG-582)"
 id: RB-3.23
 kind: phase
 plan: RB-3
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-23
 blocked_by: []
 fixes: RB-3.22
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 23
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 1
 ---
 
 # RB-3.23 Fix: check:structure: sqlx in users app layer (ENG-582)
@@ -46,3 +49,6 @@ Plan: [RB-3](./plan) · found by [RB-3.22](./phase-22-tests-f-users-stubs-that-n
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 1m: Moved the 19 test-only sqlx calls out of users app/ into rb_kernel_testkit helpers (exec, fetch_string, fetch_i64, fetch_string_bool); check:structure and gates:rust green. Tests not run (need TEST_DATABASE_URL).

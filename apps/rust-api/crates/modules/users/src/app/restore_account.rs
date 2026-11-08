@@ -147,11 +147,12 @@ mod tests {
     }
 
     async fn status_of(db: &rb_kernel_db::Db, id: &str) -> (String, bool) {
-        sqlx::query_as("SELECT status, deleted_at IS NULL FROM users WHERE id = $1::uuid")
-            .bind(id)
-            .fetch_one(db.pool())
-            .await
-            .unwrap()
+        rb_kernel_testkit::fetch_string_bool(
+            db,
+            "SELECT status, deleted_at IS NULL FROM users WHERE id = $1::uuid",
+            &[id.into()],
+        )
+        .await
     }
 
     #[tokio::test]
@@ -200,12 +201,12 @@ mod tests {
         // A suspension survives: restored as SUSPENDED, answered ACCOUNT_SUSPENDED with `until`.
         let sus = deleted(&h, &db, "SUSPENDED", "t-sus").await;
         let until = h.clock.now() + chrono::TimeDelta::days(7);
-        sqlx::query("UPDATE users SET suspended_until = $2 WHERE id = $1::uuid")
-            .bind(&sus)
-            .bind(until)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET suspended_until = $2 WHERE id = $1::uuid",
+            &[(&sus).into(), until.into()],
+        )
+        .await;
         let e = h
             .cases
             .restore_account("t-sus", &device(), &meta)
@@ -234,11 +235,12 @@ mod tests {
 
         // Purged: nothing to restore.
         let purged = deleted(&h, &db, "ACTIVE", "t-purged").await;
-        sqlx::query("UPDATE users SET purged_at = now() WHERE id = $1::uuid")
-            .bind(&purged)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET purged_at = now() WHERE id = $1::uuid",
+            &[(&purged).into()],
+        )
+        .await;
         let e = h
             .cases
             .restore_account("t-purged", &device(), &meta)

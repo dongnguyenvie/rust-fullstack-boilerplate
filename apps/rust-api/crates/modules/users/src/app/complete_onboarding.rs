@@ -120,11 +120,12 @@ mod tests {
         let id =
             rb_kernel_testkit::seed_user_with(&db, &rb_kernel_testkit::email("onb"), "ONBOARDING")
                 .await;
-        sqlx::query("UPDATE users SET first_name = 'Lan' WHERE id = $1::uuid")
-            .bind(&id)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET first_name = 'Lan' WHERE id = $1::uuid",
+            &[(&id).into()],
+        )
+        .await;
         let me = h.cases.complete_onboarding(&id).await.unwrap();
         assert!(me.onboarding.completed);
         let row = crate::infra::PgStore;
