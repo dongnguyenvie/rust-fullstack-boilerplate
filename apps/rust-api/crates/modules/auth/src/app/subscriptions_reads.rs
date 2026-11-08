@@ -26,10 +26,3 @@ impl SubscriptionsReadsProvider {
             .await?)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: shares_device is true only when both members used one device id"]
-    fn shares_device() {}
-}

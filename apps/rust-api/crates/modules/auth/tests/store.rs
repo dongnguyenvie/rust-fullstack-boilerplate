@@ -386,3 +386,41 @@ async fn purge_member_deletes_rows() {
         );
     }
 }
+
+#[tokio::test]
+async fn first_platforms_is_the_oldest_session() {
+    let Some(db) = db() else { return };
+    let (s, a, b, none) = (
+        PgStore,
+        member(&db).await,
+        member(&db).await,
+        member(&db).await,
+    );
+    let at = |days: i64| Utc::now() - Duration::days(days);
+    let row = |user: &str, platform: &str, created: i64| {
+        let mut r = session(user, &h(), &h(), at(created));
+        r.platform = platform.to_owned();
+        r
+    };
+    // `a` signed in on android first, then ios; `b` only on web.
+    for r in [row(&a, "ios", 1), row(&a, "android", 5), row(&b, "web", 3)] {
+        s.create_session(db.conn(), &r, 10).await.unwrap();
+    }
+    let ids = vec![a.clone(), b.clone(), none.clone(), "not-a-uuid".to_owned()];
+    let got: std::collections::HashMap<String, String> =
+        rb_mod_auth::infra::platforms::first_platforms(db.conn(), &ids)
+            .await
+            .unwrap()
+            .into_iter()
+            .collect();
+    assert_eq!(got.get(&a).map(String::as_str), Some("android"));
+    assert_eq!(got.get(&b).map(String::as_str), Some("web"));
+    // a member without a session and an invalid id are missing
+    assert_eq!(got.len(), 2);
+    assert!(
+        rb_mod_auth::infra::platforms::first_platforms(db.conn(), &[])
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

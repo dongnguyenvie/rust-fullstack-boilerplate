@@ -119,11 +119,26 @@ impl AccountsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: store_apple_grant stores nothing when the exchange answers empty and logs a store error"]
-    fn store_best_effort() {}
+    use crate::app::testing::Harness;
+    use std::sync::atomic::Ordering;
 
-    #[test]
-    #[ignore = "test ticket: repo: set_apple_grant sets refresh_token_enc and client_id on the APPLE identity of the subject only"]
-    fn set_apple_grant_row() {}
+    #[tokio::test]
+    async fn store_best_effort() {
+        let h = Harness::new();
+        // the exchange answers nothing: nothing is stored
+        h.cases.store_apple_grant("sub", "code", "com.app").await;
+        assert_eq!(h.grants.exchange_calls.lock().unwrap().len(), 1);
+        assert!(h.grant_store.stored.lock().unwrap().is_empty());
+        // an answer is stored encrypted-as-given with the client id
+        *h.grants.exchanged.lock().unwrap() = "enc".into();
+        h.cases.store_apple_grant("sub", "code", "com.app").await;
+        assert_eq!(
+            h.grant_store.stored.lock().unwrap().clone(),
+            vec![("sub".to_owned(), "enc".to_owned(), "com.app".to_owned())]
+        );
+        // a store error is logged, never raised
+        h.grant_store.fail.store(true, Ordering::SeqCst);
+        h.cases.store_apple_grant("sub2", "code", "com.app").await;
+        assert_eq!(h.grant_store.stored.lock().unwrap().len(), 1);
+    }
 }

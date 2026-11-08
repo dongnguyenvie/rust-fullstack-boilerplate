@@ -664,3 +664,88 @@ async fn go_and_rust_admin_answer_the_same() {
         );
     }
 }
+
+/// Files, support and notifications (RB-5.7): the member reads (notification preferences,
+/// marketing consent, push tokens) answer the same on both APIs, and the refusals (no token, bad
+/// bodies, unknown file or request ids) carry the same status and code. Same environment as the
+/// users and auth test above. Needs both APIs running; not run on the machine of RB-5.7 (no Go 1.27
+/// toolchain or disk for a second API build), so it only compiles there.
+#[tokio::test]
+async fn go_and_rust_files_support_notifications_answer_the_same() {
+    use rb_infra_security::{Claims, JwtProvider, TokenProvider};
+    let (Some(go), Some(rs)) = (port("GO_API_PORT"), port("RUST_API_PORT")) else {
+        eprintln!("skipped: set GO_API_PORT and RUST_API_PORT (both APIs on one seeded database)");
+        return;
+    };
+    let (Some(db), Ok(private), Ok(public)) = (
+        rb_kernel_testkit::db(),
+        std::env::var("JWT_PRIVATE_KEY"),
+        std::env::var("JWT_PUBLIC_KEY"),
+    ) else {
+        eprintln!("skipped: set TEST_DATABASE_URL, JWT_PRIVATE_KEY and JWT_PUBLIC_KEY");
+        return;
+    };
+    let user = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("parity")).await;
+    let hash = rb_infra_security::sha256_hex(rb_kernel_core::ids::new_string().as_bytes());
+    let device = rb_kernel_core::ids::new_string();
+    let session =
+        rb_kernel_testkit::seed_session(&db, &user, &device, &hash, chrono::Utc::now()).await;
+    let jwt = JwtProvider::new(&private, &public).unwrap();
+    let mut claims = Claims::new(&user, &session, "member");
+    claims.id = rb_kernel_core::ids::new_string();
+    claims.issued_at = Some(chrono::Utc::now());
+    let token = jwt
+        .issue(claims, chrono::TimeDelta::minutes(10))
+        .unwrap()
+        .value;
+    let call = |port: u16, m: &str, path: &str, t: Option<&str>| {
+        let (status, body) = send(port, m, path, t);
+        (
+            status,
+            serde_json::from_str::<serde_json::Value>(&body).unwrap_or_default(),
+        )
+    };
+    for path in [
+        "/v1/notification-preferences",
+        "/v1/marketing-email-consent",
+        "/v1/push-tokens",
+    ] {
+        let (a, b) = (
+            call(go, "GET", path, Some(&token)),
+            call(rs, "GET", path, Some(&token)),
+        );
+        assert_eq!(a.0, 200, "{path}: go {a:?}");
+        let mut diffs = Vec::new();
+        json_diff("", &a.1, &b.1, &mut diffs);
+        assert!(a.0 == b.0 && diffs.is_empty(), "{path}: {diffs:?}");
+    }
+    let missing = rb_kernel_core::ids::new_string();
+    for (m, path, t) in [
+        ("GET", "/v1/notification-preferences".to_owned(), None),
+        ("GET", "/v1/push-tokens".to_owned(), Some("not-a-jwt")),
+        ("POST", "/v1/files/uploads".to_owned(), None),
+        ("POST", "/v1/support-requests".to_owned(), None),
+        (
+            "POST",
+            format!("/v1/files/{missing}/confirm"),
+            Some(token.as_str()),
+        ),
+        (
+            "GET",
+            "/v1/admin/support-requests".to_owned(),
+            Some(token.as_str()),
+        ),
+        (
+            "GET",
+            "/v1/admin/campaigns".to_owned(),
+            Some(token.as_str()),
+        ),
+    ] {
+        let (a, b) = (call(go, m, &path, t), call(rs, m, &path, t));
+        assert_eq!(
+            (a.0, &a.1["code"]),
+            (b.0, &b.1["code"]),
+            "{m} {path}: go {a:?} rust {b:?}"
+        );
+    }
+}

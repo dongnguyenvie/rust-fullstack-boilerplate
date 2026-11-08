@@ -39,10 +39,3 @@ impl PlatformReadsProvider {
             .collect())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: first_platforms is the platform of the oldest session per member"]
-    fn first_platforms() {}
-}

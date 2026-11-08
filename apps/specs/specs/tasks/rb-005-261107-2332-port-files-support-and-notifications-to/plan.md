@@ -111,6 +111,7 @@ Waves: RB-5.1, RB-5.3 → RB-5.2, RB-5.4 → RB-5.5 → RB-5.6, RB-5.7 → RB-5.
 | [RB-5.9](./phase-09-fix-align-notifications-and-support-operations) | Fix: Align notifications and support operations with the Go contract | rust | sonnet | no | — |
 | [RB-5.10](./phase-10-fix-rb-app-boot-test-and) | Fix: rb_app boot test and appconfig router_operations fail on the merged plan | rust | sonnet | no | — |
 | [RB-5.11](./phase-11-fix-campaign-scheduled-for-now-is) | Fix: Campaign scheduled for now is never dispatched | rust | haiku | no | — |
+| [RB-5.12](./phase-12-tests-d-remaining-unit-stubs-of) | Tests D: remaining unit stubs of notifications, support and files | test | sonnet | no | RB-5.11 |
 <!-- phases:end -->
 
 ## Success criteria
