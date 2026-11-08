@@ -3434,6 +3434,7 @@ dependencies = [
  "rb_mod_appconfig",
  "rb_mod_auth",
  "rb_mod_files",
+ "rb_mod_moderation",
  "rb_mod_notifications",
  "rb_mod_photos",
  "rb_mod_realtime",
@@ -3932,6 +3933,38 @@ dependencies = [
 ]
 
 [[package]]
+name = "rb_mod_moderation"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rb_infra_audit",
+ "rb_infra_events",
+ "rb_infra_queue",
+ "rb_infra_security",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_admin_port",
+ "rb_mod_moderation_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_moderation_port"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "serde",
+]
+
+[[package]]
 name = "rb_mod_notifications"
 version = "0.0.0"
 dependencies = [
@@ -4017,6 +4050,7 @@ dependencies = [
  "rb_kernel_http",
  "rb_kernel_platform",
  "rb_mod_auth_port",
+ "rb_mod_moderation_port",
  "rb_mod_realtime_port",
  "rb_mod_users_port",
  "serde",

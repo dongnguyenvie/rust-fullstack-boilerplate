@@ -28,6 +28,7 @@ use rb_mod_users_port::DELETED;
 
 use crate::app::{GuardsCheck, UseCases};
 use crate::domain::{LANE, SessionEnded};
+use rb_mod_moderation_port::{ACTION_TAKEN, ActionTaken};
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "realtime";
@@ -89,8 +90,20 @@ impl Module for RealtimeModule {
                 async move { cases.close_member(e, d).await }
             })?;
         }
-        // TODO(RB-7.6): `moderation.actionTaken` closes the sockets of a SUSPEND / BAN
-        // (`pnpm gen rust:event moderation actionTaken --listen realtime`).
+        // `moderation.actionTaken` closes the sockets of a SUSPEND / BAN.
+        {
+            let cases = self.cases.clone();
+            listen(
+                jobs,
+                outbox,
+                LANE,
+                ACTION_TAKEN,
+                move |event: ActionTaken, _delivery| {
+                    let cases = cases.clone();
+                    async move { cases.on_action_taken(event).await }
+                },
+            )?;
+        }
         // gen:jobs
         Ok(())
     }
