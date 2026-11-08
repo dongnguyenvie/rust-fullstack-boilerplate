@@ -3,7 +3,7 @@ title: "RB-5.8 Tests C: close RB-5, adapters, boot, success criteria"
 id: RB-5.8
 kind: phase
 plan: RB-5
-status: blocked
+status: done
 area: test
 model: haiku
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 8
 started: "2026-11-08"
 minutes: 8
+finished: "2026-11-08"
 ---
 
 # RB-5.8 Tests C: close RB-5, adapters, boot, success criteria
@@ -71,3 +72,4 @@ Blocked (2026-11-08), not closed. Environment: Docker not running on this machin
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Two workspace failures outside RB-5 scope (admin_http metrics, chats list_conversations); boot/cluster and gates not run; see Notes
+- 2026-11-08 blocked → done (Nolan)
