@@ -3,7 +3,7 @@ title: "RB-7.1 Crate rb_infra_storeverify: App Store and Google Play lookups, fa
 id: RB-7.1
 kind: phase
 plan: RB-7
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 1
 started: "2026-11-08"
-started_at: "2026-11-08T06:13:53.169Z"
+finished: "2026-11-08"
+minutes: 2
 ---
 
 # RB-7.1 Crate rb_infra_storeverify: App Store and Google Play lookups, fake driver, contract suite
@@ -108,3 +109,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 2m: rb_infra_storeverify: AppStore and GooglePlay traits as Go, appstore (Apple x5c JWS, ES256 Server API), googleplay (service-account OAuth, subscriptionsv2, push JWT), fake driver, contract suite; not wired yet
