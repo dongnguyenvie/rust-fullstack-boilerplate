@@ -933,7 +933,7 @@ function ownershipOverlaps(plans) {
 
 /** A phase that shares its index with another (two workers adding phases) moves to the next free one. */
 function renumberPhase(plans, target) {
-  const [dirName, file] = target.split('/').slice(-2);
+  const [dirName, file] = target.split(/[\\/]/).slice(-2);
   const plan = plans.find((p) => p.dirName === dirName);
   const phase = plan?.phases.find((ph) => basename(ph.path) === file);
   if (!phase) throw new TaskError(`no phase file ${target} under ${rel(TASKS_DIR)}`);
