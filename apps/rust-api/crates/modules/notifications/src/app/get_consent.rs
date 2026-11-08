@@ -113,7 +113,38 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: marketing_consent is optIn false with null changedAt and source until the member chose, then the stored row"]
-    fn marketing_consent_default() {}
+    use super::*;
+    use crate::app::testing::Harness;
+    use rb_kernel_core::enums::MarketingConsentSource;
+    use rb_kernel_core::ids;
+
+    #[tokio::test]
+    async fn marketing_consent_default() {
+        let Some(h) = Harness::with_db() else { return };
+        let uid = ids::new_string();
+        // before a choice: opted out, no time, no source
+        let c = h.cases.marketing_consent(&uid).await.unwrap();
+        assert_eq!(
+            c,
+            ConsentState {
+                opt_in: false,
+                changed_at: None,
+                source: None
+            }
+        );
+        // then the stored row
+        h.cases
+            .set_marketing_consent(
+                &uid,
+                true,
+                MarketingConsentSource::Onboarding,
+                &Default::default(),
+            )
+            .await
+            .unwrap();
+        let c = h.cases.marketing_consent(&uid).await.unwrap();
+        assert!(c.opt_in);
+        assert_eq!(c.source, Some(MarketingConsentSource::Onboarding));
+        assert_eq!(c.changed_at, Some(h.now()));
+    }
 }

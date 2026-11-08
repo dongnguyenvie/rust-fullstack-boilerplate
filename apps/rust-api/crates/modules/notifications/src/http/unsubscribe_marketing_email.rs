@@ -65,10 +65,3 @@ pub(super) async fn unsubscribe_marketing_email(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/marketing-email-unsubscriptions opts the token's member out without a session, 400 INVALID_UNSUBSCRIBE_TOKEN on a bad token, 422 on an empty or over-200 token, 429 with Retry-After after 30 calls an hour from one address"]
-    fn unsubscribe_marketing_email_http() {}
-}

@@ -23,7 +23,43 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: confirmSupportScreenshotUpload refuses another feature with INVALID_ATTACHMENT"]
-    fn confirm_support_screenshot_upload_rules() {}
+    use rb_kernel_core::codes;
+    use rb_kernel_core::enums::FileFeatureType;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn confirm_support_screenshot_upload_rules() {
+        let h = Harness::new();
+        let chat = h.files.add(FileFeatureType::ChatPhoto);
+        let e = h
+            .cases
+            .confirm_support_screenshot_upload("u", &chat)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, codes::INVALID_ATTACHMENT));
+        assert!(
+            h.files.confirmed.lock().unwrap().is_empty(),
+            "another feature is never confirmed"
+        );
+
+        let shot = h.files.add(FileFeatureType::SupportScreenshot);
+        let f = h
+            .cases
+            .confirm_support_screenshot_upload("u", &shot)
+            .await
+            .unwrap();
+        assert_eq!(f.id, shot);
+        assert_eq!(*h.files.confirmed.lock().unwrap(), vec![shot]);
+
+        // an unknown file is the files module's 404
+        assert_eq!(
+            h.cases
+                .confirm_support_screenshot_upload("u", "missing")
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+    }
 }

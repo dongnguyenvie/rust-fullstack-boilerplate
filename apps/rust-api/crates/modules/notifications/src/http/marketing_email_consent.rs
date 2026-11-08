@@ -104,10 +104,3 @@ pub(super) async fn marketing_email_consent(
     let c = cases.marketing_consent(&m.user_id).await?;
     Ok(Json(c.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: GET /v1/marketing-email-consent is optIn false with null changedAt and source before a choice, then the stored state; 401 without a session"]
-    fn marketing_email_consent_http() {}
-}

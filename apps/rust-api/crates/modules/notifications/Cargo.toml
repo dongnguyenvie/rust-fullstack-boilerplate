@@ -44,4 +44,5 @@ rb_mod_chats_port = { path = "../chats_port" }
 
 [dev-dependencies]
 rb_kernel_testkit = { path = "../../kernel/testkit" }
+rb_infra_cache = { path = "../../infra/cache", features = ["memory"] }
 tokio = { workspace = true, features = ["test-util"] }

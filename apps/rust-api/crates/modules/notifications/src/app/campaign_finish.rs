@@ -40,7 +40,46 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: SENT with finished_at once no delivery is QUEUED, nothing while one is, a campaign not SENDING is left alone"]
-    fn campaign_finish_rules() {}
+    use crate::app::DeliveryRepository;
+    use crate::app::testing::Harness;
+    use crate::infra::PgStore;
+    use rb_kernel_core::enums::CampaignStatus;
+    use rb_kernel_core::ids;
+
+    #[tokio::test]
+    async fn campaign_finish_rules() {
+        let Some(h) = Harness::with_db() else { return };
+
+        // nothing happens while a delivery is still QUEUED
+        let c = h.campaign(CampaignStatus::Sending).await;
+        let d = h.delivery(&c, &ids::new_string(), "QUEUED").await;
+        h.cases.finish_if_done(&c.id).await.unwrap();
+        let now = h.cases.find_campaign(&c.id).await.unwrap();
+        assert_eq!(
+            (now.status, now.finished_at),
+            (CampaignStatus::Sending, None)
+        );
+
+        // once none is QUEUED the campaign is SENT with finished_at
+        PgStore
+            .settle_delivery(h.db.conn(), &d.id, "SENT")
+            .await
+            .unwrap();
+        h.cases.finish_if_done(&c.id).await.unwrap();
+        let done = h.cases.find_campaign(&c.id).await.unwrap();
+        assert_eq!(done.status, CampaignStatus::Sent);
+        assert_eq!(done.finished_at, Some(h.now()));
+
+        // a campaign that is not SENDING is left alone
+        for status in [
+            CampaignStatus::Draft,
+            CampaignStatus::Scheduled,
+            CampaignStatus::Cancelled,
+        ] {
+            let c = h.campaign(status).await;
+            h.cases.finish_if_done(&c.id).await.unwrap();
+            let after = h.cases.find_campaign(&c.id).await.unwrap();
+            assert_eq!((after.status, after.finished_at), (status, None));
+        }
+    }
 }

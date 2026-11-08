@@ -103,7 +103,197 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: submitSupportRequest rules (EMAIL_REQUIRED signed out, INVALID_EMAIL, message 10..2000, INVALID_ATTACHMENT, release on insert failure)"]
-    fn submit_support_request_rules() {}
+    use std::sync::atomic::Ordering;
+
+    use rb_kernel_core::codes;
+    use rb_kernel_core::enums::{FileFeatureType, SupportCategory};
+    use rb_mod_users_port::support::SupportMember;
+
+    use super::SubmitSupportRequestInput;
+    use crate::app::testing::Harness;
+
+    fn input(email: &str, message: &str) -> SubmitSupportRequestInput {
+        SubmitSupportRequestInput {
+            category: SupportCategory::Bug,
+            message: message.into(),
+            email: email.into(),
+            app_version: String::new(),
+            platform: None,
+            locale: "vi".into(),
+            attachment_file_id: String::new(),
+        }
+    }
+
+    fn code(e: rb_kernel_core::AppError) -> (u16, &'static str) {
+        (e.status(), e.code())
+    }
+
+    #[tokio::test]
+    async fn submit_support_request_rules() {
+        let h = Harness::new();
+        let c = &h.cases;
+        let ok = "the app crashes on start";
+
+        // signed out: an email is required and must be one
+        assert_eq!(
+            code(
+                c.submit_support_request(None, input("", ok))
+                    .await
+                    .unwrap_err()
+            ),
+            (400, codes::EMAIL_REQUIRED)
+        );
+        assert_eq!(
+            code(
+                c.submit_support_request(None, input("nope", ok))
+                    .await
+                    .unwrap_err()
+            ),
+            (400, codes::INVALID_EMAIL)
+        );
+        // message 10..2000 characters after trimming
+        assert_eq!(
+            c.submit_support_request(None, input("a@b.dev", "  short  "))
+                .await
+                .unwrap_err()
+                .code(),
+            codes::VALIDATION_FAILED
+        );
+        let long = "x".repeat(2001);
+        assert!(
+            c.submit_support_request(None, input("a@b.dev", &long))
+                .await
+                .is_err()
+        );
+        let edge = "é".repeat(2000);
+        assert!(
+            c.submit_support_request(None, input("a@b.dev", &edge))
+                .await
+                .is_ok()
+        );
+        assert!(
+            h.repo.rows.lock().unwrap().len() == 1,
+            "refusals store nothing"
+        );
+
+        // an anonymous request: email normalised, inbox + acknowledgement queued
+        h.queue.0.lock().unwrap().clear();
+        let row = c
+            .submit_support_request(
+                None,
+                input("  Ann@Test.DEV ", "  the app crashes on start "),
+            )
+            .await
+            .unwrap();
+        assert_eq!(row.request.email.as_deref(), Some("ann@test.dev"));
+        assert_eq!(row.request.message, "the app crashes on start");
+        assert_eq!(row.request.locale.as_deref(), Some("vi"));
+        let mails = h.jobs("support.mail");
+        assert_eq!(mails.len(), 2);
+        assert_eq!(mails[0]["to"], "inbox@test.dev");
+        assert_eq!(mails[0]["data"]["audience"], "inbox");
+        assert_eq!(mails[1]["to"], "ann@test.dev");
+        assert_eq!(mails[1]["data"]["audience"], "member");
+        assert_eq!(mails[1]["data"]["locale"], "vi");
+
+        // a signed-in member needs no email; the acknowledgement goes to the account address
+        let uid = rb_kernel_core::ids::new_string();
+        h.members.0.lock().unwrap().insert(
+            uid.clone(),
+            SupportMember {
+                email: Some("member@test.dev".into()),
+                first_name: Some("Mem".into()),
+            },
+        );
+        h.queue.0.lock().unwrap().clear();
+        let row = c
+            .submit_support_request(Some(&uid), input("", ok))
+            .await
+            .unwrap();
+        assert_eq!(row.request.user_id.as_deref(), Some(uid.as_str()));
+        assert_eq!(row.member.unwrap().first_name.as_deref(), Some("Mem"));
+        assert_eq!(h.jobs("support.mail")[1]["to"], "member@test.dev");
+    }
+
+    #[tokio::test]
+    async fn submit_attachment_and_insert_failure() {
+        let h = Harness::new();
+        let c = &h.cases;
+        let uid = rb_kernel_core::ids::new_string();
+        let ok = "the app crashes on start";
+        let with = |f: &str| SubmitSupportRequestInput {
+            attachment_file_id: f.into(),
+            ..input("", ok)
+        };
+        let shot = h.files.add(FileFeatureType::SupportScreenshot);
+        let chat = h.files.add(FileFeatureType::ChatPhoto);
+
+        // a screenshot is for signed-in members only, of the right feature, unknown ids refused
+        assert_eq!(
+            code(
+                c.submit_support_request(
+                    None,
+                    SubmitSupportRequestInput {
+                        email: "a@b.dev".into(),
+                        ..with(&shot)
+                    }
+                )
+                .await
+                .unwrap_err()
+            ),
+            (400, codes::INVALID_ATTACHMENT)
+        );
+        assert_eq!(
+            code(
+                c.submit_support_request(Some(&uid), with(&chat))
+                    .await
+                    .unwrap_err()
+            ),
+            (400, codes::INVALID_ATTACHMENT)
+        );
+        assert_eq!(
+            code(
+                c.submit_support_request(Some(&uid), with("missing"))
+                    .await
+                    .unwrap_err()
+            ),
+            (400, codes::INVALID_ATTACHMENT)
+        );
+        // a screenshot already claimed (attach lost) is refused
+        h.files.attach_ok.store(false, Ordering::SeqCst);
+        assert_eq!(
+            code(
+                c.submit_support_request(Some(&uid), with(&shot))
+                    .await
+                    .unwrap_err()
+            ),
+            (400, codes::INVALID_ATTACHMENT)
+        );
+        assert!(h.repo.rows.lock().unwrap().is_empty());
+
+        // the claim and the row go together; the row carries the file and a read URL
+        h.files.attach_ok.store(true, Ordering::SeqCst);
+        let row = c
+            .submit_support_request(Some(&uid), with(&shot))
+            .await
+            .unwrap();
+        assert_eq!(
+            row.request.attachment_file_id.as_deref(),
+            Some(shot.as_str())
+        );
+        assert_eq!(
+            row.attachment_url,
+            Some(format!("https://files.test/{shot}"))
+        );
+        assert_eq!(*h.files.attached.lock().unwrap(), vec![shot.clone()]);
+
+        // an insert that fails releases the claimed screenshot
+        h.repo.fail_create.store(true, Ordering::SeqCst);
+        assert!(
+            c.submit_support_request(Some(&uid), with(&shot))
+                .await
+                .is_err()
+        );
+        assert_eq!(*h.files.released.lock().unwrap(), vec![shot]);
+    }
 }

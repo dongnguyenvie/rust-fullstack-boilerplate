@@ -24,10 +24,3 @@ pub(super) async fn notification_preferences(
     let p = cases.notification_preferences(&m.user_id).await?;
     Ok(Json(p.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: GET /v1/notification-preferences is newMessage true by default, then the stored value"]
-    fn notification_preferences_http() {}
-}

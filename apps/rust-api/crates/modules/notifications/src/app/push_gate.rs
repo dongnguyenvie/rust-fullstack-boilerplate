@@ -89,7 +89,128 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: allow_push skips unknown, purged, suspended or blocked members, a closed or viewed conversation; actor name and recipient locale (Go push_gate_test.go)"]
-    fn allow_push_cases() {}
+    use super::*;
+    use crate::app::testing::{Harness, account};
+    use rb_kernel_core::ids;
+
+    struct Rig {
+        h: Harness,
+        recipient: String,
+        actor: String,
+    }
+
+    fn rig() -> Rig {
+        let h = Harness::offline();
+        let (recipient, actor) = (h.active("vi"), h.active("en"));
+        Rig {
+            h,
+            recipient,
+            actor,
+        }
+    }
+
+    impl Rig {
+        fn job(&self) -> PushPayload {
+            PushPayload {
+                kind: NotificationType::NewMessage,
+                recipient_id: self.recipient.clone(),
+                actor_id: self.actor.clone(),
+                conversation_id: ids::new_string(),
+                text: "hi".into(),
+            }
+        }
+
+        async fn allowed(&self) -> bool {
+            self.h
+                .cases
+                .allow_push(&self.job())
+                .await
+                .unwrap()
+                .is_some()
+        }
+
+        fn set(&self, id: &str, f: impl FnOnce(&mut PushAccount)) {
+            f(self.h.world.accounts.lock().unwrap().get_mut(id).unwrap());
+        }
+    }
+
+    #[tokio::test]
+    async fn allow_push_cases() {
+        // the happy path carries the recipient's locale and the actor's first name
+        let r = rig();
+        let ctx = r.h.cases.allow_push(&r.job()).await.unwrap().unwrap();
+        assert_eq!(ctx.recipient_locale, "vi");
+        assert_eq!(ctx.actor_name, "Ann");
+
+        // an actor without a first name reads as empty; a self-push uses the recipient's own
+        r.set(&r.actor, |a| a.first_name = None);
+        let ctx = r.h.cases.allow_push(&r.job()).await.unwrap().unwrap();
+        assert_eq!(ctx.actor_name, "");
+        let mut me = r.job();
+        me.actor_id = r.recipient.clone();
+        let ctx = r.h.cases.allow_push(&me).await.unwrap().unwrap();
+        assert_eq!(ctx.actor_name, "Ann");
+
+        // unknown, purged or suspended / banned / deleted members are skipped, either side
+        let r = rig();
+        let mut unknown = r.job();
+        unknown.recipient_id = ids::new_string();
+        assert!(r.h.cases.allow_push(&unknown).await.unwrap().is_none());
+        let mut unknown = r.job();
+        unknown.actor_id = ids::new_string();
+        assert!(r.h.cases.allow_push(&unknown).await.unwrap().is_none());
+        for id in [r.recipient.clone(), r.actor.clone()] {
+            let r = rig();
+            let id = if id == r.recipient {
+                r.recipient.clone()
+            } else {
+                r.actor.clone()
+            };
+            r.set(&id, |a| a.purged = true);
+            assert!(!r.allowed().await, "purged");
+            for status in ["SUSPENDED", "BANNED", "DELETED", "ONBOARDING"] {
+                let r = rig();
+                let id = if id == r.recipient {
+                    r.recipient.clone()
+                } else {
+                    r.actor.clone()
+                };
+                r.set(&id, |a| a.status = status.into());
+                assert!(!r.allowed().await, "{status}");
+            }
+        }
+        // paused and hidden members still get pushes
+        for status in ["PAUSED", "HIDDEN"] {
+            let r = rig();
+            r.set(&r.recipient, |a| a.status = status.into());
+            assert!(r.allowed().await, "{status}");
+        }
+
+        // a blocked actor
+        let r = rig();
+        r.h.world.blocked.lock().unwrap().insert(r.actor.clone());
+        assert!(!r.allowed().await);
+
+        // a closed or unknown conversation, a conversation the recipient is viewing
+        let r = rig();
+        *r.h.world.open.lock().unwrap() = Some(false);
+        assert!(!r.allowed().await);
+        *r.h.world.open.lock().unwrap() = None;
+        assert!(!r.allowed().await);
+        *r.h.world.open.lock().unwrap() = Some(true);
+        *r.h.world.viewing.lock().unwrap() = true;
+        assert!(!r.allowed().await);
+        *r.h.world.viewing.lock().unwrap() = false;
+        assert!(r.allowed().await);
+        let _ = account("en");
+    }
+
+    #[tokio::test]
+    async fn badge_is_the_unread_count_clamped_at_zero() {
+        let r = rig();
+        *r.h.world.unread.lock().unwrap() = 7;
+        assert_eq!(r.h.cases.badge(&r.recipient).await, Some(7));
+        *r.h.world.unread.lock().unwrap() = -3;
+        assert_eq!(r.h.cases.badge(&r.recipient).await, Some(0));
+    }
 }

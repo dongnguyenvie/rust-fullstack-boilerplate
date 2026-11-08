@@ -35,7 +35,34 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: createSupportScreenshotUpload presigns a SUPPORT_SCREENSHOT for the member"]
-    fn create_support_screenshot_upload_rules() {}
+    use rb_kernel_core::enums::FileFeatureType;
+
+    use super::ScreenshotUploadInput;
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn create_support_screenshot_upload_rules() {
+        let h = Harness::new();
+        let up = h
+            .cases
+            .create_support_screenshot_upload(
+                "member-1",
+                ScreenshotUploadInput {
+                    filename: "s.png".into(),
+                    content_type: "image/png".into(),
+                    file_size: 123,
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(up.file.feature_type, FileFeatureType::SupportScreenshot);
+        let sent = h.files.presigned.lock().unwrap();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].0, "member-1");
+        assert_eq!(sent[0].1.feature_type, FileFeatureType::SupportScreenshot);
+        assert_eq!(
+            (sent[0].1.filename.as_str(), sent[0].1.file_size),
+            ("s.png", 123)
+        );
+    }
 }

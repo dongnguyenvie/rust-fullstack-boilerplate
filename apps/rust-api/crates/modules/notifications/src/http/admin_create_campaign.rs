@@ -45,10 +45,3 @@ pub(super) async fn admin_create_campaign(
         .await?;
     Ok((StatusCode::CREATED, Json(view.into())))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/admin/campaigns answers its contract and the problem codes"]
-    fn admin_create_campaign_http() {}
-}

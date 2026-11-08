@@ -76,10 +76,3 @@ pub(super) async fn admin_close_support_request(
         request: row.into(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/admin/support-requests/{id}/close answers its contract and the problem codes"]
-    fn admin_close_support_request_http() {}
-}

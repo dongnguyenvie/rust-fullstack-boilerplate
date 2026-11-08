@@ -26,7 +26,53 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: on_message_sent queues new_message under message-<id> with the text cut to 80 characters, and is idempotent"]
-    fn on_message_sent_idempotent() {}
+    use crate::app::testing::Harness;
+    use rb_mod_chats_port::MessageSent;
+
+    fn sent(id: &str, text: Option<&str>) -> MessageSent {
+        MessageSent {
+            message_id: id.into(),
+            conversation_id: "c1".into(),
+            sender_id: "s1".into(),
+            recipient_id: "r1".into(),
+            kind: "TEXT".into(),
+            text: text.map(str::to_owned),
+            first: false,
+            created_at: chrono::Utc::now(),
+        }
+    }
+
+    #[tokio::test]
+    async fn on_message_sent_idempotent() {
+        let h = Harness::offline();
+        let long = "é".repeat(100);
+        h.cases
+            .on_message_sent(sent("m1", Some(&long)))
+            .await
+            .unwrap();
+        let jobs = h.queue.named("notifications.push");
+        assert_eq!(jobs.len(), 1);
+        // the text is cut to 80 characters, not bytes
+        assert_eq!(
+            jobs[0].payload["text"].as_str().unwrap().chars().count(),
+            80
+        );
+        assert_eq!(jobs[0].payload["recipientId"], "r1");
+        assert_eq!(jobs[0].payload["actorId"], "s1");
+        assert_eq!(jobs[0].opts.dedupe_id.as_deref(), Some("message-m1"));
+
+        // a redelivery asks for the same job id, which the queue folds into the first
+        h.cases
+            .on_message_sent(sent("m1", Some(&long)))
+            .await
+            .unwrap();
+        let jobs = h.queue.named("notifications.push");
+        assert_eq!(jobs[0].opts.dedupe_id, jobs[1].opts.dedupe_id);
+
+        // a photo has no text
+        h.cases.on_message_sent(sent("m2", None)).await.unwrap();
+        let jobs = h.queue.named("notifications.push");
+        assert!(jobs[2].payload.get("text").is_none());
+        assert_eq!(jobs[2].opts.dedupe_id.as_deref(), Some("message-m2"));
+    }
 }

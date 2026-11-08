@@ -55,10 +55,3 @@ pub(super) async fn admin_update_campaign(
         .await?;
     Ok(Json(view.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: PUT /v1/admin/campaigns/{id} answers its contract and the problem codes"]
-    fn admin_update_campaign_http() {}
-}

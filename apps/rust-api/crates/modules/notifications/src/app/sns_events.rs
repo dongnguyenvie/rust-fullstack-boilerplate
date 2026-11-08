@@ -118,7 +118,85 @@ pub fn sns_events(e: &SnsEnvelope) -> Vec<ProviderEvent> {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn env(message: serde_json::Value) -> SnsEnvelope {
+        SnsEnvelope {
+            message: message.to_string(),
+            ..SnsEnvelope::default()
+        }
+    }
+
+    fn ev(kind: &str, email: &str, message_id: &str) -> ProviderEvent {
+        ProviderEvent {
+            kind: kind.into(),
+            email: email.into(),
+            message_id: message_id.into(),
+        }
+    }
+
     #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: sns_events maps a permanent bounce, a complaint and an open (message id wrapped in <>), maps a transient bounce, delivery, send and bad JSON to nothing"]
-    fn sns_events_mapping() {}
+    fn sns_events_mapping() {
+        // a permanent bounce: one event per address, blanks dropped, the id wrapped in <>
+        let bounce = env(json!({
+            "notificationType": "Bounce",
+            "mail": {"commonHeaders": {"messageId": "abc@mail"}},
+            "bounce": {
+                "bounceType": "Permanent",
+                "bouncedRecipients": [
+                    {"emailAddress": " a@x.dev "},
+                    {"emailAddress": "  "},
+                    {"emailAddress": "b@x.dev"}
+                ]
+            }
+        }));
+        assert_eq!(
+            sns_events(&bounce),
+            vec![
+                ev("bounce", "a@x.dev", "<abc@mail>"),
+                ev("bounce", "b@x.dev", "<abc@mail>")
+            ]
+        );
+
+        // a complaint, with the id already wrapped
+        let complaint = env(json!({
+            "eventType": "Complaint",
+            "mail": {"commonHeaders": {"messageId": "<m1>"}},
+            "complaint": {"complainedRecipients": [{"emailAddress": "c@x.dev"}]}
+        }));
+        assert_eq!(
+            sns_events(&complaint),
+            vec![ev("complaint", "c@x.dev", "<m1>")]
+        );
+
+        // an open carries the message id only
+        let open = env(json!({
+            "eventType": "Open",
+            "mail": {"commonHeaders": {"messageId": "m2"}}
+        }));
+        assert_eq!(sns_events(&open), vec![ev("open", "", "<m2>")]);
+
+        // nothing worth a row: an open without an id, a transient bounce, a delivery, a send
+        let open_no_id = env(json!({"eventType": "Open"}));
+        let transient = env(json!({
+            "notificationType": "Bounce",
+            "bounce": {"bounceType": "Transient", "bouncedRecipients": [{"emailAddress": "a@x.dev"}]}
+        }));
+        for e in [
+            open_no_id,
+            transient,
+            env(json!({"eventType": "Delivery"})),
+            env(json!({"eventType": "Send"})),
+        ] {
+            assert!(sns_events(&e).is_empty(), "{e:?}");
+        }
+
+        // bad JSON
+        let bad = SnsEnvelope {
+            message: "{not json".into(),
+            ..SnsEnvelope::default()
+        };
+        assert!(sns_events(&bad).is_empty());
+    }
 }

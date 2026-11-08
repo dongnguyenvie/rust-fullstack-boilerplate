@@ -112,18 +112,3 @@ pub(super) async fn ses_events(State(cases): State<Arc<UseCases>>, body: Bytes) 
     }
     empty_object()
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/email/unsubscribe?token= opts out with source ONE_CLICK and answers 200 with no body, 401 on a bad token"]
-    fn one_click_http() {}
-
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/email/events refuses a missing or wrong x-email-webhook-secret with 401, takes one event or a list, skips unknown types, writes suppressions and consent rows, answers {}"]
-    fn provider_events_http() {}
-
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/email/events/ses is 401 with no topic configured, over 256 KiB, bad JSON or bad signature; a SubscriptionConfirmation GETs the SubscribeURL; a Notification writes the suppression and consent rows"]
-    fn ses_events_http() {}
-}

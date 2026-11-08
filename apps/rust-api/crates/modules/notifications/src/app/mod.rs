@@ -36,6 +36,9 @@ mod update_campaign;
 mod update_notification_preferences;
 mod verify_sns;
 
+#[cfg(test)]
+pub(crate) mod testing;
+
 use std::sync::Arc;
 
 use rb_infra_audit::AuditWriter;

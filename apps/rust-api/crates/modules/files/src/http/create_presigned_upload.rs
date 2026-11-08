@@ -141,10 +141,3 @@ pub(super) async fn create_presigned_upload(
         }),
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/files/uploads answers 201, its contract and the problem codes"]
-    fn create_presigned_upload_http() {}
-}

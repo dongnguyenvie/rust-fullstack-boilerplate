@@ -11,6 +11,8 @@ mod mail_job;
 mod mails;
 mod reader;
 mod submit_support_request;
+#[cfg(test)]
+pub(crate) mod testing;
 
 pub use admin_close_support_request::{AdminCloseSupportRequestInput, Meta};
 pub use admin_support_requests::{RequestsPage, RequestsPageInput};
