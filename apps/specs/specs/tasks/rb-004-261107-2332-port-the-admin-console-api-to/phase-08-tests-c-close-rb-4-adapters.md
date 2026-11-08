@@ -10,7 +10,7 @@ brainstorm: no
 priority: P1
 owner: Nolan
 branch: task/rb-4-8
-blocked_by: [RB-4.6, RB-4.7, RB-4.15, RB-4.16]
+blocked_by: [RB-4.6, RB-4.7, RB-4.15, RB-4.16, RB-4.17]
 specs: [ENG-441, ENG-570]
 created: 2026-11-07
 updated: "2026-11-08"
@@ -65,10 +65,15 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - Environment: the podman test stack's fixed port 55432 was held by another session's Postgres, so the test database ran on a Homebrew Postgres on port 55408 (own data dir, removed after). The API needs `APP_ENCRYPTION_KEY` (TOTP setup 500 without it).
 - Success criteria: ticked: RBAC (ADM-4..7), Repositories on goose-migrated Postgres with gates green. Open, with reasons: (1) 22 ops equal to Go: contract check green, but `go_parity` is skipped (no Go API run here); (2) Go-issued session accepted by Rust and back, TOTP and recovery codes on both: not run cross-system; (3) `admin.metrics.daily` / `backfill` Go names and audit-row equality: the job tests pass, but no Go comparison was run.
 - Gates: `pnpm check:rust-contract`, `pnpm gates:rust`, `pnpm format:check`, `pnpm typecheck:all`, `pnpm gen:check`, `pnpm task check` all exit 0. `pnpm task fix` filed RB-4.16.
-- Not done: `pnpm task done` (blocked by RB-4.16), merge of `plan/rb-3` before the final gate, and the final gate rerun after RB-4.16.
+- Final run (after RB-4.16, `plan/rb-3` merged, `pnpm generate` run; earlier 21 failures were a missing generated mail template set, environment): `cargo test --workspace --no-fail-fast` on a Homebrew Postgres 55484: 661 passed, 0 failed, 164 ignored. Added `SupportAdmin` tests (moderator, admin, unknown role) in `adapters/support_admin.rs`.
+- Boot: single (Go and Rust APIs on one DB) and cluster (`rb_bin_api --worker=false` + `rb_bin_worker`, local Redis 56484) both boot, `/readyz` 200, no errors besides the known `admin validator already bound` warning.
+- Live `go_parity` (Go `TZ=UTC` PORT 7481, Rust 7482, one JWT pair): users/auth, socket token and `go_and_rust_answer_the_same` pass. `go_and_rust_admin_answer_the_same` fails on one real difference: `/v1/admin/accounts` `totpEnabled` (Go true when `totp_enabled_at` is set, Rust also needs a secret): fix phase **RB-4.17** filed. Two non-admin failures, not RB-4: photos (Go has no S3 credentials here, 500 on the Go side) and `/v1/push-tokens` (Go answers 405 where Rust answers 200 to a method Go does not route; RB-5 scope, not filed).
+- Gates exit 0: `gates:rust`, `check:rust-contract` (127 match, 0 not ported), `check:enums`, `check:schema-names`, `format:check`, `gen:check`, `task check`.
+- Success criteria still open: (1) waits RB-4.17 for a green admin `go_parity`; (2) and (3) not run across Go and Rust sessions or audit rows. RB-4.8 stays blocked on RB-4.17; rerun `go_and_rust_admin_answer_the_same` after it.
 
 ## Log
 
 - 2026-11-08 waiting for RB-4.15 too
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-4.16
+- 2026-11-08 waiting for RB-4.17 too

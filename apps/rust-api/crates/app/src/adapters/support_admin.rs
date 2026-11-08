@@ -12,3 +12,26 @@ impl Staff for SupportAdmin {
         rb_mod_admin::role_grants(role, permission)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn moderator_gets_moderation_but_not_admin_only_grants() {
+        assert!(SupportAdmin.grants("moderator", PermissionKey::UserRead));
+        assert!(!SupportAdmin.grants("moderator", PermissionKey::AuditRead));
+    }
+
+    #[test]
+    fn admin_is_a_superset_of_moderator() {
+        assert!(SupportAdmin.grants("admin", PermissionKey::UserRead));
+        assert!(SupportAdmin.grants("admin", PermissionKey::AuditRead));
+    }
+
+    #[test]
+    fn unknown_role_grants_nothing() {
+        assert!(!SupportAdmin.grants("nobody", PermissionKey::UserRead));
+        assert!(!SupportAdmin.grants("", PermissionKey::AuditRead));
+    }
+}
