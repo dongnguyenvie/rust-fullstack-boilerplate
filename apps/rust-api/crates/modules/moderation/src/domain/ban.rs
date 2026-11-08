@@ -43,7 +43,37 @@ pub fn prefix(hash: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: unit: hash is HMAC-SHA256 hex of the Go BAN_LIST_SECRET, prefix is 12 chars, email canonical form"]
-    fn ban_hash() {}
+    fn ban_hash() {
+        // RFC 4231 test case 2: HMAC-SHA256 in hex, the algorithm Go uses for BAN_LIST_SECRET.
+        let h = hash(b"Jefe", "what do ya want for nothing?");
+        assert_eq!(
+            h,
+            "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"
+        );
+        assert_eq!(prefix(&h), "5bdcc146bf60");
+        assert_eq!(prefix(&h).len(), HASH_PREFIX_LEN);
+        assert_eq!(prefix("abc"), "abc");
+        // A different secret or value gives a different hash.
+        assert_ne!(hash(b"other", "what do ya want for nothing?"), h);
+        assert_ne!(hash(b"Jefe", "something else"), h);
+    }
+
+    #[test]
+    fn email_canonical_form() {
+        assert_eq!(canonical_email("  Foo@Example.COM "), "foo@example.com");
+        assert_eq!(
+            canonical_email("Foo Bar <Foo@Example.com>"),
+            "foo@example.com"
+        );
+        assert_eq!(canonical_email("not an address"), "not an address");
+        // Two spellings of one address hash alike; other kinds are only trimmed.
+        let a = hash(b"k", &normalise(KIND_EMAIL, "A@B.com"));
+        let b = hash(b"k", &normalise(KIND_EMAIL, " <a@b.com> "));
+        assert_eq!(a, b);
+        assert_eq!(normalise(KIND_PHONE, " +84 123 "), "+84 123");
+        assert_eq!(normalise(KIND_PROVIDER_SUBJECT, " Sub "), "Sub");
+    }
 }
