@@ -1,0 +1,34 @@
+//! The HTTP layer: one file per operation, named after its `operationId` in snake_case, each with
+//! its handler and its query / path / body DTOs. `router` lists them; `rb_app` nests the result
+//! under `/v1`.
+
+mod admin_change_password;
+mod admin_confirm_totp;
+mod admin_me;
+mod admin_refresh;
+mod admin_setup_totp;
+mod admin_sign_in;
+mod admin_sign_out;
+mod admin_verify_totp;
+mod schemas;
+
+use std::sync::Arc;
+
+use rb_kernel_http::{ModuleRouter, OpenApiRouter, routes};
+
+use crate::app::UseCases;
+
+/// The module's routes and their contract, the use cases applied as state.
+pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
+    OpenApiRouter::new()
+        .routes(routes!(admin_sign_in::admin_sign_in))
+        .routes(routes!(admin_refresh::admin_refresh))
+        .routes(routes!(admin_sign_out::admin_sign_out))
+        .routes(routes!(admin_me::admin_me))
+        .routes(routes!(admin_change_password::admin_change_password))
+        .routes(routes!(admin_setup_totp::admin_setup_totp))
+        .routes(routes!(admin_confirm_totp::admin_confirm_totp))
+        .routes(routes!(admin_verify_totp::admin_verify_totp))
+        // gen:operations
+        .with_state(cases)
+}

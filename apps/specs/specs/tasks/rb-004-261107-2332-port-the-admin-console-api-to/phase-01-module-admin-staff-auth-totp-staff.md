@@ -3,18 +3,20 @@ title: "RB-4.1 Module admin: staff auth, TOTP, staff validator"
 id: RB-4.1
 kind: phase
 plan: RB-4
-status: todo
+status: in-progress
 area: rust
 model: opus
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-1
 blocked_by: []
 specs: [ADM-1, ADM-4, ACC-80]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 1
+started: "2026-11-08"
+started_at: "2026-11-08T06:03:35.186Z"
 ---
 
 # RB-4.1 Module admin: staff auth, TOTP, staff validator
@@ -60,7 +62,7 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Acceptance
 
-- [ ] The eight operations equal Go in `check:rust-contract`; argon2 / TOTP parameters listed in Notes next to the Go lines.
+- [x] The eight operations equal Go in `check:rust-contract`; argon2 / TOTP parameters listed in Notes next to the Go lines.
 
 ## Gates
 
@@ -71,5 +73,51 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+**Parameters, Go next to Rust** (acceptance):
+
+- Argon2id: Go `apps/api/component/hasher/argon2id/argon2id.go:32` `DefaultParams{Memory: 64 * 1024, Time: 3, Threads: 4, SaltLen: 16, KeyLen: 32}`; Rust `crates/infra/security/src/hasher.rs:38-42` `Params::default()` the same values, the same PHC string `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>` (unpadded standard base64), so a Go hash verifies in Rust. Used through `deps.hasher` on `spawn_blocking`; a dummy hash keeps the timing of an unknown email (Go `dummyHash`).
+- TOTP: Go `apps/api/module/admin/biz/token.go:30-33,42,51-54` (pquerna otp: SHA1, 6 digits, period 30, 20-byte secret, steps tried step, step-1, step+1, code `^\d{6}$`); Rust `crates/modules/admin/src/domain/totp.rs` `TOTP_PERIOD = 30`, `TOTP_DIGITS = 6`, `TOTP_SECRET_BYTES = 20`, HMAC-SHA1 RFC 6238 over `hmac` + `sha1` (no TOTP crate: under 40 lines), the same step order and digit check, constant-time compare; otpauth URI as pquerna `Key.URL()`, issuer `Boilerplate`. Secret base32 (no padding), stored encrypted with `deps.cipher`. Replay guard: `totp_last_step` claimed with Go's `ClaimTotpStep` SQL.
+- Lockout and TTLs: Go `apps/api/module/admin/model/constants.go:7-20`; Rust `crates/modules/admin/src/domain/mod.rs:16-32`: access 15 min, session 12 h absolute, challenge 5 min (audience `admin-challenge`), 5 failures in 15 min lock 15 min, 10 recovery codes (`xxxxx-xxxxx`, sha256 of the lower-cased code without dashes or spaces, as Go). Rate limits per IP and minute as Go `h.limit`: sign-in, totp setup / confirm / verify 10, refresh 30 (429 with `Retry-After`).
+
+**Choices:**
+
+- Admin error codes (`INVALID_CREDENTIALS`, `INVALID_TOTP`, `CHALLENGE_EXPIRED`, `TOTP_ALREADY_ENROLLED`, `WEAK_PASSWORD`, `PASSWORD_CHANGE_REQUIRED`, `ADMIN_LOCKED`) are local consts in `domain/errors.rs` (kernel `codes.rs` is not owned); `check:enums` passes. A later phase may move them to the kernel.
+- RBAC: the Go role table and `require_permissions(role, operation, perms) -> Result<(), Denied>` live in `rb_mod_admin_port` (DTOs and pure functions, no I/O) for every staff module. A port cannot write the audit, so the caller writes `Denied::after_state()` with action `permission_denied`, entity `AdminAccount`, then returns `Denied::error()` (403 `PERMISSION_REQUIRED`). The eight `admin-auth` operations need no permission, as in Go.
+- me, sign-out and change-password use a module extractor `SignedIn` (Go `allowTemporary`: a staff account that must change its password still reaches them); the kernel `AdminAuth` (bound validator) refuses that state with `PASSWORD_CHANGE_REQUIRED`. The bearer parsing copies the kernel's private helper.
+- Audit: the Rust writer needs a transaction, so each audit row is written in its own short transaction after the change it records (Go writes outside a transaction); a failed audit write is logged, never returned, as Go.
+- Rate limit is checked in the handler after the JSON body parses (as the auth module); Go's huma middleware refuses before parsing. Only a malformed-body request over the limit differs (400 instead of 429).
+- `format: email` is checked best-effort (one `@`, text on both sides, no whitespace), not Go `net/mail`.
+- `SavePendingTotp` uses the clock; Go `time.Now()`.
+
+**Seeding** (step 5): Go seeds the first staff account in `apps/api/cmd/seed/reference.go:63` `seedAdmin` (env `ADMIN_EMAIL` / `ADMIN_PASSWORD`, at least 12 characters, role `admin`, status `ACTIVE`, `must_change_password` false, skipped when the email exists). Not ported here: `rb_bin_cli seed` / `rb_app::seed` are outside *Files owned*; a follow-up adds an admin seed step calling the module.
+
+**Edits outside Files owned:**
+
+- `apps/rust-api/Cargo.toml`: `sha1 = "=0.11.0"` in `[workspace.dependencies]` (already in `Cargo.lock` through other crates; needed for HMAC-SHA1 TOTP).
+- `apps/rust-api/crates/app/Cargo.toml` (one `rb_mod_admin` line) and `crates/app/src/modules/mod.rs` (`mod admin;` and the module list line), both from `pnpm gen rust:module admin`.
+- `apps/rust-api/Cargo.lock`: the two new crates only.
+
+**Tests needed** (each an `#[ignore = "test ticket: …"]` stub next to the code):
+
+- unit `admin_port/src/lib.rs`: role_permissions equals packages/core ROLE_PERMISSIONS (admin a strict superset of moderator).
+- unit `admin_port/src/lib.rs`: require_permissions refuses an unknown role and any missing permission with PERMISSION_REQUIRED.
+- unit `admin/src/domain/totp.rs`: hotp / verify_code match the RFC 6238 SHA-1 vectors and pquerna codes; ±1 step accepted, ±2 refused, non-digits refused.
+- unit `admin/src/domain/totp.rs`: base32 round-trips and decodes lower-case / unpadded secrets as pquerna.
+- unit `admin/src/domain/totp.rs`: otpauth_uri equals pquerna `Key.URL()` for an email with `+` and `@`.
+- unit `admin/src/domain/secrets.rs`: recovery_hash and refresh_hash equal Go's for the same input.
+- unit `admin/src/app/admin_sign_in.rs`: INVALID_CREDENTIALS for unknown, disabled and wrong-password accounts (audited), ADMIN_LOCKED with until, enrol vs verify challenge.
+- integration `admin/src/app/admin_sign_in.rs`: five wrong passwords in 15 minutes lock the account for 15 minutes and audit admin.locked.
+- unit `admin/src/app/admin_setup_totp.rs`: needs an enrol challenge, TOTP_ALREADY_ENROLLED, secret stored encrypted.
+- unit `admin/src/app/admin_confirm_totp.rs`: wrong or replayed code counted as a failure; activates the secret, 10 recovery codes and a session.
+- unit `admin/src/app/admin_verify_totp.rs`: a code once (replay refused), a recovery code once, failures counted, 12 h session.
+- unit `admin/src/app/admin_refresh.rs`: rotates, keeps expires_at, revokes on reuse of the previous token, SESSION_REVOKED for revoked / expired / disabled.
+- unit `admin/src/app/admin_sign_out.rs`: revokes the current session only and audits admin.sign_out.
+- unit `admin/src/app/admin_me.rs`: permissions in Go's order, totpEnabled, mustChangePassword.
+- unit `admin/src/app/admin_change_password.rs`: wrong current password counted, WEAK_PASSWORD under 12 characters, clears mustChangePassword, revokes the other sessions.
+- unit `admin/src/app/validator.rs`: bad token / empty sub or sid UNAUTHENTICATED; revoked or expired session, disabled or unenrolled account SESSION_REVOKED; PASSWORD_CHANGE_REQUIRED unless allowed.
+- http `admin/src/http/*.rs` (8 stubs): each operation's contract, problem codes, 401 without a token on the bearer ones, 429 with Retry-After on the public ones.
+- module `admin/src/lib.rs`: router exposes the eight operations under tag admin-auth; AdminModule::new binds the admin validator, AdminAuth accepts a staff token and refuses a member token.
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
