@@ -3,18 +3,20 @@ title: "RB-5.8 Tests C: close RB-5, adapters, boot, success criteria"
 id: RB-5.8
 kind: phase
 plan: RB-5
-status: todo
+status: blocked
 area: test
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-8
 blocked_by: [RB-5.6, RB-5.7]
 specs: [ENG-441, ENG-570]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 8
+started: "2026-11-08"
+minutes: 8
 ---
 
 # RB-5.8 Tests C: close RB-5, adapters, boot, success criteria
@@ -55,5 +57,17 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+Blocked (2026-11-08), not closed. Environment: Docker not running on this machine, so Homebrew Postgres 18 on port 55801, db `rb_rb5_8`, migrated with goose; stopped afterwards. No containers, no Redis, no cluster boot.
+
+- Steps 1-2: the ignored stubs of files / support / notifications all carry a reason (RB-5.7 flows cover them, or RB-5.12 owns the rest); no `TODO(RB-5.*)` is left in `crates/app/src/adapters`.
+- Environment fix: `crates/infra/storeverify/tests/fixtures` had no `.p8` keys (gitignored), so the crate did not compile. Ran `gen.sh`, which regenerated the tracked `*.der.b64` certs too. Those five files changed in this branch.
+- `cargo test --workspace --no-fail-fast`: two failing tests, both outside RB-5 files/support/notifications, not filed yet:
+  - `rb_app admin_http metrics_report_contract_and_refusals` (admin_http.rs:934): `metrics=SIGN_UPS&metrics=DAU&platform=IOS` returns 1 metric, test expects 2. Rust mirrors Go's snapshot rule (`is_snapshot`, ADM-42), so the test expectation looks wrong; needs a decision.
+  - `rb_mod_chats repository list_conversations_orders_by_activity_and_pages` (repository.rs:298): left 0, right 3.
+- Not done: step 3 (single and cluster boot, upload end to end, `notifications.purge-stale-tokens`), `pnpm check:rust-contract`, `pnpm gates:rust`, `pnpm typecheck:all`, success criteria ticks.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): Two workspace failures outside RB-5 scope (admin_http metrics, chats list_conversations); boot/cluster and gates not run; see Notes
