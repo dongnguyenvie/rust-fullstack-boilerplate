@@ -58,12 +58,14 @@ mod tests {
             .execute(db.pool())
             .await
             .unwrap();
-        sqlx::query("UPDATE users SET created_at = now() WHERE created_at >= $1 AND created_at < $2")
-            .bind(start)
-            .bind(start + chrono::Duration::days(3))
-            .execute(db.pool())
-            .await
-            .unwrap();
+        sqlx::query(
+            "UPDATE users SET created_at = now() WHERE created_at >= $1 AND created_at < $2",
+        )
+        .bind(start)
+        .bind(start + chrono::Duration::days(3))
+        .execute(db.pool())
+        .await
+        .unwrap();
         sqlx::query("UPDATE users SET onboarding_completed_at = NULL WHERE onboarding_completed_at >= $1 AND onboarding_completed_at < $2")
             .bind(start)
             .bind(start + chrono::Duration::days(3))
