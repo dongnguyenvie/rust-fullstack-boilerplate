@@ -24,6 +24,11 @@ use super::*;
 use crate::domain::{Conversation, ConversationRow, Member, Message, ordered_pair};
 use crate::infra::PgChats;
 
+/// Lets the work a commit spawned (`after_commit`) run.
+pub async fn settle() {
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+}
+
 /// A clock that only moves when the test says so.
 pub struct FixedClock(pub Mutex<DateTime<Utc>>);
 
@@ -800,6 +805,17 @@ impl Harness {
         s.photo_status = Some(status.to_owned());
         m = s.clone();
         m
+    }
+
+    /// Outbox rows of `topic` whose payload has `key` = `value`.
+    pub async fn outbox_rows(&self, topic: &str, key: &str, value: &str) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload->>$2 = $3")
+            .bind(topic)
+            .bind(key)
+            .bind(value)
+            .fetch_one(self.db.pool())
+            .await
+            .unwrap()
     }
 
     /// Closes the conversation.

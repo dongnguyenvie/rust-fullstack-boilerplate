@@ -22,7 +22,23 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: publish_photo_pending writes one outbox row that rolls back with the transaction"]
-    fn publish_photo_pending_outbox() {}
+    use crate::app::testing::Harness;
+    use rb_mod_chats_port::{PHOTO_PENDING, PhotoPending};
+
+    #[tokio::test]
+    async fn publish_photo_pending_outbox() {
+        let Some(h) = Harness::pg() else { return };
+        // rolled back with the transaction: no row
+        let id = rb_kernel_core::ids::new_string();
+        let mut tx = h.db.begin().await.unwrap();
+        h.cases.publish_photo_pending(&mut tx, &PhotoPending { message_id: id.clone(), sender_id: "s".into(), storage_key: "k".into(), bucket: "b".into() }).await.unwrap();
+        drop(tx);
+        assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &id).await, 0);
+        // committed with it: exactly one row
+        let id = rb_kernel_core::ids::new_string();
+        let mut tx = h.db.begin().await.unwrap();
+        h.cases.publish_photo_pending(&mut tx, &PhotoPending { message_id: id.clone(), sender_id: "s".into(), storage_key: "k".into(), bucket: "b".into() }).await.unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(h.outbox_rows(PHOTO_PENDING, "messageId", &id).await, 1);
+    }
 }
