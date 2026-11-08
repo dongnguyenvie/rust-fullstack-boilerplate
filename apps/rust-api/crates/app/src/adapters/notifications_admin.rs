@@ -35,6 +35,6 @@ impl Admins for NotificationsAdmin {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: admin_email is answered by the admin provider"]
+    #[ignore = "covered end to end by campaign_test_send_goes_to_the_admins_own_address in crates/app/tests/files_support_notifications_flows.rs (RB-5.7); needs the admin module wired on a database"]
     fn notifications_admin() {}
 }
