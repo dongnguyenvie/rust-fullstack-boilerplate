@@ -26,7 +26,7 @@ hyper = { version = "=1.12.0", default-features = false, features = ["http1", "h
 hyper-util = { version = "=0.1.21", default-features = false, features = ["tokio", "server-auto", "server-graceful", "service", "http1", "http2"] }
 utoipa = { version = "=6.0.0", features = ["uuid", "chrono", "yaml"] }
 utoipa-axum = "=0.3.0"
-sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros"] }
+sqlx = { version = "=0.8.6", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "chrono", "json", "macros", "migrate"] }
 async-trait = "=0.1.92"
 futures-util = { version = "=0.3.34", default-features = false, features = ["std"] }
 thiserror = "=2.0.21"

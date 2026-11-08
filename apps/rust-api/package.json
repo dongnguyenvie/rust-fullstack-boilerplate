@@ -13,7 +13,13 @@
     "test": "cargo test --workspace",
     "check:contract": "node tools/check_contract/check-contract.mjs",
     "check:enums": "node tools/check_enums/check-enums.mjs",
-    "check:schema-names": "node tools/check_schema_names/check-schema-names.mjs"
+    "check:schema-names": "node tools/check_schema_names/check-schema-names.mjs",
+    "db:migrate": "cargo run -q -p rb_bin_cli -- migrate up",
+    "db:status": "cargo run -q -p rb_bin_cli -- migrate status",
+    "db:new": "cargo run -q -p rb_bin_cli -- migrate new",
+    "seed": "cargo run -q -p rb_bin_cli -- seed",
+    "check:migrations": "node tools/check_migrations/check-migrations.mjs",
+    "check:user-data": "node tools/check_user_data/check-user-data.mjs"
   },
   "devDependencies": {
     "yaml": "2.9.1"

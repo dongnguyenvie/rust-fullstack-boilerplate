@@ -16,3 +16,4 @@ rb_infra_storage = { path = "../../infra/storage", default-features = false }
 async-trait.workspace = true
 chrono.workspace = true
 sqlx.workspace = true
+tokio.workspace = true

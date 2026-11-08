@@ -3,6 +3,7 @@
 mod errors;
 mod first_name;
 pub mod jobs;
+pub mod registry;
 mod user;
 
 pub use errors::{

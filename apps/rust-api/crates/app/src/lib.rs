@@ -30,6 +30,10 @@ pub use error::AppRunError;
 pub use observe::{ObservabilityGuard, init_observability};
 pub use run::run;
 
+/// The staff password floor, for the first admin `rb_bin_cli seed` writes (a bin depends on no
+/// module, ENG-581).
+pub use rb_mod_admin::domain::PASSWORD_MIN_LENGTH as ADMIN_PASSWORD_MIN_LENGTH;
+
 use rb_kernel_config::{Config, Vars};
 
 /// The config of the offline commands: the defaults of `.env.example`, whatever the environment

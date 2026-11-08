@@ -26,6 +26,7 @@ if (wanted && !process.env.HF_SKIP_PM_CHECK) {
 // ── Copy .env files ─────────────────────────────────────────────
 const envFiles = [
   ['apps/api/.env.example', 'apps/api/.env'],
+  ['apps/rust-api/.env.example', 'apps/rust-api/.env'],
   ['apps/web/.env.example', 'apps/web/.env'],
   ['apps/mobile/.env.example', 'apps/mobile/.env'],
 ];
@@ -41,16 +42,6 @@ for (const [template, target] of envFiles) {
 }
 
 log('');
-
-/** apps/api/.env under the process env: the Go API, goose and the seed read only their env. */
-function apiEnv() {
-  const env = {};
-  for (const line of readFileSync('apps/api/.env', 'utf8').split('\n')) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/);
-    if (m) env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
-  }
-  return { ...env, ...process.env };
-}
 
 // ── Start Docker services ───────────────────────────────────────
 log('[*] Starting Docker services (PostgreSQL + Redis + Mailpit)...');
@@ -71,9 +62,10 @@ run('pnpm generate');
 log('[+] Generated code in place\n');
 
 // ── Sync the database schema ────────────────────────────────────
-log('[*] Applying migrations (goose) and seeding (Go)...');
-run('pnpm --filter api db:migrate', { env: apiEnv() });
-run('pnpm --filter api seed', { env: apiEnv() });
+// rb_bin_cli reads apps/rust-api/.env itself (sqlx migrations embedded in the binary, ENG-400).
+log('[*] Applying migrations (rb_bin_cli migrate up) and seeding (rb_bin_cli seed)...');
+run('pnpm --filter rust-api db:migrate');
+run('pnpm --filter rust-api seed');
 log('[+] Database schema in sync\n');
 
 // ── Agent skills ────────────────────────────────────────────────
@@ -85,11 +77,11 @@ log('[+] Skills linked\n');
 log('=== Setup Complete ===');
 log('');
 log('  Start dev:      pnpm dev');
-log('  API:            http://localhost:7001');
+log('  API (Rust):     http://localhost:7001 (PORT in apps/rust-api/.env)');
 log('  API docs:       http://localhost:7001/docs (OpenAPI at /openapi.yaml)');
 log('  Web:            http://localhost:3001');
 log('  Spec hub:       http://localhost:3002 (task board: /tasks)');
 log(
-  '  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/api/.env',
+  '  Storage:        shared MinIO, set S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY / S3_KEY_PREFIX in apps/rust-api/.env',
 );
 log('');

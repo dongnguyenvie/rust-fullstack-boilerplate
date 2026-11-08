@@ -2,6 +2,8 @@
 /**
  * `pnpm e2e:web`: browser smoke of the web app against a running local stack (README.md here).
  *
+ * 0. Migrates and seeds the database with `rb_bin_cli` (sqlx migrations, ENG-400) and starts the Rust
+ *    API (`rb_bin_api`) unless one already answers on `E2E_API_URL` / `PORT`; it is stopped at the end.
  * 1. Visits the public pages signed out.
  * 2. Signs a fresh member in by email OTP, reading the code from Mailpit (so the OTP mail is
  *    really rendered and delivered), then sets the member ACTIVE in SQL (`psql`) to skip onboarding.
@@ -13,7 +15,7 @@
  * (`application/problem+json` from `/v1/…`; a placeholder id on a `[param]` page may answer NOT_FOUND), or a member / admin page that
  * lands back on a sign-in page. Exit code 1 when anything failed.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
@@ -22,10 +24,10 @@ import { deflateSync } from 'node:zlib';
 import { chromium } from 'playwright-core';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const API_DIR = join(REPO_ROOT, 'apps/api');
+const API_DIR = join(REPO_ROOT, 'apps/rust-api');
 const PAGES_DIR = join(REPO_ROOT, 'apps/web/app/pages');
 
-/** apps/api/.env, under the process env (the same precedence the API uses). */
+/** apps/rust-api/.env, under the process env (the same precedence the API uses). */
 function apiEnv() {
   const env = {};
   try {
@@ -67,7 +69,7 @@ function totp(secret, now = Date.now()) {
 }
 
 function requireEnv(name) {
-  if (!env[name]) throw new Error(`${name} is not set (process env or apps/api/.env).`);
+  if (!env[name]) throw new Error(`${name} is not set (process env or apps/rust-api/.env).`);
   return env[name];
 }
 
@@ -290,7 +292,7 @@ async function signInAdmin(page, email, password) {
     [email],
   );
   if (!rows.length)
-    throw new Error(`No admin ${email}: run \`pnpm --filter api seed\` with ADMIN_EMAIL set.`);
+    throw new Error(`No admin ${email}: run \`pnpm --filter rust-api seed\` with ADMIN_EMAIL set.`);
   await sql('DELETE FROM admin_recovery_codes WHERE admin_id = $1', [rows[0].id]);
 
   await page.goto(`${WEB_URL}/admin/sign-in`, { waitUntil: 'load', timeout: NAV_TIMEOUT_MS });
@@ -320,7 +322,7 @@ async function signInAdmin(page, email, password) {
 
 const API_URL = (env.E2E_API_URL ?? `http://127.0.0.1:${env.PORT ?? 7001}`).replace(/\/$/, '');
 
-/** One call to the Go API; throws with the problem+json `code` on a 4xx / 5xx. */
+/** One call to the API; throws with the problem+json `code` on a 4xx / 5xx. */
 async function api(method, path, { token, body } = {}) {
   const res = await fetch(API_URL + path, {
     method,
@@ -524,10 +526,69 @@ function report(label, results) {
   }
 }
 
+// ---------------------------------------------------------------- API
+
+/** `pnpm --filter rust-api <script>` in the foreground; throws when it fails. */
+function rustApi(script) {
+  const res = spawnSync('pnpm', ['--filter', 'rust-api', script], { cwd: REPO_ROOT, env, stdio: 'inherit' });
+  if (res.status !== 0) throw new Error(`pnpm --filter rust-api ${script} failed (${res.status}).`);
+}
+
+/** The HTTP status of `GET <API_URL><path>`, or 0 when nothing answers. */
+async function probe(path) {
+  try {
+    return (await fetch(API_URL + path, { signal: AbortSignal.timeout(2_000) })).status;
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * Migrates and seeds (`rb_bin_cli migrate up`, `rb_bin_cli seed`), then starts `rb_bin_api` when no
+ * API answers yet and waits for `/readyz`. Returns a stop function (a no-op for an API already running).
+ */
+async function startApi() {
+  rustApi('db:migrate');
+  rustApi('seed');
+  if ((await probe('/healthz')) === 200) {
+    console.log(`API already running on ${API_URL}`);
+    return () => {};
+  }
+  console.log(`Starting rb_bin_api on ${API_URL} (cargo run)...`);
+  const child = spawn('cargo', ['run', '-q', '-p', 'rb_bin_api'], {
+    cwd: API_DIR,
+    env,
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  let exited = null;
+  child.on('exit', (code) => (exited = code ?? -1));
+  const deadline = Date.now() + 600_000; // a first cargo build is slow
+  while ((await probe('/readyz')) !== 200) {
+    if (exited !== null) throw new Error(`rb_bin_api exited (${exited}) before /readyz answered.`);
+    if (Date.now() > deadline) {
+      child.kill('SIGTERM');
+      throw new Error(`rb_bin_api did not answer ${API_URL}/readyz in time.`);
+    }
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+  return () => {
+    if (exited === null) child.kill('SIGTERM');
+  };
+}
+
 async function main() {
   const all = routes();
   const adminEmail = requireEnv('ADMIN_EMAIL').trim().toLowerCase();
   const adminPassword = requireEnv('ADMIN_PASSWORD');
+  const stopApi = await startApi();
+  try {
+    await smoke(all, adminEmail, adminPassword);
+  } finally {
+    stopApi();
+  }
+}
+
+async function smoke(all, adminEmail, adminPassword) {
   const browser = await chromium.launch({ headless: !HEADED });
   const results = [];
   const steps = [];

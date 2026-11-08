@@ -13,6 +13,8 @@
 //!   lesson).
 //! - [`first`], [`DbError`] and [`map_constraint`]: one optional row, and the constraint name of a
 //!   unique / foreign key / check violation turned into the caller's error (an `AppError`).
+//! - [`MIGRATOR`], [`migrate_up`] and [`status`]: the sqlx migrations of `apps/rust-api/migrations`
+//!   embedded in the binary (ENG-400), run by `rb_bin_cli migrate`.
 //!
 //! Queries are runtime `sqlx::query_as` with `FromRow`, never the `query!` macros (ENG-582), so no
 //! gate needs a database.
@@ -65,11 +67,13 @@
 
 mod conn;
 mod error;
+mod migrate;
 mod pool;
 mod tx;
 
 pub use conn::{Conn, ConnGuard, first};
 pub use error::{ConstraintKind, ConstraintRule, DbError, map_constraint};
+pub use migrate::{MIGRATOR, MigrationState, MigrationStatus, migrate_up, status};
 pub use pool::{Db, DbOptions};
 pub use tx::{Tx, TxFuture, in_tx};
 
