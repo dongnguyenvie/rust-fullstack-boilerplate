@@ -10,7 +10,7 @@ brainstorm: no
 priority: P1
 owner:
 branch:
-blocked_by: [RB-2.1, RB-2.2, RB-2.3, RB-2.4, RB-3.17, RB-3.22, RB-5.7, RB-7.15, RB-7.16, RB-7.17, RB-7.18]
+blocked_by: [RB-2.1, RB-2.2, RB-2.3, RB-2.4, RB-3.17, RB-3.22, RB-5.12, RB-7.15, RB-7.16, RB-7.17, RB-7.18]
 specs: []
 created: 2026-11-07
 updated: "2026-11-08"
