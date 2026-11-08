@@ -346,7 +346,11 @@ mod tests {
     use rb_infra_cache::Cache;
     use std::sync::{Arc, Mutex};
 
-    async fn issue(h: &Harness, subject: &str, limits: &[OtpLimit]) -> Result<(String, String), AppError> {
+    async fn issue(
+        h: &Harness,
+        subject: &str,
+        limits: &[OtpLimit],
+    ) -> Result<(String, String), AppError> {
         let seen = Arc::new(Mutex::new(String::new()));
         let s2 = seen.clone();
         let ch = h
@@ -371,14 +375,29 @@ mod tests {
         let (second, code) = issue(&h, "b@x.io", &[]).await.unwrap();
         assert_ne!(first, second);
         // ACC-8: once the cooldown passes, a new code kills the earlier challenge
-        h.cache.delete(&[cooldown_gate("a@x.io").as_str(), cooldown_at("a@x.io").as_str()]).await.unwrap();
+        h.cache
+            .delete(&[
+                cooldown_gate("a@x.io").as_str(),
+                cooldown_at("a@x.io").as_str(),
+            ])
+            .await
+            .unwrap();
         let (third, _) = issue(&h, "a@x.io", &[]).await.unwrap();
         assert_eq!(
-            h.cases.verify_otp(OtpKind::Email, &first, "000000").await.unwrap_err().code(),
+            h.cases
+                .verify_otp(OtpKind::Email, &first, "000000")
+                .await
+                .unwrap_err()
+                .code(),
             "OTP_EXPIRED"
         );
         assert!(!third.is_empty());
-        assert!(h.cases.verify_otp(OtpKind::Email, &second, &code).await.is_ok());
+        assert!(
+            h.cases
+                .verify_otp(OtpKind::Email, &second, &code)
+                .await
+                .is_ok()
+        );
     }
 
     #[tokio::test]
@@ -387,21 +406,63 @@ mod tests {
         let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
         let wrong = if code == "000000" { "000001" } else { "000000" };
         // another kind is expired and does not count an attempt
-        assert_eq!(h.cases.verify_otp(OtpKind::Phone, &id, &code).await.unwrap_err().code(), "OTP_EXPIRED");
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Phone, &id, &code)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_EXPIRED"
+        );
         for left in [4, 3, 2, 1] {
-            let e = h.cases.verify_otp(OtpKind::Email, &id, wrong).await.unwrap_err();
+            let e = h
+                .cases
+                .verify_otp(OtpKind::Email, &id, wrong)
+                .await
+                .unwrap_err();
             assert_eq!(e.code(), "OTP_INVALID");
             assert!(format!("{:?}", e.extra()).contains(&left.to_string()));
         }
-        assert_eq!(h.cases.verify_otp(OtpKind::Email, &id, wrong).await.unwrap_err().code(), "OTP_LOCKED");
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, wrong)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_LOCKED"
+        );
         // locked: even the right code is refused now (challenge gone)
-        assert!(h.cases.verify_otp(OtpKind::Email, &id, &code).await.is_err());
+        assert!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &code)
+                .await
+                .is_err()
+        );
 
         // single use
-        h.cache.delete(&[cooldown_gate("a@x.io").as_str(), cooldown_at("a@x.io").as_str()]).await.unwrap();
+        h.cache
+            .delete(&[
+                cooldown_gate("a@x.io").as_str(),
+                cooldown_at("a@x.io").as_str(),
+            ])
+            .await
+            .unwrap();
         let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
-        assert_eq!(h.cases.verify_otp(OtpKind::Email, &id, &format!(" {code} ")).await.unwrap(), "a@x.io");
-        assert_eq!(h.cases.verify_otp(OtpKind::Email, &id, &code).await.unwrap_err().code(), "OTP_EXPIRED");
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &format!(" {code} "))
+                .await
+                .unwrap(),
+            "a@x.io"
+        );
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &code)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_EXPIRED"
+        );
     }
 
     #[tokio::test]
@@ -418,8 +479,17 @@ mod tests {
         // a Go-issued challenge (same JSON shape, kind PHONE) verifies
         let go_id = "01GOCHALLENGE";
         let go = serde_json::json!({"email":"+84900000001","kind":"PHONE","hash":hmac_sha256_hex(b"secret", format!("{go_id}123456").as_bytes())});
-        h.cache.set(&challenge_key(go_id), go.to_string().as_bytes(), OTP_TTL).await.unwrap();
-        assert_eq!(h.cases.verify_otp(OtpKind::Phone, go_id, "123456").await.unwrap(), "+84900000001");
+        h.cache
+            .set(&challenge_key(go_id), go.to_string().as_bytes(), OTP_TTL)
+            .await
+            .unwrap();
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Phone, go_id, "123456")
+                .await
+                .unwrap(),
+            "+84900000001"
+        );
     }
 
     #[tokio::test]

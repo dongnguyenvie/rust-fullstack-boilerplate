@@ -177,11 +177,46 @@ impl Module for AuthModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag auth"]
-    fn router_operations() {}
+    use crate::app::testing::Harness;
 
-    #[test]
-    #[ignore = "test ticket: AuthModule::new binds the member validator into Guards"]
-    fn binds_member_validator() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let api = crate::http::router(Harness::new().cases.clone()).into_openapi();
+        let mut ops = vec![];
+        for (path, item) in &api.paths.paths {
+            for (_, op) in [
+                ("get", &item.get),
+                ("post", &item.post),
+                ("put", &item.put),
+                ("delete", &item.delete),
+                ("patch", &item.patch),
+            ] {
+                if let Some(op) = op {
+                    assert_eq!(op.tags.as_deref(), Some(&["auth".to_owned()][..]), "{path}");
+                    ops.push(op.operation_id.clone().unwrap_or_default());
+                }
+            }
+        }
+        ops.sort();
+        let want = [
+            "acceptConsent",
+            "mySessions",
+            "phoneCountries",
+            "refreshSession",
+            "requestEmailOtp",
+            "requestPhoneOtp",
+            "revokeSession",
+            "signInWithApple",
+            "signInWithFacebook",
+            "signInWithGoogle",
+            "signOut",
+            "signOutEverywhere",
+            "verifyEmailOtp",
+            "verifyPhoneOtp",
+        ];
+        assert_eq!(ops.len(), want.len(), "{ops:?}");
+        for w in want {
+            assert!(ops.iter().any(|o| o == w), "{w} in {ops:?}");
+        }
+    }
 }

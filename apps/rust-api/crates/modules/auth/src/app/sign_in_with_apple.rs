@@ -80,7 +80,10 @@ mod tests {
         let Some(_) = Harness::with_db() else {
             return;
         };
-        let idp = IdpSettings { apple_audiences: vec!["bundle".into()], ..Default::default() };
+        let idp = IdpSettings {
+            apple_audiences: vec!["bundle".into()],
+            ..Default::default()
+        };
         let h = Harness::with_db_and(idp.clone());
         *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
         *h.grants.exchanged.lock().unwrap() = "refresh".into();
@@ -91,9 +94,15 @@ mod tests {
             .unwrap();
         assert!(p.is_new_user);
         // the client's names are joined; the token's name is ignored
-        assert_eq!(h.members.rows.lock().unwrap()[0].name.as_deref(), Some("Ada Lovelace"));
+        assert_eq!(
+            h.members.rows.lock().unwrap()[0].name.as_deref(),
+            Some("Ada Lovelace")
+        );
         // a code and an audience: exchanged and stored
-        assert_eq!(h.grants.exchange_calls.lock().unwrap().clone(), vec![("code".to_owned(), "bundle".to_owned())]);
+        assert_eq!(
+            h.grants.exchange_calls.lock().unwrap().clone(),
+            vec![("code".to_owned(), "bundle".to_owned())]
+        );
         assert_eq!(h.grant_store.stored.lock().unwrap().len(), 1);
         assert_eq!(h.grant_store.stored.lock().unwrap()[0].0, "a1");
 
@@ -101,7 +110,10 @@ mod tests {
         let h = Harness::with_db_and(idp.clone());
         *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
         *h.grants.exchanged.lock().unwrap() = "refresh".into();
-        h.cases.sign_in_with_apple(&input(""), &sign_in_ctx("d1")).await.unwrap();
+        h.cases
+            .sign_in_with_apple(&input(""), &sign_in_ctx("d1"))
+            .await
+            .unwrap();
         assert!(h.grants.exchange_calls.lock().unwrap().is_empty());
         assert!(h.grant_store.stored.lock().unwrap().is_empty());
 
@@ -109,7 +121,10 @@ mod tests {
         let h = Harness::with_db_and(idp.clone());
         *h.verifier.0.lock().unwrap() = Some(verified(""));
         *h.grants.exchanged.lock().unwrap() = "refresh".into();
-        h.cases.sign_in_with_apple(&input("code"), &sign_in_ctx("d1")).await.unwrap();
+        h.cases
+            .sign_in_with_apple(&input("code"), &sign_in_ctx("d1"))
+            .await
+            .unwrap();
         assert!(h.grants.exchange_calls.lock().unwrap().is_empty());
         assert!(h.grant_store.stored.lock().unwrap().is_empty());
 
@@ -119,13 +134,20 @@ mod tests {
         let mut i = input("");
         i.given_name.clear();
         i.family_name.clear();
-        h.cases.sign_in_with_apple(&i, &sign_in_ctx("d1")).await.unwrap();
+        h.cases
+            .sign_in_with_apple(&i, &sign_in_ctx("d1"))
+            .await
+            .unwrap();
         assert_eq!(h.members.rows.lock().unwrap()[0].name, None);
 
         // unconfigured: refused
         let h = Harness::new();
         *h.verifier.0.lock().unwrap() = Some(verified("bundle"));
-        let e = h.cases.sign_in_with_apple(&input("code"), &sign_in_ctx("d1")).await.unwrap_err();
+        let e = h
+            .cases
+            .sign_in_with_apple(&input("code"), &sign_in_ctx("d1"))
+            .await
+            .unwrap_err();
         assert_eq!(e.code(), "INVALID_ID_TOKEN");
     }
 }

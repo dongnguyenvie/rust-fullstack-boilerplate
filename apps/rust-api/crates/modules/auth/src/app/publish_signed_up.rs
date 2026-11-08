@@ -31,7 +31,10 @@ mod tests {
         let Some(h) = Harness::with_db() else {
             return;
         };
-        let event = SignedUp { user_id: "u1".into(), method: "EMAIL".into() };
+        let event = SignedUp {
+            user_id: "u1".into(),
+            method: "EMAIL".into(),
+        };
         let mut tx = h.cases.db.begin().await.unwrap();
         h.cases.publish_signed_up(&mut tx, &event).await.unwrap();
         tx.rollback().await.unwrap();
@@ -40,8 +43,12 @@ mod tests {
         let mut tx = h.cases.db.begin().await.unwrap();
         h.cases.publish_signed_up(&mut tx, &event).await.unwrap();
         tx.commit().await.unwrap();
-        h.until("one event", || h.events.topics() == vec!["auth.signedUp"]).await;
+        h.until("one event", || h.events.topics() == vec!["auth.signedUp"])
+            .await;
         let e = h.events.0.lock().unwrap()[0].1.clone();
-        assert_eq!((e["userId"].as_str(), e["method"].as_str()), (Some("u1"), Some("EMAIL")));
+        assert_eq!(
+            (e["userId"].as_str(), e["method"].as_str()),
+            (Some("u1"), Some("EMAIL"))
+        );
     }
 }

@@ -328,7 +328,13 @@ impl FakeMembers {
 #[async_trait]
 impl Members for FakeMembers {
     async fn find(&self, _: Conn<'_>, id: &str) -> Result<Option<AuthMember>, AppError> {
-        Ok(self.rows.lock().unwrap().iter().find(|m| m.id == id).cloned())
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|m| m.id == id)
+            .cloned())
     }
     async fn create(&self, _: Conn<'_>, m: &AuthMember) -> Result<(), CreateAuthMemberError> {
         use std::sync::atomic::Ordering::SeqCst;
@@ -447,12 +453,23 @@ fn keys() -> &'static (String, String) {
         std::fs::create_dir_all(&dir).unwrap();
         let key = dir.join("k.pem");
         let run = |args: &[&str]| {
-            let out = std::process::Command::new("openssl").args(args).output().unwrap();
+            let out = std::process::Command::new("openssl")
+                .args(args)
+                .output()
+                .unwrap();
             assert!(out.status.success(), "openssl {args:?}");
             out.stdout
         };
         let k = key.to_str().unwrap();
-        run(&["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", k]);
+        run(&[
+            "genpkey",
+            "-algorithm",
+            "RSA",
+            "-pkeyopt",
+            "rsa_keygen_bits:2048",
+            "-out",
+            k,
+        ]);
         let public = run(&["pkey", "-in", k, "-pubout"]);
         let private = std::fs::read(&key).unwrap();
         std::fs::remove_dir_all(&dir).ok();
@@ -504,7 +521,11 @@ fn write_templates() -> std::path::PathBuf {
         let body = "code={{.code}} minutes={{.expiresInMinutes}} locale={{.locale}}";
         std::fs::write(dir.join(format!("otp/{loc}.html")), body).unwrap();
         std::fs::write(dir.join(format!("otp/{loc}.txt")), body).unwrap();
-        std::fs::write(dir.join(format!("otp/{loc}_subject.txt")), format!("subject {loc}")).unwrap();
+        std::fs::write(
+            dir.join(format!("otp/{loc}_subject.txt")),
+            format!("subject {loc}"),
+        )
+        .unwrap();
     }
     dir
 }
@@ -660,7 +681,9 @@ pub struct Harness {
 /// A Postgres for the tests that open a transaction (the fakes ignore it): `TEST_DATABASE_URL`.
 /// Without it the test is skipped, as the booted tests are.
 pub fn database_url() -> Option<String> {
-    std::env::var("TEST_DATABASE_URL").ok().filter(|u| !u.is_empty())
+    std::env::var("TEST_DATABASE_URL")
+        .ok()
+        .filter(|u| !u.is_empty())
 }
 
 impl Harness {
@@ -796,7 +819,10 @@ impl Harness {
     pub async fn clear_cooldown(&self, subject: &str) {
         use super::otp::{cooldown_at, cooldown_gate};
         self.cache
-            .delete(&[cooldown_gate(subject).as_str(), cooldown_at(subject).as_str()])
+            .delete(&[
+                cooldown_gate(subject).as_str(),
+                cooldown_at(subject).as_str(),
+            ])
             .await
             .unwrap();
     }

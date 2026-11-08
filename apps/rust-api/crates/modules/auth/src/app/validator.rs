@@ -148,7 +148,12 @@ mod tests {
             .tokens
             .issue(Claims::new("u1", "s1", "admin"), TimeDelta::minutes(5))
             .unwrap();
-        unauthenticated(h.cases.validate_member_token(&admin.value).await.unwrap_err());
+        unauthenticated(
+            h.cases
+                .validate_member_token(&admin.value)
+                .await
+                .unwrap_err(),
+        );
         let old = h
             .tokens
             .issue(Claims::new("u1", "s1", "member"), TimeDelta::seconds(-5))
@@ -196,7 +201,10 @@ mod tests {
         let h = Harness::new();
         ready(&h, "ONBOARDING");
         let t = h.cases.sign_access("u1", "s1").unwrap().value;
-        assert_eq!(h.cases.validate_member_token(&t).await.unwrap().status, "ONBOARDING");
+        assert_eq!(
+            h.cases.validate_member_token(&t).await.unwrap().status,
+            "ONBOARDING"
+        );
     }
 
     #[tokio::test]

@@ -36,8 +36,12 @@ mod tests {
     #[tokio::test]
     async fn notice_body() {
         let h = Harness::new();
-        h.cases.send_phone_changed_notice("+84900000001", "+84900000042", Locale::En).await;
-        h.cases.send_phone_changed_notice("+84900000001", "+84900000042", Locale::Vi).await;
+        h.cases
+            .send_phone_changed_notice("+84900000001", "+84900000042", Locale::En)
+            .await;
+        h.cases
+            .send_phone_changed_notice("+84900000001", "+84900000042", Locale::Vi)
+            .await;
         let sent = h.sms.sent.lock().unwrap().clone();
         assert_eq!(sent.len(), 2);
         assert_eq!(sent[0].0, "+84900000001");
@@ -46,7 +50,9 @@ mod tests {
         assert!(sent[1].1.contains("kết thúc bằng 42."));
         // a failure only logs
         h.sms.fail.store(true, Ordering::SeqCst);
-        h.cases.send_phone_changed_notice("+84900000001", "+84900000042", Locale::En).await;
+        h.cases
+            .send_phone_changed_notice("+84900000001", "+84900000042", Locale::En)
+            .await;
         assert_eq!(h.sms.sent.lock().unwrap().len(), 2);
     }
 }

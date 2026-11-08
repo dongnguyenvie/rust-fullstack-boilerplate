@@ -51,7 +51,7 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::testing::{Harness, sign_in_ctx, session_row};
+    use crate::app::testing::{Harness, session_row, sign_in_ctx};
     use crate::domain::session_cache_key;
     use rb_infra_cache::Cache;
     use std::time::Duration;
@@ -72,7 +72,11 @@ mod tests {
             return;
         };
         for (id, user) in [("s1", "u1"), ("s2", "u1"), ("s3", "u2")] {
-            h.repo.sessions.lock().unwrap().push(session_row(&h, id, user, "d", id));
+            h.repo
+                .sessions
+                .lock()
+                .unwrap()
+                .push(session_row(&h, id, user, "d", id));
             cached(&h, id).await;
         }
         h.cases.sign_out_everywhere("u1").await.unwrap();
@@ -96,7 +100,14 @@ mod tests {
         assert_eq!(h.events.0.lock().unwrap()[0].1["userId"], "u1");
         // revoke_all_sessions ends the rest without an event
         h.cases.revoke_all_sessions("u2").await.unwrap();
-        assert!(h.repo.sessions.lock().unwrap().iter().all(|s| s.revoked_at.is_some()));
+        assert!(
+            h.repo
+                .sessions
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|s| s.revoked_at.is_some())
+        );
         assert!(!is_cached(&h, "s3").await);
         assert_eq!(h.events.topics().len(), 1);
     }

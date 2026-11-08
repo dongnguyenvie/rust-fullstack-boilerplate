@@ -447,7 +447,10 @@ mod tests {
         assert_eq!(p.user.id, rows[0].id);
         let ids = h.repo.identities.lock().unwrap().clone();
         assert_eq!(ids.len(), 1);
-        assert_eq!((ids[0].provider.as_str(), ids[0].user_id.as_str()), ("EMAIL", rows[0].id.as_str()));
+        assert_eq!(
+            (ids[0].provider.as_str(), ids[0].user_id.as_str()),
+            ("EMAIL", rows[0].id.as_str())
+        );
         let mut docs: Vec<(String, String)> = h
             .repo
             .consents
@@ -459,10 +462,14 @@ mod tests {
         docs.sort();
         assert_eq!(
             docs,
-            vec![("PRIVACY".to_owned(), "p1".to_owned()), ("TERMS".to_owned(), "t1".to_owned())]
+            vec![
+                ("PRIVACY".to_owned(), "p1".to_owned()),
+                ("TERMS".to_owned(), "t1".to_owned())
+            ]
         );
         assert_eq!(h.repo.sessions.lock().unwrap().len(), 1);
-        h.until("auth.signedUp", || h.events.topics() == vec![SIGNED_UP]).await;
+        h.until("auth.signedUp", || h.events.topics() == vec![SIGNED_UP])
+            .await;
         // the next sign-in is the same member
         let again = h.cases.sign_in(&email("a@x.io"), &ctx).await.unwrap();
         assert!(!again.is_new_user);
@@ -500,7 +507,10 @@ mod tests {
         assert!(!p.is_new_user);
         assert_eq!(h.repo.identities.lock().unwrap().len(), 2);
         // the missing name is filled from the provider
-        assert_eq!(h.members.rows.lock().unwrap()[0].name.as_deref(), Some("Ada"));
+        assert_eq!(
+            h.members.rows.lock().unwrap()[0].name.as_deref(),
+            Some("Ada")
+        );
         // Facebook never links by email (ACC-174)
         let fb = VerifiedSignIn {
             provider: AuthProvider::Facebook,
@@ -532,13 +542,17 @@ mod tests {
         assert!(extra.contains("purgeAt"), "{extra}");
         assert!(extra.contains("restoreToken"), "{extra}");
         // the purge date is deletion + 30 days
-        let want = wire_time(h.clock.now() - TimeDelta::days(1) + TimeDelta::days(DELETION_GRACE_DAYS));
+        let want =
+            wire_time(h.clock.now() - TimeDelta::days(1) + TimeDelta::days(DELETION_GRACE_DAYS));
         assert!(extra.contains(&want), "{want} in {extra}");
         // the token restores the member once
         let token = extra.split("restoreToken").nth(1).unwrap();
         let token = token.split('"').nth(2).unwrap().to_owned();
         let a = h.accounts();
-        assert_eq!(a.redeem_restore_token(&token).await.unwrap().as_deref(), Some("u1"));
+        assert_eq!(
+            a.redeem_restore_token(&token).await.unwrap().as_deref(),
+            Some("u1")
+        );
         // a purged member gets no token
         let h = Harness::new();
         let mut m = member("u1", "a@x.io", "DELETED");

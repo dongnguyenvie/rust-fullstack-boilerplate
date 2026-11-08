@@ -42,7 +42,7 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::testing::{Harness, sign_in_ctx, session_row};
+    use crate::app::testing::{Harness, session_row, sign_in_ctx};
     use crate::domain::session_cache_key;
     use rb_infra_cache::Cache;
     use std::time::Duration;
@@ -63,11 +63,18 @@ mod tests {
             return;
         };
         let _ = sign_in_ctx("d1");
-        h.repo.sessions.lock().unwrap().push(session_row(&h, "s1", "u1", "d1", "t1"));
+        h.repo
+            .sessions
+            .lock()
+            .unwrap()
+            .push(session_row(&h, "s1", "u1", "d1", "t1"));
         cached(&h, "s1").await;
         h.cases.sign_out("s1").await.unwrap();
         assert!(h.repo.sessions.lock().unwrap()[0].revoked_at.is_some());
-        h.until("auth.signedOut", || h.events.topics() == vec!["auth.signedOut"]).await;
+        h.until("auth.signedOut", || {
+            h.events.topics() == vec!["auth.signedOut"]
+        })
+        .await;
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert!(!is_cached(&h, "s1").await);
         let e = h.events.0.lock().unwrap()[0].1.clone();

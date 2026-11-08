@@ -46,7 +46,10 @@ mod tests {
     use rb_mod_auth_port::ClientMeta;
 
     fn pair(t: &str, p: &str) -> LegalVersions {
-        LegalVersions { terms: t.into(), privacy: p.into() }
+        LegalVersions {
+            terms: t.into(),
+            privacy: p.into(),
+        }
     }
 
     #[tokio::test]
@@ -54,11 +57,22 @@ mod tests {
         let Some(h) = Harness::with_db() else {
             return;
         };
-        let meta = ClientMeta { ip: "1.1.1.1".into(), user_agent: "ua".into(), ..Default::default() };
-        let e = h.cases.accept_consent("u1", &pair("t0", "p1"), &meta).await.unwrap_err();
+        let meta = ClientMeta {
+            ip: "1.1.1.1".into(),
+            user_agent: "ua".into(),
+            ..Default::default()
+        };
+        let e = h
+            .cases
+            .accept_consent("u1", &pair("t0", "p1"), &meta)
+            .await
+            .unwrap_err();
         assert_eq!((e.status(), e.code()), (403, "CONSENT_OUTDATED"));
         assert!(h.repo.consents.lock().unwrap().is_empty());
-        h.cases.accept_consent("u1", &pair("t1", "p1"), &meta).await.unwrap();
+        h.cases
+            .accept_consent("u1", &pair("t1", "p1"), &meta)
+            .await
+            .unwrap();
         let mut rows: Vec<(String, String, Option<String>)> = h
             .repo
             .consents
@@ -71,8 +85,16 @@ mod tests {
         assert_eq!(
             rows,
             vec![
-                ("PRIVACY".to_owned(), "p1".to_owned(), Some("1.1.1.1".to_owned())),
-                ("TERMS".to_owned(), "t1".to_owned(), Some("1.1.1.1".to_owned())),
+                (
+                    "PRIVACY".to_owned(),
+                    "p1".to_owned(),
+                    Some("1.1.1.1".to_owned())
+                ),
+                (
+                    "TERMS".to_owned(),
+                    "t1".to_owned(),
+                    Some("1.1.1.1".to_owned())
+                ),
             ]
         );
     }

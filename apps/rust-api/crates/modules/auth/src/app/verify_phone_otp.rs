@@ -54,9 +54,23 @@ mod tests {
             prefix: "8490".into(),
         };
         let code_of = |h: &Harness| {
-            h.sms.sent.lock().unwrap().last().unwrap().1.split(' ').next().unwrap().to_owned()
+            h.sms
+                .sent
+                .lock()
+                .unwrap()
+                .last()
+                .unwrap()
+                .1
+                .split(' ')
+                .next()
+                .unwrap()
+                .to_owned()
         };
-        let ch = h.cases.request_phone_otp(&phone, Locale::En, "1.1.1.1").await.unwrap();
+        let ch = h
+            .cases
+            .request_phone_otp(&phone, Locale::En, "1.1.1.1")
+            .await
+            .unwrap();
         let first = h
             .cases
             .verify_phone_otp(&ch.challenge_id, &code_of(&h), &ctx)
@@ -69,7 +83,11 @@ mod tests {
         assert!(m.email.ends_with("@phone.invalid"));
         assert_eq!(m.phone.as_deref(), Some("+84900000001"));
         h.clear_cooldown("+84900000001").await;
-        let ch = h.cases.request_phone_otp(&phone, Locale::En, "1.1.1.1").await.unwrap();
+        let ch = h
+            .cases
+            .request_phone_otp(&phone, Locale::En, "1.1.1.1")
+            .await
+            .unwrap();
         let next = h
             .cases
             .verify_phone_otp(&ch.challenge_id, &code_of(&h), &ctx)

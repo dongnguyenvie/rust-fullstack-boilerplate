@@ -46,7 +46,7 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::testing::{Harness, sign_in_ctx, session_row};
+    use crate::app::testing::{Harness, session_row, sign_in_ctx};
     use crate::domain::session_cache_key;
     use rb_infra_cache::Cache;
     use std::time::Duration;
@@ -66,7 +66,11 @@ mod tests {
         let Some(h) = Harness::with_db() else {
             return;
         };
-        h.repo.sessions.lock().unwrap().push(session_row(&h, "s1", "u1", "d1", "t1"));
+        h.repo
+            .sessions
+            .lock()
+            .unwrap()
+            .push(session_row(&h, "s1", "u1", "d1", "t1"));
         cached(&h, "s1").await;
         // another member's session: false, nothing changes, no event
         assert!(!h.cases.revoke_session("u2", "s1").await.unwrap());
@@ -75,7 +79,10 @@ mod tests {
         assert!(h.events.topics().is_empty());
         // the owner revokes it once
         assert!(h.cases.revoke_session("u1", "s1").await.unwrap());
-        h.until("auth.signedOut", || h.events.topics() == vec!["auth.signedOut"]).await;
+        h.until("auth.signedOut", || {
+            h.events.topics() == vec!["auth.signedOut"]
+        })
+        .await;
         assert!(h.repo.sessions.lock().unwrap()[0].revoked_at.is_some());
         assert!(!is_cached(&h, "s1").await);
         assert!(!h.cases.revoke_session("u1", "s1").await.unwrap());

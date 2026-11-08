@@ -31,16 +31,27 @@ mod tests {
         let Some(h) = Harness::with_db() else {
             return;
         };
-        let event = SignedOutEverywhere { user_id: "u1".into() };
+        let event = SignedOutEverywhere {
+            user_id: "u1".into(),
+        };
         let mut tx = h.cases.db.begin().await.unwrap();
-        h.cases.publish_signed_out_everywhere(&mut tx, &event).await.unwrap();
+        h.cases
+            .publish_signed_out_everywhere(&mut tx, &event)
+            .await
+            .unwrap();
         tx.rollback().await.unwrap();
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert!(h.events.topics().is_empty());
         let mut tx = h.cases.db.begin().await.unwrap();
-        h.cases.publish_signed_out_everywhere(&mut tx, &event).await.unwrap();
+        h.cases
+            .publish_signed_out_everywhere(&mut tx, &event)
+            .await
+            .unwrap();
         tx.commit().await.unwrap();
-        h.until("one event", || h.events.topics() == vec!["auth.signedOutEverywhere"]).await;
+        h.until("one event", || {
+            h.events.topics() == vec!["auth.signedOutEverywhere"]
+        })
+        .await;
         assert_eq!(h.events.0.lock().unwrap()[0].1["userId"], "u1");
     }
 }

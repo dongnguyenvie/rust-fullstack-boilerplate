@@ -149,7 +149,11 @@ mod tests {
         }
         for id in &ids {
             h.cache
-                .set(&session_cache_key(id), b"x", std::time::Duration::from_secs(60))
+                .set(
+                    &session_cache_key(id),
+                    b"x",
+                    std::time::Duration::from_secs(60),
+                )
                 .await
                 .unwrap();
         }
@@ -161,7 +165,13 @@ mod tests {
             .unwrap();
         tx.rollback().await.unwrap();
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
-        assert!(h.cache.get(&session_cache_key(&ids[0])).await.unwrap().is_some());
+        assert!(
+            h.cache
+                .get(&session_cache_key(&ids[0]))
+                .await
+                .unwrap()
+                .is_some()
+        );
         // a committed one revokes the oldest (limit 5) and forgets its cached check
         // the fake repository is not transactional: undo the rolled back sixth session
         {
@@ -184,6 +194,12 @@ mod tests {
             tokio::time::sleep(std::time::Duration::from_millis(10)).await;
         }
         assert!(cache.get(&key).await.unwrap().is_none());
-        assert!(cache.get(&session_cache_key(&ids[1])).await.unwrap().is_some());
+        assert!(
+            cache
+                .get(&session_cache_key(&ids[1]))
+                .await
+                .unwrap()
+                .is_some()
+        );
     }
 }

@@ -36,7 +36,11 @@ mod tests {
     async fn sign_in_with_google_rules() {
         // the verifier refuses (unverified or bad token): INVALID_ID_TOKEN, no member
         let h = Harness::with(on(), vec![]);
-        let e = h.cases.sign_in_with_google("bad", &sign_in_ctx("d1")).await.unwrap_err();
+        let e = h
+            .cases
+            .sign_in_with_google("bad", &sign_in_ctx("d1"))
+            .await
+            .unwrap_err();
         assert_eq!((e.status(), e.code()), (401, "INVALID_ID_TOKEN"));
         assert!(h.members.rows.lock().unwrap().is_empty());
         // unconfigured: the same
@@ -48,7 +52,11 @@ mod tests {
             name: None,
             audience: String::new(),
         });
-        let e = off.cases.sign_in_with_google("t", &sign_in_ctx("d1")).await.unwrap_err();
+        let e = off
+            .cases
+            .sign_in_with_google("t", &sign_in_ctx("d1"))
+            .await
+            .unwrap_err();
         assert_eq!(e.code(), "INVALID_ID_TOKEN");
     }
 
@@ -71,10 +79,17 @@ mod tests {
             name: Some("Ada".into()),
             audience: String::new(),
         });
-        let p = h.cases.sign_in_with_google("t", &sign_in_ctx("d1")).await.unwrap();
+        let p = h
+            .cases
+            .sign_in_with_google("t", &sign_in_ctx("d1"))
+            .await
+            .unwrap();
         assert!(p.is_new_user);
         let m = h.members.rows.lock().unwrap()[0].clone();
-        assert_eq!((m.email.as_str(), m.name.as_deref()), ("a@x.io", Some("Ada")));
+        assert_eq!(
+            (m.email.as_str(), m.name.as_deref()),
+            ("a@x.io", Some("Ada"))
+        );
         assert_eq!(h.repo.identities.lock().unwrap()[0].provider, "GOOGLE");
     }
 }

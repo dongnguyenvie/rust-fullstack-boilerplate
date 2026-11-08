@@ -70,7 +70,10 @@ mod tests {
             .unwrap_err();
         assert_eq!(e.code(), "INVALID_ID_TOKEN");
         let no_secret = Harness::with(
-            IdpSettings { facebook_app_id: "app".into(), ..Default::default() },
+            IdpSettings {
+                facebook_app_id: "app".into(),
+                ..Default::default()
+            },
             vec![],
         );
         *no_secret.verifier.0.lock().unwrap() = Some(verified());
@@ -92,7 +95,9 @@ mod tests {
         *h.verifier.0.lock().unwrap() = Some(verified());
         h.members.put(member("u1", "a@x.io", "ACTIVE"));
         // the member's email is taken: every create answers the unique-email conflict
-        h.members.conflicts.store(100, std::sync::atomic::Ordering::SeqCst);
+        h.members
+            .conflicts
+            .store(100, std::sync::atomic::Ordering::SeqCst);
         for (kind, nonce) in [
             (FacebookTokenKind::LimitedLogin, "n"),
             (FacebookTokenKind::AccessToken, ""),
