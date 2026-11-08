@@ -7,8 +7,8 @@ publish = false
 [lints]
 workspace = true
 
-# What other modules may use of admin: the RBAC table and the permission check, no storage, no
-# HTTP (ENG-583).
+# What other modules may use of admin: the RBAC table, the permission check and the staff
+# action DTO, no storage, no HTTP (ENG-583).
 [dependencies]
 rb_kernel_core = { path = "../../kernel/core" }
 serde_json.workspace = true

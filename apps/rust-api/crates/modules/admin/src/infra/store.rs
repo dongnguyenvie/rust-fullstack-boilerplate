@@ -13,7 +13,7 @@ use crate::domain::{Account, NewSession, Session};
 /// Postgres implementation of [`Repository`]. Stateless: the connection comes in as a [`Conn`].
 pub struct PgStore;
 
-const ACCOUNT_COLUMNS: &str = "id::text AS id, email, password_hash, must_change_password, role, \
+pub(super) const ACCOUNT_COLUMNS: &str = "id::text AS id, email, password_hash, must_change_password, role, \
     status, totp_secret_enc, totp_pending_enc, totp_enabled_at, failed_attempts, \
     failed_window_start, locked_until, last_sign_in_at, created_at, updated_at";
 
@@ -21,7 +21,7 @@ const SESSION_COLUMNS: &str = "id::text AS id, admin_id::text AS admin_id, refre
     previous_refresh_token_hash, expires_at, revoked_at, last_used_at, ip, user_agent, created_at";
 
 #[derive(sqlx::FromRow)]
-struct AccountRow {
+pub(super) struct AccountRow {
     id: String,
     email: String,
     password_hash: String,
@@ -102,14 +102,14 @@ async fn exec(conn: Conn<'_>, q: Query<'_>) -> Result<u64, DbError> {
         .rows_affected())
 }
 
-async fn run(g: &mut sqlx::PgConnection, q: Query<'_>) -> Result<u64, DbError> {
+pub(super) async fn run(g: &mut sqlx::PgConnection, q: Query<'_>) -> Result<u64, DbError> {
     Ok(q.execute(g)
         .await
         .map_err(DbError::from_sqlx)?
         .rows_affected())
 }
 
-fn account_sql(filter: &str) -> String {
+pub(super) fn account_sql(filter: &str) -> String {
     format!("SELECT {ACCOUNT_COLUMNS} FROM admin_accounts WHERE {filter} LIMIT 1")
 }
 

@@ -51,6 +51,10 @@ impl AdminModule {
     pub fn with_metric_sources(deps: &Deps, sources: Vec<Arc<dyn MetricSource>>) -> Self {
         let cases = Arc::new(UseCases::new(Components {
             repo: Arc::new(infra::PgStore),
+            staff: Arc::new(infra::PgStore),
+            audit_log: Arc::new(infra::PgStore),
+            mail: deps.mail.clone(),
+            web_url: deps.config.http.public_web_url.clone(),
             db: deps.db.clone(),
             clock: deps.clock.clone(),
             tokens: deps.tokens.clone(),
@@ -75,6 +79,13 @@ impl AdminModule {
             guards: deps.guards.clone(),
         }));
         Self { cases, metrics }
+    }
+}
+
+impl AdminModule {
+    /// The provider other modules record their staff actions with (`rb_mod_admin_port`).
+    pub fn audit_provider(&self) -> Arc<dyn crate::app::AuditProvider> {
+        self.cases.audit_provider()
     }
 }
 
