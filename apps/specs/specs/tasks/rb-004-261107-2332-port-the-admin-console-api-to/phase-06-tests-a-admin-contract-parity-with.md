@@ -3,18 +3,21 @@ title: "RB-4.6 Tests A: admin contract parity with Go, repositories on Postgres"
 id: RB-4.6
 kind: phase
 plan: RB-4
-status: todo
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
-blocked_by: [RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-4.9, RB-4.10]
+owner: Nolan
+branch: task/rb-4-6
+blocked_by: [RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-4.9, RB-4.10, RB-4.11]
 specs: [ENG-592, ENG-593]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 6
+started: "2026-11-08"
+rerun: yes
+minutes: 4
 ---
 
 # RB-4.6 Tests A: admin contract parity with Go, repositories on Postgres
@@ -68,3 +71,6 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 - 2026-11-08 waiting for RB-4.9 too
 - 2026-11-08 waiting for RB-4.10 too
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): waiting for RB-4.11
+- 2026-11-08 blocked → blocked (Nolan): Partly done: 12 HTTP tests over the 22 operations incl. RBAC matrix, plus unit tests for totp/secrets/rbac/metrics rules, all passing on Postgres. Left for a follow-up test ticket: go_parity admin cases (GO_API_PORT/RUST_API_PORT not run here), repository/job tests (daily_metrics, audit_events, staff_accounts, metrics jobs, initial_backfill, invite_mail, validator, lib.rs) - those stubs stay ignored with 'not covered yet'; LAST_ADMIN is unreachable over HTTP (actor is always another active admin; SELF_CHANGE comes first) so needs a use-case test. RB-4.11 was filed for a compile break that plan/rb-3 fixed; cancelled. check:rust-contract could not run (check-contract.mjs reads a null doc). Docker was down: used a local Homebrew Postgres.

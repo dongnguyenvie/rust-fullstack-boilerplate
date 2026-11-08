@@ -184,6 +184,6 @@ pub(super) async fn admin_audit_log(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/audit-log answers its contract, the filters and the cursor; a moderator gets 403"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/audit-log answers its contract, the filters and the cursor; a moderator gets 403"]
     fn admin_audit_log_http() {}
 }

@@ -102,6 +102,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminAccounts lists every account oldest first"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminAccounts lists every account oldest first"]
     fn list_accounts_rules() {}
 }

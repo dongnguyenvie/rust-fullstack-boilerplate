@@ -157,10 +157,10 @@ impl Module for AdminModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag admin-auth"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: router exposes the operations of the module under tag admin-auth"]
     fn router_operations() {}
 
     #[test]
-    #[ignore = "test ticket: AdminModule::new binds the admin validator; AdminAuth accepts a staff token and refuses a member token"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: AdminModule::new binds the admin validator; AdminAuth accepts a staff token and refuses a member token"]
     fn binds_admin_validator() {}
 }

@@ -264,6 +264,6 @@ pub(super) async fn admin_metrics(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/metrics answers its contract; 401 without a token, 403 PERMISSION_REQUIRED for REVENUE as moderator, 400 INVALID_RANGE, 422 for a bad metric"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/metrics answers its contract; 401 without a token, 403 PERMISSION_REQUIRED for REVENUE as moderator, 400 INVALID_RANGE, 422 for a bad metric"]
     fn admin_metrics_http() {}
 }

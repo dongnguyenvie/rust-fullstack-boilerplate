@@ -65,6 +65,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminRefresh rotates, keeps expires_at, revokes on reuse of the previous token, refuses revoked/expired/disabled with SESSION_REVOKED"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminRefresh rotates, keeps expires_at, revokes on reuse of the previous token, refuses revoked/expired/disabled with SESSION_REVOKED"]
     fn admin_refresh_rules() {}
 }

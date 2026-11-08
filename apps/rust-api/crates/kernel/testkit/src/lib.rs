@@ -83,3 +83,47 @@ pub async fn count_of(db: &Db, table: &str, column: &str, id: &str) -> i64 {
     .await
     .expect("count")
 }
+
+/// A staff account row (`admin_accounts`); returns its id. `password_hash` and the optional
+/// encrypted TOTP secret come from the caller (it owns the hasher and the cipher); a secret also
+/// sets `totp_enabled_at`, so the account counts as enrolled.
+pub async fn seed_staff(
+    db: &Db,
+    email: &str,
+    role: &str,
+    password_hash: &str,
+    totp_secret_enc: Option<&str>,
+) -> String {
+    let id = ids::new_string();
+    sqlx::query(
+        "INSERT INTO admin_accounts (id, email, password_hash, role, status, totp_secret_enc, \
+         totp_enabled_at, created_at, updated_at) \
+         VALUES ($1::uuid, $2, $3, $4, 'ACTIVE', $5, CASE WHEN $5::text IS NULL THEN NULL ELSE now() END, now(), now())",
+    )
+    .bind(&id)
+    .bind(email)
+    .bind(password_hash)
+    .bind(role)
+    .bind(totp_secret_enc)
+    .execute(db.pool())
+    .await
+    .expect("seed staff");
+    id
+}
+
+/// A live staff session row of `admin_id` valid for a day; returns its id.
+pub async fn seed_staff_session(db: &Db, admin_id: &str, refresh_hash: &str) -> String {
+    let id = ids::new_string();
+    sqlx::query(
+        "INSERT INTO admin_sessions (id, admin_id, refresh_token_hash, expires_at, last_used_at, created_at) \
+         VALUES ($1::uuid, $2::uuid, $3, $4, now(), now())",
+    )
+    .bind(&id)
+    .bind(admin_id)
+    .bind(refresh_hash)
+    .bind(Utc::now() + Duration::days(1))
+    .execute(db.pool())
+    .await
+    .expect("seed staff session");
+    id
+}

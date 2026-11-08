@@ -59,6 +59,6 @@ pub(super) async fn admin_setup_totp(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/auth/totp/setup returns the otpauth URI for an enrol challenge, 401 CHALLENGE_EXPIRED, 409 TOTP_ALREADY_ENROLLED"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/totp/setup returns the otpauth URI for an enrol challenge, 401 CHALLENGE_EXPIRED, 409 TOTP_ALREADY_ENROLLED"]
     fn admin_setup_totp_http() {}
 }

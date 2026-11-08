@@ -144,15 +144,67 @@ pub fn new_totp_secret() -> String {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: hotp/verify_code match the RFC 6238 SHA-1 vectors and pquerna codes; ±1 step accepted, ±2 refused, non-digits refused"]
-    fn totp_vectors() {}
+    use super::*;
+
+    const RFC_KEY: &[u8] = b"12345678901234567890";
 
     #[test]
-    #[ignore = "test ticket: unit: base32 round-trips and decodes lower-case / unpadded secrets as pquerna"]
-    fn base32_rules() {}
+    fn totp_vectors() {
+        // RFC 6238 appendix B (SHA-1), the last six of the eight digits
+        for (t, code) in [
+            (59_i64, "287082"),
+            (1_111_111_109, "081804"),
+            (1_111_111_111, "050471"),
+            (1_234_567_890, "005924"),
+            (2_000_000_000, "279037"),
+            (20_000_000_000, "353130"),
+        ] {
+            assert_eq!(hotp(RFC_KEY, (t / TOTP_PERIOD) as u64), code, "t={t}");
+        }
+        let secret = base32_encode(RFC_KEY);
+        let now = 1_111_111_111_i64;
+        let step = now / TOTP_PERIOD;
+        let at = |s: i64| hotp(RFC_KEY, s as u64);
+        assert_eq!(verify_code(&secret, &at(step), now), Some(step));
+        assert_eq!(verify_code(&secret, &at(step - 1), now), Some(step - 1));
+        assert_eq!(verify_code(&secret, &at(step + 1), now), Some(step + 1));
+        assert_eq!(verify_code(&secret, &at(step - 2), now), None);
+        assert_eq!(verify_code(&secret, &at(step + 2), now), None);
+        assert_eq!(verify_code(&secret, "05047a", now), None);
+        assert_eq!(verify_code(&secret, "50471", now), None);
+        assert_eq!(verify_code(&secret, "0504711", now), None);
+        assert_eq!(
+            verify_code(&secret, &format!(" {} ", at(step)), now),
+            Some(step)
+        );
+        assert_eq!(verify_code("not base32 !", &at(step), now), None);
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: otpauth_uri equals pquerna Key.URL() for an email with + and @"]
-    fn otpauth_uri_matches_go() {}
+    fn base32_rules() {
+        assert_eq!(base32_encode(b"foobar"), "MZXW6YTBOI");
+        assert_eq!(base32_encode(b"fooba"), "MZXW6YTB");
+        assert_eq!(base32_encode(b""), "");
+        for n in 0..=24 {
+            let data: Vec<u8> = (0..n).map(|i| (i * 37 + 11) as u8).collect();
+            assert_eq!(base32_decode(&base32_encode(&data)).unwrap(), data, "n={n}");
+        }
+        assert_eq!(base32_decode("mzxw6ytboi").unwrap(), b"foobar");
+        assert_eq!(base32_decode("MZXW6YTBOI======").unwrap(), b"foobar");
+        assert_eq!(base32_decode("  MZXW6YTB  ").unwrap(), b"fooba");
+        assert_eq!(base32_decode("MZXW1YTB"), None);
+        assert_eq!(base32_decode("MZ=XW6YT"), None);
+        assert_eq!(new_totp_secret().len(), 32);
+        assert!(base32_decode(&new_totp_secret()).is_some_and(|k| k.len() == TOTP_SECRET_BYTES));
+    }
+
+    #[test]
+    fn otpauth_uri_matches_go() {
+        // pquerna Key.URL(): the path escaped like url.URL.EscapedPath (space as %20, `+` and `@`
+        // kept), the query keys sorted, the values QueryEscape'd
+        assert_eq!(
+            otpauth_uri("Boilerplate Admin", "a+b@x.test", "JBSWY3DPEHPK3PXP"),
+            "otpauth://totp/Boilerplate%20Admin:a+b@x.test?algorithm=SHA1&digits=6&issuer=Boilerplate+Admin&period=30&secret=JBSWY3DPEHPK3PXP"
+        );
+    }
 }

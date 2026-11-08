@@ -117,6 +117,6 @@ impl MetricsRepository for PgDailyMetrics {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: replace_day deletes the day's rows of the given metrics only and inserts the new ones in one transaction; range filters metric and date; metrics_empty"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: repo: replace_day deletes the day's rows of the given metrics only and inserts the new ones in one transaction; range filters metric and date; metrics_empty"]
     fn daily_metrics_repo() {}
 }

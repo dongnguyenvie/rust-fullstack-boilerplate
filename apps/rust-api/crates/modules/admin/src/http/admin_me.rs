@@ -39,6 +39,6 @@ pub(super) async fn admin_me(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/me returns role and permissions, also with mustChangePassword; 401 without a token"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/me returns role and permissions, also with mustChangePassword; 401 without a token"]
     fn admin_me_http() {}
 }

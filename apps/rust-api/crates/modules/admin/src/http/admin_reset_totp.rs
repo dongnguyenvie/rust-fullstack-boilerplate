@@ -50,6 +50,6 @@ pub(super) async fn admin_reset_totp(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/accounts/{id}/reset-totp answers its contract and the problem codes"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/accounts/{id}/reset-totp answers its contract and the problem codes"]
     fn admin_reset_totp_http() {}
 }
