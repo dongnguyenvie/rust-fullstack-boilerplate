@@ -431,14 +431,7 @@ mod tests {
         let count = |sql: &'static str| {
             let db = h.db.clone();
             let (me, target) = (me.clone(), target.clone());
-            async move {
-                sqlx::query_scalar::<_, i64>(sql)
-                    .bind(me)
-                    .bind(target)
-                    .fetch_one(db.pool())
-                    .await
-                    .unwrap()
-            }
+            async move { crate::infra::testsql::count2(&db, sql, &me, &target).await }
         };
         assert_eq!(
             count("SELECT count(*) FROM reports WHERE reporter_id::text = $1 AND reported_id::text = $2").await,

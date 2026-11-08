@@ -195,7 +195,10 @@ mod tests {
 
         // delete the first: the second moves to position 0 and becomes the first photo
         h.cases.delete_photo(&a, &a0).await.unwrap();
-        let urls = provider.first_photo_urls(&[a.clone()]).await.unwrap();
+        let urls = provider
+            .first_photo_urls(std::slice::from_ref(&a))
+            .await
+            .unwrap();
         assert_eq!(urls[&a], h.cases.my_photos(&a).await.unwrap()[0].url);
 
         let live = provider.live_photos(&a).await.unwrap();

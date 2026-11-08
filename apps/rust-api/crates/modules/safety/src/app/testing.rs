@@ -318,8 +318,9 @@ impl Members for FakeMembers {
 }
 
 /// The profile text and photos of each member.
+type Snap = (Option<ProfileText>, Vec<SourcePhoto>);
 #[derive(Default)]
-pub struct FakeSnapshots(pub Mutex<HashMap<String, (Option<ProfileText>, Vec<SourcePhoto>)>>);
+pub struct FakeSnapshots(pub Mutex<HashMap<String, Snap>>);
 
 #[async_trait]
 impl Snapshots for FakeSnapshots {
@@ -549,15 +550,7 @@ impl Harness {
 
     /// Outbox rows of `topic` whose payload has `key` = `value`.
     pub async fn outbox_rows(&self, topic: &str, key: &str, value: &str) -> i64 {
-        sqlx::query_scalar(
-            "SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload->>$2 = $3",
-        )
-        .bind(topic)
-        .bind(key)
-        .bind(value)
-        .fetch_one(self.db.pool())
-        .await
-        .unwrap()
+        crate::infra::testsql::outbox_rows(&self.db, topic, key, value).await
     }
 }
 

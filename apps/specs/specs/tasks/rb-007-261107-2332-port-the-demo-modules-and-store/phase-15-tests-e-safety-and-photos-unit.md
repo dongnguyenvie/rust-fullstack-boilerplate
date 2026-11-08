@@ -3,7 +3,7 @@ title: "RB-7.15 Tests E: safety and photos unit stubs with in-memory harness"
 id: RB-7.15
 kind: phase
 plan: RB-7
-status: in-progress
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-08
 updated: "2026-11-09"
 order: 15
 started: "2026-11-09"
-started_at: "2026-11-08T17:41:25.478Z"
+finished: "2026-11-09"
+minutes: 3
 ---
 
 # RB-7.15 Tests E: safety and photos unit stubs with in-memory harness
@@ -65,3 +66,4 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of s
 
 - 2026-11-08 waiting for RB-7.19 too
 - 2026-11-09 todo → in-progress (Nolan)
+- 2026-11-09 in-progress → done (Nolan) in 3m: Safety (12) and photos (16) stubs are real tests on in-memory harnesses; Postgres-backed transaction tests skip without TEST_DATABASE_URL
