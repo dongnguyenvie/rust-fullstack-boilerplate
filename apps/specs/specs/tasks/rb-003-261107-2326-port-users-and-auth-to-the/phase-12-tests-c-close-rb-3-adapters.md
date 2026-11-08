@@ -3,7 +3,7 @@ title: "RB-3.12 Tests C: close RB-3, adapters, boot, success criteria"
 id: RB-3.12
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 12
 started: "2026-11-08"
 rerun: yes
 minutes: 5
+finished: "2026-11-08"
 ---
 
 # RB-3.12 Tests C: close RB-3, adapters, boot, success criteria
@@ -67,6 +68,8 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - Open success criteria: Go session accepted by Rust and back (no Go process run here); `gates:rust` / `typecheck:all` rerun after RB-3.18..20.
 
 
+- Rerun after RB-3.18..20 (second worker): email OTP boot works through Mailpit in single (sign-up -> /v1/me 200 -> signOut -> /v1/me 401 "session ended") and cluster (api --worker=false + worker up, sign-in ok). The purge-sweep tick is hourly; this run did not wait for 09:00 UTC (the 08:00 tick was claimed in the first run). `cargo test --workspace`: one failure, `admin_http::metrics_report_contract_and_refusals` (repeated `metrics` keys), already RB-4.14. `gates:rust`, `check:enums`, `check:schema-names`, `gen:check`, `task check`, i18n/api/deps/errors checks pass; `check:rust-contract` lists 6 differences, all RB-4 admin schemas, so `typecheck:all` stops there.
+
 ## Log
 
 - 2026-11-08 waiting for RB-3.15 too
@@ -74,3 +77,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-3.18
 - 2026-11-08 waiting for RB-3.19 too
 - 2026-11-08 waiting for RB-3.20 too
+- 2026-11-08 blocked → done (Nolan): boot single+cluster email OTP, gates, contract (users/auth/realtime clean); open: Go<->Rust session interop, typecheck:all red on RB-4 admin diffs
