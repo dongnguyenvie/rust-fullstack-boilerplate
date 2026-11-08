@@ -57,12 +57,11 @@ async fn member(a: &App) -> (String, String) {
         Utc::now(),
     )
     .await;
-    let t = a
-        .rt
-        .deps
-        .tokens
-        .issue(Claims::new(&id, &sid, AUDIENCE_MEMBER), Duration::hours(1))
-        .unwrap();
+    let t =
+        a.rt.deps
+            .tokens
+            .issue(Claims::new(&id, &sid, AUDIENCE_MEMBER), Duration::hours(1))
+            .unwrap();
     (id, t.value)
 }
 
@@ -71,7 +70,11 @@ const U: &str = "00000000-0000-4000-8000-000000000001";
 /// Every member operation of the five modules: (method, path, body).
 fn member_ops() -> Vec<(&'static str, String, Option<Value>)> {
     vec![
-        ("POST", "/v1/safety/blocks".into(), Some(json!({"userId": U}))),
+        (
+            "POST",
+            "/v1/safety/blocks".into(),
+            Some(json!({"userId": U})),
+        ),
         (
             "POST",
             "/v1/safety/reports".into(),
@@ -127,7 +130,11 @@ fn member_ops() -> Vec<(&'static str, String, Option<Value>)> {
             Some(json!({"contentType": "image/jpeg", "sizeBytes": 1000})),
         ),
         ("GET", "/v1/moderation/notices".into(), None),
-        ("POST", format!("/v1/moderation/notices/{U}/acknowledge"), None),
+        (
+            "POST",
+            format!("/v1/moderation/notices/{U}/acknowledge"),
+            None,
+        ),
         ("GET", "/v1/subscriptions/products".into(), None),
         ("GET", "/v1/subscriptions/me".into(), None),
         (
@@ -162,7 +169,9 @@ fn staff_ops() -> Vec<(&'static str, String, Option<Value>)> {
         (
             "POST",
             format!("{base}/ban-entries"),
-            Some(json!({"kind": "EMAIL", "value": "a@b.test", "reason": "r", "note": "a long enough note"})),
+            Some(
+                json!({"kind": "EMAIL", "value": "a@b.test", "reason": "r", "note": "a long enough note"}),
+            ),
         ),
         (
             "POST",
@@ -187,7 +196,9 @@ fn staff_ops() -> Vec<(&'static str, String, Option<Value>)> {
         (
             "POST",
             format!("{base}/reports/{U}/resolve"),
-            Some(json!({"decision": "DISMISS", "dismissReason": "NO_ACTION", "note": "a long enough note"})),
+            Some(
+                json!({"decision": "DISMISS", "dismissReason": "NO_ACTION", "note": "a long enough note"}),
+            ),
         ),
         ("GET", format!("{base}/users/{U}/actions"), None),
         (
@@ -251,21 +262,45 @@ async fn block_and_report_a_member() {
     let (_me, t) = member(&a).await;
     let (other, _) = member(&a).await;
     let r = a
-        .call("POST", "/v1/safety/blocks", Some(&t), body(json!({"userId": other})))
+        .call(
+            "POST",
+            "/v1/safety/blocks",
+            Some(&t),
+            body(json!({"userId": other})),
+        )
         .await;
-    assert!(r.status == 200 || r.status == 201 || r.status == 204, "{:?}", r.body);
+    assert!(
+        r.status == 200 || r.status == 201 || r.status == 204,
+        "{:?}",
+        r.body
+    );
     // blocking twice is idempotent
     let r = a
-        .call("POST", "/v1/safety/blocks", Some(&t), body(json!({"userId": other})))
+        .call(
+            "POST",
+            "/v1/safety/blocks",
+            Some(&t),
+            body(json!({"userId": other})),
+        )
         .await;
     assert!(r.status < 300, "{:?}", r.body);
     // oneself and a missing member are refused
     let r = a
-        .call("POST", "/v1/safety/blocks", Some(&t), body(json!({"userId": _me})))
+        .call(
+            "POST",
+            "/v1/safety/blocks",
+            Some(&t),
+            body(json!({"userId": _me})),
+        )
         .await;
     assert!(r.status == 400 || r.status == 422, "{:?}", r.body);
     let r = a
-        .call("POST", "/v1/safety/blocks", Some(&t), body(json!({"userId": U})))
+        .call(
+            "POST",
+            "/v1/safety/blocks",
+            Some(&t),
+            body(json!({"userId": U})),
+        )
         .await;
     assert_eq!(r.status, 404, "{:?}", r.body);
     // a report
@@ -319,7 +354,12 @@ async fn photos_upload_gallery_reorder_delete() {
     let (me, t) = member(&a).await;
     let r = a.call("GET", "/v1/photos", Some(&t), None).await;
     assert_eq!(r.status, 200, "{:?}", r.body);
-    assert_eq!(r.body["data"].as_array().map(|d| d.len()), Some(0), "{:?}", r.body);
+    assert_eq!(
+        r.body["data"].as_array().map(|d| d.len()),
+        Some(0),
+        "{:?}",
+        r.body
+    );
     let r = a
         .call(
             "POST",
@@ -349,10 +389,17 @@ async fn photos_upload_gallery_reorder_delete() {
         .await;
     assert!(r.status >= 400 && r.status < 500, "{:?}", r.body);
     let r = a
-        .call("PUT", "/v1/photos/order", Some(&t), body(json!({"ids": [U]})))
+        .call(
+            "PUT",
+            "/v1/photos/order",
+            Some(&t),
+            body(json!({"ids": [U]})),
+        )
         .await;
     assert!(r.status >= 400 && r.status < 500, "{:?}", r.body);
-    let r = a.call("DELETE", &format!("/v1/photos/{U}"), Some(&t), None).await;
+    let r = a
+        .call("DELETE", &format!("/v1/photos/{U}"), Some(&t), None)
+        .await;
     assert_eq!(r.status, 404, "{:?}", r.body);
     let r = a
         .call("GET", &format!("/v1/members/{me}/photos"), Some(&t), None)
@@ -368,11 +415,20 @@ async fn chat_open_send_read_unsend() {
     let (_me, t) = member(&a).await;
     let (other, ot) = member(&a).await;
     let r = a
-        .call("POST", "/v1/conversations", Some(&t), body(json!({"memberId": other})))
+        .call(
+            "POST",
+            "/v1/conversations",
+            Some(&t),
+            body(json!({"memberId": other})),
+        )
         .await;
     assert!(r.status < 300, "{:?}", r.body);
-    let conv = r.body["id"].as_str().or(r.body["conversation"]["id"].as_str());
-    let conv = conv.unwrap_or_else(|| panic!("no conversation id: {:?}", r.body)).to_owned();
+    let conv = r.body["id"]
+        .as_str()
+        .or(r.body["conversation"]["id"].as_str());
+    let conv = conv
+        .unwrap_or_else(|| panic!("no conversation id: {:?}", r.body))
+        .to_owned();
     let path = format!("/v1/conversations/{conv}");
     let r = a
         .call(
@@ -398,10 +454,14 @@ async fn chat_open_send_read_unsend() {
         )
         .await;
     assert!(again.status < 300, "{:?}", again.body);
-    let r = a.call("GET", &format!("{path}/messages"), Some(&ot), None).await;
+    let r = a
+        .call("GET", &format!("{path}/messages"), Some(&ot), None)
+        .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     assert_eq!(r.body["data"].as_array().unwrap().len(), 1, "{:?}", r.body);
-    let r = a.call("GET", "/v1/conversations/unread-summary", Some(&ot), None).await;
+    let r = a
+        .call("GET", "/v1/conversations/unread-summary", Some(&ot), None)
+        .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     let r = a
         .call(
@@ -423,20 +483,28 @@ async fn chat_open_send_read_unsend() {
     }
     // only the sender unsends
     let r = a
-        .call("POST", &format!("/v1/messages/{msg}/unsend"), Some(&ot), None)
+        .call(
+            "POST",
+            &format!("/v1/messages/{msg}/unsend"),
+            Some(&ot),
+            None,
+        )
         .await;
     assert!(r.status >= 400 && r.status < 500, "{:?}", r.body);
     let r = a
-        .call("POST", &format!("/v1/messages/{msg}/unsend"), Some(&t), None)
+        .call(
+            "POST",
+            &format!("/v1/messages/{msg}/unsend"),
+            Some(&t),
+            None,
+        )
         .await;
     assert!(r.status < 300, "{:?}", r.body);
     // a stranger cannot read the conversation
     let (_, st) = member(&a).await;
     let r = a.call("GET", &path, Some(&st), None).await;
     assert_eq!(r.status, 404, "{:?}", r.body);
-    let r = a
-        .call("GET", "/v1/conversations", Some(&t), None)
-        .await;
+    let r = a.call("GET", "/v1/conversations", Some(&t), None).await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     assert_eq!(r.body["data"].as_array().unwrap().len(), 1);
 }
@@ -446,14 +514,26 @@ async fn chat_refusals() {
     let a = app!();
     let (me, t) = member(&a).await;
     let r = a
-        .call("POST", "/v1/conversations", Some(&t), body(json!({"memberId": me})))
+        .call(
+            "POST",
+            "/v1/conversations",
+            Some(&t),
+            body(json!({"memberId": me})),
+        )
         .await;
     assert!(r.status >= 400 && r.status < 500, "{:?}", r.body);
     let r = a
-        .call("POST", "/v1/conversations", Some(&t), body(json!({"memberId": U})))
+        .call(
+            "POST",
+            "/v1/conversations",
+            Some(&t),
+            body(json!({"memberId": U})),
+        )
         .await;
     assert_eq!(r.status, 404, "{:?}", r.body);
-    let r = a.call("GET", &format!("/v1/conversations/{U}"), Some(&t), None).await;
+    let r = a
+        .call("GET", &format!("/v1/conversations/{U}"), Some(&t), None)
+        .await;
     assert_eq!(r.status, 404, "{:?}", r.body);
     let r = a
         .call(
@@ -467,11 +547,21 @@ async fn chat_refusals() {
     // a blocked pair cannot open a conversation
     let (other, _) = member(&a).await;
     let r = a
-        .call("POST", "/v1/safety/blocks", Some(&t), body(json!({"userId": other})))
+        .call(
+            "POST",
+            "/v1/safety/blocks",
+            Some(&t),
+            body(json!({"userId": other})),
+        )
         .await;
     assert!(r.status < 300);
     let r = a
-        .call("POST", "/v1/conversations", Some(&t), body(json!({"memberId": other})))
+        .call(
+            "POST",
+            "/v1/conversations",
+            Some(&t),
+            body(json!({"memberId": other})),
+        )
         .await;
     assert!(r.status >= 400 && r.status < 500, "{:?}", r.body);
 }
@@ -496,8 +586,15 @@ async fn moderate_a_member_and_read_notices() {
     assert!(r.status < 300, "{:?}", r.body);
     let r = a.call("GET", &path, Some(&moderator.token), None).await;
     assert_eq!(r.status, 200, "{:?}", r.body);
-    assert_eq!(r.body["actions"].as_array().unwrap().len(), 1, "{:?}", r.body);
-    let r = a.call("GET", "/v1/moderation/notices", Some(&tt), None).await;
+    assert_eq!(
+        r.body["actions"].as_array().unwrap().len(),
+        1,
+        "{:?}",
+        r.body
+    );
+    let r = a
+        .call("GET", "/v1/moderation/notices", Some(&tt), None)
+        .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     let notices = r.body["notices"].as_array().unwrap();
     assert_eq!(notices.len(), 1, "{:?}", r.body);
@@ -532,11 +629,21 @@ async fn moderate_a_member_and_read_notices() {
     assert!(r.status == 400 || r.status == 422, "{:?}", r.body);
     // the queue counts and an empty ban list
     let r = a
-        .call("GET", "/v1/admin/moderation/counts", Some(&moderator.token), None)
+        .call(
+            "GET",
+            "/v1/admin/moderation/counts",
+            Some(&moderator.token),
+            None,
+        )
         .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     let r = a
-        .call("GET", "/v1/admin/moderation/ban-entries", Some(&admin.token), None)
+        .call(
+            "GET",
+            "/v1/admin/moderation/ban-entries",
+            Some(&admin.token),
+            None,
+        )
         .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
 }
@@ -586,7 +693,9 @@ async fn ban_list_add_and_remove() {
 async fn subscription_state_and_refusals() {
     let a = app!();
     let (_, t) = member(&a).await;
-    let r = a.call("GET", "/v1/subscriptions/products", Some(&t), None).await;
+    let r = a
+        .call("GET", "/v1/subscriptions/products", Some(&t), None)
+        .await;
     assert_eq!(r.status, 200, "{:?}", r.body);
     let r = a.call("GET", "/v1/subscriptions/me", Some(&t), None).await;
     assert_eq!(r.status, 200, "{:?}", r.body);

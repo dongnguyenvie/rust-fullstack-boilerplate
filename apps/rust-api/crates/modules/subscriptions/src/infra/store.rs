@@ -622,14 +622,3 @@ impl Repository for PgStore {
             .collect())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: store: (store, original_transaction_id) and transaction_id are unique, a second insert is a unique violation; the upsert updates plan, expiry and status"]
-    fn store_uniques() {}
-
-    #[test]
-    #[ignore = "test ticket: store: metrics SQL counts the best plan per member at the day's end and sums production revenue per store and currency"]
-    fn metrics_sql() {}
-}
