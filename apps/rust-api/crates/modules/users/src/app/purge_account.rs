@@ -223,7 +223,7 @@ mod tests {
         assert_eq!(outbox_count(&db, PURGED, &id).await, 1);
         assert_eq!(
             h.accounts.purged_members.lock().unwrap().as_slice(),
-            [id.clone()]
+            std::slice::from_ref(&id)
         );
 
         // Purged already: a retry is a no-op.

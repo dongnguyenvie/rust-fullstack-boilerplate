@@ -104,19 +104,20 @@ mod tests {
         assert_eq!(outbox_count(&db, DELETED, &id).await, 1);
         assert_eq!(
             h.accounts.revoked_sessions.lock().unwrap().as_slice(),
-            [id.clone()]
+            std::slice::from_ref(&id)
         );
-        let jobs = h.queue.jobs.lock().unwrap();
-        let purge = jobs.iter().find(|j| j.name == PURGE_ACCOUNT).unwrap();
-        assert_eq!(
-            purge.dedupe_id.as_deref(),
-            Some(purge_job_id(&id, out.purge_at).as_str())
-        );
-        assert_eq!(
-            purge.delay,
-            Some(std::time::Duration::from_secs(30 * 24 * 3600))
-        );
-        drop(jobs);
+        {
+            let jobs = h.queue.jobs.lock().unwrap();
+            let purge = jobs.iter().find(|j| j.name == PURGE_ACCOUNT).unwrap();
+            assert_eq!(
+                purge.dedupe_id.as_deref(),
+                Some(purge_job_id(&id, out.purge_at).as_str())
+            );
+            assert_eq!(
+                purge.delay,
+                Some(std::time::Duration::from_secs(30 * 24 * 3600))
+            );
+        }
 
         // Already deleted, and no such member: NOT_FOUND, and no second event.
         let e = h.cases.delete_account(&id, None).await.unwrap_err();

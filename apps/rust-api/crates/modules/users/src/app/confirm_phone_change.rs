@@ -93,7 +93,7 @@ mod tests {
 
         let n = format!(
             "+8490{}",
-            &rb_kernel_core::ids::new_string()[24..31].replace(|c: char| !c.is_ascii_digit(), "7")
+            rb_kernel_core::ids::new_string()[24..31].replace(|c: char| !c.is_ascii_digit(), "7")
         );
         h.cases
             .set_pending_change(
@@ -121,7 +121,7 @@ mod tests {
         );
         assert_eq!(
             h.accounts.identity_locks.lock().unwrap().as_slice(),
-            [id.clone()]
+            std::slice::from_ref(&id)
         );
         assert!(h.cache.get(&phone_change_key(&id)).await.unwrap().is_none());
 

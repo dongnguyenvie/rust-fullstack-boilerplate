@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(outbox_count(&db, RESTORED, &id).await, 1);
         assert_eq!(
             h.accounts.started_sessions.lock().unwrap().as_slice(),
-            [id.clone()]
+            std::slice::from_ref(&id)
         );
 
         // The token is single use.

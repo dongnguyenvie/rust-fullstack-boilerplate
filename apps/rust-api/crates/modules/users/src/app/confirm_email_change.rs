@@ -134,7 +134,7 @@ mod tests {
         );
         assert_eq!(
             h.accounts.identity_locks.lock().unwrap().as_slice(),
-            [id.clone()]
+            std::slice::from_ref(&id)
         );
         assert!(h.cache.get(&email_change_key(&id)).await.unwrap().is_none());
         assert_eq!(h.mail.to(&old).len(), 1, "notice to the old address");
