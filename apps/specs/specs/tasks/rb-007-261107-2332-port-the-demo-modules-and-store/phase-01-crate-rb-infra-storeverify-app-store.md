@@ -94,6 +94,9 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 - New library: `x509-parser =0.18.1` (rusticata, widely used, stable) with `verify-aws`, for the x5c chain on the aws-lc-rs provider `jsonwebtoken` already uses; JWS signature through `jsonwebtoken::crypto::verify`.
 - Contract suite: `contract.rs` has the cases as `pub async fn` over `&dyn AppStore` / `&dyn GooglePlay`, run on `fake` by default.
 
+- Outside *Files owned*, after `git merge origin/plan/rb-3` (63ae1d1d), so `pnpm gates:rust` passes: `cargo fmt` reordered `mod realtime;` in `crates/app/src/modules/mod.rs`, and clippy `let_and_return` fixed in `crates/app/tests/users_auth_flows.rs` (RB-3.11). `plan/rb-7` does not exist on origin; merged `plan/rb-3` instead.
+- `pnpm check:rust-contract` on the merged base: 0 operation differences; 4 schemas missing (`ChatTypingChangedEvent`, `ChatMessageUnsentEvent`, `ChatMessageAddedEvent`, `ChatConversationReadEvent`), from the base (RB-6.1 / chats), not this phase, which has no operation.
+
 **Tests needed** (all `#[ignore]` stubs next to the code):
 
 - unit `appstore/jws.rs`: recorded Apple JWS verifies; foreign root, missing marker, wrong alg, tampered signature rejected; expired leaf rejected.

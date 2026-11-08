@@ -14,8 +14,8 @@ use rb_kernel_platform::{Deps, Module};
 
 mod appconfig;
 mod auth;
-mod realtime;
 mod files;
+mod realtime;
 mod users;
 
 pub(crate) use users::consumers as users_consumers;
