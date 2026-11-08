@@ -12,9 +12,15 @@ mod admin_sign_out;
 mod admin_user;
 mod admin_users;
 mod admin_verify_totp;
+mod compute_metrics;
 mod get_user_detail;
+mod initial_backfill;
+mod metrics;
+mod metrics_backfill;
+mod metrics_daily;
 mod moderation_reads;
 mod notifications_reads;
+mod report_metrics;
 mod search_users;
 mod shared;
 mod validator;
@@ -23,6 +29,10 @@ pub use admin_change_password::AdminChangePasswordInput;
 pub use admin_confirm_totp::AdminConfirmTotpInput;
 pub use admin_verify_totp::AdminVerifyTotpInput;
 pub use get_user_detail::UserDetail;
+pub use metrics::{
+    MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents, MetricsQuery, MetricsReport,
+    MetricsRepository, StoredMetric,
+};
 pub use moderation_reads::{ModerationReadsProvider, StaffReads};
 pub use notifications_reads::NotificationsReadsProvider;
 pub use search_users::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};

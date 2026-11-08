@@ -3,18 +3,21 @@ title: "RB-7.3 Module photos: uploads, gallery, reorder, delete"
 id: RB-7.3
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-3
 blocked_by: [RB-5.1]
 specs: [PHO-1]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 3
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 9
 ---
 
 # RB-7.3 Module photos: uploads, gallery, reorder, delete
@@ -73,6 +76,19 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - The generator adds one line to `crates/app/src/modules/mod.rs`; RB-7.1 / RB-7.2 run beside this phase: list the lines here.
+- `crates/app/src/modules/mod.rs`: `mod photos;` and `photos::module(deps),` after files. `crates/app/Cargo.toml`: `rb_mod_photos`.
+- Extra adapters (consumers photos declares): `adapters/photos_files.rs` (real, files provider), `adapters/photos_users.rs` (real, users `safety_reads().shown`), `adapters/photos_safety.rs` (no-op `TODO(RB-7.2)`, blocks); `adapters/users_photos.rs` (first photo) and `adapters/users_exports.rs` (photos part) now use the photos provider, which they build detached (inert consumers) to avoid a users to photos to users loop. `rb_mod_files` re-exports `PresignRequest` since `rb_app` may not depend on ports (check:structure).
+- No admin module or `admin_metrics` adapter exists on the base: the provider's `admin_photos` and `live_photos` (moderation) are ready, unwired.
+- `check:rust-contract` still lists four Chat event schemas (another phase); none for photos.
 
+### Tests needed
+
+- unit: `domain/photo.rs` content-type extension map; `app/reorder_photos.rs` exact id set (INVALID_ORDER); `app/compact_positions.rs`.
+- repo: `infra/store.rs` insert-and-shift, soft delete, first photos by member batch; advisory lock serialises two confirms.
+- http: the six operations (validation 422 messages, `PHOTOS_MAX`, `PHOTO_INVALID`, `FILE_UNAVAILABLE`, member hidden or blocked is NOT_FOUND, idempotent confirm).
+- stubs: `#[ignore = "test ticket: ..."]` next to each use case and handler.
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 9m: Rust photos module: six operations equal to Go, uploads via files provider, imageproc, compact on delete, first-photo reads and export wired; block check and admin section pending RB-7.2 and admin

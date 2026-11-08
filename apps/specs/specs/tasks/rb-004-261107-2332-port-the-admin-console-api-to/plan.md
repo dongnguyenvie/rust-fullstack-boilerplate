@@ -98,9 +98,10 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
 | [RB-4.3](./phase-03-module-admin-metrics-and-metrics-jobs) | Module admin: metrics and metrics jobs | rust | sonnet | no | RB-4.1 |
 | [RB-4.4](./phase-04-module-admin-member-search-and-member) | Module admin: member search and member detail | rust | sonnet | no | RB-4.1 |
 | [RB-4.5](./phase-05-module-appconfig-admin-operations-app-settings) | Module appconfig: admin operations (app settings, legal documents) | rust | sonnet | no | RB-4.2 |
-| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-3.12 |
+| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-3.12, RB-4.9 |
 | [RB-4.7](./phase-07-tests-b-staff-sign-in-flows) | Tests B: staff sign-in flows, TOTP, audit, metrics jobs | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5 |
 | [RB-4.8](./phase-08-tests-c-close-rb-4-adapters) | Tests C: close RB-4, adapters, boot, success criteria | test | haiku | no | RB-4.6, RB-4.7 |
+| [RB-4.9](./phase-09-fix-admin-metrics-job-kinds-differ) | Fix: Admin metrics job kinds differ from Go | rust | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria

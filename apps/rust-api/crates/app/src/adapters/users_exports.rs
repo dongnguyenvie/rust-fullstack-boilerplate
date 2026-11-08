@@ -3,20 +3,29 @@
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
 use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
 use serde_json::{Value, json};
 
-/// Empty files until the modules are ported.
-pub struct UsersExports;
+use super::UsersPhotos;
+
+/// The photos part through the photos provider; empty files until the other modules are ported.
+pub struct UsersExports {
+    photos: UsersPhotos,
+}
+
+impl UsersExports {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            photos: UsersPhotos::new(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Exports for UsersExports {
-    // TODO(RB-7.3): the photos' rows and original files through the photos port.
-    async fn photos(&self, _user_id: &str) -> Result<PhotosExport, AppError> {
-        Ok(PhotosExport {
-            photos: json!([]),
-            bodies: Vec::new(),
-        })
+    async fn photos(&self, user_id: &str) -> Result<PhotosExport, AppError> {
+        self.photos.export(user_id).await
     }
 
     // TODO(RB-7.5): the messages the member sent, through the chats port.

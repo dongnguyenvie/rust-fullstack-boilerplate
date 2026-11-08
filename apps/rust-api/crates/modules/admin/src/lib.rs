@@ -19,11 +19,16 @@ pub mod infra;
 
 use std::sync::Arc;
 
-use rb_kernel_platform::{Deps, Module, ModuleRouter};
+use rb_infra_queue::HandlerOptions;
+use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 use crate::app::{
-    AdminTokenValidator, Components, Consumers, ModerationReadsProvider,
-    NotificationsReadsProvider, UseCases,
+    AdminTokenValidator, Components, Consumers, MetricSource, Metrics, MetricsComponents,
+    ModerationReadsProvider, NotificationsReadsProvider, UseCases,
+};
+use crate::domain::jobs::{
+    METRICS_BACKFILL, METRICS_DAILY, METRICS_DAILY_CRON, METRICS_DAILY_SCHEDULE,
+    MetricsBackfillPayload,
 };
 
 /// The module name: the tag of its operations and its job lane.
@@ -32,12 +37,23 @@ pub const NAME: &str = "admin";
 /// The admin module, built once at boot by `rb_app::modules::admin`.
 pub struct AdminModule {
     cases: Arc<UseCases>,
+    metrics: Arc<Metrics>,
 }
 
 impl AdminModule {
     /// Wires the repository and the use cases and binds the staff validator into the shared
     /// guards. Built once per process: a second build keeps the first validator and logs.
     pub fn new(deps: &Deps, consumers: Consumers) -> Self {
+        Self::with_sources(deps, consumers, Vec::new())
+    }
+
+    /// Like [`Self::new`] with the sources of the modules that own the dashboard counts (ENG-567;
+    /// `rb_app::adapters` builds them, a no-op for a module not ported yet).
+    pub fn with_sources(
+        deps: &Deps,
+        consumers: Consumers,
+        sources: Vec<Arc<dyn MetricSource>>,
+    ) -> Self {
         let cases = Arc::new(UseCases::new(Components {
             repo: Arc::new(infra::PgStore),
             db: deps.db.clone(),
@@ -56,7 +72,15 @@ impl AdminModule {
         {
             tracing::warn!(error = %e, "admin: staff validator not bound");
         }
-        Self { cases }
+        let metrics = Arc::new(Metrics::new(MetricsComponents {
+            repo: Arc::new(infra::PgDailyMetrics),
+            sources,
+            db: deps.db.clone(),
+            clock: deps.clock.clone(),
+            jobs: deps.jobs.clone(),
+            guards: deps.guards.clone(),
+        }));
+        Self { cases, metrics }
     }
 }
 
@@ -78,7 +102,46 @@ impl Module for AdminModule {
     }
 
     fn router(&self) -> ModuleRouter {
-        http::router(self.cases.clone())
+        http::router(self.cases.clone(), self.metrics.clone())
+    }
+
+    fn jobs(&self, jobs: &mut JobRegistry, _outbox: &dyn EventRouter) -> Result<(), QueueError> {
+        {
+            let metrics = self.metrics.clone();
+            jobs.register_typed(
+                METRICS_DAILY,
+                HandlerOptions::default(),
+                move |_payload: serde_json::Value, _job| {
+                    let metrics = metrics.clone();
+                    async move { metrics.run_metrics_daily().await }
+                },
+            )?;
+            jobs.schedule(
+                METRICS_DAILY_SCHEDULE,
+                METRICS_DAILY_CRON,
+                METRICS_DAILY,
+                &serde_json::Value::Null,
+            )?;
+        }
+        {
+            let metrics = self.metrics.clone();
+            jobs.register_typed(
+                METRICS_BACKFILL,
+                HandlerOptions::default(),
+                move |payload: MetricsBackfillPayload, _job| {
+                    let metrics = metrics.clone();
+                    async move { metrics.run_metrics_backfill(payload).await }
+                },
+            )?;
+        }
+        // ADM-42: an empty daily_metrics at start-up queues one backfill. `jobs` is called once at
+        // boot by `rb_app::run` (never by the offline OpenAPI export); the check runs beside it.
+        if let Ok(rt) = tokio::runtime::Handle::try_current() {
+            let metrics = self.metrics.clone();
+            rt.spawn(async move { metrics.initial_backfill().await });
+        }
+        // gen:jobs
+        Ok(())
     }
 }
 
