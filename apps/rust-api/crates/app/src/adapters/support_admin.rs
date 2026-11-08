@@ -3,19 +3,12 @@
 use rb_kernel_core::enums::PermissionKey;
 use rb_mod_support::app::Staff;
 
-/// The role table of `packages/core` `ROLE_PERMISSIONS`, for the permissions the support
-/// operations check.
-// TODO(RB-4.1): answer from the admin module's role table once its provider exists.
+/// Answers from the admin module's role table (`rb_mod_admin_port`), the
+/// Rust port of `packages/core` `ROLE_PERMISSIONS`.
 pub struct SupportAdmin;
 
 impl Staff for SupportAdmin {
     fn grants(&self, role: &str, permission: PermissionKey) -> bool {
-        match permission {
-            // Moderator and admin both hold the support permissions.
-            PermissionKey::SupportRead | PermissionKey::SupportReply => {
-                matches!(role, "moderator" | "admin")
-            }
-            _ => false,
-        }
+        rb_mod_admin::role_grants(role, permission)
     }
 }
