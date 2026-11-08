@@ -51,7 +51,7 @@ pub enum MetricsPlatformChoice {
     Web,
 }
 
-// The query of `adminMetrics`. `metrics` repeats per metric (or is comma separated), so the
+// The query of `adminMetrics`. `metrics` is a comma list (explode:false; only the first key is read, as Go), so the
 // handler reads the raw query string; this type is the contract.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -63,7 +63,7 @@ pub struct AdminMetricsQuery {
     /// Last business day, inclusive; not after today
     #[param(format = Date, explode = false)]
     to: Option<String>,
-    /// Repeat the parameter per metric
+    /// Comma separated list of metrics
     #[param(inline, min_items = 1, explode = false)]
     metrics: Option<Vec<MetricChoice>>,
     /// Applies to DAU and sign-ups only (ADM-45)
@@ -178,13 +178,21 @@ fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
 
-/// Reads the query the way huma does: `metrics` repeated or comma separated, empty values skipped.
+/// Reads the query the way huma does: `metrics` as a comma list in its first key only (later keys ignored), empty values skipped.
 fn parse_query(raw: Option<&str>) -> Result<MetricsQuery, AppError> {
     let (mut from, mut to, mut platform) = (String::new(), String::new(), None);
     let mut metrics: Vec<AdminMetric> = Vec::new();
+    let mut metrics_seen = false;
     for pair in raw.unwrap_or_default().split('&') {
         let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
         let value = value.replace("%2C", ",").replace("%2c", ",");
+        // Go reads `metrics` with explode:false: only the first key counts, as a comma list.
+        if name == "metrics" {
+            if metrics_seen {
+                continue;
+            }
+            metrics_seen = true;
+        }
         if value.is_empty() {
             continue;
         }

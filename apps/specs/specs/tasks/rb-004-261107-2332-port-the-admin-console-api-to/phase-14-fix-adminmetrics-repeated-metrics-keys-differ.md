@@ -3,19 +3,22 @@ title: "RB-4.14 Fix: adminMetrics repeated metrics keys differ from Go"
 id: RB-4.14
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-14
 blocked_by: []
 fixes: RB-4.6
 specs: [ADM-1, ADM-4, ADM-15, ADM-40, ACC-80, APP-8]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 14
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 4
 ---
 
 # RB-4.14 Fix: adminMetrics repeated metrics keys differ from Go
@@ -46,3 +49,6 @@ Plan: [RB-4](./plan) · found by [RB-4.6](./phase-06-tests-a-admin-contract-pari
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 4m: adminMetrics now reads only the first metrics key as a comma list, as Go (explode:false); doc text updated. Tests needed: go_parity metrics=A&metrics=B.
