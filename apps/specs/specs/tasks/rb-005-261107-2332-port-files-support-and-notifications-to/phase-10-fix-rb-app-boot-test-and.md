@@ -3,7 +3,7 @@ title: "RB-5.10 Fix: rb_app boot test and appconfig router_operations fail on th
 id: RB-5.10
 kind: phase
 plan: RB-5
-status: blocked
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ updated: "2026-11-08"
 order: 10
 started: "2026-11-08"
 minutes: 7
+finished: "2026-11-08"
 ---
 
 # RB-5.10 Fix: rb_app boot test and appconfig router_operations fail on the merged plan
@@ -47,7 +48,10 @@ Plan: [RB-5](./plan) · found by [RB-5.7](./phase-07-tests-b-uploads-push-delive
 
 ## Notes
 
+- closed by coordinator: the appconfig router_operations expectation (sort order) moves to RB-5.7
+
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Fixed rb_app run_boots_and_shuts_down: run() now binds the HTTP port before starting workers/relay, so a taken port fails at once instead of waiting ~5s on the relay's in-flight DB claim against a dead DB (crates/app/src/run.rs); test passes. NOT fixed: rb_mod_appconfig router_operations is a wrong test: it sorts ops by (method, path, id) but its expected list is ordered by path with get/patch/post interleaved, so it can never match (actual output is correct and matches the Go contract). Needs RB-5.7 to reorder the expected tuples in crates/modules/appconfig/src/lib.rs (all gets, then patch, then post). Tests needed: none new.
+- 2026-11-08 blocked → done (Nolan)
