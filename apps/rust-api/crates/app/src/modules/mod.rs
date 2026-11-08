@@ -12,10 +12,15 @@
 
 use rb_kernel_platform::{Deps, Module};
 
+mod admin;
 mod appconfig;
 mod auth;
-mod realtime;
 mod files;
+mod notifications;
+mod photos;
+mod realtime;
+mod safety;
+mod support;
 mod users;
 
 pub(crate) use users::consumers as users_consumers;
@@ -26,7 +31,12 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         appconfig::module(deps),
         users::module(deps),
         auth::module(deps),
+        admin::module(deps),
         realtime::module(deps),
         files::module(deps),
+        support::module(deps),
+        photos::module(deps),
+        notifications::module(deps),
+        safety::module(deps),
     ]
 }

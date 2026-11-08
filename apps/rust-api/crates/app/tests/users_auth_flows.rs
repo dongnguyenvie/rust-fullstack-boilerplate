@@ -815,6 +815,7 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     );
     assert!(outbox(db, "users.purged", &user_id).is_empty());
 
+<<<<<<< HEAD
     // Restore: sign-in is refused with a restore token (ACC-62); redeeming it publishes
     // users.restored once and the token works once.
     let mut r = call(port, "POST", "/v1/auth/email-otp", None, Some(json!({ "email": email }))).await;
@@ -850,6 +851,25 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     assert_eq!(
         psql(db, &format!("SELECT status || ' ' || (deleted_at IS NULL) || ' ' || (purge_after IS NULL) FROM users WHERE id='{user_id}'")),
         "ACTIVE true true"
+=======
+    // Restore: users.restored; a purge after the restore is a no-op.
+    let sign = |email: String| async move {
+        call(
+            port,
+            "POST",
+            "/v1/auth/email-otp",
+            None,
+            Some(json!({ "email": email })),
+        )
+        .await
+    };
+    let _ = sign;
+    psql(
+        db,
+        &format!(
+            "UPDATE users SET status='ACTIVE', deleted_at=NULL, purge_after=NULL WHERE id='{user_id}'"
+        ),
+>>>>>>> origin/plan/rb-3
     );
     assert_eq!(
         outbox(db, "users.restored", &user_id),

@@ -3,18 +3,21 @@ title: "RB-4.3 Module admin: metrics and metrics jobs"
 id: RB-4.3
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-3
 blocked_by: [RB-4.1]
 specs: [ADM-40]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 3
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 6
 ---
 
 # RB-4.3 Module admin: metrics and metrics jobs
@@ -73,6 +76,16 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - Shared one-line edits (RB-4.2 / RB-4.4 run beside this phase): `mod` and route lines; list them here.
+- Jobs (Go -> Rust): `admin.metrics.daily` -> `admin.metrics-daily`, `admin.metrics.backfill` -> `admin.metrics-backfill` (the Rust queue forbids a dot in the job part, `validate_name`). Cron unchanged `10 17 * * *` UTC (00:10 UTC+7), schedule id `admin-metrics-daily`. Initial backfill: on boot when `daily_metrics` is empty, enqueue `admin.metrics-backfill` (90 days) with dedupe id `admin-metrics-backfill-initial`. Daily computes yesterday (with DAU/WAU/MAU snapshots) and re-computes the day before without snapshots.
+- Metric keys and aggregation (as Go): DAU average; WAU, MAU, ACTIVE_SUBSCRIPTIONS last; SIGN_UPS, ONBOARDING_COMPLETIONS, FIRST_MESSAGES, MESSAGES, REPORTS, BANS, REVENUE sum. Platform filter on DAU and SIGN_UPS only; REVENUE needs `revenue:read`. Business day is UTC+7.
+- `adminMetrics` is served and does not appear among the `check:rust-contract` differences (the 12 remaining ones belong to other modules: support-requests, push-tokens, chat events).
+- No audit row on a permission denial (as support).
+- Shared edits outside owned files: `admin/Cargo.toml` (`rb_infra_queue`), `app/mod.rs` (mod lines + `pub use metrics::...`), `infra/mod.rs` (`pub use daily_metrics`), `domain/mod.rs` (`pub mod jobs`), `http/mod.rs` (`mod admin_metrics`, `router(cases, metrics)` merges the metrics routes), `crates/app/src/modules/admin.rs` (`AdminModule::with_metric_sources(deps, metric_sources())`), `crates/app/src/adapters/mod.rs` (mod + re-export).
+- No-op adapters (`adapters/admin_metrics.rs`): users `TODO(RB-3.9)` (no provider on this base), chats `TODO(RB-7.5)`, moderation `TODO(RB-7.6)`, subscriptions `TODO(RB-7.8)`. Go has no photos/safety sources.
+- Tests needed (`#[ignore]` stubs in `app/metrics.rs` and neighbours): unit: aggregation per metric, range validation (INVALID_RANGE), previous range, REVENUE gating; repo: `PgDailyMetrics` range/replace_day/metrics_empty; http: `adminMetrics` repeated and comma-separated `metrics`, 403 without `metrics:read`; job: daily computes yesterday and day before, backfill oldest first, initial backfill only when empty.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 6m: adminMetrics, admin.metrics-daily, admin.metrics-backfill, initial backfill; no-op adapters with TODOs

@@ -11,7 +11,9 @@ use rb_kernel_db::Conn;
 use rb_kernel_platform::Deps;
 use rb_mod_auth::port::{BanListQuery, OtpChallenge, ParsedPhone, UserIdentity, VerifiedIdentity};
 use rb_mod_auth::{AccountsProvider, AuthModule, ConsentProvider};
-use rb_mod_users::{Accounts, AppleGrant, AuthPayload, ClientMeta, ConsentCheck, DeviceInput};
+use rb_mod_users::{
+    Accounts, AppleGrant, AuthPayload, ClientMeta, ConsentCheck, DeviceInput, UserSession,
+};
 
 use super::{AuthAppConfig, AuthModeration, AuthUsers};
 
@@ -179,6 +181,22 @@ impl Accounts for UsersAuth {
         user_id: &str,
     ) -> Result<Vec<UserIdentity>, AppError> {
         self.accounts().identities(conn, user_id).await
+    }
+
+    async fn user_ids_by_subject(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+    ) -> Result<Vec<String>, AppError> {
+        self.accounts().user_ids_by_subject(conn, subject).await
+    }
+
+    async fn active_sessions(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<UserSession>, AppError> {
+        self.accounts().active_sessions(conn, user_id).await
     }
 
     async fn identity_by_subject(

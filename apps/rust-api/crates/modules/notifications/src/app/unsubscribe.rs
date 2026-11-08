@@ -1,0 +1,124 @@
+//! `unsubscribeMarketingEmail` and the one-click webhook (Go `biz/unsubscribe.go`, MKT-14..16):
+//! the signed token is the authority, no session. A test-send token (no member) is accepted and
+//! changes nothing.
+//!
+//! Token: `base64url(userId).base64url(HMAC-SHA256(userId))`, unpadded, no expiry, signed with
+//! `MARKETING_UNSUBSCRIBE_SECRET`: a link mailed by the Go API verifies here and the reverse.
+
+use std::time::Duration;
+
+use base64::Engine;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use hmac::{Hmac, KeyInit, Mac};
+use rb_infra_ratelimit::Rule;
+use rb_infra_security::sha256_hex;
+use rb_kernel_core::enums::MarketingConsentSource;
+use rb_kernel_core::{AppError, codes, ids};
+use sha2::Sha256;
+
+use super::UseCases;
+use super::set_consent::Meta;
+
+/// The longest token the operation accepts.
+pub const TOKEN_MAX: usize = 200;
+
+fn mac(key: &[u8], user_id: &str) -> Vec<u8> {
+    // HMAC accepts a key of any length, so `new_from_slice` cannot fail.
+    let mut m = <Hmac<Sha256> as KeyInit>::new_from_slice(key)
+        .unwrap_or_else(|_| unreachable!("HMAC takes any key length"));
+    m.update(user_id.as_bytes());
+    m.finalize().into_bytes().to_vec()
+}
+
+/// The link token of a member (Go `unsubscribeKey.sign`).
+pub fn sign_unsubscribe_token(key: &str, user_id: &str) -> String {
+    format!(
+        "{}.{}",
+        URL_SAFE_NO_PAD.encode(user_id.as_bytes()),
+        URL_SAFE_NO_PAD.encode(mac(key.as_bytes(), user_id))
+    )
+}
+
+/// The member id of a token, or `None` for anything not signed by us (Go `unsubscribeKey.verify`).
+pub fn verify_unsubscribe_token(key: &str, token: &str) -> Option<String> {
+    if token.is_empty() || token.len() > TOKEN_MAX {
+        return None;
+    }
+    let (id_part, mac_part) = token.split_once('.')?;
+    if id_part.is_empty() || mac_part.is_empty() {
+        return None;
+    }
+    let raw = URL_SAFE_NO_PAD.decode(id_part).ok()?;
+    let user_id = String::from_utf8(raw).ok()?;
+    let want = URL_SAFE_NO_PAD.encode(mac(key.as_bytes(), &user_id));
+    let ok = want.len() == mac_part.len()
+        && want
+            .bytes()
+            .zip(mac_part.bytes())
+            .fold(0u8, |acc, (a, b)| acc | (a ^ b))
+            == 0;
+    ok.then_some(user_id)
+}
+
+/// 400 `INVALID_UNSUBSCRIBE_TOKEN`.
+pub fn invalid_unsubscribe_token() -> AppError {
+    AppError::bad_request(codes::INVALID_UNSUBSCRIBE_TOKEN, "")
+}
+
+/// The per-IP limit of `unsubscribeMarketingEmail` (Go `marketing.unsubscribe`): 30 per hour.
+const UNSUBSCRIBE_RATE_LIMIT: u32 = 30;
+const UNSUBSCRIBE_RATE_WINDOW: Duration = Duration::from_secs(60 * 60);
+
+impl UseCases {
+    /// Counts an `unsubscribeMarketingEmail` call of the client address: the wait before the next
+    /// allowed call when refused. A limiter error lets the call through (fail open).
+    pub async fn unsubscribe_retry_after(&self, ip: &str) -> Option<Duration> {
+        let key = format!("rl:marketing.unsubscribe:ip:{}", sha256_hex(ip.as_bytes()));
+        let rule = Rule {
+            limit: UNSUBSCRIBE_RATE_LIMIT,
+            window: UNSUBSCRIBE_RATE_WINDOW,
+        };
+        match self.limiter.allow(&key, rule).await {
+            Ok(o) if !o.allowed => Some(o.retry_after),
+            Ok(_) => None,
+            Err(e) => {
+                tracing::warn!(error = %e, "notifications: unsubscribe rate limit skipped");
+                None
+            }
+        }
+    }
+
+    /// Opts the token's member out.
+    pub async fn unsubscribe(
+        &self,
+        token: &str,
+        source: MarketingConsentSource,
+        meta: &Meta,
+    ) -> Result<(), AppError> {
+        let Some(user_id) = verify_unsubscribe_token(&self.marketing.unsubscribe_secret, token)
+        else {
+            return Err(invalid_unsubscribe_token());
+        };
+        if !ids::valid(&user_id) {
+            return Ok(());
+        }
+        let found = self
+            .consumers
+            .members
+            .mail_members(std::slice::from_ref(&user_id))
+            .await?;
+        if !found.contains_key(&user_id) {
+            return Ok(());
+        }
+        self.set_marketing_consent(&user_id, false, source, meta)
+            .await
+            .map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: unit: a token signed by the Go API (fixed vector) verifies; use case: a bad token is 400 INVALID_UNSUBSCRIBE_TOKEN, a non-uuid or unknown member is a no-op, a valid token opts the member out with source UNSUBSCRIBE_LINK"]
+    fn unsubscribe_go_vector() {}
+}

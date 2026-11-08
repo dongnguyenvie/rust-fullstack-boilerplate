@@ -32,7 +32,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
-import { dirname, join, normalize, relative, resolve } from 'node:path';
+import { basename, dirname, join, normalize, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -142,14 +142,15 @@ for (const file of files) {
       // file, so applying it to one that still exists would silence a live
       // citation that merely shares a basename — which is how an exemption
       // written for one line quietly covers a whole directory.
-      if (historical.has(target.split('/').pop()) && !existsSync(target)) continue;
+      if (historical.has(basename(target)) && !existsSync(target)) continue;
       checked += 1;
 
       if (!existsSync(target)) {
         failures.push({ file, line: index + 1, anchor: match[0], reason: 'file does not exist' });
         continue;
       }
-      if (disturbedFiles.has(relative(REPO_ROOT, target))) {
+      // git prints '/' on every OS; path.relative returns '\' on Windows.
+      if (disturbedFiles.has(relative(REPO_ROOT, target).split(sep).join('/'))) {
         disturbed.push({ file, line: index + 1, anchor: match[0] });
       }
       const available = lineCount(target);

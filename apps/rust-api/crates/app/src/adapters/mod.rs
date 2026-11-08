@@ -2,18 +2,46 @@
 //! the adapter here implements that trait on the provider module's `*_port`, so modules never
 //! depend on each other. One file per consumer–provider pair: `adapters/<consumer>_<provider>.rs`.
 
+mod admin_metrics;
+mod admin_users;
+mod appconfig_admin;
 mod auth_appconfig;
 mod auth_moderation;
 mod auth_subscriptions;
 mod auth_users;
+mod notifications_chats;
+mod notifications_safety;
+mod notifications_users;
+mod photos_files;
+mod photos_safety;
+mod photos_users;
+mod safety_users;
+mod support_admin;
+mod support_files;
+mod support_users;
+mod users_admin_index;
 mod users_auth;
 mod users_exports;
 mod users_photos;
 mod users_safety;
 
+pub use admin_metrics::metric_sources;
+pub use admin_users::consumers as admin_users_consumers;
+pub use appconfig_admin::AppConfigAdmin;
 pub use auth_appconfig::AuthAppConfig;
 pub use auth_moderation::AuthModeration;
 pub use auth_users::AuthUsers;
+pub use notifications_chats::NotificationsChats;
+pub use notifications_safety::NotificationsSafety;
+pub use notifications_users::NotificationsUsers;
+pub use photos_files::PhotosFiles;
+pub use photos_safety::PhotosSafety;
+pub use photos_users::PhotosUsers;
+pub use safety_users::consumers as safety_consumers;
+pub use support_admin::SupportAdmin;
+pub use support_files::SupportFiles;
+pub use support_users::SupportUsers;
+pub use users_admin_index::UsersAdminIndex;
 pub use users_auth::UsersAuth;
 pub use users_exports::UsersExports;
 pub use users_photos::UsersPhotos;

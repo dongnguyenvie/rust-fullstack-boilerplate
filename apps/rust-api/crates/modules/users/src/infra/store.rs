@@ -7,7 +7,7 @@ use rb_mod_users_port::AuthMember;
 use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
 use super::notifications_reads;
-use crate::app::{DirectoryQuery, Repository};
+use crate::app::{AdminUserQuery, DirectoryQuery, Repository};
 use crate::domain::User;
 
 /// Postgres implementation of [`Repository`]. Stateless: the connection comes in as a [`Conn`].
@@ -76,6 +76,15 @@ fn like_contains(s: &str) -> String {
         }
         out.push(c);
     }
+    out.push('%');
+    out
+}
+
+/// A `LIKE` pattern matching names that start with `s` literally.
+fn like_prefix(s: &str) -> String {
+    let mut out = like_contains(s);
+    out.remove(0);
+    out.pop();
     out.push('%');
     out
 }
@@ -319,6 +328,73 @@ impl Repository for PgStore {
         }
         if let Some((at, id)) = &q.after {
             query = query.bind(*at).bind(id);
+        }
+        let mut guard = conn.acquire().await?;
+        let rows = query
+            .bind(q.limit)
+            .fetch_all(&mut *guard)
+            .await
+            .map_err(DbError::from_sqlx)?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn search_users(&self, conn: Conn<'_>, q: &AdminUserQuery) -> Result<Vec<User>, DbError> {
+        let mut sql = format!("SELECT {COLUMNS} FROM users WHERE TRUE");
+        let mut n = 0;
+        let mut next = || {
+            n += 1;
+            n
+        };
+        if q.email.is_some() {
+            sql.push_str(&format!(" AND email = ${}", next()));
+        }
+        if q.ids.is_some() {
+            sql.push_str(&format!(" AND id = ANY(${}::uuid[])", next()));
+        }
+        let or_ids = !q.or_ids.is_empty();
+        if !q.first_name_prefix.is_empty() {
+            let like = next();
+            if or_ids {
+                sql.push_str(&format!(
+                    " AND (first_name ILIKE ${like} OR id = ANY(${}::uuid[]))",
+                    next()
+                ));
+            } else {
+                sql.push_str(&format!(" AND first_name ILIKE ${like}"));
+            }
+        }
+        match q.status.as_deref() {
+            None | Some("") => {}
+            Some("DELETED") => {
+                sql.push_str(&format!(
+                    " AND (status = ${} OR deleted_at IS NOT NULL)",
+                    next()
+                ));
+            }
+            Some(_) => sql.push_str(&format!(" AND status = ${} AND deleted_at IS NULL", next())),
+        }
+        if q.after_id.is_some() {
+            sql.push_str(&format!(" AND id < ${}::uuid", next()));
+        }
+        sql.push_str(&format!(" ORDER BY id DESC LIMIT ${}", next()));
+        let mut query = sqlx::query_as::<_, UserRow>(&sql);
+        if let Some(email) = &q.email {
+            query = query.bind(email);
+        }
+        if let Some(ids) = &q.ids {
+            query = query.bind(ids);
+        }
+        if !q.first_name_prefix.is_empty() {
+            query = query.bind(like_prefix(&q.first_name_prefix));
+            if or_ids {
+                query = query.bind(&q.or_ids);
+            }
+        }
+        if let Some(status) = q.status.as_deref().filter(|s| !s.is_empty()) {
+            query = query.bind(status);
+        }
+        if let Some(after) = &q.after_id {
+            query = query.bind(after);
         }
         let mut guard = conn.acquire().await?;
         let rows = query
