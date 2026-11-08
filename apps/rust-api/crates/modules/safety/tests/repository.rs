@@ -137,7 +137,7 @@ async fn reports_open_lookup_update_snapshot_and_urgent() {
     r.create_snapshot(db.conn(), &snap).await.unwrap();
     assert_eq!(r.snapshots(db.conn(), &rep.id).await.unwrap().len(), 1);
     assert_eq!(
-        r.evidence_counts(db.conn(), &[rep.id.clone()])
+        r.evidence_counts(db.conn(), std::slice::from_ref(&rep.id))
             .await
             .unwrap()
             .get(&rep.id),
@@ -170,7 +170,10 @@ async fn reports_open_lookup_update_snapshot_and_urgent() {
             .unwrap(),
         vec![b.clone()]
     );
-    let stats = r.target_stats(db.conn(), &[b.clone()]).await.unwrap();
+    let stats = r
+        .target_stats(db.conn(), std::slice::from_ref(&b))
+        .await
+        .unwrap();
     assert_eq!(stats[&b].open_reports, 1);
     assert_eq!(r.reports_by(db.conn(), &a, 10).await.unwrap().len(), 1);
     assert_eq!(
@@ -188,7 +191,7 @@ async fn reports_open_lookup_update_snapshot_and_urgent() {
         "except_id"
     );
     assert_eq!(
-        r.reports_about_members(db.conn(), &[b.clone()], 5)
+        r.reports_about_members(db.conn(), std::slice::from_ref(&b), 5)
             .await
             .unwrap()
             .len(),
@@ -259,7 +262,7 @@ async fn closing_a_report_counts_dismissals_and_drops_it_from_open() {
     r.create_report(db.conn(), &rep2).await.unwrap();
     r.close_reports(
         db.conn(),
-        &[rep2.id.clone()],
+        std::slice::from_ref(&rep2.id),
         "RESOLVED",
         "WARNED",
         &staff,
@@ -334,7 +337,9 @@ async fn flags_open_resolve_priority_and_auto_hidden() {
     );
     assert!(r.auto_hidden_ids(db.conn()).await.unwrap().contains(&u));
     assert_eq!(
-        r.flagged_among(db.conn(), &[u.clone()]).await.unwrap(),
+        r.flagged_among(db.conn(), std::slice::from_ref(&u))
+            .await
+            .unwrap(),
         vec![u.clone()]
     );
     r.set_flag_priority(db.conn(), &f.id, "URGENT", Utc::now())

@@ -141,19 +141,19 @@ async fn entitlement_upsert_is_per_transaction_and_current_reads_filter() {
             .is_none()
     );
     assert_eq!(
-        r.paid_among(db.conn(), &[u.clone()], Some("GOLD"), now)
+        r.paid_among(db.conn(), std::slice::from_ref(&u), Some("GOLD"), now)
             .await
             .unwrap(),
         vec![u.clone()]
     );
     assert!(
-        r.paid_among(db.conn(), &[u.clone()], Some("PLUS"), now)
+        r.paid_among(db.conn(), std::slice::from_ref(&u), Some("PLUS"), now)
             .await
             .unwrap()
             .is_empty()
     );
     assert_eq!(
-        r.paid_among(db.conn(), &[u.clone()], None, now)
+        r.paid_among(db.conn(), std::slice::from_ref(&u), None, now)
             .await
             .unwrap(),
         vec![u.clone()]

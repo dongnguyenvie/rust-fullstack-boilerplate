@@ -113,7 +113,10 @@ async fn shift_and_set_position_and_first_photos() {
     r.set_position(db.conn(), &b.id, 0, Utc::now())
         .await
         .unwrap();
-    let first = r.first_photos(db.conn(), &[u.clone()]).await.unwrap();
+    let first = r
+        .first_photos(db.conn(), std::slice::from_ref(&u))
+        .await
+        .unwrap();
     assert_eq!(first.len(), 1);
     assert_eq!(first[0].id, b.id);
     let empty = r

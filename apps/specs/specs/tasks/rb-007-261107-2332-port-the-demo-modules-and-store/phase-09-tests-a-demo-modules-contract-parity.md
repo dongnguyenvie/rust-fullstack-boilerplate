@@ -10,7 +10,7 @@ brainstorm: no
 priority: P1
 owner: Nolan
 branch: task/rb-7-9
-blocked_by: [RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8]
+blocked_by: [RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8, RB-7.12]
 specs: [ENG-592, ENG-593]
 created: 2026-11-07
 updated: "2026-11-08"
@@ -64,8 +64,16 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+- Added `tests/repository.rs` per module on goose-migrated Postgres: photos 5, chats 6, safety 5, moderation 4, subscriptions 6 (26 tests, green). Added go_parity case `go_and_rust_demo_modules_answer_the_same` (Go and Rust on one DB; presigned URLs compared without the query); it passed live.
+- Deleted two duplicate stubs in `subscriptions/src/infra/store.rs` (`store_uniques`, `metrics_sql`), covered by the repository tests.
+- 134 `#[ignore = "test ticket: ..."]` stubs remain, for the follow-up test phase: safety 12, photos 16, chats 30, moderation 47 (incl. admin-moderation), subscriptions 29. Per-op success and problem-code tests beyond the HTTP matrix were not written here.
+- Contract bug filed as RB-7.12 (sonnet): ReportDetail allOf vs flat; Evidence and FlagItem free-form JSON fields `type: object` in Rust, no type in Go. This ticket is blocked on it, so `pnpm check:rust-contract` still lists these.
+- `pnpm check:rust-contract` also lists AuditEntry, AdminUserDetail, UserListItem, /admin/users and /admin/metrics: other modules, not filed here.
+- `pnpm gates:rust` clippy fails in `rb_mod_notifications` (unresolved `OkAckOutputBody` from `rb_kernel_http`): not from this ticket; the coordinator fixes it.
+
 
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Partial: crates/app/tests/demo_modules_http.rs (11 HTTP tests: 401/RBAC matrix of all 40 ops + member/staff flows, green on local Postgres). Left: per-op success/problem-code HTTP tests for photos confirm/reorder, unread/retention, appeals, claims, reports, flags, webhooks; repository tests for the 15 tables; go_parity cases; check:rust-contract and gates:rust; the ~316 ignored 'test ticket' stubs. Test DB: Homebrew Postgres on 55779 (no Docker on 01).
+- 2026-11-08 waiting for RB-7.12 too

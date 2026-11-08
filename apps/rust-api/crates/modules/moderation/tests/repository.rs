@@ -175,7 +175,7 @@ async fn ban_entries_insert_find_page_and_delete() {
         h1
     );
     assert_eq!(
-        r.count_ban_entries_of_actions(db.conn(), &[a.id.clone()])
+        r.count_ban_entries_of_actions(db.conn(), std::slice::from_ref(&a.id))
             .await
             .unwrap()
             .get(&a.id),
@@ -343,7 +343,7 @@ async fn claims_exclude_others_expire_and_release() {
         .await
         .unwrap();
     assert!(
-        r.live_claims(db.conn(), "REPORT", &[other.clone()], now)
+        r.live_claims(db.conn(), "REPORT", std::slice::from_ref(&other), now)
             .await
             .unwrap()
             .is_empty()
