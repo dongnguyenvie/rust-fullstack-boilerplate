@@ -3370,6 +3370,7 @@ dependencies = [
  "rb_kernel_testkit",
  "rb_mod_appconfig",
  "rb_mod_auth",
+ "rb_mod_notifications",
  "rb_mod_users",
  "serde_json",
  "sqlx",
@@ -3774,6 +3775,38 @@ dependencies = [
  "chrono",
  "serde",
  "utoipa",
+]
+
+[[package]]
+name = "rb_mod_notifications"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rb_infra_cache",
+ "rb_infra_events",
+ "rb_infra_push",
+ "rb_infra_queue",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_auth_port",
+ "rb_mod_notifications_port",
+ "rb_mod_users_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_notifications_port"
+version = "0.0.0"
+dependencies = [
+ "rb_kernel_core",
 ]
 
 [[package]]

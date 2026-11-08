@@ -3,18 +3,20 @@ title: "RB-5.3 Module notifications core: push tokens, preferences, push deliver
 id: RB-5.3
 kind: phase
 plan: RB-5
-status: todo
+status: in-progress
 area: rust
 model: opus
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-3
 blocked_by: []
 specs: [NTF-1, NTF-7, NTF-13]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 3
+started: "2026-11-08"
+started_at: "2026-11-08T06:04:04.228Z"
 ---
 
 # RB-5.3 Module notifications core: push tokens, preferences, push delivery, receipts, listeners
@@ -76,6 +78,57 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - The generator adds one line to `crates/app/src/modules/mod.rs` and the dependency in `rb_app`; RB-5.1 runs beside this phase: list the lines here, the coordinator merges both.
+- Lines outside ownership (the coordinator merges them with RB-5.1):
+  - `crates/app/src/modules/mod.rs`: `mod notifications;` after `mod auth;` (alphabetical block)
+    and `notifications::module(deps),` after `auth::module(deps),` in the module list.
+  - `crates/app/Cargo.toml`: `rb_mod_notifications = { path = "../modules/notifications" }`.
+  - `crates/app/src/adapters/mod.rs`: `mod notifications_chats; mod notifications_safety;
+    mod notifications_users;` and their `pub use` lines.
+  - New adapters outside the owned list, one file per consumer–provider pair (ENG-583):
+    `adapters/notifications_safety.rs` (no-op `Blocks`, `TODO(RB-7.2)`) and
+    `adapters/notifications_chats.rs` (no-op `Chats`: no conversation, so every message push is
+    skipped until `TODO(RB-7.4)`; `is_viewing` / `unread_messages` `TODO(RB-7.5)`).
+- `users_exports.rs`: the `TODO(RB-5.3)` is replaced by a comment; the export has no notifications
+  file (ACC-141, Go `export.go`), so the `Exports` trait is unchanged.
+- Push request API: `NotificationsModule::provider()` returns `NotificationsProvider`, whose
+  `send_push(&rb_mod_notifications_port::PushRequest)` enqueues `notifications.push` with Go's
+  `PushJob` JSON, the dedupe id (Go `queue.WithID`) and the optional delay. Deviation: the Rust
+  queue is not transactional, so a caller enqueues after its commit or from a listener (Go's
+  `on_message_sent` already runs as a listener, so RB-7.4 loses nothing). `PREVIEW_MAX` (80) and
+  `preview()` live in the port.
+- Gate consumers (`app/ports.rs`): `Accounts` (users `safety_reads().shown` for the gate and
+  `notifications_reads().mail_members` for the token locale, in `adapters/notifications_users.rs`),
+  `Blocks`, `Chats`; same checks and order as Go `push_gate.go`.
+- Jobs, retries, schedule, listeners next to Go (`module.go`):
+
+  | Job / listener                                  | Rust                         | Go                           |
+  | ----------------------------------------------- | ---------------------------- | ---------------------------- |
+  | `notifications.push`                            | 5 attempts, 10 s backoff     | `WithAttempts(5)`, 10 s      |
+  | `notifications.receipts` (enqueued +15 min)     | default options              | default options              |
+  | `notifications.purge-stale-tokens`              | default, schedule id `notifications-purge-stale-tokens`, `30 3 * * *` | same |
+  | lane `notifications`: `auth.signedOut`          | delete the device's tokens (all when no device) | `OnSignedOut` |
+  | `auth.signedOutEverywhere`, `users.deleted`     | delete all the member's tokens | `OnUserGone`               |
+  | `users.purged`                                  | tokens + preferences (marketing rows: RB-5.4) | `OnUserPurged` |
+
+- Push categories: `NotificationType::NewMessage` (`new_message`) only, as Go; toggle
+  `newMessage`, text EN/VI equal to Go `push_text.go`, deep link `boilerplate://chats/<id>`,
+  collapse id = conversation (NTF-3, burst key `ntf:msg:<recipient>:<conversation>` 60 s).
+- Gates: `pnpm gates:rust`, `pnpm check:rust-contract` (38 operations match),
+  `check:enums`, `check:schema-names` pass.
+- Tests needed (stubs are `#[ignore = "test ticket: ..."]`):
+  - unit `domain/push_token.rs`: `is_expo_token` shapes.
+  - unit `domain/push_text.rs`: EN/VI text, Someone fallback, collapse count, photo marker.
+  - unit `app/push_gate.rs`: unknown / purged / suspended / blocked members, closed or viewed
+    conversation, actor name and recipient locale (Go `push_gate_test.go`).
+  - unit `app/provider.rs`: `send_push` payload JSON, dedupe id, delay.
+  - repo `infra/store.rs`, `app/register_push_token.rs`, `app/update_notification_preferences.rs`:
+    token upsert / move / re-enable, delete, stale purge, disable, preferences upsert.
+  - job `app/deliver_push.rs`, `app/check_receipts.rs`, `app/purge_stale_tokens.rs`,
+    `app/listeners.rs`: gating, send, dead tokens, receipts schedule, retry, listener deletes.
+  - http `http/*.rs`: the four operations (200, 400 `INVALID_PUSH_TOKEN`, 422 lengths / platform /
+    unknown field, 401) and Go parity.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
