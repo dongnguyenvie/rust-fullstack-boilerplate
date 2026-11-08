@@ -48,10 +48,3 @@ pub(super) async fn phone_countries(
         countries: Some(countries),
     })
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/auth/phone-countries lists code and dialCode, never null"]
-    fn phone_countries_http() {}
-}

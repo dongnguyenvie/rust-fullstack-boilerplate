@@ -78,10 +78,3 @@ pub(super) async fn delete_account(
         .await?;
     Ok(Json(out.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/deletion answers {deletion}, 401 without a token, 422 on a reason over 500, works for a member without consent"]
-    fn delete_account_http() {}
-}

@@ -24,10 +24,3 @@ pub(super) async fn sign_out_everywhere(
     cases.sign_out_everywhere(&m.user_id).await?;
     Ok(Json(OkOutputBody::new(true)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/sign-out-everywhere revokes every session and publishes auth.signedOutEverywhere"]
-    fn sign_out_everywhere_http() {}
-}

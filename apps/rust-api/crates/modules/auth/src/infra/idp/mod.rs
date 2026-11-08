@@ -5,6 +5,8 @@
 
 mod apple_grant;
 mod jwks;
+#[cfg(test)]
+mod testidp;
 mod verifier;
 
 pub use apple_grant::{AppleKey, AppleSignIn};

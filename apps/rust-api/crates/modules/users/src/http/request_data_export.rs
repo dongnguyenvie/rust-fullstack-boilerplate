@@ -62,10 +62,3 @@ pub(super) async fn request_data_export(
     let export = cases.request_data_export(&member.user_id).await?;
     Ok(Json(DataExportOutputBody::of(Some(export))))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/data-exports answers {dataExport} PENDING, 401 without a token, 400 EXPORT_RATE_LIMITED with retryAt inside 24 hours"]
-    fn request_data_export_http() {}
-}

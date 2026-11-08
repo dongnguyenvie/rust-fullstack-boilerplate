@@ -202,19 +202,144 @@ async fn graph<T: serde::de::DeserializeOwned>(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: google answers sub, lower-cased email, email_verified and name; an empty sub is refused"]
-    fn google_fields() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use serde_json::json;
+
+    use super::super::testidp::{FakeIdp, in_secs};
+    use super::*;
+
+    fn verifier(idp: &FakeIdp) -> Verifier {
+        Verifier {
+            google: Jwks::new(&idp.url),
+            apple: Jwks::new(&idp.url),
+            facebook: Jwks::new(&idp.url),
+        }
+    }
+
+    fn aud(a: &str) -> Vec<String> {
+        vec![a.to_owned()]
+    }
+
+    #[tokio::test]
+    async fn google_fields() {
+        let idp = FakeIdp::start(&["g"]);
+        let v = verifier(&idp);
+        let t = idp.sign(
+            "g",
+            &json!({"iss": "accounts.google.com", "aud": "web", "sub": "g-1", "exp": in_secs(300),
+                    "email": "  Ann@Example.COM ", "email_verified": true, "name": "Ann"}),
+        );
+        let id = v.google(&t, &aud("web")).await.unwrap();
+        assert_eq!(id.subject, "g-1");
+        assert_eq!(id.email.as_deref(), Some("ann@example.com"));
+        assert!(id.email_verified);
+        assert_eq!(id.name.as_deref(), Some("Ann"));
+        assert_eq!(id.audience, "");
+
+        // the https issuer is accepted too; a string email_verified is not "true"
+        let t = idp.sign(
+            "g",
+            &json!({"iss": "https://accounts.google.com", "aud": "web", "sub": "g-2",
+                    "exp": in_secs(300), "email": "b@x.io", "email_verified": "true"}),
+        );
+        let id = v.google(&t, &aud("web")).await.unwrap();
+        assert!(!id.email_verified);
+
+        let t = idp.sign(
+            "g",
+            &json!({"iss": "accounts.google.com", "aud": "web", "sub": "", "exp": in_secs(300)}),
+        );
+        assert!(v.google(&t, &aud("web")).await.is_err(), "empty sub");
+        let t = idp.sign(
+            "g",
+            &json!({"iss": "accounts.google.com", "aud": "web", "exp": in_secs(300)}),
+        );
+        assert!(v.google(&t, &aud("web")).await.is_err(), "no sub");
+    }
+
+    #[tokio::test]
+    async fn apple_nonce_and_audience() {
+        let idp = FakeIdp::start(&["a"]);
+        let v = verifier(&idp);
+        let nonce = sha256_hex(b"raw-nonce");
+        let mk = |ev: Value, nonce: &str| {
+            idp.sign(
+                "a",
+                &json!({"iss": APPLE_ISSUER, "aud": ["com.app", "other"], "sub": "a-1",
+                        "exp": in_secs(300), "nonce": nonce, "email": "A@B.co", "email_verified": ev}),
+            )
+        };
+        let auds = vec!["com.app".to_owned(), "other".to_owned()];
+        let id = v
+            .apple(&mk(json!(true), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
+        assert!(id.email_verified);
+        assert_eq!(id.audience, "com.app", "the first aud");
+        assert_eq!(id.email.as_deref(), Some("a@b.co"));
+        assert_eq!(id.name, None);
+        let id = v
+            .apple(&mk(json!("true"), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
+        assert!(id.email_verified, "the string true");
+        let id = v
+            .apple(&mk(json!("false"), &nonce), "raw-nonce", &auds)
+            .await
+            .unwrap();
+        assert!(!id.email_verified);
+
+        // the nonce claim must be hex sha256(rawNonce): the raw nonce itself is refused
+        assert!(
+            v.apple(&mk(json!(true), "raw-nonce"), "raw-nonce", &auds)
+                .await
+                .is_err()
+        );
+        assert!(
+            v.apple(&mk(json!(true), &nonce), "other-raw", &auds)
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn facebook_limited_rules() {
+        let idp = FakeIdp::start(&["f"]);
+        let v = verifier(&idp);
+        let mk = |iss: &str, aud: &str, nonce: &str| {
+            idp.sign(
+                "f",
+                &json!({"iss": iss, "aud": aud, "sub": "f-1", "exp": in_secs(300), "nonce": nonce,
+                        "email": "F@x.io", "given_name": "Fay", "name": "Fay Full"}),
+            )
+        };
+        let id = v
+            .facebook_limited(&mk(FACEBOOK_ISSUER, "app-9", "n1"), "app-9", "n1")
+            .await
+            .unwrap();
+        assert_eq!(id.subject, "f-1");
+        assert_eq!(id.name.as_deref(), Some("Fay"), "given_name is the name");
+        assert_eq!(id.email.as_deref(), Some("f@x.io"));
+        assert!(!id.email_verified);
+        assert!(
+            v.facebook_limited(&mk("https://evil", "app-9", "n1"), "app-9", "n1")
+                .await
+                .is_err()
+        );
+        assert!(
+            v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-8", "n1"), "app-9", "n1")
+                .await
+                .is_err()
+        );
+        assert!(
+            v.facebook_limited(&mk(FACEBOOK_ISSUER, "app-9", "n2"), "app-9", "n1")
+                .await
+                .is_err()
+        );
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: apple refuses a nonce that is not hex sha256(rawNonce); email_verified true or \"true\"; audience is the first aud"]
-    fn apple_nonce_and_audience() {}
-
-    #[test]
-    #[ignore = "test ticket: unit: facebook limited checks issuer, app id audience and nonce; given_name is the name"]
-    fn facebook_limited_rules() {}
-
-    #[test]
-    #[ignore = "test ticket: unit: facebook access token refuses invalid, other app, expired and a /me id unlike debug_token user_id"]
+    #[ignore = "test ticket: unit: facebook access token refuses invalid, other app, expired and a /me id unlike debug_token user_id (the Graph base is a const, so the call cannot reach a local server: needs a seam in verifier.rs)"]
     fn facebook_access_token_rules() {}
 }

@@ -51,10 +51,3 @@ pub(super) async fn sign_in_with_google(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/google answers a session, 422 on a bad device, INVALID_ID_TOKEN, 429 past the public limit"]
-    fn sign_in_with_google_http() {}
-}

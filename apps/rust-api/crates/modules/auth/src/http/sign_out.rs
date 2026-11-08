@@ -24,10 +24,3 @@ pub(super) async fn sign_out(
     cases.sign_out(&m.session_id).await?;
     Ok(Json(OkOutputBody::new(true)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/sign-out revokes the caller's session and publishes auth.signedOut"]
-    fn sign_out_http() {}
-}
