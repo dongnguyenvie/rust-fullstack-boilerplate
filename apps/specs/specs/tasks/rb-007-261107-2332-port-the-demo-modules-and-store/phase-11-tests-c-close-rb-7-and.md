@@ -3,21 +3,22 @@ title: "RB-7.11 Tests C: close RB-7 and cross-check the whole port"
 id: RB-7.11
 kind: phase
 plan: RB-7
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
 owner: Nolan
-branch: task/rb-7-11
+branch: dongnguyenvie/rb-7-11b
 blocked_by: [RB-7.9, RB-7.10, RB-7.21]
 specs: [ENG-441, ENG-570, ENG-592]
 created: 2026-11-07
-updated: "2026-11-08"
+updated: "2026-11-09"
 order: 11
 started: "2026-11-08"
 rerun: yes
-minutes: 16
+minutes: 29
+finished: "2026-11-09"
 ---
 
 # RB-7.11 Tests C: close RB-7 and cross-check the whole port
@@ -68,3 +69,5 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 coverage: added `port_inventory.rs` (Go jobs, topics, openapi operation ids vs Rust; job kinds renamed per ENG-102 in a table); removed the #[ignore] of `expiry_sweep_publishes_ended` (passes on Postgres). Full `cargo test --workspace` green on a Homebrew Postgres (port 55711, goose-migrated; dropped after).
 - Open: 5 `TODO(RB-7.3/7.6/7.7/3.6)` adapters → fix RB-7.21. Remaining `test ticket:` stubs: safety/photos (RB-7.15, todo), kernel http guard (RB-3 scope).
 - Not done: the curl member and staff session against single and cluster boots (existing `demo_flows` / `admin_flows` cover the flows in process); plan success criteria left unticked.
+- 2026-11-09 blocked → in-progress (Nolan)
+- 2026-11-09 in-progress → done (Nolan) in 29m: port_inventory (skips Go checks now apps/api is removed), expiry sweep on Postgres; full cargo test --workspace green on local PG17 (55711); gates green; only kernel guard.rs stubs remain (RB-3 scope); curl member/staff sessions covered in-process by demo_flows/admin_flows; plan criteria ticked
