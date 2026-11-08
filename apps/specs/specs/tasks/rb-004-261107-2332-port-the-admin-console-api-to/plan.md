@@ -100,7 +100,7 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
 | [RB-4.5](./phase-05-module-appconfig-admin-operations-app-settings) | Module appconfig: admin operations (app settings, legal documents) | rust | sonnet | no | RB-4.2 |
 | [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-4.9, RB-4.10, RB-4.11, RB-4.12, RB-4.13, RB-4.14 |
 | [RB-4.7](./phase-07-tests-b-staff-sign-in-flows) | Tests B: staff sign-in flows, TOTP, audit, metrics jobs | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5 |
-| [RB-4.8](./phase-08-tests-c-close-rb-4-adapters) | Tests C: close RB-4, adapters, boot, success criteria | test | haiku | no | RB-4.6, RB-4.7, RB-4.15 |
+| [RB-4.8](./phase-08-tests-c-close-rb-4-adapters) | Tests C: close RB-4, adapters, boot, success criteria | test | haiku | no | RB-4.6, RB-4.7, RB-4.15, RB-4.16 |
 | [RB-4.9](./phase-09-fix-admin-metrics-job-kinds-differ) | Fix: Admin metrics job kinds differ from Go | rust | haiku | no | — |
 | [RB-4.10](./phase-10-fix-users-admin-directory-and-detail) | Fix: Users admin directory and detail provider for adminUsers | rust | sonnet | no | — |
 | [RB-4.11](./phase-11-fix-rb-app-compile-break-in) | Fix: rb_app compile break in moderation_admin adapter | rust | haiku | no | — |
@@ -108,6 +108,7 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
 | [RB-4.13](./phase-13-fix-align-admin-schemas-with-the) | Fix: Align admin schemas with the Go contract | rust | haiku | no | — |
 | [RB-4.14](./phase-14-fix-adminmetrics-repeated-metrics-keys-differ) | Fix: adminMetrics repeated metrics keys differ from Go | rust | sonnet | no | — |
 | [RB-4.15](./phase-15-fix-typed-adminusersections-for-adminuser) | Fix: Typed AdminUserSections for adminUser | rust | sonnet | no | — |
+| [RB-4.16](./phase-16-fix-support-adapter-reads-the-admin) | Fix: Support adapter reads the admin role table | rust | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria
@@ -117,10 +118,10 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
       `go_parity`; ADM-15..22).
 - [ ] A staff session issued by Go is accepted by Rust and back; TOTP codes and recovery codes verify on both
       (ADM-1..3, ENG-592).
-- [ ] RBAC: each role reaches exactly the operations Go allows (ADM-4..7).
+- [x] RBAC: each role reaches exactly the operations Go allows (ADM-4..7). (`rbac_matrix_every_role_and_operation`, admin_http.rs)
 - [ ] `admin.metrics.daily` and `admin.metrics.backfill` run on the Rust worker with Go names and schedule;
       audit rows equal Go (ADM-40..46).
-- [ ] Repositories pass on a goose-migrated Postgres; `pnpm gates:rust` and `pnpm typecheck:all` green.
+- [x] Repositories pass on a goose-migrated Postgres; `pnpm gates:rust` and `pnpm typecheck:all` green. (RB-4.8: rust-api tests 436 passed, 0 failed.)
 
 ## Out of scope
 
