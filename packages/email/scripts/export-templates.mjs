@@ -1,20 +1,20 @@
-// Renders every email template to HTML and plain text with Go text/template placeholders for the
-// Go API (apps/api/component/mailer/templates). One file set per variant of the props that change
+// Renders every email template to HTML and plain text with text/template placeholders for the
+// Rust API (apps/rust-api/crates/infra/mailer/templates/gen). One file set per variant of the props that change
 // the markup (locale, audience, ...); string props become `{{esc .key}}` in HTML and `{{.key}}` in
-// text and subject. Run by `pnpm --filter @repo/email export:go` after the package is built.
+// text and subject. Run by `pnpm --filter @repo/email export:rust` after the package is built.
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderEmail } from '../dist/index.js';
 
-// `--out <dir>` (relative to packages/email) writes the same Go-syntax files elsewhere: the Rust API
+// `--out <dir>` (relative to packages/email) writes the same files elsewhere: the Rust API
 // (`export:rust`) renders them with a small placeholder substitution.
 const here = dirname(fileURLToPath(import.meta.url));
 const outArg = process.argv.indexOf('--out');
 const OUT =
   outArg > 0
     ? join(here, '..', process.argv[outArg + 1])
-    : join(here, '../../../apps/api/component/mailer/templates/gen');
+    : join(here, '../../../apps/rust-api/crates/infra/mailer/templates/gen');
 const LOCALES = ['en', 'vi'];
 
 /**
@@ -50,7 +50,7 @@ const TEMPLATES = {
   'sms-sandbox': { strings: ['toE164', 'body'], variants: { locale: LOCALES } },
 };
 
-// Folder names of the Go API have no '-' (pnpm check:structure).
+// Folder names of the API have no '-' (pnpm check:structure).
 const dirName = (name) => name.replaceAll('-', '');
 const sentinel = (key) => `HFPH${key}HFPH`;
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

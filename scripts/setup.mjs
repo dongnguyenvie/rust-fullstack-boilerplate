@@ -25,7 +25,6 @@ if (wanted && !process.env.HF_SKIP_PM_CHECK) {
 
 // ── Copy .env files ─────────────────────────────────────────────
 const envFiles = [
-  ['apps/api/.env.example', 'apps/api/.env'],
   ['apps/rust-api/.env.example', 'apps/rust-api/.env'],
   ['apps/web/.env.example', 'apps/web/.env'],
   ['apps/mobile/.env.example', 'apps/mobile/.env'],
@@ -54,9 +53,9 @@ run('pnpm install');
 log('[+] Dependencies installed\n');
 
 // ── Generated code (ENG-545) ────────────────────────────────────
-// Needs Go (apps/api/go.mod) for `pnpm --filter api openapi`; no database.
+// Needs the Rust toolchain for `pnpm --filter rust-api openapi`; no database.
 log(
-  '[*] Generating code (core + email dist, Go mail templates, openapi.yaml, web + mobile Orval clients)...',
+  '[*] Generating code (core + email dist, Rust mail templates, openapi.yaml, web + mobile Orval clients)...',
 );
 run('pnpm generate');
 log('[+] Generated code in place\n');

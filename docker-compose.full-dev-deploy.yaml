@@ -33,22 +33,25 @@ x-api-env: &api-env
   S3_PUBLIC_URL: ${S3_PUBLIC_URL:-}
 
 services:
-  # ── Go API (apps/api/Dockerfile: distroless, cmd/api + cmd/worker + goose) ────
-  # One-shot: applies the goose migrations, then the API starts.
+  # ── Rust API (apps/rust-api/Dockerfile: rb_bin_api, rb_bin_worker, rb_bin_cli) ────
+  # One-shot: applies the sqlx migrations (embedded in rb_bin_cli), then the API starts.
   migrate:
     image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
     build:
-      context: .
-      dockerfile: apps/api/Dockerfile
+      context: apps/rust-api
+      dockerfile: Dockerfile
     restart: 'no'
     depends_on:
       postgres:
         condition: service_healthy
-    command: ['/app/goose', '-dir', '/app/migrations', 'postgres', '${DATABASE_URL}', 'up']
+    entrypoint: ['/usr/local/bin/cli']
+    command: ['migrate', 'up']
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
     networks:
       - go-ts-net
 
-  # HTTP only (cmd/api --worker=false): enqueues jobs on Redis, never runs them.
+  # HTTP only (rb_bin_api --worker=false): enqueues jobs on Redis, never runs them.
   api:
     image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
     restart: unless-stopped
@@ -57,7 +60,7 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-    command: ['/app/api', '--worker=false']
+    command: ['--worker=false']
     environment:
       <<: *api-env
       PORT: 7001
@@ -66,7 +69,7 @@ services:
     networks:
       - go-ts-net
 
-  # Queue workers, the events relay and the schedules (cmd/worker), no HTTP server. Each schedule
+  # Queue workers, the events relay and the schedules (rb_bin_worker), no HTTP server. Each schedule
   # tick runs once however many workers run (ENG-486).
   worker:
     image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
@@ -76,7 +79,7 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-    command: ['/app/worker']
+    entrypoint: ['/usr/local/bin/worker']
     environment:
       <<: *api-env
     networks:

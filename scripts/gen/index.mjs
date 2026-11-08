@@ -1,17 +1,15 @@
 #!/usr/bin/env node
 /**
- * One generator toolkit for api, web, mobile and core (engineering.md *Generators*, ENG-510..517).
+ * One generator toolkit for rust, web, mobile and core (engineering.md *Generators*, ENG-510..517).
  *
  *   pnpm gen <target> <args…> [flags]     pnpm gen --help     pnpm gen <target> --help
  *
- * Plain Node ESM, no dependencies of its own (the client targets read apps/api/openapi.yaml; Go files
- * go through gofmt). Every target writes files that already pass the gates; `pnpm gen:check` proves it.
+ * Plain Node ESM, no dependencies of its own (the client targets read apps/rust-api/openapi.yaml). Every target writes files that already pass the gates; `pnpm gen:check` proves it.
  */
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Plan } from './lib/plan.mjs';
 import { GenError } from './lib/names.mjs';
-import { apiComponent, apiEvent, apiJob, apiMigration, apiModule, apiOperation } from './targets/api.mjs';
 import {
   rustComponent,
   rustEvent,
@@ -42,74 +40,6 @@ const BOOLEAN = new Set([
 ]);
 
 export const TARGETS = {
-  'api:module': {
-    run: apiModule,
-    usage: 'api:module <name> [--no-model] [--model <Model>] [--table <table>]',
-    example: 'pnpm gen api:module badges',
-    what: [
-      'A Go module (apps/api/README.md *Add a module*): module/<name>/module.go (New, Register, Jobs with the',
-      '`// gen:jobs` marker), model/model.go (ErrNotFound), biz/service.go (Service, Store), storage/gorm.go and',
-      'transport/http/http.go (Handler, Register with the `// gen:operations` marker), one line in',
-      'internal/app/modules.go. The name is a Go package: lowercase letters and digits.',
-      'With a model (default: the singular of <name>, --model to name it, --no-model to skip): the entity in',
-      'model/model.go, its goose migration migrations/<ts>_<name>_create_<table>.sql (ENG-400) and a `None`',
-      'entry in module/users/registry.go (ENG-129).',
-    ],
-  },
-  'api:operation': {
-    run: apiOperation,
-    usage:
-      'api:operation <module> <fooBar> [--mutation] [--paged] [--no-input] [--admin --permission <KEY>] [--path </p>]',
-    example: 'pnpm gen api:operation badges adminBadges --admin --paged --permission SUPPORT_READ',
-    what: [
-      'A use case and its operation (ENG-58..66): biz/<foo_bar>.go (the method on Service with its input and',
-      'result) and transport/http/<foo_bar>.go (input, output, huma.Register) called from Register. GET by',
-      'default (with an {id} path parameter; --no-input: none), --mutation is a POST with a JSON body, --paged',
-      'a GET page { data, pageInfo } on first / after (paging, ENG-61). Tag: the module; a staff operation',
-      '(name starts with admin, ENG-62) lives under /v1/admin/<module>/ with the admin-<module> tag, AdminAuth',
-      'and RequirePermission(enum.PermissionKey<KEY>). --path overrides the path (kebab-case, under /v1).',
-    ],
-  },
-  'api:job': {
-    run: apiJob,
-    usage: 'api:job <module> <job-name> [--cron "<5-field spec>"]',
-    example: 'pnpm gen api:job badges send-digest',
-    what: [
-      'A queue job (ENG-482..486): Job<Name> = "<module>.<job-name>" and its payload in model/jobs.go,',
-      'biz/<job_name>_job.go (Enqueue<Name> with a dedupe id, Service.Run<Name>), the handler bound at the',
-      '`// gen:jobs` marker of module.go. --cron adds Schedule<Name> / Cron<Name> (UTC) and r.Schedule',
-      'instead of a payload and an enqueue helper.',
-    ],
-  },
-  'api:event': {
-    run: apiEvent,
-    usage: 'api:event <module> <pastTenseCamel> [--listen <module>]',
-    example: 'pnpm gen api:event badges awarded --listen notifications',
-    what: [
-      'A domain event (ENG-91): Topic<Event> = "<module>.<name>" and <Event>Event in model/events.go,',
-      'their re-export in port/events.go, biz.Publish<Event> (the outbox, in the transaction). --listen <m>',
-      'adds Service.On<Event> to module/<m>/biz and registers it with events.Listen at `// gen:jobs` (ENG-474).',
-    ],
-  },
-  'api:component': {
-    run: apiComponent,
-    usage: 'api:component <name> <driver>',
-    example: 'pnpm gen api:component search memory',
-    what: [
-      'A component with a driver (apps/api/README.md *Add a driver*): component/<name>/<name>.go (the',
-      'interface), component/<name>/<driver>/ (the implementation and its test) and component/<name>/<name>test/',
-      '(the suite every driver passes). An existing component gets only the new driver.',
-    ],
-  },
-  'api:migration': {
-    run: apiMigration,
-    usage: 'api:migration <module> <what_snake>',
-    example: 'pnpm gen api:migration badges add_badge_level',
-    what: [
-      'A goose migration (ENG-400, check:migrations): migrations/<YYYYMMDDHHMMSS>_<module>_<what>.sql with Up and',
-      'Down sections and a timestamp no other file uses.',
-    ],
-  },
   'web:page': {
     run: webPage,
     usage: 'web:page <route> [--layout <name>] [--feature <x>] [--title "English title"]',
@@ -143,7 +73,7 @@ export const TARGETS = {
     example: 'pnpm gen web:composable users use-member --operation member',
     what: [
       'app/features/<feature>/composables/use-<name>.ts (ENG-381, ENG-383). With --operation it calls the',
-      'generated service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to',
+      'generated service of that operation (apps/rust-api/openapi.yaml, Orval tag module; the tag is added to',
       'orval.config.ts when missing): a GET fills state on mount with refresh() (--get: a one-shot get()), a GET',
       'with first / after is a page with loadMore(), any other method an action returning its failure (ENG-433);',
       'a console area features/admin-* runs admin operations through adminCall (ENG-384). Without it, a minimal',
@@ -175,7 +105,7 @@ export const TARGETS = {
     example: 'pnpm gen mobile:hook users use-member-detail --operation member',
     what: [
       'src/features/<feature>/hooks/use-<name>.ts (ENG-376, ENG-392). With --operation it calls the generated',
-      'service of that operation (apps/api/openapi.yaml, Orval tag module; the tag is added to orval.config.ts',
+      'service of that operation (apps/rust-api/openapi.yaml, Orval tag module; the tag is added to orval.config.ts',
       'when missing): a GET through its React Query hook (data, loading, error, reload), a GET with first / after',
       'as a page (refresh / loadMore), any other method as an action in usePending returning a Result (ENG-370..372).',
       'Without it, a minimal hook. --export lists it in the barrel, only for a hook other features use (ENG-393).',
@@ -249,7 +179,7 @@ export const TARGETS = {
     example: 'pnpm gen core:enum BadgeKind --values GOLD,SILVER --area badge',
     what: [
       'A value set clients need (ENG-104, ENG-127): packages/core/src/enums/<area>.enum.ts (+ enums/index.ts)',
-      'and its Go mirror with the same strings in apps/api/internal/enum/<area>.go (check:enums, ENG-574).',
+      'and its Rust mirror with the same strings (check:enums, ENG-574).',
     ],
   },
 };

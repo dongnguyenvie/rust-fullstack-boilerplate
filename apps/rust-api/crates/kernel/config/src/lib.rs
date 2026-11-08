@@ -111,7 +111,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use super::*;
 
-    const EXAMPLE: &str = include_str!("../../../../../api/.env.example");
+    const EXAMPLE: &str = include_str!("../../../../.env.example");
 
     const NO_DEFAULT: [&str; 7] = [
         "SUPPORT_INBOX_EMAIL",

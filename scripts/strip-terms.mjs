@@ -27,8 +27,8 @@ export const EXCLUDE = [
   'docs/new-project.md',
   'pnpm-lock.yaml',
   '**/__generated__/**',
-  'apps/api/openapi.yaml',
-  'apps/api/component/mailer/templates/gen/**',
+  'apps/rust-api/openapi.yaml',
+  'apps/rust-api/crates/infra/mailer/templates/gen/**',
   // The strip plan that made this repo is named after the old product.
   'apps/specs/specs/tasks/**',
 ];
@@ -36,12 +36,8 @@ export const EXCLUDE = [
 /** Reviewed hits that stay: { path: '<glob>', line: '<regex source, optional>', why: '<reason>' }. */
 export const ALLOW = [
   {
-    path: 'apps/api/migrations/*_baseline.sql',
+    path: 'apps/rust-api/migrations/*_baseline.sql',
     why: 'an applied migration is never edited (ENG-400); the fork writes its own baseline (docs/new-project.md §3.7)',
-  },
-  {
-    path: 'apps/api/migrations/*_users_drop_is_demo.sql',
-    why: 'an applied migration is never edited (ENG-400)',
   },
   {
     path: 'packages/repo-skills/IMPROVEMENTS.md',
