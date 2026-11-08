@@ -73,7 +73,126 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: unlink_identity answers LAST_IDENTITY for the only identity, NOT_FOUND for another member's, sets users.email to the next contact address or the phone placeholder, clears users.phone for a PHONE identity and enqueues users.revoke-apple-grant for an Apple grant"]
-    fn unlink_identity_rules() {}
+    use crate::app::Repository;
+    use crate::app::testing::*;
+    use crate::domain::jobs::REVOKE_APPLE_GRANT;
+    use chrono::TimeZone;
+    use rb_kernel_core::codes;
+    use rb_mod_auth_port::UserIdentity;
+
+    fn identity(user: &str, id: &str, provider: &str, email: Option<&str>, n: u32) -> UserIdentity {
+        let at = chrono::Utc.with_ymd_and_hms(2026, 11, 1, 9, n, 0).unwrap();
+        UserIdentity {
+            id: id.to_owned(),
+            user_id: user.to_owned(),
+            provider: provider.to_owned(),
+            provider_user_id: format!("{provider}-{id}"),
+            email: email.map(str::to_owned),
+            email_verified: true,
+            refresh_token_enc: None,
+            client_id: None,
+            created_at: at,
+            updated_at: at,
+        }
+    }
+
+    async fn contact(db: &rb_kernel_db::Db, id: &str) -> (String, Option<String>) {
+        let u = crate::infra::PgStore
+            .find_user(db.conn(), id)
+            .await
+            .unwrap()
+            .unwrap();
+        (u.email, u.phone)
+    }
+
+    #[tokio::test]
+    async fn unlink_identity_rules() {
+        let Some((h, db)) = Harness::pg() else { return };
+        // The fixed addresses below are unique in `users`: clear what an earlier run left.
+        sqlx::query(
+            "DELETE FROM users WHERE phone = '+84911111111' OR email IN \
+             ('g@example.test', 'g2@example.test', 'ap@example.test', 'k@example.test', 'a@example.test')",
+        )
+        .execute(db.pool())
+        .await
+        .unwrap();
+        let id = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("ul")).await;
+        sqlx::query("UPDATE users SET phone = '+84911111111' WHERE id = $1::uuid")
+            .bind(&id)
+            .execute(db.pool())
+            .await
+            .unwrap();
+        let put = |list: Vec<UserIdentity>| *h.accounts.identities.lock().unwrap() = list;
+
+        // The only identity stays; another member's (or an unknown) one is not found.
+        put(vec![identity(
+            &id,
+            "i1",
+            "EMAIL",
+            Some("a@example.test"),
+            1,
+        )]);
+        let e = h.cases.unlink_identity(&id, "i1").await.unwrap_err();
+        assert_eq!(e.code(), codes::LAST_IDENTITY);
+        put(vec![
+            identity(&id, "i1", "EMAIL", Some("a@example.test"), 1),
+            identity("someone-else", "x9", "GOOGLE", Some("z@example.test"), 2),
+        ]);
+        let e = h.cases.unlink_identity(&id, "x9").await.unwrap_err();
+        assert_eq!(e.code(), codes::NOT_FOUND);
+
+        // Unlinking the email identity: users.email becomes the next contact address.
+        put(vec![
+            identity(&id, "i1", "EMAIL", Some("a@example.test"), 1),
+            identity(&id, "i2", "GOOGLE", Some("g@example.test"), 2),
+            identity(&id, "i3", "PHONE", None, 3),
+        ]);
+        h.cases.unlink_identity(&id, "i1").await.unwrap();
+        assert_eq!(contact(&db, &id).await.0, "g@example.test");
+        assert_eq!(
+            h.accounts.deleted_identities.lock().unwrap().as_slice(),
+            ["i1"]
+        );
+        assert!(
+            h.accounts
+                .identity_locks
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|u| *u == id)
+        );
+
+        // Unlinking the phone identity clears users.phone and keeps the address.
+        h.cases.unlink_identity(&id, "i3").await.unwrap();
+        assert_eq!(contact(&db, &id).await, ("g@example.test".to_owned(), None));
+
+        // Only a phone left after an email-kind unlink: the placeholder address.
+        let p = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("ul2")).await;
+        put(vec![
+            identity(&p, "j1", "GOOGLE", Some("g2@example.test"), 1),
+            identity(&p, "j2", "PHONE", None, 2),
+        ]);
+        h.cases.unlink_identity(&p, "j1").await.unwrap();
+        assert_eq!(
+            contact(&db, &p).await.0,
+            crate::domain::phone_user_email(&p)
+        );
+
+        // An Apple grant is queued for revocation.
+        let a = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("ul3")).await;
+        let mut apple = identity(&a, "k1", "APPLE", Some("ap@example.test"), 1);
+        apple.refresh_token_enc = Some("enc".into());
+        apple.client_id = Some("com.example".into());
+        put(vec![
+            apple,
+            identity(&a, "k2", "EMAIL", Some("k@example.test"), 2),
+        ]);
+        h.cases.unlink_identity(&a, "k1").await.unwrap();
+        let jobs = h.queue.jobs.lock().unwrap();
+        let j = jobs.iter().find(|j| j.name == REVOKE_APPLE_GRANT).unwrap();
+        assert_eq!(
+            j.payload,
+            serde_json::json!({"refreshTokenEnc": "enc", "clientId": "com.example"})
+        );
+    }
 }

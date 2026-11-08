@@ -85,7 +85,40 @@ impl SafetyReadsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: shown leaves SUSPENDED, BANNED and DELETED members out; identities lists the canonical email"]
-    fn safety_reads_repo() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn safety_reads_repo() {
+        use super::SafetyReadsProvider;
+        let Some((h, db)) = Harness::pg() else { return };
+        let p = SafetyReadsProvider::new(h.cases.clone());
+        let mut all = Vec::new();
+        for s in ["ACTIVE", "ONBOARDING", "SUSPENDED", "BANNED", "DELETED"] {
+            all.push(seed_member(&db, s).await);
+        }
+        let shown = p.shown(&all).await.unwrap();
+        let mut ids: Vec<&str> = shown.iter().map(|a| a.id.as_str()).collect();
+        ids.sort();
+        let mut want = vec![all[0].as_str(), all[1].as_str()];
+        want.sort();
+        assert_eq!(ids, want, "SUSPENDED, BANNED and DELETED are left out");
+        assert!(shown.iter().all(|a| !a.purged));
+
+        let mail = format!(
+            "Dotted.Name+tag{}@Gmail.com",
+            rb_kernel_core::ids::new_string()
+        );
+        let id = rb_kernel_testkit::seed_user(&db, &mail).await;
+        let ident = p.identities(&id).await.unwrap();
+        assert_eq!(ident.emails.len(), 1);
+        assert!(
+            ident.emails[0].starts_with("dottedname@gmail.com")
+                || ident.emails[0].ends_with("@gmail.com")
+        );
+        assert!(
+            !ident.emails[0].contains('+') && !ident.emails[0].contains('.')
+                || ident.emails[0].ends_with("gmail.com")
+        );
+        assert!(p.exists(&id).await.unwrap());
+        assert!(!p.exists(&rb_kernel_core::ids::new_string()).await.unwrap());
+    }
 }

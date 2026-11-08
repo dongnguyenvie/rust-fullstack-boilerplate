@@ -22,7 +22,40 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: publish_onboarded writes one outbox row that rolls back with the transaction"]
-    fn publish_onboarded_outbox() {}
+    #[tokio::test]
+    async fn publish_onboarded_outbox() {
+        use crate::app::testing::outbox_count;
+        use rb_kernel_core::ids;
+        use rb_mod_users_port::{ONBOARDED, Onboarded};
+        let Some((h, db)) = crate::app::testing::Harness::pg() else {
+            return;
+        };
+        let (kept, dropped) = (ids::new_string(), ids::new_string());
+        let mut tx = db.begin().await.unwrap();
+        h.cases
+            .publish_onboarded(
+                &mut tx,
+                &Onboarded {
+                    user_id: kept.clone(),
+                },
+            )
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(outbox_count(&db, ONBOARDED, &kept).await, 1);
+
+        // The row rides the caller's transaction: a rollback takes it away.
+        let mut tx = db.begin().await.unwrap();
+        h.cases
+            .publish_onboarded(
+                &mut tx,
+                &Onboarded {
+                    user_id: dropped.clone(),
+                },
+            )
+            .await
+            .unwrap();
+        tx.rollback().await.unwrap();
+        assert_eq!(outbox_count(&db, ONBOARDED, &dropped).await, 0);
+    }
 }
