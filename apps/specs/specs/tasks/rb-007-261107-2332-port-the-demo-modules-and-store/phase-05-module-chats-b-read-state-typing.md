@@ -3,7 +3,7 @@ title: "RB-7.5 Module chats B: read state, typing, viewing, unread summary, rete
 id: RB-7.5
 kind: phase
 plan: RB-7
-status: in-progress
+status: done
 area: rust
 model: sonnet
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 5
 started: "2026-11-08"
-started_at: "2026-11-08T06:59:37.251Z"
+finished: "2026-11-08"
+minutes: 5
 ---
 
 # RB-7.5 Module chats B: read state, typing, viewing, unread summary, retention, export, admin counts
@@ -73,8 +74,14 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - Shared one-line edits (RB-7.7 / RB-7.8 run beside this phase on other modules): none expected in chats.
+- Shipped: `markConversationRead`, `setTyping`, `setConversationViewing`, `unreadSummary` equal to Go (contract check lists none of them as differing). Job `housekeeping.chats-retention`, schedule id `chats-retention`, cron `0 3 * * *`; windows: closed conversations purged after 180 days (CHA-27), unsent content scrubbed after 180 days (CHA-93), 500 rows per step. Typing TTL 5 s (refresh throttled to half TTL), viewing TTL 60 s, cache keys `chats:typing:<conv>:<user>` / `chats:viewing:<user>:<conv>` as Go.
+- Adapters: `users_exports.rs` (messages), `admin_metrics.rs` (MESSAGES, FIRST_MESSAGES), `admin_users.rs` ("chat" section), `notifications_chats.rs` (is_viewing, unread_messages) replace their `TODO(RB-7.5)`.
+- Edits outside *Files owned* (needed): `chats/Cargo.toml` (+`rb_infra_cache`), `chats/src/app/{mod,provider}.rs` (new `mod` lines, `Repository` supertraits, `visible_message` / `advance_read` / `member`, `cache` in `Components`, `Announcer::typing_changed` / `conversation_read`), `chats/src/domain/mod.rs` (TTL and retention constants), `chats/src/http/{mod,realtime}.rs` (routes, announcer), `chats/src/infra/{mod,store}.rs` (mods, pub(super) helpers), `notifications_chats.rs`. `ChatsProvider::new` takes the cache. Retention file `chats_retention.rs` replaces the generated `chats_retention_job.rs`.
+- Contract check still lists differences in other modules (campaigns, moderation, notifications, admin), not chats.
+- Tests needed (stubs `#[ignore]` next to the code): unit mark_conversation_read / set_typing / set_conversation_viewing / unread_summary rules; job run_chats_retention windows; repo export and admin counts queries; http for the four operations.
 
 
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 5m: Chats B: four operations, housekeeping.chats-retention job, exporter, admin counts, viewing/unread adapters
