@@ -146,6 +146,7 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 | [RB-3.14](./phase-14-fix-throwaway-jwt-pair-outside-production) | Fix: throwaway JWT pair outside production | rust | haiku | no | — |
 | [RB-3.15](./phase-15-fix-check-structure-and-rust-gate) | Fix: check_structure and rust gate scripts fail on Windows path separators | infra | haiku | no | — |
 | [RB-3.16](./phase-16-fix-idp-injection-seam-for-oauth) | Fix: IdP injection seam for OAuth tests | rust | haiku | no | — |
+| [RB-3.17](./phase-17-tests-d-usecases-harness-and-the) | Tests D: UseCases harness and the remaining users and auth unit stubs | test | sonnet | no | RB-3.16 |
 <!-- phases:end -->
 
 ## Success criteria
