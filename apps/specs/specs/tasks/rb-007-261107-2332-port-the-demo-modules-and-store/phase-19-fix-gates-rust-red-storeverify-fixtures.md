@@ -3,19 +3,21 @@ title: "RB-7.19 Fix: gates:rust red: storeverify fixtures gitignored and pubsub 
 id: RB-7.19
 kind: phase
 plan: RB-7
-status: todo
+status: blocked
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-19
 blocked_by: []
 fixes: RB-7.15
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 19
+started: "2026-11-08"
+minutes: 4
 ---
 
 # RB-7.19 Fix: gates:rust red: storeverify fixtures gitignored and pubsub dead code
@@ -46,3 +48,6 @@ Plan: [RB-7](./plan) · found by [RB-7.15](./phase-15-tests-e-safety-and-photos-
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): Storeverify fixed: the four ignored test keys (tests/fixtures api.p8, leaf.p8, google_sa.pem, google_sa.pub.pem; ignored by *.p8/*.pem) were missing, so the crate did not compile. Regenerated the PKI with tests/fixtures/gen.sh (the keys behind the committed .der.b64 certs were never committed, so the set is regenerated as a whole: the five .der.b64 change) and committed the four keys with a narrow .gitignore exception (throwaway keys, per gen.sh). cargo test -p rb_infra_storeverify: 22 passed. Pubsub: the dead-code warning does not reproduce: clippy --workspace --all-targets -D warnings exits 0, and rb_infra_pubsub is clean with no features and with redis. STILL RED: pnpm gates:rust fails only at check:structure with 19 ENG-582 violations, all in rb_mod_users app layer (sqlx queries in crates/modules/users/src/app/{admin_directory,build_data_export,complete_onboarding,member_metrics,purge_account,restore_account,support_reads,testing,unlink_identity}.rs). That is a users-module layering refactor (SQL behind a port or infra), outside this ticket's Files owned; the coordinator must decide where it goes. Lint, typecheck, format:check and lint:names pass.
