@@ -291,15 +291,47 @@ impl TokenProvider for NoTokens {
     }
 }
 
-struct NoSms;
-impl Sender for NoSms {
+/// Texts kept in order; `fail` makes the next sends fail.
+#[derive(Default)]
+pub struct CaptureSms {
+    pub sent: Mutex<Vec<(String, String)>>,
+    pub fail: std::sync::atomic::AtomicBool,
+}
+
+impl Sender for CaptureSms {
     fn send<'a>(
         &'a self,
-        _: &'a str,
-        _: &'a str,
+        to: &'a str,
+        body: &'a str,
     ) -> rb_infra_sms::BoxFuture<'a, Result<(), SmsError>> {
-        Box::pin(std::future::ready(Ok(())))
+        let failed = self.fail.load(std::sync::atomic::Ordering::SeqCst);
+        if !failed {
+            self.sent.lock().unwrap().push((to.into(), body.into()));
+        }
+        Box::pin(std::future::ready(if failed {
+            Err(SmsError::Send("fake sms down".into()))
+        } else {
+            Ok(())
+        }))
     }
+}
+
+/// A template folder with `otp-code` (dim locale) written once per process.
+fn template_dir() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join(format!("rb-auth-templates-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(dir.join("otp"));
+    std::fs::write(
+        dir.join("manifest.json"),
+        r#"{"otp-code":{"dir":"otp","dims":["locale"],"keys":["code","expiresInMinutes","locale"]}}"#,
+    )
+    .unwrap();
+    for loc in ["en", "vi"] {
+        let body = "code={{.code}} minutes={{.expiresInMinutes}} locale={{.locale}}";
+        std::fs::write(dir.join(format!("otp/{loc}.html")), body).unwrap();
+        std::fs::write(dir.join(format!("otp/{loc}.txt")), body).unwrap();
+        std::fs::write(dir.join(format!("otp/{loc}_subject.txt")), format!("subject {loc}")).unwrap();
+    }
+    dir
 }
 
 /// A verifier that answers the identity the test set, or fails.
@@ -377,6 +409,7 @@ pub struct Harness {
     pub legal: Arc<FakeLegal>,
     pub verifier: Arc<FakeVerifier>,
     pub mail: Arc<CaptureMailer>,
+    pub sms: Arc<CaptureSms>,
 }
 
 impl Harness {
@@ -394,6 +427,7 @@ impl Harness {
         })));
         let verifier = Arc::new(FakeVerifier::default());
         let mail = Arc::new(CaptureMailer::new());
+        let sms = Arc::new(CaptureSms::default());
         let db = Db::connect_lazy(&DbOptions::new("postgres://u:p@127.0.0.1:1/none")).unwrap();
         let cache_dyn: Arc<dyn Cache> = cache.clone();
         let cases = UseCases::new(Components {
@@ -406,10 +440,10 @@ impl Harness {
             tokens: Arc::new(NoTokens),
             guards: Arc::new(Guards::new()),
             mail: Arc::new(TemplatedMailer::new(
-                Renderer::new("/nonexistent"),
+                Renderer::new(template_dir()),
                 mail.clone(),
             )),
-            sms: Arc::new(NoSms),
+            sms: sms.clone(),
             analytics: Arc::new(NoopAnalytics),
             settings: Settings {
                 access_ttl: Duration::from_secs(900),
@@ -445,6 +479,7 @@ impl Harness {
             legal,
             verifier,
             mail,
+            sms,
         }
     }
 }

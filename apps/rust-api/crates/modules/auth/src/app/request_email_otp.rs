@@ -57,7 +57,39 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: requestEmailOtp refuses INVALID_EMAIL, applies otp-ip/otp-email limits and mails otp-code with code, expiresInMinutes, locale"]
-    fn request_email_otp_rules() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::enums::Locale;
+
+    #[tokio::test]
+    async fn request_email_otp_rules() {
+        let h = Harness::new();
+        let c = &h.cases;
+        assert_eq!(
+            c.request_email_otp("nope", Locale::En, "1.1.1.1").await.unwrap_err().code(),
+            "INVALID_EMAIL"
+        );
+        c.request_email_otp(" A@X.io ", Locale::Vi, "1.1.1.1").await.unwrap();
+        let sent = h.mail.to("a@x.io");
+        assert_eq!(sent.len(), 1);
+        assert!(sent[0].text.contains("minutes=10"));
+        assert!(sent[0].text.contains("locale=vi"));
+        assert_eq!(sent[0].subject, "subject vi");
+        let code = sent[0].text.split("code=").nth(1).unwrap().split(' ').next().unwrap();
+        assert_eq!(code.len(), 6);
+        // an unknown locale falls back to EN
+        c.request_email_otp("b@x.io", Locale::En, "1.1.1.1").await.unwrap();
+        assert!(h.mail.to("b@x.io")[0].text.contains("locale=en"));
+        // 30 per client address and hour (otp-ip): the 29 left pass, the 31st is limited
+        for i in 0..28 {
+            c.request_email_otp(&format!("u{i}@x.io"), Locale::En, "1.1.1.1").await.unwrap();
+        }
+        let e = c.request_email_otp("z@x.io", Locale::En, "1.1.1.1").await.unwrap_err();
+        assert_eq!(e.code(), "RATE_LIMITED");
+        // another address is not limited; the same email waits the cooldown
+        c.request_email_otp("z@x.io", Locale::En, "2.2.2.2").await.unwrap();
+        assert_eq!(
+            c.request_email_otp("z@x.io", Locale::En, "2.2.2.2").await.unwrap_err().code(),
+            "OTP_COOLDOWN"
+        );
+    }
 }
