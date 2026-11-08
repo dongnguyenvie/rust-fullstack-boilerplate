@@ -25,9 +25,13 @@ export function readOperations(text) {
   for (let i = start + 1; i < lines.length; i++) {
     const line = lines[i];
     if (!line.trim()) continue;
-    const indent = indentOf(line);
+    let indent = indentOf(line);
     if (indent === 0) break;
     const text = line.trim();
+    // The Rust contract (serde YAML) writes list items at the indent of their key; fold them to the
+    // indented style: items at 8, the fields of a parameter at 10.
+    if (indent === 6 && text.startsWith('- ')) indent = 8;
+    else if (indent === 8 && section === 'parameters' && param && !text.startsWith('- ')) indent = 10;
     if (indent === 2) {
       path = unquote(text.replace(/:$/, ''));
       op = null;

@@ -1,55 +1,50 @@
 /**
  * `core:enum`: a value set a client needs (ENG-104, ENG-127, ENG-128). It lives in
  * `packages/core/src/enums/<area>.enum.ts` and is mirrored with the same strings in
- * `apps/api/internal/enum/<area>.go` (`pnpm --filter api check:enums`, ENG-574).
+ * `apps/rust-api/crates/kernel/core/src/enums.rs` (`pnpm --filter rust-api check:enums`, ENG-574).
  */
 import { readdirSync } from 'node:fs';
 import { appendLine } from '../lib/edit.mjs';
-import {
-  GenError,
-  KEBAB,
-  PASCAL,
-  assertName,
-  kebab,
-  pascal,
-  sentence,
-  snake,
-  upperSnake,
-} from '../lib/names.mjs';
+import { GenError, KEBAB, PASCAL, assertName, kebab, pascal, sentence, upperSnake } from '../lib/names.mjs';
 
 const ENUMS = 'packages/core/src/enums';
-const GO_ENUMS = 'apps/api/internal/enum';
+const RUST_ENUMS = 'apps/rust-api/crates/kernel/core/src/enums.rs';
 
-/** The Go mirror of one enum: a string type, its constants and the `<Name>Values` list. */
-function goEnum(name, values, area) {
-  const consts = values.map((v) => `\t${name}${pascal(v.toLowerCase())} ${name} = "${v}"`).join('\n');
-  const list = values.map((v) => `${name}${pascal(v.toLowerCase())}`).join(', ');
-  return `// ${name} mirrors ${name} (packages/core enums/${area}.enum.ts).
-type ${name} string
+/** The Rust mirror of one enum (crates/kernel/core `enums.rs`): variants, `ALL` and `as_str`, rustfmt-shaped. */
+function rustEnum(name, values, area, description) {
+  const variant = (v) => pascal(v.toLowerCase());
+  const variants = values.map((v) => `    #[serde(rename = "${v}")]\n    ${variant(v)},`).join('\n');
+  const all = values.map((v) => `${name}::${variant(v)}`).join(', ');
+  const oneLine = `    pub const ALL: &'static [${name}] = &[${all}];`;
+  const allDecl =
+    oneLine.length <= 100 ? oneLine : `    pub const ALL: &'static [${name}] =\n        &[${all}];`;
+  const arms = values.map((v) => `            ${name}::${variant(v)} => "${v}",`).join('\n');
+  return `/// \`${name}\` (\`packages/core\` \`${area}.enum.ts\`).
+/// ${description}
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ${name} {
+${variants}
+}
 
-// ${name} values.
-const (
-${consts}
-)
+impl ${name} {
+    /// Every value, in declaration order.
+${allDecl}
 
-// ${name}Values lists every ${name}.
-var ${name}Values = []${name}{${list}}
+    /// The persisted string.
+    pub fn as_str(self) -> &'static str {
+        match self {
+${arms}
+        }
+    }
+}
 `;
 }
 
-/** Adds the Go mirror to `internal/enum/<area>.go`, creating the file with its mirror header. */
-function addGoMirror(plan, name, values, area) {
-  const rel = `${GO_ENUMS}/${snake(area)}.go`;
-  const body = goEnum(name, values, area);
-  if (!plan.exists(rel)) {
-    plan.create(
-      rel,
-      `// Code mirrored from packages/core/src/enums/${area}.enum.ts; keep the values in sync.\n\npackage enum\n\n${body}`,
-    );
-    return;
-  }
-  plan.edit(rel, (text) =>
-    new RegExp(`^type ${name} string$`, 'm').test(text) ? text : `${text.replace(/\s*$/, '')}\n\n${body}`,
+/** Appends the Rust mirror to `enums.rs` (the file exists; `check:enums` compares the value sets). */
+function addRustMirror(plan, name, values, area, description) {
+  const body = rustEnum(name, values, area, description);
+  plan.edit(RUST_ENUMS, (text) =>
+    new RegExp(`^pub enum ${name} \\{$`, 'm').test(text) ? text : `${text.replace(/\s*$/, '')}\n\n${body}`,
   );
 }
 
@@ -77,15 +72,15 @@ export function coreEnum(plan, [name], flags) {
     else {
       plan.create(
         rel,
-        `/**\n * ${sentence(area)} vocabularies. Stored as strings in the database; the API mirrors them in internal/enum.\n */\n\n${body}`,
+        `/**\n * ${sentence(area)} vocabularies. Stored as strings in the database; the Rust API mirrors them in enums.rs.\n */\n\n${body}`,
       );
       plan.edit(`${ENUMS}/index.ts`, (text) => appendLine(text, `export * from './${area}.enum';`));
     }
-    addGoMirror(plan, name, values, area);
+    addRustMirror(plan, name, values, area, description);
   }
 
   plan.next('pnpm --filter @repo/core build   (web and mobile read core from dist)');
   plan.next(
-    `type the field with enum.${name} and its values in the huma struct tag: enum:"${values.join(',')}" (ENG-127)`,
+    `type the field with the Rust ${name} (kernel core enums.rs), so the OpenAPI document lists its values (ENG-127)`,
   );
 }

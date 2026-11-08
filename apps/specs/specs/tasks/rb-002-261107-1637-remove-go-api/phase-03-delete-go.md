@@ -3,18 +3,21 @@ title: "RB-2.3 Delete apps/api and every Go script, gate, config and CI line"
 id: RB-2.3
 kind: phase
 plan: RB-2
-status: todo
+status: done
 area: infra
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-2-3
 blocked_by: [RB-2.1, RB-2.2]
 specs: []
 created: 2026-11-07
 updated: "2026-11-08"
 order: 3
+started: "2026-11-08"
+minutes: 6
+finished: "2026-11-08"
 ---
 
 # RB-2.3 Delete apps/api and every Go script, gate, config and CI line
@@ -61,7 +64,18 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 
 ## Notes
 
+- Deleted `apps/api`, `scripts/gen/targets/api.mjs` (+ its `api:*` registrations), Go root scripts (`check:go`, `gates:api`, `test:api`), `export:go`; `packages/email/scripts/export-go-templates.mjs` is **renamed** `export-templates.mjs` (it is the Rust export behind `export:rust`, so it cannot be deleted; default `--out` now the Rust mailer folder). `tasks.config.json` lost the `api` area gate and the Go toolchain line; `areas` still lists `api` so existing task files pass `pnpm task check`.
+- Outside "Files owned" but required by the gates: `scripts/gen/check.mjs` (Go samples removed; hooks now run over the `rsamples` Rust operations after `rust-api openapi`; gates use rust `check:enums` / `check:user-data` / `check:migrations`) and `scripts/gen/targets/core.mjs` (`core:enum` now mirrors into `kernel/core/src/enums.rs` instead of Go). Paged hook samples (`mySamples`, `adminSamples`) were dropped from gen:check because `rust:operation` has no paged form: *Tests needed*: a paged `rust:operation` sample for the page hooks.
+- Compose: `docker-compose.full-dev-deploy.yaml` migrate/api/worker now run the Rust image (`apps/rust-api/Dockerfile`, `cli migrate up`, `--worker=false`, `worker` entrypoint); `docker-compose.dev.yml` has no api service (comments only). CI image builds `apps/rust-api` with the Go gates job removed. Docker is not installed here, so `docker compose config` was not run.
+- Extra files edited outside *Files owned* (needed by the gates): `scripts/gen/check.mjs`, `scripts/gen/targets/core.mjs`, `scripts/gen/lib/openapi-op.mjs` (reads the list indent of the Rust YAML; the hook generators saw no tag before), `apps/rust-api/crates/kernel/config/src/lib.rs` (a test `include_str!` of the deleted `apps/api/.env.example` now reads `apps/rust-api/.env.example`).
+- All `gates:infra` (incl. `gen:check`), `typecheck:all`, `gates:rust`, `gates:core`, `gates:email`, `check:generated`, `check:docs`, `lint:spec` pass. `docker compose config` not run (no Docker here).
+- Left for RB-2.4 (grep hits): `CLAUDE.md`, `README.md`, `docs/new-project.md`, `docs/workflow.md`, `packages/email/README.md` (Wiring section names `apps/api`, `export:go`), `packages/repo-skills/IMPROVEMENTS.md` (history). Also stale "goose" wording in `apps/rust-api` comments / `.env.example`, `apps/rust-api/scripts/test-stack.sh` (still runs `go tool goose` in `apps/api`: needs `rb_bin_cli migrate up`) and `cluster-smoke.sh`.
+
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
 - 2026-11-08 blocked → todo
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 6m: apps/api and Go scripts, gen targets, CI and compose deleted; gen:check not run (disk full)
+- 2026-11-08 done → blocked (Nolan): only gate left: pnpm gen:check (gates:infra) could not run, disk full; code done
+- 2026-11-08 blocked → done (Nolan): apps/api, Go scripts, gen targets, CI and compose moved to Rust; all gates pass

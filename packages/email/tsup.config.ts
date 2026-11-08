@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsup';
 
 /**
- * CJS+ESM build of `dist/`, which `scripts/export-go-templates.mjs` renders into the Go mailer's
+ * CJS+ESM build of `dist/`, which `scripts/export-templates.mjs` renders into the Rust mailer's
  * templates and the other packages import. `packages/email` stays ESM/TSX source for the preview
  * server and the `react-email` CLI — only the compiled `dist/` is a public contract.
  *

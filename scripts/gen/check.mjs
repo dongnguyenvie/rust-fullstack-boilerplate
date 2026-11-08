@@ -7,10 +7,9 @@
  *    templates as they are now. Your checkout is never written to.
  * 2. Installs and generates there (`pnpm install --frozen-lockfile --prefer-offline`, `pnpm generate`).
  * 3. Generates one sample of every target (Rust module `rsamples` with operations, jobs, events and a
- *    component, Go module `samples`, enum `SampleKind`, hooks and
- *    composables over the sample operations, …), checks the Go module has the file set of the
- *    reference module `chats` (ENG-350, ENG-517), reruns each to show it adds nothing twice,
- *    regenerates `openapi.yaml` and both Orval clients, and has a screen call the sample hooks.
+ *    component, enum `SampleKind`, hooks and composables over the sample operations, …), reruns each
+ *    to show it adds nothing twice, regenerates `apps/rust-api/openapi.yaml` and both Orval clients,
+ *    and has a screen call the sample hooks.
  * 4. Runs the gates the samples touch (the Rust ones: fmt, clippy, check:structure, openapi), then removes the worktree (`--keep` leaves it for a look).
  *
  * It takes minutes, so it is not part of `typecheck:all`: run it after changing a generator
@@ -33,25 +32,9 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const keep = process.argv.includes('--keep');
 
-/** One sample per target, in dependency order (the API operations exist before the client hooks). */
+/** One sample per target, in dependency order (the Rust operations exist before the client hooks). */
 const SAMPLES = [
   ['core:enum', 'SampleKind', '--values', 'ALPHA,BETA', '--area', 'sample'],
-  ['api:module', 'samples'],
-  ['api:module', 'samplenotes', '--no-model'],
-  ['api:operation', 'samples', 'createSample', '--mutation'],
-  ['api:operation', 'samples', 'sample'],
-  ['api:operation', 'samples', 'sampleSettings', '--no-input'],
-  ['api:operation', 'samples', 'mySamples', '--paged'],
-  ['api:operation', 'samples', 'adminSamples', '--admin', '--paged', '--permission', 'SUPPORT_READ'],
-  ['api:operation', 'samples', 'adminSample', '--admin', '--permission', 'SUPPORT_READ'],
-  // Jobs (ENG-482..486): one with a payload, one on a schedule.
-  ['api:job', 'samples', 'send-digest'],
-  ['api:job', 'samples', 'nightly-recount', '--cron', '0 3 * * *'],
-  // Events (ENG-91): a listener in the same module, one in another module.
-  ['api:event', 'samples', 'created', '--listen', 'samples'],
-  ['api:event', 'samples', 'archived', '--listen', 'samplenotes'],
-  ['api:component', 'samplesearch', 'memory'],
-  ['api:migration', 'samples', 'add_sample_level'],
   ['web:feature', 'samples'],
   ['web:page', 'app/samples', '--layout', 'app', '--feature', 'samples'],
   ['web:admin-page', 'samples', '--permission', 'SUPPORT_READ', '--icon', 'FileText'],
@@ -85,23 +68,20 @@ const RUST_REFUSED = [
   [['rust:operation', 'rsamples', 'badMethod', 'fetch', '/rsamples/bad'], /method is one of/],
 ];
 /**
- * Hooks and composables over the sample operations (need `apps/api/openapi.yaml` with them): read,
- * one-shot read, page, write, none; the admin console's page and read. They add the `samples` /
- * `admin-samples` tags to both `orval.config.ts`.
+ * Hooks and composables over the sample operations (need `apps/rust-api/openapi.yaml` with the `rsamples` operations): read,
+ * one-shot read, page, write, none; the admin console's page and read. They add the `rsamples` /
+ * `admin-rsamples` tags to both `orval.config.ts`.
  */
 const HOOK_SAMPLES = [
-  ['mobile:hook', 'samples', 'use-sample-detail', '--operation', 'sample'],
-  ['mobile:hook', 'samples', 'use-create-sample', '--operation', 'createSample'],
-  ['mobile:hook', 'samples', 'use-my-samples', '--operation', 'mySamples'],
+  ['mobile:hook', 'samples', 'use-sample-detail', '--operation', 'rsample'],
+  ['mobile:hook', 'samples', 'use-create-sample', '--operation', 'createRsample'],
   ['mobile:hook', 'samples', 'use-sample-draft'],
-  ['web:composable', 'samples', 'use-sample', '--operation', 'sample'],
-  ['web:composable', 'samples', 'use-sample-lookup', '--operation', 'sample', '--get'],
-  ['web:composable', 'samples', 'use-sample-settings', '--operation', 'sampleSettings'],
-  ['web:composable', 'samples', 'use-create-sample', '--operation', 'createSample', '--export'],
-  ['web:composable', 'samples', 'use-my-samples', '--operation', 'mySamples'],
+  ['web:composable', 'samples', 'use-sample', '--operation', 'rsample'],
+  ['web:composable', 'samples', 'use-sample-lookup', '--operation', 'rsample', '--get'],
+  ['web:composable', 'samples', 'use-sample-settings', '--operation', 'rsampleSettings'],
+  ['web:composable', 'samples', 'use-create-sample', '--operation', 'createRsample', '--export'],
   ['web:composable', 'samples', 'use-sample-draft'],
-  ['web:composable', 'admin-samples', 'use-admin-samples', '--operation', 'adminSamples'],
-  ['web:composable', 'admin-samples', 'use-admin-sample', '--operation', 'adminSample'],
+  ['web:composable', 'admin-samples', 'use-admin-sample', '--operation', 'adminRsample'],
 ];
 /** Dry runs whose plan must name a file: what cannot be written without failing a gate. */
 const DRY_SAMPLES = [
@@ -110,16 +90,12 @@ const DRY_SAMPLES = [
 ];
 /** Refusals: a staff operation in a member feature, a member operation in the admin console. */
 const REFUSED = [
-  [['web:composable', 'samples', 'use-wrong', '--operation', 'adminSamples'], /staff operation/],
-  [['web:composable', 'admin-samples', 'use-wrong', '--operation', 'sample'], /member operation/],
-  [['mobile:hook', 'samples', 'use-wrong', '--operation', 'adminSamples'], /staff operation/],
+  [['web:composable', 'samples', 'use-wrong', '--operation', 'adminRsample'], /staff operation/],
+  [['web:composable', 'admin-samples', 'use-wrong', '--operation', 'rsample'], /member operation/],
+  [['mobile:hook', 'samples', 'use-wrong', '--operation', 'adminRsample'], /staff operation/],
 ];
 /** Files the samples must have written (beyond what the gates already compile). */
 const EXPECTED_FILES = [
-  'apps/api/module/samplenotes/model/errors.go',
-  'apps/api/component/samplesearch/samplesearchtest/suite.go',
-  'apps/api/component/samplesearch/memory/memory_test.go',
-  'apps/api/internal/enum/sample.go',
   'apps/rust-api/crates/modules/rsamples/src/app/send_digest_job.rs',
   'apps/rust-api/crates/modules/rsamples_port/src/lib.rs',
   'apps/rust-api/crates/modules/rsamplenotes/src/app/on_rsample_archived.rs',
@@ -131,14 +107,12 @@ const MOBILE_HOOK_USE = {
   file: 'apps/mobile/src/features/samples/screens/samples-screen.tsx',
   imports: [
     "import { useCreateSample } from '../hooks/use-create-sample';",
-    "import { useMySamples } from '../hooks/use-my-samples';",
     "import { useSampleDetail } from '../hooks/use-sample-detail';",
     "import { useSampleDraft } from '../hooks/use-sample-draft';",
   ],
-  calls: ["  void [useSampleDetail('sample'), useCreateSample(), useMySamples(), useSampleDraft()];"],
+  calls: ["  void [useSampleDetail('sample'), useCreateSample(), useSampleDraft()];"],
 };
 
-const API = ['pnpm', '--filter', 'api'];
 const RUST = ['pnpm', '--filter', 'rust-api'];
 const GATES = [
   ['names', 'pnpm', 'lint:names'],
@@ -147,14 +121,6 @@ const GATES = [
   ['web api layer', 'pnpm', 'check:api:web'],
   ['mobile api layer', 'pnpm', '--filter', 'mobile', 'check:api'],
   ['i18n (web + mobile)', 'pnpm', 'check:i18n'],
-  ['api format', ...API, 'format:check'],
-  ['api typecheck', ...API, 'typecheck'],
-  ['api lint', ...API, 'lint'],
-  ['api structure', ...API, 'check:structure'],
-  ['api openapi', ...API, 'check:openapi'],
-  ['api enums', ...API, 'check:enums'],
-  ['api user data', ...API, 'check:user-data'],
-  ['api migrations', ...API, 'check:migrations'],
   ['web typecheck', 'pnpm', '--filter', 'web', 'check-types'],
   ['mobile structure', 'pnpm', '--filter', 'mobile', 'check:structure'],
   ['mobile unused', 'pnpm', '--filter', 'mobile', 'lint:unused'],
@@ -165,29 +131,10 @@ const GATES = [
   ['rust structure', ...RUST, 'check:structure'],
   ['rust openapi with the samples', ...RUST, 'openapi'],
   ['rust schema names', ...RUST, 'check:schema-names'],
+  ['rust enums', ...RUST, 'check:enums'],
+  ['rust user data', ...RUST, 'check:user-data'],
+  ['rust migrations', ...RUST, 'check:migrations'],
 ];
-
-/**
- * ENG-350, ENG-517: `api:module samples` writes the file set of the reference module `chats`
- * (entity `sample` ↔ `message`, table `samples` ↔ `messages`): every file of the fresh module exists
- * there, so the generator and the reference cannot drift apart.
- */
-function sameShape(out) {
-  const prefix = 'apps/api/module/samples/';
-  const written = [...out.matchAll(/^created[^:]*:\s+(\S+)$/gm)]
-    .map((m) => m[1])
-    .filter((f) => f.startsWith(prefix))
-    .map((f) => f.slice(prefix.length));
-  const missing = written
-    .map((f) => f.replace(/\bsamples\.go$/, 'messages.go').replace(/\bsample\.go$/, 'message.go'))
-    .filter((f) => !existsSync(join(REPO_ROOT, 'apps/api/module/chats', f)));
-  const ok = written.length > 0 && missing.length === 0;
-  results.push({ label: 'api:module writes the file set of module/chats', ok });
-  console.log(
-    `  ${ok ? '✓' : '✗'} api:module samples writes the file set of module/chats${written.length ? '' : ' (no file written)'}`,
-  );
-  for (const f of missing) console.log(`      module/chats has no ${f}`);
-}
 
 const results = [];
 const t0 = Date.now();
@@ -296,25 +243,18 @@ try {
       `  ${failed ? '✗' : '✓'} rerun of ${batch.length} samples: ${failed ? `${failed} changed something` : 'nothing changed'} (${secs(start)})`,
     );
   };
-  let moduleOut = '';
-  for (const args of SAMPLES) {
-    const res = gen(args);
-    if (args[0] === 'api:module' && args[1] === 'samples') moduleOut = res.out;
-  }
-  sameShape(moduleOut);
+  for (const args of SAMPLES) gen(args);
   rerun(SAMPLES);
-  for (const [label, args] of [
-    ['build @repo/core (SampleKind)', ['--filter', '@repo/core', 'build']],
-    ['openapi.yaml with the sample operations', ['--filter', 'api', 'openapi']],
-  ])
-    step(label, dir, 'pnpm', args);
-  // The clients read the Rust contract (RB-2.1), but the Go samples (until RB-2.3) are the only
-  // ones with the client-hook operations: point that file at the Go document inside this worktree.
-  copyFileSync(join(dir, 'apps/api/openapi.yaml'), join(dir, 'apps/rust-api/openapi.yaml'));
-  for (const args of HOOK_SAMPLES) gen(args);
-  rerun(HOOK_SAMPLES);
   for (const args of RUST_SAMPLES) gen(args);
   rerun(RUST_SAMPLES);
+  // The clients read the Rust contract (RB-2.1): the hooks need the sample operations in it.
+  for (const [label, cmd, args] of [
+    ['build @repo/core (SampleKind)', 'pnpm', ['--filter', '@repo/core', 'build']],
+    ['openapi.yaml with the sample operations', 'pnpm', ['--filter', 'rust-api', 'openapi']],
+  ])
+    step(label, dir, cmd, args);
+  for (const args of HOOK_SAMPLES) gen(args);
+  rerun(HOOK_SAMPLES);
   for (const [args, expected] of RUST_REFUSED) {
     const res = sh(dir, 'node', ['scripts/gen/index.mjs', ...args]);
     const ok = res.status === 1 && expected.test(res.stderr);

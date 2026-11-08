@@ -10,7 +10,6 @@
   "commitFormat": "<area>: <what>",
   "fastChecks": "the gate command of the area (pnpm gates:<area>); pnpm format:check (markdown is formatted by hand)",
   "gates": {
-    "api": "pnpm gates:api",
     "rust": "pnpm gates:rust",
     "web": "pnpm gates:web",
     "mobile": "pnpm gates:mobile",
@@ -22,7 +21,6 @@
   },
   "toolchain": [
     "Node 24.22 from .nvmrc (`nvm use`, or put its bin first on PATH), pnpm 10",
-    "Go 1.27 (apps/api/go.mod) for apps/api (the Go API, kept until the Rust port replaces it)",
     "Rust stable through rustup (apps/rust-api/rust-toolchain.toml) for apps/rust-api",
     "after a pull or a fresh worktree: pnpm install && pnpm generate (no DB needed)"
   ],

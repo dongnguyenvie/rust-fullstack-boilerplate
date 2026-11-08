@@ -36,8 +36,6 @@ importers:
         specifier: ^2.9.4
         version: 2.11.10
 
-  apps/api: {}
-
   apps/mobile:
     dependencies:
       '@expo-google-fonts/fraunces':
@@ -14264,7 +14262,9 @@ snapshots:
       metro-runtime: 0.87.1
     transitivePeerDependencies:
       - '@babel/core'
+      - bufferutil
       - supports-color
+      - utf-8-validate
 
   '@react-native/normalize-colors@0.88.0': {}
 
