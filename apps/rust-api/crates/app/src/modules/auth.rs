@@ -13,8 +13,8 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
         Consumers {
             members: Arc::new(AuthUsers::new(deps)),
             legal: Arc::new(AuthAppConfig::new(deps)),
-            ban_list: Arc::new(AuthModeration),
-            appeals: Arc::new(AuthModeration),
+            ban_list: Arc::new(AuthModeration::new(deps)),
+            appeals: Arc::new(AuthModeration::new(deps)),
         },
     ))
 }

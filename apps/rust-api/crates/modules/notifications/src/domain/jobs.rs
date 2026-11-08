@@ -48,3 +48,36 @@ pub struct TicketRef {
     pub id: String,
     pub token: String,
 }
+
+/// `marketing.dispatch`: creates the deliveries of a campaign and queues their sends (MKT-12).
+pub const DISPATCH: &str = "marketing.dispatch";
+
+/// `marketing.send`: the send of one marketing email.
+pub const SEND: &str = "marketing.send";
+
+/// Retry budget of `marketing.send`; the last attempt marks the delivery FAILED (Go `SendAttempts`).
+pub const SEND_ATTEMPTS: u32 = 5;
+
+/// A dispatch scans the whole audience, so it may run long (Go `module.go`).
+pub const DISPATCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3600);
+
+/// The payload of `marketing.dispatch` (Go `DispatchJob`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DispatchPayload {
+    pub campaign_id: String,
+}
+
+/// The payload of `marketing.send` (Go `SendJob`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendPayload {
+    pub delivery_id: String,
+}
+
+/// How long after the dispatch the n-th send of a campaign is due: the sends are spread through
+/// the queue, `SENDS_PER_SECOND` apart (MKT-12), so any number of workers keeps the rate.
+pub fn send_delay(n: usize) -> std::time::Duration {
+    let ms = (n as u64).saturating_mul(1000) / u64::from(super::constants::SENDS_PER_SECOND);
+    std::time::Duration::from_millis(ms)
+}

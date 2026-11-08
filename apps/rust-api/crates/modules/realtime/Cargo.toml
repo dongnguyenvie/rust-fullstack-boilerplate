@@ -22,3 +22,4 @@ axum = { workspace = true, features = ["ws"] }
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
+rb_mod_moderation_port = { path = "../moderation_port" }

@@ -1,18 +1,34 @@
 //! `rb_mod_notifications` consumes the conversations of the chats module (ENG-583).
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
+use rb_mod_chats::ChatsProvider;
 use rb_mod_notifications::Chats;
 
-/// No conversation until the chats module is ported: every message push is skipped (nothing
-/// sends one before RB-7.4 either).
-pub struct NotificationsChats;
+/// The conversation reads of the chats provider. The viewing and unread reads wait for RB-7.5.
+pub struct NotificationsChats {
+    chats: Arc<ChatsProvider>,
+}
+
+impl NotificationsChats {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            chats: rb_mod_chats::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Chats for NotificationsChats {
-    // TODO(RB-7.4): whether the conversation exists and is open, through the chats port.
-    async fn conversation_open(&self, _conversation_id: &str) -> Result<Option<bool>, AppError> {
-        Ok(None)
+    async fn conversation_open(&self, conversation_id: &str) -> Result<Option<bool>, AppError> {
+        Ok(self
+            .chats
+            .conversation(conversation_id)
+            .await?
+            .map(|c| c.closed_at.is_none()))
     }
 
     // TODO(RB-7.5): whether the member has the conversation on screen, through the chats port.
