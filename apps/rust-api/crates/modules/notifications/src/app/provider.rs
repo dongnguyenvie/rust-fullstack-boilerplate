@@ -57,7 +57,48 @@ pub(super) async fn enqueue_push(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: send_push enqueues notifications.push with Go's PushJob JSON, the dedupe id and the delay"]
-    fn send_push_enqueues() {}
+    use super::*;
+    use crate::app::testing::Harness;
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn send_push_enqueues() {
+        let h = Harness::offline();
+        let p = NotificationsProvider::new(h.cases.clone());
+        let mut req = PushRequest {
+            kind: rb_mod_notifications_port::NotificationType::NewMessage,
+            recipient_id: "r1".into(),
+            actor_id: "a1".into(),
+            conversation_id: "c1".into(),
+            text: "hello".into(),
+            dedupe_id: "message-m1".into(),
+            delay: Some(Duration::from_secs(30)),
+        };
+        p.send_push(&req).await.unwrap();
+        let jobs = h.queue.named("notifications.push");
+        assert_eq!(jobs.len(), 1);
+        // Go's PushJob JSON
+        assert_eq!(
+            jobs[0].payload,
+            serde_json::json!({
+                "type": "new_message",
+                "recipientId": "r1",
+                "actorId": "a1",
+                "conversationId": "c1",
+                "text": "hello"
+            })
+        );
+        assert_eq!(jobs[0].opts.dedupe_id.as_deref(), Some("message-m1"));
+        assert_eq!(jobs[0].opts.delay, Some(Duration::from_secs(30)));
+
+        // no delay and no text: the keys are left out and the job runs now
+        req.delay = None;
+        req.text = String::new();
+        req.conversation_id = String::new();
+        p.send_push(&req).await.unwrap();
+        let jobs = h.queue.named("notifications.push");
+        assert_eq!(jobs[1].opts.delay, None);
+        assert!(jobs[1].payload.get("text").is_none());
+        assert!(jobs[1].payload.get("conversationId").is_none());
+    }
 }

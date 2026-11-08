@@ -222,7 +222,165 @@ impl Module for NotificationsModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the four operations under tag notifications; jobs() registers push (5 attempts, 10 s), receipts, the purge schedule, marketing.dispatch (1 h) and marketing.send (5 attempts) and the four listeners"]
-    fn router_operations() {}
+    use std::sync::Mutex;
+
+    use rb_kernel_platform::{EventRouter, JobRegistry, Module};
+
+    use super::NotificationsModule;
+    use crate::app::testing::Harness;
+
+    #[derive(Default)]
+    struct Routes(Mutex<Vec<(String, String)>>);
+
+    impl EventRouter for Routes {
+        fn route(&self, lane: &str, topic: &str) {
+            self.0.lock().unwrap().push((lane.into(), topic.into()));
+        }
+    }
+
+    #[tokio::test]
+    async fn router_operations() {
+        let h = Harness::offline();
+        let module = NotificationsModule {
+            cases: h.cases.clone(),
+        };
+        assert_eq!(module.name(), "notifications");
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", module.router())
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                    op["tags"].to_string(),
+                ));
+            }
+        }
+        ops.sort();
+        let got: Vec<(&str, &str, &str, &str)> = ops
+            .iter()
+            .map(|(m, p, o, t)| (m.as_str(), p.as_str(), o.as_str(), t.as_str()))
+            .collect();
+        let user = r#"["notifications"]"#;
+        let admin = r#"["admin-notifications"]"#;
+        let mut want = vec![
+            ("delete", "/v1/push-tokens", "unregisterPushToken", user),
+            ("post", "/v1/push-tokens", "registerPushToken", user),
+            (
+                "get",
+                "/v1/notification-preferences",
+                "notificationPreferences",
+                user,
+            ),
+            (
+                "patch",
+                "/v1/notification-preferences",
+                "updateNotificationPreferences",
+                user,
+            ),
+            (
+                "get",
+                "/v1/marketing-email-consent",
+                "marketingEmailConsent",
+                user,
+            ),
+            (
+                "put",
+                "/v1/marketing-email-consent",
+                "setMarketingEmailOptIn",
+                user,
+            ),
+            (
+                "post",
+                "/v1/marketing-email-unsubscriptions",
+                "unsubscribeMarketingEmail",
+                user,
+            ),
+            (
+                "get",
+                "/v1/admin/campaign-audiences",
+                "adminCampaignAudience",
+                admin,
+            ),
+            ("get", "/v1/admin/campaigns", "adminCampaigns", admin),
+            ("post", "/v1/admin/campaigns", "adminCreateCampaign", admin),
+            ("get", "/v1/admin/campaigns/{id}", "adminCampaign", admin),
+            (
+                "put",
+                "/v1/admin/campaigns/{id}",
+                "adminUpdateCampaign",
+                admin,
+            ),
+            (
+                "get",
+                "/v1/admin/campaigns/{id}/preview",
+                "adminCampaignPreview",
+                admin,
+            ),
+            (
+                "post",
+                "/v1/admin/campaigns/{id}/cancel",
+                "adminCancelCampaign",
+                admin,
+            ),
+            (
+                "post",
+                "/v1/admin/campaigns/{id}/schedule",
+                "adminScheduleCampaign",
+                admin,
+            ),
+            (
+                "post",
+                "/v1/admin/campaigns/{id}/test-send",
+                "adminTestSendCampaign",
+                admin,
+            ),
+        ];
+        want.sort();
+        assert_eq!(got, want);
+
+        // the jobs: push, receipts, the purge, the dispatch and the send, and one job per event
+        let routes = Routes::default();
+        let mut jobs = JobRegistry::new();
+        module.jobs(&mut jobs, &routes).unwrap();
+        jobs.check().unwrap();
+        let names: Vec<_> = jobs.names().collect();
+        assert_eq!(
+            names,
+            [
+                "marketing.dispatch",
+                "marketing.send",
+                "notifications.on-auth-signed-out",
+                "notifications.on-auth-signed-out-everywhere",
+                "notifications.on-chats-message-sent",
+                "notifications.on-users-deleted",
+                "notifications.on-users-purged",
+                "notifications.purge-stale-tokens",
+                "notifications.push",
+                "notifications.receipts",
+            ]
+        );
+        let mut topics: Vec<_> = routes
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(lane, t)| format!("{lane}/{t}"))
+            .collect();
+        topics.sort();
+        assert_eq!(
+            topics,
+            [
+                "notifications/auth.signedOut",
+                "notifications/auth.signedOutEverywhere",
+                "notifications/chats.messageSent",
+                "notifications/users.deleted",
+                "notifications/users.purged",
+            ]
+        );
+    }
 }

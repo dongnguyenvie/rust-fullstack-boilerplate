@@ -18,7 +18,44 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: the count equals the sum of the eligible pages of the segment"]
-    fn audience_size_rules() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::enums::CampaignSegment;
+
+    #[tokio::test]
+    async fn audience_size_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        assert_eq!(
+            h.cases
+                .admin_campaign_audience(CampaignSegment::AllOptedIn)
+                .await
+                .unwrap(),
+            0
+        );
+        h.audience_member(true).await;
+        h.audience_member(true).await;
+        h.audience_member(false).await;
+        // only the eligible members count
+        assert_eq!(
+            h.cases
+                .admin_campaign_audience(CampaignSegment::AllOptedIn)
+                .await
+                .unwrap(),
+            2
+        );
+        // a segment is a filter the account side applies
+        h.cases
+            .admin_campaign_audience(CampaignSegment::Inactive30Days)
+            .await
+            .unwrap();
+        assert!(
+            h.world
+                .queries
+                .lock()
+                .unwrap()
+                .last()
+                .unwrap()
+                .inactive_before
+                .is_some()
+        );
+    }
 }

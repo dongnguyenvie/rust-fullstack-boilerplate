@@ -71,10 +71,3 @@ pub(super) async fn register_push_token(
         .await?;
     Ok(Json(OkAckOutputBody::new(true)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/push-tokens stores the token, 400 INVALID_PUSH_TOKEN on a non-Expo token, 422 on empty or long token / deviceId or a bad platform, 401 without a session"]
-    fn register_push_token_http() {}
-}

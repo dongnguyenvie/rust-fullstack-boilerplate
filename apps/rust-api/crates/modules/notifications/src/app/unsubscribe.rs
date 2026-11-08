@@ -118,7 +118,98 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+    use crate::app::testing::{Harness, member};
+    use rb_kernel_testkit::fetch_i64;
+
+    /// Signed with the algorithm of Go `unsubscribeKey.sign` (HMAC-SHA256 of the member id bytes,
+    /// base64url without padding), key `GO_KEY`.
+    const GO_KEY: &str = "unsub-secret-go-vector";
+    const GO_USER: &str = "018f3b0e-7c1a-7b52-9d2e-4a1f6c3b8d90";
+    const GO_TOKEN: &str = "MDE4ZjNiMGUtN2MxYS03YjUyLTlkMmUtNGExZjZjM2I4ZDkw.7NHxM4yzcYCipojWzL_l5wAfiKKVuRW3imXHlyzO1BQ";
+
     #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: a token signed by the Go API (fixed vector) verifies; use case: a bad token is 400 INVALID_UNSUBSCRIBE_TOKEN, a non-uuid or unknown member is a no-op, a valid token opts the member out with source UNSUBSCRIBE_LINK"]
-    fn unsubscribe_go_vector() {}
+    fn unsubscribe_go_vector() {
+        // the token a Go API mailed verifies here, and ours is the same string
+        assert_eq!(
+            verify_unsubscribe_token(GO_KEY, GO_TOKEN).as_deref(),
+            Some(GO_USER)
+        );
+        assert_eq!(sign_unsubscribe_token(GO_KEY, GO_USER), GO_TOKEN);
+
+        // another key, a tampered id or mac, an empty token and a long one are nobody's
+        assert_eq!(verify_unsubscribe_token("other", GO_TOKEN), None);
+        let (id, mac) = GO_TOKEN.split_once('.').unwrap();
+        assert_eq!(
+            verify_unsubscribe_token(GO_KEY, &format!("{id}.{mac}x")),
+            None
+        );
+        assert_eq!(verify_unsubscribe_token(GO_KEY, &format!("{id}.")), None);
+        assert_eq!(verify_unsubscribe_token(GO_KEY, "nodot"), None);
+        assert_eq!(verify_unsubscribe_token(GO_KEY, ""), None);
+        assert_eq!(
+            verify_unsubscribe_token(GO_KEY, &"a".repeat(TOKEN_MAX + 1)),
+            None
+        );
+    }
+
+    #[tokio::test]
+    async fn unsubscribe_use_case() {
+        let Some(h) = Harness::with_db() else { return };
+        let key = "unsub-secret-unit-tests";
+        let meta = Meta::default();
+        let src = MarketingConsentSource::UnsubscribeLink;
+
+        // a bad token is 400 INVALID_UNSUBSCRIBE_TOKEN
+        let e = h
+            .cases
+            .unsubscribe("bad.token", src, &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (400, codes::INVALID_UNSUBSCRIBE_TOKEN)
+        );
+
+        // a non-uuid member and an unknown member change nothing
+        let odd = sign_unsubscribe_token(key, "not-a-uuid");
+        h.cases.unsubscribe(&odd, src, &meta).await.unwrap();
+        let ghost = ids::new_string();
+        h.cases
+            .unsubscribe(&sign_unsubscribe_token(key, &ghost), src, &meta)
+            .await
+            .unwrap();
+        let events = |u: &str| {
+            let db = h.db.clone();
+            let u = u.to_owned();
+            async move {
+                fetch_i64(
+                    &db,
+                    "SELECT count(*) FROM marketing_consent_events WHERE user_id = $1::uuid",
+                    &[u.as_str().into()],
+                )
+                .await
+            }
+        };
+        assert_eq!(events(&ghost).await, 0);
+
+        // a valid token opts the member out with source UNSUBSCRIBE_LINK
+        let uid = ids::new_string();
+        h.world
+            .members
+            .lock()
+            .unwrap()
+            .insert(uid.clone(), member(&uid, "u@x.dev", "en"));
+        h.cases
+            .set_marketing_consent(&uid, true, MarketingConsentSource::Settings, &meta)
+            .await
+            .unwrap();
+        h.cases
+            .unsubscribe(&sign_unsubscribe_token(key, &uid), src, &meta)
+            .await
+            .unwrap();
+        let c = h.cases.marketing_consent(&uid).await.unwrap();
+        assert!(!c.opt_in);
+        assert_eq!(c.source, Some(src));
+    }
 }

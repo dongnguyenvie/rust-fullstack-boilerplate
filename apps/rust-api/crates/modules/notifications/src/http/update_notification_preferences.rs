@@ -38,10 +38,3 @@ pub(super) async fn update_notification_preferences(
         .await?;
     Ok(Json(p.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: PATCH /v1/notification-preferences sets newMessage and returns all toggles; an empty body keeps them; 422 on an unknown field"]
-    fn update_notification_preferences_http() {}
-}
