@@ -2,15 +2,26 @@
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
 use rb_mod_photos::app::Blocks;
+use rb_mod_safety::SafetyProvider;
 
-/// No block until the safety module is ported.
-pub struct PhotosSafety;
+/// The block reads of the safety provider.
+pub struct PhotosSafety {
+    safety: SafetyProvider,
+}
+
+impl PhotosSafety {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            safety: rb_mod_safety::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Blocks for PhotosSafety {
-    // TODO(RB-7.2): whether two members are in a block either way, through the safety port.
-    async fn is_blocked(&self, _a: &str, _b: &str) -> Result<bool, AppError> {
-        Ok(false)
+    async fn is_blocked(&self, a: &str, b: &str) -> Result<bool, AppError> {
+        self.safety.is_blocked(a, b).await
     }
 }

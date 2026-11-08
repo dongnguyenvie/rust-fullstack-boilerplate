@@ -3,18 +3,21 @@ title: "RB-5.4 Module notifications: marketing email consent, unsubscribe, email
 id: RB-5.4
 kind: phase
 plan: RB-5
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-4
 blocked_by: [RB-5.3]
 specs: [MKT-1, MKT-14]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 4
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 6
 ---
 
 # RB-5.4 Module notifications: marketing email consent, unsubscribe, email webhooks
@@ -71,3 +74,6 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 6m: Ported marketingEmailConsent (GET), setMarketingEmailOptIn (PUT /v1/marketing-email-consent) and unsubscribeMarketingEmail (POST /v1/marketing-email-unsubscriptions, per-IP 30/h limit), plus plain webhooks /v1/email/unsubscribe, /v1/email/events, /v1/email/events/ses (SNS signature, bounded cert fetch ENG-568; not in OpenAPI). Unsubscribe token same as Go (b64url(userId).b64url(HMAC-SHA256), MARKETING_UNSUBSCRIBE_SECRET, no expiry). New pin aws-lc-rs =1.19.0 (already in tree; SHA-1/SHA-256 PKCS1 verify, rsa crate clashes with digest 0.11). Edits outside owned files: notifications app/mod, ports (MailMembers), listeners (on_user_purged deletes consent data, MKT-6), http/mod, lib.rs, Cargo.toml, app adapters notifications_users + modules/notifications, admin mod.rs/infra mod.rs cargo fmt only. check:rust-contract: only the shared OkOutputBody vs OKOutputBody name differs (pre-existing for all ok ops). campaign_deliveries is written by RB-5.5. Tests needed: ignore stubs in app/unsubscribe.rs, app/provider_event.rs, app/sns_events.rs, app/verify_sns.rs, http/marketing_email_consent.rs, http/set_marketing_email_opt_in.rs, http/unsubscribe_marketing_email.rs, http/webhooks.rs (token round trip, suppression, SNS cert URL checks, rate limit, 401 paths).

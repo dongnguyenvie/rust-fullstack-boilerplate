@@ -34,6 +34,13 @@ impl UsersPhotos {
     }
 }
 
+impl UsersPhotos {
+    /// The photos provider, for the other adapters that read photos with inert consumers.
+    pub(crate) fn provider(&self) -> Arc<PhotosProvider> {
+        self.photos.clone()
+    }
+}
+
 #[async_trait]
 impl Photos for UsersPhotos {
     async fn first_photo_urls(&self, ids: &[String]) -> Result<HashMap<String, String>, AppError> {

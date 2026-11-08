@@ -1,12 +1,13 @@
 //! `rb_mod_notifications` consumes the members of the users module (ENG-583, Go
 //! `adapters_notifications.go`): the push gate's accounts and the locale of a registered token.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
-use rb_mod_notifications::{Accounts, PushAccount};
+use rb_mod_notifications::{Accounts, MailMember, MailMembers, PushAccount};
 use rb_mod_users::{NotificationsReadsProvider, SafetyReadsProvider, UsersModule};
 
 /// The users reads as the notifications module's [`Accounts`].
@@ -41,5 +42,16 @@ impl Accounts for NotificationsUsers {
     async fn locale(&self, id: &str) -> Result<Option<String>, AppError> {
         let mut found = self.mail.mail_members(&[id.to_owned()]).await?;
         Ok(found.remove(id).map(|m| m.locale))
+    }
+}
+
+#[async_trait]
+impl MailMembers for NotificationsUsers {
+    async fn mail_members(&self, ids: &[String]) -> Result<HashMap<String, MailMember>, AppError> {
+        self.mail.mail_members(ids).await
+    }
+
+    async fn mail_member_id_by_email(&self, email: &str) -> Result<Option<String>, AppError> {
+        self.mail.mail_member_id_by_email(email).await
     }
 }

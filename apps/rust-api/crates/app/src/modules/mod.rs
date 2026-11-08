@@ -19,6 +19,7 @@ mod files;
 mod notifications;
 mod photos;
 mod realtime;
+mod safety;
 mod support;
 mod users;
 
@@ -36,5 +37,6 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         support::module(deps),
         photos::module(deps),
         notifications::module(deps),
+        safety::module(deps),
     ]
 }

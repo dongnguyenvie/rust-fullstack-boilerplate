@@ -1,0 +1,93 @@
+//! `rb_mod_safety`: blocks, reports with evidence, flags and the auto-hide (safety.md SAF-1..40).
+//!
+//! Layout every module follows (RB-1 Design):
+//! - [`domain`]: entities and rules, no IO.
+//! - [`app`]: one use case per file on [`app::UseCases`].
+//! - [`infra`]: the sqlx repository.
+//! - [`http`]: one file per operation (handler, query / path / body DTOs), plus the router.
+//!
+//! Port of Go `apps/api/module/safety` (RB-7.2).
+//!
+//! `SafetyModule::new` only wires structs: no query, no dial (the offline build of
+//! `rb_bin_cli openapi` calls it).
+
+pub mod app;
+pub mod domain;
+pub mod http;
+pub mod infra;
+
+use std::sync::Arc;
+
+use rb_infra_events::{Delivery, listen};
+use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
+use rb_mod_users_port::{PURGED, Purged};
+
+pub use crate::app::{
+    ChatMessage, Consumers, Conversations, Export, ExportBlock, ExportReport, Members,
+    ModerationRepository, Objects, ProfileText, SafetyProvider, Snapshots, SourcePhoto,
+};
+use crate::app::{Components, UseCases};
+use crate::domain::constants::LANE;
+
+/// The module name: the tag of its operations and its job lane.
+pub const NAME: &str = "safety";
+
+/// The cross-module surface of safety, built from `Deps` alone: the adapters of users and
+/// notifications use it without waiting for the consumers safety itself needs (ENG-583).
+pub fn provider(deps: &Deps) -> SafetyProvider {
+    SafetyProvider::new(
+        Arc::new(infra::PgStore),
+        Arc::new(infra::PgStore),
+        deps.db.clone(),
+        deps.clock.clone(),
+        deps.events.clone(),
+    )
+}
+
+/// The safety module, built once at boot by `rb_app::modules::safety`.
+pub struct SafetyModule {
+    cases: Arc<UseCases>,
+}
+
+impl SafetyModule {
+    /// Wires the use cases on the shared components and the consumed providers.
+    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
+        Self {
+            cases: Arc::new(UseCases::new(Components {
+                core: provider(deps),
+                db: deps.db.clone(),
+                clock: deps.clock.clone(),
+                events: deps.events.clone(),
+                limiter: deps.ratelimit.clone(),
+                guards: deps.guards.clone(),
+                consumers,
+            })),
+        }
+    }
+}
+
+impl Module for SafetyModule {
+    fn name(&self) -> &'static str {
+        NAME
+    }
+
+    fn router(&self) -> ModuleRouter {
+        http::router(self.cases.clone())
+    }
+
+    fn jobs(&self, jobs: &mut JobRegistry, outbox: &dyn EventRouter) -> Result<(), QueueError> {
+        let cases = self.cases.clone();
+        listen(jobs, outbox, LANE, PURGED, move |e: Purged, _: Delivery| {
+            let cases = cases.clone();
+            async move { cases.on_user_purged(&e.user_id).await }
+        })?;
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: router exposes blockUser and reportUser under tag safety; jobs() registers the users.purged listener on lane safety"]
+    fn router_operations() {}
+}
