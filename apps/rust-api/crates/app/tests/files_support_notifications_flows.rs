@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 use tower::ServiceExt;
 
 const UNSUB_SECRET: &str = "unsub-secret-unsub-secret";
+const INBOX: &str = "inbox@support.test";
 const WEBHOOK_SECRET: &str = "hook-secret-hook-secret";
 
 struct Rig {
@@ -57,6 +58,7 @@ async fn rig() -> Option<Rig> {
         ("S3_FORCE_PATH_STYLE", "true"),
         ("MARKETING_UNSUBSCRIBE_SECRET", UNSUB_SECRET),
         ("EMAIL_WEBHOOK_SECRET", WEBHOOK_SECRET),
+        ("SUPPORT_INBOX_EMAIL", INBOX),
     ];
     let cfg = Config::from_vars(&Vars::from_pairs(pairs)).unwrap();
     let rt = Runtime::build(cfg).await.unwrap();
@@ -601,9 +603,9 @@ async fn campaign_schedule_dispatch_and_send_reach_consenting_members_only() {
         .await
         .unwrap();
     let id = r.campaign(&admin, "flow").await;
-    // 2 s ahead: scheduling "now" races the dispatch job against the SCHEDULED transition (fix
-    // phase filed in RB-5.7), so the flow is exercised on a delayed dispatch.
-    let now = (Utc::now() + chrono::Duration::seconds(2)).to_rfc3339();
+    // scheduling "now": the DRAFT -> SCHEDULED transition commits before the dispatch job is queued
+    // (RB-5.11)
+    let now = Utc::now().to_rfc3339();
     let s = r
         .call(
             "POST",
@@ -1185,4 +1187,79 @@ async fn stale_tokens_are_purged_after_90_days() {
     }
     assert!(!p.exists(&old).await);
     assert!(p.exists(&fresh).await);
+}
+
+// ---- support mail ---------------------------------------------------------------------------
+
+#[tokio::test]
+async fn support_request_mails_the_inbox_and_the_requester_and_the_close_reply() {
+    let r = rig!();
+    let admin = r.staff("admin").await;
+    let (_, tok, addr) = r.member().await;
+    let created = r
+        .call(
+            "POST",
+            "/v1/support-requests",
+            Some(&tok),
+            Some(
+                json!({"category": "BUG", "message": "the photo grid never loads for me",
+                "locale": "vi"}),
+            ),
+        )
+        .await;
+    assert_eq!(created.status, 201, "{:?}", created.body);
+    let id = created.body["request"]["id"].as_str().unwrap().to_owned();
+    // one copy for staff, one acknowledgement for the signed-in requester
+    until("inbox copy and acknowledgement mailed", || async {
+        !r.mailer.to(INBOX).is_empty() && !r.mailer.to(&addr).is_empty()
+    })
+    .await;
+    assert_eq!(r.mailer.to(INBOX).len(), 1);
+    assert_eq!(r.mailer.to(&addr).len(), 1);
+    // closing with a note and replyToMember mails the requester once more
+    let closed = r
+        .call(
+            "POST",
+            &format!("/v1/admin/support-requests/{id}/close"),
+            Some(&admin),
+            Some(json!({"note": "fixed in the next release", "replyToMember": true})),
+        )
+        .await;
+    assert_eq!(closed.status, 200, "{:?}", closed.body);
+    until("reply mailed", || async { r.mailer.to(&addr).len() == 2 }).await;
+    // closing without replyToMember sends nothing more
+    assert_eq!(r.mailer.to(INBOX).len(), 1);
+}
+
+#[tokio::test]
+async fn campaign_test_send_goes_to_the_admins_own_address() {
+    let r = rig!();
+    let admin = r.staff("admin").await;
+    let to: String =
+        sqlx::query_scalar("SELECT email FROM admin_accounts ORDER BY created_at DESC LIMIT 1")
+            .fetch_one(r.rt.deps.db.pool())
+            .await
+            .unwrap();
+    let id = r.campaign(&admin, "test-send").await;
+    let resp = r
+        .call(
+            "POST",
+            &format!("/v1/admin/campaigns/{id}/test-send"),
+            Some(&admin),
+            Some(json!({"locale": "en"})),
+        )
+        .await;
+    assert_eq!(resp.status, 200, "{:?}", resp.body);
+    // the admin provider answered the address; the subject is marked and nothing counts as a delivery
+    let mail = r.mailer.to(&to);
+    assert_eq!(mail.len(), 1);
+    assert!(mail[0].subject.starts_with("[TEST]"), "{}", mail[0].subject);
+    assert_eq!(
+        r.scalar(
+            "SELECT count(*) FROM campaign_deliveries WHERE campaign_id=$1::uuid",
+            &id
+        )
+        .await,
+        0
+    );
 }

@@ -3,7 +3,7 @@ title: "RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listene
 id: RB-5.7
 kind: phase
 plan: RB-5
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 7
 started: "2026-11-08"
 rerun: yes
 minutes: 21
+finished: "2026-11-08"
 ---
 
 # RB-5.7 Tests B: uploads, push delivery, webhooks, campaign jobs, listeners
@@ -69,6 +70,8 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - Covered: `crates/app/tests/files_support_notifications_flows.rs` (13 tests, real DB, memory queue, fake S3/push/mail in `kernel/testkit/src/doubles.rs`): upload→confirm→cleanup, push gate/delivery/receipts/retry/stale purge, the three email webhooks, campaign schedule→dispatch→send (consenting only), cancel, the four listeners with replay. Unit tests filled: `is_expo_token`, `push_text_for`, `is_sns_host`.
 - Fix phase RB-5.11: scheduling a campaign for "now" races the dispatch job against the DRAFT→SCHEDULED transition (job lost; same order in Go). The flow test schedules 2 s ahead.
 - Not done (time): about 70 per-module `#[ignore]` stubs now say they are deferred and point at the flows; support mail flow, go_parity additions and the notifications_admin adapter stub remain for a follow-up test ticket. FILE_MISMATCH is HTTP 400 as in Go.
+- Part 2 (2026-11-08): RB-5.11 verified: `campaign_schedule_dispatch_and_send_reach_consenting_members_only` now schedules "now" and passes. Added `support_request_mails_the_inbox_and_the_requester_and_the_close_reply`, `campaign_test_send_goes_to_the_admins_own_address` (covers the notifications_admin adapter, stub points at it) and `go_and_rust_files_support_notifications_answer_the_same` in go_parity (compiles, skipped without both APIs: no Go 1.27 / disk for a Go build here). 15 flow tests green. `rb_infra_realtime` (3 runs) and `rb_app run` (3 runs) pass when the machine is not loaded: they fail only under load (timing). Mail templates must be generated first (`pnpm generate`), otherwise marketing.send retries on "mail templates not generated".
+- Remaining stubs (follow-up RB-5.12): notifications 51, support 14, files 6, all pointing at the flows. Workspace suite: only 2 failures, both outside this scope and not filed here: `admin_http metrics_report_contract_and_refusals` (admin_http.rs:934, `metrics=SIGN_UPS&metrics=DAU&platform=IOS` returns 1 metric, test expects 2; admin metrics, already seen in check:rust-contract) and `rb_mod_chats repository list_conversations_orders_by_activity_and_pages` (repository.rs:298, 0 conversations listed, 3 expected).
 - Environment: Docker was off, tests ran on Homebrew Postgres (port 55757, db rb_5_7). The disk was full twice (shared target); old test binaries deleted. `check:rust-contract` shows differences outside this scope (admin metrics/users/reports, AuditEntry, MemberStatusChoice); `rb_infra_realtime` hub timing tests and `rb_app run_boots_and_shuts_down` fail on the loaded machine, untouched by this ticket.
 
 ## Log
@@ -76,3 +79,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 waiting for RB-5.10 too
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-5.11
+- 2026-11-08 blocked → done (Nolan): 15 flow tests (uploads, push, webhooks, campaign now-schedule, support mail, test-send, listeners) green; go_parity case added; stubs left in RB-5.12
