@@ -19,7 +19,7 @@ app, the public legal pages and the admin console. Map, reasons and worked examp
    default imports (ENG-382).
 5. A component used by one page sits next to its view; by two pages with a domain, in
    `features/<x>/components/`; without a domain, in `shared/` (ENG-462).
-6. The API is called only through the service layer Orval generates from `apps/api/openapi.yaml`
+6. The API is called only through the service layer Orval generates from `apps/rust-api/openapi.yaml`
    into `core/api/__generated__/{member,admin}/<tag>/` (`pnpm --filter web api:generate`); no
    hand-written URL, `fetch` or payload type outside `core/api` (ENG-131, ENG-430).
 7. Only composables, `*-api.ts` topic files, stores, plugins and server routes call services

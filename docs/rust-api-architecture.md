@@ -2,9 +2,8 @@
 
 Where code goes in `apps/rust-api` and why. The rules are `ENG-580..599` in
 `apps/specs/specs/boilerplate/engineering.md` (section *Rust API*); this page is the map and the
-procedure, never a second copy of a rule. Business behaviour is in the module specs and in the Go
-API it is ported from ([`api-architecture.md`](api-architecture.md)): the Rust API does what they
-say, with a layout that follows Rust, not Go (plan RB-1 *Design*).
+procedure, never a second copy of a rule. Business behaviour is in the module specs: the API does
+what they say (plan RB-1 *Design* for the layout).
 
 ## Layout (ENG-580, ENG-595)
 
@@ -76,11 +75,11 @@ modules/<m>/src/
   the same lines (ENG-537). `pnpm gen rust:module` writes both.
 - *Guards* (ENG-584, ENG-585): `Deps::guards` is one `rb_kernel_http::Guards` holding the member and
   staff validators, bound after the modules are built (auth `bind_member`, admin `bind_admin`; a
-  second bind is a boot error), as Go `middleware.Guards`. A handler takes `MemberAuth` or
+  second bind is a boot error). A handler takes `MemberAuth` or
   `AdminAuth`, which reads `Authorization: Bearer`; a missing or non-bearer header is 401
   `UNAUTHENTICATED`, no bound validator 500, a refusal is the validator's own code. The module's
   state implements `GuardState`, and the operation declares `security(("memberBearer" = []))` or
-  `security(("adminBearer" = []))`, the Go scheme names.
+  `security(("adminBearer" = []))`.
 - Processes: `rb_bin_api` serves HTTP and, in `DEPLOY_MODE=single` with `--worker` on, also the
   workers, the events relay and the schedules; `rb_bin_worker` runs those without HTTP (cluster);
   `rb_bin_cli` has `openapi` (no database, no network) and `seed`. Only `bins/*` use `anyhow`.
@@ -98,7 +97,7 @@ provider call) once, after the outermost commit. Dropping a `Tx` rolls back.
 
 A component is `infra/<x>`: one object-safe async trait every caller uses and one module per driver
 behind a cargo feature (`memory`, `redis`, `postgres`, `smtp`, `log`, `s3`…). `rb_app/drivers.rs`
-picks the driver from the same env value as Go (`CACHE_DRIVER`, `QUEUE_DRIVER`, `<X>_PROVIDER`).
+picks the driver from an env value (`CACHE_DRIVER`, `QUEUE_DRIVER`, `<X>_PROVIDER`).
 Every driver passes one shared `contract` suite. A library is widely used in production, never a
 pre-release, pinned exact once in `[workspace.dependencies]`, and its types never cross a module's
 public API. A new component starts from `pnpm gen rust:component <name> <driver>`.
@@ -107,7 +106,7 @@ public API. A new component starts from `pnpm gen rust:component <name> <driver>
 
 Every client-visible refusal is `rb_kernel_core::AppError` built by a constructor in the module's
 `domain/errors.rs` over the shared `codes` (the same strings as `@repo/core` `ErrorCode`, checked by
-`check:enums`). The body is the Go `Problem` shape (`title` is the HTTP status text, `code` is what
+`check:enums`). The body is the `Problem` shape (`title` is the HTTP status text, `code` is what
 clients branch on, field details under `errors`, code-specific members under `extra`). A request the
 schema refuses is 422 `VALIDATION_FAILED`; anything unexpected is 500 `INTERNAL` with the request
 id.
@@ -118,25 +117,25 @@ Jobs run on apalis behind `rb_infra_queue` (`Queue`, `JobRegistry`); names are
 `<module>.<job-kebab>`, declared in `domain/jobs.rs` with one payload struct each; only `app` use
 cases enqueue, and `Module::jobs` registers one thin handler per name (a declared name without a
 handler fails boot). Schedules are `registry.schedule(id, cron, job)`. A domain event is
-`<module>.<pastTenseCamel>`, published into the Go `outbox_events` table in the caller's
+`<module>.<pastTenseCamel>`, published into the `outbox_events` table in the caller's
 transaction; the relay (worker role) fans it out to listener jobs, registered with
 `rb_infra_events::listen` in the listener's own `jobs()`. Never run background work in a task a
 request spawns. Start from `pnpm gen rust:job` and `pnpm gen rust:event`.
 
 ## Realtime (ENG-590)
 
-`rb_infra_realtime` is the WebSocket hub with the Go wire behaviour. Modules announce through
+`rb_infra_realtime` is the WebSocket hub with the wire behaviour of ENG-590. Modules announce through
 `deps.realtime` (and end sockets with `deps.realtime_closer`), after commit; only the realtime
 module uses `deps.hub` for the upgrade route, which is outside the OpenAPI contract.
 
-## Contract and schema during the port (ENG-592, ENG-593)
+## Contract and schema (ENG-592, ENG-593)
 
-The Go API is the contract and schema source until the plan that removes it. Every Rust operation
-equals its Go one (method, path, `operationId`, tag, parameters, schemas, problem codes); schemas
-keep the Go names with `#[schema(as = …)]`. `pnpm check:rust-contract` compares
-`apps/rust-api/openapi.yaml` (from `pnpm --filter rust-api openapi`, part of `pnpm generate`) with
-`apps/api/openapi.yaml`; a Go operation Rust does not serve yet is counted, not failed. The Rust API
-owns no migration: a schema change is a goose migration in `apps/api` (ENG-400).
+The Rust API writes the contract: `apps/rust-api/openapi.yaml` comes from
+`pnpm --filter rust-api openapi` (part of `pnpm generate`, gitignored) and both Orval outputs read
+it. Schemas are named with `#[schema(as = …)]`, unique across modules. The schema is the sqlx
+migrations in `apps/rust-api/migrations` (one baseline, then one file per change), applied by
+`pnpm --filter rust-api db:migrate` (`rb_bin_cli migrate up`) and seeded by
+`pnpm --filter rust-api seed` (ENG-400, ENG-550).
 
 ## Checks and gates (ENG-594)
 
@@ -144,7 +143,8 @@ owns no migration: a schema change is a goose migration in `apps/api` (ENG-400).
 |---|---|
 | `pnpm check:rust` | `cargo fmt --check`, clippy `-D warnings`, `cargo check`, `check:structure` |
 | `pnpm gates:rust` | `check:rust`, `lint:names`, `format:check` |
-| `pnpm check:rust-contract` | operations equal the Go contract |
+| `pnpm --filter rust-api check:migrations` | migration names, one baseline, no edit of a published file (ENG-550) |
+| `pnpm --filter rust-api check:user-data` | every table with a member id is in the users registry (ENG-129) |
 | `pnpm --filter rust-api check:enums` | enums and codes equal `packages/core` (ENG-596) |
 | `pnpm --filter rust-api check:schema-names` | no two `ToSchema` types under one name |
 | `pnpm gen:check` | the generators still produce code that passes the gates |
@@ -168,34 +168,35 @@ Generate, then fill in the `TODO`s; do not copy a neighbour.
 
 ## Worked example: `appconfig`
 
-`crates/modules/appconfig` (`rb_mod_appconfig`) ports the public reads `appStatus`,
-`legalDocumentVersions` and `legalDocument` of Go `apps/api/module/appconfig`.
+`crates/modules/appconfig` (`rb_mod_appconfig`) serves the public reads `appStatus`,
+`legalDocumentVersions` and `legalDocument`.
 `app/ports.rs` holds the repository trait, `infra/store.rs` implements it with runtime
 `sqlx::query_as`, `app/legal_provider.rs` is what other modules consume through
 `rb_mod_appconfig_port`, `http/` has one file per operation, and `crates/app/src/modules/appconfig.rs`
 is its registration. It has no consumer traits, jobs or events; read the generated sample of
 `pnpm gen rust:module` for those.
 
-## Port a Go module
+## Add a module
 
-1. **Spec first** (ENG-531): read the module's spec and Go code; behaviour the spec lacks is written
-   into the spec in the same commit; `pnpm lint:spec`.
-2. **Contract from Go**: list the module's operations in `apps/api/openapi.yaml` (operationId, tag,
-   path, schemas, problem codes); a Rust operation copies them exactly (ENG-592).
-3. `pnpm gen rust:module <name>`, then `pnpm gen rust:operation …` for each operation, `rust:job`,
-   `rust:event` for each job and event the Go module has (same names and lanes).
+1. **Spec first** (ENG-531): the module's spec and its business rules are written (or changed) in
+   `apps/specs/specs/boilerplate/` in the same commit; `pnpm lint:spec`.
+2. **Contract**: decide the operations (operationId, tag, path, schemas, problem codes) by
+   ENG-58..66 and ENG-592.
+3. `pnpm gen rust:module <name>`, then `pnpm gen rust:operation …` for each operation, `rust:job`
+   and `rust:event` for each job and event.
 4. **Domain**: entities, errors (constructors over the shared codes), constants, event and job
    declarations in `domain/`; limits and enums a client needs come from `packages/core`
    (ENG-596; add the Rust mirror and run `check:enums`).
 5. **Use cases** in `app/`, one per file; declare the traits they need, the repository and the
    consumer traits for other modules (ENG-583); transactions as in ENG-586.
-6. **Repositories** in `infra/` on the same tables and columns as Go (ENG-593): runtime queries,
-   `FromRow`, `rb_kernel_db::Conn`.
+6. **Schema**: a table is a new migration (`pnpm gen rust:migration <module> <what>`, ENG-400,
+   ENG-593); a table with a member id is listed in the users registry (ENG-129). **Repositories**
+   in `infra/`: runtime queries, `FromRow`, `rb_kernel_db::Conn`.
 7. **Ports**: if another module consumes this one, fill `<name>_port` (DTOs, topics, payloads); for a
    provider this module consumes, write the adapter in `crates/app/src/adapters/` or a no-op with
    `// TODO(<task id>)`.
 8. **Wire**: the generator added the registration file and list line; keep dependency order.
-9. **Checks**: `pnpm generate`, `pnpm check:rust-contract`, `pnpm --filter rust-api check:enums`,
-   `check:schema-names`, `pnpm gates:rust`.
+9. **Checks**: `pnpm generate`, `pnpm --filter rust-api check:enums`, `check:schema-names`,
+   `check:migrations`, `check:user-data`, `pnpm gates:rust`.
 10. **Tests** belong to the plan's test phase (ENG-441): leave `#[ignore = "test ticket: <scenario>"]`
     stubs next to the code and list them in the ticket's Notes.

@@ -137,7 +137,7 @@ access in hooks lets a screen be read top to bottom as layout.
 | A date | `src/shared/utils/format-date.ts` | ENG-153 |
 | An upload | `uploadMedia` from `src/core/upload.ts` | ENG-342 |
 | A list row, field, primitive | `SettingsRow`, `ui/input`, `src/shared/ui/*` | ENG-107 |
-| An API call | nothing to write: the tag module Orval generates from `apps/api/openapi.yaml` | ENG-230 |
+| An API call | nothing to write: the tag module Orval generates from `apps/rust-api/openapi.yaml` | ENG-230 |
 
 ## Generators
 
@@ -148,14 +148,14 @@ pnpm gen mobile:hook badges use-my-badges --operation myBadges   # hooks/use-my-
 ```
 
 `mobile:feature` creates a folder (`screens/`, `components/`, `hooks/`) only when it writes a file
-into it. `mobile:hook` with `--operation <operationId>` reads `apps/api/openapi.yaml`, adds the
+into it. `mobile:hook` with `--operation <operationId>` reads `apps/rust-api/openapi.yaml`, adds the
 operation's tag to `orval.config.ts` when missing and writes the hook of ENG-371 for its method: a GET
 through its generated query hook (data, loading, error, reload), a GET with `first` / `after` as a
 page (`refresh` / `loadMore`), any other method as an action in `usePending` returning a `Result`
 (ENG-372); without `--operation` it writes a minimal hook, and `--export` lists it in the barrel.
 Each takes `--dry` and `--help`, never overwrites a file and prints follow-ups under `next:`, such as
 the header title to add in the folder's `_layout.tsx` (ENG-513, ENG-515). After the API changed:
-`pnpm --filter api openapi`, `pnpm --filter mobile api:generate` (both in `pnpm generate`).
+`pnpm --filter rust-api openapi`, `pnpm --filter mobile api:generate` (both in `pnpm generate`).
 
 ## Gates
 
@@ -190,7 +190,7 @@ the header title to add in the folder's `_layout.tsx` (ENG-513, ENG-515). After 
 
 ### Add a query
 
-1. The API operation exists (see `docs/api-architecture.md`) and `pnpm generate` ran, so
+1. The API operation exists (see `docs/rust-api-architecture.md`) and `pnpm generate` ran, so
    `src/core/api/__generated__/<tag>/` has it.
 2. `pnpm gen mobile:hook badges use-my-badges --operation myBadges` writes the hook that imports
    `useMyBadges` from the tag module; the screen calls the hook, never the generated code.

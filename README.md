@@ -3,8 +3,7 @@
 A Rust + TypeScript boilerplate: REST API, web app, admin console, mobile app and a spec hub.
 It ships the foundation (auth, users, admin, files, appconfig, support, realtime,
 notifications, cache / pub/sub / queue / outbox) and five demo modules a fork can keep or
-remove: chats, photos, safety, moderation and store subscriptions. The API is being ported from Go
-(`apps/api`) to Rust (`apps/rust-api`); the Go API stays until the port ends (plan RB-1).
+remove: chats, photos, safety, moderation and store subscriptions. The API is Rust (`apps/rust-api`).
 
 - Product scope, MVP vs later, and business-logic principles: [`SUMMARY.md`](SUMMARY.md)
 - Business spec: [`apps/specs/specs/boilerplate/_index.md`](apps/specs/specs/boilerplate/_index.md)
@@ -16,7 +15,7 @@ remove: chats, photos, safety, moderation and store subscriptions. The API is be
 
 | Layer    | Technology                                                                 |
 | -------- | -------------------------------------------------------------------------- |
-| API      | Go 1.27 · Gin · huma (OpenAPI 3.1) · GORM · PostgreSQL · goose              |
+| API      | Rust · axum · utoipa (OpenAPI 3.1) · sqlx · PostgreSQL                      |
 | Web      | Nuxt 4 (Vue 3) · shadcn-vue · Tailwind 4 · Orval: web app, legal pages, admin console |
 | Mobile   | Expo SDK 58 · Expo Router · NativeWind · React Native Reusables · Orval     |
 | Specs    | Markdown spec hub (React + Vite)                                            |
@@ -28,7 +27,7 @@ remove: chats, photos, safety, moderation and store subscriptions. The API is be
 ```
 .
 ├── apps
-│   ├── api          # Go REST API (port 7001)
+│   ├── rust-api     # Rust REST API (port 7001)
 │   ├── web          # Nuxt: home, members, chat, photos, profile, legal pages, /admin (port 3001)
 │   ├── mobile       # Expo app (iOS / Android)
 │   └── specs        # Spec hub, markdown-only (port 3002)
@@ -47,7 +46,7 @@ remove: chats, photos, safety, moderation and store subscriptions. The API is be
 
 - Node.js >= 24 (see `.nvmrc`: v24.22.1)
 - pnpm 10 (`packageManager` in `package.json`, 10.34.8); run `corepack enable` once so `pnpm` is that version
-- Go 1.27 (`apps/api/go.mod`)
+- Rust stable via rustup (`apps/rust-api/rust-toolchain.toml`)
 - Docker (for Postgres, Redis and Mailpit in dev; MinIO only for the offline fallback)
 - For mobile: Expo Go on a device, or Xcode / Android Studio simulators
 
@@ -59,16 +58,16 @@ pnpm run setup                   # `pnpm setup` is a built-in pnpm command
 
 `scripts/setup.mjs` copies the `.env.example` files, starts the dev services from
 `docker-compose.dev.yml`, installs dependencies, runs `pnpm generate` (core and email
-builds, the mail templates for Go, `apps/api/openapi.yaml`, the web and mobile service layers),
-applies the goose migrations and seeds the local database. Or step by step:
+builds, the mail templates, `apps/rust-api/openapi.yaml`, the web and mobile service layers),
+applies the sqlx migrations and seeds the local database. Or step by step:
 
 ```bash
-cp apps/api/.env.example apps/api/.env
+cp apps/rust-api/.env.example apps/rust-api/.env
 docker compose -f docker-compose.dev.yml up -d
 pnpm install
 pnpm generate
-pnpm --filter api db:migrate
-pnpm --filter api seed
+pnpm --filter rust-api db:migrate
+pnpm --filter rust-api seed
 ```
 
 Dev services:
@@ -79,16 +78,16 @@ Dev services:
 | Redis    | `localhost:6379`        | none                            |
 | Mailpit  | SMTP `localhost:1025`, inbox `localhost:8025` | none                  |
 
-Redis is started for the Redis drivers to come: the cache, pub/sub and queue of the API run in
-memory today (`CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER`, see `docs/api-architecture.md`). Point
-`apps/api/.env` at the rest: `DATABASE_URL=postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable`.
-Every API variable is documented in [`apps/api/.env.example`](apps/api/.env.example).
+Redis serves the Redis drivers: the cache, pub/sub and queue of the API run in memory unless
+`CACHE_DRIVER`, `PUBSUB_DRIVER` and `QUEUE_DRIVER` say `redis` (ENG-587, `docs/rust-api-architecture.md`). Point
+`apps/rust-api/.env` at the rest: `DATABASE_URL=postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable`.
+Every API variable is documented in [`apps/rust-api/.env.example`](apps/rust-api/.env.example).
 
 ### Object storage (shared dev MinIO)
 
 Photos, chat media, report evidence and data exports go to the
 shared dev MinIO at `https://s3.example.com`, bucket `your-bucket` (private:
-everything is read through signed URLs). In `apps/api/.env`:
+everything is read through signed URLs). In `apps/rust-api/.env`:
 
 ```bash
 S3_BUCKET=your-bucket
@@ -132,10 +131,10 @@ No `build` and no tests in feature work (tests only in test tickets). Before a c
 
 ```bash
 pnpm format && pnpm format:check
-pnpm check:go                    # the gates of the Go API (format, lint, typecheck, structure, contract, enums, user-data, migrations)
+pnpm gates:rust                  # the gates of the Rust API (fmt, clippy, check, structure, names, format)
 pnpm --filter web check-types
 pnpm --filter mobile typecheck
-pnpm typecheck:all               # all typechecks plus the lockfile, generated code, i18n, API-client, deps, errors and Go gates
+pnpm typecheck:all               # all typechecks plus the lockfile, generated code, i18n, API-client, deps, errors and Rust gates
 pnpm lint:names                  # kebab-case file and folder names
 ```
 
@@ -144,5 +143,5 @@ Which other gate a change needs (i18n, spec, docs, generators): [`docs/workflow.
 ## Deploy
 
 `docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` runs the API image built from
-`apps/api/Dockerfile` (a `migrate` service applies the goose migrations first) with Postgres and
+`apps/rust-api/Dockerfile` (a `migrate` service applies the sqlx migrations first) with Postgres and
 Redis (e.g. as a Portainer stack). The production hosting decision belongs to the launch milestone.

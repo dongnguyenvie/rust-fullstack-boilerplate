@@ -49,7 +49,7 @@ The package only assumes a pnpm workspace and Node 22+. To carry it over:
 2. Edit `tasks.config.json`: `prefix` (ids `ABC-12`, folders `abc-012-…`), `tasksDir`, `areas` (keep
    `test`), `models`, `defaultModel`, `fixModel` (fix phases, default the cheapest), `defaultBranch`;
    what a worker brief names: `agentGuide`, `commitFormat`, `gates` (one command per area, e.g.
-   `{ "api": "pnpm gates:api" }`; `"*"` for the rest), `fastChecks` (fallback wording), `toolchain`
+   `{ "rust": "pnpm gates:rust" }`; `"*"` for the rest), `fastChecks` (fallback wording), `toolchain`
    (lines every brief starts with: versions, PATH hints, the generate step); `syncCommand`,
    `worktreeDir` (default `.worktrees`), `worktreeSetup` (commands `--setup` runs in a new worktree: a
    list, or `{ "*": [...], "<area>": [...] }`; include every generator runtime and tests need). Without
