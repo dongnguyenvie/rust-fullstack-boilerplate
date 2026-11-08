@@ -3,7 +3,7 @@ title: "RB-4.12 Fix: Rename adminUsers query param to hasOpenReport"
 id: RB-4.12
 kind: phase
 plan: RB-4
-status: blocked
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -18,6 +18,7 @@ updated: "2026-11-08"
 order: 12
 started: "2026-11-08"
 minutes: 3
+finished: "2026-11-08"
 ---
 
 # RB-4.12 Fix: Rename adminUsers query param to hasOpenReport
@@ -51,3 +52,4 @@ Plan: [RB-4](./plan) · found by [RB-4.6](./phase-06-tests-a-admin-contract-pari
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Fix applied: AdminUsersQuery.has_open_report now has serde rename hasOpenReport (admin_users.rs). Verified: clippy, cargo check, check:structure, lint:names, and check:rust-contract no longer reports GET /v1/admin/users params. Blocked: pnpm gates:rust fails at format:check (cargo fmt --all --check) on files from plan/rb-3, not this fix: crates/app/tests/admin_common/mod.rs (3 diffs) and crates/app/tests/demo_modules_http.rs:9. Coordinator: run cargo fmt on plan/rb-3 (or accept as known). Remaining check:rust-contract diffs (not this ticket): GET /v1/admin/metrics params; schemas AdminUserDetail, AdminUserSections, UserListItem, MemberStatusChoice, AuditEntry (RB-4.6 scope).
+- 2026-11-08 blocked → done (Nolan)

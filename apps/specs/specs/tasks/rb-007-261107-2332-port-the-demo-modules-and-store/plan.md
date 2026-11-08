@@ -120,6 +120,7 @@ Waves: RB-7.1, RB-7.2, RB-7.3 → RB-7.4, RB-7.6 → RB-7.5, RB-7.7, RB-7.8 → 
 | [RB-7.11](./phase-11-tests-c-close-rb-7-and) | Tests C: close RB-7 and cross-check the whole port | test | sonnet | no | RB-7.9, RB-7.10 |
 | [RB-7.12](./phase-12-fix-match-go-schemas-for-reportdetail) | Fix: Match Go schemas for ReportDetail, Evidence, FlagItem | rust | sonnet | no | — |
 | [RB-7.13](./phase-13-fix-gates-rust-red-on-plan) | Fix: gates:rust red on plan/rb-3: OkAckOutputBody import and pubsub clippy | rust | haiku | no | — |
+| [RB-7.14](./phase-14-tests-d-remaining-stubs-of-safety) | Tests D: remaining stubs of safety, photos, chats, moderation, subscriptions and storeverify | test | sonnet | no | RB-7.12 |
 <!-- phases:end -->
 
 ## Success criteria

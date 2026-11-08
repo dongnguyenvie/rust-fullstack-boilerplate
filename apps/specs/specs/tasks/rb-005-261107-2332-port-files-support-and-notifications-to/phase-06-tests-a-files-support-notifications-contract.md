@@ -3,7 +3,7 @@ title: "RB-5.6 Tests A: files, support, notifications contract parity, repositor
 id: RB-5.6
 kind: phase
 plan: RB-5
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 6
 started: "2026-11-08"
 rerun: yes
 minutes: 17
+finished: "2026-11-08"
 ---
 
 # RB-5.6 Tests A: files, support, notifications contract parity, repositories on Postgres
@@ -80,9 +81,10 @@ Left:
 - Pure unit and job stubs (`grep -rn 'test ticket:' apps/rust-api/crates/modules`), about 70.
 - `pnpm check:rust-contract` differs (fix phase RB-5.9 for the files, support and notifications operations; other differences belong to other modules).
 - `pnpm --filter rust-api test`: `rb_app` `run_boots_and_shuts_down` (6 s timing) and `appconfig` `router_operations` (order of operations) fail and are outside this ticket's modules.
-
+- closed by coordinator: fix RB-5.9 merged; leftover stubs and go_parity are in RB-5.7
 
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-5.9
+- 2026-11-08 blocked → done (Nolan)

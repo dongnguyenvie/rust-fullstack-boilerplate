@@ -3,7 +3,7 @@ title: "RB-4.13 Fix: Align admin schemas with the Go contract"
 id: RB-4.13
 kind: phase
 plan: RB-4
-status: blocked
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -18,6 +18,7 @@ updated: "2026-11-08"
 order: 13
 started: "2026-11-08"
 minutes: 3
+finished: "2026-11-08"
 ---
 
 # RB-4.13 Fix: Align admin schemas with the Go contract
@@ -47,7 +48,10 @@ Plan: [RB-4](./plan) · found by [RB-4.6](./phase-06-tests-a-admin-contract-pari
 
 ## Notes
 
+- closed by coordinator: 5 of 7 diffs fixed, the remaining AdminUserDetail.sections typing is RB-4.15
+
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Fixed 5 of 7 admin differences in apps/rust-api/crates/modules/admin/src/http: adminMetrics metrics query nullable; UserListItem.status plain string (same wire values); AuditEntry before/after as untyped values (no nullable). check:rust-contract now 2 differences, both AdminUserSections: AdminUserDetail.sections must ref a typed AdminUserSections (9 required sections). Its refs (AdminAccountInfo, AdminMemberInfo, AdminPhoto, AdminSessionInfo, AdminSubscription, OnBanListSection, ChatStats, ReportsSectionData and their refs FlagItem, ReportMade, AppealReport) are owned by the providers (users, photos, subscriptions, chats, moderation RB-7.7) and are not in Rust components; a typed struct without real providers would not match the runtime (Pending sections emit empty values). Needs the provider-side shapes, or a decision from the coordinator to port those shapes into admin http. Gates: pnpm gates:rust passed. No test was changed.
+- 2026-11-08 blocked → done (Nolan)

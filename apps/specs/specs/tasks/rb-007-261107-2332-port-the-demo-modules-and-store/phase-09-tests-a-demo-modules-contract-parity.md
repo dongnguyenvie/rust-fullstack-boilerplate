@@ -3,7 +3,7 @@ title: "RB-7.9 Tests A: demo modules contract parity with Go, repositories on Po
 id: RB-7.9
 kind: phase
 plan: RB-7
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 9
 started: "2026-11-08"
 minutes: 0
+finished: "2026-11-08"
 ---
 
 # RB-7.9 Tests A: demo modules contract parity with Go, repositories on Postgres
@@ -70,7 +71,7 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - Contract bug filed as RB-7.12 (sonnet): ReportDetail allOf vs flat; Evidence and FlagItem free-form JSON fields `type: object` in Rust, no type in Go. This ticket is blocked on it, so `pnpm check:rust-contract` still lists these.
 - `pnpm check:rust-contract` also lists AuditEntry, AdminUserDetail, UserListItem, /admin/users and /admin/metrics: other modules, not filed here.
 - `pnpm gates:rust` clippy fails in `rb_mod_notifications` (unresolved `OkAckOutputBody` from `rb_kernel_http`): not from this ticket; the coordinator fixes it.
-
+- closed by coordinator: fixes RB-7.12/7.13 merged; the ~134 remaining stubs are RB-7.14
 
 ## Log
 
@@ -79,3 +80,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 waiting for RB-7.12 too
 - 2026-11-08 blocked → done (Nolan): Repository tests and a go_parity case added; contract bug filed as RB-7.12 (blocked on it); 134 test stubs remain, listed in Notes.
 - 2026-11-08 done → blocked (Nolan): Waiting on RB-7.12 (contract schema fix); 134 stubs remain, see Notes
+- 2026-11-08 blocked → done (Nolan)
