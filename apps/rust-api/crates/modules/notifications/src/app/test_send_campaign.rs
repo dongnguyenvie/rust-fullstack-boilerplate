@@ -70,6 +70,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: the mail goes to the admin's address from MARKETING_MAIL_FROM with a [TEST] subject, an admin without an address is NO_TEST_RECIPIENT, audit campaign.test_send is written"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: the mail goes to the admin's address from MARKETING_MAIL_FROM with a [TEST] subject, an admin without an address is NO_TEST_RECIPIENT, audit campaign.test_send is written"]
     fn test_send_campaign_rules() {}
 }

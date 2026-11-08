@@ -15,6 +15,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: an unknown or malformed id is CAMPAIGN_NOT_FOUND, a known one carries its delivery counts"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: an unknown or malformed id is CAMPAIGN_NOT_FOUND, a known one carries its delivery counts"]
     fn get_campaign_rules() {}
 }

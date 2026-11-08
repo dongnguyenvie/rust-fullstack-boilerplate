@@ -34,16 +34,6 @@ impl UseCases {
         }
         let job_id = format!("campaign-{id}-{}", at.timestamp_millis());
         let delay = (at - now).to_std().unwrap_or_default();
-        self.jobs
-            .enqueue_json(
-                DISPATCH,
-                &DispatchPayload {
-                    campaign_id: id.to_owned(),
-                },
-                EnqueueOptions::new().delay(delay).dedupe_id(&job_id),
-            )
-            .await
-            .map_err(AppError::internal)?;
         let won = self
             .campaigns
             .transition(
@@ -60,8 +50,37 @@ impl UseCases {
             )
             .await?;
         if !won {
-            let _ = self.jobs.cancel(&job_id).await;
             return Err(campaign_not_editable());
+        }
+        // Enqueue only after the DRAFT→SCHEDULED transition: a delay-0 job must find SCHEDULED.
+        let enq = self
+            .jobs
+            .enqueue_json(
+                DISPATCH,
+                &DispatchPayload {
+                    campaign_id: id.to_owned(),
+                },
+                EnqueueOptions::new().delay(delay).dedupe_id(&job_id),
+            )
+            .await;
+        if let Err(e) = enq {
+            // Put the draft back so the admin can retry.
+            let _ = self
+                .campaigns
+                .transition(
+                    self.db.conn(),
+                    id,
+                    CampaignStatus::Scheduled,
+                    &Transition {
+                        to: CampaignStatus::Draft,
+                        scheduled_at: Some(None),
+                        dispatch_job_id: Some(None),
+                        finished_at: None,
+                        now,
+                    },
+                )
+                .await;
+            return Err(AppError::internal(e));
         }
         self.audit_campaign(
             actor_id,
@@ -82,6 +101,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: only a draft schedules, more than a minute in the past or 30 days ahead is INVALID_SCHEDULE, the dispatch job id is campaign-<id>-<unix ms> with the delay, a lost race cancels the job"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: only a draft schedules, more than a minute in the past or 30 days ahead is INVALID_SCHEDULE, the dispatch job id is campaign-<id>-<unix ms> with the delay, a lost race cancels the job"]
     fn schedule_campaign_rules() {}
 }

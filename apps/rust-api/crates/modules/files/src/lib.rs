@@ -93,6 +93,6 @@ impl Module for FilesModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag files"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the operations of the module under tag files"]
     fn router_operations() {}
 }

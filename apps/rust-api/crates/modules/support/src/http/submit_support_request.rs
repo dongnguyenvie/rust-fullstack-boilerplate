@@ -132,6 +132,6 @@ async fn run(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/support-requests answers 201, 429 with Retry-After, its contract and the problem codes"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/support-requests answers 201, 429 with Retry-After, its contract and the problem codes"]
     fn submit_support_request_http() {}
 }

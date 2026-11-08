@@ -49,6 +49,6 @@ pub(super) async fn confirm_file_upload(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/files/{id}/confirm answers its contract and the problem codes"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/files/{id}/confirm answers its contract and the problem codes"]
     fn confirm_file_upload_http() {}
 }

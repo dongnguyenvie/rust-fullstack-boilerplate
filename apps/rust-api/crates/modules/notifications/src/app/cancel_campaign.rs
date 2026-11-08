@@ -64,6 +64,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: SCHEDULED goes to DRAFT and clears scheduled_at and the job, DRAFT goes to CANCELLED, SENDING / SENT / CANCELLED are CAMPAIGN_NOT_EDITABLE, the queued dispatch is cancelled"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: SCHEDULED goes to DRAFT and clears scheduled_at and the job, DRAFT goes to CANCELLED, SENDING / SENT / CANCELLED are CAMPAIGN_NOT_EDITABLE, the queued dispatch is cancelled"]
     fn cancel_campaign_rules() {}
 }

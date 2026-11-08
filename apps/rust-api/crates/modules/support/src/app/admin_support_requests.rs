@@ -90,6 +90,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminSupportRequests lists SAFETY first then the rest oldest first, cursor spans the groups, bad cursor is INVALID_CURSOR"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: adminSupportRequests lists SAFETY first then the rest oldest first, cursor spans the groups, bad cursor is INVALID_CURSOR"]
     fn admin_support_requests_rules() {}
 }

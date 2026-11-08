@@ -42,6 +42,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: renders the marketing-campaign template in en and vi with an inert test token, an unknown campaign is CAMPAIGN_NOT_FOUND"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: renders the marketing-campaign template in en and vi with an inert test token, an unknown campaign is CAMPAIGN_NOT_FOUND"]
     fn preview_campaign_rules() {}
 }

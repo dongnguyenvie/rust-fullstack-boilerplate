@@ -102,6 +102,6 @@ impl Module for SupportModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag support"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the operations of the module under tag support"]
     fn router_operations() {}
 }

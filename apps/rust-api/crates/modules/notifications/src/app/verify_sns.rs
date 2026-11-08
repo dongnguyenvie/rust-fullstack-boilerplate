@@ -232,14 +232,29 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: verify accepts a Notification and a SubscriptionConfirmation signed with versions 1 and 2 (generated key, cert served by a local server), refuses a topic outside the allow-list, a cert URL off the SNS host / http / not .pem, an unknown type or version, a bad signature; Subject signed only when present"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: verify accepts a Notification and a SubscriptionConfirmation signed with versions 1 and 2 (generated key, cert served by a local server), refuses a topic outside the allow-list, a cert URL off the SNS host / http / not .pem, an unknown type or version, a bad signature; Subject signed only when present"]
     fn verify_sns_signature() {}
 
-    #[test]
-    #[ignore = "test ticket: unit: is_sns_host accepts sns.us-east-1.amazonaws.com and the .cn host, refuses lookalikes (sns.evil.com, sns.x.amazonaws.com.evil.com, uppercase)"]
-    fn sns_host_allow_list() {}
+    use super::is_sns_host;
 
     #[test]
-    #[ignore = "test ticket: http: the certificate fetch is cached by URL, refuses a redirect, a non-200 and a body over 64 KiB"]
+    fn sns_host_allow_list() {
+        assert!(is_sns_host("sns.us-east-1.amazonaws.com"));
+        assert!(is_sns_host("sns.cn-north-1.amazonaws.com.cn"));
+        for bad in [
+            "sns.evil.com",
+            "sns.x.amazonaws.com.evil.com",
+            "sns.US-EAST-1.amazonaws.com",
+            "sns..amazonaws.com",
+            "xsns.us-east-1.amazonaws.com",
+            "us-east-1.amazonaws.com",
+            "",
+        ] {
+            assert!(!is_sns_host(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: the certificate fetch is cached by URL, refuses a redirect, a non-200 and a body over 64 KiB"]
     fn sns_cert_fetch_bounds() {}
 }

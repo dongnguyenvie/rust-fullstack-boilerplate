@@ -132,6 +132,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminCloseSupportRequest rules (ALREADY_CLOSED, NOTE_REQUIRED, NO_RECIPIENT, reply mail queued, audit written)"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: adminCloseSupportRequest rules (ALREADY_CLOSED, NOTE_REQUIRED, NO_RECIPIENT, reply mail queued, audit written)"]
     fn admin_close_support_request_rules() {}
 }

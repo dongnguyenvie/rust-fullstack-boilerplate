@@ -52,6 +52,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: run_receipts disables the tokens of DeviceNotRegistered receipts, logs other errors, retries a failed fetch"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): job: run_receipts disables the tokens of DeviceNotRegistered receipts, logs other errors, retries a failed fetch"]
     fn run_receipts_job() {}
 }

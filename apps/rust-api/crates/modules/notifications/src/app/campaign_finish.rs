@@ -41,6 +41,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: SENT with finished_at once no delivery is QUEUED, nothing while one is, a campaign not SENDING is left alone"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: SENT with finished_at once no delivery is QUEUED, nothing while one is, a campaign not SENDING is left alone"]
     fn campaign_finish_rules() {}
 }

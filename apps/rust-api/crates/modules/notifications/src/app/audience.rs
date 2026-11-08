@@ -98,6 +98,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: the segment queries (14 / 30 days, onboarding after 24 h), a page skips members without consent or with a suppressed address and keeps scanning until the page is full"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: the segment queries (14 / 30 days, onboarding after 24 h), a page skips members without consent or with a suppressed address and keeps scanning until the page is full"]
     fn audience_rules() {}
 }

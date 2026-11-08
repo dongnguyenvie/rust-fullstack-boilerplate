@@ -108,6 +108,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: a cancelled campaign is left alone, deliveries are created in batches of 500 and one marketing.send is enqueued per queued delivery paced 10 per second across batches, recipient_count is set, an empty audience finishes the campaign"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: a cancelled campaign is left alone, deliveries are created in batches of 500 and one marketing.send is enqueued per queued delivery paced 10 per second across batches, recipient_count is set, an empty audience finishes the campaign"]
     fn dispatch_campaign_rules() {}
 }

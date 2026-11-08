@@ -119,6 +119,6 @@ pub fn sns_events(e: &SnsEnvelope) -> Vec<ProviderEvent> {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: sns_events maps a permanent bounce, a complaint and an open (message id wrapped in <>), maps a transient bounce, delivery, send and bad JSON to nothing"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: sns_events maps a permanent bounce, a complaint and an open (message id wrapped in <>), maps a transient bounce, delivery, send and bad JSON to nothing"]
     fn sns_events_mapping() {}
 }

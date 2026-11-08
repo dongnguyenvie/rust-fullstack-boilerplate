@@ -52,6 +52,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: register_push_token upserts by (user, device), moves a token taken by another device, re-enables a disabled one, stores the normalized locale"]
+    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): repo: register_push_token upserts by (user, device), moves a token taken by another device, re-enables a disabled one, stores the normalized locale"]
     fn register_push_token_repo() {}
 }
