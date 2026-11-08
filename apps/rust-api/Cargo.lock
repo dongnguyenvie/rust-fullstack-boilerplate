@@ -3372,6 +3372,7 @@ dependencies = [
  "rb_mod_auth",
  "rb_mod_files",
  "rb_mod_realtime",
+ "rb_mod_support",
  "rb_mod_users",
  "serde_json",
  "sqlx",
@@ -3833,6 +3834,32 @@ name = "rb_mod_realtime_port"
 version = "0.0.0"
 dependencies = [
  "utoipa",
+]
+
+[[package]]
+name = "rb_mod_support"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "chrono",
+ "rb_infra_audit",
+ "rb_infra_events",
+ "rb_infra_mailer",
+ "rb_infra_queue",
+ "rb_infra_ratelimit",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_files_port",
+ "rb_mod_users_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "utoipa",
+ "uuid",
 ]
 
 [[package]]

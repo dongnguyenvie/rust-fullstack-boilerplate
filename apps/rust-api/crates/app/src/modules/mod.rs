@@ -14,8 +14,9 @@ use rb_kernel_platform::{Deps, Module};
 
 mod appconfig;
 mod auth;
-mod realtime;
 mod files;
+mod realtime;
+mod support;
 mod users;
 
 pub(crate) use users::consumers as users_consumers;
@@ -28,5 +29,6 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         auth::module(deps),
         realtime::module(deps),
         files::module(deps),
+        support::module(deps),
     ]
 }

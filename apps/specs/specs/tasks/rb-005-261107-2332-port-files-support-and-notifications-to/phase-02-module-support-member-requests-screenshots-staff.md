@@ -3,18 +3,20 @@ title: "RB-5.2 Module support: member requests, screenshots, staff queue, suppor
 id: RB-5.2
 kind: phase
 plan: RB-5
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-2
 blocked_by: [RB-5.1]
 specs: [APP-15]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 2
+started: "2026-11-08"
+started_at: "2026-11-08T06:13:39.691Z"
 ---
 
 # RB-5.2 Module support: member requests, screenshots, staff queue, support mail
@@ -70,5 +72,24 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+Additive edits outside the files owned: `crates/app/src/modules/mod.rs` (`mod support;` already wired by the generator, registration passes `Providers`), `crates/app/Cargo.toml` (`rb_mod_support`), `crates/app/src/adapters/mod.rs` (three `mod` / `pub use` lines), `Cargo.lock`. Port types are re-exported from `rb_mod_support` (`FileRef`, `PresignRequest`, `UploadRef`, `SupportMember`) so `rb_app` needs no `*_port` dependency (ENG-581).
+
+Deviations from Go:
+- `optional_member` validates the whole session through the guards; Go only parses the token.
+- The audit of a denied permission that Go writes is skipped; the close audit is written in its own transaction and a failure is logged, as Go ignores it.
+- `SupportAdmin` (staff adapter) holds the Go role table for `support:read` / `support:reply`: `// TODO(RB-4.1)` replace with the admin module's provider.
+- Schemas `SupportStatusChoice`, `SupportLocaleChoice`, `SupportPageInfo` are named apart to avoid component-name collisions (`check:schema-names`); `pageInfo` is inlined with the same shape as Go's `PageInfo`.
+
+Tests needed (all `#[ignore = "test ticket: ..."]` stubs sit next to the code):
+- unit, `app/submit_support_request.rs`: EMAIL_REQUIRED signed out, INVALID_EMAIL, message 10..2000 trimmed, INVALID_ATTACHMENT (anonymous, wrong feature, already attached), file released on insert failure, mails queued.
+- unit, `app/create_support_screenshot_upload.rs`, `confirm_support_screenshot_upload.rs`: SUPPORT_SCREENSHOT presign and confirm; other feature refused.
+- unit, `app/admin_support_requests.rs`: SAFETY first then oldest first, cursor across the groups, INVALID_CURSOR, filters, totalCount.
+- unit, `app/admin_support_request.rs`, `admin_close_support_request.rs`: 404, ALREADY_CLOSED, NOTE_REQUIRED, NO_RECIPIENT, reply mail queued, audit written, concurrent close.
+- repo, `infra/mod.rs`: create/find/list_group/count/close against Postgres.
+- http, `http/*.rs`: each of the 6 operations' contract, 201 on submit and presign, 429 + Retry-After on the sixth submit in 24 h, 403 PERMISSION_REQUIRED, 401 without a token.
+- job, `app/mail_job.rs`: `support.mail` renders the Go templates and retries on a send error.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
