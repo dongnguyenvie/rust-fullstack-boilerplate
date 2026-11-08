@@ -3941,8 +3941,10 @@ dependencies = [
  "base64 0.22.1",
  "chrono",
  "hmac 0.13.0",
+ "rb_infra_audit",
  "rb_infra_cache",
  "rb_infra_events",
+ "rb_infra_mailer",
  "rb_infra_push",
  "rb_infra_queue",
  "rb_infra_ratelimit",
@@ -3952,6 +3954,7 @@ dependencies = [
  "rb_kernel_db",
  "rb_kernel_http",
  "rb_kernel_platform",
+ "rb_mod_admin_port",
  "rb_mod_auth_port",
  "rb_mod_notifications_port",
  "rb_mod_users_port",
@@ -3962,6 +3965,7 @@ dependencies = [
  "sqlx",
  "tracing",
  "utoipa",
+ "uuid",
  "x509-parser",
 ]
 
