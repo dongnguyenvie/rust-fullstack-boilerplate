@@ -78,10 +78,3 @@ impl Metrics {
         super::metrics::zone_date(self.clock.now()) - chrono::Duration::days(1)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered on Postgres by crates/app/tests/admin_flows.rs (RB-4.7): unit: compute_day replaces the rows of the measured metrics, skips snapshot metrics when snapshots is false, keeps the other sources when one fails and returns the joined errors"]
-    fn compute_day_rules() {}
-}

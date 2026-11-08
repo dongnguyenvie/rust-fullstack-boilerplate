@@ -18,10 +18,3 @@ impl Metrics {
             .map_err(|e| JobError::retry(e.to_string()))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered on Postgres by crates/app/tests/admin_flows.rs (RB-4.7): job: run_metrics_daily stores yesterday with snapshots and rewrites the day before without them; a second run changes nothing"]
-    fn metrics_daily_job() {}
-}

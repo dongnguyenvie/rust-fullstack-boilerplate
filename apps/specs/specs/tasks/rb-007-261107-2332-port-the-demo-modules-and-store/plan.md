@@ -115,9 +115,11 @@ Waves: RB-7.1, RB-7.2, RB-7.3 → RB-7.4, RB-7.6 → RB-7.5, RB-7.7, RB-7.8 → 
 | [RB-7.6](./phase-06-module-moderation-a-actions-ban-list) | Module moderation A: actions, ban list, notices, appeals, suspension jobs | rust | sonnet | no | RB-7.2 |
 | [RB-7.7](./phase-07-module-moderation-b-staff-queues-claims) | Module moderation B: staff queues, claims, flags, reports | rust | sonnet | no | RB-7.6 |
 | [RB-7.8](./phase-08-module-subscriptions-purchases-store-notifications-entitleme) | Module subscriptions: purchases, store notifications, entitlements, reconcile | rust | opus | no | RB-7.1 |
-| [RB-7.9](./phase-09-tests-a-demo-modules-contract-parity) | Tests A: demo modules contract parity with Go, repositories on Postgres | test | sonnet | no | RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8 |
-| [RB-7.10](./phase-10-tests-b-chat-moderation-and-subscription) | Tests B: chat, moderation and subscription flows, jobs, events, store drivers | test | sonnet | no | RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8 |
+| [RB-7.9](./phase-09-tests-a-demo-modules-contract-parity) | Tests A: demo modules contract parity with Go, repositories on Postgres | test | sonnet | no | RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8, RB-7.12 |
+| [RB-7.10](./phase-10-tests-b-chat-moderation-and-subscription) | Tests B: chat, moderation and subscription flows, jobs, events, store drivers | test | sonnet | no | RB-7.1, RB-7.2, RB-7.3, RB-7.4, RB-7.5, RB-7.6, RB-7.7, RB-7.8, RB-7.13 |
 | [RB-7.11](./phase-11-tests-c-close-rb-7-and) | Tests C: close RB-7 and cross-check the whole port | test | sonnet | no | RB-7.9, RB-7.10 |
+| [RB-7.12](./phase-12-fix-match-go-schemas-for-reportdetail) | Fix: Match Go schemas for ReportDetail, Evidence, FlagItem | rust | sonnet | no | — |
+| [RB-7.13](./phase-13-fix-gates-rust-red-on-plan) | Fix: gates:rust red on plan/rb-3: OkAckOutputBody import and pubsub clippy | rust | haiku | no | — |
 <!-- phases:end -->
 
 ## Success criteria

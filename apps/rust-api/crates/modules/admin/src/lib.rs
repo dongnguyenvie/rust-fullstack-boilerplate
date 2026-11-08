@@ -157,10 +157,10 @@ impl Module for AdminModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: router exposes the operations of the module under tag admin-auth"]
+    #[ignore = "covered over HTTP by crates/app/tests/admin_http.rs (every admin-auth operation is served, 22 operations in rbac_matrix_every_role_and_operation): router exposes the operations of the module under tag admin-auth"]
     fn router_operations() {}
 
     #[test]
-    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: AdminModule::new binds the admin validator; AdminAuth accepts a staff token and refuses a member token"]
+    #[ignore = "covered over HTTP by crates/app/tests/admin_http.rs (staff token accepted, member token refused in rbac_matrix_every_role_and_operation): AdminModule::new binds the admin validator; AdminAuth accepts a staff token and refuses a member token"]
     fn binds_admin_validator() {}
 }

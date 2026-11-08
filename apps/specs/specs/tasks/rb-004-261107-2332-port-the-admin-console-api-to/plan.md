@@ -98,12 +98,15 @@ Waves: RB-4.1 → RB-4.2, RB-4.3, RB-4.4 → RB-4.5 (after RB-4.2: audit provide
 | [RB-4.3](./phase-03-module-admin-metrics-and-metrics-jobs) | Module admin: metrics and metrics jobs | rust | sonnet | no | RB-4.1 |
 | [RB-4.4](./phase-04-module-admin-member-search-and-member) | Module admin: member search and member detail | rust | sonnet | no | RB-4.1 |
 | [RB-4.5](./phase-05-module-appconfig-admin-operations-app-settings) | Module appconfig: admin operations (app settings, legal documents) | rust | sonnet | no | RB-4.2 |
-| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-4.9, RB-4.10, RB-4.11 |
+| [RB-4.6](./phase-06-tests-a-admin-contract-parity-with) | Tests A: admin contract parity with Go, repositories on Postgres | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-4.9, RB-4.10, RB-4.11, RB-4.12, RB-4.13, RB-4.14 |
 | [RB-4.7](./phase-07-tests-b-staff-sign-in-flows) | Tests B: staff sign-in flows, TOTP, audit, metrics jobs | test | sonnet | no | RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5 |
 | [RB-4.8](./phase-08-tests-c-close-rb-4-adapters) | Tests C: close RB-4, adapters, boot, success criteria | test | haiku | no | RB-4.6, RB-4.7 |
 | [RB-4.9](./phase-09-fix-admin-metrics-job-kinds-differ) | Fix: Admin metrics job kinds differ from Go | rust | haiku | no | — |
 | [RB-4.10](./phase-10-fix-users-admin-directory-and-detail) | Fix: Users admin directory and detail provider for adminUsers | rust | sonnet | no | — |
 | [RB-4.11](./phase-11-fix-rb-app-compile-break-in) | Fix: rb_app compile break in moderation_admin adapter | rust | haiku | no | — |
+| [RB-4.12](./phase-12-fix-rename-adminusers-query-param-to) | Fix: Rename adminUsers query param to hasOpenReport | rust | haiku | no | — |
+| [RB-4.13](./phase-13-fix-align-admin-schemas-with-the) | Fix: Align admin schemas with the Go contract | rust | haiku | no | — |
+| [RB-4.14](./phase-14-fix-adminmetrics-repeated-metrics-keys-differ) | Fix: adminMetrics repeated metrics keys differ from Go | rust | sonnet | no | — |
 <!-- phases:end -->
 
 ## Success criteria

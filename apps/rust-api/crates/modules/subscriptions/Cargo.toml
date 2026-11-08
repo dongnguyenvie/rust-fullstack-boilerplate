@@ -28,3 +28,7 @@ tracing.workspace = true
 utoipa.workspace = true
 rb_mod_subscriptions_port = { path = "../subscriptions_port" }
 rb_mod_users_port = { path = "../users_port" }
+
+[dev-dependencies]
+rb_kernel_testkit = { path = "../../kernel/testkit" }
+tokio = { workspace = true, features = ["test-util"] }
