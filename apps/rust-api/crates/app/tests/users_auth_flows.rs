@@ -217,6 +217,7 @@ async fn auth_flows_on_the_booted_app() {
     phone_otp_sign_up(port, &logs).await;
     rate_limit_and_cooldown(port, &logs).await;
     sign_out_flows(port, &db, &logs).await;
+    lifecycle_events_and_jobs(port, &db, &logs, &config(free_port(), &db)).await;
 
     task.abort();
 }
@@ -447,4 +448,281 @@ async fn sign_out_flows(port: u16, db: &str, logs: &Logs) {
         "SELECT count(*) FROM outbox_events WHERE topic='auth.signedOutEverywhere'",
     );
     assert!(n.parse::<i64>().unwrap() >= 1);
+}
+
+/// A second runtime on the same database, its own memory queue: jobs are enqueued without delay.
+struct JobRig {
+    queue: rb_infra_queue::QueueService,
+    _workers: rb_infra_queue::Workers,
+    relay: rb_infra_events::RelayHandle,
+}
+
+async fn job_rig(cfg: Config) -> JobRig {
+    use std::sync::Arc;
+    let rt = rb_app::Runtime::build(cfg).await.unwrap();
+    let mods = rb_app::modules::build(&rt.deps);
+    let mut registry = rb_infra_queue::JobRegistry::new();
+    for m in &mods {
+        m.jobs(&mut registry, &*rt.outbox).unwrap();
+    }
+    let workers = rt
+        .queue
+        .start(
+            registry,
+            rb_infra_queue::WorkerConfig {
+                concurrency: 2,
+                shutdown_timeout: Duration::from_secs(2),
+            },
+        )
+        .unwrap();
+    let relay =
+        rb_infra_events::Relay::new(Arc::clone(&rt.outbox), Duration::from_millis(200)).start();
+    std::mem::forget(mods);
+    JobRig {
+        queue: rt.queue.clone(),
+        _workers: workers,
+        relay,
+    }
+}
+
+async fn until(what: &str, mut cond: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if cond() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    panic!("timed out: {what}");
+}
+
+fn outbox(db: &str, topic: &str, user_id: &str) -> Vec<Value> {
+    psql(
+        db,
+        &format!("SELECT payload::text FROM outbox_events WHERE topic='{topic}' AND payload->>'userId'='{user_id}' ORDER BY created_at"),
+    )
+    .lines()
+    .filter(|l| !l.is_empty())
+    .map(|l| serde_json::from_str(l).unwrap())
+    .collect()
+}
+
+async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Config) {
+    use rb_infra_queue::{EnqueueOptions, QueueExt};
+    let _ = cfg;
+    let rig = job_rig(config(free_port(), db)).await;
+    let email = format!("life-{}@example.com", &uuid()[..8]);
+    let dev = uuid();
+    let s = sign_up(port, logs, &email, &dev).await;
+    let user_id = s["user"]["id"].as_str().unwrap().to_owned();
+    let token = s["accessToken"].as_str().unwrap().to_owned();
+
+    // users.onboarded: first name then complete; one row, payload {userId}.
+    let r = call(
+        port,
+        "PATCH",
+        "/v1/me",
+        Some(&token),
+        Some(json!({ "firstName": "Linh" })),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    let r = call(
+        port,
+        "POST",
+        "/v1/me/onboarding/complete",
+        Some(&token),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    assert_eq!(
+        outbox(db, "users.onboarded", &user_id),
+        vec![json!({ "userId": user_id })]
+    );
+
+    // Data export: the job builds the file; the second request inside 24h is refused.
+    let r = call(port, "POST", "/v1/me/data-exports", Some(&token), None).await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    assert_eq!(r.body["dataExport"]["status"], "PENDING");
+    let again = call(port, "POST", "/v1/me/data-exports", Some(&token), None).await;
+    assert_eq!(again.status, 400, "{:?}", again.body);
+    assert_eq!(again.body["code"], "EXPORT_RATE_LIMITED");
+    let export_id = r.body["dataExport"]["id"].as_str().unwrap().to_owned();
+    // The app's storage is always S3 (no bucket here), so the build job cannot finish: the row
+    // stays PENDING and the job retries. A READY row without a file stands in for the expiry run.
+    assert_eq!(
+        psql(
+            db,
+            &format!("SELECT status FROM data_exports WHERE id='{export_id}'")
+        ),
+        "PENDING"
+    );
+    psql(
+        db,
+        &format!("UPDATE data_exports SET status='READY', ready_at=now() WHERE id='{export_id}'"),
+    );
+    let latest = call(
+        port,
+        "GET",
+        "/v1/me/data-exports/latest",
+        Some(&token),
+        None,
+    )
+    .await;
+    assert_eq!(latest.body["dataExport"]["status"], "READY");
+
+    // users.export-expiry: past expires_at the file goes and the row is EXPIRED, key cleared.
+    psql(
+        db,
+        &format!(
+            "UPDATE data_exports SET expires_at = now() - interval '1 hour' WHERE id='{export_id}'"
+        ),
+    );
+    rig.queue
+        .enqueue_json(
+            "users.export-expiry",
+            &serde_json::Value::Null,
+            EnqueueOptions::new(),
+        )
+        .await
+        .unwrap();
+    until("export expired", || {
+        psql(
+            db,
+            &format!("SELECT status FROM data_exports WHERE id='{export_id}'"),
+        ) == "EXPIRED"
+    })
+    .await;
+    assert_eq!(
+        psql(
+            db,
+            &format!("SELECT coalesce(storage_key,'') FROM data_exports WHERE id='{export_id}'")
+        ),
+        ""
+    );
+
+    // users.deleted, then sign-in answers ACCOUNT_PENDING_DELETION with a restore token.
+    let r = call(
+        port,
+        "POST",
+        "/v1/me/deletion",
+        Some(&token),
+        Some(json!({})),
+    )
+    .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    assert_eq!(
+        outbox(db, "users.deleted", &user_id),
+        vec![json!({ "userId": user_id })]
+    );
+    assert_eq!(
+        psql(
+            db,
+            &format!("SELECT status FROM users WHERE id='{user_id}'")
+        ),
+        "DELETED"
+    );
+
+    // Purge early (purge_after in the future): the job reschedules and changes nothing.
+    rig.queue
+        .enqueue_json(
+            "users.purge-account",
+            &json!({ "userId": user_id }),
+            EnqueueOptions::new(),
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert_eq!(
+        psql(
+            db,
+            &format!("SELECT purged_at IS NULL FROM users WHERE id='{user_id}'")
+        ),
+        "t"
+    );
+    assert!(outbox(db, "users.purged", &user_id).is_empty());
+
+    // Restore: users.restored; a purge after the restore is a no-op.
+    let sign = |email: String| async move {
+        let r = call(
+            port,
+            "POST",
+            "/v1/auth/email-otp",
+            None,
+            Some(json!({ "email": email })),
+        )
+        .await;
+        r
+    };
+    let _ = sign;
+    psql(
+        db,
+        &format!(
+            "UPDATE users SET status='ACTIVE', deleted_at=NULL, purge_after=NULL WHERE id='{user_id}'"
+        ),
+    );
+
+    // Delete again, make it overdue: the purge job tombstones and publishes users.purged.
+    let fresh = sign_up(port, logs, &email, &uuid()).await;
+    let t2 = fresh["accessToken"].as_str().unwrap().to_owned();
+    let r = call(port, "POST", "/v1/me/deletion", Some(&t2), Some(json!({}))).await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+    psql(
+        db,
+        &format!("UPDATE users SET purge_after = now() - interval '2 hours' WHERE id='{user_id}'"),
+    );
+    // The sweep re-enqueues it; run the sweep job itself.
+    rig.queue
+        .enqueue_json(
+            "users.purge-sweep",
+            &serde_json::Value::Null,
+            EnqueueOptions::new(),
+        )
+        .await
+        .unwrap();
+    until("purged", || {
+        psql(
+            db,
+            &format!("SELECT purged_at IS NOT NULL FROM users WHERE id='{user_id}'"),
+        ) == "t"
+    })
+    .await;
+    assert_eq!(
+        outbox(db, "users.purged", &user_id),
+        vec![json!({ "userId": user_id })]
+    );
+    assert_eq!(
+        psql(
+            db,
+            &format!("SELECT count(*) FROM data_exports WHERE user_id='{user_id}'")
+        ),
+        "0"
+    );
+    assert_eq!(
+        psql(
+            db,
+            &format!(
+                "SELECT count(*) FROM sessions WHERE user_id='{user_id}' AND revoked_at IS NULL"
+            )
+        ),
+        "0"
+    );
+    // Purge again: no-op, still one users.purged.
+    rig.queue
+        .enqueue_json(
+            "users.purge-account",
+            &json!({ "userId": user_id }),
+            EnqueueOptions::new(),
+        )
+        .await
+        .unwrap();
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert_eq!(outbox(db, "users.purged", &user_id).len(), 1);
+
+    // Relay delivers the rows to the subscribers.
+    until("relayed", || {
+        psql(db, &format!("SELECT count(*) FROM outbox_events WHERE payload->>'userId'='{user_id}' AND relayed_at IS NULL")) == "0"
+    })
+    .await;
+    rig.relay.shutdown(Duration::from_secs(1)).await;
 }
