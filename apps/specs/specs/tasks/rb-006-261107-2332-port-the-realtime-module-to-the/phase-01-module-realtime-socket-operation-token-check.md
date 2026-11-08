@@ -3,18 +3,21 @@ title: "RB-6.1 Module realtime: socket operation, token check, catalog, session-
 id: RB-6.1
 kind: phase
 plan: RB-6
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-6-1
 blocked_by: []
 specs: [ENG-36, ENG-590]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 1
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 3
 ---
 
 # RB-6.1 Module realtime: socket operation, token check, catalog, session-close listeners
@@ -72,5 +75,15 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Subprotocol: `app.realtime.v1, bearer.<access token>` (`Sec-WebSocket-Protocol`), server selects `app.realtime.v1`, same as Go. Token moved into Authorization (an existing header wins), then the member guard: 401 problem before the upgrade; foreign Origin 403 (hub). Close codes as Go: 1001, 4001, 4008, 4029.
+- `check:rust-contract`: `realtime` op equal to Go; 4 differences left are the Chat*Event schemas (typing, unsent, added, read): they appear when chats (RB-7.4) joins `Providers.sources` in `crates/app/src/modules/realtime.rs` (marked `TODO(RB-7.4)`).
+- Hub per-ping check was not plugged anywhere; the module now sets `GuardsCheck` (member guard) in `RealtimeModule::new`.
+- Listeners signedOut (session), signedOutEverywhere, users.deleted; `moderation.actionTaken` left as `TODO(RB-7.6)`.
+- Outside owned files (additive): `crates/app/src/modules/mod.rs` (mod + line), `crates/app/Cargo.toml` (dep), Cargo.lock.
+- Tests needed (stubs in `rb_mod_realtime/src/lib.rs`): http: 101 oneOf + 401 before upgrade; job: three listeners close sockets; unit: token from protocols.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 3m: realtime module: GET /v1/realtime upgrade, subprotocol token check, event catalog port, 3 session-close listeners
