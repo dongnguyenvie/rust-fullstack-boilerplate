@@ -67,7 +67,31 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: newest 50 against, made and flags of a member"]
-    fn reports_section_rules() {}
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn reports_section_rules() {
+        let h = Harness::new();
+        let (me, other) = (h.user(), h.user());
+        let mut against = Vec::new();
+        for i in 0..52 {
+            against.push(h.report(&other, &me, "OPEN", 100 - i).id);
+        }
+        let made = h.report(&me, &other, "OPEN", 3);
+        h.report(&other, &other, "OPEN", 3);
+        let mine = h.flag(&me, "AUTO_HIDDEN", "NORMAL", 4);
+        h.flag(&other, "AUTO_HIDDEN", "NORMAL", 4);
+        let v = h.cases.reports_section(&me).await.unwrap();
+        assert_eq!(v.reports.len(), 50);
+        assert_eq!(v.reports[0].id, against[51]);
+        assert!(v.reports.iter().all(|r| r.reported_id == me));
+        assert_eq!(v.made.len(), 1);
+        assert_eq!(v.made[0].id, made.id);
+        assert_eq!(v.made[0].other_user_id, other);
+        assert_eq!(v.flags.len(), 1);
+        assert_eq!(v.flags[0].id, mine.id);
+        assert_eq!(v.flags[0].user_status.as_deref(), Some("ACTIVE"));
+        let none = h.cases.reports_section(&h.user()).await.unwrap();
+        assert!(none.reports.is_empty() && none.made.is_empty() && none.flags.is_empty());
+    }
 }

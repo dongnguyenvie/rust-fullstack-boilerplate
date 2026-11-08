@@ -45,7 +45,74 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: queue order, status and reason filters, offset cursor paging"]
-    fn admin_report_queue_rules() {}
+    use rb_kernel_core::PageInput;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn admin_report_queue_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let (reporter, target) = (h.user(), h.user());
+        let a = h.report(&reporter, &target, "OPEN", 30);
+        let b = h.report(&reporter, &target, "IN_REVIEW", 20);
+        let c = h.report(&reporter, &target, "OPEN", 10);
+        h.report(&reporter, &target, "RESOLVED", 5);
+        let page = |first, after| PageInput { first, after };
+        // No status means open.
+        let open = h
+            .cases
+            .admin_report_queue("", "", page(10, None))
+            .await
+            .unwrap();
+        let ids: Vec<_> = open.data.iter().map(|r| r.id.clone()).collect();
+        assert_eq!(ids, vec![a.id.clone(), b.id.clone(), c.id.clone()]);
+        assert_eq!(open.data[0].target_first_name.as_deref(), Some("Ann"));
+        assert_eq!(open.data[0].target_open_reports, 3);
+        // Status and reason filters.
+        let done = h
+            .cases
+            .admin_report_queue("RESOLVED", "", page(10, None))
+            .await
+            .unwrap();
+        assert_eq!(done.data.len(), 1);
+        assert!(
+            h.cases
+                .admin_report_queue("", "ABUSE", page(10, None))
+                .await
+                .unwrap()
+                .data
+                .is_empty()
+        );
+        h.reports.rows.lock().unwrap()[1].reasons = vec!["ABUSE".into()];
+        let abuse = h
+            .cases
+            .admin_report_queue("", "ABUSE", page(10, None))
+            .await
+            .unwrap();
+        assert_eq!(abuse.data.len(), 1);
+        assert_eq!(abuse.data[0].id, b.id);
+        // Offset cursor paging.
+        let p1 = h
+            .cases
+            .admin_report_queue("", "", page(2, None))
+            .await
+            .unwrap();
+        assert_eq!(p1.data.len(), 2);
+        assert!(p1.page_info.has_next_page);
+        let p2 = h
+            .cases
+            .admin_report_queue("", "", page(2, p1.page_info.end_cursor.clone()))
+            .await
+            .unwrap();
+        assert_eq!(p2.data.len(), 1);
+        assert_eq!(p2.data[0].id, c.id);
+        assert!(!p2.page_info.has_next_page);
+        assert!(p2.page_info.has_previous_page);
+        let e = h
+            .cases
+            .admin_report_queue("", "", page(2, Some("%%%".into())))
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "INVALID_CURSOR");
+    }
 }

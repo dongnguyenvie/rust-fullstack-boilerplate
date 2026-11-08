@@ -80,7 +80,30 @@ pub(super) fn unappealable(a: &Action) -> bool {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: issue_token then redeem_token returns the claim once, a second redeem is None"]
-    fn token_single_use() {}
+    use std::sync::Arc;
+
+    use rb_infra_cache::Cache;
+    use rb_infra_cache::memory::MemoryCache;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn token_single_use() {
+        let cache = Arc::new(MemoryCache::new(100));
+        let claim = Claim {
+            user_id: "u1".into(),
+            action_id: "a1".into(),
+        };
+        let token = issue_token(&*cache, &claim).await.unwrap();
+        assert!(
+            cache
+                .get(&format!("sanction-appeal:{}", sha256_hex(token.as_bytes())))
+                .await
+                .unwrap()
+                .is_some()
+        );
+        assert_eq!(redeem_token(&*cache, &token).await.unwrap(), Some(claim));
+        assert_eq!(redeem_token(&*cache, &token).await.unwrap(), None);
+        assert_eq!(redeem_token(&*cache, "unknown").await.unwrap(), None);
+    }
 }

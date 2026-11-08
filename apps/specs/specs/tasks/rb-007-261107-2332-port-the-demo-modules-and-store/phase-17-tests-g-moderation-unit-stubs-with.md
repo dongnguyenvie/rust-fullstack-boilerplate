@@ -3,18 +3,21 @@ title: "RB-7.17 Tests G: moderation unit stubs with in-memory harness"
 id: RB-7.17
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-17
 blocked_by: [RB-7.12]
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 17
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 19
 ---
 
 # RB-7.17 Tests G: moderation unit stubs with in-memory harness
@@ -60,3 +63,6 @@ The remaining `#[ignore = "test ticket: ..."]` use-case, http and lib stubs of m
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 19m: All 47 stubs replaced (29 app, 18 http, router_operations); none deleted. Deviation: transactional tests use the real PgStore against a test Postgres (TEST_DATABASE_URL, tests skip without it) plus fakes for other modules, not a 40-method in-memory repo; test SQL in infra/testsql.rs (ENG-582). Docker was broken, so a Homebrew Postgres on port 55717 was used and stopped after. Shared tables, so assertions are relative. No implementation bugs found, no fixes filed.

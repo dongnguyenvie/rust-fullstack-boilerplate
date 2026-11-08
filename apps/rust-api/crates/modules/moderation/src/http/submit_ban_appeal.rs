@@ -100,7 +100,43 @@ pub(super) async fn submit_ban_appeal(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/moderation/appeals answers its contract and the problem codes"]
-    fn submit_ban_appeal_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn submit_ban_appeal_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let user = h.user();
+        let ban = h.act(&user, T::Ban, None).await;
+        let token = h.token_for(&ban).await;
+        let msg = "I did nothing wrong, please look again";
+        let post = |b: Value| on(&h, "POST", "/v1/moderation/appeals", None, Some(b));
+
+        // Validation answers before anything is counted.
+        let (st, v) = post(json!({ "appealToken": "", "message": msg })).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = post(json!({ "appealToken": token, "message": msg, "locale": "xx" })).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+
+        // No session needed; the receipt is the contract.
+        let (st, v) = post(json!({ "appealToken": token, "message": "short" })).await;
+        assert_eq!((st, code(&v)), (400, Some("MESSAGE_LENGTH")));
+        let (st, v) = post(json!({ "appealToken": token, "message": msg, "locale": "vi" })).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(v["appeal"]["status"], "PENDING");
+        assert_eq!(v["appeal"]["sanctionType"], "BAN");
+        assert!(v["appeal"]["id"].is_string() && v["appeal"]["createdAt"].is_string());
+        let (st, v) = post(json!({ "appealToken": token, "message": msg })).await;
+        assert_eq!((st, code(&v)), (400, Some("APPEAL_TOKEN_INVALID")));
+        let again = h.token_for(&ban).await;
+        let (st, v) = post(json!({ "appealToken": again, "message": msg })).await;
+        assert_eq!((st, code(&v)), (409, Some("ALREADY_APPEALED")));
+    }
 }

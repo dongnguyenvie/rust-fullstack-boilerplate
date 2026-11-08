@@ -34,6 +34,8 @@ mod resolve_report;
 mod submit_ban_appeal;
 mod sweep_claims;
 mod sweep_suspension_job;
+#[cfg(test)]
+pub(crate) mod testing;
 
 use std::collections::HashMap;
 use std::sync::Arc;

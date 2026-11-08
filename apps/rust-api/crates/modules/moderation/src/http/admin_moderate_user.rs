@@ -97,7 +97,96 @@ pub(super) async fn admin_moderate_user(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/users/{userId}/actions answers its contract and the problem codes"]
-    fn admin_moderate_user_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+
+    const NOTE: &str = "a long enough note";
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_moderate_user_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (adm, adm_id) = admin(&h, "admin", "admin@example.test");
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let user = h.user();
+        let path = format!("/v1/admin/moderation/users/{user}/actions");
+        let body = |kind: &str| json!({ "type": kind, "reason": "SPAM", "note": NOTE, "days": 3 });
+
+        let (st, _) = on(&h, "POST", &path, None, Some(body("WARN"))).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&staff("nobody")),
+            Some(body("WARN")),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        // The permission follows the type: a moderator warns and suspends, never bans or restores.
+        for kind in ["BAN", "RESTORE"] {
+            let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(body(kind))).await;
+            assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")), "{kind}");
+        }
+        assert_eq!(h.status_of(&user), "ACTIVE");
+        let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(body("SUSPEND"))).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(
+            (v["action"]["type"].as_str(), v["action"]["userId"].as_str()),
+            (Some("SUSPEND"), Some(user.as_str()))
+        );
+        assert_eq!(v["action"]["reason"], "SPAM");
+        assert!(v["action"]["expiresAt"].is_string());
+        assert_eq!(h.status_of(&user), "SUSPENDED");
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(body("BAN"))).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(v["action"]["actorId"], adm_id);
+        assert_eq!(h.status_of(&user), "BANNED");
+
+        // Problems.
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "WARN", "reason": "SPAM", "note": "short" })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "SUSPEND", "reason": "SPAM", "note": NOTE })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("INVALID_DURATION")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "KICK", "reason": "SPAM", "note": NOTE })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/users/not-a-uuid/actions",
+            Some(&adm),
+            Some(body("WARN")),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let unknown = format!("/v1/admin/moderation/users/{}/actions", new_id());
+        let (st, v) = on(&h, "POST", &unknown, Some(&adm), Some(body("WARN"))).await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+    }
 }

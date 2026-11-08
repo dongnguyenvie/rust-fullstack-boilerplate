@@ -14,7 +14,29 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: only the caller's unacknowledged WARN actions, oldest first"]
-    fn my_moderation_notices_rules() {}
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn my_moderation_notices_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let (me, other) = (h.user(), h.user());
+        let first = h.act(&me, T::Warn, None).await;
+        h.clock.advance(chrono::Duration::minutes(1));
+        let second = h.act(&me, T::Warn, None).await;
+        h.act(&me, T::Suspend, Some(3)).await;
+        h.act(&other, T::Warn, None).await;
+        let notices = h.cases.my_moderation_notices(&me).await.unwrap();
+        let ids: Vec<_> = notices.iter().map(|a| a.id.clone()).collect();
+        assert_eq!(ids, vec![first.id.clone(), second.id.clone()]);
+        assert!(notices.iter().all(|a| a.r#type == "WARN"));
+        h.cases
+            .acknowledge_moderation_notice(&me, &first.id)
+            .await
+            .unwrap();
+        let notices = h.cases.my_moderation_notices(&me).await.unwrap();
+        assert_eq!(notices.len(), 1);
+        assert_eq!(notices[0].id, second.id);
+    }
 }

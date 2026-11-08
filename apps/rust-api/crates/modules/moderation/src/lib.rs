@@ -166,7 +166,94 @@ impl Module for ModerationModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag moderation"]
-    fn router_operations() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let h = crate::app::testing::Harness::new();
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(h.cases.clone()))
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                let tag = if path.starts_with("/v1/admin/") {
+                    "admin-moderation"
+                } else {
+                    "moderation"
+                };
+                assert_eq!(op["tags"], serde_json::json!([tag]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            ("get", "/v1/admin/moderation/appeals", "adminAppealQueue"),
+            ("get", "/v1/admin/moderation/ban-entries", "adminBanEntries"),
+            (
+                "get",
+                "/v1/admin/moderation/counts",
+                "adminModerationQueueCounts",
+            ),
+            ("get", "/v1/admin/moderation/flags", "adminFlagQueue"),
+            ("get", "/v1/admin/moderation/reports", "adminReportQueue"),
+            ("get", "/v1/admin/moderation/reports/{id}", "adminReport"),
+            (
+                "get",
+                "/v1/admin/moderation/users/{userId}/actions",
+                "adminModerationActions",
+            ),
+            ("get", "/v1/moderation/notices", "myModerationNotices"),
+            (
+                "post",
+                "/v1/admin/moderation/appeals/{id}/decide",
+                "adminDecideBanAppeal",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/ban-entries",
+                "adminAddBanEntry",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/ban-entries/{id}/remove",
+                "adminRemoveBanEntry",
+            ),
+            ("post", "/v1/admin/moderation/claims", "adminClaimQueueItem"),
+            (
+                "post",
+                "/v1/admin/moderation/claims/release",
+                "adminReleaseQueueItem",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/flags/{id}/dismiss",
+                "adminDismissFlag",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/reports/{id}/resolve",
+                "adminResolveReport",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/users/{userId}/actions",
+                "adminModerateUser",
+            ),
+            ("post", "/v1/moderation/appeals", "submitBanAppeal"),
+            (
+                "post",
+                "/v1/moderation/notices/{id}/acknowledge",
+                "acknowledgeModerationNotice",
+            ),
+        ]
+        .iter()
+        .map(|(m, p, o)| ((*m).to_owned(), (*p).to_owned(), (*o).to_owned()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+    }
 }

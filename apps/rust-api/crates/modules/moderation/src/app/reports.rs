@@ -160,7 +160,39 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: report_items renders target stats, status UNKNOWN for a purged target and the live claim"]
-    fn report_items_rules() {}
+    use crate::app::testing::{Harness, new_id};
+
+    #[tokio::test]
+    async fn report_items_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        assert!(h.cases.report_items(&[]).await.unwrap().is_empty());
+        let (reporter, target) = (h.user(), h.user());
+        let staff = h.staffer("holder@example.test");
+        let open = h.report(&reporter, &target, "OPEN", 10);
+        h.report(&reporter, &target, "OPEN", 5);
+        let gone = h.report(&reporter, &new_id(), "OPEN", 5);
+        h.reports.hidden.lock().unwrap().insert(target.clone());
+        h.cases
+            .admin_claim_queue_item(&staff, "REPORT", &open.id)
+            .await
+            .unwrap();
+        let rows = h.reports.rows.lock().unwrap().clone();
+        let items = h.cases.report_items(&rows).await.unwrap();
+        let first = items.iter().find(|i| i.id == open.id).unwrap();
+        assert_eq!(first.target_status, "ACTIVE");
+        assert_eq!(first.target_first_name.as_deref(), Some("Ann"));
+        assert_eq!(first.target_open_reports, 2);
+        assert!(first.target_auto_hidden);
+        assert_eq!(
+            first.claim.as_ref().unwrap().moderator_name,
+            "holder@example.test"
+        );
+        assert!(!first.low_trust);
+        // A purged target is UNKNOWN and has no name; the others carry no claim.
+        let purged = items.iter().find(|i| i.id == gone.id).unwrap();
+        assert_eq!(purged.target_status, "UNKNOWN");
+        assert_eq!(purged.target_first_name, None);
+        assert!(purged.claim.is_none());
+        assert!(!purged.target_auto_hidden);
+    }
 }
