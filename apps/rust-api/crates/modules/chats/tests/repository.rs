@@ -282,24 +282,16 @@ async fn list_conversations_orders_by_activity_and_pages() {
     let Some(db) = db() else { return };
     let me = seed_user(&db, &email("ch")).await;
     let mut cids = vec![];
-    for i in 0..3i32 {
+    for _ in 0..3 {
         let other = seed_user(&db, &email("ch")).await;
         let (lo, hi) = ordered_pair(&me, &other);
         let (cid, _) = PgChats
             .open_for_pair(db.conn(), &ids::new_string(), lo, hi, Utc::now())
             .await
             .unwrap();
-        // The list only shows conversations with a message (Go: `last_message_at IS NOT NULL`):
-        // stamp one, later for later conversations, so the order is by activity.
-        sqlx::query(
-            "UPDATE conversations SET last_message_at = now() + make_interval(mins => $1) \
-             WHERE id = $2::uuid",
-        )
-        .bind(i)
-        .bind(&cid)
-        .execute(db.pool())
-        .await
-        .unwrap();
+        // only a conversation with a message is listed (CHA-21)
+        let m = text(&cid, &me, &ids::new_string());
+        assert!(PgChats.create_message(db.conn(), &m, true).await.unwrap());
         cids.push(cid);
     }
     let all = PgChats
@@ -313,13 +305,13 @@ async fn list_conversations_orders_by_activity_and_pages() {
         .unwrap();
     assert_eq!(page.len(), 2);
     let last = &page[1].conversation;
-    let cursor = (
-        last.last_message_at
-            .expect("listed conversations have a message"),
-        last.id.clone(),
-    );
     let rest = PgChats
-        .list_conversations(db.conn(), &me, Some(cursor), 10)
+        .list_conversations(
+            db.conn(),
+            &me,
+            Some((last.last_message_at.unwrap(), last.id.clone())),
+            10,
+        )
         .await
         .unwrap();
     assert_eq!(rest.len(), 1);

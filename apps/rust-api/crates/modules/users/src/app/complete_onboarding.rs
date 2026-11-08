@@ -74,11 +74,71 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: complete_onboarding refuses without a name (nextStep) or consent (consentRequired)"]
-    fn complete_onboarding_refusals() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn complete_onboarding_refusals() {
+        let h = Harness::new();
+        let mut nameless = user("n1");
+        nameless.first_name = None;
+        nameless.onboarding_completed_at = None;
+        nameless.status = "ONBOARDING".into();
+        h.repo.put(nameless);
+        let e = h.cases.complete_onboarding("n1").await.unwrap_err();
+        assert_eq!(e.code(), rb_kernel_core::codes::ONBOARDING_INCOMPLETE);
+        assert_eq!(e.extra().get("nextStep"), Some(&serde_json::json!("NAME")));
 
-    #[test]
-    #[ignore = "test ticket: repo: complete_onboarding sets ACTIVE once and writes one users.onboarded outbox row"]
-    fn complete_onboarding_publishes() {}
+        let mut named = user("c1");
+        named.onboarding_completed_at = None;
+        named.status = "ONBOARDING".into();
+        h.repo.put(named);
+        h.consent
+            .0
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        let e = h.cases.complete_onboarding("c1").await.unwrap_err();
+        assert_eq!(e.code(), rb_kernel_core::codes::ONBOARDING_INCOMPLETE);
+        assert_eq!(
+            e.extra().get("consentRequired"),
+            Some(&serde_json::json!(true))
+        );
+
+        // already completed: answered as is, nothing checked again
+        h.repo.put(user("done"));
+        assert!(
+            h.cases
+                .complete_onboarding("done")
+                .await
+                .unwrap()
+                .onboarding
+                .completed
+        );
+    }
+
+    #[tokio::test]
+    async fn complete_onboarding_publishes() {
+        use rb_mod_users_port::ONBOARDED;
+        let Some((h, db)) = Harness::pg() else { return };
+        let id =
+            rb_kernel_testkit::seed_user_with(&db, &rb_kernel_testkit::email("onb"), "ONBOARDING")
+                .await;
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET first_name = 'Lan' WHERE id = $1::uuid",
+            &[(&id).into()],
+        )
+        .await;
+        let me = h.cases.complete_onboarding(&id).await.unwrap();
+        assert!(me.onboarding.completed);
+        let row = crate::infra::PgStore;
+        let u = crate::app::Repository::find_user(&row, db.conn(), &id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.status, "ACTIVE");
+        assert!(u.onboarding_completed_at.is_some());
+        assert_eq!(outbox_count(&db, ONBOARDED, &id).await, 1);
+
+        // Once: a second call answers as is and publishes nothing.
+        h.cases.complete_onboarding(&id).await.unwrap();
+        assert_eq!(outbox_count(&db, ONBOARDED, &id).await, 1);
+    }
 }

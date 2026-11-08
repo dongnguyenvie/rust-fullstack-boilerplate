@@ -104,7 +104,62 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: NOTE_REQUIRED, REASON_REQUIRED, email canonical form, an existing hash answers its entry, audit ban_list.add"]
-    fn admin_add_ban_entry_rules() {}
+    use super::*;
+    use crate::app::testing::{Harness, SECRET, new_id};
+
+    fn input(value: &str) -> AddBanEntryInput {
+        AddBanEntryInput {
+            kind: "EMAIL".into(),
+            value: value.into(),
+            reason: "SPAM".into(),
+            note: "a long enough note".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn admin_add_ban_entry_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let staff = h.staffer("staff@example.test");
+        let meta = Meta::default();
+        let mut short = input("x@example.test");
+        short.note = "short".into();
+        let e = h
+            .cases
+            .admin_add_ban_entry(&staff, short, &meta)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
+        let mut blank = input("x@example.test");
+        blank.reason = " ".into();
+        let e = h
+            .cases
+            .admin_add_ban_entry(&staff, blank, &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "REASON_REQUIRED");
+
+        // The address is listed in its canonical form, as a keyed hash.
+        let tag = new_id();
+        let raw = format!("  Some Name <Ban.{tag}@Example.TEST> ");
+        let view = h
+            .cases
+            .admin_add_ban_entry(&staff, input(&raw), &meta)
+            .await
+            .unwrap();
+        let hash = ban::hash(SECRET, &format!("ban.{tag}@example.test"));
+        assert_eq!(view.entry.value_hash, hash);
+        assert_eq!(view.hash_prefix, ban::prefix(&hash));
+        assert_eq!(view.actor_email.as_deref(), Some("staff@example.test"));
+        assert_eq!(view.entry.actor_id.as_deref(), Some(staff.as_str()));
+        assert_eq!(h.audit_of("ban_list.add").len(), 1);
+
+        // Another spelling of the same address answers the entry, with no second row or audit.
+        let again = h
+            .cases
+            .admin_add_ban_entry(&staff, input(&format!("ban.{tag}@example.test")), &meta)
+            .await
+            .unwrap();
+        assert_eq!(again.entry.id, view.entry.id);
+        assert_eq!(h.audit_of("ban_list.add").len(), 1);
+    }
 }

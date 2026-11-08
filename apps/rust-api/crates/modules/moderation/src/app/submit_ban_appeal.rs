@@ -117,7 +117,173 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: submit_ban_appeal MESSAGE_LENGTH, APPEAL_TOKEN_INVALID, NOT_ELIGIBLE, ALREADY_APPEALED, 5 per IP per hour"]
-    fn submit_ban_appeal_rules() {}
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::app::{ActInput, Meta};
+
+    const OK: &str = "I did nothing wrong, please look again";
+
+    #[tokio::test]
+    async fn submit_ban_appeal_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let user = h.user();
+        let ban = h.act(&user, T::Ban, None).await;
+        let ip = new_id();
+
+        // The message is 20..=2000 characters, trimmed; the token survives a bad message.
+        let token = h.token_for(&ban).await;
+        for bad in [
+            "x".repeat(19),
+            format!("  {}  ", "y".repeat(19)),
+            "z".repeat(2001),
+        ] {
+            let e = h
+                .cases
+                .submit_ban_appeal(&ip, &token, &bad, None)
+                .await
+                .unwrap_err();
+            assert_eq!(
+                (e.status(), e.code()),
+                (400, "MESSAGE_LENGTH"),
+                "{}",
+                bad.len()
+            );
+        }
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), "unknown", OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "APPEAL_TOKEN_INVALID"));
+
+        let got = h
+            .cases
+            .submit_ban_appeal(&new_id(), &token, &"w".repeat(2000), Some("vi"))
+            .await
+            .unwrap();
+        assert_eq!(
+            (got.status.as_str(), got.sanction_type.as_str()),
+            ("PENDING", "BAN")
+        );
+        // The token is single use; a fresh token for the same sanction meets ALREADY_APPEALED.
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &token, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "APPEAL_TOKEN_INVALID");
+        let again = h.token_for(&ban).await;
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &again, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "ALREADY_APPEALED"));
+        let staff = h.staffer("staff@example.test");
+        let queue = h
+            .cases
+            .admin_decide_ban_appeal(
+                &staff,
+                &got.id,
+                false,
+                "a long enough note",
+                &Meta::default(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            (queue.locale.as_str(), queue.user_id.as_str()),
+            ("vi", user.as_str())
+        );
+        assert_eq!(queue.message.len(), 2000);
+
+        // A token of someone else's action is no token.
+        let other = h.user();
+        let theirs = h.act(&other, T::Ban, None).await;
+        let forged = crate::app::appeal_tokens::issue_token(
+            &*h.cache,
+            &crate::app::appeal_tokens::Claim {
+                user_id: user.clone(),
+                action_id: theirs.id.clone(),
+            },
+        )
+        .await
+        .unwrap();
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &forged, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "APPEAL_TOKEN_INVALID");
+
+        // NOT_ELIGIBLE: the suspension ran out, the member was restored, the ban is underage.
+        let s = h.user();
+        let sus = h.act(&s, T::Suspend, Some(2)).await;
+        let t = h.token_for(&sus).await;
+        h.clock.advance(chrono::Duration::days(3));
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &t, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "NOT_ELIGIBLE"));
+        let r = h.user();
+        let banned = h.act(&r, T::Ban, None).await;
+        h.act(&r, T::Restore, None).await;
+        let t = h.token_for(&banned).await;
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &t, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "NOT_ELIGIBLE");
+        let minor = h.user();
+        let under = h
+            .cases
+            .act(
+                ActInput {
+                    user_id: minor.clone(),
+                    kind: T::Ban,
+                    reason: "underage".into(),
+                    note: "a long enough note".into(),
+                    days: None,
+                    actor_id: None,
+                    report_id: None,
+                },
+                &Meta::default(),
+            )
+            .await
+            .unwrap();
+        let t = h.token_for(&under).await;
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), &t, OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "NOT_ELIGIBLE");
+
+        // 5 per IP per hour, bad messages included; another address is not affected.
+        let ip = new_id();
+        for _ in 0..5 {
+            let e = h
+                .cases
+                .submit_ban_appeal(&ip, "t", "short", None)
+                .await
+                .unwrap_err();
+            assert_eq!(e.code(), "MESSAGE_LENGTH");
+        }
+        let e = h
+            .cases
+            .submit_ban_appeal(&ip, "t", OK, None)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (429, "RATE_LIMITED"));
+        let e = h
+            .cases
+            .submit_ban_appeal(&new_id(), "t", "short", None)
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "MESSAGE_LENGTH");
+    }
 }

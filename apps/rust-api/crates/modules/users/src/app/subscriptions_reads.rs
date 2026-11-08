@@ -37,7 +37,25 @@ impl SubscriptionsReadsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: account is None for an unknown or malformed id and flags a deleted member"]
-    fn subscription_account_repo() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn subscription_account_repo() {
+        use super::SubscriptionsReadsProvider;
+        let Some((h, db)) = Harness::pg() else { return };
+        let p = SubscriptionsReadsProvider::new(h.cases.clone());
+        let id = seed_member(&db, "ACTIVE").await;
+        let a = p.account(&id).await.unwrap().unwrap();
+        assert_eq!((a.status.as_str(), a.deleted), ("ACTIVE", false));
+        assert!(a.onboarding_completed_at.is_some());
+        assert!(
+            p.account(&rb_kernel_core::ids::new_string())
+                .await
+                .unwrap()
+                .is_none()
+        );
+        assert!(p.account("not-a-uuid").await.unwrap().is_none());
+        h.cases.delete_account(&id, None).await.unwrap();
+        let a = p.account(&id).await.unwrap().unwrap();
+        assert_eq!((a.status.as_str(), a.deleted), ("DELETED", true));
+    }
 }

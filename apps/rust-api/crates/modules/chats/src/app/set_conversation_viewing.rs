@@ -31,7 +31,48 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: set_conversation_viewing sets a 60 s marker only in a reachable conversation, clearing never fails"]
-    fn set_conversation_viewing_rules() {}
+    use crate::app::testing::Harness;
+    use rb_infra_cache::Cache;
+
+    #[tokio::test]
+    async fn set_conversation_viewing_rules() {
+        let h = Harness::new();
+        let (a, _b, cid) = h.pair().await;
+        let key = format!("chats:viewing:{a}:{cid}");
+        let provider = h.provider();
+        assert!(!provider.is_viewing(&a, &cid).await);
+        h.cases
+            .set_conversation_viewing(&a, &cid, true)
+            .await
+            .unwrap();
+        assert!(h.cache.get(&key).await.unwrap().is_some());
+        assert!(provider.is_viewing(&a, &cid).await);
+        h.cases
+            .set_conversation_viewing(&a, &cid, false)
+            .await
+            .unwrap();
+        assert!(!provider.is_viewing(&a, &cid).await);
+        let stranger = h.user();
+        assert_eq!(
+            h.cases
+                .set_conversation_viewing(&stranger, &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        h.close(&cid);
+        assert_eq!(
+            h.cases
+                .set_conversation_viewing(&a, &cid, true)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+        h.cases
+            .set_conversation_viewing(&stranger, &cid, false)
+            .await
+            .unwrap();
+    }
 }

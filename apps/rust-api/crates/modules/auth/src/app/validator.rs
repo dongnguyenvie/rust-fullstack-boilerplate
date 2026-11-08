@@ -115,15 +115,113 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: a token minted by the Go issuer validates; a bad token, empty sub or sid is UNAUTHENTICATED"]
-    fn token_rules() {}
+    use crate::app::testing::{Harness, member, session_row};
+    use chrono::TimeDelta;
+    use rb_infra_security::{Claims, TokenProvider};
+    use rb_kernel_core::enums::MemberStatus;
+    use std::sync::atomic::Ordering;
 
-    #[test]
-    #[ignore = "test ticket: unit: a revoked or foreign session and a suspended, banned or deleted member end the session"]
-    fn session_rules() {}
+    fn ready(h: &Harness, status: &str) {
+        h.members.put(member("u1", "a@x.io", status));
+        let s = session_row(h, "s1", "u1", "d1", "r1");
+        h.repo.sessions.lock().unwrap().push(s);
+    }
 
-    #[test]
-    #[ignore = "test ticket: unit: last active is stamped once per window and the claim is released when the write fails"]
-    fn last_active_throttle() {}
+    fn unauthenticated(e: rb_kernel_core::AppError) {
+        assert_eq!((e.status(), e.code()), (401, "UNAUTHENTICATED"));
+    }
+
+    #[tokio::test]
+    async fn token_rules() {
+        let h = Harness::new();
+        ready(&h, MemberStatus::Active.as_str());
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        let p = h.cases.validate_member_token(&t).await.unwrap();
+        assert_eq!((p.user_id.as_str(), p.session_id.as_str()), ("u1", "s1"));
+        unauthenticated(h.cases.validate_member_token("garbage").await.unwrap_err());
+        for (sub, sid) in [("", "s1"), ("u1", "")] {
+            let t = h.cases.sign_access(sub, sid).unwrap().value;
+            unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        }
+        // an admin token and an expired one are refused
+        let admin = h
+            .tokens
+            .issue(Claims::new("u1", "s1", "admin"), TimeDelta::minutes(5))
+            .unwrap();
+        unauthenticated(
+            h.cases
+                .validate_member_token(&admin.value)
+                .await
+                .unwrap_err(),
+        );
+        let old = h
+            .tokens
+            .issue(Claims::new("u1", "s1", "member"), TimeDelta::seconds(-5))
+            .unwrap();
+        unauthenticated(h.cases.validate_member_token(&old.value).await.unwrap_err());
+    }
+
+    #[tokio::test]
+    async fn session_rules() {
+        // no session row
+        let h = Harness::new();
+        h.members.put(member("u1", "a@x.io", "ACTIVE"));
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        // a session of another member
+        let h = Harness::new();
+        h.members.put(member("u1", "a@x.io", "ACTIVE"));
+        let s = session_row(&h, "s1", "u2", "d1", "r1");
+        h.repo.sessions.lock().unwrap().push(s);
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        // a revoked session
+        let h = Harness::new();
+        ready(&h, "ACTIVE");
+        h.repo.sessions.lock().unwrap()[0].revoked_at = Some(h.clock.0.lock().unwrap().to_owned());
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        // an unknown member, and a suspended, banned or deleted one
+        for status in [
+            MemberStatus::Suspended,
+            MemberStatus::Banned,
+            MemberStatus::Deleted,
+        ] {
+            let h = Harness::new();
+            ready(&h, status.as_str());
+            let t = h.cases.sign_access("u1", "s1").unwrap().value;
+            unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        }
+        let h = Harness::new();
+        let s = session_row(&h, "s1", "u1", "d1", "r1");
+        h.repo.sessions.lock().unwrap().push(s);
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        unauthenticated(h.cases.validate_member_token(&t).await.unwrap_err());
+        // an ONBOARDING member is allowed in
+        let h = Harness::new();
+        ready(&h, "ONBOARDING");
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        assert_eq!(
+            h.cases.validate_member_token(&t).await.unwrap().status,
+            "ONBOARDING"
+        );
+    }
+
+    #[tokio::test]
+    async fn last_active_throttle() {
+        let h = Harness::new();
+        ready(&h, "ACTIVE");
+        let t = h.cases.sign_access("u1", "s1").unwrap().value;
+        // the stamp fails: the claim is released, so the next call tries again
+        h.members.touch_fail.store(true, Ordering::SeqCst);
+        h.cases.validate_member_token(&t).await.unwrap();
+        assert!(h.members.touched.lock().unwrap().is_empty());
+        h.members.touch_fail.store(false, Ordering::SeqCst);
+        h.cases.validate_member_token(&t).await.unwrap();
+        assert_eq!(h.members.touched.lock().unwrap().len(), 1);
+        // once per window, cached or not
+        h.cases.validate_member_token(&t).await.unwrap();
+        h.cases.validate_member_token(&t).await.unwrap();
+        assert_eq!(h.members.touched.lock().unwrap().len(), 1);
+    }
 }

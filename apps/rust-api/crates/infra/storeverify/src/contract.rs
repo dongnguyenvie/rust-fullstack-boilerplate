@@ -1,7 +1,7 @@
 //! Shared driver suite (feature `contract`): every driver of `rb_infra_storeverify` runs the same
-//! cases. A driver test builds the driver with what the store knows (the `fake` driver by
-//! default; `appstore` and `googleplay` with recorded payloads in tests B) and calls each case;
-//! a case returns `Err` with what differs. Skipped stubs below until the test ticket (ENG-441).
+//! cases. A driver test builds the driver with what the store knows (the `fake` driver in
+//! this module's tests; `appstore` and `googleplay` with recorded payloads in their own) and calls
+//! each case; a case returns `Err` with what differs.
 
 use rb_kernel_core::enums::StoreEnvironment;
 
@@ -114,7 +114,7 @@ pub async fn google_play_subscription_keeps_token(store: &dyn GooglePlay, token:
 #[cfg(test)]
 mod tests {
     //! The suite on the `fake` driver; the recorded-payload runs of the `appstore` and `googleplay`
-    //! drivers are in their own modules (RB-7.14).
+    //! drivers are in their own modules.
 
     use super::*;
     use crate::fake::{FakeAppStore, FakeGooglePlay};

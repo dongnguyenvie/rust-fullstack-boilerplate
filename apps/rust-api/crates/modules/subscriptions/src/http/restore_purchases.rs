@@ -94,7 +94,50 @@ pub(super) async fn restore_purchases(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/subscriptions/restore restores the store's purchases and answers the subscription; 422 over 100 items or an unknown store"]
-    fn restore_purchases_http() {}
+    use serde_json::json;
+
+    use crate::app::testing::*;
+    use crate::http::testcall::on;
+
+    const PATH: &str = "/v1/subscriptions/restore";
+
+    #[tokio::test]
+    async fn restore_purchases_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        h.app_purchase("s1", h.subscription("o1", "bp_premium_1m", &u));
+        let body = json!({"store": "APP_STORE", "signedTransactions": ["s1"]});
+        // 401 without a member.
+        assert_eq!(on(&h, "POST", PATH, None, Some(body.clone())).await.0, 401);
+        // Restores and answers the subscription.
+        let (s, b) = on(&h, "POST", PATH, Some(&u), Some(body)).await;
+        assert_eq!(s, 200);
+        assert_eq!(b["subscription"]["plan"], "PREMIUM");
+        assert_eq!(b["subscription"]["store"], "APP_STORE");
+        // Play with tokens.
+        let v = h.user();
+        h.play_purchase(h.subscription("t1", "bp_premium_1m", &v));
+        let (s, b) = on(
+            &h,
+            "POST",
+            PATH,
+            Some(&v),
+            Some(json!({"store": "PLAY_STORE", "purchaseTokens": ["t1"]})),
+        )
+        .await;
+        assert_eq!(
+            (s, b["subscription"]["store"].as_str()),
+            (200, Some("PLAY_STORE"))
+        );
+        // Over 100 items or an unknown store: 422.
+        let many: Vec<String> = (0..101).map(|i| i.to_string()).collect();
+        for body in [
+            json!({"store": "APP_STORE", "signedTransactions": many}),
+            json!({"store": "PLAY_STORE", "purchaseTokens": many}),
+            json!({"store": "OTHER"}),
+        ] {
+            let (s, b) = on(&h, "POST", PATH, Some(&u), Some(body)).await;
+            assert_eq!(s, 422, "{b}");
+        }
+    }
 }

@@ -83,7 +83,91 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: confirm_email_change answers OTP_EXPIRED without a pending change, upserts the EMAIL identity and users.email in one transaction under the identities lock, mails email-changed-notice to the old non-placeholder address, clears the pending change; IDENTITY_IN_USE on a unique violation"]
-    fn confirm_email_change_rules() {}
+    use super::super::contact_change::{PendingChange, email_change_key};
+    use crate::app::Repository;
+    use crate::app::testing::*;
+    use rb_kernel_core::codes;
+
+    async fn pend(h: &Harness, id: &str, email: &str) {
+        h.cases
+            .set_pending_change(
+                &email_change_key(id),
+                &PendingChange {
+                    challenge_id: "chal".into(),
+                    value: email.to_owned(),
+                },
+            )
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn confirm_email_change_rules() {
+        use rb_infra_cache::Cache;
+        let Some((h, db)) = Harness::pg() else { return };
+        let old = rb_kernel_testkit::email("old");
+        let id = rb_kernel_testkit::seed_user(&db, &old).await;
+
+        // No pending change: the code is no longer valid.
+        let e = h
+            .cases
+            .confirm_email_change(&id, "123456")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::OTP_EXPIRED);
+
+        let new = rb_kernel_testkit::email("new");
+        pend(&h, &id, &new).await;
+        *h.accounts.otp_email.lock().unwrap() = Some(new.clone());
+        *h.accounts.previous_email.lock().unwrap() = old.clone();
+        let got = h.cases.confirm_email_change(&id, "123456").await.unwrap();
+        assert_eq!(got, new);
+        let u = crate::infra::PgStore
+            .find_user(db.conn(), &id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.email, new);
+        assert_eq!(
+            h.accounts.email_identity_calls.lock().unwrap().as_slice(),
+            [(id.clone(), new.clone())]
+        );
+        assert_eq!(
+            h.accounts.identity_locks.lock().unwrap().as_slice(),
+            std::slice::from_ref(&id)
+        );
+        assert!(h.cache.get(&email_change_key(&id)).await.unwrap().is_none());
+        assert_eq!(h.mail.to(&old).len(), 1, "notice to the old address");
+        assert!(h.mail.to(&new).is_empty());
+
+        // A placeholder old address is never mailed.
+        let phone_only = rb_kernel_testkit::seed_user(
+            &db,
+            &crate::domain::phone_user_email(&rb_kernel_core::ids::new_string()),
+        )
+        .await;
+        let n2 = rb_kernel_testkit::email("new2");
+        pend(&h, &phone_only, &n2).await;
+        *h.accounts.otp_email.lock().unwrap() = Some(n2.clone());
+        *h.accounts.previous_email.lock().unwrap() = String::new();
+        h.cases
+            .confirm_email_change(&phone_only, "1")
+            .await
+            .unwrap();
+        assert_eq!(h.mail.sent().len(), 1);
+
+        // The users row refuses an address another member holds: IDENTITY_IN_USE, row unchanged.
+        let other = rb_kernel_testkit::email("other");
+        rb_kernel_testkit::seed_user(&db, &other).await;
+        pend(&h, &id, &other).await;
+        *h.accounts.otp_email.lock().unwrap() = Some(other.clone());
+        let e = h.cases.confirm_email_change(&id, "1").await.unwrap_err();
+        assert_eq!(e.code(), codes::IDENTITY_IN_USE);
+        let u = crate::infra::PgStore
+            .find_user(db.conn(), &id)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(u.email, new);
+    }
 }

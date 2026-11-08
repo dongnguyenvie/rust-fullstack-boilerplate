@@ -45,7 +45,36 @@ pub(super) async fn acknowledge_moderation_notice(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/moderation/notices/{id}/acknowledge answers {ok:true} and 422 on a non-uuid id"]
-    fn acknowledge_moderation_notice_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn acknowledge_moderation_notice_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.user();
+        let warn = h.act(&me, T::Warn, None).await;
+        let path = format!("/v1/moderation/notices/{}/acknowledge", warn.id);
+        let (st, _) = on(&h, "POST", &path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "POST", &path, Some(&me), None).await;
+        assert_eq!((st, v), (200, json!({ "ok": true })));
+        let (_, v) = on(&h, "GET", "/v1/moderation/notices", Some(&me), None).await;
+        assert_eq!(v["notices"].as_array().unwrap().len(), 0);
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/moderation/notices/not-a-uuid/acknowledge",
+            Some(&me),
+            None,
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+    }
 }

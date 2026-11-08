@@ -136,7 +136,116 @@ impl Module for SubscriptionsModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the 5 operations under tag subscriptions plus the two webhooks; jobs() registers the expiry sweep, reconcile and the users.purged listener"]
-    fn router_operations() {}
+    use std::sync::Mutex;
+
+    use rb_kernel_platform::{EventRouter, JobRegistry, Module};
+
+    use super::SubscriptionsModule;
+    use crate::app::testing::Harness;
+
+    #[derive(Default)]
+    struct Routes(Mutex<Vec<(String, String)>>);
+
+    impl EventRouter for Routes {
+        fn route(&self, lane: &str, topic: &str) {
+            self.0.lock().unwrap().push((lane.into(), topic.into()));
+        }
+    }
+
+    #[tokio::test]
+    async fn router_operations() {
+        let h = Harness::new();
+        let module = SubscriptionsModule {
+            cases: h.cases.clone(),
+        };
+        assert_eq!(module.name(), "subscriptions");
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", module.router())
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["subscriptions"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            (
+                "post",
+                "/v1/subscriptions/app-store/purchases",
+                "verifyAppStorePurchase",
+            ),
+            (
+                "post",
+                "/v1/subscriptions/play/purchases",
+                "verifyPlayPurchase",
+            ),
+            ("get", "/v1/subscriptions/me", "mySubscription"),
+            ("get", "/v1/subscriptions/products", "subscriptionProducts"),
+            ("post", "/v1/subscriptions/restore", "restorePurchases"),
+        ]
+        .iter()
+        .map(|(m, p, o)| (m.to_string(), p.to_string(), o.to_string()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+        // The two webhooks are plain routes, not in the contract.
+        assert!(
+            !v["paths"]
+                .as_object()
+                .unwrap()
+                .keys()
+                .any(|p| p.contains("webhooks"))
+        );
+        let (status, _) = crate::http::testcall::on(
+            &h,
+            "POST",
+            "/v1/webhooks/app-store",
+            None,
+            Some(serde_json::json!({})),
+        )
+        .await;
+        assert_eq!(status, 401);
+    }
+
+    #[tokio::test]
+    async fn jobs_registered() {
+        let h = Harness::new();
+        let module = SubscriptionsModule {
+            cases: h.cases.clone(),
+        };
+        let routes = Routes::default();
+        let mut jobs = JobRegistry::new();
+        module.jobs(&mut jobs, &routes).unwrap();
+        let shown = format!("{jobs:?}");
+        let names: Vec<_> = jobs.names().map(str::to_owned).collect();
+        assert!(
+            names.contains(&crate::domain::jobs::EXPIRY_SWEEP.to_string()),
+            "{names:?}"
+        );
+        assert!(
+            names.contains(&crate::domain::jobs::RECONCILE.to_string()),
+            "{names:?}"
+        );
+        assert_eq!(names.len(), 3, "{names:?}");
+        assert!(
+            shown.contains(crate::domain::jobs::SCHEDULE_EXPIRY_SWEEP),
+            "{shown}"
+        );
+        assert!(
+            shown.contains(crate::domain::jobs::SCHEDULE_RECONCILE),
+            "{shown}"
+        );
+        assert_eq!(
+            *routes.0.lock().unwrap(),
+            [("subscriptions".to_string(), "users.purged".to_string())]
+        );
+        assert!(jobs.check().is_ok());
+    }
 }

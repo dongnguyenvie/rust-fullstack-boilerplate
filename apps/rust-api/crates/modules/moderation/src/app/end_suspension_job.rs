@@ -95,7 +95,75 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: end_suspension lifts only an ended suspension of the matching action and is idempotent"]
-    fn end_suspension_job() {}
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    use crate::app::testing::Harness;
+    use crate::domain::jobs::EndSuspensionPayload;
+
+    #[tokio::test]
+    async fn end_suspension_job() {
+        let Some(h) = Harness::with_db() else { return };
+        let user = h.user();
+        let first = h.act(&user, T::Suspend, Some(3)).await;
+        let restores = |h: &Harness| {
+            h.audit_of("user.restore")
+                .iter()
+                .filter(|e| e.entity_id.as_deref() == Some(user.as_str()))
+                .count()
+        };
+
+        // Not ended: nothing changes.
+        h.cases.end_suspension(&user, None).await.unwrap();
+        assert_eq!(h.status_of(&user), "SUSPENDED");
+        h.clock.advance(chrono::Duration::days(4));
+        // Ended, but another action's job: nothing changes.
+        h.cases
+            .end_suspension(&user, Some(&new_other()))
+            .await
+            .unwrap();
+        assert_eq!(h.status_of(&user), "SUSPENDED");
+        // The matching action lifts it, once.
+        h.cases
+            .end_suspension(&user, Some(&first.id))
+            .await
+            .unwrap();
+        assert_eq!(h.status_of(&user), "ACTIVE");
+        assert_eq!(restores(&h), 1);
+        h.cases
+            .end_suspension(&user, Some(&first.id))
+            .await
+            .unwrap();
+        h.cases.end_suspension(&user, None).await.unwrap();
+        assert_eq!(restores(&h), 1);
+        let e = &h.audit_of("user.restore")[0];
+        assert_eq!(
+            e.after_state.as_ref().unwrap()["reason"],
+            "suspension_expired"
+        );
+
+        // A job of the old suspension leaves the newer one alone; an unknown member is no error.
+        let second = h.act(&user, T::Suspend, Some(2)).await;
+        h.clock.advance(chrono::Duration::days(3));
+        let old = EndSuspensionPayload {
+            user_id: user.clone(),
+            action_id: first.id.clone(),
+        };
+        h.cases.run_end_suspension(old).await.unwrap();
+        assert_eq!(h.status_of(&user), "SUSPENDED");
+        let now = EndSuspensionPayload {
+            user_id: user.clone(),
+            action_id: second.id,
+        };
+        h.cases.run_end_suspension(now).await.unwrap();
+        assert_eq!(h.status_of(&user), "ACTIVE");
+        assert_eq!(restores(&h), 2);
+        h.cases
+            .end_suspension(&crate::app::testing::new_id(), None)
+            .await
+            .unwrap();
+    }
+
+    fn new_other() -> String {
+        crate::app::testing::new_id()
+    }
 }

@@ -48,7 +48,55 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job: reconcile pages the ACTIVE, GRACE and ON_HOLD transactions by id, refreshes each and skips a failure"]
-    fn reconcile_pages() {}
+    use crate::app::testing::*;
+    use crate::domain::constants::RECONCILE_PAGE;
+
+    #[tokio::test]
+    async fn reconcile_pages() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        let soon = h.now() + chrono::Duration::days(1);
+        // ACTIVE, GRACE and ON_HOLD are live; EXPIRED and REVOKED are not.
+        for (o, st) in [
+            ("o1", "ACTIVE"),
+            ("o2", "GRACE"),
+            ("o3", "ON_HOLD"),
+            ("o4", "EXPIRED"),
+            ("o5", "REVOKED"),
+        ] {
+            h.seed(&u, "APP_STORE", o, st, soon);
+        }
+        // The store knows o1 and o3 (renewed, 30 days) and not o2: a failure is skipped.
+        for o in ["o1", "o3", "o4"] {
+            h.app
+                .set_subscription(h.subscription(o, "bp_premium_1m", &u));
+        }
+        assert_eq!(h.cases.reconcile().await.unwrap(), 2);
+        assert_eq!(
+            h.repo.tx_of("APP_STORE", "o1").unwrap().expires_at,
+            h.now() + chrono::Duration::days(30)
+        );
+        assert_eq!(h.repo.tx_of("APP_STORE", "o3").unwrap().status, "ACTIVE");
+        // The expired one was not asked.
+        assert_eq!(h.repo.tx_of("APP_STORE", "o4").unwrap().status, "EXPIRED");
+        // The job handler succeeds even when every refresh fails.
+        h.app.set_unavailable(true);
+        assert!(h.cases.run_reconcile().await.is_ok());
+        assert_eq!(h.cases.reconcile().await.unwrap(), 0);
+    }
+
+    #[tokio::test]
+    async fn reconcile_pages_over_a_page() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        let soon = h.now() + chrono::Duration::days(1);
+        let n = RECONCILE_PAGE as usize + 5;
+        for i in 0..n {
+            let o = format!("p{i}");
+            h.seed(&u, "APP_STORE", &o, "ACTIVE", soon);
+            h.app
+                .set_subscription(h.subscription(&o, "bp_premium_1m", &u));
+        }
+        assert_eq!(h.cases.reconcile().await.unwrap(), n);
+    }
 }

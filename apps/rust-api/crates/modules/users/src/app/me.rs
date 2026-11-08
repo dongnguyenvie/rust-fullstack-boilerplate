@@ -52,7 +52,26 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: me hides a placeholder email and answers NOT_FOUND for a deleted member"]
-    fn me_rules() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn me_rules() {
+        let h = Harness::new();
+        let mut a = user("a1");
+        a.email = "x@phone.invalid".into();
+        a.phone = Some("+84912345678".into());
+        h.repo.put(a);
+        let me = h.cases.me("a1").await.unwrap();
+        assert_eq!(me.email, None, "a placeholder email is hidden (ACC-152)");
+        assert_eq!(me.phone.as_deref(), Some("+84912345678"));
+        h.repo.put(user("b1"));
+        assert_eq!(
+            h.cases.me("b1").await.unwrap().email.as_deref(),
+            Some("b1@example.test")
+        );
+        let mut d = user("d1");
+        d.status = "DELETED".into();
+        h.repo.put(d);
+        assert_eq!(h.cases.me("d1").await.unwrap_err().status(), 404);
+        assert_eq!(h.cases.me("unknown").await.unwrap_err().status(), 404);
+    }
 }

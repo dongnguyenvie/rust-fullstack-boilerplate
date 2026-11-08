@@ -103,7 +103,62 @@ impl Module for ChatsModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the seven operations under tag chats"]
-    fn router_operations() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let h = crate::app::testing::Harness::new();
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(h.cases.clone()))
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["chats"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            ("get", "/v1/conversations", "conversations"),
+            ("post", "/v1/conversations", "createConversation"),
+            ("get", "/v1/conversations/unread-summary", "unreadSummary"),
+            ("get", "/v1/conversations/{conversationId}", "conversation"),
+            (
+                "get",
+                "/v1/conversations/{conversationId}/messages",
+                "messages",
+            ),
+            (
+                "post",
+                "/v1/conversations/{conversationId}/messages",
+                "sendMessage",
+            ),
+            (
+                "post",
+                "/v1/conversations/{conversationId}/read",
+                "markConversationRead",
+            ),
+            (
+                "post",
+                "/v1/conversations/{conversationId}/typing",
+                "setTyping",
+            ),
+            (
+                "put",
+                "/v1/conversations/{conversationId}/viewing",
+                "setConversationViewing",
+            ),
+            ("post", "/v1/messages/{messageId}/unsend", "unsendMessage"),
+            ("post", "/v1/chat-uploads/photos", "createChatPhotoUpload"),
+        ]
+        .iter()
+        .map(|(m, p, o)| (m.to_string(), p.to_string(), o.to_string()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+    }
 }

@@ -54,10 +54,10 @@ fn burn_key(id: &str) -> String {
 fn active_key(subject: &str) -> String {
     format!("otp:active:{}", sha256_hex(subject.as_bytes()))
 }
-fn cooldown_gate(subject: &str) -> String {
+pub(crate) fn cooldown_gate(subject: &str) -> String {
     format!("otp:cd:{}", sha256_hex(subject.as_bytes()))
 }
-fn cooldown_at(subject: &str) -> String {
+pub(crate) fn cooldown_at(subject: &str) -> String {
     format!("otp:cdat:{}", sha256_hex(subject.as_bytes()))
 }
 
@@ -341,19 +341,167 @@ fn new_code() -> String {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: issue_otp refuses within the cooldown with retryAfterSeconds and kills the earlier challenge (ACC-8)"]
-    fn issue_cooldown_and_single_open() {}
+    use super::*;
+    use crate::app::testing::Harness;
+    use rb_infra_cache::Cache;
+    use std::sync::{Arc, Mutex};
 
-    #[test]
-    #[ignore = "test ticket: unit: verify_otp counts attempts (attemptsLeft), locks at 5, burns once, refuses the other kind as OTP_EXPIRED"]
-    fn verify_rules() {}
+    async fn issue(
+        h: &Harness,
+        subject: &str,
+        limits: &[OtpLimit],
+    ) -> Result<(String, String), AppError> {
+        let seen = Arc::new(Mutex::new(String::new()));
+        let s2 = seen.clone();
+        let ch = h
+            .cases
+            .issue_otp(subject, limits, |code| async move {
+                *s2.lock().unwrap() = code;
+                Ok(())
+            })
+            .await?;
+        let code = seen.lock().unwrap().clone();
+        Ok((ch.challenge_id, code))
+    }
 
-    #[test]
-    #[ignore = "test ticket: unit: otp hash equals Go HMAC-SHA256(secret, challengeId+code); a Go-issued challenge verifies"]
-    fn hash_parity() {}
+    #[tokio::test]
+    async fn issue_cooldown_and_replace() {
+        let h = Harness::new();
+        let (first, _) = issue(&h, "a@x.io", &[]).await.unwrap();
+        let err = issue(&h, "a@x.io", &[]).await.unwrap_err();
+        assert_eq!(err.code(), "OTP_COOLDOWN");
+        assert!(format!("{:?}", err.extra()).contains("retryAfterSeconds"));
+        // the cooldown is per subject
+        let (second, code) = issue(&h, "b@x.io", &[]).await.unwrap();
+        assert_ne!(first, second);
+        // ACC-8: once the cooldown passes, a new code kills the earlier challenge
+        h.cache
+            .delete(&[
+                cooldown_gate("a@x.io").as_str(),
+                cooldown_at("a@x.io").as_str(),
+            ])
+            .await
+            .unwrap();
+        let (third, _) = issue(&h, "a@x.io", &[]).await.unwrap();
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &first, "000000")
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_EXPIRED"
+        );
+        assert!(!third.is_empty());
+        assert!(
+            h.cases
+                .verify_otp(OtpKind::Email, &second, &code)
+                .await
+                .is_ok()
+        );
+    }
 
-    #[test]
-    #[ignore = "test ticket: unit: consume_limit fails open on a limiter error, RATE_LIMITED with retryAfterSeconds, sms_spike at half"]
-    fn limits() {}
+    #[tokio::test]
+    async fn verify_attempts_lock_burn_and_kind() {
+        let h = Harness::new();
+        let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
+        let wrong = if code == "000000" { "000001" } else { "000000" };
+        // another kind is expired and does not count an attempt
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Phone, &id, &code)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_EXPIRED"
+        );
+        for left in [4, 3, 2, 1] {
+            let e = h
+                .cases
+                .verify_otp(OtpKind::Email, &id, wrong)
+                .await
+                .unwrap_err();
+            assert_eq!(e.code(), "OTP_INVALID");
+            assert!(format!("{:?}", e.extra()).contains(&left.to_string()));
+        }
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, wrong)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_LOCKED"
+        );
+        // locked: even the right code is refused now (challenge gone)
+        assert!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &code)
+                .await
+                .is_err()
+        );
+
+        // single use
+        h.cache
+            .delete(&[
+                cooldown_gate("a@x.io").as_str(),
+                cooldown_at("a@x.io").as_str(),
+            ])
+            .await
+            .unwrap();
+        let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &format!(" {code} "))
+                .await
+                .unwrap(),
+            "a@x.io"
+        );
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Email, &id, &code)
+                .await
+                .unwrap_err()
+                .code(),
+            "OTP_EXPIRED"
+        );
+    }
+
+    #[tokio::test]
+    async fn hash_is_go_hmac() {
+        let h = Harness::new();
+        let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
+        // Go: hex(HMAC-SHA256(secret, challengeId+code)); the stored hash is that value
+        let want = hmac_sha256_hex(b"secret", format!("{id}{code}").as_bytes());
+        let raw = h.cache.get(&challenge_key(&id)).await.unwrap().unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        assert_eq!(v["hash"], want);
+        assert_eq!(v["kind"], "EMAIL");
+        assert_eq!(v["email"], "a@x.io");
+        // a Go-issued challenge (same JSON shape, kind PHONE) verifies
+        let go_id = "01GOCHALLENGE";
+        let go = serde_json::json!({"email":"+84900000001","kind":"PHONE","hash":hmac_sha256_hex(b"secret", format!("{go_id}123456").as_bytes())});
+        h.cache
+            .set(&challenge_key(go_id), go.to_string().as_bytes(), OTP_TTL)
+            .await
+            .unwrap();
+        assert_eq!(
+            h.cases
+                .verify_otp(OtpKind::Phone, go_id, "123456")
+                .await
+                .unwrap(),
+            "+84900000001"
+        );
+    }
+
+    #[tokio::test]
+    async fn limits_rate_limited() {
+        let h = Harness::new();
+        let lim = || vec![OtpLimit::new("k:t".into(), 2, HOUR)];
+        for i in 0..2 {
+            issue(&h, &format!("u{i}@x.io"), &lim()).await.unwrap();
+        }
+        let e = issue(&h, "u9@x.io", &lim()).await.unwrap_err();
+        assert_eq!(e.code(), "RATE_LIMITED");
+        assert!(format!("{:?}", e.extra()).contains("retryAfterSeconds"));
+        assert_eq!(seconds(Duration::from_millis(1500)), 2);
+    }
 }

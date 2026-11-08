@@ -60,7 +60,31 @@ pub fn tier(s: &str) -> SubscriptionTier {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: domain: the catalog is bp_premium_1m, bp_premium_6m, bp_premium_12m on PREMIUM with 1, 6, 12 months; product() finds only those"]
-    fn catalog_products() {}
+    fn catalog_products() {
+        let all = products();
+        let ids: Vec<&str> = all.iter().map(|p| p.id.as_str()).collect();
+        assert_eq!(ids, ["bp_premium_1m", "bp_premium_6m", "bp_premium_12m"]);
+        assert!(all.iter().all(|p| p.tier == SubscriptionTier::Premium));
+        let months: Vec<_> = all.iter().map(|p| p.period.months()).collect();
+        assert_eq!(months, [1, 6, 12]);
+        for id in ids {
+            assert_eq!(product(id).map(|p| p.id), Some(id.to_owned()));
+        }
+        for unknown in ["", "bp_premium_3m", "BP_PREMIUM_1M", "bp_premium_1m "] {
+            assert_eq!(product(unknown), None, "{unknown:?}");
+        }
+    }
+
+    #[test]
+    fn tiers_rank_and_features() {
+        assert!(rank("PREMIUM") > rank("FREE"));
+        assert_eq!(rank("anything"), 0);
+        assert_eq!(tier("PREMIUM"), SubscriptionTier::Premium);
+        assert_eq!(tier("bogus"), SubscriptionTier::Free);
+        assert_eq!(features(SubscriptionTier::Free), &[] as &[Entitlement]);
+        assert_eq!(features(SubscriptionTier::Premium), &[Entitlement::Premium]);
+    }
 }

@@ -13,6 +13,8 @@ mod schemas;
 mod send_message;
 mod set_conversation_viewing;
 mod set_typing;
+#[cfg(test)]
+pub(crate) mod testcall;
 mod unread_summary;
 mod unsend_message;
 

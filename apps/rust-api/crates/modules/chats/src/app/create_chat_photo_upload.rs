@@ -55,7 +55,54 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: create_chat_photo_upload refuses other types and sizes outside 1..10 MiB with PHOTO_UNSUPPORTED"]
-    fn create_chat_photo_upload_rules() {}
+    use crate::app::CreateChatPhotoUploadInput;
+    use crate::app::testing::Harness;
+    use rb_kernel_core::enums::FileFeatureType;
+
+    fn input(content_type: &str, size_bytes: i64) -> CreateChatPhotoUploadInput {
+        CreateChatPhotoUploadInput {
+            content_type: content_type.into(),
+            size_bytes,
+        }
+    }
+
+    #[tokio::test]
+    async fn create_chat_photo_upload_rules() {
+        let h = Harness::new();
+        let u = h.user();
+        let max = 10 * 1024 * 1024;
+        for (ct, size) in [
+            ("image/gif", 10),
+            ("text/plain", 10),
+            ("image/jpeg", 0),
+            ("image/jpeg", -1),
+            ("image/jpeg", max + 1),
+        ] {
+            let e = h
+                .cases
+                .create_chat_photo_upload(&u, input(ct, size))
+                .await
+                .unwrap_err();
+            assert_eq!(
+                (e.status(), e.code()),
+                (400, "PHOTO_UNSUPPORTED"),
+                "{ct} {size}"
+            );
+        }
+        assert!(h.files.presigned.lock().unwrap().is_empty());
+        for size in [1, max] {
+            let slot = h
+                .cases
+                .create_chat_photo_upload(&u, input("image/png", size))
+                .await
+                .unwrap();
+            assert_eq!(slot.upload_url, "https://upload.test/put");
+        }
+        let (who, req) = h.files.presigned.lock().unwrap()[0].clone();
+        assert_eq!(who, u);
+        assert_eq!(
+            (req.filename.as_str(), req.feature_type),
+            ("chat.png", FileFeatureType::ChatPhoto)
+        );
+    }
 }

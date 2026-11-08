@@ -110,7 +110,119 @@ pub(super) async fn admin_resolve_report(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/reports/{id}/resolve answers its contract and the problem codes"]
-    fn admin_resolve_report_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+
+    const NOTE: &str = "a long enough note";
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_resolve_report_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (adm, adm_id) = admin(&h, "admin", "admin@example.test");
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let reporter = h.user();
+        let target = h.user();
+        let r = h.report(&reporter, &target, "OPEN", 5);
+        let path = format!("/v1/admin/moderation/reports/{}/resolve", r.id);
+        let dismiss =
+            json!({ "decision": "DISMISS", "dismissReason": "NOT_A_VIOLATION", "note": NOTE });
+        let ban = json!({ "decision": "ACTION", "note": NOTE, "action": { "type": "BAN", "reason": "SPAM" } });
+
+        let (st, _) = on(&h, "POST", &path, None, Some(dismiss.clone())).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&staff("nobody")),
+            Some(dismiss.clone()),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        // The sanction's own permission: a moderator cannot ban.
+        let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(ban.clone())).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&moderator),
+            Some(json!({ "decision": "ACTION", "note": NOTE })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("ACTION_REQUIRED")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&moderator),
+            Some(json!({ "decision": "DISMISS", "note": "short" })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
+        for bad in [
+            json!({ "decision": "MAYBE", "note": NOTE }),
+            json!({ "decision": "DISMISS", "dismissReason": "BOGUS", "note": NOTE }),
+            json!({ "decision": "ACTION", "note": NOTE, "action": { "type": "BAN", "reason": "x".repeat(65) } }),
+        ] {
+            let (st, v) = on(&h, "POST", &path, Some(&adm), Some(bad)).await;
+            assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        }
+
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(ban)).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(
+            (
+                v["report"]["status"].as_str(),
+                v["report"]["resolution"].as_str()
+            ),
+            (Some("ACTIONED"), Some("BAN"))
+        );
+        assert_eq!(v["report"]["resolvedBy"], adm_id);
+        assert_eq!(h.status_of(&target), "BANNED");
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(dismiss.clone())).await;
+        assert_eq!((st, code(&v)), (409, Some("ALREADY_RESOLVED")));
+
+        let other = h.report(&reporter, &h.user(), "OPEN", 4);
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/admin/moderation/reports/{}/resolve", other.id),
+            Some(&moderator),
+            Some(dismiss.clone()),
+        )
+        .await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!(
+            (
+                v["report"]["status"].as_str(),
+                v["report"]["resolution"].as_str()
+            ),
+            (Some("DISMISSED"), Some("NOT_A_VIOLATION"))
+        );
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/reports/not-a-uuid/resolve",
+            Some(&adm),
+            Some(dismiss.clone()),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/admin/moderation/reports/{}/resolve", new_id()),
+            Some(&adm),
+            Some(dismiss),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+    }
 }

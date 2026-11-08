@@ -32,7 +32,38 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job: run_purge_sweep re-enqueues deleted accounts past purge_after by more than an hour, oldest first, at most 500"]
-    fn run_purge_sweep_requeues() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn run_purge_sweep_requeues() {
+        use chrono::TimeDelta;
+        use rb_kernel_core::Clock;
+        let h = Harness::new();
+        let now = h.clock.now();
+        *h.repo.overdue.lock().unwrap() = vec![
+            ("late".into(), now - TimeDelta::hours(5)),
+            ("oldest".into(), now - TimeDelta::days(3)),
+            ("recent".into(), now - TimeDelta::minutes(30)),
+            ("hour".into(), now - TimeDelta::hours(2)),
+        ];
+        h.cases.run_purge_sweep().await.unwrap();
+        assert_eq!(
+            h.repo.overdue_asked.lock().unwrap().as_slice(),
+            [(now - TimeDelta::hours(1), 500)]
+        );
+        let jobs = h.queue.jobs.lock().unwrap();
+        let users: Vec<String> = jobs
+            .iter()
+            .map(|j| j.payload["userId"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(
+            users,
+            ["oldest", "late", "hour"],
+            "oldest first, not the one under an hour"
+        );
+        assert!(
+            jobs.iter()
+                .all(|j| j.name == "users.purge-account"
+                    && j.delay == Some(std::time::Duration::ZERO))
+        );
+    }
 }

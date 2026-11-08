@@ -126,11 +126,95 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: assert_email_available refuses a banned canonical address with ACCOUNT_BANNED and a taken one (users row or identity of another member) with IDENTITY_IN_USE"]
-    fn email_available() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn email_available() {
+        use crate::domain::canonical_email;
+        let h = Harness::new();
+        h.cases
+            .assert_email_available("u1", "free@example.test")
+            .await
+            .unwrap();
 
-    #[test]
-    #[ignore = "test ticket: unit: assert_phone_available refuses a banned number with ACCOUNT_BANNED and another member's PHONE identity with IDENTITY_IN_USE"]
-    fn phone_available() {}
+        h.accounts
+            .banned_emails
+            .lock()
+            .unwrap()
+            .insert(canonical_email("ban.ned+x@gmail.com"));
+        let e = h
+            .cases
+            .assert_email_available("u1", "Ban.Ned+spam@gmail.com")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (403, rb_kernel_core::codes::ACCOUNT_BANNED)
+        );
+
+        h.repo
+            .taken_emails
+            .lock()
+            .unwrap()
+            .insert("users-row@example.test".into());
+        let e = h
+            .cases
+            .assert_email_available("u1", "users-row@example.test")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (409, rb_kernel_core::codes::IDENTITY_IN_USE)
+        );
+
+        h.accounts
+            .taken_emails
+            .lock()
+            .unwrap()
+            .insert("identity@example.test".into());
+        let e = h
+            .cases
+            .assert_email_available("u1", "identity@example.test")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), rb_kernel_core::codes::IDENTITY_IN_USE);
+    }
+
+    #[tokio::test]
+    async fn phone_available() {
+        let h = Harness::new();
+        h.cases
+            .assert_phone_available("u1", "+84900000001")
+            .await
+            .unwrap();
+
+        h.accounts
+            .banned_phones
+            .lock()
+            .unwrap()
+            .insert("+84900000002".into());
+        let e = h
+            .cases
+            .assert_phone_available("u1", "+84900000002")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (403, rb_kernel_core::codes::ACCOUNT_BANNED)
+        );
+
+        h.accounts
+            .taken_phones
+            .lock()
+            .unwrap()
+            .insert("+84900000003".into());
+        let e = h
+            .cases
+            .assert_phone_available("u1", "+84900000003")
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (409, rb_kernel_core::codes::IDENTITY_IN_USE)
+        );
+    }
 }

@@ -36,7 +36,62 @@ pub(super) async fn admin_release_queue_item(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/claims/release answers its contract and the problem codes"]
-    fn admin_release_queue_item_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::{admin, on};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_release_queue_item_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, _) = admin(&h, "moderator", "a@example.test");
+        let (b, _) = admin(&h, "moderator", "b@example.test");
+        let r = h.report(&h.user(), &h.user(), "OPEN", 5);
+        let body = json!({ "type": "REPORT", "id": r.id });
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/claims",
+            Some(&a),
+            Some(body.clone()),
+        )
+        .await;
+        assert_eq!(st, 200);
+        assert_eq!(h.claim_rows(&r.id).await, 1);
+        let release = "/v1/admin/moderation/claims/release";
+        let (st, _) = on(&h, "POST", release, None, Some(body.clone())).await;
+        assert_eq!(st, 401);
+        // Only the holder drops a claim.
+        let (st, _) = on(&h, "POST", release, Some(&b), Some(body.clone())).await;
+        assert_eq!(st, 200);
+        assert_eq!(h.claim_rows(&r.id).await, 1);
+        let (st, v) = on(&h, "POST", release, Some(&a), Some(body.clone())).await;
+        assert_eq!((st, v), (200, json!({ "ok": true })));
+        assert_eq!(h.claim_rows(&r.id).await, 0);
+        // Releasing again is fine; b can now claim.
+        let (st, _) = on(&h, "POST", release, Some(&a), Some(body.clone())).await;
+        assert_eq!(st, 200);
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/claims",
+            Some(&b),
+            Some(body),
+        )
+        .await;
+        assert_eq!(st, 200);
+        let (st, v) = on(
+            &h,
+            "POST",
+            release,
+            Some(&a),
+            Some(json!({ "type": "REPORT", "id": "nope" })),
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+    }
 }

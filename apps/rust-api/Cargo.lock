@@ -3694,9 +3694,11 @@ name = "rb_infra_storeverify"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "axum",
  "base64 0.22.1",
  "chrono",
  "jsonwebtoken",
+ "rb_infra_storeverify",
  "rb_kernel_core",
  "reqwest",
  "serde",
@@ -3941,6 +3943,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
 ]
@@ -4013,6 +4016,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
 ]
@@ -4197,6 +4201,7 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
 ]

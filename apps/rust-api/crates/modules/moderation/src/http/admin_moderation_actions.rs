@@ -48,7 +48,55 @@ pub(super) async fn admin_moderation_actions(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/moderation/users/{userId}/actions answers its contract and the problem codes"]
-    fn admin_moderation_actions_http() {}
+    use serde_json::Value;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_moderation_actions_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let user = h.user();
+        let warn = h.act(&user, T::Warn, None).await;
+        h.clock.advance(chrono::Duration::seconds(5));
+        let ban = h.act(&user, T::Ban, None).await;
+        let path = format!("/v1/admin/moderation/users/{user}/actions");
+        let (st, _) = on(&h, "GET", &path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", &path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(&h, "GET", &path, Some(&moderator), None).await;
+        assert_eq!(st, 200);
+        let ids: Vec<_> = v["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["id"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(ids, vec![ban.id, warn.id]);
+        let (st, v) = on(
+            &h,
+            "GET",
+            "/v1/admin/moderation/users/not-a-uuid/actions",
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/admin/moderation/users/{}/actions", new_id()),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!((st, v["actions"].as_array().map(Vec::len)), (200, Some(0)));
+    }
 }

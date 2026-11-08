@@ -18,7 +18,25 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job: run_revoke_apple_grant calls the auth provider and retries on its error"]
-    fn revoke_apple_grant_job() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn revoke_apple_grant_job() {
+        use crate::domain::jobs::RevokeAppleGrantPayload;
+        use rb_infra_queue::JobError;
+        let h = Harness::new();
+        let payload = || RevokeAppleGrantPayload {
+            refresh_token_enc: "enc".into(),
+            client_id: "com.example.app".into(),
+        };
+        h.cases.run_revoke_apple_grant(payload()).await.unwrap();
+        assert_eq!(
+            h.accounts.revoked_grants.lock().unwrap().as_slice(),
+            [("enc".to_owned(), "com.example.app".to_owned())]
+        );
+        h.accounts
+            .fail_revoke
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        let e = h.cases.run_revoke_apple_grant(payload()).await.unwrap_err();
+        assert!(matches!(e, JobError::Retry(_)), "{e:?}");
+    }
 }

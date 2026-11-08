@@ -55,7 +55,51 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: dismiss closes the flag, AUTO_HIDDEN lifts the hide, 404, ALREADY_RESOLVED, flag.dismiss audit row"]
-    fn admin_dismiss_flag_rules() {}
+    use crate::app::Meta;
+    use crate::app::testing::{Harness, new_id};
+
+    #[tokio::test]
+    async fn admin_dismiss_flag_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let staff = new_id();
+        let meta = Meta::default();
+        let u = h.user();
+        // A flag of another type just closes.
+        let f = h.flag(&u, "LOW_TRUST", "NORMAL", 5);
+        let item = h
+            .cases
+            .admin_dismiss_flag(&staff, &f.id, &meta)
+            .await
+            .unwrap();
+        assert_eq!(item.resolution.as_deref(), Some("DISMISS"));
+        assert!(item.resolved_at.is_some());
+        assert_eq!(h.status_of(&u), "ACTIVE");
+        let rows = h.audit_of("flag.dismiss");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].entity_id.as_deref(), Some(f.id.as_str()));
+        // A second dismissal and an unknown flag.
+        let e = h
+            .cases
+            .admin_dismiss_flag(&staff, &f.id, &meta)
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "ALREADY_RESOLVED"));
+        let e = h
+            .cases
+            .admin_dismiss_flag(&staff, &new_id(), &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.status(), 404);
+        // AUTO_HIDDEN lifts the hide.
+        let hidden = h.member("HIDDEN");
+        let af = h.flag(&hidden, "AUTO_HIDDEN", "NORMAL", 5);
+        let item = h
+            .cases
+            .admin_dismiss_flag(&staff, &af.id, &meta)
+            .await
+            .unwrap();
+        assert_eq!(item.resolution.as_deref(), Some("DISMISS"));
+        assert_eq!(h.status_of(&hidden), "ACTIVE");
+        assert_eq!(h.audit_of("flag.dismiss").len(), 2);
+    }
 }

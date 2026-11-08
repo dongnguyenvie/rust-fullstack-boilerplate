@@ -78,7 +78,7 @@ Waves: RB-2.1, RB-2.2 → RB-2.3 → RB-2.4 → RB-2.5.
 | [RB-2.2](./phase-02-sqlx-migrations) | Schema on sqlx migrations: one baseline, cli migrate, Rust seed | rust | opus | no | RB-1.20, RB-3.12, RB-4.8, RB-5.8, RB-6.2, RB-7.11 |
 | [RB-2.3](./phase-03-delete-go) | Delete apps/api and every Go script, gate, config and CI line | infra | sonnet | no | RB-2.1, RB-2.2 |
 | [RB-2.4](./phase-04-spec-docs-no-go) | Spec and docs without Go: withdraw Go rules, rewrite guides | docs | sonnet | no | RB-2.3 |
-| [RB-2.5](./phase-05-tests) | Tests: full suite and web smoke on the Rust API only | test | sonnet | no | RB-2.1, RB-2.2, RB-2.3, RB-2.4 |
+| [RB-2.5](./phase-05-tests) | Tests: full suite and web smoke on the Rust API only | test | sonnet | no | RB-2.1, RB-2.2, RB-2.3, RB-2.4, RB-3.17, RB-3.22, RB-5.12, RB-7.15, RB-7.16, RB-7.17, RB-7.18 |
 <!-- phases:end -->
 
 ## Success criteria

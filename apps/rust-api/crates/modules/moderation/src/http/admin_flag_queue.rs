@@ -89,7 +89,78 @@ pub(super) async fn admin_flag_queue(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/moderation/flags answers its contract and the problem codes"]
-    fn admin_flag_queue_http() {}
+    use serde_json::Value;
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::{admin, on, staff};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_flag_queue_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let user = h.user();
+        let f = h.flag(&user, "RATE_LIMITED", "URGENT", 5);
+        let path = "/v1/admin/moderation/flags";
+        let (st, _) = on(&h, "GET", path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&type=RATE_LIMITED"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!(st, 200, "{v}");
+        let item = v["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["id"] == f.id)
+            .expect("the flag is queued");
+        assert_eq!(
+            (
+                item["userId"].as_str(),
+                item["type"].as_str(),
+                item["priority"].as_str()
+            ),
+            (Some(user.as_str()), Some("RATE_LIMITED"), Some("URGENT"))
+        );
+        assert!(item["resolvedAt"].is_null() && item["createdAt"].is_string());
+        assert!(v["pageInfo"]["hasPreviousPage"] == false);
+        let (_, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&type=AUTO_HIDDEN"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert!(
+            v["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|x| x["type"] == "AUTO_HIDDEN" && x["id"] != f.id)
+        );
+        for q in ["?first=0", "?first=101", "?type=BOGUS"] {
+            let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
+            assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
+        }
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?after=%25%25%25"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
+    }
 }

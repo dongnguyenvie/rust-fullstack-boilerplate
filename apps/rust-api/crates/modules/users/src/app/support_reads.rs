@@ -47,7 +47,33 @@ impl SupportReadsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: members gives a nil email for an account without one"]
-    fn support_members_repo() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn support_members_repo() {
+        use super::SupportReadsProvider;
+        let Some((h, db)) = Harness::pg() else { return };
+        let p = SupportReadsProvider::new(h.cases.clone());
+        let named = seed_member(&db, "ACTIVE").await;
+        // `users.email` is NOT NULL: an account without an address stores the empty string.
+        rb_kernel_testkit::exec(&db, "DELETE FROM users WHERE email = ''", &[]).await;
+        let bare = rb_kernel_testkit::seed_user(&db, "").await;
+        let got = p
+            .members(&[
+                named.clone(),
+                bare.clone(),
+                rb_kernel_core::ids::new_string(),
+            ])
+            .await;
+        rb_kernel_testkit::exec(
+            &db,
+            "DELETE FROM users WHERE id = $1::uuid",
+            &[(&bare).into()],
+        )
+        .await;
+        let got = got.unwrap();
+        assert_eq!(got.len(), 2, "unknown ids are left out");
+        assert!(got[&named].email.is_some());
+        assert_eq!(got[&named].first_name.as_deref(), Some("Lan"));
+        assert_eq!(got[&bare].email, None);
+    }
 }

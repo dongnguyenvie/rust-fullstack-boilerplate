@@ -19,7 +19,18 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: require_consent refuses without current consent (403 CONSENT_REQUIRED)"]
-    fn require_consent_rules() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn require_consent_rules() {
+        let h = Harness::new();
+        h.cases.require_consent("u1").await.unwrap();
+        h.consent
+            .0
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        let e = h.cases.require_consent("u1").await.unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (403, rb_kernel_core::codes::CONSENT_REQUIRED)
+        );
+    }
 }

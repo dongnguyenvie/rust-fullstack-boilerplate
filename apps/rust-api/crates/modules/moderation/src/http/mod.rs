@@ -23,6 +23,8 @@ mod queue_schemas;
 mod schemas;
 pub(crate) mod sections;
 mod submit_ban_appeal;
+#[cfg(test)]
+pub(crate) mod testcall;
 
 use std::sync::Arc;
 

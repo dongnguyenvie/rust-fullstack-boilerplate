@@ -64,7 +64,63 @@ impl ChatsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: count_messages and count_first_messages over [start, end), chat_stats open and closed conversations"]
-    fn admin_counts_queries() {}
+    use crate::app::testing::Harness;
+    use chrono::{Duration, TimeZone, Utc};
+
+    #[tokio::test]
+    async fn admin_counts_queries() {
+        let Some(h) = Harness::pg() else { return };
+        // a window of its own, so other rows of the database do not count
+        let secs = Utc::now().timestamp_subsec_nanos() as i64 % 5_000_000;
+        let base = Utc.with_ymd_and_hms(1980, 1, 1, 0, 0, 0).unwrap() + Duration::seconds(secs * 2);
+        let (start, end) = (base, base + Duration::hours(1));
+        let (lo, hi, c1) = h.pg_pair().await;
+        let (_, _, c2) = h.pg_pair().await;
+        // c1: first message before the window, two inside; c2: first message inside
+        h.pg_say(&c1, &lo, "TEXT", start - Duration::minutes(1))
+            .await;
+        h.pg_say(&c1, &hi, "TEXT", start).await;
+        h.pg_say(&c1, &lo, "TEXT", end - Duration::minutes(1)).await;
+        let c2_sender = ids_of(&h, &c2).await;
+        h.pg_say(&c2, &c2_sender, "TEXT", start + Duration::minutes(5))
+            .await;
+        // the end is exclusive
+        h.pg_say(&c2, &c2_sender, "TEXT", end).await;
+        let p = h.provider_pg();
+        assert_eq!(p.messages_between(start, end).await.unwrap(), 3);
+        assert_eq!(p.first_messages_between(start, end).await.unwrap(), 1);
+        assert_eq!(
+            p.first_messages_between(start - Duration::hours(1), start)
+                .await
+                .unwrap(),
+            1
+        );
+        // a member's activity: messages sent, open and closed conversations
+        let (_, _, c3) = h.pg_pair_with(&lo).await;
+        crate::infra::testsql::close_now(&h.db, &c3).await;
+        let s = p.stats(&lo).await.unwrap();
+        assert_eq!(
+            (
+                s.messages_sent,
+                s.open_conversations,
+                s.closed_conversations
+            ),
+            (2, 1, 1)
+        );
+        assert_eq!(
+            p.stats(&crate::app::testing::new_id())
+                .await
+                .unwrap()
+                .messages_sent,
+            0
+        );
+    }
+
+    async fn ids_of(h: &Harness, cid: &str) -> String {
+        let row = crate::app::Repository::conversation(&crate::infra::PgChats, h.db.conn(), cid)
+            .await
+            .unwrap()
+            .unwrap();
+        row.conversation.user_low_id
+    }
 }

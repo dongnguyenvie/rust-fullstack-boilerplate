@@ -122,7 +122,78 @@ fn status_str(s: ReportStatusChoice) -> &'static str {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/moderation/reports answers its contract and the problem codes"]
-    fn admin_report_queue_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::{admin, on, staff};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_report_queue_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let (reporter, target) = (h.user(), h.user());
+        let open = h.report(&reporter, &target, "OPEN", 5);
+        let done = h.report(&reporter, &target, "DISMISSED", 4);
+        let path = "/v1/admin/moderation/reports";
+        let (st, _) = on(&h, "GET", path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!(st, 200, "{v}");
+        let data = v["data"].as_array().unwrap();
+        let item = data
+            .iter()
+            .find(|x| x["id"] == open.id)
+            .expect("the open report is queued");
+        assert_eq!(
+            (
+                item["reporterId"].as_str(),
+                item["reportedId"].as_str(),
+                item["status"].as_str()
+            ),
+            (Some(reporter.as_str()), Some(target.as_str()), Some("OPEN"))
+        );
+        assert_eq!(item["reasons"], json!(["SPAM"]));
+        assert!(data.iter().all(|x| x["id"] != done.id));
+        let (_, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&status=DISMISSED"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert!(
+            v["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|x| x["id"] == done.id)
+        );
+        for q in ["?first=0", "?first=101", "?status=BOGUS", "?reason=BOGUS"] {
+            let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
+            assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
+        }
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?after=%25%25%25"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
+    }
 }

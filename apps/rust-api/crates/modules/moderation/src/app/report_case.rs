@@ -181,7 +181,119 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: case page, chat part only with evidence:read, signed images, evidence.view audit row, 404"]
-    fn admin_report_rules() {}
+    use serde_json::json;
+
+    use crate::app::Meta;
+    use crate::app::testing::{Harness, new_id};
+    use crate::domain::SnapshotRow;
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    #[tokio::test]
+    async fn admin_report_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let staff = h.staffer("staff@example.test");
+        let (reporter, target) = (h.user(), h.user());
+        let r = h.report(&reporter, &target, "OPEN", 30);
+        let other = h.report(&h.user(), &target, "OPEN", 20);
+        h.act(&target, T::Warn, None).await;
+        h.reports.snapshots.lock().unwrap().insert(
+            r.id.clone(),
+            vec![SnapshotRow {
+                id: new_id(),
+                profile_snapshot: Some(json!({ "name": "Bob", "photos": [
+                    { "photoId": "p1", "key": "photos/p1.jpg" },
+                    { "PhotoID": "p2", "Key": "photos/p2.jpg" },
+                ]})),
+                chat_snapshot: Some(json!({ "messages": [
+                    { "id": "m1", "photo": { "key": "chat/m1.jpg" } },
+                    { "id": "m2", "voice": { "key": "chat/m2.m4a" } },
+                    { "id": "m3", "body": "text only" },
+                ]})),
+                created_at: h.clock.now(),
+            }],
+        );
+        let meta = Meta::default();
+        let url = |k: &str| format!("memory://test-bucket/{k}?get");
+
+        let full = h
+            .cases
+            .admin_report(&staff, &r.id, true, &meta)
+            .await
+            .unwrap();
+        assert_eq!(full.report.id, r.id);
+        assert_eq!(full.reporter_first_name.as_deref(), Some("Ann"));
+        assert_eq!(full.target_reports.len(), 1);
+        assert_eq!(full.target_reports[0].id, other.id);
+        assert_eq!(full.target_actions.len(), 1);
+        let ev = &full.evidence[0];
+        assert!(ev.profile_snapshot.is_some() && ev.chat_snapshot.is_some());
+        let photos: Vec<_> = ev
+            .photos
+            .iter()
+            .map(|p| (p.photo_id.clone().unwrap(), p.url.clone()))
+            .collect();
+        assert_eq!(
+            photos,
+            vec![
+                ("p1".to_owned(), url("photos/p1.jpg")),
+                ("p2".to_owned(), url("photos/p2.jpg"))
+            ]
+        );
+        assert_eq!(ev.chat_photos.len(), 1);
+        assert_eq!(
+            (
+                ev.chat_photos[0].photo_id.as_deref(),
+                ev.chat_photos[0].url.as_str()
+            ),
+            (Some("m1"), url("chat/m1.jpg").as_str())
+        );
+        assert_eq!(
+            (
+                ev.chat_voices[0].photo_id.as_deref(),
+                ev.chat_voices[0].url.as_str()
+            ),
+            (Some("m2"), url("chat/m2.m4a").as_str())
+        );
+
+        // Without evidence:read the chat part is left out; the profile images stay.
+        let part = h
+            .cases
+            .admin_report(&staff, &r.id, false, &meta)
+            .await
+            .unwrap();
+        let ev = &part.evidence[0];
+        assert!(
+            ev.chat_snapshot.is_none() && ev.chat_photos.is_empty() && ev.chat_voices.is_empty()
+        );
+        assert_eq!(ev.photos.len(), 2);
+
+        // Each opening logs evidence.view with whether the chat was shown.
+        let rows = h.audit_of("evidence.view");
+        assert_eq!(rows.len(), 2);
+        assert!(
+            rows.iter()
+                .all(|e| e.entity_id.as_deref() == Some(r.id.as_str()))
+        );
+        let chat: Vec<_> = rows
+            .iter()
+            .map(|e| e.after_state.as_ref().unwrap()["chat"].clone())
+            .collect();
+        assert_eq!(chat, vec![json!(true), json!(false)]);
+
+        // A report without a snapshot has no evidence; an unknown one is 404 and logs nothing.
+        let bare = h.report(&reporter, &h.user(), "OPEN", 1);
+        let c = h
+            .cases
+            .admin_report(&staff, &bare.id, true, &meta)
+            .await
+            .unwrap();
+        assert!(c.evidence.is_empty());
+        let e = h
+            .cases
+            .admin_report(&staff, &new_id(), true, &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.status(), 404);
+        assert_eq!(h.audit_of("evidence.view").len(), 3);
+    }
 }
