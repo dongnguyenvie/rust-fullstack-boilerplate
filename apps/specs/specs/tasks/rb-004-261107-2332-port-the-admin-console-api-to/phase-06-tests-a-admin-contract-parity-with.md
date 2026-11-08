@@ -3,7 +3,7 @@ title: "RB-4.6 Tests A: admin contract parity with Go, repositories on Postgres"
 id: RB-4.6
 kind: phase
 plan: RB-4
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 6
 started: "2026-11-08"
 rerun: yes
 minutes: 13
+finished: "2026-11-08"
 ---
 
 # RB-4.6 Tests A: admin contract parity with Go, repositories on Postgres
@@ -85,3 +86,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-4.12
 - 2026-11-08 waiting for RB-4.13 too
 - 2026-11-08 waiting for RB-4.14 too
+- 2026-11-08 blocked → done (Nolan)
