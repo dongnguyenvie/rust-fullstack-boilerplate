@@ -3,7 +3,7 @@ title: "RB-3.22 Tests F: users stubs that need Postgres (transactional use cases
 id: RB-3.22
 kind: phase
 plan: RB-3
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -18,6 +18,7 @@ order: 22
 started: "2026-11-08"
 minutes: 8
 rerun: yes
+finished: "2026-11-08"
 ---
 
 # RB-3.22 Tests F: users stubs that need Postgres (transactional use cases, outbox publishers, restore/purge/confirm/delete/unlink, data export job, repository reads)
@@ -66,3 +67,4 @@ The ~20 `rb_mod_users` stubs that need a database (transactional use cases, `pub
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → done (Nolan) in 8m: Filled all 20 users stubs with Postgres tests (Harness::pg: real repo + outbox, fake auth/queue/storage/mail): publish_* outbox, onboarding/delete/restore/purge, email/phone confirm, unlink, data export job, repo reads. DB: Homebrew Postgres on port 55722 (no Docker here). Gates: rb_mod_users fmt/clippy/tests green; workspace gates:rust blocked by unrelated storeverify fixtures and a pubsub dead-code warning.
 - 2026-11-08 done → blocked (Nolan): waiting for RB-3.23
+- 2026-11-08 blocked → done (Nolan): 20 users Postgres tests pass 3x after ENG-582 testkit move; gates:rust and rust-api check:structure green
