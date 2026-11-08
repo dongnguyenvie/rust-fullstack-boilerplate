@@ -99,11 +99,91 @@ async fn forget(cache: &dyn Cache, session_ids: Vec<String>) {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: sign_access issues sub, sid, aud member, jti and iat that the Go provider parses"]
-    fn access_claims() {}
+    use crate::app::testing::{Harness, sign_in_ctx};
+    use crate::domain::session_cache_key;
+    use base64::Engine;
+    use rb_infra_cache::Cache;
+    use rb_infra_security::{AUDIENCE_MEMBER, TokenProvider};
 
-    #[test]
-    #[ignore = "test ticket: integration: create_session drops the cached checks of replaced and revoked sessions after commit"]
-    fn create_session_forgets() {}
+    #[tokio::test]
+    async fn access_claims() {
+        let h = Harness::new();
+        let t = h.cases.sign_access("u1", "s1").unwrap();
+        let payload = t.value.split('.').nth(1).unwrap();
+        let raw = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(payload)
+            .unwrap();
+        let v: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+        // the names and shapes Go's golang-jwt provider reads
+        assert_eq!(v["sub"], "u1");
+        assert_eq!(v["sid"], "s1");
+        assert!(v["aud"] == "member" || v["aud"] == serde_json::json!(["member"]));
+        assert!(!v["jti"].as_str().unwrap().is_empty());
+        assert!(v["iat"].as_i64().unwrap() > 0);
+        assert!(v["exp"].as_i64().unwrap() > v["iat"].as_i64().unwrap());
+        let c = h.tokens.parse(&t.value, AUDIENCE_MEMBER).unwrap();
+        assert_eq!((c.subject.as_str(), c.session_id.as_str()), ("u1", "s1"));
+        // another audience does not parse
+        assert!(h.tokens.parse(&t.value, "admin").is_err());
+        // two tokens never share a jti
+        let t2 = h.cases.sign_access("u1", "s1").unwrap();
+        assert_ne!(t.value, t2.value);
+    }
+
+    #[tokio::test]
+    async fn create_session_forgets() {
+        let Some(h) = Harness::with_db() else {
+            return;
+        };
+        let ctx = sign_in_ctx("d1");
+        let mut ids = vec![];
+        for _ in 0..5 {
+            let mut tx = h.cases.db.begin().await.unwrap();
+            h.cases
+                .create_session(&mut tx, "u1", &ctx.device, &ctx.meta)
+                .await
+                .unwrap();
+            tx.commit().await.unwrap();
+            h.clock.advance(std::time::Duration::from_secs(1));
+            ids.push(h.repo.sessions.lock().unwrap().last().unwrap().id.clone());
+        }
+        for id in &ids {
+            h.cache
+                .set(&session_cache_key(id), b"x", std::time::Duration::from_secs(60))
+                .await
+                .unwrap();
+        }
+        // a rolled back sixth session drops nothing from the cache
+        let mut tx = h.cases.db.begin().await.unwrap();
+        h.cases
+            .create_session(&mut tx, "u1", &ctx.device, &ctx.meta)
+            .await
+            .unwrap();
+        tx.rollback().await.unwrap();
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        assert!(h.cache.get(&session_cache_key(&ids[0])).await.unwrap().is_some());
+        // a committed one revokes the oldest (limit 5) and forgets its cached check
+        // the fake repository is not transactional: undo the rolled back sixth session
+        {
+            let mut all = h.repo.sessions.lock().unwrap();
+            all.retain(|s| ids.contains(&s.id));
+            all.iter_mut().for_each(|s| s.revoked_at = None);
+        }
+        let mut tx = h.cases.db.begin().await.unwrap();
+        h.cases
+            .create_session(&mut tx, "u1", &ctx.device, &ctx.meta)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+        let cache = h.cache.clone();
+        let key = session_cache_key(&ids[0]);
+        for _ in 0..200 {
+            if cache.get(&key).await.unwrap().is_none() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        assert!(cache.get(&key).await.unwrap().is_none());
+        assert!(cache.get(&session_cache_key(&ids[1])).await.unwrap().is_some());
+    }
 }

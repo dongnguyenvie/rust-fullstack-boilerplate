@@ -13,7 +13,7 @@ use rb_infra_cache::memory::MemoryCache;
 use rb_infra_mailer::{Renderer, TemplatedMailer};
 use rb_infra_observability::NoopAnalytics;
 use rb_infra_ratelimit::FixedWindow;
-use rb_infra_security::{Claims, Token, TokenError, TokenProvider};
+use rb_infra_security::JwtProvider;
 use rb_infra_sms::{Sender, SmsError};
 use rb_kernel_core::{AppError, Clock};
 use rb_kernel_db::{Conn, Db, DbError, DbOptions};
@@ -24,6 +24,7 @@ use rb_mod_users_port::{AuthMember, CreateAuthMemberError};
 
 use super::*;
 use crate::domain::{Consent, Identity, Session};
+use rb_mod_auth_port::{ClientMeta, DeviceInput};
 
 /// A clock that only moves when the test says so.
 pub struct FixedClock(pub Mutex<DateTime<Utc>>);
@@ -52,6 +53,7 @@ pub struct FakeRepo {
     pub sessions: Mutex<Vec<Session>>,
     pub consents: Mutex<Vec<Consent>>,
     pub consent_reads: Mutex<usize>,
+    pub identities: Mutex<Vec<Identity>>,
 }
 
 #[async_trait]
@@ -60,10 +62,22 @@ impl Repository for FakeRepo {
         &self,
         _: Conn<'_>,
         row: &Session,
-        _: usize,
+        max: usize,
     ) -> Result<Vec<String>, DbError> {
-        self.sessions.lock().unwrap().push(row.clone());
-        Ok(vec![])
+        let mut all = self.sessions.lock().unwrap();
+        all.push(row.clone());
+        // the oldest live sessions over `max` are revoked (Go: max_sessions)
+        let mut live: Vec<usize> = (0..all.len())
+            .filter(|&i| all[i].user_id == row.user_id && all[i].revoked_at.is_none())
+            .collect();
+        live.sort_by_key(|&i| all[i].last_used_at);
+        let mut dropped = vec![];
+        while live.len() > max {
+            let i = live.remove(0);
+            all[i].revoked_at = Some(row.created_at);
+            dropped.push(all[i].id.clone());
+        }
+        Ok(dropped)
     }
     async fn find_session(&self, _: Conn<'_>, id: &str) -> Result<Option<Session>, DbError> {
         Ok(self
@@ -77,9 +91,18 @@ impl Repository for FakeRepo {
     async fn find_session_by_refresh_hash(
         &self,
         _: Conn<'_>,
-        _: &str,
+        hash: &str,
     ) -> Result<Option<Session>, DbError> {
-        unimplemented!("find_session_by_refresh_hash")
+        Ok(self
+            .sessions
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|s| {
+                s.refresh_token_hash == hash
+                    || s.previous_refresh_token_hash.as_deref() == Some(hash)
+            })
+            .cloned())
     }
     async fn find_live_session(
         &self,
@@ -95,28 +118,66 @@ impl Repository for FakeRepo {
             .find(|s| s.id == id && s.revoked_at.is_none() && s.expires_at > now)
             .cloned())
     }
-    async fn rotate_session(&self, _: Conn<'_>, _: &Session, _: &str) -> Result<bool, DbError> {
-        unimplemented!("rotate_session")
+    async fn rotate_session(
+        &self,
+        _: Conn<'_>,
+        row: &Session,
+        old_hash: &str,
+    ) -> Result<bool, DbError> {
+        let mut all = self.sessions.lock().unwrap();
+        let Some(s) = all
+            .iter_mut()
+            .find(|s| s.id == row.id && s.refresh_token_hash == old_hash)
+        else {
+            return Ok(false);
+        };
+        let mut next = row.clone();
+        next.previous_refresh_token_hash = Some(old_hash.to_owned());
+        *s = next;
+        Ok(true)
     }
-    async fn revoke_session(&self, _: Conn<'_>, _: &str, _: DateTime<Utc>) -> Result<(), DbError> {
-        unimplemented!("revoke_session")
+    async fn revoke_session(
+        &self,
+        _: Conn<'_>,
+        id: &str,
+        now: DateTime<Utc>,
+    ) -> Result<(), DbError> {
+        for s in self.sessions.lock().unwrap().iter_mut() {
+            if s.id == id && s.revoked_at.is_none() {
+                s.revoked_at = Some(now);
+            }
+        }
+        Ok(())
     }
     async fn revoke_own_session(
         &self,
         _: Conn<'_>,
-        _: &str,
-        _: &str,
-        _: DateTime<Utc>,
+        user_id: &str,
+        id: &str,
+        now: DateTime<Utc>,
     ) -> Result<bool, DbError> {
-        unimplemented!("revoke_own_session")
+        for s in self.sessions.lock().unwrap().iter_mut() {
+            if s.id == id && s.user_id == user_id && s.revoked_at.is_none() {
+                s.revoked_at = Some(now);
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
     async fn revoke_all_sessions(
         &self,
         _: Conn<'_>,
-        _: &str,
-        _: DateTime<Utc>,
+        user_id: &str,
+        now: DateTime<Utc>,
     ) -> Result<Vec<String>, DbError> {
-        unimplemented!("revoke_all_sessions")
+        let mut out = vec![];
+        for s in self.sessions.lock().unwrap().iter_mut() {
+            if s.user_id == user_id && s.revoked_at.is_none() {
+                s.revoked_at = Some(now);
+                out.push(s.id.clone());
+            }
+        }
+        Ok(out)
     }
     async fn list_active_sessions(
         &self,
@@ -163,20 +224,33 @@ impl Repository for FakeRepo {
     async fn find_identity(
         &self,
         _: Conn<'_>,
-        _: &str,
-        _: &str,
+        provider: &str,
+        subject: &str,
     ) -> Result<Option<Identity>, DbError> {
-        unimplemented!()
+        Ok(self
+            .identities
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|i| i.provider == provider && i.provider_user_id == subject)
+            .cloned())
     }
     async fn find_identity_by_verified_email(
         &self,
         _: Conn<'_>,
-        _: &str,
+        email: &str,
     ) -> Result<Option<Identity>, DbError> {
-        unimplemented!()
+        Ok(self
+            .identities
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|i| i.email_verified && i.email.as_deref() == Some(email))
+            .cloned())
     }
-    async fn create_identity(&self, _: Conn<'_>, _: &Identity) -> Result<(), DbError> {
-        unimplemented!()
+    async fn create_identity(&self, _: Conn<'_>, row: &Identity) -> Result<(), DbError> {
+        self.identities.lock().unwrap().push(row.clone());
+        Ok(())
     }
     async fn list_identities(&self, _: Conn<'_>, _: &str) -> Result<Vec<Identity>, DbError> {
         unimplemented!()
@@ -233,62 +307,158 @@ impl Legal for FakeLegal {
     }
 }
 
-struct NoMembers;
-#[async_trait]
-impl Members for NoMembers {
-    async fn find(&self, _: Conn<'_>, _: &str) -> Result<Option<AuthMember>, AppError> {
-        Ok(None)
-    }
-    async fn create(&self, _: Conn<'_>, _: &AuthMember) -> Result<(), CreateAuthMemberError> {
-        unimplemented!()
-    }
-    async fn set_name(&self, _: Conn<'_>, _: &str, _: &str) -> Result<(), AppError> {
-        unimplemented!()
-    }
-    async fn touch_last_active(&self, _: Conn<'_>, _: &str, _: Duration) -> Result<(), AppError> {
-        unimplemented!()
+/// Members in memory. `conflicts` makes the next creates fail as a lost race, after the winner
+/// (`winner`) is inserted; `touch_fail` makes the last-active stamp fail.
+#[derive(Default)]
+pub struct FakeMembers {
+    pub rows: Mutex<Vec<AuthMember>>,
+    pub winner: Mutex<Option<AuthMember>>,
+    pub conflicts: std::sync::atomic::AtomicUsize,
+    pub creates: std::sync::atomic::AtomicUsize,
+    pub touched: Mutex<Vec<String>>,
+    pub touch_fail: std::sync::atomic::AtomicBool,
+}
+
+impl FakeMembers {
+    pub fn put(&self, m: AuthMember) {
+        self.rows.lock().unwrap().push(m);
     }
 }
 
-struct NoEvents;
-impl rb_infra_events::Publisher for NoEvents {
+#[async_trait]
+impl Members for FakeMembers {
+    async fn find(&self, _: Conn<'_>, id: &str) -> Result<Option<AuthMember>, AppError> {
+        Ok(self.rows.lock().unwrap().iter().find(|m| m.id == id).cloned())
+    }
+    async fn create(&self, _: Conn<'_>, m: &AuthMember) -> Result<(), CreateAuthMemberError> {
+        use std::sync::atomic::Ordering::SeqCst;
+        self.creates.fetch_add(1, SeqCst);
+        if self.conflicts.load(SeqCst) > 0 {
+            self.conflicts.fetch_sub(1, SeqCst);
+            if let Some(w) = self.winner.lock().unwrap().take() {
+                self.rows.lock().unwrap().push(w);
+            }
+            return Err(CreateAuthMemberError::Conflict);
+        }
+        self.rows.lock().unwrap().push(m.clone());
+        Ok(())
+    }
+    async fn set_name(&self, _: Conn<'_>, id: &str, name: &str) -> Result<(), AppError> {
+        for m in self.rows.lock().unwrap().iter_mut() {
+            if m.id == id {
+                m.name = Some(name.to_owned());
+            }
+        }
+        Ok(())
+    }
+    async fn touch_last_active(&self, _: Conn<'_>, id: &str, _: Duration) -> Result<(), AppError> {
+        if self.touch_fail.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(AppError::internal("touch failed"));
+        }
+        self.touched.lock().unwrap().push(id.to_owned());
+        Ok(())
+    }
+}
+
+/// Events published inside a transaction; kept only when it commits (like the outbox).
+#[derive(Default)]
+pub struct FakeEvents(pub Arc<Mutex<Vec<(String, serde_json::Value)>>>);
+
+impl FakeEvents {
+    pub fn topics(&self) -> Vec<String> {
+        self.0.lock().unwrap().iter().map(|e| e.0.clone()).collect()
+    }
+}
+
+impl rb_infra_events::Publisher for FakeEvents {
     fn publish<'a, 'c>(
         &'a self,
-        _: &'a mut rb_kernel_db::Tx<'c>,
-        _: &'a str,
-        _: serde_json::Value,
+        tx: &'a mut rb_kernel_db::Tx<'c>,
+        topic: &'a str,
+        payload: serde_json::Value,
     ) -> rb_infra_queue::BoxFuture<'a, Result<(), rb_infra_events::EventsError>> {
+        let sink = self.0.clone();
+        let topic = topic.to_owned();
+        tx.after_commit(async move { sink.lock().unwrap().push((topic, payload)) });
         Box::pin(std::future::ready(Ok(())))
     }
 }
 
-struct NoBans;
+/// A ban list the test switches on; the appeal offer it answers is fixed.
+#[derive(Default)]
+pub struct FakeBans {
+    pub banned: std::sync::atomic::AtomicBool,
+    pub asked: Mutex<Vec<BanListQuery>>,
+}
+
 #[async_trait]
-impl BanListChecker for NoBans {
-    async fn is_banned(&self, _: &BanListQuery) -> Result<bool, AppError> {
-        Ok(false)
+impl BanListChecker for FakeBans {
+    async fn is_banned(&self, q: &BanListQuery) -> Result<bool, AppError> {
+        self.asked.lock().unwrap().push(q.clone());
+        Ok(self.banned.load(std::sync::atomic::Ordering::SeqCst))
     }
 }
 
-struct NoAppeals;
+pub struct FakeAppeals;
+
+fn offer() -> AppealOffer {
+    AppealOffer {
+        appeal_status: "NONE".into(),
+        reason_category: Some("SPAM".into()),
+        appeal_token: Some("appeal-1".into()),
+    }
+}
+
 #[async_trait]
-impl SanctionAppeals for NoAppeals {
+impl SanctionAppeals for FakeAppeals {
     async fn for_user(&self, _: &str) -> Result<AppealOffer, AppError> {
-        unimplemented!()
+        Ok(offer())
     }
     async fn for_ban_list(&self, _: &BanListQuery) -> Result<AppealOffer, AppError> {
-        unimplemented!()
+        Ok(offer())
     }
 }
 
-struct NoTokens;
-impl TokenProvider for NoTokens {
-    fn issue(&self, _: Claims, _: chrono::Duration) -> Result<Token, TokenError> {
-        unimplemented!()
+/// A member row for the tests.
+pub fn member(id: &str, email: &str, status: &str) -> AuthMember {
+    let now = Utc.with_ymd_and_hms(2026, 11, 1, 0, 0, 0).unwrap();
+    AuthMember {
+        id: id.into(),
+        email: email.into(),
+        phone: None,
+        name: None,
+        status: status.into(),
+        suspended_until: None,
+        deleted_at: None,
+        purge_after: None,
+        purged_at: None,
+        onboarding_completed_at: None,
+        created_at: now,
+        updated_at: now,
     }
-    fn parse(&self, _: &str, _: &str) -> Result<Claims, TokenError> {
-        unimplemented!()
-    }
+}
+
+/// RS256 keys made once per process with `openssl` (as the booted tests do).
+fn keys() -> &'static (String, String) {
+    static KEYS: std::sync::OnceLock<(String, String)> = std::sync::OnceLock::new();
+    KEYS.get_or_init(|| {
+        use base64::Engine;
+        let dir = std::env::temp_dir().join(format!("rb-auth-keys-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let key = dir.join("k.pem");
+        let run = |args: &[&str]| {
+            let out = std::process::Command::new("openssl").args(args).output().unwrap();
+            assert!(out.status.success(), "openssl {args:?}");
+            out.stdout
+        };
+        let k = key.to_str().unwrap();
+        run(&["genpkey", "-algorithm", "RSA", "-pkeyopt", "rsa_keygen_bits:2048", "-out", k]);
+        let public = run(&["pkey", "-in", k, "-pubout"]);
+        let private = std::fs::read(&key).unwrap();
+        std::fs::remove_dir_all(&dir).ok();
+        let b = base64::engine::general_purpose::STANDARD;
+        (b.encode(private), b.encode(public))
+    })
 }
 
 /// Texts kept in order; `fail` makes the next sends fail.
@@ -374,35 +544,101 @@ impl IdentityVerifier for FakeVerifier {
     }
 }
 
-struct NoGrants;
+/// Apple: the exchange answers `exchanged` (empty = nothing); calls are kept.
+#[derive(Default)]
+pub struct FakeGrants {
+    pub exchanged: Mutex<String>,
+    pub exchange_calls: Mutex<Vec<(String, String)>>,
+}
+
 #[async_trait]
-impl AppleGrants for NoGrants {
-    async fn exchange(&self, _: &str, _: &str) -> String {
-        String::new()
+impl AppleGrants for FakeGrants {
+    async fn exchange(&self, code: &str, client_id: &str) -> String {
+        self.exchange_calls
+            .lock()
+            .unwrap()
+            .push((code.into(), client_id.into()));
+        self.exchanged.lock().unwrap().clone()
     }
     async fn revoke(&self, _: &str, _: &str) -> Result<(), IdpError> {
         Ok(())
     }
 }
 
-struct NoGrantStore;
+#[derive(Default)]
+pub struct FakeGrantStore {
+    pub stored: Mutex<Vec<(String, String, String)>>,
+    pub fail: std::sync::atomic::AtomicBool,
+}
+
 #[async_trait]
-impl AppleGrantStore for NoGrantStore {
+impl AppleGrantStore for FakeGrantStore {
     async fn set_apple_grant(
         &self,
         _: Conn<'_>,
-        _: &str,
-        _: &str,
-        _: &str,
+        subject: &str,
+        enc: &str,
+        client_id: &str,
         _: DateTime<Utc>,
     ) -> Result<(), DbError> {
+        if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(DbError::from_sqlx(sqlx::Error::PoolTimedOut));
+        }
+        self.stored
+            .lock()
+            .unwrap()
+            .push((subject.into(), enc.into(), client_id.into()));
         Ok(())
+    }
+}
+
+/// A sign-in context with the current consent pair and one device.
+pub fn sign_in_ctx(device_id: &str) -> SignInContext {
+    SignInContext {
+        consent: Some(LegalVersions {
+            terms: "t1".into(),
+            privacy: "p1".into(),
+        }),
+        device: DeviceInput {
+            device_id: device_id.into(),
+            platform: "ios".into(),
+            device_name: None,
+            app_version: None,
+        },
+        meta: ClientMeta {
+            ip: "1.1.1.1".into(),
+            user_agent: "ua".into(),
+        },
+    }
+}
+
+/// A live session row (refresh token `token`, one day left).
+pub fn session_row(h: &Harness, id: &str, user: &str, device: &str, token: &str) -> Session {
+    let now = h.clock.now();
+    Session {
+        id: id.into(),
+        user_id: user.into(),
+        device_id: device.into(),
+        device_name: None,
+        platform: "ios".into(),
+        app_version: None,
+        refresh_token_hash: crate::domain::hash_token(token),
+        previous_refresh_token_hash: None,
+        expires_at: now + chrono::Duration::days(1),
+        last_used_at: now,
+        revoked_at: None,
+        ip: None,
+        user_agent: None,
+        created_at: now,
+        updated_at: now,
     }
 }
 
 /// The use cases and the fakes a test reads back.
 pub struct Harness {
-    pub cases: UseCases,
+    pub cases: Arc<UseCases>,
+    pub grants: Arc<FakeGrants>,
+    pub grant_store: Arc<FakeGrantStore>,
     pub repo: Arc<FakeRepo>,
     pub clock: Arc<FixedClock>,
     pub cache: Arc<MemoryCache>,
@@ -410,14 +646,39 @@ pub struct Harness {
     pub verifier: Arc<FakeVerifier>,
     pub mail: Arc<CaptureMailer>,
     pub sms: Arc<CaptureSms>,
+    pub members: Arc<FakeMembers>,
+    pub events: Arc<FakeEvents>,
+    pub bans: Arc<FakeBans>,
+    pub tokens: Arc<JwtProvider>,
+}
+
+/// A Postgres for the tests that open a transaction (the fakes ignore it): `TEST_DATABASE_URL`.
+/// Without it the test is skipped, as the booted tests are.
+pub fn database_url() -> Option<String> {
+    std::env::var("TEST_DATABASE_URL").ok().filter(|u| !u.is_empty())
 }
 
 impl Harness {
+    /// For tests that never open a transaction (the pool is never queried).
     pub fn new() -> Self {
-        Self::with(IdpSettings::default(), vec![])
+        Self::build(
+            IdpSettings::default(),
+            vec![],
+            "postgres://u:p@127.0.0.1:1/none",
+        )
     }
 
     pub fn with(idp: IdpSettings, allowed_countries: Vec<String>) -> Self {
+        Self::build(idp, allowed_countries, "postgres://u:p@127.0.0.1:1/none")
+    }
+
+    /// For tests that open a transaction: `None` (skip) without `TEST_DATABASE_URL`.
+    pub fn with_db() -> Option<Self> {
+        let url = database_url()?;
+        Some(Self::build(IdpSettings::default(), vec![], &url))
+    }
+
+    fn build(idp: IdpSettings, allowed_countries: Vec<String>, url: &str) -> Self {
         let repo = Arc::new(FakeRepo::default());
         let clock = FixedClock::at_noon();
         let cache = Arc::new(MemoryCache::new(1000));
@@ -428,16 +689,26 @@ impl Harness {
         let verifier = Arc::new(FakeVerifier::default());
         let mail = Arc::new(CaptureMailer::new());
         let sms = Arc::new(CaptureSms::default());
-        let db = Db::connect_lazy(&DbOptions::new("postgres://u:p@127.0.0.1:1/none")).unwrap();
+        let members = Arc::new(FakeMembers::default());
+        let events = Arc::new(FakeEvents::default());
+        let bans = Arc::new(FakeBans::default());
+        let (private, public) = keys();
+        let tokens = Arc::new(JwtProvider::new(private, public).unwrap());
+        let mut opts = DbOptions::new(url);
+        opts.min_connections = 0;
+        opts.max_connections = 4;
+        let db = Db::connect_lazy(&opts).unwrap();
         let cache_dyn: Arc<dyn Cache> = cache.clone();
+        let grants = Arc::new(FakeGrants::default());
+        let grant_store = Arc::new(FakeGrantStore::default());
         let cases = UseCases::new(Components {
             repo: repo.clone(),
             db: db.clone(),
             clock: clock.clone(),
             cache: cache_dyn.clone(),
-            events: Arc::new(NoEvents),
+            events: events.clone(),
             limiter: Arc::new(FixedWindow::new(cache_dyn.clone(), "rl")),
-            tokens: Arc::new(NoTokens),
+            tokens: tokens.clone(),
             guards: Arc::new(Guards::new()),
             mail: Arc::new(TemplatedMailer::new(
                 Renderer::new(template_dir()),
@@ -459,20 +730,22 @@ impl Harness {
                 legal.clone(),
             )),
             consumers: Consumers {
-                members: Arc::new(NoMembers),
+                members: members.clone(),
                 legal: legal.clone(),
-                ban_list: Arc::new(NoBans),
-                appeals: Arc::new(NoAppeals),
+                ban_list: bans.clone(),
+                appeals: Arc::new(FakeAppeals),
             },
             idp: Idp {
                 settings: idp,
                 verifier: verifier.clone(),
-                grants: Arc::new(NoGrants),
+                grants: grants.clone(),
             },
-            grant_store: Arc::new(NoGrantStore),
+            grant_store: grant_store.clone(),
         });
         Self {
-            cases,
+            cases: Arc::new(cases),
+            grants,
+            grant_store,
             repo,
             clock,
             cache,
@@ -480,6 +753,51 @@ impl Harness {
             verifier,
             mail,
             sms,
+            members,
+            events,
+            bans,
+            tokens,
         }
+    }
+}
+
+impl Harness {
+    pub fn accounts(&self) -> AccountsProvider {
+        AccountsProvider::new(self.cases.clone())
+    }
+}
+
+impl Harness {
+    /// The six digits of the last mail sent to `to`.
+    pub fn mailed_code(&self, to: &str) -> String {
+        let m = self.mail.to(to).pop().expect("a mail was sent");
+        m.text
+            .split("code=")
+            .nth(1)
+            .unwrap()
+            .split(' ')
+            .next()
+            .unwrap()
+            .to_owned()
+    }
+
+    /// Lets `subject` ask for a new code at once.
+    pub async fn clear_cooldown(&self, subject: &str) {
+        use super::otp::{cooldown_at, cooldown_gate};
+        self.cache
+            .delete(&[cooldown_gate(subject).as_str(), cooldown_at(subject).as_str()])
+            .await
+            .unwrap();
+    }
+
+    /// Waits for work queued with `Tx::after_commit` (it runs on a detached task).
+    pub async fn until(&self, what: &str, cond: impl Fn() -> bool) {
+        for _ in 0..200 {
+            if cond() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        panic!("timed out waiting for {what}");
     }
 }

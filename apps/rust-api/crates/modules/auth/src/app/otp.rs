@@ -54,10 +54,10 @@ fn burn_key(id: &str) -> String {
 fn active_key(subject: &str) -> String {
     format!("otp:active:{}", sha256_hex(subject.as_bytes()))
 }
-fn cooldown_gate(subject: &str) -> String {
+pub(crate) fn cooldown_gate(subject: &str) -> String {
     format!("otp:cd:{}", sha256_hex(subject.as_bytes()))
 }
-fn cooldown_at(subject: &str) -> String {
+pub(crate) fn cooldown_at(subject: &str) -> String {
     format!("otp:cdat:{}", sha256_hex(subject.as_bytes()))
 }
 

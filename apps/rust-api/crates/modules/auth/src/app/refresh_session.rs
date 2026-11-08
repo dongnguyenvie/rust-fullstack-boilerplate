@@ -98,11 +98,66 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: refreshSession with a previous token revokes the session (reuse) and answers SESSION_REVOKED"]
-    fn refresh_reuse() {}
+    use crate::app::testing::{Harness, member, session_row};
+    use rb_mod_auth_port::ClientMeta;
 
-    #[test]
-    #[ignore = "test ticket: unit: refreshSession refuses a revoked, expired or other-device session and a banned member"]
-    fn refresh_rules() {}
+    fn meta() -> ClientMeta {
+        ClientMeta {
+            ip: "1.1.1.1".into(),
+            user_agent: "ua".into(),
+        }
+    }
+
+    fn ready(status: &str) -> Harness {
+        let h = Harness::new();
+        h.members.put(member("u1", "a@x.io", status));
+        let s = session_row(&h, "s1", "u1", "d1", "r1");
+        h.repo.sessions.lock().unwrap().push(s);
+        h
+    }
+
+    fn revoked(e: rb_kernel_core::AppError) {
+        assert_eq!((e.status(), e.code()), (401, "SESSION_REVOKED"));
+    }
+
+    #[tokio::test]
+    async fn refresh_reuse() {
+        let h = ready("ACTIVE");
+        let p = h.cases.refresh_session("r1", "d1", &meta()).await.unwrap();
+        assert_ne!(p.refresh_token, "r1");
+        assert!(!p.is_new_user);
+        assert!(p.needs_consent);
+        // the old token again is a reuse: the session is revoked, the new token too
+        revoked(h.cases.refresh_session("r1", "d1", &meta()).await.unwrap_err());
+        assert!(h.repo.sessions.lock().unwrap()[0].revoked_at.is_some());
+        revoked(
+            h.cases
+                .refresh_session(&p.refresh_token, "d1", &meta())
+                .await
+                .unwrap_err(),
+        );
+    }
+
+    #[tokio::test]
+    async fn refresh_refusals() {
+        let h = ready("ACTIVE");
+        revoked(h.cases.refresh_session("unknown", "d1", &meta()).await.unwrap_err());
+        revoked(h.cases.refresh_session("r1", "other-device", &meta()).await.unwrap_err());
+        // expired
+        h.clock.advance(std::time::Duration::from_secs(2 * 86400));
+        revoked(h.cases.refresh_session("r1", "d1", &meta()).await.unwrap_err());
+        // revoked
+        let h = ready("ACTIVE");
+        h.repo.sessions.lock().unwrap()[0].revoked_at = Some(h.clock.0.lock().unwrap().to_owned());
+        revoked(h.cases.refresh_session("r1", "d1", &meta()).await.unwrap_err());
+        // a banned member
+        let h = ready("BANNED");
+        let e = h.cases.refresh_session("r1", "d1", &meta()).await.unwrap_err();
+        assert_eq!(e.code(), "ACCOUNT_BANNED");
+        // a session whose member is gone
+        let h = Harness::new();
+        let s = session_row(&h, "s1", "u1", "d1", "r1");
+        h.repo.sessions.lock().unwrap().push(s);
+        revoked(h.cases.refresh_session("r1", "d1", &meta()).await.unwrap_err());
+    }
 }
