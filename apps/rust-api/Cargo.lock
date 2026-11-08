@@ -3800,6 +3800,7 @@ dependencies = [
  "hmac 0.13.0",
  "rand 0.10.3",
  "rb_infra_audit",
+ "rb_infra_queue",
  "rb_infra_ratelimit",
  "rb_infra_security",
  "rb_kernel_core",

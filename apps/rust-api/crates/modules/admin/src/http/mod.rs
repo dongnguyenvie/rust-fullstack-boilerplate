@@ -5,6 +5,7 @@
 mod admin_change_password;
 mod admin_confirm_totp;
 mod admin_me;
+mod admin_metrics;
 mod admin_refresh;
 mod admin_setup_totp;
 mod admin_sign_in;
@@ -16,10 +17,13 @@ use std::sync::Arc;
 
 use rb_kernel_http::{ModuleRouter, OpenApiRouter, routes};
 
-use crate::app::UseCases;
+use crate::app::{Metrics, UseCases};
 
 /// The module's routes and their contract, the use cases applied as state.
-pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
+pub fn router(cases: Arc<UseCases>, metrics: Arc<Metrics>) -> ModuleRouter {
+    let metrics_routes: ModuleRouter = OpenApiRouter::new()
+        .routes(routes!(admin_metrics::admin_metrics))
+        .with_state(metrics);
     OpenApiRouter::new()
         .routes(routes!(admin_sign_in::admin_sign_in))
         .routes(routes!(admin_refresh::admin_refresh))
@@ -31,4 +35,5 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(admin_verify_totp::admin_verify_totp))
         // gen:operations
         .with_state(cases)
+        .merge(metrics_routes)
 }
