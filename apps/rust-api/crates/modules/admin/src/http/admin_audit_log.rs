@@ -6,13 +6,13 @@ use axum::extract::State;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::PermissionKey;
 use rb_kernel_core::{AppError, PageInput};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
 
 use super::schemas::{caller, check_len, invalid};
-use super::staff_schemas::{AuditPageInfo, check_uuid};
+use super::staff_schemas::check_uuid;
 use crate::app::{AuditFilter, AuditRow, UseCases};
 
 const FIRST_MAX: i64 = 100;
@@ -102,8 +102,7 @@ impl From<AuditRow> for AuditEntryBody {
 pub struct PageAuditEntryBody {
     #[schema(nullable = true)]
     data: Vec<AuditEntryBody>,
-    #[schema(inline)]
-    page_info: AuditPageInfo,
+    page_info: PageInfoBody,
 }
 
 /// A filter given and not empty.
@@ -178,12 +177,7 @@ pub(super) async fn admin_audit_log(
         .await?;
     Ok(Json(PageAuditEntryBody {
         data: page.data.into_iter().map(Into::into).collect(),
-        page_info: AuditPageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
     }))
 }
 

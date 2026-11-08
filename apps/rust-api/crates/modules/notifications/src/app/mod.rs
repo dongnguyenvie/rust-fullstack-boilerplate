@@ -2,28 +2,45 @@
 //! each use case is one method in its own file; the traits they need are declared in [`ports`], so
 //! a use case never sees sqlx.
 
+mod audience;
+mod audience_size;
+mod campaign;
+mod campaign_finish;
+mod campaign_props;
+mod cancel_campaign;
 mod check_receipts;
+mod create_campaign;
 mod deliver_push;
+mod dispatch_campaign;
+mod get_campaign;
 mod get_consent;
+mod list_campaigns;
 mod listeners;
 mod notification_preferences;
 mod on_message_sent;
 pub mod ports;
+mod preview_campaign;
 mod provider;
 mod provider_event;
 mod purge_stale_tokens;
 mod push_gate;
 mod register_push_token;
+mod schedule_campaign;
+mod send_campaign;
 mod set_consent;
 mod sns_events;
+mod test_send_campaign;
 mod unregister_push_token;
 mod unsubscribe;
+mod update_campaign;
 mod update_notification_preferences;
 mod verify_sns;
 
 use std::sync::Arc;
 
+use rb_infra_audit::AuditWriter;
 use rb_infra_cache::Cache;
+use rb_infra_mailer::{Mailer, TemplatedMailer};
 use rb_infra_push::Sender;
 use rb_infra_queue::{JobError, Queue};
 use rb_infra_ratelimit::Limiter;
@@ -31,10 +48,12 @@ use rb_kernel_core::{AppError, Clock};
 use rb_kernel_db::Db;
 use rb_kernel_http::{GuardState, Guards};
 
+pub use campaign::{AdminMeta, CampaignRepository, DeliveryRepository, Transition};
 pub use get_consent::{Consent, ConsentEvent, ConsentRepository, ConsentState, Suppression};
 pub use ports::{
-    Accounts, Blocks, Chats, Consumers, MailMembers, PushAccount, Repository, TokenWrite,
+    Accounts, Admins, Blocks, Chats, Consumers, MailMembers, PushAccount, Repository, TokenWrite,
 };
+pub use preview_campaign::CampaignPreview;
 pub use provider::NotificationsProvider;
 pub use provider_event::{ProviderEvent, email_hash};
 pub use register_push_token::RegisterPushTokenInput;
@@ -49,6 +68,11 @@ pub use verify_sns::VerifySns;
 pub struct UseCases {
     repo: Arc<dyn Repository>,
     consents: Arc<dyn ConsentRepository>,
+    campaigns: Arc<dyn CampaignRepository>,
+    deliveries: Arc<dyn DeliveryRepository>,
+    audit: Arc<dyn AuditWriter>,
+    mail: Arc<TemplatedMailer>,
+    mailer: Arc<dyn Mailer>,
     limiter: Arc<dyn Limiter>,
     marketing: Marketing,
     sns: VerifySns,
@@ -65,6 +89,11 @@ pub struct UseCases {
 pub struct Components {
     pub repo: Arc<dyn Repository>,
     pub consents: Arc<dyn ConsentRepository>,
+    pub campaigns: Arc<dyn CampaignRepository>,
+    pub deliveries: Arc<dyn DeliveryRepository>,
+    pub audit: Arc<dyn AuditWriter>,
+    pub mail: Arc<TemplatedMailer>,
+    pub mailer: Arc<dyn Mailer>,
     pub limiter: Arc<dyn Limiter>,
     pub marketing: Marketing,
     pub db: Db,
@@ -83,6 +112,11 @@ impl UseCases {
             sns: VerifySns::new(&c.marketing.sns_topics),
             repo: c.repo,
             consents: c.consents,
+            campaigns: c.campaigns,
+            deliveries: c.deliveries,
+            audit: c.audit,
+            mail: c.mail,
+            mailer: c.mailer,
             limiter: c.limiter,
             marketing: c.marketing,
             db: c.db,
@@ -103,6 +137,9 @@ pub struct Marketing {
     pub unsubscribe_secret: String,
     pub webhook_secret: String,
     pub sns_topics: Vec<String>,
+    pub from: String,
+    pub public_web_url: String,
+    pub public_api_url: String,
 }
 
 /// Gives the `MemberAuth` extractor the guards of `Deps`.

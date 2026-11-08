@@ -5,7 +5,7 @@ use std::sync::Arc;
 use rb_kernel_platform::{Deps, Module};
 use rb_mod_users::{Consumers, UsersModule};
 
-use crate::adapters::{UsersAuth, UsersExports, UsersPhotos, UsersSafety};
+use crate::adapters::{UsersAdminIndex, UsersAuth, UsersExports, UsersPhotos, UsersSafety};
 
 pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
     Box::new(UsersModule::new(deps, consumers(deps)))
@@ -20,5 +20,6 @@ pub(crate) fn consumers(deps: &Deps) -> Consumers {
         blocks: Arc::new(UsersSafety::new(deps)),
         photos: Arc::new(UsersPhotos::new(deps)),
         exports: Arc::new(UsersExports::new(deps)),
+        admin_index: Arc::new(UsersAdminIndex),
     }
 }

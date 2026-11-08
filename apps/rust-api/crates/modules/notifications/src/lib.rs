@@ -25,16 +25,18 @@ use rb_mod_auth_port::{SIGNED_OUT, SIGNED_OUT_EVERYWHERE, SignedOut, SignedOutEv
 use rb_mod_chats_port::{MESSAGE_SENT, MessageSent};
 use rb_mod_users_port::{DELETED, Deleted, PURGED, Purged};
 
-pub use rb_mod_users_port::notifications::MailMember;
+pub use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
 
 pub use crate::app::{
-    Accounts, Blocks, Chats, Consumers, MailMembers, Marketing, NotificationsProvider, PushAccount,
+    Accounts, Admins, Blocks, Chats, Consumers, MailMembers, Marketing, NotificationsProvider,
+    PushAccount,
 };
 use crate::app::{Components, UseCases};
 use crate::domain::constants::LANE;
 use crate::domain::jobs::{
-    CRON_PURGE_STALE, PURGE_STALE_TOKENS, PUSH, PUSH_ATTEMPTS, PUSH_BACKOFF, PushPayload, RECEIPTS,
-    ReceiptsPayload, SCHEDULE_STALE_PURGE,
+    CRON_PURGE_STALE, DISPATCH, DISPATCH_TIMEOUT, DispatchPayload, PURGE_STALE_TOKENS, PUSH,
+    PUSH_ATTEMPTS, PUSH_BACKOFF, PushPayload, RECEIPTS, ReceiptsPayload, SCHEDULE_STALE_PURGE,
+    SEND, SEND_ATTEMPTS, SendPayload,
 };
 
 /// The module name: the tag of its operations and its job lane.
@@ -57,11 +59,19 @@ impl NotificationsModule {
             cases: Arc::new(UseCases::new(Components {
                 repo: Arc::new(infra::PgStore),
                 consents: Arc::new(infra::PgStore),
+                campaigns: Arc::new(infra::PgStore),
+                deliveries: Arc::new(infra::PgStore),
+                audit: deps.audit.clone(),
+                mail: deps.mail.clone(),
+                mailer: deps.mailer.clone(),
                 limiter: deps.ratelimit.clone(),
                 marketing: Marketing {
                     unsubscribe_secret: secret(&deps.config.mail.marketing_unsubscribe_secret),
                     webhook_secret: secret(&deps.config.mail.email_webhook_secret),
                     sns_topics: deps.config.mail.ses_sns_topic_arns.clone(),
+                    from: deps.config.mail.marketing_from.clone(),
+                    public_web_url: deps.config.http.public_web_url.clone(),
+                    public_api_url: deps.config.http.public_api_url.clone(),
                 },
                 db: deps.db.clone(),
                 clock: deps.clock.clone(),
@@ -133,6 +143,28 @@ impl Module for NotificationsModule {
         }
         {
             let cases = self.cases.clone();
+            jobs.register_typed(
+                DISPATCH,
+                HandlerOptions::default().timeout(DISPATCH_TIMEOUT),
+                move |payload: DispatchPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_dispatch_campaign(payload).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                SEND,
+                HandlerOptions::default().attempts(SEND_ATTEMPTS),
+                move |payload: SendPayload, job| {
+                    let cases = cases.clone();
+                    async move { cases.run_send_campaign(payload, &job).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
             listen(
                 jobs,
                 outbox,
@@ -191,6 +223,6 @@ impl Module for NotificationsModule {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: router exposes the four operations under tag notifications; jobs() registers push (5 attempts, 10 s), receipts, the purge schedule and the four listeners"]
+    #[ignore = "test ticket: router exposes the four operations under tag notifications; jobs() registers push (5 attempts, 10 s), receipts, the purge schedule, marketing.dispatch (1 h) and marketing.send (5 attempts) and the four listeners"]
     fn router_operations() {}
 }

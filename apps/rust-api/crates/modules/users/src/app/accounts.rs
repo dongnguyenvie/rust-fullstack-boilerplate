@@ -9,7 +9,7 @@ use rb_kernel_core::enums::{FacebookTokenKind, Locale};
 use rb_kernel_db::Conn;
 use rb_mod_auth_port::{
     AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
-    VerifiedIdentity,
+    UserSession, VerifiedIdentity,
 };
 
 /// The Apple grant of a member, kept encrypted so the purge can give it back (ACC-63).
@@ -107,6 +107,20 @@ pub trait Accounts: Send + Sync {
         conn: Conn<'_>,
         user_id: &str,
     ) -> Result<Vec<UserIdentity>, AppError>;
+
+    /// The ids of the members with an identity of this provider subject (admin search).
+    async fn user_ids_by_subject(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+    ) -> Result<Vec<String>, AppError>;
+
+    /// The member's live sessions, most recently used first (admin detail).
+    async fn active_sessions(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<UserSession>, AppError>;
 
     /// The identity of a provider subject, or `None`.
     async fn identity_by_subject(

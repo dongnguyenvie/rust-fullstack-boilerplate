@@ -38,6 +38,22 @@ pub struct DirectoryQuery {
     pub limit: i64,
 }
 
+/// The member search of the console (Go `AdminUserQuery`); empty fields do not filter.
+#[derive(Debug, Clone, Default)]
+pub struct AdminUserQuery {
+    /// An exact contact address.
+    pub email: Option<String>,
+    /// Limits to these ids (search by member or report id).
+    pub ids: Option<Vec<String>>,
+    /// Case-insensitive first name prefix, OR the member is one of `or_ids`.
+    pub first_name_prefix: String,
+    pub or_ids: Vec<String>,
+    /// A `MemberStatus` string; `DELETED` also matches a set `deleted_at`.
+    pub status: Option<String>,
+    pub after_id: Option<String>,
+    pub limit: i64,
+}
+
 /// The `users` table.
 #[async_trait]
 pub trait Repository: Send + Sync {
@@ -141,6 +157,9 @@ pub trait Repository: Send + Sync {
         q: &DirectoryQuery,
     ) -> Result<Vec<User>, DbError>;
 
+    /// One batch of the console member search, newest id first (Go `SearchUsers`).
+    async fn search_users(&self, conn: Conn<'_>, q: &AdminUserQuery) -> Result<Vec<User>, DbError>;
+
     /// Inserts only the columns sign-in sets; the others keep their database defaults.
     async fn create_auth_member(&self, conn: Conn<'_>, m: &AuthMember) -> Result<(), DbError>;
 
@@ -224,6 +243,30 @@ pub trait Photos: Send + Sync {
     async fn first_photo_urls(&self, ids: &[String]) -> Result<HashMap<String, String>, AppError>;
 }
 
+/// The search filters and list marks other modules own (Go `AdminUserIndex`, ADM-8, ADM-9): one
+/// batch per page of members.
+#[async_trait]
+pub trait AdminIndex: Send + Sync {
+    /// The reported member of a report id (search by report id).
+    async fn reported_user_of(&self, report_id: &str) -> Result<Option<String>, AppError>;
+    /// The ids with an active or grace entitlement of `tier`; `None` is any paid tier.
+    async fn paid_among(
+        &self,
+        ids: &[String],
+        tier: Option<&str>,
+    ) -> Result<std::collections::HashSet<String>, AppError>;
+    /// The ids with an unresolved automatic flag.
+    async fn flagged_among(
+        &self,
+        ids: &[String],
+    ) -> Result<std::collections::HashSet<String>, AppError>;
+    /// The ids with an open report against them.
+    async fn open_reported_among(
+        &self,
+        ids: &[String],
+    ) -> Result<std::collections::HashSet<String>, AppError>;
+}
+
 /// The providers the users module consumes, bound at boot by `rb_app::modules::users`.
 #[derive(Clone)]
 pub struct Consumers {
@@ -232,4 +275,5 @@ pub struct Consumers {
     pub blocks: std::sync::Arc<dyn Blocks>,
     pub photos: std::sync::Arc<dyn Photos>,
     pub exports: std::sync::Arc<dyn super::Exports>,
+    pub admin_index: std::sync::Arc<dyn AdminIndex>,
 }

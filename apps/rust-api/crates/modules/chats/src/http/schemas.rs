@@ -1,7 +1,6 @@
 //! The objects several operations answer (Go `transport/http/schemas.go`).
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::paging::PageInfo as CorePageInfo;
 use rb_kernel_core::{AppError, FieldError};
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -130,32 +129,6 @@ impl From<ConversationView> for ChatConversation {
             unread_count: c.unread_count,
             other_last_read_message_id: c.other_last_read_message_id,
             created_at: c.created_at,
-        }
-    }
-}
-
-/// The `$ref` to the shared `PageInfo` component (declared once, by the users module).
-pub fn page_info_ref() -> utoipa::openapi::RefOr<utoipa::openapi::Schema> {
-    utoipa::openapi::Ref::from_schema_name("PageInfo").into()
-}
-
-// `pageInfo` of a page.
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ChatPageInfo {
-    has_next_page: bool,
-    has_previous_page: bool,
-    start_cursor: Option<String>,
-    end_cursor: Option<String>,
-}
-
-impl From<CorePageInfo> for ChatPageInfo {
-    fn from(p: CorePageInfo) -> Self {
-        Self {
-            has_next_page: p.has_next_page,
-            has_previous_page: p.has_previous_page,
-            start_cursor: p.start_cursor,
-            end_cursor: p.end_cursor,
         }
     }
 }

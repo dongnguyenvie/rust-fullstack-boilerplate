@@ -4,11 +4,11 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::PageInput;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Query};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, PageInfoBody, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::schemas::{ChatConversation, ChatPageInfo, check_first, page_info_ref};
+use super::schemas::{ChatConversation, check_first};
 use crate::app::UseCases;
 use crate::domain::CONVERSATIONS_PAGE_SIZE;
 
@@ -32,8 +32,7 @@ pub struct ConversationsQuery {
 pub struct PageChatConversation {
     #[schema(nullable = true)]
     data: Vec<ChatConversation>,
-    #[schema(schema_with = page_info_ref)]
-    page_info: ChatPageInfo,
+    page_info: PageInfoBody,
 }
 
 #[utoipa::path(

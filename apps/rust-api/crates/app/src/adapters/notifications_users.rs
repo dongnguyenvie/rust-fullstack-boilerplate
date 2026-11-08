@@ -7,7 +7,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
-use rb_mod_notifications::{Accounts, MailMember, MailMembers, PushAccount};
+use rb_mod_notifications::{
+    Accounts, MailAudienceMember, MailAudienceQuery, MailMember, MailMembers, PushAccount,
+};
 use rb_mod_users::{NotificationsReadsProvider, SafetyReadsProvider, UsersModule};
 
 /// The users reads as the notifications module's [`Accounts`].
@@ -53,5 +55,14 @@ impl MailMembers for NotificationsUsers {
 
     async fn mail_member_id_by_email(&self, email: &str) -> Result<Option<String>, AppError> {
         self.mail.mail_member_id_by_email(email).await
+    }
+
+    async fn mail_audience(
+        &self,
+        q: &MailAudienceQuery,
+        after_id: &str,
+        limit: i64,
+    ) -> Result<Vec<MailAudienceMember>, AppError> {
+        self.mail.mail_audience(q, after_id, limit).await
     }
 }

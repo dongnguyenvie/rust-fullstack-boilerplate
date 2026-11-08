@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Query};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, PageInfoBody, Path, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::schemas::{ChatMessage, ChatPageInfo, check_first, check_uuid, page_info_ref};
+use super::schemas::{ChatMessage, check_first, check_uuid};
 use crate::app::{MessagesInput, UseCases};
 use crate::domain::MESSAGES_PAGE_SIZE;
 
@@ -45,8 +45,7 @@ pub struct MessagesQuery {
 pub struct PageChatMessage {
     #[schema(nullable = true)]
     data: Vec<ChatMessage>,
-    #[schema(schema_with = page_info_ref)]
-    page_info: ChatPageInfo,
+    page_info: PageInfoBody,
 }
 
 #[utoipa::path(

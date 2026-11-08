@@ -13,12 +13,15 @@ rb_kernel_core = { path = "../../kernel/core" }
 rb_kernel_db = { path = "../../kernel/db" }
 rb_kernel_http = { path = "../../kernel/http" }
 rb_kernel_platform = { path = "../../kernel/platform" }
+rb_infra_audit = { path = "../../infra/audit" }
 rb_infra_cache = { path = "../../infra/cache", default-features = false }
 rb_infra_events = { path = "../../infra/events", default-features = false }
+rb_infra_mailer = { path = "../../infra/mailer", default-features = false }
 rb_infra_push = { path = "../../infra/push", default-features = false }
 rb_infra_queue = { path = "../../infra/queue", default-features = false }
 rb_infra_ratelimit = { path = "../../infra/ratelimit", default-features = false }
 rb_infra_security = { path = "../../infra/security" }
+rb_mod_admin_port = { path = "../admin_port" }
 rb_mod_auth_port = { path = "../auth_port" }
 rb_mod_notifications_port = { path = "../notifications_port" }
 rb_mod_users_port = { path = "../users_port" }
@@ -35,5 +38,6 @@ serde.workspace = true
 serde_json.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
+uuid.workspace = true
 utoipa.workspace = true
 rb_mod_chats_port = { path = "../chats_port" }
