@@ -23,10 +23,13 @@ impl UseCases {
             .map_err(retry)
     }
 
-    /// `users.purged`: drops the tokens and the toggles. The marketing rows (MKT-6) are dropped
-    /// by the marketing listener (RB-5.4).
+    /// `users.purged`: drops the tokens, the toggles and the marketing rows (MKT-6).
     pub async fn on_user_purged(&self, user_id: &str) -> JobResult {
         self.on_user_gone(user_id).await?;
+        self.consents
+            .delete_user_marketing(self.db.conn(), user_id)
+            .await
+            .map_err(retry)?;
         self.repo
             .delete_preferences(self.db.conn(), user_id)
             .await

@@ -13,8 +13,10 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
 
 /// The providers the notifications module consumes.
 fn consumers(deps: &Deps) -> Consumers {
+    let users = Arc::new(NotificationsUsers::new(deps));
     Consumers {
-        accounts: Arc::new(NotificationsUsers::new(deps)),
+        members: users.clone(),
+        accounts: users,
         blocks: Arc::new(NotificationsSafety),
         chats: Arc::new(NotificationsChats),
     }

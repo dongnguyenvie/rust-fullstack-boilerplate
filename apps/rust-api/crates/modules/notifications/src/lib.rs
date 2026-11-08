@@ -24,7 +24,11 @@ use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, Q
 use rb_mod_auth_port::{SIGNED_OUT, SIGNED_OUT_EVERYWHERE, SignedOut, SignedOutEverywhere};
 use rb_mod_users_port::{DELETED, Deleted, PURGED, Purged};
 
-pub use crate::app::{Accounts, Blocks, Chats, Consumers, NotificationsProvider, PushAccount};
+pub use rb_mod_users_port::notifications::MailMember;
+
+pub use crate::app::{
+    Accounts, Blocks, Chats, Consumers, MailMembers, Marketing, NotificationsProvider, PushAccount,
+};
 use crate::app::{Components, UseCases};
 use crate::domain::constants::LANE;
 use crate::domain::jobs::{
@@ -34,6 +38,11 @@ use crate::domain::jobs::{
 
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "notifications";
+
+/// The value of an optional secret, empty when unset.
+fn secret(s: &Option<rb_kernel_config::Secret<String>>) -> String {
+    s.as_ref().map(|s| s.expose().clone()).unwrap_or_default()
+}
 
 /// The notifications module, built once at boot by `rb_app::modules::notifications`.
 pub struct NotificationsModule {
@@ -46,6 +55,13 @@ impl NotificationsModule {
         Self {
             cases: Arc::new(UseCases::new(Components {
                 repo: Arc::new(infra::PgStore),
+                consents: Arc::new(infra::PgStore),
+                limiter: deps.ratelimit.clone(),
+                marketing: Marketing {
+                    unsubscribe_secret: secret(&deps.config.mail.marketing_unsubscribe_secret),
+                    webhook_secret: secret(&deps.config.mail.email_webhook_secret),
+                    sns_topics: deps.config.mail.ses_sns_topic_arns.clone(),
+                },
                 db: deps.db.clone(),
                 clock: deps.clock.clone(),
                 jobs: deps.jobs.clone(),
