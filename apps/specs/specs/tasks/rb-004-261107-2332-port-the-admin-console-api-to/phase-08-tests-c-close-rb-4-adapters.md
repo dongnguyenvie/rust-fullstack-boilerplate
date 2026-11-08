@@ -3,7 +3,7 @@ title: "RB-4.8 Tests C: close RB-4, adapters, boot, success criteria"
 id: RB-4.8
 kind: phase
 plan: RB-4
-status: blocked
+status: done
 area: test
 model: haiku
 brainstorm: no
@@ -18,6 +18,7 @@ order: 8
 started: "2026-11-08"
 rerun: yes
 minutes: 50
+finished: "2026-11-08"
 ---
 
 # RB-4.8 Tests C: close RB-4, adapters, boot, success criteria
@@ -77,3 +78,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): waiting for RB-4.16
 - 2026-11-08 waiting for RB-4.17 too
+- 2026-11-08 blocked → done (Nolan)

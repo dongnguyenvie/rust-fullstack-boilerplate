@@ -3,7 +3,7 @@ title: "RB-4.17 Fix: adminAccounts totpEnabled follows totp_enabled_at only"
 id: RB-4.17
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -14,8 +14,9 @@ blocked_by: []
 fixes: RB-4.8
 specs: [ADM-1, ADM-4, ADM-15, ADM-40, ACC-80, APP-8]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 17
+finished: "2026-11-08"
 ---
 
 # RB-4.17 Fix: adminAccounts totpEnabled follows totp_enabled_at only
@@ -46,3 +47,5 @@ Plan: [RB-4](./plan) · found by [RB-4.8](./phase-08-tests-c-close-rb-4-adapters
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → done
