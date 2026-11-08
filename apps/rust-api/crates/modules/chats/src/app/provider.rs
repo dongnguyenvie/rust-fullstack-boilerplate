@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 
+use rb_infra_cache::Cache;
 use rb_kernel_core::AppError;
 use rb_kernel_db::Db;
 
@@ -11,13 +12,14 @@ use crate::domain::{Conversation, Message, ordered_pair};
 
 /// Conversation reads for safety (reports) and notifications (push suppression).
 pub struct ChatsProvider {
-    repo: Arc<dyn Repository>,
-    db: Db,
+    pub(super) repo: Arc<dyn Repository>,
+    pub(super) db: Db,
+    pub(super) cache: Arc<dyn Cache>,
 }
 
 impl ChatsProvider {
-    pub fn new(repo: Arc<dyn Repository>, db: Db) -> Self {
-        Self { repo, db }
+    pub fn new(repo: Arc<dyn Repository>, db: Db, cache: Arc<dyn Cache>) -> Self {
+        Self { repo, db, cache }
     }
 
     /// The conversation, closed or not.

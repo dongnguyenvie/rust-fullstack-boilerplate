@@ -10,6 +10,7 @@ use rb_kernel_core::AppError;
 use rb_kernel_core::enums::AdminMetric;
 use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{MetricDay, MetricSource, MetricValue};
+use rb_mod_chats::ChatsProvider;
 use rb_mod_moderation::ModerationProvider;
 
 /// A source whose provider module is not on this base: it lists the metrics it will own and
@@ -54,9 +55,39 @@ impl MetricSource for BansSource {
     }
 }
 
+/// MESSAGES and FIRST_MESSAGES (ADM-40, Go `chats/port.Metrics`).
+struct ChatsSource(Arc<ChatsProvider>);
+
+#[async_trait]
+impl MetricSource for ChatsSource {
+    fn metrics(&self) -> Vec<AdminMetric> {
+        vec![AdminMetric::Messages, AdminMetric::FirstMessages]
+    }
+
+    async fn compute(
+        &self,
+        day: &MetricDay,
+        _snapshots: bool,
+    ) -> Result<Vec<MetricValue>, AppError> {
+        let messages = self.0.messages_between(day.start, day.end).await?;
+        let first = self.0.first_messages_between(day.start, day.end).await?;
+        Ok(vec![
+            MetricValue {
+                metric: AdminMetric::Messages,
+                dimensions: Default::default(),
+                value: messages as f64,
+            },
+            MetricValue {
+                metric: AdminMetric::FirstMessages,
+                dimensions: Default::default(),
+                value: first as f64,
+            },
+        ])
+    }
+}
+
 // TODO(RB-3.9): DAU / WAU / MAU, sign-ups and onboarding completions from the users module
 // (`module/users/biz/member_metrics.go`): the users module has no member-metrics provider yet.
-// TODO(RB-7.5): first messages and messages from chats.
 // TODO(RB-7.7): reports from moderation (safety `reporters_between`).
 // TODO(RB-7.8): active subscriptions and revenue from subscriptions.
 /// The sources `AdminModule::with_metric_sources` computes the dashboard from.
@@ -69,10 +100,7 @@ pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
             AdminMetric::SignUps,
             AdminMetric::OnboardingCompletions,
         ])),
-        Arc::new(NoopSource(&[
-            AdminMetric::FirstMessages,
-            AdminMetric::Messages,
-        ])),
+        Arc::new(ChatsSource(rb_mod_chats::provider(deps))),
         Arc::new(NoopSource(&[AdminMetric::Reports])),
         Arc::new(BansSource(rb_mod_moderation::provider(deps))),
         Arc::new(NoopSource(&[

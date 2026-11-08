@@ -3,18 +3,20 @@ title: "RB-7.5 Module chats B: read state, typing, viewing, unread summary, rete
 id: RB-7.5
 kind: phase
 plan: RB-7
-status: todo
+status: in-progress
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-5
 blocked_by: [RB-7.4]
 specs: [CHA-27, CHA-93]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 5
+started: "2026-11-08"
+started_at: "2026-11-08T06:59:37.251Z"
 ---
 
 # RB-7.5 Module chats B: read state, typing, viewing, unread summary, retention, export, admin counts
@@ -74,3 +76,5 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

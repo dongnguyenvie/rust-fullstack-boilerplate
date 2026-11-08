@@ -10,6 +10,7 @@ use rb_kernel_core::enums::MemberStatus;
 use rb_kernel_core::{AppError, Page};
 use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};
+use rb_mod_chats::ChatsProvider;
 use rb_mod_users::{AdminDirectoryProvider, AdminSearch, UsersModule};
 
 /// The member directory of the console: the users [`AdminDirectoryProvider`].
@@ -82,6 +83,29 @@ impl DetailSection for UsersSection {
     }
 }
 
+/// The "chat" section: the member's chat activity (Go `chats/port.Section`).
+struct ChatSection(Arc<ChatsProvider>);
+
+#[async_trait]
+impl DetailSection for ChatSection {
+    fn name(&self) -> &'static str {
+        "chat"
+    }
+
+    async fn load(
+        &self,
+        user_id: &str,
+        _can_see_private: bool,
+    ) -> Result<serde_json::Value, AppError> {
+        let s = self.0.stats(user_id).await?;
+        Ok(serde_json::json!({
+            "messagesSent": s.messages_sent,
+            "openConversations": s.open_conversations,
+            "closedConversations": s.closed_conversations,
+        }))
+    }
+}
+
 /// A detail section whose provider is not ported: an empty value under the Go section name.
 struct Pending {
     name: &'static str,
@@ -129,8 +153,7 @@ pub fn consumers(deps: &Deps) -> Consumers {
             slot("reports", serde_json::Value::Null),
             slot("sanctions", list()),
             slot("banList", serde_json::Value::Null),
-            // TODO(RB-7.5): chat stats (chats B, admin counts).
-            slot("chat", serde_json::Value::Null),
+            Arc::new(ChatSection(rb_mod_chats::provider(deps))),
             // TODO(RB-7.8): subscription.
             slot("subscription", serde_json::Value::Null),
         ],

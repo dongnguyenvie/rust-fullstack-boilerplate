@@ -1,6 +1,7 @@
 //! Entities and rules of the chats module (no IO). Go `model/`.
 
 pub mod errors;
+pub mod jobs;
 
 use std::time::Duration;
 
@@ -17,6 +18,17 @@ pub const PAGE_SIZE_MAX: i64 = 100;
 pub const MEDIA_URL_TTL: Duration = Duration::from_secs(5 * 60);
 /// CHA-90: a message can be unsent this long after it was sent.
 pub const UNSEND_WINDOW: Duration = Duration::from_secs(15 * 60);
+
+/// CHA-19: typing expires without a refresh.
+pub const TYPING_TTL: Duration = Duration::from_secs(5);
+/// NTF-2: the client refreshes the viewing marker every half TTL.
+pub const VIEWING_TTL: Duration = Duration::from_secs(60);
+/// CHA-27: closed conversations are kept this long, then purged.
+pub const RETENTION_DAYS: i64 = 180;
+/// CHA-93: unsent content is kept this long for evidence, then scrubbed.
+pub const UNSENT_RETENTION_DAYS: i64 = 180;
+/// The rows one retention run handles per step.
+pub const RETENTION_BATCH: i64 = 500;
 
 /// CHA-30, CHA-31, CHA-126: rate limits.
 pub const MESSAGES_PER_MINUTE: u32 = 30;

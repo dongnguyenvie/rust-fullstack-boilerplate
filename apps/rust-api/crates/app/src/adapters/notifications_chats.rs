@@ -1,22 +1,30 @@
 //! `rb_mod_notifications` consumes the conversations of the chats module (ENG-583).
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
-use rb_mod_chats::ChatsProvider;
+use rb_mod_chats::{Blocks, ChatsProvider, Members, unread_counts};
 use rb_mod_notifications::Chats;
 
-/// The conversation reads of the chats provider. The viewing and unread reads wait for RB-7.5.
+use super::{ChatsSafety, ChatsUsers};
+
+/// The conversation, viewing and unread reads of the chats provider; the unread count drops closed
+/// and blocked senders with the users and safety reads, as the chats summary does (CHA-20).
 pub struct NotificationsChats {
     chats: Arc<ChatsProvider>,
+    members: ChatsUsers,
+    blocks: ChatsSafety,
 }
 
 impl NotificationsChats {
     pub fn new(deps: &Deps) -> Self {
         Self {
             chats: rb_mod_chats::provider(deps),
+            members: ChatsUsers::new(deps),
+            blocks: ChatsSafety::new(deps),
         }
     }
 }
@@ -31,13 +39,25 @@ impl Chats for NotificationsChats {
             .map(|c| c.closed_at.is_none()))
     }
 
-    // TODO(RB-7.5): whether the member has the conversation on screen, through the chats port.
-    async fn is_viewing(&self, _user_id: &str, _conversation_id: &str) -> bool {
-        false
+    async fn is_viewing(&self, user_id: &str, conversation_id: &str) -> bool {
+        self.chats.is_viewing(user_id, conversation_id).await
     }
 
-    // TODO(RB-7.5): the member's unread messages, through the chats port.
-    async fn unread_messages(&self, _user_id: &str) -> Result<i64, AppError> {
-        Ok(0)
+    async fn unread_messages(&self, user_id: &str) -> Result<i64, AppError> {
+        let rows = self.chats.unread_rows(user_id).await?;
+        if rows.is_empty() {
+            return Ok(0);
+        }
+        let senders: Vec<String> = rows.iter().map(|r| r.sender_id.clone()).collect();
+        let open: HashSet<String> = self
+            .members
+            .chat_members(&senders)
+            .await?
+            .into_iter()
+            .filter(|(_, c)| matches!(c.status.as_str(), "ACTIVE" | "PAUSED" | "HIDDEN"))
+            .map(|(id, _)| id)
+            .collect();
+        let blocked = self.blocks.blocked_among(user_id, &senders).await?;
+        Ok(unread_counts(&rows, &open, &blocked).messages)
     }
 }

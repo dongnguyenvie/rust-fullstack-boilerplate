@@ -1,19 +1,23 @@
 //! `rb_mod_users` consumes the files each module adds to the data export (ACC-141, ENG-583): one
 //! slot per module, empty until the module is ported.
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
+use rb_mod_chats::ChatsProvider;
 use rb_mod_safety::SafetyProvider;
 use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
 use serde_json::{Value, json};
 
 use super::UsersPhotos;
 
-/// The photos and safety parts through their providers; empty files until the other modules are
-/// ported.
+/// The photos, chats and safety parts through their providers; empty files until the other modules
+/// are ported.
 pub struct UsersExports {
     photos: UsersPhotos,
+    chats: Arc<ChatsProvider>,
     safety: SafetyProvider,
 }
 
@@ -21,6 +25,7 @@ impl UsersExports {
     pub fn new(deps: &Deps) -> Self {
         Self {
             photos: UsersPhotos::new(deps),
+            chats: rb_mod_chats::provider(deps),
             safety: rb_mod_safety::provider(deps),
         }
     }
@@ -32,9 +37,18 @@ impl Exports for UsersExports {
         self.photos.export(user_id).await
     }
 
-    // TODO(RB-7.5): the messages the member sent, through the chats port.
-    async fn messages(&self, _user_id: &str) -> Result<Vec<ExportRecord>, AppError> {
-        Ok(Vec::new())
+    async fn messages(&self, user_id: &str) -> Result<Vec<ExportRecord>, AppError> {
+        Ok(self
+            .chats
+            .export(user_id)
+            .await?
+            .into_iter()
+            .map(|m| ExportRecord {
+                row: m.row(),
+                key: m.id,
+                ref_id: m.recipient_id,
+            })
+            .collect())
     }
 
     async fn safety(&self, user_id: &str) -> Result<SafetyExport, AppError> {

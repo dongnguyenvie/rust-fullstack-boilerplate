@@ -11,15 +11,15 @@ use serde::Serialize;
 use utoipa::ToSchema;
 
 use super::schemas::ChatMessage;
-use crate::app::{Announcer, MessageView};
+use crate::app::{Announcer, MessageView, ReadReceipt, TypingChange};
 
 /// Envelope `type` of a new message.
 pub const MESSAGE_ADDED: &str = "messageAdded";
 /// Envelope `type` of an unsent message.
 pub const MESSAGE_UNSENT: &str = "messageUnsent";
-/// Envelope `type` of a typing change (RB-7.5).
+/// Envelope `type` of a typing change.
 pub const TYPING_CHANGED: &str = "typingChanged";
-/// Envelope `type` of a read receipt (RB-7.5).
+/// Envelope `type` of a read receipt (CHA-17).
 pub const CONVERSATION_READ: &str = "conversationRead";
 
 // The `data` of `messageAdded` and `messageUnsent`.
@@ -48,6 +48,23 @@ pub struct ChatReadReceipt {
     last_read_message_id: Option<String>,
     #[schema(required = true)]
     last_read_at: Option<DateTime<Utc>>,
+}
+
+impl From<&ReadReceipt> for ChatReadReceipt {
+    fn from(r: &ReadReceipt) -> Self {
+        Self {
+            conversation_id: r.conversation_id.clone(),
+            user_id: r.user_id.clone(),
+            last_read_message_id: r.last_read_message_id.clone(),
+            last_read_at: r.last_read_at,
+        }
+    }
+}
+
+impl From<ReadReceipt> for ChatReadReceipt {
+    fn from(r: ReadReceipt) -> Self {
+        Self::from(&r)
+    }
 }
 
 // The `data` of `conversationRead`.
@@ -101,7 +118,11 @@ impl HubAnnouncer {
         let data = ChatMessageData {
             message: ChatMessage::from(m.clone()),
         };
-        let envelope = match Envelope::new(kind, &data) {
+        self.push(user_id, kind, &data).await;
+    }
+
+    async fn push<T: Serialize>(&self, user_id: &str, kind: &str, data: &T) {
+        let envelope = match Envelope::new(kind, data) {
             Ok(e) => e,
             Err(e) => {
                 tracing::warn!(error = %e, kind, "chats: realtime event not encoded");
@@ -122,5 +143,21 @@ impl Announcer for HubAnnouncer {
 
     async fn message_unsent(&self, user_id: &str, m: &MessageView) {
         self.send(user_id, MESSAGE_UNSENT, m).await;
+    }
+
+    async fn typing_changed(&self, user_id: &str, change: &TypingChange) {
+        let data = ChatTypingData {
+            conversation_id: change.conversation_id.clone(),
+            user_id: change.user_id.clone(),
+            is_typing: change.is_typing,
+        };
+        self.push(user_id, TYPING_CHANGED, &data).await;
+    }
+
+    async fn conversation_read(&self, user_id: &str, receipt: &ReadReceipt) {
+        let data = ChatReadData {
+            receipt: receipt.into(),
+        };
+        self.push(user_id, CONVERSATION_READ, &data).await;
     }
 }
