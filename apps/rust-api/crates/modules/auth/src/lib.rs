@@ -88,6 +88,46 @@ fn idp(deps: &Deps) -> app::Idp {
     }
 }
 
+/// The use cases of the auth module, without binding the member validator into the guards.
+fn build_cases(deps: &Deps, consumers: Consumers) -> Arc<UseCases> {
+    let auth = &deps.config.auth;
+    Arc::new(UseCases::new(Components {
+        repo: Arc::new(infra::PgStore),
+        db: deps.db.clone(),
+        clock: deps.clock.clone(),
+        cache: deps.cache.clone(),
+        events: deps.events.clone(),
+        limiter: deps.ratelimit.clone(),
+        tokens: deps.tokens.clone(),
+        guards: deps.guards.clone(),
+        mail: deps.mail.clone(),
+        sms: deps.sms.clone(),
+        analytics: deps.analytics.clone(),
+        settings: Settings {
+            access_ttl: auth.access_ttl,
+            refresh_ttl: auth.refresh_ttl,
+            max_sessions: auth.max_sessions,
+            otp_secret: auth
+                .otp_secret
+                .as_ref()
+                .map(|s| s.expose().clone())
+                .unwrap_or_default(),
+            allowed_countries: deps.config.sms.allowed_countries.clone(),
+        },
+        consents: consent_provider(deps, consumers.legal.clone()),
+        consumers,
+        idp: idp(deps),
+        grant_store: Arc::new(infra::PgStore),
+    }))
+}
+
+/// The accounts provider alone, like [`consent_provider`]: one build of the use cases, and the
+/// member validator is not bound (only [`AuthModule::new`] binds it), so the users and moderation
+/// adapters never build a second auth module.
+pub fn accounts_provider(deps: &Deps, consumers: Consumers) -> Arc<AccountsProvider> {
+    Arc::new(AccountsProvider::new(build_cases(deps, consumers)))
+}
+
 /// The auth module, built once at boot by `rb_app::modules::auth`.
 pub struct AuthModule {
     cases: Arc<UseCases>,
@@ -97,35 +137,7 @@ impl AuthModule {
     /// Wires the repository and the use cases and binds the member validator into the shared
     /// guards. Built once per process: a second build keeps the first validator and logs.
     pub fn new(deps: &Deps, consumers: Consumers) -> Self {
-        let auth = &deps.config.auth;
-        let cases = Arc::new(UseCases::new(Components {
-            repo: Arc::new(infra::PgStore),
-            db: deps.db.clone(),
-            clock: deps.clock.clone(),
-            cache: deps.cache.clone(),
-            events: deps.events.clone(),
-            limiter: deps.ratelimit.clone(),
-            tokens: deps.tokens.clone(),
-            guards: deps.guards.clone(),
-            mail: deps.mail.clone(),
-            sms: deps.sms.clone(),
-            analytics: deps.analytics.clone(),
-            settings: Settings {
-                access_ttl: auth.access_ttl,
-                refresh_ttl: auth.refresh_ttl,
-                max_sessions: auth.max_sessions,
-                otp_secret: auth
-                    .otp_secret
-                    .as_ref()
-                    .map(|s| s.expose().clone())
-                    .unwrap_or_default(),
-                allowed_countries: deps.config.sms.allowed_countries.clone(),
-            },
-            consents: consent_provider(deps, consumers.legal.clone()),
-            consumers,
-            idp: idp(deps),
-            grant_store: Arc::new(infra::PgStore),
-        }));
+        let cases = build_cases(deps, consumers);
         if let Err(e) = deps
             .guards
             .bind_member(Arc::new(MemberTokenValidator::new(cases.clone())))
