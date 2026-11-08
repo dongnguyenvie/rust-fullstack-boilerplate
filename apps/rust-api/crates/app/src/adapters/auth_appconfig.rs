@@ -16,7 +16,7 @@ pub struct AuthAppConfig {
 impl AuthAppConfig {
     pub fn new(deps: &Deps) -> Self {
         Self {
-            legal: AppConfigModule::new(deps).legal(),
+            legal: AppConfigModule::new(deps, Arc::new(super::AppConfigAdmin::new(deps))).legal(),
         }
     }
 }

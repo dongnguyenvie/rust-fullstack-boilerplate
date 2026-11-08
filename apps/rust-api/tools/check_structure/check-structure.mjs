@@ -8,7 +8,7 @@
 // dependency to pin (ENG-597), and the repo's other structure checks (web, mobile) are Node too.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -86,6 +86,9 @@ const SNAKE = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 
 const errors = [];
 const fail = (crate, what, rule) => errors.push({ crate, what, rule });
+// Paths are compared and printed with '/' on every OS: path.relative returns '\' on Windows.
+const posixPath = (p) => p.split(sep).join('/');
+const rel = (p) => posixPath(relative(root, p));
 
 const meta = JSON.parse(
   execFileSync('cargo', ['metadata', '--format-version', '1', '--no-deps', '--offline'], {
@@ -96,10 +99,10 @@ const meta = JSON.parse(
 );
 
 function classify(pkg) {
-  const rel = relative(join(root, 'crates'), dirname(pkg.manifest_path)).split('/');
-  const [group, folder] = rel;
-  if (group === 'app' && rel.length === 1) return { kind: 'app', folder: 'app' };
-  if (rel.length !== 2) return { kind: null, folder };
+  const parts = posixPath(relative(join(root, 'crates'), dirname(pkg.manifest_path))).split('/');
+  const [group, folder] = parts;
+  if (group === 'app' && parts.length === 1) return { kind: 'app', folder: 'app' };
+  if (parts.length !== 2) return { kind: null, folder };
   const hit = Object.entries(KINDS).find(
     ([kind, k]) => k.group === group && kind !== 'port' && kind !== 'app',
   );
@@ -116,7 +119,7 @@ for (const pkg of meta.packages) {
 // ---- Rule: crate placement and naming (ENG-580, ENG-595) --------------------------------------
 
 for (const [name, c] of crates) {
-  const where = relative(root, c.dir);
+  const where = rel(c.dir);
   if (!c.kind) {
     fail(name, where, 'a crate lives in crates/{bins,kernel,infra,modules}/<name> or crates/app (ENG-580)');
     continue;
@@ -227,13 +230,13 @@ for (const [name, c] of crates) {
   if (!c.kind) continue;
   const src = join(c.dir, 'src');
   for (const f of rsFiles(src)) {
-    const base = stem(f.split('/').pop());
-    if (!SNAKE.test(base)) fail(name, relative(root, f), 'files and modules are snake_case (ENG-595)');
+    const base = stem(basename(f));
+    if (!SNAKE.test(base)) fail(name, rel(f), 'files and modules are snake_case (ENG-595)');
   }
   if (c.kind !== 'module') continue;
 
   if (!existsSync(join(src, 'lib.rs')))
-    fail(name, relative(root, join(src, 'lib.rs')), 'a module has src/lib.rs (the Module, ENG-582)');
+    fail(name, rel(join(src, 'lib.rs')), 'a module has src/lib.rs (the Module, ENG-582)');
   for (const entry of list(src)) {
     if (entry === 'lib.rs') continue;
     if (!MODULE_LAYERS.includes(stem(entry)))
@@ -245,7 +248,7 @@ for (const [name, c] of crates) {
     for (const f of files) {
       for (const [n, line] of code(f)) {
         for (const r of LAYER_RULES.filter((x) => x.layer === layer)) {
-          if (r.re.test(line)) fail(name, `${relative(root, f)}:${n}  ${line.trim()}`, r.rule);
+          if (r.re.test(line)) fail(name, `${rel(f)}:${n}  ${line.trim()}`, r.rule);
         }
       }
     }
@@ -253,14 +256,13 @@ for (const [name, c] of crates) {
   // One operation per file in http/: at most one #[utoipa::path] per file, none in the shared files.
   const http = join(src, 'http');
   for (const f of isDir(http) ? rsFiles(http) : []) {
-    const base = stem(f.split('/').pop());
+    const base = stem(basename(f));
     const n = code(f).filter(([, l]) => /#\[utoipa::path\b/.test(l)).length;
-    if (n > 1)
-      fail(name, `${relative(root, f)} has ${n} operations`, 'http/ has one file per operation (ENG-582)');
+    if (n > 1) fail(name, `${rel(f)} has ${n} operations`, 'http/ has one file per operation (ENG-582)');
     if (n > 0 && HTTP_SPECIAL_FILES.includes(base))
       fail(
         name,
-        `${relative(root, f)} declares an operation`,
+        `${rel(f)} declares an operation`,
         'routes.rs, schemas.rs and mod.rs hold no operation (ENG-582)',
       );
   }

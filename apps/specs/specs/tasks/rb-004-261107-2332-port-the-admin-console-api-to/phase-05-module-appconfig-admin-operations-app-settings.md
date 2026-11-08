@@ -3,18 +3,21 @@ title: "RB-4.5 Module appconfig: admin operations (app settings, legal documents
 id: RB-4.5
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-5
 blocked_by: [RB-4.2]
 specs: [APP-8, APP-21]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 5
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 7
 ---
 
 # RB-4.5 Module appconfig: admin operations (app settings, legal documents)
@@ -68,5 +71,15 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Base: RB-4.2/4.3/4.4 merges needed only `cargo fmt` (separate commit `rust: fix admin merge ...`); merged plan/rb-3 again at the end (one trivial `admin/src/infra/mod.rs` union).
+- Hand-written (not `pnpm gen rust:operation`); contract of the four ops equals Go (`adminLegalDocument` reuses `LegalDocumentOutputBody`).
+- appconfig declares `app::Audit` (record in the change's tx); adapter `crates/app/src/adapters/appconfig_admin.rs` wraps admin `AuditRecorder`. `AppConfigModule::new(deps, audit)` changed signature; `auth_appconfig.rs` and `modules/appconfig.rs` updated. `StaffAction` re-exported from `rb_mod_appconfig::app` (rb_app may not depend on admin_port).
+- Audit is in the same tx as the change (ADM-3), unlike Go's best-effort post-commit write. Permission check + `permission_denied` row done in appconfig `UseCases::require` via `rb_mod_admin_port` (all four ops need `app_config.write`, as Go).
+- Cache: update drops `appconfig:snapshot:current`, publish drops `appconfig:versions:versions`.
+- Tests needed (stubs `#[ignore]` next to code): unit update rules (INVALID_VERSION, null clears, absent keeps); unit publish rules (INVALID_VERSION, VERSION_EXISTS, cache drop); repo save_config/create_legal + audit row in tx; http RBAC (moderator 403) for the four ops.
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 7m: appconfig admin ops (adminAppConfig, adminUpdateAppConfig, adminPublishLegalDocument, adminLegalDocument) with RBAC, audit adapter, cache invalidation; gates:rust green, contract equal

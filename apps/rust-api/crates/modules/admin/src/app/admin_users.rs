@@ -18,6 +18,16 @@ impl UseCases {
         self.permit(caller, admin, "adminUsers", PermissionKey::UserRead)
             .await?;
         q.can_see_private = Self::can_see_private(admin);
+        // ADM-6: an address search needs `user:read_private`; the refusal is audited.
+        if q.query.contains('@') && !q.can_see_private {
+            self.permit(
+                caller,
+                admin,
+                "adminUsers.searchByEmail",
+                PermissionKey::UserReadPrivate,
+            )
+            .await?;
+        }
         self.consumers.users.search(q).await
     }
 }

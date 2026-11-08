@@ -2,6 +2,10 @@
 //! its handler and its query / path / response DTOs. `router` lists them; `rb_app` nests the
 //! result under `/v1`. Shapes match the Go operations (`pnpm check:rust-contract`).
 
+mod admin_app_config;
+mod admin_legal_document;
+mod admin_publish_legal_document;
+mod admin_update_app_config;
 mod app_status;
 mod legal_document;
 mod legal_document_versions;
@@ -19,5 +23,11 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(app_status::app_status))
         .routes(routes!(legal_document_versions::legal_document_versions))
         .routes(routes!(legal_document::legal_document))
+        .routes(routes!(admin_app_config::admin_app_config))
+        .routes(routes!(admin_update_app_config::admin_update_app_config))
+        .routes(routes!(
+            admin_publish_legal_document::admin_publish_legal_document
+        ))
+        .routes(routes!(admin_legal_document::admin_legal_document))
         .with_state(cases)
 }

@@ -91,6 +91,13 @@ pub trait Repository: Send + Sync {
     async fn create_consents(&self, conn: Conn<'_>, rows: &[Consent]) -> Result<(), DbError>;
     /// Whether the two members were ever signed in on the same device id (SUB-35).
     async fn shares_device(&self, conn: Conn<'_>, a: &str, b: &str) -> Result<bool, DbError>;
+    /// The member ids of the identities whose provider subject is `subject` (Go
+    /// `UsersUserIDsBySubject`).
+    async fn user_ids_by_subject(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+    ) -> Result<Vec<String>, DbError>;
     /// The identity of `provider` and `subject`, or `None` (Go `FindIdentity`).
     async fn find_identity(
         &self,
