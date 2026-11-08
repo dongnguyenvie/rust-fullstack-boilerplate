@@ -157,7 +157,13 @@ impl Rig {
         }
     }
 
-    async fn call(&self, method: &str, path: &str, token: Option<&str>, body: Option<Value>) -> Resp {
+    async fn call(
+        &self,
+        method: &str,
+        path: &str,
+        token: Option<&str>,
+        body: Option<Value>,
+    ) -> Resp {
         self.raw(
             method,
             path,
@@ -232,14 +238,19 @@ async fn presign(r: &Rig, tok: &str, size: i64, ct: &str) -> (String, String) {
             "POST",
             "/v1/files/uploads",
             Some(tok),
-            Some(json!({"filename": "a.jpg", "contentType": ct, "fileSize": size,
-                "featureType": "PROFILE_PHOTO", "isPublic": false})),
+            Some(
+                json!({"filename": "a.jpg", "contentType": ct, "fileSize": size,
+                "featureType": "PROFILE_PHOTO", "isPublic": false}),
+            ),
         )
         .await;
     assert_eq!(resp.status, 201, "{:?}", resp.body);
     let f = &resp.body["upload"]["file"];
     let key = r
-        .text("SELECT storage_key FROM files WHERE id=$1::uuid", f["id"].as_str().unwrap())
+        .text(
+            "SELECT storage_key FROM files WHERE id=$1::uuid",
+            f["id"].as_str().unwrap(),
+        )
         .await
         .unwrap();
     (f["id"].as_str().unwrap().to_owned(), key)
@@ -251,15 +262,21 @@ async fn upload_confirm_happy_path() {
     let (_, tok, _) = r.member().await;
     let (id, key) = presign(&r, &tok, 4, "image/jpeg").await;
     // not uploaded yet: the object is missing
-    let c = r.call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None).await;
+    let c = r
+        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
+        .await;
     assert_eq!(c.status, 400, "{:?}", c.body);
     assert_eq!(c.body["code"], "FILE_MISMATCH");
     r.store.upload(&key, vec![1, 2, 3, 4], "image/jpeg");
-    let c = r.call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None).await;
+    let c = r
+        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
+        .await;
     assert_eq!(c.status, 200, "{:?}", c.body);
     assert_eq!(c.body["file"]["status"], "UPLOADED");
     // idempotent
-    let c = r.call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None).await;
+    let c = r
+        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
+        .await;
     assert_eq!(c.status, 200, "{:?}", c.body);
     assert_eq!(c.body["file"]["status"], "UPLOADED");
 }
@@ -270,11 +287,20 @@ async fn upload_confirm_rejects_size_and_type_mismatch() {
     let (_, tok, _) = r.member().await;
     let (id, key) = presign(&r, &tok, 4, "image/jpeg").await;
     r.store.upload(&key, vec![0; 9], "image/jpeg");
-    let c = r.call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None).await;
+    let c = r
+        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
+        .await;
     assert_eq!(c.body["code"], "FILE_MISMATCH", "{:?}", c.body);
     let (id2, key2) = presign(&r, &tok, 4, "image/jpeg").await;
     r.store.upload(&key2, vec![0; 4], "image/png");
-    let c = r.call("POST", &format!("/v1/files/{id2}/confirm"), Some(&tok), None).await;
+    let c = r
+        .call(
+            "POST",
+            &format!("/v1/files/{id2}/confirm"),
+            Some(&tok),
+            None,
+        )
+        .await;
     assert_eq!(c.body["code"], "FILE_MISMATCH", "{:?}", c.body);
     // still PENDING
     let st = r
@@ -306,13 +332,16 @@ async fn cleanup_retires_old_orphans_and_their_objects() {
         .await
         .unwrap();
     until("old orphan removed", || async {
-        r.scalar("SELECT count(*) FROM files WHERE id=$1::uuid", &old).await == 0
+        r.scalar("SELECT count(*) FROM files WHERE id=$1::uuid", &old)
+            .await
+            == 0
     })
     .await;
     assert!(!r.store.contains(&old_key));
     // the recent one is intact
     assert_eq!(
-        r.scalar("SELECT count(*) FROM files WHERE id=$1::uuid", &fresh).await,
+        r.scalar("SELECT count(*) FROM files WHERE id=$1::uuid", &fresh)
+            .await,
         1
     );
     assert!(r.store.contains(&fresh_key));
@@ -380,11 +409,22 @@ async fn provider_events_webhook() {
         .execute(r.rt.deps.db.pool())
         .await
         .unwrap();
-    let body = json!([{"type": "bounce", "email": addr}, {"type": "weird", "email": "x@y.z"}]).to_string();
+    let body =
+        json!([{"type": "bounce", "email": addr}, {"type": "weird", "email": "x@y.z"}]).to_string();
     // no / wrong secret
-    for h in [vec![], vec![("x-email-webhook-secret", "nope-nope-nope-nope-no")]] {
+    for h in [
+        vec![],
+        vec![("x-email-webhook-secret", "nope-nope-nope-nope-no")],
+    ] {
         let resp = r
-            .raw("POST", "/v1/email/events", &h, None, Some(body.clone()), "application/json")
+            .raw(
+                "POST",
+                "/v1/email/events",
+                &h,
+                None,
+                Some(body.clone()),
+                "application/json",
+            )
             .await;
         assert_eq!(resp.status, 401);
     }
@@ -417,8 +457,11 @@ async fn provider_events_webhook() {
     );
     // an unknown type wrote nothing
     assert_eq!(
-        r.scalar("SELECT count(*) FROM email_suppressions WHERE email_hash=$1", &email_hash("x@y.z"))
-            .await,
+        r.scalar(
+            "SELECT count(*) FROM email_suppressions WHERE email_hash=$1",
+            &email_hash("x@y.z")
+        )
+        .await,
         0
     );
     // a single object is accepted too
@@ -435,8 +478,11 @@ async fn provider_events_webhook() {
         .await;
     assert_eq!(resp.status, 200);
     assert_eq!(
-        r.scalar("SELECT count(*) FROM email_suppressions WHERE email_hash=$1", &email_hash(&addr2))
-            .await,
+        r.scalar(
+            "SELECT count(*) FROM email_suppressions WHERE email_hash=$1",
+            &email_hash(&addr2)
+        )
+        .await,
         1
     );
 }
@@ -446,7 +492,14 @@ async fn ses_webhook_refuses_without_topic_or_signature() {
     let r = rig!();
     // no SES_SNS_TOPIC_ARNS configured
     let resp = r
-        .raw("POST", "/v1/email/events/ses", &[], None, Some("{}".into()), "text/plain")
+        .raw(
+            "POST",
+            "/v1/email/events/ses",
+            &[],
+            None,
+            Some("{}".into()),
+            "text/plain",
+        )
         .await;
     assert_eq!(resp.status, 401);
     let _ = (&r.push, &r.mailer);
@@ -509,9 +562,11 @@ impl Rig {
                 "POST",
                 "/v1/admin/campaigns",
                 Some(admin),
-                Some(json!({"name": name, "segment": "ALL_OPTED_IN", "subjectEn": "Hello",
+                Some(
+                    json!({"name": name, "segment": "ALL_OPTED_IN", "subjectEn": "Hello",
                     "subjectVi": "Xin chào", "bodyEn": "Body {firstName}",
-                    "bodyVi": "Nội dung {firstName}"})),
+                    "bodyVi": "Nội dung {firstName}"}),
+                ),
             )
             .await;
         assert_eq!(r.status, 201, "{:?}", r.body);
@@ -566,7 +621,10 @@ async fn campaign_schedule_dispatch_and_send_reach_consenting_members_only() {
     assert_eq!(mail.len(), 1);
     assert!(mail[0].headers.contains_key("List-Unsubscribe"));
     assert_eq!(
-        mail[0].headers.get("List-Unsubscribe-Post").map(String::as_str),
+        mail[0]
+            .headers
+            .get("List-Unsubscribe-Post")
+            .map(String::as_str),
         Some("List-Unsubscribe=One-Click")
     );
     // never mailed: the opted-out member and the suppressed address are not in the audience
@@ -607,7 +665,12 @@ async fn cancel_of_a_scheduled_campaign_stops_its_dispatch() {
         .await;
     assert_eq!(s.status, 200, "{:?}", s.body);
     let c = r
-        .call("POST", &format!("/v1/admin/campaigns/{id}/cancel"), Some(&admin), None)
+        .call(
+            "POST",
+            &format!("/v1/admin/campaigns/{id}/cancel"),
+            Some(&admin),
+            None,
+        )
         .await;
     assert_eq!(c.status, 200, "{:?}", c.body);
     assert_eq!(c.body["campaign"]["status"], "DRAFT");
@@ -659,14 +722,18 @@ async fn listeners_drop_tokens_and_are_idempotent_on_replay() {
     let count = |u: String| {
         let r = &r;
         async move {
-            r.scalar("SELECT count(*) FROM push_tokens WHERE user_id=$1::uuid", &u)
-                .await
+            r.scalar(
+                "SELECT count(*) FROM push_tokens WHERE user_id=$1::uuid",
+                &u,
+            )
+            .await
         }
     };
     // auth.signedOut: one device only
     token_row(&r, &uid, "d1", &tok()).await;
     token_row(&r, &uid, "d2", &tok()).await;
-    let ev = json!({"userId": uid, "deviceId": "d1", "sessionId": rb_kernel_core::ids::new_string()});
+    let ev =
+        json!({"userId": uid, "deviceId": "d1", "sessionId": rb_kernel_core::ids::new_string()});
     emit(&r, "auth.signedOut", ev.clone()).await;
     emit(&r, "auth.signedOut", ev).await; // replay
     until("d1 dropped", || async { count(uid.clone()).await == 1 }).await;
@@ -678,7 +745,10 @@ async fn listeners_drop_tokens_and_are_idempotent_on_replay() {
     // users.deleted: all
     token_row(&r, &uid, "d3", &tok()).await;
     emit(&r, "users.deleted", json!({"userId": uid})).await;
-    until("deleted drops tokens", || async { count(uid.clone()).await == 0 }).await;
+    until("deleted drops tokens", || async {
+        count(uid.clone()).await == 0
+    })
+    .await;
     // users.purged: tokens, preferences, marketing
     token_row(&r, &uid, "d4", &tok()).await;
     r.opt(&uid, true).await;
@@ -691,11 +761,17 @@ async fn listeners_drop_tokens_and_are_idempotent_on_replay() {
     emit(&r, "users.purged", json!({"userId": uid})).await; // replay
     until("purge cleans up", || async {
         count(uid.clone()).await == 0
-            && r.scalar("SELECT count(*) FROM notification_preferences WHERE user_id=$1::uuid", &uid)
-                .await
+            && r.scalar(
+                "SELECT count(*) FROM notification_preferences WHERE user_id=$1::uuid",
+                &uid,
+            )
+            .await
                 == 0
-            && r.scalar("SELECT count(*) FROM marketing_consents WHERE user_id=$1::uuid", &uid)
-                .await
+            && r.scalar(
+                "SELECT count(*) FROM marketing_consents WHERE user_id=$1::uuid",
+                &uid,
+            )
+            .await
                 == 0
     })
     .await;
@@ -706,12 +782,12 @@ async fn listeners_drop_tokens_and_are_idempotent_on_replay() {
 mod pushrig {
     use super::*;
     use async_trait::async_trait;
+    use rb_kernel_core::AppError;
+    use rb_kernel_platform::Module;
+    use rb_mod_notifications::app::{Accounts, Admins, Blocks, Chats, MailMembers, PushAccount};
     use rb_mod_notifications::{
         Consumers, MailAudienceMember, MailAudienceQuery, MailMember, NotificationsModule,
     };
-    use rb_mod_notifications::app::{Accounts, Admins, Blocks, Chats, MailMembers, PushAccount};
-    use rb_kernel_core::AppError;
-    use rb_kernel_platform::Module;
     use std::collections::{HashMap, HashSet};
     use std::sync::Mutex;
 
@@ -732,12 +808,22 @@ mod pushrig {
             Ok(self.0.accounts.lock().unwrap().get(id).cloned())
         }
         async fn locale(&self, id: &str) -> Result<Option<String>, AppError> {
-            Ok(self.0.accounts.lock().unwrap().get(id).map(|a| a.locale.clone()))
+            Ok(self
+                .0
+                .accounts
+                .lock()
+                .unwrap()
+                .get(id)
+                .map(|a| a.locale.clone()))
         }
     }
     #[async_trait]
     impl Blocks for Fake {
-        async fn blocked_among(&self, _v: &str, ids: &[String]) -> Result<HashSet<String>, AppError> {
+        async fn blocked_among(
+            &self,
+            _v: &str,
+            ids: &[String],
+        ) -> Result<HashSet<String>, AppError> {
             let b = self.0.blocked.lock().unwrap();
             Ok(ids.iter().filter(|i| b.contains(*i)).cloned().collect())
         }
@@ -756,7 +842,10 @@ mod pushrig {
     }
     #[async_trait]
     impl MailMembers for Fake {
-        async fn mail_members(&self, _i: &[String]) -> Result<HashMap<String, MailMember>, AppError> {
+        async fn mail_members(
+            &self,
+            _i: &[String],
+        ) -> Result<HashMap<String, MailMember>, AppError> {
             Ok(HashMap::new())
         }
         async fn mail_member_id_by_email(&self, _e: &str) -> Result<Option<String>, AppError> {
@@ -872,11 +961,13 @@ mod pushrig {
         }
 
         pub async fn disabled(&self, token: &str) -> bool {
-            sqlx::query_scalar::<_, bool>("SELECT disabled_at IS NOT NULL FROM push_tokens WHERE token=$1")
-                .bind(token)
-                .fetch_one(self.rt.deps.db.pool())
-                .await
-                .unwrap()
+            sqlx::query_scalar::<_, bool>(
+                "SELECT disabled_at IS NOT NULL FROM push_tokens WHERE token=$1",
+            )
+            .bind(token)
+            .fetch_one(self.rt.deps.db.pool())
+            .await
+            .unwrap()
         }
 
         pub async fn exists(&self, token: &str) -> bool {
@@ -921,7 +1012,8 @@ async fn push_is_delivered_then_receipts_disable_dead_tokens() {
         p.token(&recipient, t, 0).await;
     }
     p.push.dead.lock().unwrap().insert(dead.clone());
-    p.job("notifications.push", push_job(&recipient, &actor, &conv)).await;
+    p.job("notifications.push", push_job(&recipient, &actor, &conv))
+        .await;
     until("pushed", || async { p.push.sent().len() >= 2 }).await;
     let sent: Vec<_> = p.push.sent().into_iter().filter(|m| m.to == good).collect();
     assert_eq!(sent.len(), 1);
@@ -935,14 +1027,21 @@ async fn push_is_delivered_then_receipts_disable_dead_tokens() {
     until("dead token disabled", || async { p.disabled(&dead).await }).await;
     assert!(!p.disabled(&good).await);
     // receipts: a bad receipt disables its token, an ok one keeps it
-    p.push.bad_receipts.lock().unwrap().insert(format!("ticket-{late}"));
+    p.push
+        .bad_receipts
+        .lock()
+        .unwrap()
+        .insert(format!("ticket-{late}"));
     p.job(
         "notifications.receipts",
         json!({"tickets": [{"id": format!("ticket-{good}"), "token": good},
                             {"id": format!("ticket-{late}"), "token": late}]}),
     )
     .await;
-    until("late token disabled by receipt", || async { p.disabled(&late).await }).await;
+    until("late token disabled by receipt", || async {
+        p.disabled(&late).await
+    })
+    .await;
     assert!(!p.disabled(&good).await);
 }
 
@@ -988,12 +1087,36 @@ async fn push_gate_skips_unwanted_notifications() {
     run("viewing").await;
     *p.world.viewing.lock().unwrap() = false;
     // purged / suspended recipient
-    p.world.accounts.lock().unwrap().get_mut(&recipient).unwrap().purged = true;
+    p.world
+        .accounts
+        .lock()
+        .unwrap()
+        .get_mut(&recipient)
+        .unwrap()
+        .purged = true;
     run("purged recipient").await;
-    p.world.accounts.lock().unwrap().get_mut(&recipient).unwrap().purged = false;
-    p.world.accounts.lock().unwrap().get_mut(&recipient).unwrap().status = "SUSPENDED".into();
+    p.world
+        .accounts
+        .lock()
+        .unwrap()
+        .get_mut(&recipient)
+        .unwrap()
+        .purged = false;
+    p.world
+        .accounts
+        .lock()
+        .unwrap()
+        .get_mut(&recipient)
+        .unwrap()
+        .status = "SUSPENDED".into();
     run("suspended recipient").await;
-    p.world.accounts.lock().unwrap().get_mut(&recipient).unwrap().status = "ACTIVE".into();
+    p.world
+        .accounts
+        .lock()
+        .unwrap()
+        .get_mut(&recipient)
+        .unwrap()
+        .status = "ACTIVE".into();
     // the preference off
     sqlx::query("INSERT INTO notification_preferences (user_id, new_message, updated_at) VALUES ($1::uuid, false, now())")
         .bind(&recipient)
@@ -1007,8 +1130,12 @@ async fn push_gate_skips_unwanted_notifications() {
         .await
         .unwrap();
     // everything allowed: it goes out
-    p.job("notifications.push", push_job(&recipient, &actor, &conv)).await;
-    until("pushed once allowed", || async { p.push.sent().iter().any(|m| m.to == t) }).await;
+    p.job("notifications.push", push_job(&recipient, &actor, &conv))
+        .await;
+    until("pushed once allowed", || async {
+        p.push.sent().iter().any(|m| m.to == t)
+    })
+    .await;
 }
 
 #[tokio::test]
@@ -1022,12 +1149,15 @@ async fn push_send_failure_is_retried_with_backoff() {
     let t = tok();
     p.token(&recipient, &t, 0).await;
     p.push.fail.store(true, std::sync::atomic::Ordering::SeqCst);
-    p.job("notifications.push", push_job(&recipient, &actor, &conv)).await;
+    p.job("notifications.push", push_job(&recipient, &actor, &conv))
+        .await;
     until("first attempt", || async {
         p.push.calls.load(std::sync::atomic::Ordering::SeqCst) >= 1
     })
     .await;
-    p.push.fail.store(false, std::sync::atomic::Ordering::SeqCst);
+    p.push
+        .fail
+        .store(false, std::sync::atomic::Ordering::SeqCst);
     // the retry (10 s backoff) delivers it
     for _ in 0..300 {
         if p.push.sent().iter().any(|m| m.to == t) {

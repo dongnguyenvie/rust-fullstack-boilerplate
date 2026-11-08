@@ -99,7 +99,10 @@ mod tests {
         let en = push_text_for(t, "en", &input(" Ann ", " hi ", 1));
         assert_eq!((en.title.as_str(), en.body.as_str()), ("Ann", "hi"));
         let anon = push_text_for(t, "en", &input("  ", "", 1));
-        assert_eq!((anon.title.as_str(), anon.body.as_str()), ("Someone", "📷 Photo"));
+        assert_eq!(
+            (anon.title.as_str(), anon.body.as_str()),
+            ("Someone", "📷 Photo")
+        );
         let vi = push_text_for(t, "vi", &input("", "", 1));
         assert_eq!((vi.title.as_str(), vi.body.as_str()), ("Ai đó", "📷 Ảnh"));
         let many = push_text_for(t, "vi", &input("An", "x", 3));

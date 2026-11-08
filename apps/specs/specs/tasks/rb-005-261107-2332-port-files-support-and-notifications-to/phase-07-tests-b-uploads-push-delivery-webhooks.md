@@ -66,6 +66,10 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 ## Notes
 
+- Covered: `crates/app/tests/files_support_notifications_flows.rs` (13 tests, real DB, memory queue, fake S3/push/mail in `kernel/testkit/src/doubles.rs`): upload→confirm→cleanup, push gate/delivery/receipts/retry/stale purge, the three email webhooks, campaign schedule→dispatch→send (consenting only), cancel, the four listeners with replay. Unit tests filled: `is_expo_token`, `push_text_for`, `is_sns_host`.
+- Fix phase RB-5.11: scheduling a campaign for "now" races the dispatch job against the DRAFT→SCHEDULED transition (job lost; same order in Go). The flow test schedules 2 s ahead.
+- Not done (time): about 70 per-module `#[ignore]` stubs now say they are deferred and point at the flows; support mail flow, go_parity additions and the notifications_admin adapter stub remain for a follow-up test ticket. FILE_MISMATCH is HTTP 400 as in Go.
+- Environment: Docker was off, tests ran on Homebrew Postgres (port 55757, db rb_5_7). The disk was full twice (shared target); old test binaries deleted. `check:rust-contract` shows differences outside this scope (admin metrics/users/reports, AuditEntry, MemberStatusChoice); `rb_infra_realtime` hub timing tests and `rb_app run_boots_and_shuts_down` fail on the loaded machine, untouched by this ticket.
 
 ## Log
 

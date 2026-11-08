@@ -144,7 +144,10 @@ impl FakePush {
 }
 
 impl Sender for FakePush {
-    fn send<'a>(&'a self, msgs: &'a [PushMessage]) -> PushFuture<'a, Result<Vec<Ticket>, PushError>> {
+    fn send<'a>(
+        &'a self,
+        msgs: &'a [PushMessage],
+    ) -> PushFuture<'a, Result<Vec<Ticket>, PushError>> {
         Box::pin(async move {
             self.calls.fetch_add(1, Ordering::SeqCst);
             if self.fail.load(Ordering::SeqCst) {
