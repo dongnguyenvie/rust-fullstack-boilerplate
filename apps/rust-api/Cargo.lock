@@ -3424,6 +3424,7 @@ dependencies = [
  "rb_infra_security",
  "rb_infra_sms",
  "rb_infra_storage",
+ "rb_infra_storeverify",
  "rb_kernel_config",
  "rb_kernel_core",
  "rb_kernel_db",
@@ -3438,6 +3439,7 @@ dependencies = [
  "rb_mod_photos",
  "rb_mod_realtime",
  "rb_mod_safety",
+ "rb_mod_subscriptions",
  "rb_mod_support",
  "rb_mod_users",
  "serde_json",
@@ -4062,6 +4064,40 @@ dependencies = [
  "chrono",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "rb_mod_subscriptions"
+version = "0.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "chrono",
+ "rb_infra_cache",
+ "rb_infra_events",
+ "rb_infra_observability",
+ "rb_infra_queue",
+ "rb_infra_storeverify",
+ "rb_kernel_core",
+ "rb_kernel_db",
+ "rb_kernel_http",
+ "rb_kernel_platform",
+ "rb_mod_subscriptions_port",
+ "rb_mod_users_port",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "utoipa",
+]
+
+[[package]]
+name = "rb_mod_subscriptions_port"
+version = "0.0.0"
+dependencies = [
+ "chrono",
+ "serde",
 ]
 
 [[package]]

@@ -8,7 +8,9 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::AdminMetric;
+use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{MetricDay, MetricSource, MetricValue};
+use rb_mod_subscriptions::SubscriptionsProvider;
 
 /// A source whose provider module is not on this base: it lists the metrics it will own and
 /// computes none.
@@ -33,9 +35,36 @@ impl MetricSource for NoopSource {
 // (`module/users/biz/member_metrics.go`): the users module has no member-metrics provider yet.
 // TODO(RB-7.5): first messages and messages from chats.
 // TODO(RB-7.6): reports and bans from moderation.
-// TODO(RB-7.8): active subscriptions and revenue from subscriptions.
+/// ACTIVE_SUBSCRIPTIONS and REVENUE (Go `subscriptions.Metrics`).
+struct SubscriptionsSource(SubscriptionsProvider);
+
+#[async_trait]
+impl MetricSource for SubscriptionsSource {
+    fn metrics(&self) -> Vec<AdminMetric> {
+        self.0.metrics()
+    }
+
+    async fn compute(
+        &self,
+        day: &MetricDay,
+        _snapshots: bool,
+    ) -> Result<Vec<MetricValue>, AppError> {
+        Ok(self
+            .0
+            .compute_metrics(&day.date, day.start, day.end)
+            .await?
+            .into_iter()
+            .map(|r| MetricValue {
+                metric: r.metric,
+                dimensions: r.dimensions,
+                value: r.value,
+            })
+            .collect())
+    }
+}
+
 /// The sources `AdminModule::with_metric_sources` computes the dashboard from.
-pub fn metric_sources() -> Vec<Arc<dyn MetricSource>> {
+pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
     vec![
         Arc::new(NoopSource(&[
             AdminMetric::Dau,
@@ -49,9 +78,6 @@ pub fn metric_sources() -> Vec<Arc<dyn MetricSource>> {
             AdminMetric::Messages,
         ])),
         Arc::new(NoopSource(&[AdminMetric::Reports, AdminMetric::Bans])),
-        Arc::new(NoopSource(&[
-            AdminMetric::ActiveSubscriptions,
-            AdminMetric::Revenue,
-        ])),
+        Arc::new(SubscriptionsSource(rb_mod_subscriptions::provider(deps))),
     ]
 }
