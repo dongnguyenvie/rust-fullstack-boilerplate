@@ -74,11 +74,11 @@ One implementation phase: the module is small and the hub exists; a split would 
 
 ## Success criteria
 
-- [ ] `GET /v1/realtime` upgrades with a member token in `Sec-WebSocket-Protocol` and refuses a bad one like Go;
+- [x] `GET /v1/realtime` upgrades with a member token in `Sec-WebSocket-Protocol` and refuses a bad one like Go;
       `pnpm check:rust-contract` counts `realtime` served and equal (ENG-36).
-- [ ] An event published on one API instance reaches a socket on another (Redis pubsub, ENG-590).
-- [ ] Sign-out, sign-out-everywhere and deletion close the sockets through the outbox listeners.
-- [ ] `pnpm gates:rust`, `pnpm typecheck:all` green.
+- [x] An event published on one API instance reaches a socket on another (Redis pubsub, ENG-590).
+- [x] Sign-out, sign-out-everywhere and deletion close the sockets through the outbox listeners.
+- [x] `pnpm gates:rust`, `pnpm typecheck:all` green.
 
 ## Out of scope
 
