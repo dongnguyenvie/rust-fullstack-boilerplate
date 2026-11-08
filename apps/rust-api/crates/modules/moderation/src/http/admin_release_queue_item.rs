@@ -52,7 +52,14 @@ mod tests {
         let (b, _) = admin(&h, "moderator", "b@example.test");
         let r = h.report(&h.user(), &h.user(), "OPEN", 5);
         let body = json!({ "type": "REPORT", "id": r.id });
-        let (st, _) = on(&h, "POST", "/v1/admin/moderation/claims", Some(&a), Some(body.clone())).await;
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/claims",
+            Some(&a),
+            Some(body.clone()),
+        )
+        .await;
         assert_eq!(st, 200);
         assert_eq!(h.claim_rows(&r.id).await, 1);
         let release = "/v1/admin/moderation/claims/release";
@@ -68,9 +75,23 @@ mod tests {
         // Releasing again is fine; b can now claim.
         let (st, _) = on(&h, "POST", release, Some(&a), Some(body.clone())).await;
         assert_eq!(st, 200);
-        let (st, _) = on(&h, "POST", "/v1/admin/moderation/claims", Some(&b), Some(body)).await;
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/claims",
+            Some(&b),
+            Some(body),
+        )
+        .await;
         assert_eq!(st, 200);
-        let (st, v) = on(&h, "POST", release, Some(&a), Some(json!({ "type": "REPORT", "id": "nope" }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            release,
+            Some(&a),
+            Some(json!({ "type": "REPORT", "id": "nope" })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
     }
 }

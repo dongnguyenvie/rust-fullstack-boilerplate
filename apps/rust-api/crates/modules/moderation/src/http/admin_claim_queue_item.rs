@@ -64,7 +64,14 @@ mod tests {
         let (st, v) = on(&h, "POST", path, Some(&a), Some(body(&r.id))).await;
         assert_eq!(st, 200, "{v}");
         let c = &v["claim"];
-        assert_eq!((c["itemType"].as_str(), c["itemId"].as_str(), c["moderatorId"].as_str()), (Some("REPORT"), Some(r.id.as_str()), Some(a_id.as_str())));
+        assert_eq!(
+            (
+                c["itemType"].as_str(),
+                c["itemId"].as_str(),
+                c["moderatorId"].as_str()
+            ),
+            (Some("REPORT"), Some(r.id.as_str()), Some(a_id.as_str()))
+        );
         assert_eq!(c["moderatorName"], "a@example.test");
         assert!(c["claimedAt"].is_string() && c["expiresAt"].is_string());
         // The holder refreshes; another moderator is told who has it.
@@ -76,7 +83,14 @@ mod tests {
         assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
         let (st, v) = on(&h, "POST", path, Some(&a), Some(body("not-a-uuid"))).await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "POST", path, Some(&a), Some(json!({ "type": "FLAG", "id": r.id }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            path,
+            Some(&a),
+            Some(json!({ "type": "FLAG", "id": r.id })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
         let closed = h.report(&h.user(), &h.user(), "DISMISSED", 5);
         let (st, v) = on(&h, "POST", path, Some(&a), Some(body(&closed.id))).await;

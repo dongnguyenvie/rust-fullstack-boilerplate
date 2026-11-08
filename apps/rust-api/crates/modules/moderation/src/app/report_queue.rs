@@ -59,21 +59,44 @@ mod tests {
         h.report(&reporter, &target, "RESOLVED", 5);
         let page = |first, after| PageInput { first, after };
         // No status means open.
-        let open = h.cases.admin_report_queue("", "", page(10, None)).await.unwrap();
+        let open = h
+            .cases
+            .admin_report_queue("", "", page(10, None))
+            .await
+            .unwrap();
         let ids: Vec<_> = open.data.iter().map(|r| r.id.clone()).collect();
         assert_eq!(ids, vec![a.id.clone(), b.id.clone(), c.id.clone()]);
         assert_eq!(open.data[0].target_first_name.as_deref(), Some("Ann"));
         assert_eq!(open.data[0].target_open_reports, 3);
         // Status and reason filters.
-        let done = h.cases.admin_report_queue("RESOLVED", "", page(10, None)).await.unwrap();
+        let done = h
+            .cases
+            .admin_report_queue("RESOLVED", "", page(10, None))
+            .await
+            .unwrap();
         assert_eq!(done.data.len(), 1);
-        assert!(h.cases.admin_report_queue("", "ABUSE", page(10, None)).await.unwrap().data.is_empty());
+        assert!(
+            h.cases
+                .admin_report_queue("", "ABUSE", page(10, None))
+                .await
+                .unwrap()
+                .data
+                .is_empty()
+        );
         h.reports.rows.lock().unwrap()[1].reasons = vec!["ABUSE".into()];
-        let abuse = h.cases.admin_report_queue("", "ABUSE", page(10, None)).await.unwrap();
+        let abuse = h
+            .cases
+            .admin_report_queue("", "ABUSE", page(10, None))
+            .await
+            .unwrap();
         assert_eq!(abuse.data.len(), 1);
         assert_eq!(abuse.data[0].id, b.id);
         // Offset cursor paging.
-        let p1 = h.cases.admin_report_queue("", "", page(2, None)).await.unwrap();
+        let p1 = h
+            .cases
+            .admin_report_queue("", "", page(2, None))
+            .await
+            .unwrap();
         assert_eq!(p1.data.len(), 2);
         assert!(p1.page_info.has_next_page);
         let p2 = h
@@ -85,7 +108,11 @@ mod tests {
         assert_eq!(p2.data[0].id, c.id);
         assert!(!p2.page_info.has_next_page);
         assert!(p2.page_info.has_previous_page);
-        let e = h.cases.admin_report_queue("", "", page(2, Some("%%%".into()))).await.unwrap_err();
+        let e = h
+            .cases
+            .admin_report_queue("", "", page(2, Some("%%%".into())))
+            .await
+            .unwrap_err();
         assert_eq!(e.code(), "INVALID_CURSOR");
     }
 }

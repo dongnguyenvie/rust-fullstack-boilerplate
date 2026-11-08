@@ -38,15 +38,28 @@ mod tests {
 
     #[tokio::test]
     async fn publish_action_taken_outbox() {
-        let Some(h) = Harness::with_outbox() else { return };
+        let Some(h) = Harness::with_outbox() else {
+            return;
+        };
         let (kept, dropped) = (event(), event());
         let mut tx = h.db.begin().await.unwrap();
         h.cases.publish_action_taken(&mut tx, &kept).await.unwrap();
         tx.commit().await.unwrap();
         let mut tx = h.db.begin().await.unwrap();
-        h.cases.publish_action_taken(&mut tx, &dropped).await.unwrap();
+        h.cases
+            .publish_action_taken(&mut tx, &dropped)
+            .await
+            .unwrap();
         tx.rollback().await.unwrap();
-        assert_eq!(h.outbox_rows(ACTION_TAKEN, "actionId", &kept.action_id).await, 1);
-        assert_eq!(h.outbox_rows(ACTION_TAKEN, "actionId", &dropped.action_id).await, 0);
+        assert_eq!(
+            h.outbox_rows(ACTION_TAKEN, "actionId", &kept.action_id)
+                .await,
+            1
+        );
+        assert_eq!(
+            h.outbox_rows(ACTION_TAKEN, "actionId", &dropped.action_id)
+                .await,
+            0
+        );
     }
 }

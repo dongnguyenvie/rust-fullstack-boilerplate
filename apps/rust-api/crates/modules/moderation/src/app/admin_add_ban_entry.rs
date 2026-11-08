@@ -123,17 +123,29 @@ mod tests {
         let meta = Meta::default();
         let mut short = input("x@example.test");
         short.note = "short".into();
-        let e = h.cases.admin_add_ban_entry(&staff, short, &meta).await.unwrap_err();
+        let e = h
+            .cases
+            .admin_add_ban_entry(&staff, short, &meta)
+            .await
+            .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
         let mut blank = input("x@example.test");
         blank.reason = " ".into();
-        let e = h.cases.admin_add_ban_entry(&staff, blank, &meta).await.unwrap_err();
+        let e = h
+            .cases
+            .admin_add_ban_entry(&staff, blank, &meta)
+            .await
+            .unwrap_err();
         assert_eq!(e.code(), "REASON_REQUIRED");
 
         // The address is listed in its canonical form, as a keyed hash.
         let tag = new_id();
         let raw = format!("  Some Name <Ban.{tag}@Example.TEST> ");
-        let view = h.cases.admin_add_ban_entry(&staff, input(&raw), &meta).await.unwrap();
+        let view = h
+            .cases
+            .admin_add_ban_entry(&staff, input(&raw), &meta)
+            .await
+            .unwrap();
         let hash = ban::hash(SECRET, &format!("ban.{tag}@example.test"));
         assert_eq!(view.entry.value_hash, hash);
         assert_eq!(view.hash_prefix, ban::prefix(&hash));

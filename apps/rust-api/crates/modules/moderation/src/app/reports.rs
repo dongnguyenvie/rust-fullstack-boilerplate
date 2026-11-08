@@ -183,7 +183,10 @@ mod tests {
         assert_eq!(first.target_first_name.as_deref(), Some("Ann"));
         assert_eq!(first.target_open_reports, 2);
         assert!(first.target_auto_hidden);
-        assert_eq!(first.claim.as_ref().unwrap().moderator_name, "holder@example.test");
+        assert_eq!(
+            first.claim.as_ref().unwrap().moderator_name,
+            "holder@example.test"
+        );
         assert!(!first.low_trust);
         // A purged target is UNKNOWN and has no name; the others carry no claim.
         let purged = items.iter().find(|i| i.id == gone.id).unwrap();

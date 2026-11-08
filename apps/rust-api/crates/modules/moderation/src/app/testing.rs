@@ -84,11 +84,16 @@ pub struct FakeAccounts {
 #[async_trait]
 impl Accounts for FakeAccounts {
     async fn state(&self, _: Conn<'_>, user_id: &str) -> Result<Option<MemberState>, AppError> {
-        Ok(self.members.lock().unwrap().get(user_id).map(|m| MemberState {
-            status: m.status.clone(),
-            suspended_until: m.suspended_until,
-            onboarding_completed: m.onboarding_completed,
-        }))
+        Ok(self
+            .members
+            .lock()
+            .unwrap()
+            .get(user_id)
+            .map(|m| MemberState {
+                status: m.status.clone(),
+                suspended_until: m.suspended_until,
+                onboarding_completed: m.onboarding_completed,
+            }))
     }
     async fn set_status(
         &self,
@@ -230,7 +235,13 @@ impl Flags for FakeFlags {
             .collect())
     }
     async fn flag(&self, _: Conn<'_>, id: &str) -> Result<Option<FlagRow>, AppError> {
-        Ok(self.rows.lock().unwrap().iter().find(|f| f.id == id).cloned())
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|f| f.id == id)
+            .cloned())
     }
     async fn flags_of(
         &self,
@@ -337,7 +348,13 @@ impl Reports for FakeReports {
             .collect())
     }
     async fn report(&self, _: Conn<'_>, id: &str) -> Result<Option<ReportRow>, AppError> {
-        Ok(self.rows.lock().unwrap().iter().find(|r| r.id == id).cloned())
+        Ok(self
+            .rows
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|r| r.id == id)
+            .cloned())
     }
     async fn reports_of_target(
         &self,
@@ -800,7 +817,12 @@ impl Harness {
     pub async fn appeal(&self, a: &crate::domain::Action) -> String {
         let token = self.token_for(a).await;
         self.cases
-            .submit_ban_appeal(&new_id(), &token, "I did nothing wrong, please look again", None)
+            .submit_ban_appeal(
+                &new_id(),
+                &token,
+                "I did nothing wrong, please look again",
+                None,
+            )
             .await
             .unwrap()
             .id

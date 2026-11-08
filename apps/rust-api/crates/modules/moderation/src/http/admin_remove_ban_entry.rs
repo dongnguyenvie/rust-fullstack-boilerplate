@@ -85,17 +85,45 @@ mod tests {
         let path = format!("/v1/admin/moderation/ban-entries/{id}/remove");
         let (st, _) = on(&h, "POST", &path, None, Some(json!({ "note": NOTE }))).await;
         assert_eq!(st, 401);
-        let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(json!({ "note": NOTE }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&moderator),
+            Some(json!({ "note": NOTE })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": "short" }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "note": "short" })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
         let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": NOTE }))).await;
         assert_eq!((st, v), (200, json!({ "ok": true })));
         let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": NOTE }))).await;
         assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
-        let (st, v) = on(&h, "POST", "/v1/admin/moderation/ban-entries/not-a-uuid/remove", Some(&adm), Some(json!({ "note": NOTE }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/ban-entries/not-a-uuid/remove",
+            Some(&adm),
+            Some(json!({ "note": NOTE })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": "x".repeat(2001) }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "note": "x".repeat(2001) })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
     }
 }

@@ -143,20 +143,57 @@ mod tests {
         assert_eq!(st, 401);
         let (st, v) = on(&h, "GET", path, Some(&staff("nobody")), None).await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
-        let (st, v) = on(&h, "GET", &format!("{path}?first=100"), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!(st, 200, "{v}");
         let data = v["data"].as_array().unwrap();
-        let item = data.iter().find(|x| x["id"] == open.id).expect("the open report is queued");
-        assert_eq!((item["reporterId"].as_str(), item["reportedId"].as_str(), item["status"].as_str()), (Some(reporter.as_str()), Some(target.as_str()), Some("OPEN")));
+        let item = data
+            .iter()
+            .find(|x| x["id"] == open.id)
+            .expect("the open report is queued");
+        assert_eq!(
+            (
+                item["reporterId"].as_str(),
+                item["reportedId"].as_str(),
+                item["status"].as_str()
+            ),
+            (Some(reporter.as_str()), Some(target.as_str()), Some("OPEN"))
+        );
         assert_eq!(item["reasons"], json!(["SPAM"]));
         assert!(data.iter().all(|x| x["id"] != done.id));
-        let (_, v) = on(&h, "GET", &format!("{path}?first=100&status=DISMISSED"), Some(&moderator), None).await;
-        assert!(v["data"].as_array().unwrap().iter().any(|x| x["id"] == done.id));
+        let (_, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&status=DISMISSED"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert!(
+            v["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|x| x["id"] == done.id)
+        );
         for q in ["?first=0", "?first=101", "?status=BOGUS", "?reason=BOGUS"] {
             let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
             assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
         }
-        let (st, v) = on(&h, "GET", &format!("{path}?after=%25%25%25"), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?after=%25%25%25"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
     }
 }

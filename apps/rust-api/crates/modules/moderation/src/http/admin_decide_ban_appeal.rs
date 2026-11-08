@@ -105,20 +105,40 @@ mod tests {
 
         let (st, _) = on(&h, "POST", &path, None, Some(body("UPHOLD"))).await;
         assert_eq!(st, 401);
-        let (st, v) = on(&h, "POST", &path, Some(&staff("nobody")), Some(body("UPHOLD"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&staff("nobody")),
+            Some(body("UPHOLD")),
+        )
+        .await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         // An overturn also needs user:restore; the refusal leaves the appeal open.
         let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(body("OVERTURN"))).await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         assert_eq!(h.status_of(&user), "BANNED");
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "decision": "OVERTURN", "note": "short" }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "decision": "OVERTURN", "note": "short" })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
         let (st, v) = on(&h, "POST", &path, Some(&adm), Some(body("MAYBE"))).await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
 
         let (st, v) = on(&h, "POST", &path, Some(&adm), Some(body("OVERTURN"))).await;
         assert_eq!(st, 200, "{v}");
-        assert_eq!((v["appeal"]["status"].as_str(), v["appeal"]["decidedBy"].as_str()), (Some("OVERTURNED"), Some(adm_id.as_str())));
+        assert_eq!(
+            (
+                v["appeal"]["status"].as_str(),
+                v["appeal"]["decidedBy"].as_str()
+            ),
+            (Some("OVERTURNED"), Some(adm_id.as_str()))
+        );
         assert_eq!(v["appeal"]["note"], NOTE);
         assert_eq!(h.status_of(&user), "ACTIVE");
         let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(body("UPHOLD"))).await;
@@ -128,14 +148,35 @@ mod tests {
         let other = h.user();
         let ban = h.act(&other, T::Ban, None).await;
         let id = h.appeal(&ban).await;
-        let (st, v) = on(&h, "POST", &format!("/v1/admin/moderation/appeals/{id}/decide"), Some(&moderator), Some(body("UPHOLD"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/admin/moderation/appeals/{id}/decide"),
+            Some(&moderator),
+            Some(body("UPHOLD")),
+        )
+        .await;
         assert_eq!(st, 200, "{v}");
         assert_eq!(v["appeal"]["status"], "UPHELD");
         assert_eq!(h.status_of(&other), "BANNED");
 
-        let (st, v) = on(&h, "POST", "/v1/admin/moderation/appeals/not-a-uuid/decide", Some(&adm), Some(body("UPHOLD"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/appeals/not-a-uuid/decide",
+            Some(&adm),
+            Some(body("UPHOLD")),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "POST", &format!("/v1/admin/moderation/appeals/{}/decide", new_id()), Some(&adm), Some(body("UPHOLD"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/admin/moderation/appeals/{}/decide", new_id()),
+            Some(&adm),
+            Some(body("UPHOLD")),
+        )
+        .await;
         assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
     }
 }

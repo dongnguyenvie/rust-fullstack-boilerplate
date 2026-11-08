@@ -99,7 +99,10 @@ mod tests {
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         let (st, v) = on(&h, "POST", path, Some(&adm), Some(body(&value))).await;
         assert_eq!(st, 200, "{v}");
-        assert_eq!((v["entry"]["kind"].as_str(), v["entry"]["reason"].as_str()), (Some("EMAIL"), Some("SPAM")));
+        assert_eq!(
+            (v["entry"]["kind"].as_str(), v["entry"]["reason"].as_str()),
+            (Some("EMAIL"), Some("SPAM"))
+        );
         assert_eq!(v["entry"]["actorId"], adm_id);
         assert_eq!(v["entry"]["actorEmail"], "admin@example.test");
         assert!(!v.to_string().contains(&value));
@@ -107,7 +110,14 @@ mod tests {
         let (st, again) = on(&h, "POST", path, Some(&adm), Some(body(&value))).await;
         assert_eq!(st, 200, "{again}");
 
-        let (st, v) = on(&h, "POST", path, Some(&adm), Some(json!({ "kind": "EMAIL", "value": value, "reason": "SPAM", "note": "short" }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            path,
+            Some(&adm),
+            Some(json!({ "kind": "EMAIL", "value": value, "reason": "SPAM", "note": "short" })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
         for bad in [
             json!({ "kind": "EMAIL", "value": "", "reason": "SPAM", "note": NOTE }),

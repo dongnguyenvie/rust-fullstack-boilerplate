@@ -67,7 +67,14 @@ mod tests {
         assert_eq!((st, v), (200, json!({ "ok": true })));
         let (_, v) = on(&h, "GET", "/v1/moderation/notices", Some(&me), None).await;
         assert_eq!(v["notices"].as_array().unwrap().len(), 0);
-        let (st, v) = on(&h, "POST", "/v1/moderation/notices/not-a-uuid/acknowledge", Some(&me), None).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/moderation/notices/not-a-uuid/acknowledge",
+            Some(&me),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
     }
 }

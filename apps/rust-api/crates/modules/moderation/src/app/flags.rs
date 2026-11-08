@@ -105,7 +105,14 @@ mod tests {
         h.flag(&hidden, "AUTO_HIDDEN", "NORMAL", 5);
         h.cases.lift_auto_hide(&hidden, "DISMISS").await;
         assert_eq!(h.status_of(&hidden), "ACTIVE");
-        assert!(h.flags.rows.lock().unwrap().iter().all(|f| f.resolution.as_deref() == Some("DISMISS")));
+        assert!(
+            h.flags
+                .rows
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|f| f.resolution.as_deref() == Some("DISMISS"))
+        );
         // Another status stays: the flag resolves, nothing else changes.
         for status in ["SUSPENDED", "BANNED", "ACTIVE"] {
             let u = h.member(status);
@@ -113,7 +120,14 @@ mod tests {
             h.cases.lift_auto_hide(&u, "DISMISS").await;
             assert_eq!(h.status_of(&u), status);
         }
-        assert!(h.flags.rows.lock().unwrap().iter().all(|f| f.resolved_at.is_some()));
+        assert!(
+            h.flags
+                .rows
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|f| f.resolved_at.is_some())
+        );
         assert_eq!(h.flags.resolved.lock().unwrap().len(), 4);
     }
 }

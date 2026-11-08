@@ -73,11 +73,30 @@ mod tests {
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         let (st, v) = on(&h, "GET", &path, Some(&moderator), None).await;
         assert_eq!(st, 200);
-        let ids: Vec<_> = v["actions"].as_array().unwrap().iter().map(|a| a["id"].as_str().unwrap().to_owned()).collect();
+        let ids: Vec<_> = v["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|a| a["id"].as_str().unwrap().to_owned())
+            .collect();
         assert_eq!(ids, vec![ban.id, warn.id]);
-        let (st, v) = on(&h, "GET", "/v1/admin/moderation/users/not-a-uuid/actions", Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            "/v1/admin/moderation/users/not-a-uuid/actions",
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "GET", &format!("/v1/admin/moderation/users/{}/actions", new_id()), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/admin/moderation/users/{}/actions", new_id()),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, v["actions"].as_array().map(Vec::len)), (200, Some(0)));
     }
 }

@@ -123,24 +123,36 @@ mod tests {
         }
         let first = h
             .cases
-            .admin_ban_entries(PageInput { first: 2, after: None })
+            .admin_ban_entries(PageInput {
+                first: 2,
+                after: None,
+            })
             .await
             .unwrap();
         let got: Vec<_> = first.data.iter().map(|v| v.entry.id.clone()).collect();
         assert_eq!(got, vec![ids[2].clone(), ids[1].clone()]);
         assert!(first.page_info.has_next_page);
         assert!(!first.page_info.has_previous_page);
-        assert_eq!(first.data[0].actor_email.as_deref(), Some("staff@example.test"));
+        assert_eq!(
+            first.data[0].actor_email.as_deref(),
+            Some("staff@example.test")
+        );
         let second = h
             .cases
-            .admin_ban_entries(PageInput { first: 1, after: first.page_info.end_cursor.clone() })
+            .admin_ban_entries(PageInput {
+                first: 1,
+                after: first.page_info.end_cursor.clone(),
+            })
             .await
             .unwrap();
         assert_eq!(second.data[0].entry.id, ids[0]);
         assert!(second.page_info.has_previous_page);
         let e = h
             .cases
-            .admin_ban_entries(PageInput { first: 2, after: Some("%%%".into()) })
+            .admin_ban_entries(PageInput {
+                first: 2,
+                after: Some("%%%".into()),
+            })
             .await
             .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, "INVALID_CURSOR"));

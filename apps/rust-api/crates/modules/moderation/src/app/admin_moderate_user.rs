@@ -63,7 +63,8 @@ mod tests {
         let meta = Meta::default();
         let u = h.user();
         let run = |u: &str, i: ModerateUserInput| {
-            let (cases, admin, u, meta) = (h.cases.clone(), admin.clone(), u.to_owned(), meta.clone());
+            let (cases, admin, u, meta) =
+                (h.cases.clone(), admin.clone(), u.to_owned(), meta.clone());
             async move { cases.admin_moderate_user(&admin, &u, i, &meta).await }
         };
 
@@ -72,32 +73,57 @@ mod tests {
         assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
         let mut no_reason = input(T::Warn, "a long enough note", None);
         no_reason.reason = "  ".into();
-        assert_eq!(run(&u, no_reason).await.unwrap_err().code(), "REASON_REQUIRED");
+        assert_eq!(
+            run(&u, no_reason).await.unwrap_err().code(),
+            "REASON_REQUIRED"
+        );
         for days in [None, Some(0), Some(91)] {
-            let e = run(&u, input(T::Suspend, "a long enough note", days)).await.unwrap_err();
+            let e = run(&u, input(T::Suspend, "a long enough note", days))
+                .await
+                .unwrap_err();
             assert_eq!(e.code(), "INVALID_DURATION", "{days:?}");
         }
-        let e = run(&new_id(), input(T::Warn, "a long enough note", None)).await.unwrap_err();
+        let e = run(&new_id(), input(T::Warn, "a long enough note", None))
+            .await
+            .unwrap_err();
         assert_eq!(e.status(), 404);
 
         // WARN leaves the status, SUSPEND sets it with the end, BAN lists the identities.
-        let warn = run(&u, input(T::Warn, "a long enough note", None)).await.unwrap();
+        let warn = run(&u, input(T::Warn, "a long enough note", None))
+            .await
+            .unwrap();
         assert_eq!(warn.actor_id.as_deref(), Some(admin.as_str()));
         assert_eq!(h.status_of(&u), "ACTIVE");
-        let sus = run(&u, input(T::Suspend, "a long enough note", Some(7))).await.unwrap();
+        let sus = run(&u, input(T::Suspend, "a long enough note", Some(7)))
+            .await
+            .unwrap();
         assert_eq!(h.status_of(&u), "SUSPENDED");
-        assert_eq!(sus.expires_at, Some(h.clock.now() + chrono::Duration::days(7)));
+        assert_eq!(
+            sus.expires_at,
+            Some(h.clock.now() + chrono::Duration::days(7))
+        );
         h.set_state(&u, "ACTIVE", None);
-        run(&u, input(T::Ban, "a long enough note", None)).await.unwrap();
+        run(&u, input(T::Ban, "a long enough note", None))
+            .await
+            .unwrap();
         assert_eq!(h.status_of(&u), "BANNED");
-        let e = run(&u, input(T::Suspend, "a long enough note", Some(7))).await.unwrap_err();
+        let e = run(&u, input(T::Suspend, "a long enough note", Some(7)))
+            .await
+            .unwrap_err();
         assert_eq!(e.code(), "INVALID_TARGET");
         // The table is shared with parallel tests: walk the pages until the entry shows.
         let mut after = None;
         let mut listed = false;
         loop {
-            let page = h.cases.admin_ban_entries(rb_kernel_core::PageInput { first: 100, after }).await.unwrap();
-            listed |= page.data.iter().any(|v| v.entry.user_id.as_deref() == Some(u.as_str()));
+            let page = h
+                .cases
+                .admin_ban_entries(rb_kernel_core::PageInput { first: 100, after })
+                .await
+                .unwrap();
+            listed |= page
+                .data
+                .iter()
+                .any(|v| v.entry.user_id.as_deref() == Some(u.as_str()));
             if listed || !page.page_info.has_next_page {
                 break;
             }
@@ -106,10 +132,24 @@ mod tests {
         assert!(listed);
 
         // RESTORE reactivates and removes the ban entries.
-        run(&u, input(T::Restore, "a long enough note", None)).await.unwrap();
+        run(&u, input(T::Restore, "a long enough note", None))
+            .await
+            .unwrap();
         assert_eq!(h.status_of(&u), "ACTIVE");
-        let entries = h.cases.admin_ban_entries(rb_kernel_core::PageInput { first: 100, after: None }).await.unwrap();
-        assert!(!entries.data.iter().any(|v| v.entry.user_id.as_deref() == Some(u.as_str())));
+        let entries = h
+            .cases
+            .admin_ban_entries(rb_kernel_core::PageInput {
+                first: 100,
+                after: None,
+            })
+            .await
+            .unwrap();
+        assert!(
+            !entries
+                .data
+                .iter()
+                .any(|v| v.entry.user_id.as_deref() == Some(u.as_str()))
+        );
         assert_eq!(h.audit_of("user.ban").len(), 1);
         assert_eq!(h.audit_of("user.restore").len(), 1);
     }

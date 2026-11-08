@@ -64,7 +64,12 @@ mod tests {
     /// Every appeal of the status, paged `size` at a time, with the number of pages read. Other
     /// tests change the shared table while a walk runs (an offset cursor then skips a row), so a
     /// walk that misses one of `want` is read again.
-    async fn all(h: &Harness, status: &str, size: i64, want: &[String]) -> (Vec<AppealItem>, usize) {
+    async fn all(
+        h: &Harness,
+        status: &str,
+        size: i64,
+        want: &[String],
+    ) -> (Vec<AppealItem>, usize) {
         for _ in 0..20 {
             let (out, pages) = walk(h, status, size).await;
             if want.iter().all(|w| out.iter().any(|i| &i.id == w)) {
@@ -79,7 +84,13 @@ mod tests {
         loop {
             let p = h
                 .cases
-                .admin_appeal_queue(status, PageInput { first: size, after: after.clone() })
+                .admin_appeal_queue(
+                    status,
+                    PageInput {
+                        first: size,
+                        after: after.clone(),
+                    },
+                )
                 .await
                 .unwrap();
             pages += 1;
@@ -128,7 +139,13 @@ mod tests {
         for (n, i) in [1usize, 0, 2].iter().enumerate() {
             h.clock.advance(chrono::Duration::seconds(10 + n as i64));
             h.cases
-                .admin_decide_ban_appeal(&staff, &ids[*i], false, "a long enough note", &Meta::default())
+                .admin_decide_ban_appeal(
+                    &staff,
+                    &ids[*i],
+                    false,
+                    "a long enough note",
+                    &Meta::default(),
+                )
                 .await
                 .unwrap();
         }
@@ -141,7 +158,13 @@ mod tests {
 
         let e = h
             .cases
-            .admin_appeal_queue("PENDING", PageInput { first: 2, after: Some("%%%".into()) })
+            .admin_appeal_queue(
+                "PENDING",
+                PageInput {
+                    first: 2,
+                    after: Some("%%%".into()),
+                },
+            )
             .await
             .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, "INVALID_CURSOR"));

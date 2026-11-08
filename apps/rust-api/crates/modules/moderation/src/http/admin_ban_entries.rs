@@ -91,14 +91,27 @@ mod tests {
         let (adm, _) = admin(&h, "admin", "admin@example.test");
         let (moderator, _) = admin(&h, "moderator", "mod@example.test");
         let value = format!("list.{}@example.test", new_id());
-        let (st, added) = on(&h, "POST", "/v1/admin/moderation/ban-entries", Some(&adm),
-            Some(json!({ "kind": "EMAIL", "value": value, "reason": "SPAM", "note": NOTE }))).await;
+        let (st, added) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/ban-entries",
+            Some(&adm),
+            Some(json!({ "kind": "EMAIL", "value": value, "reason": "SPAM", "note": NOTE })),
+        )
+        .await;
         assert_eq!(st, 200, "{added}");
         let id = added["entry"]["id"].as_str().unwrap().to_owned();
 
         let (st, _) = on(&h, "GET", "/v1/admin/moderation/ban-entries", None, None).await;
         assert_eq!(st, 401);
-        let (st, v) = on(&h, "GET", "/v1/admin/moderation/ban-entries", Some(&staff("nobody")), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            "/v1/admin/moderation/ban-entries",
+            Some(&staff("nobody")),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         // A moderator reads the list: hash prefixes only, never the value.
         let mut after = None::<String>;
@@ -108,9 +121,23 @@ mod tests {
                 Some(a) => format!("?first=100&after={a}"),
                 None => "?first=100".to_owned(),
             };
-            let (st, v) = on(&h, "GET", &format!("/v1/admin/moderation/ban-entries{q}"), Some(&moderator), None).await;
+            let (st, v) = on(
+                &h,
+                "GET",
+                &format!("/v1/admin/moderation/ban-entries{q}"),
+                Some(&moderator),
+                None,
+            )
+            .await;
             assert_eq!(st, 200, "{v}");
-            found = found.or_else(|| v["data"].as_array().unwrap().iter().find(|e| e["id"] == id).cloned());
+            found = found.or_else(|| {
+                v["data"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|e| e["id"] == id)
+                    .cloned()
+            });
             if found.is_some() || v["pageInfo"]["hasNextPage"] != true {
                 break;
             }
@@ -121,10 +148,24 @@ mod tests {
         assert!(e["hashPrefix"].is_string() && !e.to_string().contains(&value));
 
         for q in ["?first=0", "?first=101", "?first=x"] {
-            let (st, v) = on(&h, "GET", &format!("/v1/admin/moderation/ban-entries{q}"), Some(&moderator), None).await;
+            let (st, v) = on(
+                &h,
+                "GET",
+                &format!("/v1/admin/moderation/ban-entries{q}"),
+                Some(&moderator),
+                None,
+            )
+            .await;
             assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
         }
-        let (st, v) = on(&h, "GET", "/v1/admin/moderation/ban-entries?after=%25%25%25", Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            "/v1/admin/moderation/ban-entries?after=%25%25%25",
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
     }
 }

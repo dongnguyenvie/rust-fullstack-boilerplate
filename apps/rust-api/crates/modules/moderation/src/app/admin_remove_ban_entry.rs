@@ -88,7 +88,11 @@ mod tests {
             .await
             .unwrap();
         let id = added.entry.id.clone();
-        let e = h.cases.admin_remove_ban_entry(&staff, &id, "short", &meta).await.unwrap_err();
+        let e = h
+            .cases
+            .admin_remove_ban_entry(&staff, &id, "short", &meta)
+            .await
+            .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
         for bad in ["not-an-id".to_owned(), new_id()] {
             let e = h

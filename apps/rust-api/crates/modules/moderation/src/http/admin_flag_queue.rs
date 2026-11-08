@@ -109,19 +109,58 @@ mod tests {
         assert_eq!(st, 401);
         let (st, v) = on(&h, "GET", path, Some(&staff("nobody")), None).await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
-        let (st, v) = on(&h, "GET", &format!("{path}?first=100&type=RATE_LIMITED"), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&type=RATE_LIMITED"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!(st, 200, "{v}");
-        let item = v["data"].as_array().unwrap().iter().find(|x| x["id"] == f.id).expect("the flag is queued");
-        assert_eq!((item["userId"].as_str(), item["type"].as_str(), item["priority"].as_str()), (Some(user.as_str()), Some("RATE_LIMITED"), Some("URGENT")));
+        let item = v["data"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["id"] == f.id)
+            .expect("the flag is queued");
+        assert_eq!(
+            (
+                item["userId"].as_str(),
+                item["type"].as_str(),
+                item["priority"].as_str()
+            ),
+            (Some(user.as_str()), Some("RATE_LIMITED"), Some("URGENT"))
+        );
         assert!(item["resolvedAt"].is_null() && item["createdAt"].is_string());
         assert!(v["pageInfo"]["hasPreviousPage"] == false);
-        let (_, v) = on(&h, "GET", &format!("{path}?first=100&type=AUTO_HIDDEN"), Some(&moderator), None).await;
-        assert!(v["data"].as_array().unwrap().iter().all(|x| x["type"] == "AUTO_HIDDEN" && x["id"] != f.id));
+        let (_, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?first=100&type=AUTO_HIDDEN"),
+            Some(&moderator),
+            None,
+        )
+        .await;
+        assert!(
+            v["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|x| x["type"] == "AUTO_HIDDEN" && x["id"] != f.id)
+        );
         for q in ["?first=0", "?first=101", "?type=BOGUS"] {
             let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
             assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
         }
-        let (st, v) = on(&h, "GET", &format!("{path}?after=%25%25%25"), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?after=%25%25%25"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
     }
 }

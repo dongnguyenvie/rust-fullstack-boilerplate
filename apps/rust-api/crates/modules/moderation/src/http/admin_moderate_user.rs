@@ -119,7 +119,14 @@ mod tests {
 
         let (st, _) = on(&h, "POST", &path, None, Some(body("WARN"))).await;
         assert_eq!(st, 401);
-        let (st, v) = on(&h, "POST", &path, Some(&staff("nobody")), Some(body("WARN"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&staff("nobody")),
+            Some(body("WARN")),
+        )
+        .await;
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         // The permission follows the type: a moderator warns and suspends, never bans or restores.
         for kind in ["BAN", "RESTORE"] {
@@ -129,7 +136,10 @@ mod tests {
         assert_eq!(h.status_of(&user), "ACTIVE");
         let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(body("SUSPEND"))).await;
         assert_eq!(st, 200, "{v}");
-        assert_eq!((v["action"]["type"].as_str(), v["action"]["userId"].as_str()), (Some("SUSPEND"), Some(user.as_str())));
+        assert_eq!(
+            (v["action"]["type"].as_str(), v["action"]["userId"].as_str()),
+            (Some("SUSPEND"), Some(user.as_str()))
+        );
         assert_eq!(v["action"]["reason"], "SPAM");
         assert!(v["action"]["expiresAt"].is_string());
         assert_eq!(h.status_of(&user), "SUSPENDED");
@@ -139,13 +149,41 @@ mod tests {
         assert_eq!(h.status_of(&user), "BANNED");
 
         // Problems.
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "type": "WARN", "reason": "SPAM", "note": "short" }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "WARN", "reason": "SPAM", "note": "short" })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "type": "SUSPEND", "reason": "SPAM", "note": NOTE }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "SUSPEND", "reason": "SPAM", "note": NOTE })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("INVALID_DURATION")));
-        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "type": "KICK", "reason": "SPAM", "note": NOTE }))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &path,
+            Some(&adm),
+            Some(json!({ "type": "KICK", "reason": "SPAM", "note": NOTE })),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "POST", "/v1/admin/moderation/users/not-a-uuid/actions", Some(&adm), Some(body("WARN"))).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/users/not-a-uuid/actions",
+            Some(&adm),
+            Some(body("WARN")),
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
         let unknown = format!("/v1/admin/moderation/users/{}/actions", new_id());
         let (st, v) = on(&h, "POST", &unknown, Some(&adm), Some(body("WARN"))).await;

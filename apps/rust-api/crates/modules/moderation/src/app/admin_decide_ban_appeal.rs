@@ -235,21 +235,40 @@ mod tests {
         let ban = h.act(&user, T::Ban, None).await;
         let id = h.appeal(&ban).await;
 
-        let e = h.cases.admin_decide_ban_appeal(&staff, &id, false, "short", &meta).await.unwrap_err();
+        let e = h
+            .cases
+            .admin_decide_ban_appeal(&staff, &id, false, "short", &meta)
+            .await
+            .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
         for bad in ["nope".to_owned(), new_id()] {
-            let e = h.cases.admin_decide_ban_appeal(&staff, &bad, true, NOTE, &meta).await.unwrap_err();
+            let e = h
+                .cases
+                .admin_decide_ban_appeal(&staff, &bad, true, NOTE, &meta)
+                .await
+                .unwrap_err();
             assert_eq!(e.status(), 404, "{bad}");
         }
 
         // Upheld: the ban stays, the appeal closes, a second decision is refused.
-        let item = h.cases.admin_decide_ban_appeal(&staff, &id, false, NOTE, &meta).await.unwrap();
-        assert_eq!((item.status.as_str(), item.note.as_deref()), ("UPHELD", Some(NOTE)));
+        let item = h
+            .cases
+            .admin_decide_ban_appeal(&staff, &id, false, NOTE, &meta)
+            .await
+            .unwrap();
+        assert_eq!(
+            (item.status.as_str(), item.note.as_deref()),
+            ("UPHELD", Some(NOTE))
+        );
         assert_eq!(item.decided_by.as_deref(), Some(staff.as_str()));
         assert_eq!(h.status_of(&user), "BANNED");
         assert_eq!(h.audit_of("appeal.uphold").len(), 1);
         for overturn in [false, true] {
-            let e = h.cases.admin_decide_ban_appeal(&staff, &id, overturn, NOTE, &meta).await.unwrap_err();
+            let e = h
+                .cases
+                .admin_decide_ban_appeal(&staff, &id, overturn, NOTE, &meta)
+                .await
+                .unwrap_err();
             assert_eq!((e.status(), e.code()), (409, "ALREADY_RESOLVED"));
         }
         assert_eq!(h.status_of(&user), "BANNED");
@@ -259,7 +278,11 @@ mod tests {
         let ban = h.act(&user, T::Ban, None).await;
         let id = h.appeal(&ban).await;
         h.clock.advance(chrono::Duration::seconds(5));
-        let item = h.cases.admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta).await.unwrap();
+        let item = h
+            .cases
+            .admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta)
+            .await
+            .unwrap();
         assert_eq!(item.status, "OVERTURNED");
         assert_eq!(item.action.ban_entries, 0);
         assert_eq!(h.status_of(&user), "ACTIVE");
@@ -271,18 +294,27 @@ mod tests {
             .into_iter()
             .map(|a| (a.r#type, a.reason))
             .collect();
-        assert_eq!(kinds[0], ("RESTORE".to_owned(), "appeal_overturned".to_owned()));
+        assert_eq!(
+            kinds[0],
+            ("RESTORE".to_owned(), "appeal_overturned".to_owned())
+        );
         assert_eq!(kinds.len(), 2);
         assert_eq!(h.audit_of("appeal.overturn").len(), 1);
-        assert!(h.audit_of("user.restore").iter().any(|e| e.entity_id.as_deref() == Some(user.as_str())));
+        assert!(
+            h.audit_of("user.restore")
+                .iter()
+                .any(|e| e.entity_id.as_deref() == Some(user.as_str()))
+        );
 
         // Two moderators overturning together: one wins, the other rolls back whole.
         let user = h.user();
         let ban = h.act(&user, T::Ban, None).await;
         let id = h.appeal(&ban).await;
         let (a, b) = tokio::join!(
-            h.cases.admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta),
-            h.cases.admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta),
+            h.cases
+                .admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta),
+            h.cases
+                .admin_decide_ban_appeal(&staff, &id, true, NOTE, &meta),
         );
         let (ok, err): (Vec<_>, Vec<_>) = [a, b].into_iter().partition(|r| r.is_ok());
         assert_eq!((ok.len(), err.len()), (1, 1));

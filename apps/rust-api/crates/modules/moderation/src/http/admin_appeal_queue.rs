@@ -118,17 +118,33 @@ mod tests {
         let mut after = None::<String>;
         let mut found = None;
         for _ in 0..200 {
-            let q = after.as_ref().map_or("?first=100".to_owned(), |a| format!("?first=100&after={a}"));
+            let q = after
+                .as_ref()
+                .map_or("?first=100".to_owned(), |a| format!("?first=100&after={a}"));
             let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
             assert_eq!(st, 200, "{v}");
-            found = found.or_else(|| v["data"].as_array().unwrap().iter().find(|e| e["id"] == id).cloned());
+            found = found.or_else(|| {
+                v["data"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|e| e["id"] == id)
+                    .cloned()
+            });
             if found.is_some() || v["pageInfo"]["hasNextPage"] != true {
                 break;
             }
             after = v["pageInfo"]["endCursor"].as_str().map(str::to_owned);
         }
         let a = found.expect("the appeal is queued");
-        assert_eq!((a["status"].as_str(), a["userId"].as_str(), a["userStatus"].as_str()), (Some("PENDING"), Some(user.as_str()), Some("BANNED")));
+        assert_eq!(
+            (
+                a["status"].as_str(),
+                a["userId"].as_str(),
+                a["userStatus"].as_str()
+            ),
+            (Some("PENDING"), Some(user.as_str()), Some("BANNED"))
+        );
         assert_eq!(a["action"]["type"], "BAN");
         assert!(a["message"].is_string() && a["reports"].is_array());
 
@@ -136,10 +152,30 @@ mod tests {
             let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
             assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
         }
-        let (st, v) = on(&h, "GET", &format!("{path}?status=UPHELD&first=1"), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?status=UPHELD&first=1"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!(st, 200);
-        assert!(v["data"].as_array().unwrap().iter().all(|e| e["status"] == "UPHELD"));
-        let (st, v) = on(&h, "GET", &format!("{path}?after=%25%25%25"), Some(&moderator), None).await;
+        assert!(
+            v["data"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|e| e["status"] == "UPHELD")
+        );
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("{path}?after=%25%25%25"),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
     }
 }

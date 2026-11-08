@@ -193,22 +193,62 @@ mod tests {
         let mut expected: Vec<(String, String, String)> = [
             ("get", "/v1/admin/moderation/appeals", "adminAppealQueue"),
             ("get", "/v1/admin/moderation/ban-entries", "adminBanEntries"),
-            ("get", "/v1/admin/moderation/counts", "adminModerationQueueCounts"),
+            (
+                "get",
+                "/v1/admin/moderation/counts",
+                "adminModerationQueueCounts",
+            ),
             ("get", "/v1/admin/moderation/flags", "adminFlagQueue"),
             ("get", "/v1/admin/moderation/reports", "adminReportQueue"),
             ("get", "/v1/admin/moderation/reports/{id}", "adminReport"),
-            ("get", "/v1/admin/moderation/users/{userId}/actions", "adminModerationActions"),
+            (
+                "get",
+                "/v1/admin/moderation/users/{userId}/actions",
+                "adminModerationActions",
+            ),
             ("get", "/v1/moderation/notices", "myModerationNotices"),
-            ("post", "/v1/admin/moderation/appeals/{id}/decide", "adminDecideBanAppeal"),
-            ("post", "/v1/admin/moderation/ban-entries", "adminAddBanEntry"),
-            ("post", "/v1/admin/moderation/ban-entries/{id}/remove", "adminRemoveBanEntry"),
+            (
+                "post",
+                "/v1/admin/moderation/appeals/{id}/decide",
+                "adminDecideBanAppeal",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/ban-entries",
+                "adminAddBanEntry",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/ban-entries/{id}/remove",
+                "adminRemoveBanEntry",
+            ),
             ("post", "/v1/admin/moderation/claims", "adminClaimQueueItem"),
-            ("post", "/v1/admin/moderation/claims/release", "adminReleaseQueueItem"),
-            ("post", "/v1/admin/moderation/flags/{id}/dismiss", "adminDismissFlag"),
-            ("post", "/v1/admin/moderation/reports/{id}/resolve", "adminResolveReport"),
-            ("post", "/v1/admin/moderation/users/{userId}/actions", "adminModerateUser"),
+            (
+                "post",
+                "/v1/admin/moderation/claims/release",
+                "adminReleaseQueueItem",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/flags/{id}/dismiss",
+                "adminDismissFlag",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/reports/{id}/resolve",
+                "adminResolveReport",
+            ),
+            (
+                "post",
+                "/v1/admin/moderation/users/{userId}/actions",
+                "adminModerateUser",
+            ),
             ("post", "/v1/moderation/appeals", "submitBanAppeal"),
-            ("post", "/v1/moderation/notices/{id}/acknowledge", "acknowledgeModerationNotice"),
+            (
+                "post",
+                "/v1/moderation/notices/{id}/acknowledge",
+                "acknowledgeModerationNotice",
+            ),
         ]
         .iter()
         .map(|(m, p, o)| ((*m).to_owned(), (*p).to_owned(), (*o).to_owned()))

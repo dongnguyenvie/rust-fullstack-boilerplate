@@ -109,7 +109,14 @@ mod tests {
         let conn = h.db.conn();
         h.cases
             .repo
-            .take_claim(conn, "REPORT", &item, &holder, now + Duration::minutes(30), now)
+            .take_claim(
+                conn,
+                "REPORT",
+                &item,
+                &holder,
+                now + Duration::minutes(30),
+                now,
+            )
             .await
             .unwrap();
         let items = [item.clone()];

@@ -71,8 +71,12 @@ mod tests {
             r.id.clone(),
             vec![crate::domain::SnapshotRow {
                 id: new_id(),
-                profile_snapshot: Some(json!({ "photos": [{ "photoId": "p1", "key": "photos/p1.jpg" }] })),
-                chat_snapshot: Some(json!({ "messages": [{ "id": "m1", "photo": { "key": "chat/m1.jpg" } }] })),
+                profile_snapshot: Some(
+                    json!({ "photos": [{ "photoId": "p1", "key": "photos/p1.jpg" }] }),
+                ),
+                chat_snapshot: Some(
+                    json!({ "messages": [{ "id": "m1", "photo": { "key": "chat/m1.jpg" } }] }),
+                ),
                 created_at: h.clock.now(),
             }],
         );
@@ -85,15 +89,42 @@ mod tests {
         let (st, v) = on(&h, "GET", &path, Some(&moderator), None).await;
         assert_eq!(st, 200, "{v}");
         let rep = &v["report"];
-        assert_eq!((rep["id"].as_str(), rep["reportedId"].as_str(), rep["reporterFirstName"].as_str()), (Some(r.id.as_str()), Some(target.as_str()), Some("Ann")));
+        assert_eq!(
+            (
+                rep["id"].as_str(),
+                rep["reportedId"].as_str(),
+                rep["reporterFirstName"].as_str()
+            ),
+            (Some(r.id.as_str()), Some(target.as_str()), Some("Ann"))
+        );
         let ev = &rep["evidence"][0];
-        assert_eq!(ev["photos"][0]["url"], "memory://test-bucket/photos/p1.jpg?get");
-        assert_eq!(ev["chatPhotos"][0]["url"], "memory://test-bucket/chat/m1.jpg?get");
+        assert_eq!(
+            ev["photos"][0]["url"],
+            "memory://test-bucket/photos/p1.jpg?get"
+        );
+        assert_eq!(
+            ev["chatPhotos"][0]["url"],
+            "memory://test-bucket/chat/m1.jpg?get"
+        );
         assert!(rep["targetReports"].is_array() && rep["targetActions"].is_array());
         assert_eq!(h.audit_of("evidence.view").len(), 1);
-        let (st, v) = on(&h, "GET", "/v1/admin/moderation/reports/not-a-uuid", Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            "/v1/admin/moderation/reports/not-a-uuid",
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "GET", &format!("/v1/admin/moderation/reports/{}", new_id()), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "GET",
+            &format!("/v1/admin/moderation/reports/{}", new_id()),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
     }
 }

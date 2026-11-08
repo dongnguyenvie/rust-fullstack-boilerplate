@@ -76,13 +76,29 @@ mod tests {
         *h.reports.open_flags.lock().unwrap() = 7;
         let before = h.cases.admin_moderation_queue_counts(&a).await.unwrap();
         // The appeal count reads the whole table, which other tests change: only a floor holds.
-        let sus = h.act(&target, rb_kernel_core::enums::ModerationActionType::Suspend, Some(3)).await;
+        let sus = h
+            .act(
+                &target,
+                rb_kernel_core::enums::ModerationActionType::Suspend,
+                Some(3),
+            )
+            .await;
         h.appeal(&sus).await;
-        h.cases.admin_claim_queue_item(&a, "REPORT", &r1.id).await.unwrap();
-        h.cases.admin_claim_queue_item(&a, "REPORT", &r2.id).await.unwrap();
+        h.cases
+            .admin_claim_queue_item(&a, "REPORT", &r1.id)
+            .await
+            .unwrap();
+        h.cases
+            .admin_claim_queue_item(&a, "REPORT", &r2.id)
+            .await
+            .unwrap();
         let mine = h.cases.admin_moderation_queue_counts(&a).await.unwrap();
         let count = |v: &crate::app::QueueCountsView, s: &str| {
-            v.reports_by_status.iter().find(|c| c.status == s).unwrap().count
+            v.reports_by_status
+                .iter()
+                .find(|c| c.status == s)
+                .unwrap()
+                .count
         };
         assert_eq!(count(&mine, "OPEN"), 2);
         assert_eq!(count(&mine, "IN_REVIEW"), 1);
@@ -95,8 +111,22 @@ mod tests {
         assert!(mine.pending_appeals >= 1);
         assert_eq!(before.my_claims, 0);
         // Another moderator holds none; a claim that ran out no longer counts.
-        assert_eq!(h.cases.admin_moderation_queue_counts(&b).await.unwrap().my_claims, 0);
+        assert_eq!(
+            h.cases
+                .admin_moderation_queue_counts(&b)
+                .await
+                .unwrap()
+                .my_claims,
+            0
+        );
         h.clock.advance(chrono::Duration::minutes(31));
-        assert_eq!(h.cases.admin_moderation_queue_counts(&a).await.unwrap().my_claims, 0);
+        assert_eq!(
+            h.cases
+                .admin_moderation_queue_counts(&a)
+                .await
+                .unwrap()
+                .my_claims,
+            0
+        );
     }
 }

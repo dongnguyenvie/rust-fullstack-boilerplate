@@ -71,14 +71,31 @@ mod tests {
         assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
         let (st, v) = on(&h, "POST", &path, Some(&moderator), None).await;
         assert_eq!(st, 200, "{v}");
-        assert_eq!((v["flag"]["id"].as_str(), v["flag"]["resolution"].as_str()), (Some(f.id.as_str()), Some("DISMISS")));
+        assert_eq!(
+            (v["flag"]["id"].as_str(), v["flag"]["resolution"].as_str()),
+            (Some(f.id.as_str()), Some("DISMISS"))
+        );
         assert!(v["flag"]["resolvedAt"].is_string());
         assert_eq!(h.status_of(&hidden), "ACTIVE");
         let (st, v) = on(&h, "POST", &path, Some(&moderator), None).await;
         assert_eq!((st, code(&v)), (409, Some("ALREADY_RESOLVED")));
-        let (st, v) = on(&h, "POST", "/v1/admin/moderation/flags/not-a-uuid/dismiss", Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/flags/not-a-uuid/dismiss",
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
-        let (st, v) = on(&h, "POST", &format!("/v1/admin/moderation/flags/{}/dismiss", new_id()), Some(&moderator), None).await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            &format!("/v1/admin/moderation/flags/{}/dismiss", new_id()),
+            Some(&moderator),
+            None,
+        )
+        .await;
         assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
     }
 }

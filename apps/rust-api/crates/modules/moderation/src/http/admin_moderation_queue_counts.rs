@@ -47,11 +47,30 @@ mod tests {
         let (st, v) = on(&h, "GET", path, Some(&a), None).await;
         assert_eq!(st, 200, "{v}");
         let c = &v["counts"];
-        let n = |s: &str| c["reportsByStatus"].as_array().unwrap().iter().find(|x| x["status"] == s).map(|x| x["count"].as_i64().unwrap());
-        assert_eq!((n("OPEN"), n("IN_REVIEW"), n("DISMISSED")), (Some(1), Some(1), Some(0)));
+        let n = |s: &str| {
+            c["reportsByStatus"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|x| x["status"] == s)
+                .map(|x| x["count"].as_i64().unwrap())
+        };
+        assert_eq!(
+            (n("OPEN"), n("IN_REVIEW"), n("DISMISSED")),
+            (Some(1), Some(1), Some(0))
+        );
         assert_eq!(c["myClaims"], 0);
-        assert!(c["autoHidden"].is_i64() && c["openFlags"].is_i64() && c["pendingAppeals"].is_i64());
-        on(&h, "POST", "/v1/admin/moderation/claims", Some(&a), Some(json!({ "type": "REPORT", "id": r.id }))).await;
+        assert!(
+            c["autoHidden"].is_i64() && c["openFlags"].is_i64() && c["pendingAppeals"].is_i64()
+        );
+        on(
+            &h,
+            "POST",
+            "/v1/admin/moderation/claims",
+            Some(&a),
+            Some(json!({ "type": "REPORT", "id": r.id })),
+        )
+        .await;
         let (_, v) = on(&h, "GET", path, Some(&a), None).await;
         assert_eq!(v["counts"]["myClaims"], 1);
     }
