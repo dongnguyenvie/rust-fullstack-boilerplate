@@ -97,6 +97,8 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 - `apps/rust-api/crates/app/Cargo.toml` (one `rb_mod_admin` line) and `crates/app/src/modules/mod.rs` (`mod admin;` and the module list line), both from `pnpm gen rust:module admin`.
 - `apps/rust-api/Cargo.lock`: the two new crates only.
 
+**Gates after merging `origin/plan/rb-3` (63ae1d1d):** check:structure, format, typecheck, lint:names, format:check, check:enums, check:schema-names pass; the eight `admin-auth` operations equal Go in `check:rust-contract`. Two failures come from plan/rb-3 itself (reproduced on a clean checkout of 63ae1d1d), not from this phase: `check:rust-contract` reports 4 schemas missing in Rust (`ChatTypingChangedEvent`, `ChatMessageUnsentEvent`, `ChatMessageAddedEvent`, `ChatConversationReadEvent`, reached from the RB-6.1 `realtime` operation), and clippy `let_and_return` at `crates/app/tests/users_auth_flows.rs:655` (RB-3.11). Not fixed here: neither file is owned.
+
 **Tests needed** (each an `#[ignore = "test ticket: …"]` stub next to the code):
 
 - unit `admin_port/src/lib.rs`: role_permissions equals packages/core ROLE_PERMISSIONS (admin a strict superset of moderator).
