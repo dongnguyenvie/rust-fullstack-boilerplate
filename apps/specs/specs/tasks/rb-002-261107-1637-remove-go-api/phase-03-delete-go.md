@@ -3,7 +3,7 @@ title: "RB-2.3 Delete apps/api and every Go script, gate, config and CI line"
 id: RB-2.3
 kind: phase
 plan: RB-2
-status: blocked
+status: todo
 area: infra
 model: sonnet
 brainstorm: no
@@ -13,7 +13,7 @@ branch:
 blocked_by: [RB-2.1, RB-2.2]
 specs: []
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 3
 ---
 
@@ -64,3 +64,4 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
+- 2026-11-08 blocked → todo
