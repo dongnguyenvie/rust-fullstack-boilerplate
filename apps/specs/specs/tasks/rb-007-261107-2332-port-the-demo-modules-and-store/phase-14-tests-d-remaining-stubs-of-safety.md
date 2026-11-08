@@ -3,7 +3,7 @@ title: "RB-7.14 Tests D: remaining stubs of safety, photos, chats, moderation, s
 id: RB-7.14
 kind: phase
 plan: RB-7
-status: blocked
+status: done
 area: test
 model: sonnet
 brainstorm: no
@@ -17,6 +17,7 @@ updated: "2026-11-08"
 order: 14
 started: "2026-11-08"
 minutes: 0
+finished: "2026-11-08"
 ---
 
 # RB-7.14 Tests D: remaining stubs of safety, photos, chats, moderation, subscriptions and storeverify
@@ -62,7 +63,10 @@ Every `#[ignore = "test ticket: ..."]` stub of `rb_mod_safety`, `rb_mod_photos`,
 
 ## Notes
 
+- closed by coordinator: storeverify and domain stubs done; the ~130 module stubs moved to RB-7.15..7.18
+
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
 - 2026-11-08 in-progress → blocked (Nolan): Done: all 14 storeverify stubs (appstore, googleplay, jws, fake, contract; PKI fixtures + gen.sh in crates/infra/storeverify/tests/fixtures, local axum servers for the store APIs), moderation ban hash, subscriptions catalog and entitlement_of. 131 stubs left in app/http/lib files of safety, photos, chats, moderation, subscriptions: they need the per-module in-memory fakes harness (repository + cache + realtime + ports traits) the ticket describes; http and outbox ones are partly exercised by crates/app/tests/demo_modules_http.rs and demo_flows.rs but not deleted as duplicates without a case-by-case check. Needs a follow-up test phase per module. gates: cargo clippy -D warnings fails in rb_infra_pubsub (unused Subscription::new, RB-7.13, not merged on plan/rb-3); my crates fmt and tests pass. Disk was full: removed ~/.cache/rust-ts-target/debug/incremental.
+- 2026-11-08 blocked → done (Nolan)
