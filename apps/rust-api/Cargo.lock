@@ -3432,6 +3432,7 @@ dependencies = [
  "rb_kernel_platform",
  "rb_kernel_testkit",
  "rb_mod_admin",
+ "rb_mod_admin_port",
  "rb_mod_appconfig",
  "rb_mod_auth",
  "rb_mod_chats",

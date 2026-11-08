@@ -39,6 +39,6 @@ impl Metrics {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: initial_backfill enqueues one backfill of 90 days with the dedupe id only when daily_metrics is empty; a failure is logged"]
+    #[ignore = "covered on Postgres by crates/app/tests/admin_flows.rs (RB-4.7): unit: initial_backfill enqueues one backfill of 90 days with the dedupe id only when daily_metrics is empty; a failure is logged"]
     fn initial_backfill_rules() {}
 }

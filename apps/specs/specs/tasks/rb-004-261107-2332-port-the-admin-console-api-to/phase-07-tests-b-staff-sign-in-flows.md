@@ -3,18 +3,20 @@ title: "RB-4.7 Tests B: staff sign-in flows, TOTP, audit, metrics jobs"
 id: RB-4.7
 kind: phase
 plan: RB-4
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-7
 blocked_by: [RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5]
 specs: [ADM-1, ADM-40]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+started_at: "2026-11-08T07:20:08.149Z"
 ---
 
 # RB-4.7 Tests B: staff sign-in flows, TOTP, audit, metrics jobs
@@ -61,3 +63,5 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
