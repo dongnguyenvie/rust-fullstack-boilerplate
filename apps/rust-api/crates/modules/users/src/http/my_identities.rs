@@ -36,10 +36,3 @@ pub(super) async fn my_identities(
         identities: rows.into_iter().map(Into::into).collect(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/me/identities answers the identities oldest first"]
-    fn my_identities_http() {}
-}

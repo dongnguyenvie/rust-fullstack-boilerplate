@@ -48,10 +48,3 @@ pub(super) async fn update_onboarding(
         .await?;
     Ok(Json(me.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: PATCH /v1/me answers its contract and the problem codes"]
-    fn update_onboarding_http() {}
-}

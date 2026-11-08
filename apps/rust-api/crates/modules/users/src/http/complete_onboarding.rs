@@ -25,10 +25,3 @@ pub(super) async fn complete_onboarding(
         cases.complete_onboarding(&member.user_id).await?.into(),
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/onboarding/complete answers its contract and the problem codes"]
-    fn complete_onboarding_http() {}
-}

@@ -85,10 +85,3 @@ pub(super) async fn sign_in_with_facebook(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/facebook answers a session, 422 on an unknown kind or a long token, INVALID_ID_TOKEN"]
-    fn sign_in_with_facebook_http() {}
-}

@@ -43,10 +43,3 @@ pub(super) async fn member(
     let row = cases.member(&viewer.user_id, &path.member_id).await?;
     Ok(Json(MemberOutputBody { member: row.into() }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/members/{memberId} answers its contract and the problem codes"]
-    fn member_http() {}
-}

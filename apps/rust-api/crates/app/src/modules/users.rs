@@ -20,6 +20,6 @@ pub(crate) fn consumers(deps: &Deps) -> Consumers {
         blocks: Arc::new(UsersSafety::new(deps)),
         photos: Arc::new(UsersPhotos::new(deps)),
         exports: Arc::new(UsersExports::new(deps)),
-        admin_index: Arc::new(UsersAdminIndex),
+        admin_index: Arc::new(UsersAdminIndex::new(deps)),
     }
 }

@@ -108,10 +108,3 @@ pub(super) async fn restore_account(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/account-restores answers {session}, 422 on a bad deviceId, 429 with Retry-After past 10 calls, RESTORE_UNAVAILABLE for a bad token"]
-    fn restore_account_http() {}
-}

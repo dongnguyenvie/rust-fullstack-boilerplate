@@ -39,10 +39,3 @@ pub(super) async fn unlink_identity(
     cases.unlink_identity(&member.user_id, &path.id).await?;
     Ok(Json(OkOutputBody::new(true)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: DELETE /v1/me/identities/{id} answers ok, LAST_IDENTITY, 404, 422 on a bad id"]
-    fn unlink_identity_http() {}
-}

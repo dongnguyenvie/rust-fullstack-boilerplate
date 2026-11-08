@@ -44,10 +44,3 @@ pub(super) async fn download_data_export(
         .await?;
     Ok(Json(DownloadDataExportOutputBody { url }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/data-exports/{id}/download answers {url}, 404 for another member's id, 400 EXPORT_NOT_READY / EXPORT_EXPIRED, 401 without a token"]
-    fn download_data_export_http() {}
-}

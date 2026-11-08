@@ -49,10 +49,3 @@ pub(super) async fn link_apple_identity(
         .await?;
     Ok(Json(i.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/identities/apple answers the identity, 422 on a long authorizationCode, IDENTITY_IN_USE"]
-    fn link_apple_identity_http() {}
-}

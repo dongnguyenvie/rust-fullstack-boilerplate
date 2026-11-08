@@ -12,6 +12,7 @@ use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{MetricDay, MetricSource, MetricValue};
 use rb_mod_chats::ChatsProvider;
 use rb_mod_moderation::ModerationProvider;
+use rb_mod_subscriptions::SubscriptionsProvider;
 
 /// A source whose provider module is not on this base: it lists the metrics it will own and
 /// computes none.
@@ -89,7 +90,34 @@ impl MetricSource for ChatsSource {
 // TODO(RB-3.9): DAU / WAU / MAU, sign-ups and onboarding completions from the users module
 // (`module/users/biz/member_metrics.go`): the users module has no member-metrics provider yet.
 // TODO(RB-7.7): reports from moderation (safety `reporters_between`).
-// TODO(RB-7.8): active subscriptions and revenue from subscriptions.
+/// ACTIVE_SUBSCRIPTIONS and REVENUE (Go `subscriptions.Metrics`).
+struct SubscriptionsSource(SubscriptionsProvider);
+
+#[async_trait]
+impl MetricSource for SubscriptionsSource {
+    fn metrics(&self) -> Vec<AdminMetric> {
+        self.0.metrics()
+    }
+
+    async fn compute(
+        &self,
+        day: &MetricDay,
+        _snapshots: bool,
+    ) -> Result<Vec<MetricValue>, AppError> {
+        Ok(self
+            .0
+            .compute_metrics(&day.date, day.start, day.end)
+            .await?
+            .into_iter()
+            .map(|r| MetricValue {
+                metric: r.metric,
+                dimensions: r.dimensions,
+                value: r.value,
+            })
+            .collect())
+    }
+}
+
 /// The sources `AdminModule::with_metric_sources` computes the dashboard from.
 pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
     vec![
@@ -103,9 +131,6 @@ pub fn metric_sources(deps: &Deps) -> Vec<Arc<dyn MetricSource>> {
         Arc::new(ChatsSource(rb_mod_chats::provider(deps))),
         Arc::new(NoopSource(&[AdminMetric::Reports])),
         Arc::new(BansSource(rb_mod_moderation::provider(deps))),
-        Arc::new(NoopSource(&[
-            AdminMetric::ActiveSubscriptions,
-            AdminMetric::Revenue,
-        ])),
+        Arc::new(SubscriptionsSource(rb_mod_subscriptions::provider(deps))),
     ]
 }
