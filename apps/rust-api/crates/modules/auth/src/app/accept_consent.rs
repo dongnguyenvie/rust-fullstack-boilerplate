@@ -60,7 +60,6 @@ mod tests {
         let meta = ClientMeta {
             ip: "1.1.1.1".into(),
             user_agent: "ua".into(),
-            ..Default::default()
         };
         let e = h
             .cases

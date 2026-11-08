@@ -51,7 +51,7 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    use crate::app::testing::{Harness, session_row, sign_in_ctx};
+    use crate::app::testing::{Harness, session_row};
     use crate::domain::session_cache_key;
     use rb_infra_cache::Cache;
     use std::time::Duration;

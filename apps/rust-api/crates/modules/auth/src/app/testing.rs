@@ -608,7 +608,7 @@ impl AppleGrantStore for FakeGrantStore {
         _: DateTime<Utc>,
     ) -> Result<(), DbError> {
         if self.fail.load(std::sync::atomic::Ordering::SeqCst) {
-            return Err(DbError::from_sqlx(sqlx::Error::PoolTimedOut));
+            return Err(crate::infra::db_failure());
         }
         self.stored
             .lock()
