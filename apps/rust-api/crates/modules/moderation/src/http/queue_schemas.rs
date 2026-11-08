@@ -202,9 +202,9 @@ impl From<EvidencePhoto> for EvidencePhotoBody {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct EvidenceBody {
     id: String,
-    #[schema(value_type = Option<Object>, required = true)]
+    #[schema(value_type = Value, required = true)]
     profile_snapshot: Option<Value>,
-    #[schema(value_type = Option<Object>, required = true)]
+    #[schema(value_type = Value, required = true)]
     chat_snapshot: Option<Value>,
     #[schema(nullable = true)]
     photos: Vec<EvidencePhotoBody>,
@@ -234,8 +234,37 @@ impl From<Evidence> for EvidenceBody {
 #[schema(as = ReportDetail)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReportDetailBody {
-    #[serde(flatten)]
-    report: ReportItemBody,
+    id: String,
+    reporter_id: String,
+    reported_id: String,
+    #[schema(nullable = true)]
+    reasons: Vec<String>,
+    #[schema(required = true)]
+    details: Option<String>,
+    #[schema(inline)]
+    context: ReportContextChoice,
+    #[schema(required = true)]
+    conversation_id: Option<String>,
+    #[schema(inline)]
+    status: ReportStatusChoice,
+    #[schema(inline)]
+    priority: PriorityChoice,
+    low_trust: bool,
+    #[schema(required = true)]
+    resolution: Option<String>,
+    #[schema(required = true)]
+    resolved_by: Option<String>,
+    #[schema(required = true)]
+    resolved_at: Option<DateTime<Utc>>,
+    created_at: DateTime<Utc>,
+    target_auto_hidden: bool,
+    #[schema(format = Int64)]
+    target_open_reports: i64,
+    target_status: String,
+    #[schema(required = true)]
+    target_first_name: Option<String>,
+    #[schema(required = true, nullable = false)]
+    claim: Option<ClaimBody>,
     #[schema(required = true)]
     reporter_first_name: Option<String>,
     #[schema(nullable = true)]
@@ -246,10 +275,30 @@ pub struct ReportDetailBody {
     target_actions: Vec<ActionBody>,
 }
 
+// The case page is a flat object on the wire (Go embeds the report item), so no `allOf`.
 impl From<ReportDetail> for ReportDetailBody {
     fn from(d: ReportDetail) -> Self {
+        let r = ReportItemBody::from(d.report);
         Self {
-            report: d.report.into(),
+            id: r.id,
+            reporter_id: r.reporter_id,
+            reported_id: r.reported_id,
+            reasons: r.reasons,
+            details: r.details,
+            context: r.context,
+            conversation_id: r.conversation_id,
+            status: r.status,
+            priority: r.priority,
+            low_trust: r.low_trust,
+            resolution: r.resolution,
+            resolved_by: r.resolved_by,
+            resolved_at: r.resolved_at,
+            created_at: r.created_at,
+            target_auto_hidden: r.target_auto_hidden,
+            target_open_reports: r.target_open_reports,
+            target_status: r.target_status,
+            target_first_name: r.target_first_name,
+            claim: r.claim,
             reporter_first_name: d.reporter_first_name,
             evidence: d.evidence.into_iter().map(Into::into).collect(),
             target_reports: d.target_reports.into_iter().map(Into::into).collect(),
@@ -307,7 +356,7 @@ pub struct FlagItemBody {
     r#type: FlagTypeChoice,
     #[schema(inline)]
     priority: PriorityChoice,
-    #[schema(value_type = Option<Object>, required = true)]
+    #[schema(value_type = Value, required = true)]
     details: Option<Value>,
     #[schema(required = true)]
     resolution: Option<String>,

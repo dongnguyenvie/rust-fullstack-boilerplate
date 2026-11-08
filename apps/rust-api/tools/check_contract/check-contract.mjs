@@ -46,9 +46,14 @@ function norm(s) {
       );
     } else if (k === 'required' || k === 'enum') {
       v = [...v].sort();
+    } else if (k === 'type' && v === '') {
+      // huma writes `type: ""` for a free-form `any` field: no type at all.
+      continue;
     } else if (k === 'type' && Array.isArray(v)) {
-      const t = v.filter((x) => x !== 'null');
+      // `""` is huma's spelling of "any type" (see above), dropped like it.
+      const t = v.filter((x) => x !== 'null' && x !== '');
       if (t.length !== v.length) out.nullable = true;
+      if (!t.length) continue;
       v = t.length === 1 ? t[0] : t.sort();
     } else if (k === 'nullable') {
       if (v) out.nullable = true;
@@ -70,6 +75,11 @@ function norm(s) {
         } else out[key] = rest;
       }
     }
+  }
+  // An untyped schema already admits null, so `nullable` on it says nothing (huma writes it, utoipa
+  // cannot).
+  if (out.nullable && !['type', '$ref', 'oneOf', 'anyOf', 'allOf', 'enum'].some((k) => k in out)) {
+    delete out.nullable;
   }
   return out;
 }
