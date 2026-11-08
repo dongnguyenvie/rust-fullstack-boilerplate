@@ -3,7 +3,7 @@ title: "RB-4.1 Module admin: staff auth, TOTP, staff validator"
 id: RB-4.1
 kind: phase
 plan: RB-4
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 1
 started: "2026-11-08"
-started_at: "2026-11-08T06:03:35.186Z"
+finished: "2026-11-08"
+minutes: 19
 ---
 
 # RB-4.1 Module admin: staff auth, TOTP, staff validator
@@ -123,3 +124,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 19m: eight admin-auth ops served and equal to Go; argon2/TOTP params in Notes; validator bound; plan/rb-3 has 4 realtime contract diffs and 1 clippy error in RB-3.11 tests, not this phase
