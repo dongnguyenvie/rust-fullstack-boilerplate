@@ -1,11 +1,11 @@
 /**
- * Reads one operation of the API contract, `apps/api/openapi.yaml` (`pnpm --filter api openapi`),
+ * Reads one operation of the API contract, `apps/rust-api/openapi.yaml` (`pnpm --filter rust-api openapi`),
  * for the client generators (`web:composable`, `mobile:hook` with `--operation`). The document is
  * huma's YAML (one key per line, two-space indents), so a line scan is enough: no YAML dependency.
  */
 import { GenError } from './names.mjs';
 
-export const OPENAPI = 'apps/api/openapi.yaml';
+export const OPENAPI = 'apps/rust-api/openapi.yaml';
 const METHODS = new Set(['get', 'post', 'put', 'patch', 'delete']);
 
 const indentOf = (line) => line.length - line.trimStart().length;
@@ -77,11 +77,11 @@ export function readOperation(plan, operationId) {
   if (!operationId || !/^[a-z][A-Za-z0-9]*$/.test(operationId))
     throw new GenError(`--operation is a camelCase operationId (createSample), got "${operationId ?? ''}"`);
   if (!plan.exists(OPENAPI))
-    throw new GenError(`${OPENAPI} not found: run pnpm --filter api openapi (or pnpm generate)`);
+    throw new GenError(`${OPENAPI} not found: run pnpm --filter rust-api openapi (or pnpm generate)`);
   const op = readOperations(plan.read(OPENAPI)).find((o) => o.id === operationId);
   if (!op)
     throw new GenError(
-      `no operation ${operationId} in ${OPENAPI}: add it (pnpm gen api:operation <module> ${operationId}), then pnpm --filter api openapi`,
+      `no operation ${operationId} in ${OPENAPI}: add it (pnpm gen api:operation <module> ${operationId}), then pnpm --filter rust-api openapi`,
     );
   return {
     ...op,
