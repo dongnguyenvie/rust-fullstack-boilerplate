@@ -203,7 +203,50 @@ impl Module for UsersModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag users"]
-    fn router_operations() {}
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn router_operations() {
+        let h = Harness::new();
+        let api = crate::http::router(h.cases.clone()).into_openapi();
+        let mut got = Vec::new();
+        for (path, item) in &api.paths.paths {
+            for op in [&item.get, &item.post, &item.put, &item.patch, &item.delete]
+                .into_iter()
+                .flatten()
+            {
+                assert_eq!(
+                    op.tags.as_deref(),
+                    Some(&["users".to_owned()][..]),
+                    "{path}"
+                );
+                got.push(op.operation_id.clone().unwrap());
+            }
+        }
+        got.sort();
+        let mut want = [
+            "completeOnboarding",
+            "confirmEmailChange",
+            "confirmPhoneChange",
+            "deleteAccount",
+            "downloadDataExport",
+            "linkAppleIdentity",
+            "linkFacebookIdentity",
+            "linkGoogleIdentity",
+            "me",
+            "member",
+            "members",
+            "myDataExport",
+            "myIdentities",
+            "requestDataExport",
+            "requestEmailChange",
+            "requestPhoneChange",
+            "restoreAccount",
+            "unlinkIdentity",
+            "updateLocale",
+            "updateOnboarding",
+        ];
+        want.sort_unstable();
+        assert_eq!(got, want);
+    }
 }

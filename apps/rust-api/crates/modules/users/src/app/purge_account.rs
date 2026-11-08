@@ -146,11 +146,29 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::testing::*;
     #[test]
     #[ignore = "test ticket: job: run_purge_account tombstones the row, drops data_exports and publishes users.purged in one transaction; no-op when restored or purged; reschedules when early; retry finishes"]
     fn purge_account_job() {}
 
-    #[test]
-    #[ignore = "test ticket: unit: schedule_purge enqueues users.purge-account with payload {userId} and id purge:<id>:<unixMilli>"]
-    fn schedule_purge_payload() {}
+    #[tokio::test]
+    async fn schedule_purge_payload() {
+        use chrono::TimeDelta;
+        use rb_kernel_core::Clock;
+        let h = Harness::new();
+        let at = h.clock.now() + TimeDelta::days(30);
+        h.cases.schedule_purge("u1", at).await.unwrap();
+        let jobs = h.queue.jobs.lock().unwrap();
+        assert_eq!(jobs.len(), 1);
+        assert_eq!(jobs[0].name, "users.purge-account");
+        assert_eq!(jobs[0].payload, serde_json::json!({"userId": "u1"}));
+        assert_eq!(
+            jobs[0].dedupe_id.as_deref(),
+            Some(format!("purge:u1:{}", at.timestamp_millis()).as_str())
+        );
+        assert_eq!(
+            jobs[0].delay,
+            Some(std::time::Duration::from_secs(30 * 86400))
+        );
+    }
 }

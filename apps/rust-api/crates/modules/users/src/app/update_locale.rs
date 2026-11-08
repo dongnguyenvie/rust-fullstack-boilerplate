@@ -17,7 +17,23 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: update_locale saves the locale and answers the account"]
-    fn update_locale_rules() {}
+    use crate::app::testing::*;
+    use rb_kernel_core::Clock;
+    use rb_kernel_core::enums::Locale;
+    #[tokio::test]
+    async fn update_locale_rules() {
+        let h = Harness::with_user("u1");
+        let me = h.cases.update_locale("u1", Locale::Vi).await.unwrap();
+        assert_eq!(me.locale, "vi");
+        assert_eq!(h.repo.get("u1").locale, "vi");
+        assert_eq!(h.repo.get("u1").updated_at, h.clock.now());
+        assert_eq!(
+            h.cases
+                .update_locale("nobody", Locale::En)
+                .await
+                .unwrap_err()
+                .status(),
+            404
+        );
+    }
 }

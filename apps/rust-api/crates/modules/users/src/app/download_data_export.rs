@@ -33,7 +33,76 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: download_data_export is NOT_FOUND for another member's or unknown id, EXPORT_EXPIRED when EXPIRED or past expires_at, EXPORT_NOT_READY when not READY, else a presigned GET of 5 minutes"]
-    fn download_data_export_rules() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn download_data_export_rules() {
+        use crate::app::DataExport;
+        use chrono::TimeDelta;
+        use rb_kernel_core::codes;
+        let h = Harness::new();
+        let now = h.clock.now();
+        let row = |id: &str,
+                   user: &str,
+                   status: &str,
+                   expires: Option<chrono::DateTime<chrono::Utc>>,
+                   key: Option<&str>| DataExport {
+            id: id.into(),
+            user_id: user.into(),
+            status: status.into(),
+            requested_at: now - TimeDelta::hours(1),
+            ready_at: None,
+            expires_at: expires,
+            storage_key: key.map(Into::into),
+        };
+        let soon = Some(now + TimeDelta::days(1));
+        h.exports.rows.lock().unwrap().extend([
+            row("ok", "u1", "READY", soon, Some("exports/u1/ok.zip")),
+            row("theirs", "u2", "READY", soon, Some("exports/u2/theirs.zip")),
+            row("expired", "u1", "EXPIRED", soon, None),
+            row(
+                "late",
+                "u1",
+                "READY",
+                Some(now),
+                Some("exports/u1/late.zip"),
+            ),
+            row("pending", "u1", "PENDING", None, None),
+            row("failed", "u1", "FAILED", None, None),
+        ]);
+        for id in ["theirs", "unknown"] {
+            assert_eq!(
+                h.cases
+                    .download_data_export("u1", id)
+                    .await
+                    .unwrap_err()
+                    .status(),
+                404,
+                "{id}"
+            );
+        }
+        for id in ["expired", "late"] {
+            assert_eq!(
+                h.cases
+                    .download_data_export("u1", id)
+                    .await
+                    .unwrap_err()
+                    .code(),
+                codes::EXPORT_EXPIRED,
+                "{id}"
+            );
+        }
+        for id in ["pending", "failed"] {
+            assert_eq!(
+                h.cases
+                    .download_data_export("u1", id)
+                    .await
+                    .unwrap_err()
+                    .code(),
+                codes::EXPORT_NOT_READY,
+                "{id}"
+            );
+        }
+        let url = h.cases.download_data_export("u1", "ok").await.unwrap();
+        assert!(url.contains("exports/u1/ok.zip"), "{url}");
+    }
 }

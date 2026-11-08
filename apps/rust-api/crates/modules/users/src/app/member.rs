@@ -23,7 +23,37 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: member answers NOT_FOUND for a non-ACTIVE or blocked member"]
-    fn member_rules() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn member_rules() {
+        let h = Harness::with_user("m1");
+        h.photos
+            .0
+            .lock()
+            .unwrap()
+            .insert("m1".into(), "https://img/1".into());
+        let row = h.cases.member("viewer", "m1").await.unwrap();
+        assert_eq!((row.id.as_str(), row.name.as_str()), ("m1", "Lan"));
+        assert_eq!(row.photo_url.as_deref(), Some("https://img/1"));
+        for status in ["SUSPENDED", "BANNED", "DELETED", "ONBOARDING"] {
+            let mut u = user(&format!("s-{status}"));
+            u.status = status.into();
+            h.repo.put(u);
+            let e = h
+                .cases
+                .member("viewer", &format!("s-{status}"))
+                .await
+                .unwrap_err();
+            assert_eq!(e.status(), 404, "{status}");
+        }
+        h.blocks.0.lock().unwrap().push("m1".into());
+        assert_eq!(
+            h.cases.member("viewer", "m1").await.unwrap_err().status(),
+            404
+        );
+        assert_eq!(
+            h.cases.member("viewer", "nope").await.unwrap_err().status(),
+            404
+        );
+    }
 }

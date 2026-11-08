@@ -74,9 +74,44 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: complete_onboarding refuses without a name (nextStep) or consent (consentRequired)"]
-    fn complete_onboarding_refusals() {}
+    use crate::app::testing::*;
+    #[tokio::test]
+    async fn complete_onboarding_refusals() {
+        let h = Harness::new();
+        let mut nameless = user("n1");
+        nameless.first_name = None;
+        nameless.onboarding_completed_at = None;
+        nameless.status = "ONBOARDING".into();
+        h.repo.put(nameless);
+        let e = h.cases.complete_onboarding("n1").await.unwrap_err();
+        assert_eq!(e.code(), rb_kernel_core::codes::ONBOARDING_INCOMPLETE);
+        assert_eq!(e.extra().get("nextStep"), Some(&serde_json::json!("NAME")));
+
+        let mut named = user("c1");
+        named.onboarding_completed_at = None;
+        named.status = "ONBOARDING".into();
+        h.repo.put(named);
+        h.consent
+            .0
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        let e = h.cases.complete_onboarding("c1").await.unwrap_err();
+        assert_eq!(e.code(), rb_kernel_core::codes::ONBOARDING_INCOMPLETE);
+        assert_eq!(
+            e.extra().get("consentRequired"),
+            Some(&serde_json::json!(true))
+        );
+
+        // already completed: answered as is, nothing checked again
+        h.repo.put(user("done"));
+        assert!(
+            h.cases
+                .complete_onboarding("done")
+                .await
+                .unwrap()
+                .onboarding
+                .completed
+        );
+    }
 
     #[test]
     #[ignore = "test ticket: repo: complete_onboarding sets ACTIVE once and writes one users.onboarded outbox row"]

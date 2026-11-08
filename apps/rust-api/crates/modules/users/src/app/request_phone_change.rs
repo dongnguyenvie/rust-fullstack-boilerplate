@@ -41,7 +41,63 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: request_phone_change parses the number with the country, answers IDENTITY_IN_USE / ACCOUNT_BANNED, stores the pending change for 10 minutes"]
-    fn request_phone_change_rules() {}
+    use crate::app::testing::*;
+    use rb_kernel_core::Clock;
+    use rb_kernel_core::codes;
+
+    async fn pending(h: &Harness, key: &str) -> serde_json::Value {
+        use rb_infra_cache::Cache;
+        let raw = h
+            .cache
+            .get(key)
+            .await
+            .unwrap()
+            .expect("pending change stored");
+        serde_json::from_slice(&raw).unwrap()
+    }
+
+    #[tokio::test]
+    async fn request_phone_change_rules() {
+        let h = Harness::with_user("u1");
+        let r = h
+            .cases
+            .request_phone_change("u1", "0912 345 678", "VN", None, "ip")
+            .await
+            .unwrap();
+        assert_eq!(
+            h.accounts.parsed.lock().unwrap()[0],
+            ("0912 345 678".to_owned(), "VN".to_owned())
+        );
+        assert_eq!(r.expires_at, h.clock.now() + chrono::TimeDelta::minutes(10));
+        assert_eq!(
+            pending(&h, "phone-change:u1").await,
+            serde_json::json!({"challengeId": "chal-2", "value": "+84912345678"})
+        );
+        let (to, _) = h.accounts.otp_requests.lock().unwrap()[0].clone();
+        assert_eq!(to, "+84912345678");
+
+        h.accounts
+            .taken_phones
+            .lock()
+            .unwrap()
+            .insert("+84912345678".into());
+        let e = h
+            .cases
+            .request_phone_change("u1", "0912345678", "VN", None, "ip")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::IDENTITY_IN_USE);
+        h.accounts.taken_phones.lock().unwrap().clear();
+        h.accounts
+            .banned_phones
+            .lock()
+            .unwrap()
+            .insert("+84912345678".into());
+        let e = h
+            .cases
+            .request_phone_change("u1", "0912345678", "VN", None, "ip")
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_BANNED);
+    }
 }
