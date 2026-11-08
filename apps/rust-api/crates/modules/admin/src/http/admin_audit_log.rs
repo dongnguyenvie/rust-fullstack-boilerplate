@@ -68,9 +68,9 @@ pub struct AuditEntryBody {
     entity_id: Option<String>,
     #[schema(required = true)]
     target_user_id: Option<String>,
-    #[schema(required = true, value_type = Option<Object>)]
+    #[schema(required = true, value_type = Value)]
     before: Option<Value>,
-    #[schema(required = true, value_type = Option<Object>)]
+    #[schema(required = true, value_type = Value)]
     after: Option<Value>,
     #[schema(required = true)]
     request_id: Option<String>,

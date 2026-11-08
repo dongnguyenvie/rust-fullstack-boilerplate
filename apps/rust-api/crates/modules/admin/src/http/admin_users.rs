@@ -126,6 +126,7 @@ pub struct UserListItemBody {
     email: Option<String>,
     #[schema(required = true)]
     first_name: Option<String>,
+    #[schema(value_type = String)]
     status: MemberStatusChoice,
     deleted: bool,
     created_at: DateTime<Utc>,
