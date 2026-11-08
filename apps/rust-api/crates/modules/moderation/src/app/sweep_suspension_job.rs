@@ -25,7 +25,33 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: run_sweep_suspension ends every expired suspension and is idempotent"]
-    fn run_sweep_suspension_idempotent() {}
+    use chrono::Duration;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn run_sweep_suspension_idempotent() {
+        let Some(h) = Harness::with_db() else { return };
+        let now = h.clock.now();
+        let ended: Vec<_> = (0..3).map(|_| h.member("SUSPENDED")).collect();
+        for id in &ended {
+            h.set_state(id, "SUSPENDED", Some(now - Duration::minutes(5)));
+        }
+        let running = h.member("SUSPENDED");
+        h.set_state(&running, "SUSPENDED", Some(now + Duration::hours(1)));
+        let active = h.user();
+
+        h.cases.run_sweep_suspension().await.unwrap();
+        assert!(ended.iter().all(|i| h.status_of(i) == "ACTIVE"));
+        assert_eq!(h.status_of(&running), "SUSPENDED");
+        assert_eq!(h.status_of(&active), "ACTIVE");
+        let rows = h.audit_of("user.restore").len();
+        assert_eq!(rows, 3);
+
+        h.cases.run_sweep_suspension().await.unwrap();
+        assert_eq!(h.audit_of("user.restore").len(), rows);
+        h.clock.advance(Duration::hours(2));
+        h.cases.run_sweep_suspension().await.unwrap();
+        assert_eq!(h.status_of(&running), "ACTIVE");
+    }
 }

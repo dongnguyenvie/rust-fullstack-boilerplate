@@ -40,7 +40,46 @@ pub(super) async fn admin_claim_queue_item(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/claims answers its contract and the problem codes"]
-    fn admin_claim_queue_item_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_claim_queue_item_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, a_id) = admin(&h, "moderator", "a@example.test");
+        let (b, _) = admin(&h, "moderator", "b@example.test");
+        let r = h.report(&h.user(), &h.user(), "OPEN", 5);
+        let path = "/v1/admin/moderation/claims";
+        let body = |id: &str| json!({ "type": "REPORT", "id": id });
+        let (st, _) = on(&h, "POST", path, None, Some(body(&r.id))).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "POST", path, Some(&staff("nobody")), Some(body(&r.id))).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(&h, "POST", path, Some(&a), Some(body(&r.id))).await;
+        assert_eq!(st, 200, "{v}");
+        let c = &v["claim"];
+        assert_eq!((c["itemType"].as_str(), c["itemId"].as_str(), c["moderatorId"].as_str()), (Some("REPORT"), Some(r.id.as_str()), Some(a_id.as_str())));
+        assert_eq!(c["moderatorName"], "a@example.test");
+        assert!(c["claimedAt"].is_string() && c["expiresAt"].is_string());
+        // The holder refreshes; another moderator is told who has it.
+        let (st, _) = on(&h, "POST", path, Some(&a), Some(body(&r.id))).await;
+        assert_eq!(st, 200);
+        let (st, v) = on(&h, "POST", path, Some(&b), Some(body(&r.id))).await;
+        assert_eq!((st, code(&v)), (409, Some("CLAIMED")));
+        let (st, v) = on(&h, "POST", path, Some(&a), Some(body(&new_id()))).await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+        let (st, v) = on(&h, "POST", path, Some(&a), Some(body("not-a-uuid"))).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(&h, "POST", path, Some(&a), Some(json!({ "type": "FLAG", "id": r.id }))).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let closed = h.report(&h.user(), &h.user(), "DISMISSED", 5);
+        let (st, v) = on(&h, "POST", path, Some(&a), Some(body(&closed.id))).await;
+        assert_eq!((st, code(&v)), (409, Some("ALREADY_RESOLVED")));
+    }
 }

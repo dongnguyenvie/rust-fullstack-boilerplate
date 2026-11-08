@@ -52,7 +52,48 @@ pub(super) async fn admin_report(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/moderation/reports/{id} answers its contract and the problem codes"]
-    fn admin_report_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_report_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let (reporter, target) = (h.user(), h.user());
+        let r = h.report(&reporter, &target, "OPEN", 5);
+        h.reports.snapshots.lock().unwrap().insert(
+            r.id.clone(),
+            vec![crate::domain::SnapshotRow {
+                id: new_id(),
+                profile_snapshot: Some(json!({ "photos": [{ "photoId": "p1", "key": "photos/p1.jpg" }] })),
+                chat_snapshot: Some(json!({ "messages": [{ "id": "m1", "photo": { "key": "chat/m1.jpg" } }] })),
+                created_at: h.clock.now(),
+            }],
+        );
+        let path = format!("/v1/admin/moderation/reports/{}", r.id);
+        let (st, _) = on(&h, "GET", &path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", &path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        assert_eq!(h.audit_of("evidence.view").len(), 0);
+        let (st, v) = on(&h, "GET", &path, Some(&moderator), None).await;
+        assert_eq!(st, 200, "{v}");
+        let rep = &v["report"];
+        assert_eq!((rep["id"].as_str(), rep["reportedId"].as_str(), rep["reporterFirstName"].as_str()), (Some(r.id.as_str()), Some(target.as_str()), Some("Ann")));
+        let ev = &rep["evidence"][0];
+        assert_eq!(ev["photos"][0]["url"], "memory://test-bucket/photos/p1.jpg?get");
+        assert_eq!(ev["chatPhotos"][0]["url"], "memory://test-bucket/chat/m1.jpg?get");
+        assert!(rep["targetReports"].is_array() && rep["targetActions"].is_array());
+        assert_eq!(h.audit_of("evidence.view").len(), 1);
+        let (st, v) = on(&h, "GET", "/v1/admin/moderation/reports/not-a-uuid", Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(&h, "GET", &format!("/v1/admin/moderation/reports/{}", new_id()), Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+    }
 }

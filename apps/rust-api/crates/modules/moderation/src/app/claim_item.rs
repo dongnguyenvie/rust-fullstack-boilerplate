@@ -52,7 +52,62 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: claim takes 30 minutes, refreshes the own claim, CLAIMED for another's live one, 404, ALREADY_RESOLVED"]
-    fn admin_claim_queue_item_rules() {}
+    use chrono::Duration;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn admin_claim_queue_item_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b) = (h.staffer("a@example.test"), h.staffer("b@example.test"));
+        let (reporter, target) = (h.user(), h.user());
+        let report = h.report(&reporter, &target, "OPEN", 5);
+        let claim = h
+            .cases
+            .admin_claim_queue_item(&a, "REPORT", &report.id)
+            .await
+            .unwrap();
+        assert_eq!(claim.moderator_id, a);
+        assert_eq!(claim.moderator_name, "a@example.test");
+        assert_eq!(claim.expires_at - claim.claimed_at, Duration::minutes(30));
+        // The own claim is refreshed.
+        h.clock.advance(Duration::minutes(10));
+        let again = h
+            .cases
+            .admin_claim_queue_item(&a, "REPORT", &report.id)
+            .await
+            .unwrap();
+        assert_eq!(again.expires_at, h.clock.now() + Duration::minutes(30));
+        assert_eq!(h.claim_rows(&report.id).await, 1);
+        // Another moderator meets CLAIMED with the holder's email.
+        let err = h
+            .cases
+            .admin_claim_queue_item(&b, "REPORT", &report.id)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), "CLAIMED");
+        assert!(err.message().contains("a@example.test"));
+        // After the claim ran out, another moderator takes it.
+        h.clock.advance(Duration::minutes(31));
+        let taken = h
+            .cases
+            .admin_claim_queue_item(&b, "REPORT", &report.id)
+            .await
+            .unwrap();
+        assert_eq!(taken.moderator_id, b);
+        // An unknown item is 404, a closed report is ALREADY_RESOLVED.
+        let err = h
+            .cases
+            .admin_claim_queue_item(&a, "REPORT", &crate::app::testing::new_id())
+            .await
+            .unwrap_err();
+        assert_eq!(err.status(), 404);
+        let closed = h.report(&reporter, &target, "RESOLVED", 5);
+        let err = h
+            .cases
+            .admin_claim_queue_item(&a, "REPORT", &closed.id)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), "ALREADY_RESOLVED");
+    }
 }

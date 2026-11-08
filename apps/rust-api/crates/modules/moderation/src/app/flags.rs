@@ -95,7 +95,25 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: lift_auto_hide resolves the flag and reactivates a HIDDEN member only"]
-    fn lift_auto_hide_rules() {}
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn lift_auto_hide_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        // A hidden member is reactivated and the flag resolves.
+        let hidden = h.member("HIDDEN");
+        h.flag(&hidden, "AUTO_HIDDEN", "NORMAL", 5);
+        h.cases.lift_auto_hide(&hidden, "DISMISS").await;
+        assert_eq!(h.status_of(&hidden), "ACTIVE");
+        assert!(h.flags.rows.lock().unwrap().iter().all(|f| f.resolution.as_deref() == Some("DISMISS")));
+        // Another status stays: the flag resolves, nothing else changes.
+        for status in ["SUSPENDED", "BANNED", "ACTIVE"] {
+            let u = h.member(status);
+            h.flag(&u, "AUTO_HIDDEN", "NORMAL", 5);
+            h.cases.lift_auto_hide(&u, "DISMISS").await;
+            assert_eq!(h.status_of(&u), status);
+        }
+        assert!(h.flags.rows.lock().unwrap().iter().all(|f| f.resolved_at.is_some()));
+        assert_eq!(h.flags.resolved.lock().unwrap().len(), 4);
+    }
 }

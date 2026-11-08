@@ -225,7 +225,113 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: dismiss lifts auto-hide when none open, sanction closes every open report, 404, ALREADY_RESOLVED, NOTE_REQUIRED, ACTION_REQUIRED, CLAIMED, report.resolve audit row"]
-    fn admin_resolve_report_rules() {}
+    use rb_kernel_core::enums::{ModerationActionType as T, ReportDecision};
+
+    use super::{ResolveReportInput, SanctionInput};
+    use crate::app::Meta;
+    use crate::app::testing::{Harness, new_id};
+
+    const NOTE: &str = "a long enough note";
+
+    fn dismiss(id: &str, note: &str) -> ResolveReportInput {
+        ResolveReportInput {
+            report_id: id.to_owned(),
+            decision: ReportDecision::Dismiss,
+            dismiss_reason: None,
+            note: note.to_owned(),
+            action: None,
+        }
+    }
+
+    fn sanction(id: &str, action: Option<SanctionInput>) -> ResolveReportInput {
+        ResolveReportInput {
+            decision: ReportDecision::Action,
+            action,
+            ..dismiss(id, NOTE)
+        }
+    }
+
+    #[tokio::test]
+    async fn admin_resolve_report_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let meta = Meta::default();
+        let (a, b) = (h.staffer("a@example.test"), h.staffer("b@example.test"));
+        let reporter = h.user();
+
+        // 404, closed (before the note), NOTE_REQUIRED.
+        let e = h.cases.admin_resolve_report(&a, dismiss(&new_id(), NOTE), &meta).await.unwrap_err();
+        assert_eq!(e.status(), 404);
+        let t = h.user();
+        let done = h.report(&reporter, &t, "DISMISSED", 9);
+        let e = h.cases.admin_resolve_report(&a, dismiss(&done.id, "x"), &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "ALREADY_RESOLVED"));
+        let open = h.report(&reporter, &t, "OPEN", 8);
+        let e = h.cases.admin_resolve_report(&a, dismiss(&open.id, "short"), &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
+
+        // Another moderator's claim blocks; the holder is free to decide. An ACTION needs its action.
+        h.cases.admin_claim_queue_item(&a, "REPORT", &open.id).await.unwrap();
+        let e = h.cases.admin_resolve_report(&b, dismiss(&open.id, NOTE), &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, "CLAIMED"));
+        let e = h.cases.admin_resolve_report(&a, sanction(&open.id, None), &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "ACTION_REQUIRED"));
+        assert_eq!(h.audit_of("report.resolve").len(), 0);
+
+        // Dismissing the only open report lifts the auto-hide and drops the claim.
+        let hidden = h.member("HIDDEN");
+        h.flag(&hidden, "AUTO_HIDDEN", "NORMAL", 5);
+        let only = h.report(&reporter, &hidden, "OPEN", 7);
+        h.cases.admin_claim_queue_item(&a, "REPORT", &only.id).await.unwrap();
+        let mut input = dismiss(&only.id, NOTE);
+        input.dismiss_reason = Some("NOT_A_VIOLATION".into());
+        let item = h.cases.admin_resolve_report(&a, input, &meta).await.unwrap();
+        assert_eq!((item.status.as_str(), item.resolution.as_deref()), ("DISMISSED", Some("NOT_A_VIOLATION")));
+        assert_eq!(item.resolved_by.as_deref(), Some(a.as_str()));
+        assert_eq!(h.status_of(&hidden), "ACTIVE");
+        assert_eq!(h.claim_rows(&only.id).await, 0);
+        let rows = h.audit_of("report.resolve");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].entity_id.as_deref(), Some(only.id.as_str()));
+        let after = rows[0].after_state.as_ref().unwrap();
+        assert_eq!((after["status"].as_str(), after["note"].as_str()), (Some("DISMISSED"), Some(NOTE)));
+
+        // With another report open the target stays hidden until the last one closes; no reason
+        // means NO_ACTION.
+        let hidden = h.member("HIDDEN");
+        let (r1, r2) = (h.report(&reporter, &hidden, "OPEN", 6), h.report(&reporter, &hidden, "IN_REVIEW", 5));
+        let item = h.cases.admin_resolve_report(&a, dismiss(&r1.id, NOTE), &meta).await.unwrap();
+        assert_eq!(item.resolution.as_deref(), Some("NO_ACTION"));
+        assert_eq!(h.status_of(&hidden), "HIDDEN");
+        h.cases.admin_resolve_report(&a, dismiss(&r2.id, NOTE), &meta).await.unwrap();
+        assert_eq!(h.status_of(&hidden), "ACTIVE");
+
+        // A sanction closes every open report on the target and drops their claims.
+        let target = h.user();
+        let (r1, r2, r3) = (
+            h.report(&reporter, &target, "OPEN", 4),
+            h.report(&h.user(), &target, "OPEN", 3),
+            h.report(&h.user(), &target, "DISMISSED", 2),
+        );
+        h.cases.admin_claim_queue_item(&a, "REPORT", &r1.id).await.unwrap();
+        h.cases.admin_claim_queue_item(&b, "REPORT", &r2.id).await.unwrap();
+        let sanction_in = SanctionInput { kind: T::Suspend, reason: "SPAM".into(), days: Some(3) };
+        let item = h.cases.admin_resolve_report(&a, sanction(&r1.id, Some(sanction_in)), &meta).await.unwrap();
+        assert_eq!((item.status.as_str(), item.resolution.as_deref()), ("ACTIONED", Some("SUSPEND")));
+        assert_eq!(h.status_of(&target), "SUSPENDED");
+        let rows = h.reports.rows.lock().unwrap().clone();
+        let status = |id: &str| rows.iter().find(|r| r.id == id).unwrap().status.clone();
+        assert_eq!((status(&r1.id), status(&r2.id), status(&r3.id)), ("ACTIONED".into(), "ACTIONED".into(), "DISMISSED".into()));
+        assert_eq!(h.claim_rows(&r1.id).await + h.claim_rows(&r2.id).await, 0);
+        let actions = h.cases.admin_moderation_actions(&target).await.unwrap();
+        assert_eq!(actions.len(), 1);
+        assert_eq!(actions[0].report_id.as_deref(), Some(r1.id.as_str()));
+        assert_eq!(actions[0].actor_id.as_deref(), Some(a.as_str()));
+        let resolved = h.audit_of("report.resolve");
+        let last = resolved.last().unwrap().after_state.as_ref().unwrap();
+        assert_eq!(last["status"], "ACTIONED");
+        assert_eq!(last["closedReportIds"].as_array().unwrap().len(), 2);
+        assert_eq!(h.audit_of("user.suspend").len(), 1);
+        let e = h.cases.admin_resolve_report(&a, dismiss(&r2.id, NOTE), &meta).await.unwrap_err();
+        assert_eq!(e.code(), "ALREADY_RESOLVED");
+    }
 }

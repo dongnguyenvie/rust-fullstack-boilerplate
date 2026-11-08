@@ -84,7 +84,65 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: newest first on (created_at, id), INVALID_CURSOR, actor email"]
-    fn admin_ban_entries_rules() {}
+    use chrono::Duration;
+    use rb_kernel_core::PageInput;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::app::{AddBanEntryInput, Meta};
+
+    #[tokio::test]
+    async fn admin_ban_entries_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let staff = h.staffer("staff@example.test");
+        let meta = Meta::default();
+        // Far ahead of every other test and of earlier runs (one second per millisecond of real time):
+        // these are the newest entries of the table.
+        let wall = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_millis() as i64;
+        h.clock.advance(Duration::seconds(wall));
+        let mut ids = Vec::new();
+        for _ in 0..3 {
+            h.clock.advance(Duration::seconds(1));
+            let v = h
+                .cases
+                .admin_add_ban_entry(
+                    &staff,
+                    AddBanEntryInput {
+                        kind: "EMAIL".into(),
+                        value: format!("list.{}@example.test", new_id()),
+                        reason: "SPAM".into(),
+                        note: "a long enough note".into(),
+                    },
+                    &meta,
+                )
+                .await
+                .unwrap();
+            ids.push(v.entry.id);
+        }
+        let first = h
+            .cases
+            .admin_ban_entries(PageInput { first: 2, after: None })
+            .await
+            .unwrap();
+        let got: Vec<_> = first.data.iter().map(|v| v.entry.id.clone()).collect();
+        assert_eq!(got, vec![ids[2].clone(), ids[1].clone()]);
+        assert!(first.page_info.has_next_page);
+        assert!(!first.page_info.has_previous_page);
+        assert_eq!(first.data[0].actor_email.as_deref(), Some("staff@example.test"));
+        let second = h
+            .cases
+            .admin_ban_entries(PageInput { first: 1, after: first.page_info.end_cursor.clone() })
+            .await
+            .unwrap();
+        assert_eq!(second.data[0].entry.id, ids[0]);
+        assert!(second.page_info.has_previous_page);
+        let e = h
+            .cases
+            .admin_ban_entries(PageInput { first: 2, after: Some("%%%".into()) })
+            .await
+            .unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "INVALID_CURSOR"));
+    }
 }

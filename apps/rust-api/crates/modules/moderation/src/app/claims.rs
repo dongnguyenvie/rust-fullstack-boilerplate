@@ -95,7 +95,50 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: assert_free refuses a live claim of another moderator with CLAIMED and the holder's email"]
-    fn assert_free_rules() {}
+    use chrono::Duration;
+
+    use crate::app::testing::{Harness, new_id};
+
+    #[tokio::test]
+    async fn assert_free_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let holder = h.staffer("holder@example.test");
+        let other = new_id();
+        let item = new_id();
+        let now = h.clock.now();
+        let conn = h.db.conn();
+        h.cases
+            .repo
+            .take_claim(conn, "REPORT", &item, &holder, now + Duration::minutes(30), now)
+            .await
+            .unwrap();
+        let items = [item.clone()];
+        let err = h
+            .cases
+            .assert_free(h.db.conn(), &other, "REPORT", &items)
+            .await
+            .unwrap_err();
+        assert_eq!(err.code(), "CLAIMED");
+        assert_eq!(err.status(), 409);
+        assert!(err.message().contains("holder@example.test"));
+        // The holder, no items and another item type are free.
+        h.cases
+            .assert_free(h.db.conn(), &holder, "REPORT", &items)
+            .await
+            .unwrap();
+        h.cases
+            .assert_free(h.db.conn(), &other, "REPORT", &[])
+            .await
+            .unwrap();
+        h.cases
+            .assert_free(h.db.conn(), &other, "FLAG", &items)
+            .await
+            .unwrap();
+        // A claim that ran out holds nothing.
+        h.clock.advance(Duration::minutes(31));
+        h.cases
+            .assert_free(h.db.conn(), &other, "REPORT", &items)
+            .await
+            .unwrap();
+    }
 }

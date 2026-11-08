@@ -65,7 +65,25 @@ pub(super) async fn my_moderation_notices(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/moderation/notices answers its contract and the problem codes"]
-    fn my_moderation_notices_http() {}
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    #[tokio::test]
+    async fn my_moderation_notices_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (me, other) = (h.user(), h.user());
+        let warn = h.act(&me, T::Warn, None).await;
+        let (st, _) = on(&h, "GET", "/v1/moderation/notices", None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", "/v1/moderation/notices", Some(&me), None).await;
+        assert_eq!(st, 200);
+        assert_eq!(v["notices"].as_array().unwrap().len(), 1);
+        assert_eq!(v["notices"][0]["id"], warn.id);
+        assert_eq!(v["notices"][0]["type"], "WARN");
+        assert!(v["notices"][0]["createdAt"].is_string());
+        let (st, v) = on(&h, "GET", "/v1/moderation/notices", Some(&other), None).await;
+        assert_eq!((st, v["notices"].as_array().map(Vec::len)), (200, Some(0)));
+    }
 }

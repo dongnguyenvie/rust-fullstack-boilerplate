@@ -17,7 +17,34 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job: run_sweep_claims deletes the claims that expired and keeps the live ones"]
-    fn run_sweep_claims_rules() {}
+    use chrono::Duration;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn run_sweep_claims_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        // Ten years back, so the sweep reaches no claim of a test running at the same time.
+        h.clock.advance(Duration::days(-3650));
+        let a = h.staffer("a@example.test");
+        let (reporter, target) = (h.user(), h.user());
+        let old = h.report(&reporter, &target, "OPEN", 5);
+        h.cases
+            .admin_claim_queue_item(&a, "REPORT", &old.id)
+            .await
+            .unwrap();
+        h.clock.advance(Duration::minutes(20));
+        let live = h.report(&reporter, &target, "OPEN", 5);
+        h.cases
+            .admin_claim_queue_item(&a, "REPORT", &live.id)
+            .await
+            .unwrap();
+        // The first claim ran out 10 minutes ago, the second has 30 left.
+        h.clock.advance(Duration::minutes(15));
+        h.cases.run_sweep_claims().await.unwrap();
+        assert_eq!(h.claim_rows(&old.id).await, 0);
+        assert_eq!(h.claim_rows(&live.id).await, 1);
+        h.cases.run_sweep_claims().await.unwrap();
+        assert_eq!(h.claim_rows(&live.id).await, 1);
+    }
 }

@@ -91,7 +91,55 @@ pub(super) async fn admin_appeal_queue(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/moderation/appeals answers its contract and the problem codes"]
-    fn admin_appeal_queue_http() {}
+    use serde_json::Value;
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::{admin, on, staff};
+    use rb_kernel_core::enums::ModerationActionType as T;
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_appeal_queue_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let user = h.user();
+        let ban = h.act(&user, T::Ban, None).await;
+        let id = h.appeal(&ban).await;
+        let path = "/v1/admin/moderation/appeals";
+        let (st, _) = on(&h, "GET", path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "GET", path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+
+        // The queue is shared with other tests: walk it until the appeal shows.
+        let mut after = None::<String>;
+        let mut found = None;
+        for _ in 0..200 {
+            let q = after.as_ref().map_or("?first=100".to_owned(), |a| format!("?first=100&after={a}"));
+            let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
+            assert_eq!(st, 200, "{v}");
+            found = found.or_else(|| v["data"].as_array().unwrap().iter().find(|e| e["id"] == id).cloned());
+            if found.is_some() || v["pageInfo"]["hasNextPage"] != true {
+                break;
+            }
+            after = v["pageInfo"]["endCursor"].as_str().map(str::to_owned);
+        }
+        let a = found.expect("the appeal is queued");
+        assert_eq!((a["status"].as_str(), a["userId"].as_str(), a["userStatus"].as_str()), (Some("PENDING"), Some(user.as_str()), Some("BANNED")));
+        assert_eq!(a["action"]["type"], "BAN");
+        assert!(a["message"].is_string() && a["reports"].is_array());
+
+        for q in ["?first=0", "?first=101", "?status=BOGUS"] {
+            let (st, v) = on(&h, "GET", &format!("{path}{q}"), Some(&moderator), None).await;
+            assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")), "{q}");
+        }
+        let (st, v) = on(&h, "GET", &format!("{path}?status=UPHELD&first=1"), Some(&moderator), None).await;
+        assert_eq!(st, 200);
+        assert!(v["data"].as_array().unwrap().iter().all(|e| e["status"] == "UPHELD"));
+        let (st, v) = on(&h, "GET", &format!("{path}?after=%25%25%25"), Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (400, Some("INVALID_CURSOR")));
+    }
 }

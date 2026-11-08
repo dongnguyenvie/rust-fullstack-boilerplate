@@ -63,7 +63,39 @@ pub(super) async fn admin_remove_ban_entry(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/ban-entries/{id}/remove answers {ok:true}, NOTE_REQUIRED, 404"]
-    fn admin_remove_ban_entry_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on};
+
+    const NOTE: &str = "a long enough note";
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_remove_ban_entry_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (adm, _) = admin(&h, "admin", "admin@example.test");
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let (_, added) = on(&h, "POST", "/v1/admin/moderation/ban-entries", Some(&adm),
+            Some(json!({ "kind": "EMAIL", "value": format!("rm.{}@example.test", new_id()), "reason": "SPAM", "note": NOTE }))).await;
+        let id = added["entry"]["id"].as_str().unwrap().to_owned();
+        let path = format!("/v1/admin/moderation/ban-entries/{id}/remove");
+        let (st, _) = on(&h, "POST", &path, None, Some(json!({ "note": NOTE }))).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "POST", &path, Some(&moderator), Some(json!({ "note": NOTE }))).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": "short" }))).await;
+        assert_eq!((st, code(&v)), (400, Some("NOTE_REQUIRED")));
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": NOTE }))).await;
+        assert_eq!((st, v), (200, json!({ "ok": true })));
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": NOTE }))).await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+        let (st, v) = on(&h, "POST", "/v1/admin/moderation/ban-entries/not-a-uuid/remove", Some(&adm), Some(json!({ "note": NOTE }))).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(&h, "POST", &path, Some(&adm), Some(json!({ "note": "x".repeat(2001) }))).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+    }
 }

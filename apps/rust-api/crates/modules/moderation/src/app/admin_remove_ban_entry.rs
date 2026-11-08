@@ -65,7 +65,68 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: NOTE_REQUIRED, 404, deletes the entry and audits ban_list.remove"]
-    fn admin_remove_ban_entry_rules() {}
+    use crate::app::testing::{Harness, new_id};
+    use crate::app::{AddBanEntryInput, Meta};
+
+    #[tokio::test]
+    async fn admin_remove_ban_entry_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let staff = h.staffer("staff@example.test");
+        let meta = Meta::default();
+        let added = h
+            .cases
+            .admin_add_ban_entry(
+                &staff,
+                AddBanEntryInput {
+                    kind: "EMAIL".into(),
+                    value: format!("rm.{}@example.test", new_id()),
+                    reason: "SPAM".into(),
+                    note: "a long enough note".into(),
+                },
+                &meta,
+            )
+            .await
+            .unwrap();
+        let id = added.entry.id.clone();
+        let e = h.cases.admin_remove_ban_entry(&staff, &id, "short", &meta).await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (400, "NOTE_REQUIRED"));
+        for bad in ["not-an-id".to_owned(), new_id()] {
+            let e = h
+                .cases
+                .admin_remove_ban_entry(&staff, &bad, "a long enough note", &meta)
+                .await
+                .unwrap_err();
+            assert_eq!(e.status(), 404, "{bad}");
+        }
+        assert!(h.audit_of("ban_list.remove").is_empty());
+        h.cases
+            .admin_remove_ban_entry(&staff, &id, "a long enough note", &meta)
+            .await
+            .unwrap();
+        let rows = h.audit_of("ban_list.remove");
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].entity_id.as_deref(), Some(id.as_str()));
+        let e = h
+            .cases
+            .admin_remove_ban_entry(&staff, &id, "a long enough note", &meta)
+            .await
+            .unwrap_err();
+        assert_eq!(e.status(), 404);
+        // Listing the value again makes a new entry: the first one is gone.
+        let again = h
+            .cases
+            .admin_add_ban_entry(
+                &staff,
+                AddBanEntryInput {
+                    kind: "EMAIL".into(),
+                    value: "other-value@example.test".into(),
+                    reason: "SPAM".into(),
+                    note: "a long enough note".into(),
+                },
+                &meta,
+            )
+            .await
+            .unwrap();
+        assert_ne!(again.entry.id, id);
+    }
 }

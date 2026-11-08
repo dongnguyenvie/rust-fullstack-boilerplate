@@ -49,7 +49,36 @@ pub(super) async fn admin_dismiss_flag(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/moderation/flags/{id}/dismiss answers its contract and the problem codes"]
-    fn admin_dismiss_flag_http() {}
+    use serde_json::Value;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::{admin, on, staff};
+
+    fn code(v: &Value) -> Option<&str> {
+        v["code"].as_str()
+    }
+
+    #[tokio::test]
+    async fn admin_dismiss_flag_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (moderator, _) = admin(&h, "moderator", "mod@example.test");
+        let hidden = h.member("HIDDEN");
+        let f = h.flag(&hidden, "AUTO_HIDDEN", "NORMAL", 5);
+        let path = format!("/v1/admin/moderation/flags/{}/dismiss", f.id);
+        let (st, _) = on(&h, "POST", &path, None, None).await;
+        assert_eq!(st, 401);
+        let (st, v) = on(&h, "POST", &path, Some(&staff("nobody")), None).await;
+        assert_eq!((st, code(&v)), (403, Some("PERMISSION_REQUIRED")));
+        let (st, v) = on(&h, "POST", &path, Some(&moderator), None).await;
+        assert_eq!(st, 200, "{v}");
+        assert_eq!((v["flag"]["id"].as_str(), v["flag"]["resolution"].as_str()), (Some(f.id.as_str()), Some("DISMISS")));
+        assert!(v["flag"]["resolvedAt"].is_string());
+        assert_eq!(h.status_of(&hidden), "ACTIVE");
+        let (st, v) = on(&h, "POST", &path, Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (409, Some("ALREADY_RESOLVED")));
+        let (st, v) = on(&h, "POST", "/v1/admin/moderation/flags/not-a-uuid/dismiss", Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (422, Some("VALIDATION_FAILED")));
+        let (st, v) = on(&h, "POST", &format!("/v1/admin/moderation/flags/{}/dismiss", new_id()), Some(&moderator), None).await;
+        assert_eq!((st, code(&v)), (404, Some("NOT_FOUND")));
+    }
 }

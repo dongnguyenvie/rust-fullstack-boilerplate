@@ -61,7 +61,42 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: counts per report status, auto-hidden, open flags, pending appeals and the caller's live claims"]
-    fn admin_moderation_queue_counts_rules() {}
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn admin_moderation_queue_counts_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let (a, b) = (h.staffer("a@example.test"), h.staffer("b@example.test"));
+        let (reporter, target) = (h.user(), h.user());
+        let r1 = h.report(&reporter, &target, "OPEN", 30);
+        let r2 = h.report(&reporter, &target, "OPEN", 20);
+        h.report(&reporter, &target, "IN_REVIEW", 10);
+        h.report(&reporter, &target, "DISMISSED", 5);
+        h.reports.hidden.lock().unwrap().insert(target.clone());
+        *h.reports.open_flags.lock().unwrap() = 7;
+        let before = h.cases.admin_moderation_queue_counts(&a).await.unwrap();
+        // The appeal count reads the whole table, which other tests change: only a floor holds.
+        let sus = h.act(&target, rb_kernel_core::enums::ModerationActionType::Suspend, Some(3)).await;
+        h.appeal(&sus).await;
+        h.cases.admin_claim_queue_item(&a, "REPORT", &r1.id).await.unwrap();
+        h.cases.admin_claim_queue_item(&a, "REPORT", &r2.id).await.unwrap();
+        let mine = h.cases.admin_moderation_queue_counts(&a).await.unwrap();
+        let count = |v: &crate::app::QueueCountsView, s: &str| {
+            v.reports_by_status.iter().find(|c| c.status == s).unwrap().count
+        };
+        assert_eq!(count(&mine, "OPEN"), 2);
+        assert_eq!(count(&mine, "IN_REVIEW"), 1);
+        assert_eq!(count(&mine, "DISMISSED"), 1);
+        assert_eq!(count(&mine, "ACTIONED"), 0);
+        assert_eq!(mine.auto_hidden, 1);
+        assert_eq!(mine.open_flags, 7);
+        assert_eq!(mine.oldest_open_report_at, Some(r1.created_at));
+        assert_eq!(mine.my_claims, 2);
+        assert!(mine.pending_appeals >= 1);
+        assert_eq!(before.my_claims, 0);
+        // Another moderator holds none; a claim that ran out no longer counts.
+        assert_eq!(h.cases.admin_moderation_queue_counts(&b).await.unwrap().my_claims, 0);
+        h.clock.advance(chrono::Duration::minutes(31));
+        assert_eq!(h.cases.admin_moderation_queue_counts(&a).await.unwrap().my_claims, 0);
+    }
 }
