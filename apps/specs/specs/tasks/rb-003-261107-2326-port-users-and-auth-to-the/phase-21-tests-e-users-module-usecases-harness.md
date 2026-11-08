@@ -3,7 +3,7 @@ title: "RB-3.21 Tests E: users module UseCases harness and the remaining users u
 id: RB-3.21
 kind: phase
 plan: RB-3
-status: in-progress
+status: blocked
 area: test
 model: sonnet
 brainstorm: no
@@ -16,7 +16,7 @@ created: 2026-11-08
 updated: "2026-11-08"
 order: 21
 started: "2026-11-08"
-started_at: "2026-11-08T08:25:11.582Z"
+minutes: 9
 ---
 
 # RB-3.21 Tests E: users module UseCases harness and the remaining users unit stubs
@@ -70,3 +70,4 @@ Environment: the worktree has no `node_modules`, so `pnpm format:check` (prettie
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → blocked (Nolan): 20 Postgres-only users stubs left; no test database reachable (see Notes)
