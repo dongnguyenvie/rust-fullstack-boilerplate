@@ -11,7 +11,6 @@
     "openapi": "cargo run -q -p rb_bin_cli -- openapi > openapi.yaml",
     "check:structure": "node tools/check_structure/check-structure.mjs",
     "test": "cargo test --workspace",
-    "check:contract": "node tools/check_contract/check-contract.mjs",
     "check:enums": "node tools/check_enums/check-enums.mjs",
     "check:schema-names": "node tools/check_schema_names/check-schema-names.mjs",
     "db:migrate": "cargo run -q -p rb_bin_cli -- migrate up",

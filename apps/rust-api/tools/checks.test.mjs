@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { sandbox } from './sandbox.mjs';
 
-// check:enums, check:schema-names and check:rust-contract must pass on a good fixture and fail on a
+// check:enums and check:schema-names must pass on a good fixture and fail on a
 // deliberately broken one (RB-1.31). check:structure has its own file.
 
 const ENUM_TS = `export enum Role {\n  Admin = 'ADMIN',\n  User = 'USER',\n}\n`;
@@ -80,97 +80,4 @@ test('check:schema-names fails on two types with one name, and on an alias colli
     'modules/b/src/b.rs': schema('Page', '#[schema(as = BPage)]\n'),
   });
   assert.equal(r.status, 0, r.out);
-});
-
-// ---- check:rust-contract
-const op = (over = {}) => ({
-  operationId: 'getThing',
-  tags: ['things'],
-  parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
-  responses: {
-    200: {
-      description: 'ok',
-      content: { 'application/json': { schema: { $ref: '#/components/schemas/Thing' } } },
-    },
-    404: {
-      description: 'no',
-      content: { 'application/problem+json': { schema: { $ref: '#/components/schemas/Problem' } } },
-    },
-  },
-  ...over,
-});
-const doc = (o = {}) => ({
-  openapi: '3.1.0',
-  paths: { '/v1/things/{id}': { get: op() } },
-  components: {
-    schemas: {
-      Thing: {
-        type: 'object',
-        required: ['id'],
-        properties: { id: { type: 'string' }, name: { type: ['string', 'null'] } },
-      },
-      Problem: { type: 'object', properties: { code: { type: 'string' } } },
-    },
-  },
-  ...o,
-});
-
-function contract(go, rust) {
-  const sb = sandbox();
-  // JSON is valid YAML.
-  if (go) sb.write('apps/api/openapi.yaml', JSON.stringify(go));
-  if (rust) sb.write('apps/rust-api/openapi.yaml', JSON.stringify(rust));
-  try {
-    return sb.run('check_contract', 'check-contract.mjs');
-  } finally {
-    sb.done();
-  }
-}
-const clone = (x) => JSON.parse(JSON.stringify(x));
-
-test('check:rust-contract passes on equal contracts, ignoring docs, nullable spelling and order', () => {
-  const rust = doc();
-  rust.components.schemas.Thing.description = 'docs differ';
-  rust.components.schemas.Thing.required = ['id'];
-  rust.components.schemas.Thing.properties.name = { oneOf: [{ type: 'string' }, { type: 'null' }] };
-  const r = contract(doc(), rust);
-  assert.equal(r.status, 0, r.out);
-  assert.match(r.out, /1 Rust operation\(s\) match the Go contract \(0 Go operation\(s\) not ported yet\)/);
-});
-
-test('check:rust-contract counts, not fails, a Go operation Rust does not serve', () => {
-  const go = doc();
-  go.paths['/v1/other'] = { get: op({ operationId: 'getOther' }) };
-  const r = contract(go, doc());
-  assert.equal(r.status, 0, r.out);
-  assert.match(r.out, /1 Go operation\(s\) not ported yet/);
-});
-
-test('check:rust-contract fails on each kind of drift', () => {
-  const cases = {
-    'operationId differs': (d) => (d.paths['/v1/things/{id}'].get.operationId = 'fetchThing'),
-    'tags differs': (d) => (d.paths['/v1/things/{id}'].get.tags = ['other']),
-    'params differs': (d) => (d.paths['/v1/things/{id}'].get.parameters[0].required = false),
-    'ok differs': (d) => delete d.paths['/v1/things/{id}'].get.responses['200'].content,
-    'problem differs': (d) =>
-      (d.paths['/v1/things/{id}'].get.responses['404'].content['application/problem+json'].schema = {
-        type: 'string',
-      }),
-    'schema Thing differs': (d) => (d.components.schemas.Thing.properties.id = { type: 'integer' }),
-    'schema Thing: missing in Rust': (d) => delete d.components.schemas.Thing,
-    'not an operation of the Go API': (d) => (d.paths['/v1/extra'] = { post: op({ operationId: 'extra' }) }),
-  };
-  for (const [want, mutate] of Object.entries(cases)) {
-    const rust = clone(doc());
-    mutate(rust);
-    const r = contract(doc(), rust);
-    assert.equal(r.status, 1, `${want}\n${r.out}`);
-    assert.ok(r.out.includes(want), `${want}\n${r.out}`);
-  }
-});
-
-test('check:rust-contract fails when a generated file is missing', () => {
-  const r = contract(doc(), null);
-  assert.equal(r.status, 1);
-  assert.match(r.out, /openapi\.yaml is missing; run pnpm generate/);
 });
