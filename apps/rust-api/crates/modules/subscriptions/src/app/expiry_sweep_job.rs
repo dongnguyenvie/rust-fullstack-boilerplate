@@ -192,7 +192,6 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "RB-7.18 fix: expiry sweep never publishes subscriptions.ended (the plan before is read after the entitlement is due, so it is already FREE)"]
     async fn expiry_sweep_publishes_ended() {
         let Some(h) = Harness::with_db() else { return };
         let u = h.user();
