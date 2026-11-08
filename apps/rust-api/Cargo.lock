@@ -3915,6 +3915,7 @@ dependencies = [
  "async-trait",
  "axum",
  "chrono",
+ "rb_infra_cache",
  "rb_infra_events",
  "rb_infra_observability",
  "rb_infra_queue",
