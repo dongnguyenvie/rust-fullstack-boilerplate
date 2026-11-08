@@ -3,18 +3,21 @@ title: "RB-5.1 Module files: presigned uploads, confirmation, orphan cleanup, fi
 id: RB-5.1
 kind: phase
 plan: RB-5
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-5-1
 blocked_by: []
 specs: [ENG-342]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 1
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 4
 ---
 
 # RB-5.1 Module files: presigned uploads, confirmation, orphan cleanup, files provider
@@ -70,7 +73,15 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Lines outside *Files owned* (generator, coordinator merges with RB-5.3): `crates/app/src/modules/mod.rs` (`mod files;` + `files::module(deps),`), `crates/app/Cargo.toml` (`rb_mod_files`), `Cargo.lock`.
+- Go layout mirrored: key `files/<userId>/<feature lowercase>[/<folder>]/<uuid><safe ext>`; presign TTL = request `expiresIn` (60..3600) else `S3_PRESIGN_TTL_S` (default 900 s, 15 min if 0); caps 10 MiB photo, 5 MiB support screenshot, 20 MiB request; types jpeg/png/webp/heic (+ pdf/docx accepted by the type check, refused for the photo features); public only for PROFILE_PHOTO; confirm HEADs the object (size and content type must equal the row, else `FILE_MISMATCH`). Job `files.cleanup-orphans` cron `0 * * * *` (UTC), batch 100, age 24 h.
+- `FilesProvider` (`rb_mod_files::FilesProvider`, `FilesModule::provider()`): presign, confirm, get, attach, release, read_url over DTOs in `rb_mod_files_port` (`FileRef`, `PresignRequest`, `UploadRef`). No `TODO(RB-5.1)` existed on the base, so no adapter was written; RB-5.2 and RB-7 adapt it in `crates/app/src/adapters/<consumer>_files.rs`.
+- Tests needed: unit create_presigned_upload (caps, types, key, public), confirm_file_upload (HEAD mismatch, missing, already confirmed, lost race), run_cleanup_orphans (idempotent, claimed meanwhile); repo PgFiles conditional status moves; http both operations (201 / 200, problem codes).
+
 - The generator adds one line to `crates/app/src/modules/mod.rs` and the dependency in `rb_app`; RB-5.3 runs beside this phase and adds its own: list the lines here, the coordinator merges both.
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 4m: files module: presigned upload, confirm, orphan cleanup job, FilesProvider and files_port; gates:rust and contract green
