@@ -10,7 +10,7 @@ brainstorm: no
 priority: P1
 owner:
 branch:
-blocked_by: [RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-3.12, RB-4.9]
+blocked_by: [RB-4.1, RB-4.2, RB-4.3, RB-4.4, RB-4.5, RB-3.12, RB-4.9, RB-4.10]
 specs: [ENG-592, ENG-593]
 created: 2026-11-07
 updated: "2026-11-08"
@@ -67,3 +67,4 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 ## Log
 
 - 2026-11-08 waiting for RB-4.9 too
+- 2026-11-08 waiting for RB-4.10 too
