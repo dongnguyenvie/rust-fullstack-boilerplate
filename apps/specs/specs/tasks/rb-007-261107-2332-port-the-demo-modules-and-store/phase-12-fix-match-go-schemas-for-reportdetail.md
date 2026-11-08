@@ -3,19 +3,22 @@ title: "RB-7.12 Fix: Match Go schemas for ReportDetail, Evidence, FlagItem"
 id: RB-7.12
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-12
 blocked_by: []
 fixes: RB-7.9
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 12
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 0
 ---
 
 # RB-7.12 Fix: Match Go schemas for ReportDetail, Evidence, FlagItem
@@ -46,3 +49,6 @@ Plan: [RB-7](./plan) · found by [RB-7.9](./phase-09-tests-a-demo-modules-contra
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 0m: ReportDetail is a flat object (fields inlined); Evidence/FlagItem free-form fields untyped. Contract checker folds huma's type "" and nullable-on-untyped. Remaining contract diffs (admin users/metrics/AuditEntry) belong to other phases.
