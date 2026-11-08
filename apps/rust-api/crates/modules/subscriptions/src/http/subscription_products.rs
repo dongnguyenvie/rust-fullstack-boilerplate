@@ -53,7 +53,25 @@ pub(super) async fn subscription_products(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/subscriptions/products lists bp_premium_1m, 6m and 12m with plan PREMIUM and their months"]
-    fn subscription_products_http() {}
+    use serde_json::json;
+
+    use crate::app::testing::*;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn subscription_products_http() {
+        let h = Harness::new();
+        let path = "/v1/subscriptions/products";
+        assert_eq!(on(&h, "GET", path, None, None).await.0, 401);
+        let (s, b) = on(&h, "GET", path, Some(&h.user()), None).await;
+        assert_eq!(s, 200);
+        assert_eq!(
+            b,
+            json!({"products": [
+                {"productId": "bp_premium_1m", "plan": "PREMIUM", "periodMonths": 1},
+                {"productId": "bp_premium_6m", "plan": "PREMIUM", "periodMonths": 6},
+                {"productId": "bp_premium_12m", "plan": "PREMIUM", "periodMonths": 12},
+            ]})
+        );
+    }
 }

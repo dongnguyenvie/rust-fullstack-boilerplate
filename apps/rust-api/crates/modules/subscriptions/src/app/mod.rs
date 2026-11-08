@@ -14,6 +14,8 @@ mod reconcile_job;
 mod restore_purchases;
 mod store_notifications;
 mod subscription_products;
+#[cfg(test)]
+pub(crate) mod testing;
 
 pub use entitlements::Entitlements;
 pub use google_play::PlayPush;

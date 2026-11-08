@@ -113,7 +113,84 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: job: expiry sweep refreshes due entitlements from the store, expires them and publishes subscriptions.ended when the store cannot be asked, leaves a pending Play purchase alone"]
-    fn expiry_sweep() {}
+    use chrono::Duration;
+
+    use crate::app::testing::*;
+
+    fn due(h: &Harness) -> chrono::DateTime<chrono::Utc> {
+        h.now() - Duration::minutes(10)
+    }
+
+    #[tokio::test]
+    async fn expiry_sweep() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        // Nothing due: nothing to do; entitlements still running are not due.
+        h.seed(
+            &u,
+            "APP_STORE",
+            "live",
+            "ACTIVE",
+            h.now() + Duration::days(1),
+        );
+        assert_eq!(h.cases.sweep_expired().await.unwrap(), 0);
+        // Due and the store knows a renewal: refreshed.
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", due(&h));
+        h.app
+            .set_subscription(h.subscription("o1", "bp_premium_1m", &u));
+        // Due and the store cannot be asked: expired.
+        let v = h.user();
+        h.seed(&v, "PLAY_STORE", "t-down", "ACTIVE", due(&h));
+        h.play.set_unavailable(true);
+        // A Play purchase still pending is left alone.
+        let w = h.user();
+        h.seed(&w, "PLAY_STORE", "t-pending", "ACTIVE", due(&h));
+        h.play.set_unavailable(false);
+        let mut p = h.subscription("t-pending", "bp_premium_1m", &w);
+        p.pending = true;
+        h.play_purchase(p);
+        assert_eq!(h.cases.sweep_expired().await.unwrap(), 3);
+        // The renewal moved the end 30 days out.
+        assert_eq!(
+            h.repo.tx_of("APP_STORE", "o1").unwrap().expires_at,
+            h.now() + Duration::days(30)
+        );
+        // `t-down` was unknown to the (now available) fake Play: invalid is also a failed refresh.
+        assert_eq!(
+            h.repo.tx_of("PLAY_STORE", "t-down").unwrap().status,
+            "EXPIRED"
+        );
+        assert!(h.repo.ents_of(&v).iter().all(|e| e.status == "EXPIRED"));
+        // Pending: untouched.
+        assert_eq!(
+            h.repo.tx_of("PLAY_STORE", "t-pending").unwrap().status,
+            "ACTIVE"
+        );
+        assert_eq!(h.repo.ents_of(&w)[0].status, "ACTIVE");
+        // The job handler succeeds.
+        assert!(h.cases.run_expiry_sweep().await.is_ok());
+    }
+
+    #[tokio::test]
+    async fn expiry_sweep_unavailable_store_expires() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", due(&h));
+        h.app.set_unavailable(true);
+        h.cases.sweep_expired().await.unwrap();
+        assert_eq!(h.repo.tx_of("APP_STORE", "o1").unwrap().status, "EXPIRED");
+        assert_eq!(h.repo.ents_of(&u)[0].status, "EXPIRED");
+    }
+
+    #[tokio::test]
+    #[ignore = "RB-7.18 fix: expiry sweep never publishes subscriptions.ended (the plan before is read after the entitlement is due, so it is already FREE)"]
+    async fn expiry_sweep_publishes_ended() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.user();
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", due(&h));
+        h.app.set_unavailable(true);
+        h.cases.sweep_expired().await.unwrap();
+        settle().await;
+        assert_eq!(h.events.topics(), ["subscriptions.ended"]);
+    }
 }

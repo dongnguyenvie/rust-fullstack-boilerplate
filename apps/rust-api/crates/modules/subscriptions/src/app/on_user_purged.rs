@@ -22,7 +22,32 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: listener: users.purged deletes the member's entitlements and store transactions and drops the cached plan"]
-    fn on_user_purged() {}
+    use rb_infra_cache::Cache;
+    use rb_kernel_core::enums::SubscriptionTier;
+
+    use crate::app::testing::*;
+
+    #[tokio::test]
+    async fn on_user_purged() {
+        let Some(h) = Harness::with_db() else { return };
+        let (u, keep) = (h.user(), h.user());
+        let in_a_day = h.now() + chrono::Duration::days(1);
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", in_a_day);
+        h.seed(&keep, "APP_STORE", "o2", "ACTIVE", in_a_day);
+        assert_eq!(
+            h.ent.plan_of(h.db.conn(), &u).await.unwrap(),
+            SubscriptionTier::Premium
+        );
+        let cached = format!("entitlements:{u}");
+        assert!(h.cache.get(&cached).await.unwrap().is_some());
+        h.cases.on_user_purged(&u).await.unwrap();
+        assert!(h.repo.ents_of(&u).is_empty());
+        assert!(h.repo.tx_of("APP_STORE", "o1").is_none());
+        assert!(h.cache.get(&cached).await.unwrap().is_none());
+        // Other members are untouched.
+        assert_eq!(h.repo.ents_of(&keep).len(), 1);
+        assert!(h.repo.tx_of("APP_STORE", "o2").is_some());
+        // A purge of a member with nothing is fine.
+        h.cases.on_user_purged(&new_id()).await.unwrap();
+    }
 }

@@ -32,3 +32,6 @@ rb_mod_users_port = { path = "../users_port" }
 [dev-dependencies]
 rb_kernel_testkit = { path = "../../kernel/testkit" }
 tokio = { workspace = true, features = ["test-util"] }
+rb_infra_cache = { path = "../../infra/cache", features = ["memory"] }
+rb_infra_storeverify = { path = "../../infra/storeverify", default-features = false, features = ["fake"] }
+tower.workspace = true

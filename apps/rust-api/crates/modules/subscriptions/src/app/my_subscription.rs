@@ -83,7 +83,56 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: my_subscription: FREE with nulls; PREMIUM from a store purchase with status, expiry, willRenew only while ACTIVE and auto-renewing, store, management URL, isTrial and source STORE"]
-    fn my_subscription_cases() {}
+    use chrono::Duration;
+
+    use crate::app::testing::*;
+
+    #[tokio::test]
+    async fn my_subscription_cases() {
+        let h = Harness::new();
+        let u = h.user();
+        // FREE with nulls.
+        let s = h.cases.my_subscription(&u).await.unwrap();
+        assert_eq!(s.plan, "FREE");
+        assert!(s.status.is_none() && s.expires_at.is_none() && s.store.is_none());
+        assert!(s.management_url.is_none() && s.source.is_none());
+        assert!(!s.will_renew && !s.is_trial);
+        // PREMIUM from an App Store purchase.
+        let end = h.now() + Duration::days(7);
+        h.seed(&u, "APP_STORE", "o1", "ACTIVE", end);
+        h.ent.invalidate(&u).await;
+        let s = h.cases.my_subscription(&u).await.unwrap();
+        assert_eq!(s.plan, "PREMIUM");
+        assert_eq!(s.status.as_deref(), Some("ACTIVE"));
+        assert_eq!(s.expires_at, Some(end));
+        assert!(s.will_renew);
+        assert_eq!(s.store.as_deref(), Some("APP_STORE"));
+        assert_eq!(
+            s.management_url.as_deref(),
+            Some("https://apps.apple.com/account/subscriptions")
+        );
+        assert_eq!(s.source.as_deref(), Some("STORE"));
+        assert!(!s.is_trial);
+        // willRenew only while auto-renewing; isTrial from the purchase.
+        {
+            let mut st = h.repo.state();
+            st.txs[0].auto_renew = false;
+            st.txs[0].is_trial = true;
+        }
+        let s = h.cases.my_subscription(&u).await.unwrap();
+        assert!(!s.will_renew && s.is_trial);
+        // GRACE is not renewing even when auto-renew is on.
+        let v = h.user();
+        h.seed(&v, "PLAY_STORE", "t1", "GRACE", end);
+        let s = h.cases.my_subscription(&v).await.unwrap();
+        assert_eq!(
+            (s.plan.as_str(), s.status.as_deref()),
+            ("PREMIUM", Some("GRACE"))
+        );
+        assert!(!s.will_renew);
+        assert_eq!(
+            s.management_url.as_deref(),
+            Some("https://play.google.com/store/account/subscriptions")
+        );
+    }
 }

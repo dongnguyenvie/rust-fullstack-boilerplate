@@ -152,15 +152,194 @@ impl SubscriptionsProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: provider: compute_metrics answers the ACTIVE_SUBSCRIPTIONS total then one row per plan, REVENUE per store and currency of production purchases, skipping unpriced ones"]
-    fn compute_metrics() {}
+    use chrono::Duration;
+    use rb_kernel_core::enums::{AdminMetric, SubscriptionTier};
 
-    #[test]
-    #[ignore = "test ticket: provider: admin_section is FREE with nulls without a current entitlement, else its plan, expiry and status; export lists purchases and entitlements oldest first"]
-    fn admin_section_export() {}
+    use super::MetricRow;
+    use crate::app::PlanCount;
+    use crate::app::RevenueRow;
+    use crate::app::testing::*;
 
-    #[test]
-    #[ignore = "test ticket: provider: paid_among keeps the members with a current entitlement, of the tier when given"]
-    fn paid_among() {}
+    fn row(metric: AdminMetric, dim: &[(&str, &str)], value: f64) -> MetricRow {
+        MetricRow {
+            metric,
+            dimensions: dim
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            value,
+        }
+    }
+
+    #[tokio::test]
+    async fn compute_metrics() {
+        let h = Harness::new();
+        let p = h.provider();
+        assert_eq!(
+            p.metrics(),
+            [AdminMetric::ActiveSubscriptions, AdminMetric::Revenue]
+        );
+        // Nothing: a zero total only.
+        let rows = p
+            .compute_metrics("2026-11-08", h.now(), h.now())
+            .await
+            .unwrap();
+        assert_eq!(rows, [row(AdminMetric::ActiveSubscriptions, &[], 0.0)]);
+        {
+            let mut s = h.repo.state();
+            s.plan_counts = vec![
+                PlanCount {
+                    plan: "PREMIUM".into(),
+                    value: 3,
+                },
+                PlanCount {
+                    plan: "PLUS".into(),
+                    value: 2,
+                },
+            ];
+            s.revenue = vec![
+                RevenueRow {
+                    store: "APP_STORE".into(),
+                    currency: Some("USD".into()),
+                    value: Some(19.5),
+                    count: 2,
+                },
+                RevenueRow {
+                    store: "PLAY_STORE".into(),
+                    currency: Some("VND".into()),
+                    value: Some(250000.0),
+                    count: 1,
+                },
+                // No price in the payload: skipped.
+                RevenueRow {
+                    store: "APP_STORE".into(),
+                    currency: None,
+                    value: None,
+                    count: 4,
+                },
+                RevenueRow {
+                    store: "APP_STORE".into(),
+                    currency: Some("EUR".into()),
+                    value: None,
+                    count: 1,
+                },
+            ];
+        }
+        let rows = p
+            .compute_metrics("2026-11-08", h.now(), h.now())
+            .await
+            .unwrap();
+        assert_eq!(
+            rows,
+            [
+                row(AdminMetric::ActiveSubscriptions, &[], 5.0),
+                row(
+                    AdminMetric::ActiveSubscriptions,
+                    &[("plan", "PREMIUM")],
+                    3.0
+                ),
+                row(AdminMetric::ActiveSubscriptions, &[("plan", "PLUS")], 2.0),
+                row(
+                    AdminMetric::Revenue,
+                    &[("store", "APP_STORE"), ("currency", "USD")],
+                    19.5
+                ),
+                row(
+                    AdminMetric::Revenue,
+                    &[("store", "PLAY_STORE"), ("currency", "VND")],
+                    250000.0
+                ),
+            ]
+        );
+    }
+
+    #[tokio::test]
+    async fn admin_section_export() {
+        let h = Harness::new();
+        let p = h.provider();
+        let u = h.user();
+        // FREE with nulls.
+        let s = p.admin_section(&u).await.unwrap();
+        assert_eq!(s.tier, "FREE");
+        assert!(s.expires_at.is_none() && s.status.is_none());
+        let empty = p.export(&u).await.unwrap();
+        assert!(empty.transactions.is_empty() && empty.entitlements.is_empty());
+        // Its plan, expiry and status.
+        let end = h.now() + Duration::days(9);
+        let newer = h.seed(&u, "APP_STORE", "o-new", "ACTIVE", end);
+        let older = h.seed(
+            &u,
+            "PLAY_STORE",
+            "o-old",
+            "EXPIRED",
+            h.now() - Duration::days(40),
+        );
+        {
+            let mut s = h.repo.state();
+            for (t, days) in [(&newer, 1), (&older, 60)] {
+                let at = h.now() - Duration::days(days);
+                s.txs
+                    .iter_mut()
+                    .find(|x| x.id == t.id)
+                    .unwrap()
+                    .purchased_at = at;
+                s.ents
+                    .iter_mut()
+                    .find(|e| e.transaction_id.as_deref() == Some(t.id.as_str()))
+                    .unwrap()
+                    .starts_at = at;
+            }
+        }
+        let s = p.admin_section(&u).await.unwrap();
+        assert_eq!(s.tier, "PREMIUM");
+        assert_eq!(s.expires_at, Some(end));
+        assert_eq!(s.status.as_deref(), Some("ACTIVE"));
+        // Oldest first.
+        let ex = p.export(&u).await.unwrap();
+        let stores: Vec<_> = ex.transactions.iter().map(|t| t.store.as_str()).collect();
+        assert_eq!(stores, ["PLAY_STORE", "APP_STORE"]);
+        assert_eq!(ex.entitlements.len(), 2);
+        assert!(ex.entitlements[0].starts_at < ex.entitlements[1].starts_at);
+        // Plan and feature reads.
+        assert_eq!(p.plan_of(&u).await.unwrap(), SubscriptionTier::Premium);
+        assert!(
+            !p.has(&h.user(), rb_kernel_core::enums::Entitlement::Premium)
+                .await
+                .unwrap()
+        );
+    }
+
+    #[tokio::test]
+    async fn paid_among() {
+        let h = Harness::new();
+        let p = h.provider();
+        let (a, b, c) = (h.user(), h.user(), h.user());
+        h.seed(&a, "APP_STORE", "o1", "ACTIVE", h.now() + Duration::days(1));
+        h.seed(
+            &b,
+            "APP_STORE",
+            "o2",
+            "EXPIRED",
+            h.now() - Duration::days(1),
+        );
+        assert!(p.paid_among(&[], None).await.unwrap().is_empty());
+        let ids = [a.clone(), b.clone(), c.clone()];
+        assert_eq!(
+            p.paid_among(&ids, None).await.unwrap(),
+            std::slice::from_ref(&a)
+        );
+        assert_eq!(
+            p.paid_among(&ids, Some(SubscriptionTier::Premium))
+                .await
+                .unwrap(),
+            std::slice::from_ref(&a)
+        );
+        assert!(
+            p.paid_among(&ids, Some(SubscriptionTier::Free))
+                .await
+                .unwrap()
+                .is_empty()
+        );
+        assert!(p.paid_among(&[b, c], None).await.unwrap().is_empty());
+    }
 }
