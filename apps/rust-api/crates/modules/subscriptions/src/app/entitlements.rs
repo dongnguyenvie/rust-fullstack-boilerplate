@@ -95,6 +95,18 @@ impl Entitlements {
         Ok(catalog::tier(&c.plan))
     }
 
+    /// The member's plan as of `at`, never from the cache: the plan the member had just before
+    /// an entitlement ran past its end (the expiry sweep reads it before ending that entitlement).
+    pub async fn plan_as_of(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<SubscriptionTier, AppError> {
+        let c = self.compute(conn, user_id, at).await?;
+        Ok(catalog::tier(&c.plan))
+    }
+
     /// Whether the member's plan has feature `f` (Go `Has`).
     pub async fn has(
         &self,
