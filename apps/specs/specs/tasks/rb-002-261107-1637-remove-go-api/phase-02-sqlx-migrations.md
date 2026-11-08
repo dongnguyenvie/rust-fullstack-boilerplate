@@ -3,7 +3,7 @@ title: "RB-2.2 Schema on sqlx migrations: one baseline, cli migrate, Rust seed"
 id: RB-2.2
 kind: phase
 plan: RB-2
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 2
 started: "2026-11-08"
-started_at: "2026-11-08T10:39:18.312Z"
+finished: "2026-11-08"
+minutes: 9
 ---
 
 # RB-2.2 Schema on sqlx migrations: one baseline, cli migrate, Rust seed
@@ -88,3 +89,4 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
 - 2026-11-08 blocked → todo
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 9m: sqlx baseline (dump diff vs goose empty), rb_bin_cli migrate up/status/new + seed, check:migrations / check:user-data ported, rust:migration generator, testkit/setup/smoke on sqlx
