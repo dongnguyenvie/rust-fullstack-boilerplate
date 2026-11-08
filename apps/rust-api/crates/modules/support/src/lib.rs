@@ -101,7 +101,58 @@ impl Module for SupportModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the operations of the module under tag support"]
-    fn router_operations() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let h = crate::app::testing::Harness::new();
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(h.cases.clone()))
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                let tag = if path.starts_with("/v1/admin/") {
+                    "admin-support"
+                } else {
+                    "support"
+                };
+                assert_eq!(op["tags"], serde_json::json!([tag]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            ("get", "/v1/admin/support-requests", "adminSupportRequests"),
+            (
+                "get",
+                "/v1/admin/support-requests/{id}",
+                "adminSupportRequest",
+            ),
+            (
+                "post",
+                "/v1/admin/support-requests/{id}/close",
+                "adminCloseSupportRequest",
+            ),
+            ("post", "/v1/support-requests", "submitSupportRequest"),
+            (
+                "post",
+                "/v1/support-requests/screenshots",
+                "createSupportScreenshotUpload",
+            ),
+            (
+                "post",
+                "/v1/support-requests/screenshots/{id}/confirm",
+                "confirmSupportScreenshotUpload",
+            ),
+        ]
+        .iter()
+        .map(|(m, p, o)| (m.to_string(), p.to_string(), o.to_string()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+    }
 }

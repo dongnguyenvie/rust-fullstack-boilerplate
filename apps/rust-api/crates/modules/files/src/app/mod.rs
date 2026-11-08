@@ -6,6 +6,8 @@ mod cleanup_orphans_job;
 mod confirm_file_upload;
 mod create_presigned_upload;
 mod provider;
+#[cfg(test)]
+pub(crate) mod testing;
 
 pub use confirm_file_upload::ConfirmFileUpload;
 pub use create_presigned_upload::{PresignInput, Presigned};

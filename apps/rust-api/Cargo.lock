@@ -4222,6 +4222,7 @@ dependencies = [
  "axum",
  "chrono",
  "rb_infra_audit",
+ "rb_infra_cache",
  "rb_infra_events",
  "rb_infra_mailer",
  "rb_infra_queue",

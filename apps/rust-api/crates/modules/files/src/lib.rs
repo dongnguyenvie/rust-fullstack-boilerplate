@@ -92,7 +92,33 @@ impl Module for FilesModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): router exposes the operations of the module under tag files"]
-    fn router_operations() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let h = crate::app::testing::Harness::offline();
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(h.cases.clone()))
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["files"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            ("post", "/v1/files/uploads", "createPresignedUpload"),
+            ("post", "/v1/files/{id}/confirm", "confirmFileUpload"),
+        ]
+        .iter()
+        .map(|(m, p, o)| (m.to_string(), p.to_string(), o.to_string()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+    }
 }

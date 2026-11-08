@@ -89,7 +89,84 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: adminSupportRequests lists SAFETY first then the rest oldest first, cursor spans the groups, bad cursor is INVALID_CURSOR"]
-    fn admin_support_requests_rules() {}
+    use rb_kernel_core::PageInput;
+    use rb_kernel_core::enums::{SupportCategory, SupportRequestStatus};
+
+    use super::RequestsPageInput;
+    use crate::app::testing::Harness;
+    use crate::domain::ListFilter;
+
+    fn page(first: i64, after: Option<String>) -> RequestsPageInput {
+        RequestsPageInput {
+            filter: ListFilter::default(),
+            page: PageInput { first, after },
+        }
+    }
+
+    #[tokio::test]
+    async fn admin_support_requests_rules() {
+        let h = Harness::new();
+        let c = &h.cases;
+        // creation order: bug1, SAFETY1, bug2, SAFETY2, bug3 (ids are time-ordered)
+        let mut made = Vec::new();
+        for cat in [
+            SupportCategory::Bug,
+            SupportCategory::Safety,
+            SupportCategory::Bug,
+            SupportCategory::Safety,
+            SupportCategory::Bug,
+        ] {
+            made.push(h.request(None, Some("a@b.dev"), cat));
+            std::thread::sleep(std::time::Duration::from_millis(2));
+        }
+        let ids = |p: &super::RequestsPage| -> Vec<String> {
+            p.rows.iter().map(|r| r.request.id.clone()).collect()
+        };
+        let want = [1, 3, 0, 2, 4].map(|i| made[i].id.clone());
+
+        // SAFETY first then the rest, oldest first within each group
+        let all = c.admin_support_requests(page(10, None)).await.unwrap();
+        assert_eq!(ids(&all), want);
+        assert_eq!(all.total_count, 5);
+        assert!(!all.page_info.has_next_page);
+
+        // a cursor spans the groups: pages of 2 give the same sequence
+        let p1 = c.admin_support_requests(page(2, None)).await.unwrap();
+        assert!(p1.page_info.has_next_page);
+        let p2 = c
+            .admin_support_requests(page(2, p1.page_info.end_cursor.clone()))
+            .await
+            .unwrap();
+        assert!(p2.page_info.has_next_page);
+        let p3 = c
+            .admin_support_requests(page(2, p2.page_info.end_cursor.clone()))
+            .await
+            .unwrap();
+        assert!(!p3.page_info.has_next_page);
+        let mut got = ids(&p1);
+        got.extend(ids(&p2));
+        got.extend(ids(&p3));
+        assert_eq!(got, want);
+
+        // filters narrow the list and the total
+        let f = RequestsPageInput {
+            filter: ListFilter {
+                status: Some(SupportRequestStatus::Open),
+                category: Some(SupportCategory::Safety),
+            },
+            page: PageInput::default(),
+        };
+        let only = c.admin_support_requests(f).await.unwrap();
+        assert_eq!((only.rows.len(), only.total_count), (2, 2));
+
+        // a bad cursor is INVALID_CURSOR
+        let e = c
+            .admin_support_requests(page(2, Some("garbage".into())))
+            .await
+            .unwrap_err();
+        assert_eq!(
+            (e.status(), e.code()),
+            (400, rb_kernel_core::codes::INVALID_CURSOR)
+        );
+    }
 }

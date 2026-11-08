@@ -99,10 +99,3 @@ pub(super) async fn create_support_screenshot_upload(
         Json(CreateSupportScreenshotUploadOutputBody { upload: u.into() }),
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): http: POST /v1/support-requests/screenshots answers 201, its contract and the problem codes"]
-    fn create_support_screenshot_upload_http() {}
-}

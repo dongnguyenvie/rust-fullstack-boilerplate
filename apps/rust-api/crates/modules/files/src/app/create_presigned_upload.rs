@@ -109,7 +109,111 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket (RB-5.7: not filled, flows in crates/app/tests/files_support_notifications_flows.rs cover the paths end to end): unit: create_presigned_upload caps by feature, content types, key layout and public only for profile photos"]
-    fn create_presigned_upload_rules() {}
+    use rb_kernel_core::codes;
+    use rb_kernel_core::enums::{FileFeatureType, FileStatus};
+
+    use super::PresignInput;
+    use crate::app::testing::Harness;
+    use crate::domain::file::{PHOTO_MAX_BYTES, SUPPORT_SCREENSHOT_MAX_BYTES};
+
+    fn input(feature: FileFeatureType, content_type: &str, size: i64) -> PresignInput {
+        PresignInput {
+            filename: "My Photo.JPG".into(),
+            folder: String::new(),
+            content_type: content_type.into(),
+            file_size: size,
+            feature_type: feature,
+            is_public: true,
+            expires_in: 0,
+        }
+    }
+
+    #[tokio::test]
+    async fn create_presigned_upload_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let u = h.owner().await;
+        let c = &h.cases;
+        let invalid = |e: rb_kernel_core::AppError| {
+            assert_eq!((e.status(), e.code()), (400, codes::FILE_INVALID));
+        };
+
+        // content types and sizes
+        invalid(
+            c.create_presigned_upload(&u, input(FileFeatureType::ChatPhoto, "text/plain", 10))
+                .await
+                .unwrap_err(),
+        );
+        invalid(
+            c.create_presigned_upload(&u, input(FileFeatureType::ChatPhoto, "image/png", 0))
+                .await
+                .unwrap_err(),
+        );
+        // caps by feature: 10 MiB for photos, 5 MiB for a support screenshot
+        c.create_presigned_upload(
+            &u,
+            input(FileFeatureType::ChatPhoto, "image/png", PHOTO_MAX_BYTES),
+        )
+        .await
+        .unwrap();
+        invalid(
+            c.create_presigned_upload(
+                &u,
+                input(FileFeatureType::ChatPhoto, "image/png", PHOTO_MAX_BYTES + 1),
+            )
+            .await
+            .unwrap_err(),
+        );
+        c.create_presigned_upload(
+            &u,
+            input(
+                FileFeatureType::SupportScreenshot,
+                "image/png",
+                SUPPORT_SCREENSHOT_MAX_BYTES,
+            ),
+        )
+        .await
+        .unwrap();
+        invalid(
+            c.create_presigned_upload(
+                &u,
+                input(
+                    FileFeatureType::SupportScreenshot,
+                    "image/png",
+                    SUPPORT_SCREENSHOT_MAX_BYTES + 1,
+                ),
+            )
+            .await
+            .unwrap_err(),
+        );
+
+        // key layout, PENDING row, public only for profile photos, ttl
+        let mut i = input(FileFeatureType::ProfilePhoto, "image/jpeg", 1000);
+        i.folder = "avatars".into();
+        let p = c.create_presigned_upload(&u, i).await.unwrap();
+        assert_eq!(p.file.status, FileStatus::Pending);
+        assert!(p.file.is_public, "a profile photo may be public");
+        assert_eq!(
+            p.file.storage_key,
+            format!("files/{u}/profile_photo/avatars/{}.JPG", p.file.id)
+        );
+        assert_eq!(p.method, "PUT");
+        assert_eq!(p.expires_in, 600, "the configured ttl");
+        assert!(p.upload_url.contains(&p.file.storage_key));
+        let stored = h.cases.owned(&p.file.id, &u).await.unwrap();
+        assert_eq!(stored.size, 1000);
+        assert_eq!(stored.folder.as_deref(), Some("avatars"));
+
+        let chat = c
+            .create_presigned_upload(&u, input(FileFeatureType::ChatPhoto, "image/jpeg", 1000))
+            .await
+            .unwrap();
+        assert!(!chat.file.is_public, "only profile photos can be public");
+        let mut i = input(FileFeatureType::ChatPhoto, "image/jpeg", 1000);
+        i.expires_in = 60;
+        assert_eq!(
+            c.create_presigned_upload(&u, i).await.unwrap().expires_in,
+            60,
+            "a request ttl overrides the default"
+        );
+    }
 }
