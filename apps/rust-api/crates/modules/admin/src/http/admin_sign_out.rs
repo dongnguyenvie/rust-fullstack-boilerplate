@@ -30,6 +30,6 @@ pub(super) async fn admin_sign_out(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/auth/sign-out revokes the session and audits sign_out; 401 without a token"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/sign-out revokes the session and audits sign_out; 401 without a token"]
     fn admin_sign_out_http() {}
 }

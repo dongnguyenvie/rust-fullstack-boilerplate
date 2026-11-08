@@ -82,6 +82,6 @@ impl Metrics {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: compute_day replaces the rows of the measured metrics, skips snapshot metrics when snapshots is false, keeps the other sources when one fails and returns the joined errors"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: compute_day replaces the rows of the measured metrics, skips snapshot metrics when snapshots is false, keeps the other sources when one fails and returns the joined errors"]
     fn compute_day_rules() {}
 }

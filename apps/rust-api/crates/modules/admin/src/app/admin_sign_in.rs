@@ -66,10 +66,10 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminSignIn answers INVALID_CREDENTIALS for unknown, disabled and wrong-password accounts (audited), ADMIN_LOCKED with until, enrol vs verify challenge"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminSignIn answers INVALID_CREDENTIALS for unknown, disabled and wrong-password accounts (audited), ADMIN_LOCKED with until, enrol vs verify challenge"]
     fn admin_sign_in_rules() {}
 
     #[test]
-    #[ignore = "test ticket: integration: five wrong passwords in 15 minutes lock the account for 15 minutes and audit admin.locked"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: integration: five wrong passwords in 15 minutes lock the account for 15 minutes and audit admin.locked"]
     fn admin_lockout() {}
 }

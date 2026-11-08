@@ -42,6 +42,6 @@ pub(super) async fn admin_verify_totp(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/auth/totp/verify accepts a code once (replay 401), a recovery code once, locks after five failures"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/totp/verify accepts a code once (replay 401), a recovery code once, locks after five failures"]
     fn admin_verify_totp_http() {}
 }

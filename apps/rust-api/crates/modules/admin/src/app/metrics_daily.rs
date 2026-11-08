@@ -22,6 +22,6 @@ impl Metrics {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: run_metrics_daily stores yesterday with snapshots and rewrites the day before without them; a second run changes nothing"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: job: run_metrics_daily stores yesterday with snapshots and rewrites the day before without them; a second run changes nothing"]
     fn metrics_daily_job() {}
 }

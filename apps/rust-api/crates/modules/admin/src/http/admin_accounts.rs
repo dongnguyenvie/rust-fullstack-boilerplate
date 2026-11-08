@@ -51,6 +51,6 @@ pub(super) async fn admin_accounts(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: GET /v1/admin/accounts answers its contract; a moderator gets 403 PERMISSION_REQUIRED"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/accounts answers its contract; a moderator gets 403 PERMISSION_REQUIRED"]
     fn admin_accounts_http() {}
 }

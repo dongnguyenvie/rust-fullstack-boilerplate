@@ -166,10 +166,10 @@ fn aggregate(agg: MetricAggregation, days: &[String], values: &HashMap<&str, f64
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: report_metrics refuses an empty, future or over-366-day range with INVALID_RANGE and REVENUE without revenue:read with PERMISSION_REQUIRED"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: report_metrics refuses an empty, future or over-366-day range with INVALID_RANGE and REVENUE without revenue:read with PERMISSION_REQUIRED"]
     fn report_range_rules() {}
 
     #[test]
-    #[ignore = "test ticket: unit: metric_result keeps the filtered platform series empty, adds an empty total, aggregates only present days (sum / average / last)"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: metric_result keeps the filtered platform series empty, adds an empty total, aggregates only present days (sum / average / last)"]
     fn report_series_rules() {}
 }

@@ -104,6 +104,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: permit refuses a role without the permission with PERMISSION_REQUIRED and audits permission_denied"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: permit refuses a role without the permission with PERMISSION_REQUIRED and audits permission_denied"]
     fn permit_rules() {}
 }

@@ -76,6 +76,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: a bad token, empty sub or sid is UNAUTHENTICATED; revoked/expired session, disabled or unenrolled account is SESSION_REVOKED; temporary password is PASSWORD_CHANGE_REQUIRED unless allowed"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: a bad token, empty sub or sid is UNAUTHENTICATED; revoked/expired session, disabled or unenrolled account is SESSION_REVOKED; temporary password is PASSWORD_CHANGE_REQUIRED unless allowed"]
     fn validate_admin_token_rules() {}
 }

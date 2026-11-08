@@ -86,6 +86,6 @@ impl AuditLogRepository for PgStore {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: query_audit filters by actor, target, action and range, orders by id desc, joins the actor email"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: repo: query_audit filters by actor, target, action and range, orders by id desc, joins the actor email"]
     fn audit_events_repo() {}
 }

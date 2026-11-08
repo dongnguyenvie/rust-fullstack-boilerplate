@@ -140,11 +140,61 @@ pub struct StaffAction {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: role_permissions equals packages/core ROLE_PERMISSIONS (admin a strict superset of moderator)"]
-    fn rbac_table_matches_core() {}
+    use super::*;
+    use rb_kernel_core::enums::{PermissionKey as P, RoleName};
+
+    // packages/core ROLE_PERMISSIONS and Go enum.RolePermissions, in order
+    const CORE_MODERATOR: [P; 12] = [
+        P::UserRead,
+        P::UserWarn,
+        P::UserSuspend,
+        P::ReportRead,
+        P::ReportResolve,
+        P::FlagReview,
+        P::EvidenceRead,
+        P::BanListRead,
+        P::SupportRead,
+        P::SupportReply,
+        P::SubscriptionRead,
+        P::MetricsRead,
+    ];
+    const CORE_ADMIN_EXTRA: [P; 9] = [
+        P::UserReadPrivate,
+        P::UserBan,
+        P::UserRestore,
+        P::BanListWrite,
+        P::RevenueRead,
+        P::AuditRead,
+        P::AppConfigWrite,
+        P::AdminWrite,
+        P::CampaignWrite,
+    ];
 
     #[test]
-    #[ignore = "test ticket: unit: require_permissions refuses an unknown role and any missing permission with PERMISSION_REQUIRED"]
-    fn require_permissions_rules() {}
+    fn rbac_table_matches_core() {
+        assert_eq!(role_permissions(RoleName::Moderator), CORE_MODERATOR);
+        let mut admin = CORE_MODERATOR.to_vec();
+        admin.extend(CORE_ADMIN_EXTRA);
+        assert_eq!(role_permissions(RoleName::Admin), admin.as_slice());
+        for p in role_permissions(RoleName::Moderator) {
+            assert!(role_permissions(RoleName::Admin).contains(p));
+        }
+        assert!(role_permissions(RoleName::Admin).len() > role_permissions(RoleName::Moderator).len());
+    }
+
+    #[test]
+    fn require_permissions_rules() {
+        assert!(require_permissions("admin", "op", &[P::AuditRead, P::UserBan]).is_ok());
+        assert!(require_permissions("moderator", "op", &[P::UserRead, P::MetricsRead]).is_ok());
+        let d = require_permissions("moderator", "adminAuditLog", &[P::AuditRead]).unwrap_err();
+        assert_eq!(d.operation, "adminAuditLog");
+        assert_eq!(d.required, vec!["audit:read".to_owned()]);
+        assert_eq!(d.error().code(), "PERMISSION_REQUIRED");
+        // every permission is required
+        assert!(require_permissions("moderator", "op", &[P::UserRead, P::AuditRead]).is_err());
+        // an unknown role grants nothing
+        assert!(require_permissions("owner", "op", &[P::UserRead]).is_err());
+        assert!(permission_names("owner").is_empty());
+        assert_eq!(d.after_state()["operation"], "adminAuditLog");
+    }
 }

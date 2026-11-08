@@ -248,15 +248,64 @@ pub(super) fn date_range(from: NaiveDate, to: NaiveDate) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: dimension_key sorts by name and dimensions_of round-trips it; empty for a total"]
-    fn dimension_keys() {}
+    use super::*;
+    use chrono::TimeZone;
 
     #[test]
-    #[ignore = "test ticket: unit: a business day runs 17:00 UTC the day before to 17:00 UTC (UTC+7, ADM-40)"]
-    fn business_day_bounds() {}
+    fn dimension_keys() {
+        let mut d = BTreeMap::new();
+        assert_eq!(dimension_key(&d), "");
+        assert!(dimensions_of("").is_empty());
+        d.insert("platform".to_owned(), "IOS".to_owned());
+        d.insert("channel".to_owned(), "organic".to_owned());
+        let key = dimension_key(&d);
+        assert_eq!(key, "channel:organic|platform:IOS");
+        assert_eq!(dimensions_of(&key), d);
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: aggregation_of equals Go metricAggregation for every AdminMetric"]
-    fn aggregation_table() {}
+    fn business_day_bounds() {
+        let day = day_of(NaiveDate::from_ymd_opt(2026, 11, 8).unwrap());
+        assert_eq!(day.date, "2026-11-08");
+        assert_eq!(day.start, Utc.with_ymd_and_hms(2026, 11, 7, 17, 0, 0).unwrap());
+        assert_eq!(day.end, Utc.with_ymd_and_hms(2026, 11, 8, 17, 0, 0).unwrap());
+        // 16:59 UTC is still the day, 17:00 UTC is the next one
+        let at = |h, m| Utc.with_ymd_and_hms(2026, 11, 8, h, m, 0).unwrap();
+        assert_eq!(zone_date(at(16, 59)).to_string(), "2026-11-08");
+        assert_eq!(zone_date(at(17, 0)).to_string(), "2026-11-09");
+        assert_eq!(date_range(day_start_date(), day_start_date()).len(), 1);
+    }
+
+    fn day_start_date() -> NaiveDate {
+        NaiveDate::from_ymd_opt(2026, 11, 8).unwrap()
+    }
+
+    #[test]
+    fn aggregation_table() {
+        use AdminMetric as M;
+        use MetricAggregation as A;
+        // Go metricAggregation
+        let go = [
+            (M::Dau, A::Average),
+            (M::Wau, A::Last),
+            (M::Mau, A::Last),
+            (M::SignUps, A::Sum),
+            (M::OnboardingCompletions, A::Sum),
+            (M::FirstMessages, A::Sum),
+            (M::Messages, A::Sum),
+            (M::Reports, A::Sum),
+            (M::Bans, A::Sum),
+            (M::ActiveSubscriptions, A::Last),
+            (M::Revenue, A::Sum),
+        ];
+        assert_eq!(go.len(), AdminMetric::ALL.len());
+        for (m, a) in go {
+            assert_eq!(aggregation_of(m), a, "{m:?}");
+        }
+        // snapshot and platform sets
+        for m in AdminMetric::ALL {
+            assert_eq!(is_snapshot(*m), matches!(m, M::Dau | M::Wau | M::Mau));
+            assert_eq!(has_platform(*m), matches!(m, M::Dau | M::SignUps));
+        }
+    }
 }

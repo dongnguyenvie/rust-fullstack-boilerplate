@@ -173,6 +173,6 @@ impl StaffRepository for PgStore {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: repo: disable / reset_totp revoke the sessions in the same transaction, enable clears the lock, create_account maps a duplicate email to admin_accounts_email_key"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: repo: disable / reset_totp revoke the sessions in the same transaction, enable clears the lock, create_account maps a duplicate email to admin_accounts_email_key"]
     fn staff_accounts_repo() {}
 }

@@ -32,6 +32,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: send_invite renders admin-invite with role, temporaryPassword and signInUrl = <PUBLIC_WEB_URL>/admin"]
+    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: send_invite renders admin-invite with role, temporaryPassword and signInUrl = <PUBLIC_WEB_URL>/admin"]
     fn invite_mail_data() {}
 }

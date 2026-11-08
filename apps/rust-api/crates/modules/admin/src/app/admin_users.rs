@@ -35,6 +35,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminUsers passes the filters and canSeePrivate to the directory; refuses a role without user:read"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminUsers passes the filters and canSeePrivate to the directory; refuses a role without user:read"]
     fn admin_users_rules() {}
 }
