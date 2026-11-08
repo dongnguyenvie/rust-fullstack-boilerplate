@@ -25,6 +25,9 @@ mod unread_summary;
 mod unsend_message;
 mod views;
 
+#[cfg(test)]
+pub(crate) mod testing;
+
 pub use admin_counts::{ChatStats, CountsStore};
 pub use chats_retention::RetentionStore;
 pub use create_chat_photo_upload::{ChatUploadSlot, CreateChatPhotoUploadInput};

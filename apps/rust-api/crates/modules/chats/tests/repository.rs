@@ -289,6 +289,9 @@ async fn list_conversations_orders_by_activity_and_pages() {
             .open_for_pair(db.conn(), &ids::new_string(), lo, hi, Utc::now())
             .await
             .unwrap();
+        // only a conversation with a message is listed (CHA-21)
+        let m = text(&cid, &me, &ids::new_string());
+        assert!(PgChats.create_message(db.conn(), &m, true).await.unwrap());
         cids.push(cid);
     }
     let all = PgChats
@@ -303,7 +306,7 @@ async fn list_conversations_orders_by_activity_and_pages() {
     assert_eq!(page.len(), 2);
     let last = &page[1].conversation;
     let rest = PgChats
-        .list_conversations(db.conn(), &me, Some((last.updated_at, last.id.clone())), 10)
+        .list_conversations(db.conn(), &me, Some((last.last_message_at.unwrap(), last.id.clone())), 10)
         .await
         .unwrap();
     assert_eq!(rest.len(), 1);
