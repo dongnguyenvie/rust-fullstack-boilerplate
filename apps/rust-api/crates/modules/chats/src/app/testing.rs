@@ -718,6 +718,11 @@ impl Harness {
         }
     }
 
+    /// The provider the notifications and safety modules read through.
+    pub fn provider(&self) -> super::ChatsProvider {
+        super::ChatsProvider::new(self.repo.clone(), self.db.clone(), self.cache.clone())
+    }
+
     /// A member with a card of `status`; returns its id.
     pub fn user_with(&self, status: &str) -> String {
         let id = ids::new_string();

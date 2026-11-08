@@ -66,7 +66,38 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: set_typing announces once per half TTL, a stop clears the key and announces, a cache failure still answers"]
-    fn set_typing_throttle() {}
+    use crate::app::testing::{Harness, Pushed};
+    use std::time::Duration;
+
+    #[tokio::test]
+    async fn set_typing_throttle() {
+        let h = Harness::new();
+        let (a, b, cid) = h.pair().await;
+        let typing = |h: &Harness| {
+            h.announcer
+                .all()
+                .into_iter()
+                .filter(|p| matches!(p, Pushed::Typing(..)))
+                .count()
+        };
+        h.cases.set_typing(&a, &cid, true).await.unwrap();
+        assert_eq!(typing(&h), 1);
+        match &h.announcer.all()[0] {
+            Pushed::Typing(to, c) => assert_eq!((to, &c.user_id, c.is_typing), (&b, &a, true)),
+            p => panic!("{p:?}"),
+        }
+        h.clock.advance(Duration::from_millis(1000));
+        h.cases.set_typing(&a, &cid, true).await.unwrap();
+        assert_eq!(typing(&h), 1, "inside half the TTL");
+        h.clock.advance(Duration::from_millis(1600));
+        h.cases.set_typing(&a, &cid, true).await.unwrap();
+        assert_eq!(typing(&h), 2);
+        h.cases.set_typing(&a, &cid, false).await.unwrap();
+        assert_eq!(typing(&h), 3);
+        h.cases.set_typing(&a, &cid, true).await.unwrap();
+        assert_eq!(typing(&h), 4);
+        assert_eq!(h.cases.set_typing(&h.user(), &cid, true).await.unwrap_err().status(), 404);
+        h.close(&cid);
+        assert_eq!(h.cases.set_typing(&a, &cid, true).await.unwrap_err().status(), 404);
+    }
 }

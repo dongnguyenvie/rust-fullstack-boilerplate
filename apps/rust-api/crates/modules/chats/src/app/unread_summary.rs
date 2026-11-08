@@ -66,7 +66,49 @@ impl ChatsProvider {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::UnreadRow;
+    use crate::app::testing::Harness;
+    use crate::app::unread_summary::unread_counts;
+    use std::collections::HashSet;
+
     #[test]
-    #[ignore = "test ticket: unit: unread_summary counts open conversations and messages, dropping closed senders and blocked ones"]
-    fn unread_summary_rules() {}
+    fn unread_counts_skip_closed_and_blocked_senders() {
+        let row = |c: &str, s: &str, n| UnreadRow {
+            conversation_id: c.into(),
+            sender_id: s.into(),
+            count: n,
+        };
+        let rows = [row("c1", "a", 2), row("c1", "a", 1), row("c2", "b", 4), row("c3", "z", 9)];
+        let open: HashSet<String> = ["a", "b"].map(String::from).into();
+        let blocked: HashSet<String> = ["b"].map(String::from).into();
+        let c = unread_counts(&rows, &open, &blocked);
+        assert_eq!((c.conversations, c.messages), (1, 3));
+    }
+
+    #[tokio::test]
+    async fn unread_summary_rules() {
+        let h = Harness::new();
+        let me = h.user();
+        assert_eq!(h.cases.unread_summary(&me).await.unwrap().messages, 0);
+        let (o1, o2, o3) = (h.user(), h.user(), h.user());
+        let (c1, c2, c3) = (
+            h.conversation_of(&me, &o1).await,
+            h.conversation_of(&me, &o2).await,
+            h.conversation_of(&me, &o3).await,
+        );
+        h.say(&c1, &o1, "a").await;
+        let last = h.say(&c1, &o1, "b").await;
+        h.say(&c2, &o2, "c").await;
+        h.say(&c3, &o3, "d").await;
+        h.say(&c3, &me, "own messages do not count").await;
+        let s = h.cases.unread_summary(&me).await.unwrap();
+        assert_eq!((s.conversations, s.messages), (3, 4));
+        h.block(&o2);
+        h.set_status(&o3, "DELETED");
+        let s = h.cases.unread_summary(&me).await.unwrap();
+        assert_eq!((s.conversations, s.messages), (1, 2));
+        h.cases.mark_conversation_read(&me, &c1, &last.id).await.unwrap();
+        let s = h.cases.unread_summary(&me).await.unwrap();
+        assert_eq!((s.conversations, s.messages), (0, 0));
+    }
 }

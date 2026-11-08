@@ -71,7 +71,54 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: messages before / after paging, cursors and page flags"]
-    fn messages_paging() {}
+    use crate::app::MessagesInput;
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn messages_paging() {
+        let h = Harness::new();
+        let (a, b, cid) = h.pair().await;
+        let mut sent = vec![];
+        for i in 0..5 {
+            sent.push(h.say(&cid, &a, &format!("m{i}")).await.id);
+        }
+        let input = |first, before: Option<&str>, after: Option<&str>| MessagesInput {
+            first,
+            before: before.map(Into::into),
+            after: after.map(Into::into),
+        };
+        let p = h.cases.messages(&b, &cid, input(2, None, None)).await.unwrap();
+        assert_eq!(
+            p.data.iter().map(|m| m.id.clone()).collect::<Vec<_>>(),
+            vec![sent[4].clone(), sent[3].clone()]
+        );
+        assert!(p.page_info.has_next_page && !p.page_info.has_previous_page);
+        assert_eq!(p.page_info.start_cursor.as_deref(), Some(sent[4].as_str()));
+        assert_eq!(p.page_info.end_cursor.as_deref(), Some(sent[3].as_str()));
+        let older = h
+            .cases
+            .messages(&b, &cid, input(10, Some(&sent[3]), None))
+            .await
+            .unwrap();
+        assert_eq!(older.data.len(), 3);
+        assert_eq!(older.data[0].id, sent[2]);
+        assert!(!older.page_info.has_next_page);
+        let newer = h
+            .cases
+            .messages(&b, &cid, input(2, None, Some(&sent[0])))
+            .await
+            .unwrap();
+        assert_eq!(newer.data.len(), 2);
+        assert!(newer.page_info.has_previous_page && !newer.page_info.has_next_page);
+        let one = h.cases.messages(&b, &cid, input(0, None, None)).await.unwrap();
+        assert_eq!(one.data.len(), 1);
+        assert!(one.data[0].status.is_none() && !one.data[0].mine);
+        let mine = h.cases.messages(&a, &cid, input(1, None, None)).await.unwrap();
+        assert_eq!(mine.data[0].status.as_deref(), Some("SENT"));
+        h.close(&cid);
+        assert_eq!(
+            h.cases.messages(&b, &cid, input(2, None, None)).await.unwrap_err().status(),
+            404
+        );
+    }
 }

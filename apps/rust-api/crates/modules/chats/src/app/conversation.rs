@@ -45,7 +45,30 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: conversation is NOT_FOUND when closed, foreign, blocked or the other is inactive"]
-    fn conversation_rules() {}
+    use crate::app::testing::Harness;
+    use rb_kernel_core::ids;
+
+    #[tokio::test]
+    async fn conversation_rules() {
+        let h = Harness::new();
+        let (a, b, cid) = h.pair().await;
+        let v = h.cases.conversation(&a, &cid).await.unwrap();
+        assert_eq!((v.id.as_str(), v.other_user_id.as_str()), (cid.as_str(), b.as_str()));
+        for (uid, id) in [
+            (a.clone(), "nope".to_owned()),
+            (a.clone(), ids::new_string()),
+            (h.user(), cid.clone()),
+        ] {
+            assert_eq!(h.cases.conversation(&uid, &id).await.unwrap_err().status(), 404);
+        }
+        h.block(&b);
+        assert_eq!(h.cases.conversation(&a, &cid).await.unwrap_err().status(), 404);
+        h.blocks.0.lock().unwrap().clear();
+        h.set_status(&b, "DELETED");
+        assert_eq!(h.cases.conversation(&a, &cid).await.unwrap_err().status(), 404);
+        h.set_status(&b, "PAUSED");
+        assert!(h.cases.conversation(&a, &cid).await.is_ok(), "PAUSED is open");
+        h.close(&cid);
+        assert_eq!(h.cases.conversation(&a, &cid).await.unwrap_err().status(), 404);
+    }
 }
