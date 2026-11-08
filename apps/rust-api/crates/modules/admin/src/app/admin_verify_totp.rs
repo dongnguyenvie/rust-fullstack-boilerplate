@@ -49,6 +49,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminVerifyTotp accepts a code once (replay refused), a recovery code once, counts failures and opens a 12 h session"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminVerifyTotp accepts a code once (replay refused), a recovery code once, counts failures and opens a 12 h session"]
     fn admin_verify_totp_rules() {}
 }

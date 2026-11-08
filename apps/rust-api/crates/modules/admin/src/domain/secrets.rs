@@ -37,7 +37,21 @@ pub fn recovery_hash(code: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
-    #[ignore = "test ticket: unit: recovery_hash and refresh_hash equal Go's for the same input (dash, space, case)"]
-    fn hashes_match_go() {}
+    fn hashes_match_go() {
+        // Go: sha256 hex of the lower-cased code without dashes and white space
+        let want = sha256_hex(b"abcde12345");
+        assert_eq!(recovery_hash("abcde-12345"), want);
+        assert_eq!(recovery_hash("ABCDE-12345"), want);
+        assert_eq!(recovery_hash(" abcde 12345\n"), want);
+        assert_eq!(recovery_hash("abcde\t-12345"), want);
+        assert_ne!(recovery_hash("abcde-12346"), want);
+        assert_eq!(refresh_hash("Tok-en"), sha256_hex(b"Tok-en"));
+        let code = new_recovery_code();
+        assert_eq!(code.len(), 11);
+        assert_eq!(code.as_bytes()[5], b'-');
+        assert_eq!(new_refresh_token().len(), 43);
+    }
 }

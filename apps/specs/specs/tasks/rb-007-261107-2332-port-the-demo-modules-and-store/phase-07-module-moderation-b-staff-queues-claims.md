@@ -3,18 +3,21 @@ title: "RB-7.7 Module moderation B: staff queues, claims, flags, reports"
 id: RB-7.7
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-7
 blocked_by: [RB-7.6]
 specs: [MOD-12]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 7
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 7
 ---
 
 # RB-7.7 Module moderation B: staff queues, claims, flags, reports
@@ -69,5 +72,14 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 ## Notes
 
+- Claim TTL: 30 minutes (`CLAIM_TTL`); `moderation.sweep-claims` deletes expired claims on the Go cron. `take_claim` is one upsert statement.
+- Resolving a report: `adminResolveReport` dismisses (lifting the auto-hide when no open report is left) or sanctions through `act_closing`, which closes every open report of the target as ACTIONED and drops their claims in the decision's transaction. The `evidence.view` audit row is best effort (`record_quietly`).
+- Outside Files owned: `crates/app/src/adapters/{moderation_reports,moderation_safety,admin_users}.rs` (the widened `Reports` / `Flags` consumers and the member page "reports" section), `crates/app/src/modules/{mod,moderation}.rs` (shared `moderation_consumers`), `apps/rust-api/Cargo.lock`, `moderation/Cargo.toml` (`rb_infra_storage` for signed evidence URLs). `app` cannot depend on `rb_mod_safety_port` (check:structure), so the adapters map the port rows with local macros.
+- `pnpm check:rust-contract`: the 19 remaining differences belong to other modules (campaigns, metrics, support, users, push tokens, audit); none concerns moderation.
+- Tests needed: unit `assert_free` (CLAIMED with holder email); repo `take_claim` upsert / `sweep_claims`; http the 8 operations by permission (report:resolve, flag:review, report:read, evidence:read, sanction permission); job `sweep-claims`; unit `admin_resolve_report` (NOTE_REQUIRED, ACTION_REQUIRED, ALREADY_RESOLVED, claim conflict).
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 7m: 8 admin moderation operations, claims and sweep-claims job, report sections and adapters

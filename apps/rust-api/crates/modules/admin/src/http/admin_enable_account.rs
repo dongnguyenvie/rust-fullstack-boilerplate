@@ -55,6 +55,6 @@ pub(super) async fn admin_enable_account(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/accounts/{id}/enable answers its contract and the problem codes"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/accounts/{id}/enable answers its contract and the problem codes"]
     fn admin_enable_account_http() {}
 }

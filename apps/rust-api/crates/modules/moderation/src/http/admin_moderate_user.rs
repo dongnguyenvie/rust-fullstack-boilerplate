@@ -23,9 +23,10 @@ pub struct AdminModerateUserPath {
 
 // The body of `adminModerateUser`.
 #[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = ModerateUserInput)]
+#[schema(as = ModerateUserInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminModerateUserInputBody {
+    #[schema(inline)]
     r#type: ActionTypeChoice,
     /// Reason key (MOD-16)
     #[schema(max_length = 64)]
@@ -35,7 +36,7 @@ pub struct AdminModerateUserInputBody {
     note: String,
     /// Suspension length, 1 to 90 days
     #[serde(default)]
-    #[schema(format = Int64)]
+    #[schema(format = Int64, nullable = false)]
     days: Option<i64>,
 }
 

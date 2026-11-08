@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::schemas::{CampaignLocaleChoice, OkOutputBody};
+use super::schemas::{CampaignLocaleChoice, OkAckOutputBody};
 use crate::app::{AdminMeta, UseCases};
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
@@ -35,7 +35,7 @@ pub struct AdminTestSendCampaignInputBody {
     security(("adminBearer" = [])),
     params(AdminTestSendCampaignPath),
     request_body = AdminTestSendCampaignInputBody,
-    responses((status = 200, description = "OK", body = OkOutputBody))
+    responses((status = 200, description = "OK", body = OkAckOutputBody))
 )]
 pub(super) async fn admin_test_send_campaign(
     State(cases): State<Arc<UseCases>>,
@@ -43,7 +43,7 @@ pub(super) async fn admin_test_send_campaign(
     ctx: RequestContext,
     Path(path): Path<AdminTestSendCampaignPath>,
     Json(body): Json<AdminTestSendCampaignInputBody>,
-) -> HttpResult<Json<OkOutputBody>> {
+) -> HttpResult<Json<OkAckOutputBody>> {
     let meta = AdminMeta {
         ip: ctx.client.ip,
         user_agent: ctx.client.user_agent,
@@ -60,7 +60,7 @@ pub(super) async fn admin_test_send_campaign(
     cases
         .admin_test_send_campaign(&admin.admin_id, &path.id, body.locale.as_str(), meta)
         .await?;
-    Ok(Json(OkOutputBody::new(true)))
+    Ok(Json(OkAckOutputBody::new(true)))
 }
 
 #[cfg(test)]

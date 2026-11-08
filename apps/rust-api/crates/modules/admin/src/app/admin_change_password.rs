@@ -72,6 +72,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: adminChangePassword counts a wrong current password, refuses < 12 characters with WEAK_PASSWORD, clears mustChangePassword and revokes the other sessions"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminChangePassword counts a wrong current password, refuses < 12 characters with WEAK_PASSWORD, clears mustChangePassword and revokes the other sessions"]
     fn admin_change_password_rules() {}
 }

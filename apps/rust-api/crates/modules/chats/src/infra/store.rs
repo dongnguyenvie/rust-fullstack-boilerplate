@@ -13,12 +13,12 @@ use crate::domain::{Conversation, ConversationRow, Member, Message};
 /// Postgres implementation of [`Repository`]. Stateless.
 pub struct PgChats;
 
-const MESSAGE_COLUMNS: &str = "id::text AS id, conversation_id::text AS conversation_id, \
+pub(super) const MESSAGE_COLUMNS: &str = "id::text AS id, conversation_id::text AS conversation_id, \
     sender_id::text AS sender_id, kind, text, photo_file_id::text AS photo_file_id, photo_key, \
     photo_bucket, photo_status, client_message_id, created_at, deleted_at, unsent_at, scrubbed_at";
 
 #[derive(sqlx::FromRow)]
-struct MessageRecord {
+pub(super) struct MessageRecord {
     id: String,
     conversation_id: String,
     sender_id: String,
@@ -63,9 +63,10 @@ struct UnreadRecord {
     count: i64,
 }
 
-type QueryAs<'q, T> = sqlx::query::QueryAs<'q, sqlx::Postgres, T, sqlx::postgres::PgArguments>;
+pub(super) type QueryAs<'q, T> =
+    sqlx::query::QueryAs<'q, sqlx::Postgres, T, sqlx::postgres::PgArguments>;
 
-async fn rows<T>(conn: Conn<'_>, q: QueryAs<'_, T>) -> Result<Vec<T>, DbError>
+pub(super) async fn rows<T>(conn: Conn<'_>, q: QueryAs<'_, T>) -> Result<Vec<T>, DbError>
 where
     T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin,
 {
@@ -73,7 +74,7 @@ where
     q.fetch_all(&mut *guard).await.map_err(DbError::from_sqlx)
 }
 
-async fn first<T>(conn: Conn<'_>, q: QueryAs<'_, T>) -> Result<Option<T>, DbError>
+pub(super) async fn first<T>(conn: Conn<'_>, q: QueryAs<'_, T>) -> Result<Option<T>, DbError>
 where
     T: for<'r> sqlx::FromRow<'r, sqlx::postgres::PgRow> + Send + Unpin,
 {
@@ -423,6 +424,87 @@ impl Repository for PgChats {
         )
         .await?;
         row.ok_or_else(|| DbError::from_sqlx(sqlx::Error::RowNotFound))
+    }
+
+    async fn visible_message(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        message_id: &str,
+        viewer_id: &str,
+    ) -> Result<bool, DbError> {
+        Ok(first::<(i32,)>(
+            conn,
+            sqlx::query_as(
+                "SELECT 1 FROM messages \
+                 WHERE id = $1::uuid AND conversation_id = $2::uuid AND deleted_at IS NULL \
+                   AND (sender_id = $3::uuid OR photo_status IS NULL OR photo_status = 'APPROVED')",
+            )
+            .bind(message_id)
+            .bind(conversation_id)
+            .bind(viewer_id),
+        )
+        .await?
+        .is_some())
+    }
+
+    async fn advance_read(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        user_id: &str,
+        message_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<bool, DbError> {
+        Ok(first::<(i32,)>(
+            conn,
+            sqlx::query_as(
+                "UPDATE conversation_members SET last_read_message_id = $3::uuid, last_read_at = $4 \
+                 WHERE conversation_id = $1::uuid AND user_id = $2::uuid \
+                   AND (last_read_message_id IS NULL OR last_read_message_id < $3::uuid) \
+                 RETURNING 1",
+            )
+            .bind(conversation_id)
+            .bind(user_id)
+            .bind(message_id)
+            .bind(at),
+        )
+        .await?
+        .is_some())
+    }
+
+    async fn member(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        user_id: &str,
+    ) -> Result<Option<Member>, DbError> {
+        Ok(first::<(
+            String,
+            String,
+            Option<String>,
+            Option<DateTime<Utc>>,
+            DateTime<Utc>,
+        )>(
+            conn,
+            sqlx::query_as(
+                "SELECT conversation_id::text, user_id::text, last_read_message_id::text, \
+                        last_read_at, created_at \
+                 FROM conversation_members WHERE conversation_id = $1::uuid AND user_id = $2::uuid",
+            )
+            .bind(conversation_id)
+            .bind(user_id),
+        )
+        .await?
+        .map(
+            |(conversation_id, user_id, last_read_message_id, last_read_at, created_at)| Member {
+                conversation_id,
+                user_id,
+                last_read_message_id,
+                last_read_at,
+                created_at,
+            },
+        ))
     }
 
     async fn last_messages(

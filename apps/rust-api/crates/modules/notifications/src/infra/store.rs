@@ -264,10 +264,3 @@ impl Repository for PgStore {
         .map(|_| ())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: PgStore token upsert / free / delete / stale purge / disable and preferences upsert against Postgres"]
-    fn pg_store() {}
-}

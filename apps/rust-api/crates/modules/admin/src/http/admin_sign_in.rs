@@ -73,6 +73,6 @@ pub(super) async fn admin_sign_in(
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: http: POST /v1/admin/auth/sign-in returns the challenge, 401 INVALID_CREDENTIALS, 403 ADMIN_LOCKED with until, 422 on a bad email, 429 with Retry-After past 10 a minute"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/sign-in returns the challenge, 401 INVALID_CREDENTIALS, 403 ADMIN_LOCKED with until, 422 on a bad email, 429 with Retry-After past 10 a minute"]
     fn admin_sign_in_http() {}
 }

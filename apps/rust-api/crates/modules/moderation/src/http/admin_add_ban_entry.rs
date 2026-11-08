@@ -13,9 +13,10 @@ use crate::app::{AddBanEntryInput, UseCases};
 
 // The body of `adminAddBanEntry`.
 #[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = AddBanEntryInput)]
+#[schema(as = AddBanEntryInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminAddBanEntryInputBody {
+    #[schema(inline)]
     kind: BanKindChoice,
     /// Hashed on the way in, never stored
     #[schema(min_length = 1, max_length = 320)]

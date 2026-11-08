@@ -8,8 +8,14 @@ use rb_kernel_http::{HttpResult, Json, MemberAuth};
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use super::schemas::ActionTypeChoice;
 use crate::app::UseCases;
+
+// The only kind of notice.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+pub enum NoticeType {
+    #[serde(rename = "WARN")]
+    Warn,
+}
 
 // A warning the member has not acknowledged.
 #[derive(Debug, Serialize, ToSchema)]
@@ -17,7 +23,8 @@ use crate::app::UseCases;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct NoticeBody {
     id: String,
-    r#type: ActionTypeChoice,
+    #[schema(inline)]
+    r#type: NoticeType,
     created_at: DateTime<Utc>,
 }
 
@@ -49,7 +56,7 @@ pub(super) async fn my_moderation_notices(
             .into_iter()
             .map(|a| NoticeBody {
                 id: a.id,
-                r#type: ActionTypeChoice::Warn,
+                r#type: NoticeType::Warn,
                 created_at: a.created_at,
             })
             .collect(),

@@ -2,10 +2,15 @@
 //! case is one method in its own file; the traits they need are declared here, so a use case never
 //! sees sqlx.
 
+mod admin_counts;
+mod chats_retention;
 mod conversation;
 mod conversations;
 mod create_chat_photo_upload;
 mod create_conversation;
+mod export;
+mod is_viewing;
+mod mark_conversation_read;
 mod messages;
 mod provider;
 mod publish_conversation_opened;
@@ -14,13 +19,22 @@ mod publish_photo_pending;
 mod rate_limits;
 mod reader;
 mod send_message;
+mod set_conversation_viewing;
+mod set_typing;
+mod unread_summary;
 mod unsend_message;
 mod views;
 
+pub use admin_counts::{ChatStats, CountsStore};
+pub use chats_retention::RetentionStore;
 pub use create_chat_photo_upload::{ChatUploadSlot, CreateChatPhotoUploadInput};
+pub use export::{ExportMessage, ExportStore};
+pub use mark_conversation_read::ReadReceipt;
 pub use messages::{MessagePage, MessagesInput};
 pub use provider::ChatsProvider;
 pub use send_message::SendMessageInput;
+pub use set_typing::TypingChange;
+pub use unread_summary::{UnreadCounts, unread_counts};
 pub use views::{ConversationView, MemberSummary, MessageView};
 
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -28,6 +42,7 @@ use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use rb_infra_cache::Cache;
 use rb_infra_events::Publisher;
 use rb_infra_observability::Analytics;
 use rb_infra_ratelimit::Limiter;
@@ -36,7 +51,7 @@ use rb_kernel_core::{AppError, Clock};
 use rb_kernel_db::{Conn, Db, DbError};
 use rb_kernel_http::{GuardState, Guards};
 
-use crate::domain::{ConversationRow, Message};
+use crate::domain::{ConversationRow, Member, Message};
 
 /// A page of messages asked of the repository.
 #[derive(Debug, Clone)]
@@ -61,7 +76,7 @@ pub struct UnreadRow {
 /// The tables `conversations`, `conversation_members` and `messages` (Go `storage/`). `conn` is the
 /// pool or the open transaction.
 #[async_trait]
-pub trait Repository: Send + Sync {
+pub trait Repository: RetentionStore + ExportStore + CountsStore + Send + Sync {
     async fn conversation(
         &self,
         conn: Conn<'_>,
@@ -131,6 +146,31 @@ pub trait Repository: Send + Sync {
         high: &str,
         at: DateTime<Utc>,
     ) -> Result<(String, bool), DbError>;
+    /// Whether a live message of the conversation is one `viewer_id` may see: their own, or the
+    /// other member's text or approved photo (CHA-8).
+    async fn visible_message(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        message_id: &str,
+        viewer_id: &str,
+    ) -> Result<bool, DbError>;
+    /// Moves the member's read mark to `message_id` when it is further; false otherwise.
+    async fn advance_read(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        user_id: &str,
+        message_id: &str,
+        at: DateTime<Utc>,
+    ) -> Result<bool, DbError>;
+    /// One member row.
+    async fn member(
+        &self,
+        conn: Conn<'_>,
+        conversation_id: &str,
+        user_id: &str,
+    ) -> Result<Option<Member>, DbError>;
     /// The newest `limit` messages, newest first.
     async fn last_messages(
         &self,
@@ -221,6 +261,8 @@ pub trait Gate: Send + Sync {
 pub trait Announcer: Send + Sync {
     async fn message_added(&self, user_id: &str, m: &MessageView);
     async fn message_unsent(&self, user_id: &str, m: &MessageView);
+    async fn typing_changed(&self, user_id: &str, change: &TypingChange);
+    async fn conversation_read(&self, user_id: &str, receipt: &ReadReceipt);
 }
 
 /// The providers chats consumes, bound at boot by `rb_app::modules::chats`.
@@ -238,6 +280,7 @@ pub struct Components {
     pub repo: Arc<dyn Repository>,
     pub db: Db,
     pub clock: Arc<dyn Clock>,
+    pub cache: Arc<dyn Cache>,
     pub events: Arc<dyn Publisher>,
     pub limiter: Arc<dyn Limiter>,
     pub analytics: Arc<dyn Analytics>,
@@ -251,6 +294,7 @@ pub struct UseCases {
     repo: Arc<dyn Repository>,
     db: Db,
     clock: Arc<dyn Clock>,
+    cache: Arc<dyn Cache>,
     events: Arc<dyn Publisher>,
     limiter: Arc<dyn Limiter>,
     analytics: Arc<dyn Analytics>,
@@ -266,6 +310,7 @@ impl UseCases {
             repo: c.repo,
             db: c.db,
             clock: c.clock,
+            cache: c.cache,
             events: c.events,
             limiter: c.limiter,
             analytics: c.analytics,

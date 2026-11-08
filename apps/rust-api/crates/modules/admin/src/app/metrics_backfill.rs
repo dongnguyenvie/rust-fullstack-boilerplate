@@ -28,6 +28,6 @@ impl Metrics {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: job: run_metrics_backfill fills days days oldest first, snapshots only for yesterday; days <= 0 means 90"]
+    #[ignore = "covered on Postgres by crates/app/tests/admin_flows.rs (RB-4.7): job: run_metrics_backfill fills days days oldest first, snapshots only for yesterday; days <= 0 means 90"]
     fn metrics_backfill_job() {}
 }

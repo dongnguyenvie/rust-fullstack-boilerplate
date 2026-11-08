@@ -13,6 +13,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "test ticket: unit: admin_app_config returns the cached settings row, created with defaults on first read"]
+    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: admin_app_config returns the cached settings row, created with defaults on first read"]
     fn admin_app_config_reads() {}
 }
