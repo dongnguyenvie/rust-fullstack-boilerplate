@@ -37,6 +37,32 @@ use crate::domain::jobs::{
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "admin";
 
+/// The use cases alone, without binding the staff validator into the guards.
+fn build_cases(deps: &Deps, consumers: Consumers) -> Arc<UseCases> {
+    Arc::new(UseCases::new(Components {
+        repo: Arc::new(infra::PgStore),
+        staff: Arc::new(infra::PgStore),
+        audit_log: Arc::new(infra::PgStore),
+        mail: deps.mail.clone(),
+        web_url: deps.config.http.public_web_url.clone(),
+        db: deps.db.clone(),
+        clock: deps.clock.clone(),
+        tokens: deps.tokens.clone(),
+        hasher: deps.hasher.clone(),
+        cipher: deps.cipher.clone(),
+        audit: deps.audit.clone(),
+        limiter: deps.ratelimit.clone(),
+        guards: deps.guards.clone(),
+        consumers,
+    }))
+}
+
+/// The staff-account reads of the moderation module alone: one build of the use cases, and the
+/// staff validator is not bound (only [`AdminModule::new`] binds it).
+pub fn moderation_reads(deps: &Deps, consumers: Consumers) -> Arc<ModerationReadsProvider> {
+    Arc::new(ModerationReadsProvider::new(build_cases(deps, consumers)))
+}
+
 /// The admin module, built once at boot by `rb_app::modules::admin`.
 pub struct AdminModule {
     cases: Arc<UseCases>,
@@ -57,22 +83,7 @@ impl AdminModule {
         consumers: Consumers,
         sources: Vec<Arc<dyn MetricSource>>,
     ) -> Self {
-        let cases = Arc::new(UseCases::new(Components {
-            repo: Arc::new(infra::PgStore),
-            staff: Arc::new(infra::PgStore),
-            audit_log: Arc::new(infra::PgStore),
-            mail: deps.mail.clone(),
-            web_url: deps.config.http.public_web_url.clone(),
-            db: deps.db.clone(),
-            clock: deps.clock.clone(),
-            tokens: deps.tokens.clone(),
-            hasher: deps.hasher.clone(),
-            cipher: deps.cipher.clone(),
-            audit: deps.audit.clone(),
-            limiter: deps.ratelimit.clone(),
-            guards: deps.guards.clone(),
-            consumers,
-        }));
+        let cases = build_cases(deps, consumers);
         if let Err(e) = deps
             .guards
             .bind_admin(Arc::new(AdminTokenValidator::new(cases.clone())))

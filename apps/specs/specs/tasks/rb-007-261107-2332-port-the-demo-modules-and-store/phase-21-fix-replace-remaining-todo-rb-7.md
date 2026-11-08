@@ -3,19 +3,22 @@ title: "RB-7.21 Fix: Replace remaining TODO(RB-7.x) adapter no-ops"
 id: RB-7.21
 kind: phase
 plan: RB-7
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-7-21
 blocked_by: []
 fixes: RB-7.11
 specs: [CHA-1, PHO-1, SAF-1, MOD-12, SUB-6, ENG-587]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 21
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 0
 ---
 
 # RB-7.21 Fix: Replace remaining TODO(RB-7.x) adapter no-ops
@@ -46,3 +49,6 @@ Plan: [RB-7](./plan) · found by [RB-7.11](./phase-11-tests-c-close-rb-7-and)
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 0m: Photos admin section, flagged/open-report/reported-member reads from safety moderation repo, identities (phone/email) in users safety reads, admin moderation_reads helper without a second guard bind; all 5 TODO markers gone; gates:rust pass
