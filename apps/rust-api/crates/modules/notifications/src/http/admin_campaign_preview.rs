@@ -8,7 +8,6 @@ use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, Query, RequestContext};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::schemas::CampaignLocaleChoice;
 use crate::app::{AdminMeta, UseCases};
 
 // The path of `adminCampaignPreview`.
@@ -19,13 +18,23 @@ pub struct AdminCampaignPreviewPath {
     id: String,
 }
 
+// `locale` of the preview query: `en` unless given (the default sits on the schema, as huma does).
+#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[schema(default = "en")]
+pub enum PreviewLocale {
+    #[serde(rename = "en")]
+    En,
+    #[serde(rename = "vi")]
+    Vi,
+}
+
 // The query of `adminCampaignPreview`.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 pub struct AdminCampaignPreviewQuery {
     #[serde(default)]
-    #[param(inline, default = "en")]
-    locale: Option<CampaignLocaleChoice>,
+    #[param(inline)]
+    locale: Option<PreviewLocale>,
 }
 
 // The response of `adminCampaignPreview`.
@@ -66,9 +75,15 @@ pub(super) async fn admin_campaign_preview(
             &meta,
         )
         .await?;
-    let locale = q.locale.unwrap_or(CampaignLocaleChoice::En);
+    let locale = q.locale.unwrap_or(PreviewLocale::En);
     let p = cases
-        .admin_campaign_preview(&path.id, locale.as_str())
+        .admin_campaign_preview(
+            &path.id,
+            match locale {
+                PreviewLocale::En => "en",
+                PreviewLocale::Vi => "vi",
+            },
+        )
         .await?;
     Ok(Json(AdminCampaignPreviewOutputBody {
         subject: p.subject,

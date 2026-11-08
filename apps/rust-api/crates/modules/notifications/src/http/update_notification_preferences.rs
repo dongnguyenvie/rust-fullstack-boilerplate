@@ -14,6 +14,7 @@ use crate::app::UseCases;
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UpdateNotificationPreferencesInputBody {
     #[serde(default)]
+    #[schema(nullable = false)]
     new_message: Option<bool>,
 }
 
