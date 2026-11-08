@@ -113,27 +113,132 @@ pub async fn google_play_subscription_keeps_token(store: &dyn GooglePlay, token:
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: app_store_rejects_garbage on fake, appstore"]
-    fn app_store_rejects_garbage() {}
+    //! The suite on the `fake` driver; the recorded-payload runs of the `appstore` and `googleplay`
+    //! drivers are in their own modules (RB-7.14).
 
-    #[test]
-    #[ignore = "test ticket: app_store_unknown_lookup_is_invalid on fake, appstore (recorded 404)"]
-    fn app_store_unknown_lookup() {}
+    use super::*;
+    use crate::fake::{FakeAppStore, FakeGooglePlay};
+    use crate::{AppNotification, AppTransaction, Subscription};
+    use chrono::{Duration, Utc};
+    use rb_kernel_core::enums::StoreTransactionStatus;
 
-    #[test]
-    #[ignore = "test ticket: app_store_verified_then_looked_up on fake, appstore (recorded statuses)"]
-    fn app_store_verified_then_looked_up() {}
+    pub(crate) fn subscription(original: &str) -> Subscription {
+        Subscription {
+            product_id: "bp_premium_1m".into(),
+            original_transaction_id: original.into(),
+            transaction_id: format!("{original}-t"),
+            environment: StoreEnvironment::Sandbox,
+            account_token: String::new(),
+            purchased_at: Utc::now(),
+            expires_at: Utc::now() + Duration::days(30),
+            auto_renew: true,
+            status: StoreTransactionStatus::Active,
+            grace_expires_at: None,
+            revoked_at: None,
+            is_trial: false,
+            offer_type: None,
+            payload: serde_json::Value::Null,
+            linked_purchase_token: String::new(),
+            acknowledged: false,
+            pending: false,
+        }
+    }
 
-    #[test]
-    #[ignore = "test ticket: google_play_rejects_bad_push on fake, googleplay"]
-    fn google_play_rejects_bad_push() {}
+    fn transaction(original: &str) -> AppTransaction {
+        AppTransaction {
+            transaction_id: format!("{original}-t"),
+            original_transaction_id: original.into(),
+            product_id: "bp_premium_1m".into(),
+            app_account_token: String::new(),
+            environment: StoreEnvironment::Sandbox,
+            purchase_date: None,
+            expires_date: None,
+            revocation_date: None,
+            offer_type: 0,
+            offer_discount_type: String::new(),
+            raw: serde_json::Value::Null,
+        }
+    }
 
-    #[test]
-    #[ignore = "test ticket: google_play_unknown_token_is_invalid on fake, googleplay (recorded 404 / 410)"]
-    fn google_play_unknown_token() {}
+    #[tokio::test]
+    async fn app_store_rejects_garbage_on_fake() {
+        assert_eq!(
+            super::app_store_rejects_garbage(&FakeAppStore::new()).await,
+            Ok(())
+        );
+    }
 
-    #[test]
-    #[ignore = "test ticket: google_play_subscription_keeps_token on fake, googleplay (recorded subscriptionsv2)"]
-    fn google_play_subscription_keeps_token() {}
+    #[tokio::test]
+    async fn app_store_unknown_lookup_on_fake() {
+        let s = FakeAppStore::new();
+        assert_eq!(
+            super::app_store_unknown_lookup_is_invalid(&s, "nope").await,
+            Ok(())
+        );
+    }
+
+    #[tokio::test]
+    async fn app_store_verified_then_looked_up_on_fake() {
+        let s = FakeAppStore::new();
+        s.add_transaction("signed", transaction("orig-1"));
+        s.set_subscription(subscription("orig-1"));
+        assert_eq!(
+            super::app_store_verified_then_looked_up(&s, "signed").await,
+            Ok(())
+        );
+        // The cases report a store that disagrees.
+        let s = FakeAppStore::new();
+        s.add_transaction("signed", transaction("orig-1"));
+        assert!(
+            super::app_store_verified_then_looked_up(&s, "signed")
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn app_store_notification_garbage_is_not_accepted_on_fake() {
+        let s = FakeAppStore::new();
+        s.add_notification(
+            "n",
+            AppNotification {
+                notification_uuid: "u".into(),
+                r#type: "EXPIRED".into(),
+                subtype: String::new(),
+                signed_transaction_info: String::new(),
+                signed_renewal_info: String::new(),
+                raw: serde_json::Value::Null,
+            },
+        );
+        assert!(s.verify_notification("n").await.is_ok());
+        assert!(s.verify_notification("other").await.is_err());
+    }
+
+    #[tokio::test]
+    async fn google_play_rejects_bad_push_on_fake() {
+        let p = FakeGooglePlay::new("pkg");
+        p.allow_push_token("good");
+        assert_eq!(super::google_play_rejects_bad_push(&p).await, Ok(()));
+        assert!(p.verify_push("Bearer good").await);
+        assert!(p.verify_push("bearer  good").await);
+    }
+
+    #[tokio::test]
+    async fn google_play_unknown_token_on_fake() {
+        let p = FakeGooglePlay::new("pkg");
+        assert_eq!(
+            super::google_play_unknown_token_is_invalid(&p, "nope").await,
+            Ok(())
+        );
+    }
+
+    #[tokio::test]
+    async fn google_play_subscription_keeps_token_on_fake() {
+        let p = FakeGooglePlay::new("pkg");
+        p.set_subscription("tok", subscription("tok"));
+        assert_eq!(
+            super::google_play_subscription_keeps_token(&p, "tok").await,
+            Ok(())
+        );
+    }
 }

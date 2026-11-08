@@ -66,3 +66,5 @@ tokio-tungstenite = "=0.29.0"
 futures-util.workspace = true
 jsonwebtoken.workspace = true
 base64.workspace = true
+# The in-memory store drivers of the subscriptions flows (RB-7.10).
+rb_infra_storeverify = { path = "../infra/storeverify", features = ["fake"] }
