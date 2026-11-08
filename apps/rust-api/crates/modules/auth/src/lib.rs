@@ -48,10 +48,18 @@ pub fn consent_provider(deps: &Deps, legal: Arc<dyn Legal>) -> Arc<ConsentProvid
 /// The identity providers from `config.auth`, Go's env names (`module.go`).
 fn idp(deps: &Deps) -> app::Idp {
     use app::{IdpSettings, non_empty_ids};
-    use infra::idp::{AppleKey, AppleSignIn, Verifier};
+    use infra::idp::{AppleKey, AppleSignIn, IdpEndpoints, Verifier};
     let a = &deps.config.auth;
     let secret = |s: &Option<rb_kernel_config::Secret<String>>| {
         s.as_ref().map(|v| v.expose().clone()).unwrap_or_default()
+    };
+    let d = IdpEndpoints::default();
+    let pick = |o: &Option<String>, d: String| o.clone().filter(|s| !s.is_empty()).unwrap_or(d);
+    let ends = IdpEndpoints {
+        google_certs_url: pick(&a.idp_google_certs_url, d.google_certs_url),
+        apple_base: pick(&a.idp_apple_base, d.apple_base),
+        facebook_base: pick(&a.idp_facebook_base, d.facebook_base),
+        graph_base: pick(&a.idp_graph_base, d.graph_base),
     };
     app::Idp {
         settings: IdpSettings {
@@ -67,14 +75,15 @@ fn idp(deps: &Deps) -> app::Idp {
             facebook_app_id: a.facebook_app_id.clone().unwrap_or_default(),
             facebook_secret: secret(&a.facebook_app_secret),
         },
-        verifier: Arc::new(Verifier::new()),
-        grants: Arc::new(AppleSignIn::new(
+        verifier: Arc::new(Verifier::with_endpoints(&ends)),
+        grants: Arc::new(AppleSignIn::with_base(
             AppleKey {
                 team_id: a.apple_team_id.clone().unwrap_or_default(),
                 key_id: a.apple_key_id.clone().unwrap_or_default(),
                 private_key: secret(&a.apple_private_key),
             },
             deps.cipher.clone(),
+            ends.apple_base.clone(),
         )),
     }
 }

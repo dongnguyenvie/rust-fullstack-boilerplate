@@ -56,10 +56,3 @@ pub(super) async fn request_phone_change(
         .await?;
     Ok(Json(r.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/phone-change answers the pending change, INVALID_PHONE, IDENTITY_IN_USE, 422 on a long number or country"]
-    fn request_phone_change_http() {}
-}

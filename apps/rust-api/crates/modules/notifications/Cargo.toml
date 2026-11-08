@@ -40,3 +40,4 @@ sqlx.workspace = true
 tracing.workspace = true
 uuid.workspace = true
 utoipa.workspace = true
+rb_mod_chats_port = { path = "../chats_port" }

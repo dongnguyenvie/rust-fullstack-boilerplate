@@ -1,27 +1,34 @@
 //! `rb_mod_users` consumes the files each module adds to the data export (ACC-141, ENG-583): one
 //! slot per module, empty until the module is ported.
 
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
+use rb_mod_chats::ChatsProvider;
 use rb_mod_safety::SafetyProvider;
+use rb_mod_subscriptions::SubscriptionsProvider;
 use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
 use serde_json::{Value, json};
 
 use super::UsersPhotos;
 
-/// The photos and safety parts through their providers; empty files until the other modules are
-/// ported.
+/// The photos, chats, safety and subscriptions parts through their providers.
 pub struct UsersExports {
     photos: UsersPhotos,
+    chats: Arc<ChatsProvider>,
     safety: SafetyProvider,
+    subscriptions: SubscriptionsProvider,
 }
 
 impl UsersExports {
     pub fn new(deps: &Deps) -> Self {
         Self {
             photos: UsersPhotos::new(deps),
+            chats: rb_mod_chats::provider(deps),
             safety: rb_mod_safety::provider(deps),
+            subscriptions: rb_mod_subscriptions::provider(deps),
         }
     }
 }
@@ -32,9 +39,18 @@ impl Exports for UsersExports {
         self.photos.export(user_id).await
     }
 
-    // TODO(RB-7.5): the messages the member sent, through the chats port.
-    async fn messages(&self, _user_id: &str) -> Result<Vec<ExportRecord>, AppError> {
-        Ok(Vec::new())
+    async fn messages(&self, user_id: &str) -> Result<Vec<ExportRecord>, AppError> {
+        Ok(self
+            .chats
+            .export(user_id)
+            .await?
+            .into_iter()
+            .map(|m| ExportRecord {
+                row: m.row(),
+                key: m.id,
+                ref_id: m.recipient_id,
+            })
+            .collect())
     }
 
     async fn safety(&self, user_id: &str) -> Result<SafetyExport, AppError> {
@@ -66,9 +82,10 @@ impl Exports for UsersExports {
         Ok(SafetyExport { blocks, reports })
     }
 
-    // TODO(RB-7.8): the store purchases and entitlements, through the subscriptions port.
-    async fn subscriptions(&self, _user_id: &str) -> Result<Value, AppError> {
-        Ok(json!({ "transactions": [], "entitlements": [] }))
+    /// The store purchases and entitlements (Go `subscriptions.Export`).
+    async fn subscriptions(&self, user_id: &str) -> Result<Value, AppError> {
+        let e = self.subscriptions.export(user_id).await?;
+        serde_json::to_value(e).map_err(AppError::internal)
     }
 
     // No notifications slot: the export has no notifications file (ACC-141, Go `export.go`); push

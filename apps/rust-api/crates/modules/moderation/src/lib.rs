@@ -29,8 +29,30 @@ use rb_infra_queue::HandlerOptions;
 pub const NAME: &str = "moderation";
 
 pub use crate::app::{
-    Accounts, AddBanEntryInput, BanHit, BanQuery, Consumers, Flags, ModerationProvider, Staff,
+    Accounts, AddBanEntryInput, AdminSections, AppealOffer, AppealOffers, BanHit, BanQuery,
+    Consumers, Flags, MemberInfo, ModerationProvider, Reports, Staff,
 };
+
+/// The sign-in appeal offers auth reads (MOD-80, MOD-81), on the account reads of `accounts`.
+pub fn appeal_offers(deps: &Deps, accounts: Arc<dyn Accounts>) -> AppealOffers {
+    AppealOffers::new(
+        Arc::new(infra::PgStore),
+        deps.db.clone(),
+        deps.cache.clone(),
+        accounts,
+        provider(deps),
+    )
+}
+
+/// The sanctions and ban-list blocks of the console member page.
+pub fn admin_sections(deps: &Deps, accounts: Arc<dyn Accounts>) -> AdminSections {
+    AdminSections::new(
+        Arc::new(infra::PgStore),
+        deps.db.clone(),
+        accounts,
+        ban_secret(deps),
+    )
+}
 
 /// The HMAC key of the ban list; the config check refuses a boot without it in production.
 fn ban_secret(deps: &Deps) -> Vec<u8> {
@@ -65,6 +87,10 @@ impl ModerationModule {
                 audit: deps.audit.clone(),
                 guards: deps.guards.clone(),
                 ban_secret: ban_secret(deps),
+                cache: deps.cache.clone(),
+                limiter: deps.ratelimit.clone(),
+                mail: deps.mail.clone(),
+                web_url: deps.config.http.public_web_url.clone(),
                 consumers,
             })),
         }

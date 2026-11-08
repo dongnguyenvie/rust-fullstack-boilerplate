@@ -22,6 +22,7 @@ use rb_infra_events::{Delivery, listen};
 use rb_infra_queue::HandlerOptions;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 use rb_mod_auth_port::{SIGNED_OUT, SIGNED_OUT_EVERYWHERE, SignedOut, SignedOutEverywhere};
+use rb_mod_chats_port::{MESSAGE_SENT, MessageSent};
 use rb_mod_users_port::{DELETED, Deleted, PURGED, Purged};
 
 pub use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, MailMember};
@@ -159,6 +160,19 @@ impl Module for NotificationsModule {
                 move |payload: SendPayload, job| {
                     let cases = cases.clone();
                     async move { cases.run_send_campaign(payload, &job).await }
+                },
+            )?;
+        }
+        {
+            let cases = self.cases.clone();
+            listen(
+                jobs,
+                outbox,
+                LANE,
+                MESSAGE_SENT,
+                move |event: MessageSent, _delivery| {
+                    let cases = cases.clone();
+                    async move { cases.on_message_sent(event).await }
                 },
             )?;
         }

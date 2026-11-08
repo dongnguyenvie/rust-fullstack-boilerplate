@@ -6,7 +6,7 @@
 //! auth accounts provider, built on first use so the auth ↔ users ↔ moderation cycle never closes at
 //! boot (see `users_auth.rs`).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, OnceLock};
 
 use async_trait::async_trait;
@@ -16,9 +16,9 @@ use rb_kernel_core::enums::{AuthProvider, MemberStatus};
 use rb_kernel_db::{Conn, Db, DbError, Tx, first};
 use rb_kernel_platform::Deps;
 use rb_mod_auth::{AccountsProvider, AuthModule};
-use rb_mod_moderation::Accounts;
 use rb_mod_moderation::domain::ban::{KIND_EMAIL, KIND_PHONE, KIND_PROVIDER_SUBJECT};
 use rb_mod_moderation::domain::{IdentityValue, MemberState, Transition};
+use rb_mod_moderation::{Accounts, MemberInfo};
 
 use super::{AuthAppConfig, AuthModeration, AuthUsers};
 
@@ -88,6 +88,44 @@ impl Accounts for ModerationUsers {
                     onboarding_completed,
                 },
             ))
+    }
+
+    async fn states(&self, user_ids: &[String]) -> Result<HashMap<String, MemberInfo>, AppError> {
+        if user_ids.is_empty() {
+            return Ok(HashMap::new());
+        }
+        let q = sqlx::query_as::<
+            _,
+            (
+                String,
+                Option<String>,
+                String,
+                Option<String>,
+                Option<String>,
+                Option<DateTime<Utc>>,
+            ),
+        >(
+            "SELECT id::text, first_name, status, email, locale, suspended_until \
+             FROM users WHERE id = ANY($1::uuid[]) AND purged_at IS NULL",
+        )
+        .bind(user_ids);
+        let mut guard = self.db.conn().acquire().await?;
+        let rows = q.fetch_all(&mut *guard).await.map_err(DbError::from_sqlx)?;
+        Ok(rows
+            .into_iter()
+            .map(|(id, name, status, email, locale, suspended_until)| {
+                (
+                    id,
+                    MemberInfo {
+                        name,
+                        status,
+                        email: email.unwrap_or_default(),
+                        locale: locale.unwrap_or_else(|| "en".to_owned()),
+                        suspended_until,
+                    },
+                )
+            })
+            .collect())
     }
 
     async fn set_status(

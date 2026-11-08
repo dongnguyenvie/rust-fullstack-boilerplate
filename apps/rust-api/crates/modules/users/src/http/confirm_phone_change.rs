@@ -36,10 +36,3 @@ pub(super) async fn confirm_phone_change(
     let phone = cases.confirm_phone_change(&member.user_id, &code).await?;
     Ok(Json(ConfirmPhoneChangeOutputBody { phone }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/phone-change/confirm answers the new number, OTP_EXPIRED, OTP_INVALID, 422 on a bad code"]
-    fn confirm_phone_change_http() {}
-}

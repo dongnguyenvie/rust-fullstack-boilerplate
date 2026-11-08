@@ -34,10 +34,3 @@ pub(super) async fn revoke_session(
     let ok = cases.revoke_session(&member.user_id, &path.id).await?;
     Ok(Json(OkOutputBody::new(ok)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: DELETE /v1/auth/sessions/{id} revokes an own session (ok true) and answers ok false otherwise"]
-    fn revoke_session_http() {}
-}

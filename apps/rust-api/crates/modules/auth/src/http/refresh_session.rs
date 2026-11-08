@@ -57,10 +57,3 @@ pub(super) async fn refresh_session(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/sessions/refresh rotates the token, 422 on a bad deviceId, 429 with Retry-After past 100 calls"]
-    fn refresh_session_http() {}
-}

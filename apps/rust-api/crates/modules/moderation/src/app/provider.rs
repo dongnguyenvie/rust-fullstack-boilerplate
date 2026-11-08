@@ -7,7 +7,8 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::Db;
 
-use super::Repository;
+use super::{Accounts, Repository};
+use crate::domain::Action;
 use crate::domain::ban;
 
 /// An identity to look up on the ban list: any of the values may be empty.
@@ -78,5 +79,57 @@ impl ModerationProvider {
         end: DateTime<Utc>,
     ) -> Result<Vec<String>, AppError> {
         Ok(self.repo.banned_between(self.db.conn(), start, end).await?)
+    }
+}
+
+/// The blocks of a member's detail page that moderation owns: the sanctions and the ban list
+/// (MOD-20, Go `transport/http/sections.go`).
+pub struct AdminSections {
+    repo: Arc<dyn Repository>,
+    db: Db,
+    accounts: Arc<dyn Accounts>,
+    secret: Vec<u8>,
+}
+
+impl AdminSections {
+    pub fn new(
+        repo: Arc<dyn Repository>,
+        db: Db,
+        accounts: Arc<dyn Accounts>,
+        secret: Vec<u8>,
+    ) -> Self {
+        Self {
+            repo,
+            db,
+            accounts,
+            secret,
+        }
+    }
+
+    /// The member's newest actions, at most 100.
+    pub async fn sanctions(&self, user_id: &str) -> Result<Vec<Action>, AppError> {
+        Ok(self
+            .repo
+            .actions_of(self.db.conn(), user_id, crate::domain::ACTIONS_SHOWN)
+            .await?)
+    }
+
+    /// Whether any identity of the member is on the ban list.
+    pub async fn on_ban_list(&self, user_id: &str) -> Result<bool, AppError> {
+        let hashes: Vec<String> = self
+            .accounts
+            .identity_values(user_id)
+            .await?
+            .iter()
+            .map(|v| ban::hash(&self.secret, &ban::normalise(&v.kind, &v.value)))
+            .collect();
+        if hashes.is_empty() {
+            return Ok(false);
+        }
+        Ok(self
+            .repo
+            .find_ban_entry(self.db.conn(), &hashes)
+            .await?
+            .is_some())
     }
 }

@@ -212,15 +212,91 @@ pub fn canonical_email(raw: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: assert_sign_in_allowed refuses banned, suspended (with until), deleted (with purgeAt) like Go"]
-    fn sign_in_rules() {}
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use super::*;
+
+    fn member(status: &str) -> AuthMember {
+        let now = Utc::now();
+        AuthMember {
+            id: "u1".into(),
+            email: "a@b.co".into(),
+            phone: None,
+            name: Some("Ann".into()),
+            status: status.into(),
+            suspended_until: None,
+            deleted_at: None,
+            purge_after: None,
+            purged_at: None,
+            onboarding_completed_at: None,
+            created_at: now,
+            updated_at: now,
+        }
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: to_auth_user hides an @phone.invalid email"]
-    fn auth_user_email() {}
+    fn sign_in_rules() {
+        let now = Utc::now();
+        assert!(assert_sign_in_allowed(&member("ACTIVE"), now).is_ok());
+        assert!(assert_sign_in_allowed(&member("ONBOARDING"), now).is_ok());
+
+        let e = assert_sign_in_allowed(&member("BANNED"), now).unwrap_err();
+        assert_eq!((e.status(), e.code()), (403, codes::ACCOUNT_BANNED));
+
+        // suspended for good: no `until`
+        let e = assert_sign_in_allowed(&member("SUSPENDED"), now).unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_SUSPENDED);
+        assert_eq!(e.extra().get("until"), Some(&serde_json::Value::Null));
+
+        // suspended until later: refused with `until`
+        let mut m = member("SUSPENDED");
+        m.suspended_until = Some(now + TimeDelta::hours(2));
+        let e = assert_sign_in_allowed(&m, now).unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_SUSPENDED);
+        assert_eq!(
+            e.extra().get("until").and_then(|v| v.as_str()),
+            Some(wire_time(m.suspended_until.unwrap()).as_str())
+        );
+        // the suspension is over
+        m.suspended_until = Some(now - TimeDelta::minutes(1));
+        assert!(assert_sign_in_allowed(&m, now).is_ok());
+
+        // deleted: purgeAt is deleted_at + 30 days
+        let mut m = member("DELETED");
+        m.deleted_at = Some(now);
+        let e = assert_sign_in_allowed(&m, now).unwrap_err();
+        assert_eq!(e.code(), codes::ACCOUNT_PENDING_DELETION);
+        assert_eq!(
+            e.extra().get("purgeAt").and_then(|v| v.as_str()),
+            Some(wire_time(now + TimeDelta::days(DELETION_GRACE_DAYS)).as_str())
+        );
+        // deleted_at set with another status is deleted too
+        let mut m = member("ACTIVE");
+        m.deleted_at = Some(now);
+        assert!(assert_sign_in_allowed(&m, now).is_err());
+    }
 
     #[test]
-    #[ignore = "test ticket: unit: canonical_email lowercases, drops +tag and Gmail dots, maps googlemail.com"]
-    fn canonical_email_rules() {}
+    fn auth_user_email() {
+        assert_eq!(
+            to_auth_user(&member("ACTIVE")).email.as_deref(),
+            Some("a@b.co")
+        );
+        let mut m = member("ACTIVE");
+        m.email = phone_user_email("u1");
+        assert_eq!(m.email, "phone-u1@phone.invalid");
+        let u = to_auth_user(&m);
+        assert_eq!(u.email, None);
+        assert_eq!((u.id.as_str(), u.name.as_deref()), ("u1", Some("Ann")));
+    }
+
+    #[test]
+    fn canonical_email_rules() {
+        assert_eq!(canonical_email("  Ann@Example.COM "), "ann@example.com");
+        assert_eq!(canonical_email("ann+promo@example.com"), "ann@example.com");
+        // dots are kept off Gmail
+        assert_eq!(canonical_email("a.n.n@example.com"), "a.n.n@example.com");
+        assert_eq!(canonical_email("A.n.N+x@Gmail.com"), "ann@gmail.com");
+        assert_eq!(canonical_email("a.nn@googlemail.com"), "ann@gmail.com");
+    }
 }

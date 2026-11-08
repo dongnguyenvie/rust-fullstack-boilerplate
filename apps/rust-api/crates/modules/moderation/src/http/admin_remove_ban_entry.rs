@@ -22,7 +22,7 @@ pub struct AdminRemoveBanEntryPath {
 
 // The body of `adminRemoveBanEntry`.
 #[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = RemoveBanEntryInput)]
+#[schema(as = RemoveBanEntryInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminRemoveBanEntryInputBody {
     /// At least 10 characters

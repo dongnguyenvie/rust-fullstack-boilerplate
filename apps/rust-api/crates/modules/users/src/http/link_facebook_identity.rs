@@ -68,10 +68,3 @@ pub(super) async fn link_facebook_identity(
         .await?;
     Ok(Json(i.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/identities/facebook answers the identity, 422 on an unknown kind or a long token, IDENTITY_IN_USE"]
-    fn link_facebook_identity_http() {}
-}

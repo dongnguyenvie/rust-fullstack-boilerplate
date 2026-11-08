@@ -10,6 +10,9 @@ use rb_kernel_core::enums::MemberStatus;
 use rb_kernel_core::{AppError, Page};
 use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};
+use rb_mod_chats::ChatsProvider;
+use rb_mod_moderation::AdminSections;
+use rb_mod_subscriptions::SubscriptionsProvider;
 use rb_mod_users::{AdminDirectoryProvider, AdminSearch, UsersModule};
 
 /// The member directory of the console: the users [`AdminDirectoryProvider`].
@@ -82,6 +85,71 @@ impl DetailSection for UsersSection {
     }
 }
 
+/// The `sanctions` and `banList` sections, served by the moderation provider.
+struct ModerationSection {
+    name: &'static str,
+    sections: Arc<AdminSections>,
+}
+
+#[async_trait]
+impl DetailSection for ModerationSection {
+    fn name(&self) -> &'static str {
+        self.name
+    }
+
+    async fn load(
+        &self,
+        user_id: &str,
+        _can_see_private: bool,
+    ) -> Result<serde_json::Value, AppError> {
+        if self.name == "sanctions" {
+            let rows = self.sections.sanctions(user_id).await?;
+            return Ok(serde_json::Value::Array(
+                rows.into_iter()
+                    .map(|a| {
+                        serde_json::json!({
+                            "id": a.id,
+                            "userId": a.user_id,
+                            "type": a.r#type,
+                            "reason": a.reason,
+                            "note": a.note,
+                            "expiresAt": a.expires_at,
+                            "actorId": a.actor_id,
+                            "reportId": a.report_id,
+                            "acknowledgedAt": a.acknowledged_at,
+                            "createdAt": a.created_at,
+                        })
+                    })
+                    .collect(),
+            ));
+        }
+        Ok(serde_json::json!({ "onBanList": self.sections.on_ban_list(user_id).await? }))
+    }
+}
+
+/// The "chat" section: the member's chat activity (Go `chats/port.Section`).
+struct ChatSection(Arc<ChatsProvider>);
+
+#[async_trait]
+impl DetailSection for ChatSection {
+    fn name(&self) -> &'static str {
+        "chat"
+    }
+
+    async fn load(
+        &self,
+        user_id: &str,
+        _can_see_private: bool,
+    ) -> Result<serde_json::Value, AppError> {
+        let s = self.0.stats(user_id).await?;
+        Ok(serde_json::json!({
+            "messagesSent": s.messages_sent,
+            "openConversations": s.open_conversations,
+            "closedConversations": s.closed_conversations,
+        }))
+    }
+}
+
 /// A detail section whose provider is not ported: an empty value under the Go section name.
 struct Pending {
     name: &'static str,
@@ -103,6 +171,25 @@ impl DetailSection for Pending {
     }
 }
 
+/// The `subscription` section (Go `subscriptionsport.Section`): plan, expiry and status.
+struct SubscriptionSection(SubscriptionsProvider);
+
+#[async_trait]
+impl DetailSection for SubscriptionSection {
+    fn name(&self) -> &'static str {
+        "subscription"
+    }
+
+    async fn load(
+        &self,
+        user_id: &str,
+        _can_see_private: bool,
+    ) -> Result<serde_json::Value, AppError> {
+        let s = self.0.admin_section(user_id).await?;
+        serde_json::to_value(s).map_err(AppError::internal)
+    }
+}
+
 /// The providers of `rb_mod_admin`: one section per module that owns member data.
 pub fn consumers(deps: &Deps) -> Consumers {
     // Builds the provider on its own users module: the constructors only wire structs.
@@ -112,6 +199,16 @@ pub fn consumers(deps: &Deps) -> Consumers {
         Arc::new(UsersSection {
             name,
             users: users.clone(),
+        }) as Arc<dyn DetailSection>
+    };
+    let sections = Arc::new(rb_mod_moderation::admin_sections(
+        deps,
+        Arc::new(super::ModerationUsers::new(deps)),
+    ));
+    let moderation = |name| {
+        Arc::new(ModerationSection {
+            name,
+            sections: sections.clone(),
         }) as Arc<dyn DetailSection>
     };
     let slot = |name, empty| Arc::new(Pending { name, empty }) as Arc<dyn DetailSection>;
@@ -125,14 +222,12 @@ pub fn consumers(deps: &Deps) -> Consumers {
             own("sessions"),
             // TODO(RB-7.3): photos.
             slot("photos", list()),
-            // TODO(RB-7.6): sanctions, banList; TODO(RB-7.7): reports (moderation).
+            // TODO(RB-7.7): reports (moderation).
             slot("reports", serde_json::Value::Null),
-            slot("sanctions", list()),
-            slot("banList", serde_json::Value::Null),
-            // TODO(RB-7.5): chat stats (chats B, admin counts).
-            slot("chat", serde_json::Value::Null),
-            // TODO(RB-7.8): subscription.
-            slot("subscription", serde_json::Value::Null),
+            moderation("sanctions"),
+            moderation("banList"),
+            Arc::new(ChatSection(rb_mod_chats::provider(deps))),
+            Arc::new(SubscriptionSection(rb_mod_subscriptions::provider(deps))),
         ],
     }
 }

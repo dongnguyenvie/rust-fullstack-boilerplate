@@ -5,6 +5,8 @@
 
 mod apple_grant;
 mod jwks;
+#[cfg(test)]
+mod testidp;
 mod verifier;
 
 pub use apple_grant::{AppleKey, AppleSignIn};
@@ -26,6 +28,29 @@ pub const GRAPH_URL: &str = "https://graph.facebook.com";
 pub const GOOGLE_CERTS_URL: &str = "https://www.googleapis.com/oauth2/v3/certs";
 /// The issuers Google signs with (`idtoken.Validate` accepts both).
 pub const GOOGLE_ISSUERS: [&str; 2] = ["accounts.google.com", "https://accounts.google.com"];
+
+/// The provider endpoints; the defaults are the real ones, a booted-app test points them at a
+/// fake IdP (RB-3.16, config `IDP_*`). The issuers of the tokens stay the real constants only
+/// when no override is set: an override replaces the issuer too, so a fake IdP signs for itself.
+#[derive(Debug, Clone)]
+pub struct IdpEndpoints {
+    pub google_certs_url: String,
+    /// Apple issuer, token and revoke host, and the `aud` of the client secret.
+    pub apple_base: String,
+    pub facebook_base: String,
+    pub graph_base: String,
+}
+
+impl Default for IdpEndpoints {
+    fn default() -> Self {
+        Self {
+            google_certs_url: GOOGLE_CERTS_URL.to_owned(),
+            apple_base: APPLE_ISSUER.to_owned(),
+            facebook_base: FACEBOOK_ISSUER.to_owned(),
+            graph_base: GRAPH_URL.to_owned(),
+        }
+    }
+}
 
 /// The shared provider client.
 static CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
