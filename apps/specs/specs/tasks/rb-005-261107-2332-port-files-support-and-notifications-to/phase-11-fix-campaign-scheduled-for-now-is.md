@@ -3,7 +3,7 @@ title: "RB-5.11 Fix: Campaign scheduled for now is never dispatched"
 id: RB-5.11
 kind: phase
 plan: RB-5
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -14,8 +14,9 @@ blocked_by: []
 fixes: RB-5.7
 specs: [ENG-342, APP-15, NTF-1, NTF-7, MKT-1, MKT-7]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 11
+finished: "2026-11-08"
 ---
 
 # RB-5.11 Fix: Campaign scheduled for now is never dispatched
@@ -46,3 +47,5 @@ Plan: [RB-5](./plan) · found by [RB-5.7](./phase-07-tests-b-uploads-push-delive
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → done: admin_schedule_campaign now transitions DRAFT->SCHEDULED before enqueueing marketing.dispatch (reverts to DRAFT if enqueue fails), so a delay-0 job finds SCHEDULED. Gates pass. Tests needed: RB-5.7 rerun of campaign_schedule_dispatch_and_send. Go schedule_campaign.go has the same order (not changed).
