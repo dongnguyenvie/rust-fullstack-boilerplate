@@ -24,10 +24,3 @@ impl Metrics {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: job: run_metrics_backfill fills days days oldest first, snapshots only for yesterday; days <= 0 means 90"]
-    fn metrics_backfill_job() {}
-}

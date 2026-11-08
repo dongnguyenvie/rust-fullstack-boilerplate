@@ -32,6 +32,6 @@ impl UseCases {
 #[cfg(test)]
 mod tests {
     #[test]
-    #[ignore = "not covered yet: RB-4.6 left it for a follow-up test ticket: unit: send_invite renders admin-invite with role, temporaryPassword and signInUrl = <PUBLIC_WEB_URL>/admin"]
+    #[ignore = "not covered: needs a recording TemplatedMailer; the invitation send is exercised by admin_http accounts_create_list_disable_enable_role_reset (inviteEmailQueued) but the template data is not asserted: unit: send_invite renders admin-invite with role, temporaryPassword and signInUrl = <PUBLIC_WEB_URL>/admin"]
     fn invite_mail_data() {}
 }

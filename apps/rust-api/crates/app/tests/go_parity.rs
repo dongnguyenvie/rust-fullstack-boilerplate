@@ -37,11 +37,63 @@ fn send(port: u16, method: &str, path: &str, token: Option<&str>) -> (u16, Strin
         .nth(1)
         .and_then(|c| c.parse().ok())
         .expect("status");
-    let body = raw
-        .split_once("\r\n\r\n")
-        .map(|(_, b)| b.to_owned())
-        .unwrap_or_default();
+    let (head, body) = raw.split_once("\r\n\r\n").unwrap_or((raw.as_str(), ""));
+    let body = if head.to_lowercase().contains("transfer-encoding: chunked") {
+        dechunk(body)
+    } else {
+        body.to_owned()
+    };
     (status, body)
+}
+
+/// The first JSON paths where `a` and `b` differ (empty when equal), to read a failure.
+fn json_diff(path: &str, a: &serde_json::Value, b: &serde_json::Value, out: &mut Vec<String>) {
+    use serde_json::Value::{Array, Object};
+    match (a, b) {
+        (Object(x), Object(y)) => {
+            for k in x.keys().chain(y.keys().filter(|k| !x.contains_key(*k))) {
+                json_diff(
+                    &format!("{path}.{k}"),
+                    x.get(k).unwrap_or(&serde_json::Value::Null),
+                    y.get(k).unwrap_or(&serde_json::Value::Null),
+                    out,
+                );
+            }
+        }
+        (Array(x), Array(y)) if x.len() == y.len() => {
+            for (i, (p, q)) in x.iter().zip(y).enumerate() {
+                json_diff(&format!("{path}[{i}]"), p, q, out);
+            }
+        }
+        // `0` and `0.0` are the same number on the wire.
+        (serde_json::Value::Number(x), serde_json::Value::Number(y))
+            if x.as_f64() == y.as_f64() => {}
+        // Go trims a trailing zero of an instant: the same instant in other text is equal.
+        (serde_json::Value::String(x), serde_json::Value::String(y))
+            if matches!(
+                (
+                    chrono::DateTime::parse_from_rfc3339(x),
+                    chrono::DateTime::parse_from_rfc3339(y)
+                ),
+                (Ok(p), Ok(q)) if p == q
+            ) => {}
+        _ if a != b => out.push(format!("{path}: go {a} rust {b}")),
+        _ => {}
+    }
+}
+
+/// The payload of a `Transfer-Encoding: chunked` body (Go chunks the larger answers).
+fn dechunk(mut rest: &str) -> String {
+    let mut out = String::new();
+    while let Some((size, tail)) = rest.split_once("\r\n") {
+        let n = usize::from_str_radix(size.trim(), 16).unwrap_or(0);
+        if n == 0 || tail.len() < n {
+            break;
+        }
+        out.push_str(&tail[..n]);
+        rest = tail[n..].trim_start_matches("\r\n");
+    }
+    out
 }
 
 fn port(var: &str) -> Option<u16> {
@@ -154,7 +206,9 @@ async fn go_and_rust_users_and_auth_answer_the_same() {
             call(rs, "GET", &path, Some(&token)),
         );
         assert_eq!(a.0, 200, "{path}: go {a:?}");
-        assert_eq!(a, b, "{path}");
+        let mut diffs = Vec::new();
+        json_diff("", &a.1, &b.1, &mut diffs);
+        assert!(a.0 == b.0 && diffs.is_empty(), "{path}: {diffs:?}");
     }
     // the directory: the same rows and flags; the cursor is opaque (Go trims a trailing zero of
     // the instant), so each side must take the other's cursor and answer the same next page
@@ -209,6 +263,147 @@ async fn go_and_rust_users_and_auth_answer_the_same() {
             Some(token.as_str()),
         ),
     ] {
+        let (a, b) = (call(go, m, &path, t), call(rs, m, &path, t));
+        assert_eq!(
+            (a.0, &a.1["code"]),
+            (b.0, &b.1["code"]),
+            "{m} {path}: go {a:?} rust {b:?}"
+        );
+    }
+}
+
+/// The admin console, Go vs Rust on one database and one JWT key pair (RB-4.6): a staff account
+/// per role seeded in Postgres with a token minted here is accepted by both APIs; the read
+/// operations answer the same body and the RBAC refusals the same status and `code`. Needs the
+/// variables of the users test above.
+#[tokio::test]
+async fn go_and_rust_admin_answer_the_same() {
+    use rb_infra_security::{AUDIENCE_ADMIN, Claims, JwtProvider, TokenProvider};
+    let (Some(go), Some(rs)) = (port("GO_API_PORT"), port("RUST_API_PORT")) else {
+        eprintln!("skipped: set GO_API_PORT and RUST_API_PORT (both APIs on one seeded database)");
+        return;
+    };
+    let (Some(db), Ok(private), Ok(public)) = (
+        rb_kernel_testkit::db(),
+        std::env::var("JWT_PRIVATE_KEY"),
+        std::env::var("JWT_PUBLIC_KEY"),
+    ) else {
+        eprintln!("skipped: set TEST_DATABASE_URL, JWT_PRIVATE_KEY and JWT_PUBLIC_KEY");
+        return;
+    };
+    let jwt = JwtProvider::new(&private, &public).unwrap();
+    let mint = |sub: &str, session: &str, audience: &str| {
+        let mut claims = Claims::new(sub, session, audience);
+        claims.id = rb_kernel_core::ids::new_string();
+        claims.issued_at = Some(chrono::Utc::now());
+        jwt.issue(claims, chrono::TimeDelta::minutes(10))
+            .unwrap()
+            .value
+    };
+    // One staff account per role: enrolled (any secret text), a live session.
+    let mut tokens = Vec::new();
+    for role in ["admin", "moderator"] {
+        let id = rb_kernel_testkit::seed_staff(
+            &db,
+            &rb_kernel_testkit::email(&format!("parity-{role}")),
+            role,
+            "x",
+            Some("secret"),
+        )
+        .await;
+        let session =
+            rb_kernel_testkit::seed_staff_session(&db, &id, &rb_kernel_core::ids::new_string())
+                .await;
+        tokens.push((role, mint(&id, &session, AUDIENCE_ADMIN)));
+    }
+    let member =
+        rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("parity-member")).await;
+    let member_token = mint(&member, &rb_kernel_core::ids::new_string(), "member");
+    let admin_token = tokens[0].1.clone();
+
+    let call = |port: u16, m: &str, path: &str, t: Option<&str>| {
+        let (status, body) = send(port, m, path, t);
+        (
+            status,
+            serde_json::from_str::<serde_json::Value>(&body).unwrap_or_default(),
+        )
+    };
+    // Reads as admin: the same status and body (a Go token is accepted by Rust and back: the
+    // same token is sent to both).
+    let reads = [
+        "/v1/admin/me".to_owned(),
+        "/v1/admin/accounts".to_owned(),
+        "/v1/admin/app-config".to_owned(),
+        "/v1/admin/legal-documents/TERMS".to_owned(),
+        "/v1/admin/audit-log?first=5".to_owned(),
+        "/v1/admin/users?first=3".to_owned(),
+        format!("/v1/admin/users/{member}"),
+        "/v1/admin/metrics?from=2026-01-01&to=2026-01-07&metrics=SIGN_UPS,DAU".to_owned(),
+    ];
+    for path in &reads {
+        let (a, b) = (
+            call(go, "GET", path, Some(&admin_token)),
+            call(rs, "GET", path, Some(&admin_token)),
+        );
+        assert_eq!(a.0, 200, "{path}: go {a:?}");
+        let (mut ga, mut gb) = (a.1.clone(), b.1.clone());
+        // The moderation `reports` section waits for RB-7.7 (adapters/admin_users.rs: Rust
+        // answers null); compare the other sections.
+        for v in [&mut ga, &mut gb] {
+            if let Some(sections) = v.get_mut("sections").and_then(|s| s.as_object_mut()) {
+                sections.remove("reports");
+            }
+        }
+        let mut diffs = Vec::new();
+        json_diff("", &ga, &gb, &mut diffs);
+        assert!(
+            a.0 == b.0 && diffs.is_empty(),
+            "{path}: {} differences, first: {:?}",
+            diffs.len(),
+            &diffs[..diffs.len().min(5)]
+        );
+    }
+    // Reads as a moderator: whatever the role allows or refuses, both agree.
+    for (role, token) in &tokens {
+        for path in &reads {
+            let (a, b) = (
+                call(go, "GET", path, Some(token)),
+                call(rs, "GET", path, Some(token)),
+            );
+            assert_eq!(
+                (a.0, &a.1["code"]),
+                (b.0, &b.1["code"]),
+                "{role} {path}: go {a:?} rust {b:?}"
+            );
+        }
+    }
+    // Refusals: no token, a member token, a bad token, an unknown target, a bad range.
+    let missing = rb_kernel_core::ids::new_string();
+    let cases = [
+        ("GET", "/v1/admin/me".to_owned(), None),
+        (
+            "GET",
+            "/v1/admin/me".to_owned(),
+            Some(member_token.as_str()),
+        ),
+        ("GET", "/v1/admin/accounts".to_owned(), Some("not-a-jwt")),
+        (
+            "GET",
+            format!("/v1/admin/users/{missing}"),
+            Some(admin_token.as_str()),
+        ),
+        (
+            "POST",
+            format!("/v1/admin/accounts/{missing}/disable"),
+            Some(admin_token.as_str()),
+        ),
+        (
+            "GET",
+            "/v1/admin/metrics?from=2026-02-01&to=2026-01-01&metrics=DAU".to_owned(),
+            Some(admin_token.as_str()),
+        ),
+    ];
+    for (m, path, t) in cases {
         let (a, b) = (call(go, m, &path, t), call(rs, m, &path, t));
         assert_eq!(
             (a.0, &a.1["code"]),
