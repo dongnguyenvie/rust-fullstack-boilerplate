@@ -22,6 +22,7 @@ mod admin_users;
 mod admin_verify_totp;
 mod schemas;
 mod staff_schemas;
+mod user_sections;
 
 use std::sync::Arc;
 

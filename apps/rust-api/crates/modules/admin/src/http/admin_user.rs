@@ -10,6 +10,7 @@ use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
 
 use super::schemas::caller;
+use super::user_sections::UserSections;
 use crate::app::UseCases;
 
 // The path of `adminUser`.
@@ -28,7 +29,7 @@ pub struct AdminUserDetailBody {
     #[schema(format = Uuid)]
     id: String,
     /// Account, member, photos, subscription, activity, reports, sanctions, ban list and sessions: one entry per providing module
-    #[schema(value_type = Object)]
+    #[schema(value_type = UserSections)]
     sections: BTreeMap<String, Value>,
 }
 
