@@ -47,7 +47,38 @@ pub(super) async fn delete_photo(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: DELETE /v1/photos/{id} answers its contract and the problem codes"]
-    fn delete_photo_http() {}
+    use rb_kernel_core::enums::FileFeatureType;
+    use serde_json::json;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::on;
+
+    /// Needs Postgres: the delete compacts the positions in a transaction.
+    #[tokio::test]
+    async fn delete_photo_http() {
+        let Some(h) = Harness::pg() else { return };
+        let me = new_id();
+        let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+        let (s, b) = on(
+            &h,
+            "POST",
+            "/v1/photos",
+            Some(&me),
+            Some(json!({"uploadId": f, "width": 640, "height": 480})),
+        )
+        .await;
+        assert_eq!(s, 200, "{b}");
+        let id = b["photo"]["id"].as_str().unwrap().to_owned();
+        let path = |id: &str| format!("/v1/photos/{id}");
+        let (s, _) = on(&h, "DELETE", &path(&id), None, None).await;
+        assert_eq!(s, 401);
+        let (s, r) = on(&h, "DELETE", &path("nope"), Some(&me), None).await;
+        assert_eq!(s, 422, "{r}");
+        let (s, r) = on(&h, "DELETE", &path(&id), Some(&new_id()), None).await;
+        assert_eq!((s, r["code"].as_str()), (404, Some("NOT_FOUND")));
+        let (s, r) = on(&h, "DELETE", &path(&id), Some(&me), None).await;
+        assert_eq!((s, r["ok"].as_bool()), (200, Some(true)));
+        let (s, r) = on(&h, "DELETE", &path(&id), Some(&me), None).await;
+        assert_eq!((s, r["code"].as_str()), (404, Some("NOT_FOUND")));
+    }
 }

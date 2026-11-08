@@ -13,6 +13,8 @@ mod publish_blocked;
 mod publish_flagged;
 mod publish_reported;
 mod report_user;
+#[cfg(test)]
+pub(crate) mod testing;
 
 use std::sync::Arc;
 

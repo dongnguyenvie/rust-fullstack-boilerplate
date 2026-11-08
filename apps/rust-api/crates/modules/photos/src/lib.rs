@@ -66,7 +66,37 @@ impl Module for PhotosModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes the operations of the module under tag photos"]
-    fn router_operations() {}
+    #[tokio::test]
+    async fn router_operations() {
+        let h = crate::app::testing::Harness::new();
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", crate::http::router(h.cases.clone()))
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["photos"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let mut expected: Vec<(String, String, String)> = [
+            ("get", "/v1/members/{memberId}/photos", "memberPhotos"),
+            ("get", "/v1/photos", "myPhotos"),
+            ("post", "/v1/photos", "confirmPhotoUpload"),
+            ("delete", "/v1/photos/{id}", "deletePhoto"),
+            ("put", "/v1/photos/order", "reorderPhotos"),
+            ("post", "/v1/photos/uploads", "createPhotoUpload"),
+        ]
+        .into_iter()
+        .map(|(m, p, o)| (m.to_owned(), p.to_owned(), o.to_owned()))
+        .collect();
+        expected.sort();
+        assert_eq!(ops, expected);
+    }
 }

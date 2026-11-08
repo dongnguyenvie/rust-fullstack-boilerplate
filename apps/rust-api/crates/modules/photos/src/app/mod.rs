@@ -10,6 +10,8 @@ mod member_photos;
 mod my_photos;
 mod provider;
 mod reorder_photos;
+#[cfg(test)]
+pub(crate) mod testing;
 
 pub use confirm_photo_upload::{ConfirmPhotoUpload, ConfirmPhotoUploadInput};
 pub use create_photo_upload::{CreatePhotoUpload, CreatePhotoUploadInput};

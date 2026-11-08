@@ -57,7 +57,54 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: delete_photo soft-deletes, compacts positions and releases the file; NOT_FOUND for another member's photo"]
-    fn delete_photo_rules() {}
+    use rb_kernel_core::enums::FileFeatureType;
+
+    use crate::app::ConfirmPhotoUploadInput;
+    use crate::app::testing::{Harness, new_id};
+
+    /// Soft delete, compaction and the file release, on Postgres.
+    #[tokio::test]
+    async fn delete_photo_rules() {
+        let Some(h) = Harness::pg() else { return };
+        let (me, other) = (new_id(), new_id());
+        let mut photos = Vec::new();
+        let mut files = Vec::new();
+        for _ in 0..3 {
+            let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+            files.push(f.clone());
+            photos.push(
+                h.cases
+                    .confirm_photo_upload(
+                        &me,
+                        ConfirmPhotoUploadInput {
+                            upload_id: f,
+                            width: 640,
+                            height: 480,
+                            position: None,
+                        },
+                    )
+                    .await
+                    .unwrap(),
+            );
+        }
+        // another member's photo, an unknown id and a malformed one are NOT_FOUND
+        for id in [photos[0].id.clone(), new_id(), "nope".to_owned()] {
+            let e = h.cases.delete_photo(&other, &id).await.unwrap_err();
+            assert_eq!((e.status(), e.code()), (404, "NOT_FOUND"), "{id}");
+        }
+        assert!(h.files.released.lock().unwrap().is_empty());
+
+        assert!(h.cases.delete_photo(&me, &photos[0].id).await.unwrap().ok);
+        let left = h.cases.my_photos(&me).await.unwrap();
+        assert_eq!(
+            left.iter()
+                .map(|p| (p.id.clone(), p.position))
+                .collect::<Vec<_>>(),
+            vec![(photos[1].id.clone(), 0), (photos[2].id.clone(), 1)]
+        );
+        assert_eq!(*h.files.released.lock().unwrap(), vec![files[0].clone()]);
+        // gone for good: a second delete is NOT_FOUND
+        let e = h.cases.delete_photo(&me, &photos[0].id).await.unwrap_err();
+        assert_eq!(e.status(), 404);
+    }
 }

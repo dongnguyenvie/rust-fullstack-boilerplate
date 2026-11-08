@@ -18,7 +18,28 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: integration: publish_blocked writes one outbox row that rolls back with the transaction"]
-    fn publish_blocked_outbox() {}
+    use rb_mod_safety_port::{BLOCKED, Blocked};
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn publish_blocked_outbox() {
+        let Some(h) = Harness::pg() else { return };
+        let event = |id: &String| Blocked {
+            blocker_id: id.clone(),
+            blocked_id: "b".into(),
+        };
+        // rolled back with the transaction: no row
+        let id = rb_kernel_core::ids::new_string();
+        let mut tx = h.db.begin().await.unwrap();
+        h.cases.publish_blocked(&mut tx, &event(&id)).await.unwrap();
+        drop(tx);
+        assert_eq!(h.outbox_rows(BLOCKED, "blockerId", &id).await, 0);
+        // committed with it: exactly one row
+        let id = rb_kernel_core::ids::new_string();
+        let mut tx = h.db.begin().await.unwrap();
+        h.cases.publish_blocked(&mut tx, &event(&id)).await.unwrap();
+        tx.commit().await.unwrap();
+        assert_eq!(h.outbox_rows(BLOCKED, "blockerId", &id).await, 1);
+    }
 }

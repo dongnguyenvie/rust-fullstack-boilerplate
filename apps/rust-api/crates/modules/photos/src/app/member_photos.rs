@@ -34,7 +34,43 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: member_photos answers NOT_FOUND for a hidden, blocked or unknown member"]
-    fn member_photos_rules() {}
+    use crate::app::testing::{Harness, new_id};
+
+    #[tokio::test]
+    async fn member_photos_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let viewer = h.visible_member();
+        let member = h.visible_member();
+        let p = h.photo(&member, 0);
+        let rows = h.cases.member_photos(&viewer, &member).await.unwrap();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].id, p.id);
+        assert!(rows[0].url.contains(&p.storage_key));
+
+        // a hidden member (not visible) and an unknown one are NOT_FOUND
+        for hidden in [new_id(), "not-a-uuid".to_owned()] {
+            let e = h.cases.member_photos(&viewer, &hidden).await.unwrap_err();
+            assert_eq!((e.status(), e.code()), (404, "NOT_FOUND"), "{hidden}");
+        }
+        h.members.0.lock().unwrap().remove(&member);
+        let e = h.cases.member_photos(&viewer, &member).await.unwrap_err();
+        assert_eq!(e.status(), 404);
+        h.members.0.lock().unwrap().insert(member.clone());
+
+        // a block either way
+        h.blocks
+            .0
+            .lock()
+            .unwrap()
+            .insert((member.clone(), viewer.clone()));
+        let e = h.cases.member_photos(&viewer, &member).await.unwrap_err();
+        assert_eq!(e.status(), 404);
+
+        // the own gallery needs neither visibility nor a clean block record
+        h.members.0.lock().unwrap().clear();
+        assert_eq!(
+            h.cases.member_photos(&member, &member).await.unwrap().len(),
+            1
+        );
+    }
 }

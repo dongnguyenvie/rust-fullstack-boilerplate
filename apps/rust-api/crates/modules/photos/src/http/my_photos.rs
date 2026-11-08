@@ -27,7 +27,28 @@ pub(super) async fn my_photos(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/photos answers its contract and the problem codes"]
-    fn my_photos_http() {}
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn my_photos_http() {
+        let h = Harness::new();
+        let (s, _) = on(&h, "GET", "/v1/photos", None, None).await;
+        assert_eq!(s, 401);
+        let me = h.visible_member();
+        let (s, b) = on(&h, "GET", "/v1/photos", Some(&me), None).await;
+        assert_eq!(s, 200);
+        assert_eq!(b["data"], serde_json::json!([]));
+        let (p0, p1) = (h.photo(&me, 0), h.photo(&me, 1));
+        let (s, b) = on(&h, "GET", "/v1/photos", Some(&me), None).await;
+        assert_eq!(s, 200);
+        let data = b["data"].as_array().unwrap();
+        assert_eq!(data.len(), 2);
+        assert_eq!(data[0]["id"], p0.id);
+        assert_eq!(data[1]["id"], p1.id);
+        assert_eq!(data[1]["position"], 1);
+        for k in ["url", "width", "height", "createdAt"] {
+            assert!(data[0].get(k).is_some(), "{k}");
+        }
+    }
 }

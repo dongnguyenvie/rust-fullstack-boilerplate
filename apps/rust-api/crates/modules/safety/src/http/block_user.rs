@@ -44,7 +44,35 @@ pub(super) async fn block_user(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/safety/blocks answers {ok:true} (also on a repeat), 400 INVALID_TARGET on yourself, 404 on an unknown member, 422 on a non-uuid userId, 401 without a session"]
-    fn block_user_http() {}
+    use serde_json::json;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn block_user_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let (me, other) = (h.member(), h.member());
+        let path = "/v1/safety/blocks";
+        let (s, _) = on(&h, "POST", path, None, Some(json!({"userId": other}))).await;
+        assert_eq!(s, 401);
+        let (s, b) = on(&h, "POST", path, Some(&me), Some(json!({"userId": "nope"}))).await;
+        assert_eq!(s, 422, "{b}");
+        let (s, b) = on(&h, "POST", path, Some(&me), Some(json!({"userId": me}))).await;
+        assert_eq!((s, b["code"].as_str()), (400, Some("INVALID_TARGET")));
+        let (s, b) = on(
+            &h,
+            "POST",
+            path,
+            Some(&me),
+            Some(json!({"userId": new_id()})),
+        )
+        .await;
+        assert_eq!((s, b["code"].as_str()), (404, Some("NOT_FOUND")));
+        for _ in 0..2 {
+            let (s, b) = on(&h, "POST", path, Some(&me), Some(json!({"userId": other}))).await;
+            assert_eq!((s, &b), (200, &json!({"ok": true})));
+        }
+        assert_eq!(h.repo.blocks.lock().unwrap().len(), 1);
+    }
 }

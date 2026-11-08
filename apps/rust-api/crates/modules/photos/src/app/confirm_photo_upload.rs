@@ -173,11 +173,167 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: confirm_photo_upload small side, wrong feature, undecodable image, full gallery, lost claim"]
-    fn confirm_photo_upload_rules() {}
+    use super::*;
+    use crate::app::UploadedFile;
+    use crate::app::testing::{Harness, new_id};
 
-    #[test]
-    #[ignore = "test ticket: repo: confirm_photo_upload inserts at the slot and shifts later photos; a second confirm returns the same photo"]
-    fn confirm_photo_upload_repo() {}
+    fn input(upload_id: &str, w: i64, h: i64, position: Option<i64>) -> ConfirmPhotoUploadInput {
+        ConfirmPhotoUploadInput {
+            upload_id: upload_id.into(),
+            width: w,
+            height: h,
+            position,
+        }
+    }
+
+    #[tokio::test]
+    async fn confirm_photo_upload_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let code = |e: AppError| (e.status(), e.code());
+
+        // a declared small side
+        let f = h.upload(FileFeatureType::ProfilePhoto, 800, 600);
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 319, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTO_INVALID"));
+        // another feature type
+        let f = h.upload(FileFeatureType::ChatPhoto, 800, 600);
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTO_INVALID"));
+        // an object that is no picture
+        let f = new_id();
+        h.storage
+            .upload(&format!("uploads/{f}.jpg"), b"junk".to_vec(), "image/jpeg");
+        h.files.uploads.lock().unwrap().insert(
+            f.clone(),
+            UploadedFile {
+                id: f.clone(),
+                key: format!("uploads/{f}.jpg"),
+                bucket: "test-bucket".into(),
+                feature_type: FileFeatureType::ProfilePhoto,
+            },
+        );
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTO_INVALID"));
+        // the decoded small side
+        let f = h.upload(FileFeatureType::ProfilePhoto, 100, 900);
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTO_INVALID"));
+        // an unknown upload
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&new_id(), 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(e.status(), 404);
+        assert!(h.positions(&me).is_empty());
+
+        // a lost claim
+        *h.files.attach_ok.lock().unwrap() = false;
+        let f = h.upload(FileFeatureType::ProfilePhoto, 800, 600);
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (409, "FILE_UNAVAILABLE"));
+        *h.files.attach_ok.lock().unwrap() = true;
+        assert!(h.positions(&me).is_empty());
+
+        // success, then a full gallery
+        let ok = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap();
+        assert_eq!((ok.position, ok.width, ok.height), (0, 800, 600));
+        for i in 1..PHOTOS_MAX {
+            h.photo(&me, i as i32);
+        }
+        let f = h.upload(FileFeatureType::ProfilePhoto, 800, 600);
+        let e = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 800, 600, None))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTOS_MAX"));
+    }
+
+    /// The slot, the shift and the idempotence, on Postgres (the `photos` table).
+    #[tokio::test]
+    async fn confirm_photo_upload_repo() {
+        let Some(h) = Harness::pg() else { return };
+        let me = new_id();
+        let mut ids = Vec::new();
+        for _ in 0..3 {
+            let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+            let p = h
+                .cases
+                .confirm_photo_upload(&me, input(&f, 640, 480, None))
+                .await
+                .unwrap();
+            ids.push((f, p));
+        }
+        assert_eq!(
+            ids.iter().map(|(_, p)| p.position).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
+        // insert at slot 1: the later photos shift down
+        let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+        let mid = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 640, 480, Some(1)))
+            .await
+            .unwrap();
+        assert_eq!(mid.position, 1);
+        let order: Vec<String> = h
+            .cases
+            .my_photos(&me)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|p| p.id)
+            .collect();
+        assert_eq!(
+            order,
+            vec![
+                ids[0].1.id.clone(),
+                mid.id.clone(),
+                ids[1].1.id.clone(),
+                ids[2].1.id.clone()
+            ]
+        );
+        // a slot past the end means last
+        let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+        let last = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 640, 480, Some(8)))
+            .await
+            .unwrap();
+        assert_eq!(last.position, 4);
+        // a second confirm of the same file is the same photo, nothing new
+        let again = h
+            .cases
+            .confirm_photo_upload(&me, input(&f, 640, 480, Some(0)))
+            .await
+            .unwrap();
+        assert_eq!((again.id.as_str(), again.position), (last.id.as_str(), 4));
+        assert_eq!(h.cases.my_photos(&me).await.unwrap().len(), 5);
+    }
 }

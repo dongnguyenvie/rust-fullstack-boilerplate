@@ -82,7 +82,129 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: underage hides at once; 3 distinct trusted reporters in 30 days hide; low-trust reports trigger neither; the flag, the status move and safety.autoHidden commit together"]
-    fn auto_hide_rules() {}
+    use rb_kernel_core::enums::{ReportContext, ReportReason};
+
+    use crate::app::ReportUserInput;
+    use crate::app::testing::Harness;
+
+    async fn report(h: &Harness, who: &str, target: &str, reason: ReportReason) {
+        h.cases
+            .report_user(
+                who,
+                ReportUserInput {
+                    user_id: target.to_owned(),
+                    reason,
+                    details: String::new(),
+                    context: ReportContext::Profile,
+                    conversation_id: None,
+                },
+            )
+            .await
+            .unwrap();
+    }
+
+    fn status(h: &Harness, who: &str) -> String {
+        h.members.status.lock().unwrap()[who].clone()
+    }
+
+    #[tokio::test]
+    async fn auto_hide_rules() {
+        let Some(h) = Harness::with_db() else { return };
+
+        // underage hides at once, urgent flag and report, one event
+        let (a, minor) = (h.member(), h.member());
+        report(&h, &a, &minor, ReportReason::Underage).await;
+        assert_eq!(status(&h, &minor), "HIDDEN");
+        let flags = h.repo.flags_of(&minor, "AUTO_HIDDEN");
+        assert_eq!(flags.len(), 1);
+        assert_eq!(flags[0].priority, "URGENT");
+        assert_eq!(flags[0].details.as_ref().unwrap()["reason"], "underage");
+        assert_eq!(
+            h.repo.reports.lock().unwrap().last().unwrap().priority,
+            "URGENT"
+        );
+        let hidden: Vec<_> = h
+            .events
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e.0 == "safety.autoHidden")
+            .cloned()
+            .collect();
+        assert_eq!(hidden.len(), 1);
+        assert_eq!(hidden[0].1["userId"], minor);
+        assert_eq!(hidden[0].1["reason"], "underage");
+        // a second report on a hidden member makes no second flag or event
+        let b = h.member();
+        report(&h, &b, &minor, ReportReason::Underage).await;
+        assert_eq!(h.repo.flags_of(&minor, "AUTO_HIDDEN").len(), 1);
+        assert_eq!(
+            h.events
+                .topics()
+                .iter()
+                .filter(|t| *t == "safety.autoHidden")
+                .count(),
+            1
+        );
+
+        // three distinct trusted reporters hide, two do not
+        let target = h.member();
+        let (r1, r2, r3) = (h.member(), h.member(), h.member());
+        report(&h, &r1, &target, ReportReason::SpamScam).await;
+        report(&h, &r1, &target, ReportReason::FakeProfile).await; // the same reporter again
+        report(&h, &r2, &target, ReportReason::SpamScam).await;
+        assert_eq!(status(&h, &target), "ACTIVE");
+        assert!(h.repo.flags_of(&target, "AUTO_HIDDEN").is_empty());
+        report(&h, &r3, &target, ReportReason::SpamScam).await;
+        assert_eq!(status(&h, &target), "HIDDEN");
+        let flag = &h.repo.flags_of(&target, "AUTO_HIDDEN")[0];
+        assert_eq!(flag.details.as_ref().unwrap()["reason"], "reports");
+        assert!(
+            h.repo
+                .reports
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|r| r.reported_id == target)
+                .all(|r| r.priority == "URGENT")
+        );
+        // the flag and its event went out with it
+        let topics = h.events.topics();
+        assert!(topics.contains(&"safety.flagged".to_owned()));
+        assert_eq!(h.repo.auto_hidden_ids_now(), 2);
+    }
+
+    #[tokio::test]
+    async fn auto_hide_ignores_low_trust_and_old_reports() {
+        let Some(h) = Harness::with_db() else { return };
+        // a low-trust reporter's underage report hides nobody
+        let banned = h.member();
+        h.members
+            .status
+            .lock()
+            .unwrap()
+            .insert(banned.clone(), "BANNED".into());
+        let minor = h.member();
+        report(&h, &banned, &minor, ReportReason::Underage).await;
+        assert_eq!(status(&h, &minor), "ACTIVE");
+        assert!(h.repo.flags_of(&minor, "AUTO_HIDDEN").is_empty());
+
+        // low-trust reports do not count to three
+        let target = h.member();
+        let (r1, r2) = (h.member(), h.member());
+        report(&h, &r1, &target, ReportReason::SpamScam).await;
+        report(&h, &r2, &target, ReportReason::SpamScam).await;
+        report(&h, &banned, &target, ReportReason::SpamScam).await;
+        assert_eq!(status(&h, &target), "ACTIVE");
+
+        // reports older than 30 days do not count either
+        let old = h.member();
+        let (o1, o2, o3) = (h.member(), h.member(), h.member());
+        report(&h, &o1, &old, ReportReason::SpamScam).await;
+        report(&h, &o2, &old, ReportReason::SpamScam).await;
+        h.clock.advance_days(31);
+        report(&h, &o3, &old, ReportReason::SpamScam).await;
+        assert_eq!(status(&h, &old), "ACTIVE");
+    }
 }

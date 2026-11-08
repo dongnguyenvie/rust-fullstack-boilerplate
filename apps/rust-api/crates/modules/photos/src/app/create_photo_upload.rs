@@ -62,7 +62,61 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: create_photo_upload refuses a bad type or size (PHOTO_INVALID) and a full gallery (PHOTOS_MAX)"]
-    fn create_photo_upload_rules() {}
+    use super::*;
+    use crate::app::testing::Harness;
+
+    fn input(content_type: &str, size_bytes: i64) -> CreatePhotoUploadInput {
+        CreatePhotoUploadInput {
+            content_type: content_type.into(),
+            size_bytes,
+        }
+    }
+
+    #[tokio::test]
+    async fn create_photo_upload_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let code = |e: AppError| (e.status(), e.code());
+        for (ct, size) in [
+            ("image/gif", 1000),
+            ("image/jpeg", 0),
+            ("image/jpeg", PHOTO_MAX_BYTES + 1),
+        ] {
+            let e = h
+                .cases
+                .create_photo_upload(&me, input(ct, size))
+                .await
+                .unwrap_err();
+            assert_eq!(code(e), (400, "PHOTO_INVALID"), "{ct} {size}");
+        }
+        assert!(h.files.presigned.lock().unwrap().is_empty());
+
+        let out = h
+            .cases
+            .create_photo_upload(&me, input("image/png", PHOTO_MAX_BYTES))
+            .await
+            .unwrap();
+        assert_eq!(out.url, "https://upload.test/put");
+        let seen = h.files.presigned.lock().unwrap().clone();
+        assert_eq!(seen.len(), 1);
+        assert_eq!(seen[0].0, me);
+        assert_eq!(seen[0].1.filename, "photo.png");
+        assert_eq!(seen[0].1.feature_type, FileFeatureType::ProfilePhoto);
+
+        for i in 0..PHOTOS_MAX {
+            h.photo(&me, i as i32);
+        }
+        let e = h
+            .cases
+            .create_photo_upload(&me, input("image/jpeg", 1000))
+            .await
+            .unwrap_err();
+        assert_eq!(code(e), (400, "PHOTOS_MAX"));
+        // a deleted photo frees a slot
+        h.repo.photos.lock().unwrap()[0].deleted_at = Some(*h.clock.0.lock().unwrap());
+        h.cases
+            .create_photo_upload(&me, input("image/jpeg", 1000))
+            .await
+            .unwrap();
+    }
 }

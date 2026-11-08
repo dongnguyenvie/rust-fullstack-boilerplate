@@ -63,7 +63,47 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: reorder_photos refuses a missing, extra, unknown or repeated id (INVALID_ORDER)"]
-    fn reorder_photos_rules() {}
+    use super::*;
+    use crate::app::testing::{Harness, new_id};
+
+    #[tokio::test]
+    async fn reorder_photos_rules() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let (a, b, c) = (h.photo(&me, 0), h.photo(&me, 1), h.photo(&me, 2));
+        let order = |ids: &[&str]| ReorderPhotosInput {
+            ids: ids.iter().map(|s| (*s).to_owned()).collect(),
+        };
+        let bad = [
+            order(&[&a.id, &b.id]),
+            order(&[&a.id, &b.id, &c.id, &new_id()]),
+            order(&[&a.id, &b.id, &new_id()]),
+            order(&[&a.id, &a.id, &b.id]),
+            order(&[]),
+        ];
+        for input in bad {
+            let e = h.cases.reorder_photos(&me, input).await.unwrap_err();
+            assert_eq!((e.status(), e.code()), (400, "INVALID_ORDER"));
+        }
+        assert_eq!(
+            h.positions(&me),
+            vec![(a.id.clone(), 0), (b.id.clone(), 1), (c.id.clone(), 2)]
+        );
+        // another member's photo is unknown to this gallery
+        let other = h.photo(&h.visible_member(), 0);
+        let e = h
+            .cases
+            .reorder_photos(&me, order(&[&a.id, &b.id, &other.id]))
+            .await
+            .unwrap_err();
+        assert_eq!(e.code(), "INVALID_ORDER");
+
+        let rows = h
+            .cases
+            .reorder_photos(&me, order(&[&c.id, &a.id, &b.id]))
+            .await
+            .unwrap();
+        let got: Vec<(&str, i32)> = rows.iter().map(|p| (p.id.as_str(), p.position)).collect();
+        assert_eq!(got, vec![(&*c.id, 0), (&*a.id, 1), (&*b.id, 2)]);
+    }
 }

@@ -102,7 +102,44 @@ pub(super) async fn create_photo_upload(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/photos/uploads answers its contract and the problem codes"]
-    fn create_photo_upload_http() {}
+    use serde_json::json;
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn create_photo_upload_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let post = |body| on(&h, "POST", "/v1/photos/uploads", Some(&me), Some(body));
+        let (s, _) = on(
+            &h,
+            "POST",
+            "/v1/photos/uploads",
+            None,
+            Some(json!({"contentType": "image/png", "sizeBytes": 10})),
+        )
+        .await;
+        assert_eq!(s, 401);
+        for body in [
+            json!({"contentType": "image/gif", "sizeBytes": 10}),
+            json!({"contentType": "image/png", "sizeBytes": 0}),
+            json!({"contentType": "image/png", "sizeBytes": 10485761}),
+        ] {
+            let (s, b) = post(body.clone()).await;
+            assert_eq!(s, 422, "{body} {b}");
+        }
+        let (s, b) = post(json!({"contentType": "image/png", "sizeBytes": 10, "x": 1})).await;
+        assert!(s == 400 || s == 422, "{s} {b}");
+        let (s, b) = post(json!({"contentType": "image/webp", "sizeBytes": 2048})).await;
+        assert_eq!(s, 200, "{b}");
+        for k in ["uploadId", "url", "expiresAt"] {
+            assert!(b.get(k).is_some(), "{k}");
+        }
+        for i in 0..9 {
+            h.photo(&me, i);
+        }
+        let (s, b) = post(json!({"contentType": "image/png", "sizeBytes": 10})).await;
+        assert_eq!((s, b["code"].as_str()), (400, Some("PHOTOS_MAX")));
+    }
 }
