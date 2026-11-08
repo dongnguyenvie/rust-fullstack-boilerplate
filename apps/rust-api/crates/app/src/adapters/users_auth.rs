@@ -46,8 +46,8 @@ impl UsersAuth {
                 rb_mod_auth::Consumers {
                     members: Arc::new(AuthUsers::new(&self.deps)),
                     legal: Arc::new(AuthAppConfig::new(&self.deps)),
-                    ban_list: Arc::new(AuthModeration),
-                    appeals: Arc::new(AuthModeration),
+                    ban_list: Arc::new(AuthModeration::new(&self.deps)),
+                    appeals: Arc::new(AuthModeration::new(&self.deps)),
                 },
             )
             .accounts()

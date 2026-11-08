@@ -1,0 +1,34 @@
+//! The HTTP layer: one file per operation, named after its `operationId` in snake_case, each with
+//! its handler and its query / path / body DTOs. `router` lists them; `rb_app` nests the result
+//! under `/v1`.
+
+mod acknowledge_moderation_notice;
+mod admin_add_ban_entry;
+mod admin_ban_entries;
+mod admin_moderate_user;
+mod admin_moderation_actions;
+mod admin_remove_ban_entry;
+mod my_moderation_notices;
+mod schemas;
+
+use std::sync::Arc;
+
+use rb_kernel_http::{ModuleRouter, OpenApiRouter, routes};
+
+use crate::app::UseCases;
+
+/// The module's routes and their contract, the use cases applied as state.
+pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
+    OpenApiRouter::new()
+        .routes(routes!(my_moderation_notices::my_moderation_notices))
+        .routes(routes!(
+            acknowledge_moderation_notice::acknowledge_moderation_notice
+        ))
+        .routes(routes!(admin_moderate_user::admin_moderate_user))
+        .routes(routes!(admin_moderation_actions::admin_moderation_actions))
+        .routes(routes!(admin_ban_entries::admin_ban_entries))
+        .routes(routes!(admin_add_ban_entry::admin_add_ban_entry))
+        .routes(routes!(admin_remove_ban_entry::admin_remove_ban_entry))
+        // gen:operations
+        .with_state(cases)
+}

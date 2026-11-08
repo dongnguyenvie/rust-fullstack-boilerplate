@@ -16,6 +16,7 @@ mod admin;
 mod appconfig;
 mod auth;
 mod files;
+mod moderation;
 mod notifications;
 mod photos;
 mod realtime;
@@ -38,5 +39,6 @@ pub fn build(deps: &Deps) -> Vec<Box<dyn Module>> {
         photos::module(deps),
         notifications::module(deps),
         safety::module(deps),
+        moderation::module(deps),
     ]
 }

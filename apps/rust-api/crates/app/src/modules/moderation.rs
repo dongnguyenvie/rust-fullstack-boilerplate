@@ -1,0 +1,19 @@
+//! Registration of `rb_mod_moderation` (ENG-584).
+
+use std::sync::Arc;
+
+use rb_kernel_platform::{Deps, Module};
+use rb_mod_moderation::{Consumers, ModerationModule};
+
+use crate::adapters::{ModerationAdmin, ModerationSafety, ModerationUsers};
+
+pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
+    Box::new(ModerationModule::new(
+        deps,
+        Consumers {
+            accounts: Arc::new(ModerationUsers::new(deps)),
+            staff: Arc::new(ModerationAdmin::new(deps)),
+            flags: Arc::new(ModerationSafety::new(deps)),
+        },
+    ))
+}
