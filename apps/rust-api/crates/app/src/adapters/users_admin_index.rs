@@ -5,10 +5,23 @@ use std::collections::HashSet;
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_core::enums::SubscriptionTier;
+use rb_kernel_platform::Deps;
+use rb_mod_subscriptions::SubscriptionsProvider;
 use rb_mod_users::AdminIndex;
 
-/// No report, flag or paid entitlement until those modules are ported.
-pub struct UsersAdminIndex;
+/// Paid entitlements from subscriptions; no report or flag until moderation is ported.
+pub struct UsersAdminIndex {
+    subscriptions: SubscriptionsProvider,
+}
+
+impl UsersAdminIndex {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            subscriptions: rb_mod_subscriptions::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl AdminIndex for UsersAdminIndex {
@@ -17,13 +30,24 @@ impl AdminIndex for UsersAdminIndex {
         Ok(None)
     }
 
-    // TODO(RB-7.8): the ids with an active or grace entitlement (subscriptions).
+    /// The ids with an active or grace entitlement (Go `subscriptions.PaidAmong`).
     async fn paid_among(
         &self,
-        _ids: &[String],
-        _tier: Option<&str>,
+        ids: &[String],
+        tier: Option<&str>,
     ) -> Result<HashSet<String>, AppError> {
-        Ok(HashSet::new())
+        let tier = tier.and_then(|t| {
+            SubscriptionTier::ALL
+                .iter()
+                .copied()
+                .find(|v| v.as_str() == t)
+        });
+        Ok(self
+            .subscriptions
+            .paid_among(ids, tier)
+            .await?
+            .into_iter()
+            .collect())
     }
 
     // TODO(RB-7.6): the ids with an unresolved automatic flag (moderation).
