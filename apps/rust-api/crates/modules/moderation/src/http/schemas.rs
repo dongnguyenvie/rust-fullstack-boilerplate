@@ -28,16 +28,15 @@ pub fn meta(ctx: &RequestContext) -> Meta {
 
 // `ModerationActionType` on the wire.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
-#[schema(as = ModerationActionType)]
 pub enum ActionTypeChoice {
-    #[serde(rename = "WARN")]
-    Warn,
-    #[serde(rename = "SUSPEND")]
-    Suspend,
     #[serde(rename = "BAN")]
     Ban,
     #[serde(rename = "RESTORE")]
     Restore,
+    #[serde(rename = "SUSPEND")]
+    Suspend,
+    #[serde(rename = "WARN")]
+    Warn,
 }
 
 impl From<ActionTypeChoice> for ModerationActionType {
@@ -67,6 +66,7 @@ fn action_type(s: &str) -> ActionTypeChoice {
 pub struct ActionBody {
     id: String,
     user_id: String,
+    #[schema(inline)]
     r#type: ActionTypeChoice,
     reason: String,
     note: String,
@@ -103,7 +103,6 @@ impl From<ActionRow> for ActionBody {
 #[schema(as = ActionOutput)]
 #[serde(deny_unknown_fields)]
 pub struct ActionOutputBody {
-    #[schema(inline)]
     pub action: ActionBody,
 }
 
@@ -136,6 +135,7 @@ impl ModerationOkOutputBody {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BanEntryBody {
     id: String,
+    #[schema(inline)]
     kind: BanKindChoice,
     hash_prefix: String,
     reason: String,
@@ -172,10 +172,10 @@ impl From<BanEntryView> for BanEntryBody {
 pub enum BanKindChoice {
     #[serde(rename = "EMAIL")]
     Email,
-    #[serde(rename = "PROVIDER_SUBJECT")]
-    ProviderSubject,
     #[serde(rename = "PHONE")]
     Phone,
+    #[serde(rename = "PROVIDER_SUBJECT")]
+    ProviderSubject,
 }
 
 impl BanKindChoice {
@@ -201,32 +201,18 @@ impl BanKindChoice {
 #[schema(as = BanEntryOutput)]
 #[serde(deny_unknown_fields)]
 pub struct BanEntryOutputBody {
-    #[schema(inline)]
     pub entry: BanEntryBody,
-}
-
-// `pageInfo` of a page.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct ModerationPageInfo {
-    pub has_next_page: bool,
-    pub has_previous_page: bool,
-    #[schema(required = true)]
-    pub start_cursor: Option<String>,
-    #[schema(required = true)]
-    pub end_cursor: Option<String>,
 }
 
 // The status of an appeal.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
-#[schema(as = BanAppealStatus)]
 pub enum AppealStatusChoice {
+    #[serde(rename = "OVERTURNED")]
+    Overturned,
     #[serde(rename = "PENDING")]
     Pending,
     #[serde(rename = "UPHELD")]
     Upheld,
-    #[serde(rename = "OVERTURNED")]
-    Overturned,
 }
 
 impl AppealStatusChoice {
@@ -247,13 +233,57 @@ impl AppealStatusChoice {
     }
 }
 
+// The sanction an appeal is about.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+pub enum SanctionKind {
+    #[serde(rename = "BAN")]
+    Ban,
+    #[serde(rename = "SUSPEND")]
+    Suspend,
+}
+
+impl SanctionKind {
+    pub fn of(s: &str) -> Self {
+        if s == "SUSPEND" {
+            Self::Suspend
+        } else {
+            Self::Ban
+        }
+    }
+}
+
+// The status of a report.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+pub enum ReportStatusChoice {
+    #[serde(rename = "ACTIONED")]
+    Actioned,
+    #[serde(rename = "DISMISSED")]
+    Dismissed,
+    #[serde(rename = "IN_REVIEW")]
+    InReview,
+    #[serde(rename = "OPEN")]
+    Open,
+}
+
+impl ReportStatusChoice {
+    fn of(s: &str) -> Self {
+        match s {
+            "ACTIONED" => Self::Actioned,
+            "DISMISSED" => Self::Dismissed,
+            "IN_REVIEW" => Self::InReview,
+            _ => Self::Open,
+        }
+    }
+}
+
 // The original sanction of an appeal.
 #[derive(Debug, Serialize, ToSchema)]
 #[schema(as = AppealAction)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppealActionBody {
     id: String,
-    r#type: ActionTypeChoice,
+    #[schema(inline)]
+    r#type: SanctionKind,
     reason: String,
     note: String,
     #[schema(required = true)]
@@ -272,7 +302,7 @@ pub struct AppealActionBody {
 impl From<AppealAction> for AppealActionBody {
     fn from(a: AppealAction) -> Self {
         Self {
-            r#type: action_type(&a.r#type),
+            r#type: SanctionKind::of(&a.r#type),
             id: a.id,
             reason: a.reason,
             note: a.note,
@@ -296,7 +326,8 @@ pub struct AppealReportBody {
     reasons: Vec<String>,
     #[schema(required = true)]
     details: Option<String>,
-    status: String,
+    #[schema(inline)]
+    status: ReportStatusChoice,
     #[schema(required = true)]
     resolution: Option<String>,
     #[schema(format = Int64)]
@@ -310,7 +341,7 @@ impl From<ReportSummary> for AppealReportBody {
             id: r.id,
             reasons: r.reasons,
             details: r.details,
-            status: r.status,
+            status: ReportStatusChoice::of(&r.status),
             resolution: r.resolution,
             evidence_count: r.evidence_count,
             created_at: r.created_at,
@@ -324,6 +355,7 @@ impl From<ReportSummary> for AppealReportBody {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AppealItemBody {
     id: String,
+    #[schema(inline)]
     status: AppealStatusChoice,
     message: String,
     locale: String,
@@ -332,7 +364,6 @@ pub struct AppealItemBody {
     user_name: Option<String>,
     #[schema(required = true)]
     user_status: Option<String>,
-    #[schema(inline)]
     action: AppealActionBody,
     #[schema(nullable = true)]
     reports: Vec<AppealReportBody>,
@@ -370,6 +401,5 @@ impl From<AppealItem> for AppealItemBody {
 #[schema(as = AppealOutput)]
 #[serde(deny_unknown_fields)]
 pub struct AppealOutputBody {
-    #[schema(inline)]
     pub appeal: AppealItemBody,
 }

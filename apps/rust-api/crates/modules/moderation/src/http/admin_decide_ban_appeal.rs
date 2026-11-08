@@ -22,19 +22,19 @@ pub struct AdminDecideBanAppealPath {
 
 // The decision.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
-#[schema(as = AppealDecision)]
 pub enum DecisionChoice {
-    #[serde(rename = "UPHOLD")]
-    Uphold,
     #[serde(rename = "OVERTURN")]
     Overturn,
+    #[serde(rename = "UPHOLD")]
+    Uphold,
 }
 
 // The body of `adminDecideBanAppeal`.
 #[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = DecideBanAppealInput)]
+#[schema(as = DecideBanAppealInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminDecideBanAppealInputBody {
+    #[schema(inline)]
     decision: DecisionChoice,
     /// At least 10 characters, internal
     #[schema(max_length = 2000)]

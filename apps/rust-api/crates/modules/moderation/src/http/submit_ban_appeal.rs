@@ -9,12 +9,11 @@ use rb_kernel_http::{HttpResult, Json, RequestContext};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::schemas::{AppealStatusChoice, invalid};
+use super::schemas::{AppealStatusChoice, SanctionKind, invalid};
 use crate::app::{SubmittedAppeal, UseCases};
 
 // The locale of the outcome mail.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
-#[schema(as = AppealLocale)]
 pub enum AppealLocaleChoice {
     #[serde(rename = "en")]
     En,
@@ -24,36 +23,28 @@ pub enum AppealLocaleChoice {
 
 // The body of `submitBanAppeal`.
 #[derive(Debug, Deserialize, ToSchema)]
-#[schema(as = SubmitBanAppealInput)]
+#[schema(as = SubmitBanAppealInputBody)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SubmitBanAppealInputBody {
     /// The token of the refused sign-in
     #[schema(min_length = 1, max_length = 200)]
     appeal_token: String,
     /// 20 to 2000 characters
-    #[schema(max_length = 2000)]
     message: String,
     #[serde(default)]
+    #[schema(inline, nullable = false)]
     locale: Option<AppealLocaleChoice>,
-}
-
-// The sanction kind of an appeal.
-#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
-#[schema(as = AppealSanctionType)]
-pub enum SanctionKind {
-    #[serde(rename = "BAN")]
-    Ban,
-    #[serde(rename = "SUSPEND")]
-    Suspend,
 }
 
 // The receipt.
 #[derive(Debug, Serialize, ToSchema)]
-#[schema(as = SubmittedAppealItem)]
+#[schema(as = SubmittedAppeal)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SubmittedAppealItemBody {
     id: String,
+    #[schema(inline)]
     status: AppealStatusChoice,
+    #[schema(inline)]
     sanction_type: SanctionKind,
     created_at: DateTime<Utc>,
 }
@@ -63,7 +54,6 @@ pub struct SubmittedAppealItemBody {
 #[schema(as = SubmittedAppealOutput)]
 #[serde(deny_unknown_fields)]
 pub struct SubmittedAppealOutputBody {
-    #[schema(inline)]
     appeal: SubmittedAppealItemBody,
 }
 
@@ -73,11 +63,7 @@ impl From<SubmittedAppeal> for SubmittedAppealOutputBody {
             appeal: SubmittedAppealItemBody {
                 id: a.id,
                 status: AppealStatusChoice::of(&a.status),
-                sanction_type: if a.sanction_type == "SUSPEND" {
-                    SanctionKind::Suspend
-                } else {
-                    SanctionKind::Ban
-                },
+                sanction_type: SanctionKind::of(&a.sanction_type),
                 created_at: a.created_at,
             },
         }
@@ -101,9 +87,6 @@ pub(super) async fn submit_ban_appeal(
     let len = body.appeal_token.chars().count();
     if !(1..=200).contains(&len) {
         return Err(invalid("body.appealToken", "expected length between 1 and 200").into());
-    }
-    if body.message.chars().count() > 2000 {
-        return Err(invalid("body.message", "expected length <= 2000").into());
     }
     let locale = body.locale.map(|l| match l {
         AppealLocaleChoice::En => "en",

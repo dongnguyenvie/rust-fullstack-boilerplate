@@ -5,11 +5,11 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::schemas::{AppealItemBody, AppealStatusChoice, ModerationPageInfo, invalid};
+use super::schemas::{AppealItemBody, AppealStatusChoice, invalid};
 use crate::app::UseCases;
 
 const FIRST_MAX: i64 = 100;
@@ -27,7 +27,17 @@ pub struct AdminAppealQueueQuery {
     after: Option<String>,
     /// Defaults to PENDING
     #[serde(default)]
+    #[param(schema_with = status_schema)]
     status: Option<AppealStatusChoice>,
+}
+
+fn status_schema() -> utoipa::openapi::Object {
+    use utoipa::openapi::schema::{ObjectBuilder, SchemaType, Type};
+    ObjectBuilder::new()
+        .schema_type(SchemaType::Type(Type::String))
+        .enum_values(Some(["OVERTURNED", "PENDING", "UPHELD"]))
+        .default(Some(serde_json::json!("PENDING")))
+        .build()
 }
 
 fn default_first() -> i64 {
@@ -41,8 +51,7 @@ fn default_first() -> i64 {
 pub struct PageAppealItemBody {
     #[schema(nullable = true)]
     data: Vec<AppealItemBody>,
-    #[schema(inline)]
-    page_info: ModerationPageInfo,
+    page_info: PageInfoBody,
 }
 
 #[utoipa::path(
@@ -76,12 +85,7 @@ pub(super) async fn admin_appeal_queue(
         .await?;
     Ok(Json(PageAppealItemBody {
         data: page.data.into_iter().map(Into::into).collect(),
-        page_info: ModerationPageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
     }))
 }
 

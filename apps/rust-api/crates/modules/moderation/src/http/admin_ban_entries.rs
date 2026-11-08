@@ -5,11 +5,11 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
-use super::schemas::{BanEntryBody, ModerationPageInfo, invalid};
+use super::schemas::{BanEntryBody, invalid};
 use crate::app::UseCases;
 
 const FIRST_MAX: i64 = 100;
@@ -38,8 +38,7 @@ fn default_first() -> i64 {
 pub struct PageBanEntryBody {
     #[schema(nullable = true)]
     data: Vec<BanEntryBody>,
-    #[schema(inline)]
-    page_info: ModerationPageInfo,
+    page_info: PageInfoBody,
 }
 
 #[utoipa::path(
@@ -69,12 +68,7 @@ pub(super) async fn admin_ban_entries(
         .await?;
     Ok(Json(PageBanEntryBody {
         data: page.data.into_iter().map(Into::into).collect(),
-        page_info: ModerationPageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
     }))
 }
 
