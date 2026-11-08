@@ -3,17 +3,17 @@ title: "RB-2.1 Clients on the Rust contract: Orval inputs and API checks"
 id: RB-2.1
 kind: phase
 plan: RB-2
-status: blocked
+status: todo
 area: infra
 model: sonnet
 brainstorm: no
 priority: P1
 owner:
 branch:
-blocked_by: [RB-1.20, RB-3.12, RB-4.8, RB-5.8, RB-6.2, RB-7.11]
+blocked_by: [RB-1.20, RB-3.12, RB-4.8, RB-5.8, RB-6.2]
 specs: []
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 1
 ---
 
@@ -66,3 +66,4 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
+- 2026-11-08 blocked → todo
