@@ -10,6 +10,7 @@ use rb_kernel_core::enums::Locale;
 use rb_kernel_db::{Conn, ConstraintKind};
 use rb_mod_auth_port::{
     AuthPayload, BanListQuery, ClientMeta, DeviceInput, OtpChallenge, ParsedPhone, UserIdentity,
+    UserSession,
 };
 
 use super::UseCases;
@@ -192,6 +193,40 @@ impl AccountsProvider {
     ) -> Result<Vec<UserIdentity>, AppError> {
         let rows = self.cases.repo.list_identities(conn, user_id).await?;
         Ok(rows.into_iter().map(user_identity).collect())
+    }
+
+    /// The ids of the members with an identity of this provider subject (admin search).
+    pub async fn user_ids_by_subject(
+        &self,
+        conn: Conn<'_>,
+        subject: &str,
+    ) -> Result<Vec<String>, AppError> {
+        Ok(self.cases.repo.user_ids_by_subject(conn, subject).await?)
+    }
+
+    /// The member's live sessions, most recently used first (admin detail, Go `ActiveSessions`).
+    pub async fn active_sessions(
+        &self,
+        conn: Conn<'_>,
+        user_id: &str,
+    ) -> Result<Vec<UserSession>, AppError> {
+        let rows = self
+            .cases
+            .repo
+            .list_active_sessions(conn, user_id, self.cases.clock.now())
+            .await?;
+        Ok(rows
+            .into_iter()
+            .map(|r| UserSession {
+                id: r.id,
+                device_name: r.device_name,
+                platform: r.platform,
+                app_version: r.app_version,
+                ip: r.ip,
+                last_used_at: r.last_used_at,
+                created_at: r.created_at,
+            })
+            .collect())
     }
 
     /// The identity of a provider subject, or `None`.

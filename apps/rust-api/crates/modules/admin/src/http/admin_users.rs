@@ -6,7 +6,7 @@ use axum::extract::State;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{MemberStatus, SubscriptionTier};
 use rb_kernel_core::{AppError, FieldError, PageInput};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
@@ -133,18 +133,6 @@ pub struct UserListItemBody {
     has_open_report: bool,
 }
 
-// `pageInfo` of a page.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct UserPageInfo {
-    has_next_page: bool,
-    has_previous_page: bool,
-    #[schema(required = true)]
-    start_cursor: Option<String>,
-    #[schema(required = true)]
-    end_cursor: Option<String>,
-}
-
 // A page of members (ENG-61).
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -152,8 +140,7 @@ pub struct UserPageInfo {
 pub struct PageUserListItem {
     #[schema(nullable = true)]
     data: Vec<UserListItemBody>,
-    #[schema(inline)]
-    page_info: UserPageInfo,
+    page_info: PageInfoBody,
 }
 
 impl From<UserListItem> for UserListItemBody {
@@ -226,12 +213,7 @@ pub(super) async fn admin_users(
         .await?;
     Ok(Json(PageUserListItem {
         data: page.data.into_iter().map(Into::into).collect(),
-        page_info: UserPageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
     }))
 }
 

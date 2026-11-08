@@ -8,7 +8,7 @@ use crate::adapters::metric_sources;
 pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
     Box::new(AdminModule::with_sources(
         deps,
-        crate::adapters::admin_users_consumers(),
+        crate::adapters::admin_users_consumers(deps),
         metric_sources(),
     ))
 }

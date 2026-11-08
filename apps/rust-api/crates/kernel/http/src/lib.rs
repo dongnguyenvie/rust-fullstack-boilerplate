@@ -23,6 +23,7 @@ pub mod guard;
 pub mod health;
 pub mod middleware;
 pub mod openapi;
+pub mod page_info;
 pub mod router;
 pub mod server;
 
@@ -35,6 +36,7 @@ pub use guard::{
     MemberPrincipal, MemberValidator, ValidateFuture,
 };
 pub use health::{CheckFuture, Readiness, ReadyCheck};
+pub use page_info::PageInfoBody;
 pub use router::{BASE_PATH, HttpSettings, ModuleRouter, build};
 pub use server::{ShutdownBudget, serve, shutdown_signal};
 

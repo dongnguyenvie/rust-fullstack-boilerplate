@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::PageInput;
-use rb_kernel_http::{HttpResult, Json, Query};
+use rb_kernel_http::{HttpResult, Json, PageInfoBody, Query};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 
@@ -36,25 +36,13 @@ fn default_first() -> i64 {
     20
 }
 
-// `pageInfo` of a page.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PageInfo {
-    has_next_page: bool,
-    has_previous_page: bool,
-    #[schema(required = true)]
-    start_cursor: Option<String>,
-    #[schema(required = true)]
-    end_cursor: Option<String>,
-}
-
 // The response of `members`: a page (ENG-61).
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MemberDirectoryResponse {
     #[schema(nullable = true)]
     data: Vec<MemberCard>,
-    page_info: PageInfo,
+    page_info: PageInfoBody,
 }
 
 #[utoipa::path(
@@ -91,12 +79,7 @@ pub(super) async fn members(
         .await?;
     Ok(Json(MemberDirectoryResponse {
         data: page.data.into_iter().map(Into::into).collect(),
-        page_info: PageInfo {
-            has_next_page: page.page_info.has_next_page,
-            has_previous_page: page.page_info.has_previous_page,
-            start_cursor: page.page_info.start_cursor,
-            end_cursor: page.page_info.end_cursor,
-        },
+        page_info: page.page_info.into(),
     }))
 }
 

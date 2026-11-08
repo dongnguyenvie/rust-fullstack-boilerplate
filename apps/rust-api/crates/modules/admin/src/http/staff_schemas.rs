@@ -62,18 +62,6 @@ impl From<RoleChoice> for RoleName {
     }
 }
 
-// `pageInfo` of a page.
-#[derive(Debug, Serialize, ToSchema)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct AuditPageInfo {
-    pub has_next_page: bool,
-    pub has_previous_page: bool,
-    #[schema(required = true)]
-    pub start_cursor: Option<String>,
-    #[schema(required = true)]
-    pub end_cursor: Option<String>,
-}
-
 /// A 422 when `value` is not a uuid, as huma answers `format: uuid`.
 pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
     if value.parse::<uuid::Uuid>().is_err() {
