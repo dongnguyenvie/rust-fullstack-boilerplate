@@ -2,8 +2,8 @@
 
 mod audit_events;
 mod daily_metrics;
-mod staff_accounts;
 mod moderation_reads;
+mod staff_accounts;
 mod store;
 
 pub use daily_metrics::PgDailyMetrics;
