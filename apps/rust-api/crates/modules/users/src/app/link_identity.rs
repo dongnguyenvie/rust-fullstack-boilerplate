@@ -110,7 +110,85 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: link answers the identity as is when already the member's, IDENTITY_IN_USE for another member's subject, ACCOUNT_BANNED on a ban-list match, and stores the Apple grant only with a code and an audience"]
-    fn link_identity_rules() {}
+    use crate::app::testing::*;
+    fn verified(subject: &str, audience: &str) -> rb_mod_auth_port::VerifiedIdentity {
+        rb_mod_auth_port::VerifiedIdentity {
+            subject: subject.into(),
+            email: Some("a@example.test".into()),
+            email_verified: true,
+            name: None,
+            audience: audience.into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn link_identity_rules() {
+        use crate::domain::provider_subject;
+        use rb_kernel_core::codes;
+        let h = Harness::new();
+        *h.accounts.verified.lock().unwrap() = Some(verified("g-1", ""));
+
+        // new: created and answered
+        let id = h.cases.link_google_identity("u1", "tok").await.unwrap();
+        assert_eq!(
+            (id.provider.as_str(), id.email.as_deref()),
+            ("GOOGLE", Some("a@example.test"))
+        );
+        assert_eq!(h.accounts.identities.lock().unwrap().len(), 1);
+        // already the member's: as is, nothing created
+        let again = h.cases.link_google_identity("u1", "tok").await.unwrap();
+        assert_eq!(again, id);
+        assert_eq!(h.accounts.identities.lock().unwrap().len(), 1);
+        // another member's subject
+        let e = h.cases.link_google_identity("u2", "tok").await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (409, codes::IDENTITY_IN_USE));
+        // ban list
+        *h.accounts.verified.lock().unwrap() = Some(verified("g-bad", ""));
+        h.accounts
+            .banned_subjects
+            .lock()
+            .unwrap()
+            .insert(provider_subject("GOOGLE", "g-bad"));
+        let e = h.cases.link_google_identity("u1", "tok").await.unwrap_err();
+        assert_eq!((e.status(), e.code()), (403, codes::ACCOUNT_BANNED));
+        assert_eq!(h.accounts.identities.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn link_apple_stores_the_grant_only_with_code_and_audience() {
+        let h = Harness::new();
+        *h.accounts.verified.lock().unwrap() = Some(verified("a-1", "com.example.app"));
+        h.cases
+            .link_apple_identity("u1", "tok", "nonce", "")
+            .await
+            .unwrap();
+        assert!(
+            h.accounts.apple_grants_stored.lock().unwrap().is_empty(),
+            "no code"
+        );
+        h.cases
+            .link_apple_identity("u1", "tok", "nonce", "code-1")
+            .await
+            .unwrap();
+        assert_eq!(
+            h.accounts.apple_grants_stored.lock().unwrap().as_slice(),
+            [(
+                "a-1".to_owned(),
+                "code-1".to_owned(),
+                "com.example.app".to_owned()
+            )]
+        );
+        *h.accounts.verified.lock().unwrap() = Some(verified("a-2", ""));
+        h.cases
+            .link_apple_identity("u1", "tok", "nonce", "code-2")
+            .await
+            .unwrap();
+        // the second Apple subject is a new row for the same provider; the fake does not enforce
+        // ACC-20 (one identity per provider), so only the missing audience is asserted here
+        assert_eq!(
+            h.accounts.apple_grants_stored.lock().unwrap().len(),
+            1,
+            "no audience"
+        );
+    }
 }

@@ -3,18 +3,20 @@ title: "RB-3.21 Tests E: users module UseCases harness and the remaining users u
 id: RB-3.21
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-21
 blocked_by: [RB-3.16]
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 21
+started: "2026-11-08"
+started_at: "2026-11-08T08:25:11.582Z"
 ---
 
 # RB-3.21 Tests E: users module UseCases harness and the remaining users unit stubs
@@ -59,4 +61,12 @@ Plan: [RB-3](./plan)
 
 ## Notes
 
+Done (no Postgres): harness `crates/modules/users/src/app/testing.rs` (in-memory repo, exports repo, accounts, consent, blocks, photos, queue, cache, storage, mail; `Harness::new()` / `with_user`). 27 users unit tests pass: me, require_consent, update_locale, member, members (paging and `INVALID_CURSOR`), update_onboarding, my_identities, complete_onboarding refusals, email and phone availability, request email and phone change, request and download data export, link identity (plus the Apple grant), schedule_purge payload, restore rate limit, build-data-export dedupe, purge sweep, export expiry, revoke Apple grant, admin sections, router operations. No stub was deleted as a duplicate.
+
+Left (20 stubs still `#[ignore = "test ticket: ..."]`, all need Postgres: use cases that call `db.begin()` or repo queries): complete_onboarding (repo), confirm_email_change, confirm_phone_change, delete_account, unlink_identity, restore_account, purge_account job, publish_onboarded / deleted / restored / purged (outbox rollback), build_data_export job, admin_directory search, and the repo reads in safety_reads, member_metrics, notifications_reads, chats_reads, support_reads, my_data_export, subscriptions_reads. No Postgres was reachable in this session (Docker off, no Laradock), so they stay for a follow-up with a test database.
+
+Environment: the worktree has no `node_modules`, so `pnpm format:check` (prettier) and `lint:names` (ls-lint) could not run; `cargo fmt` and the cargo gates (check, clippy, structure) pass.
+
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

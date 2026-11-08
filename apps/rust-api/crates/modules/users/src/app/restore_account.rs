@@ -120,11 +120,28 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::testing::*;
     #[test]
     #[ignore = "test ticket: integration: restore_account restores ACTIVE / ONBOARDING, keeps SUSPENDED (ACCOUNT_SUSPENDED with until), refuses BANNED, RESTORE_UNAVAILABLE for a used token, a purged or expired account"]
     fn restore_account_rules() {}
 
-    #[test]
-    #[ignore = "test ticket: unit: restore_retry_after refuses the 11th call of an address within 10 minutes"]
-    fn restore_rate_limit() {}
+    #[tokio::test]
+    async fn restore_rate_limit() {
+        let h = Harness::new();
+        for n in 1..=10 {
+            assert!(
+                h.cases.restore_retry_after("9.9.9.9").await.is_none(),
+                "call {n}"
+            );
+        }
+        let wait = h.cases.restore_retry_after("9.9.9.9").await;
+        assert!(
+            wait.is_some_and(|d| d <= std::time::Duration::from_secs(600)),
+            "the 11th is refused"
+        );
+        assert!(
+            h.cases.restore_retry_after("8.8.8.8").await.is_none(),
+            "per address"
+        );
+    }
 }

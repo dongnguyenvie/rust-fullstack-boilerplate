@@ -322,11 +322,51 @@ fn item(u: &User, can_see_private: bool, marks: &Marks) -> AdminListItem {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::testing::*;
     #[test]
     #[ignore = "test ticket: repo: search filters by id, report id, first name prefix, email and status; keyset on the id; tier, flagged and open-report marks; deleted accounts show no content"]
     fn admin_search_rules() {}
 
-    #[test]
-    #[ignore = "test ticket: unit: account, member and sessions sections equal Go for a live and a deleted member; sessions empty without user:read_private"]
-    fn admin_sections_rules() {}
+    #[tokio::test]
+    async fn admin_sections_rules() {
+        use super::AdminDirectoryProvider;
+        use serde_json::json;
+        let h = Harness::new();
+        h.repo.put(user("live"));
+        let mut gone = user("gone");
+        gone.status = "DELETED".into();
+        gone.deleted_at = Some(h.clock.now());
+        h.repo.put(gone);
+        let p = AdminDirectoryProvider::new(h.cases.clone());
+
+        // unknown member: null sections, exists is false
+        assert!(!p.exists("nope").await.unwrap());
+        assert!(p.account("nope", true).await.unwrap().is_null());
+        assert!(p.member("nope").await.unwrap().is_null());
+
+        // live member: the email is masked without user:read_private
+        let masked = p.account("live", false).await.unwrap();
+        let shown = p.account("live", true).await.unwrap();
+        assert_eq!(shown["email"], json!("live@example.test"));
+        assert_ne!(masked["email"], shown["email"]);
+        assert_eq!(shown["status"], json!("ACTIVE"));
+        assert_eq!(
+            p.member("live").await.unwrap(),
+            json!({"firstName": "Lan", "locale": "en", "paused": false})
+        );
+        // sessions are empty without user:read_private (the fake would panic if it were asked)
+        assert_eq!(p.sessions("live", false).await.unwrap(), json!([]));
+
+        // deleted member: no contact content
+        let a = p.account("gone", true).await.unwrap();
+        assert_eq!(
+            (a["email"].clone(), a["signInMethods"].clone()),
+            (json!(null), json!([]))
+        );
+        assert_eq!(a["status"], json!("DELETED"));
+        assert_eq!(
+            p.member("gone").await.unwrap(),
+            json!({"firstName": null, "locale": null, "paused": false})
+        );
+    }
 }

@@ -295,13 +295,31 @@ fn go_time(t: DateTime<Utc>) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::app::testing::*;
     #[test]
     #[ignore = "test ticket: job: run_build_data_export zips README.txt, account.json, consents.json, photos/, messages.json, blocks_reports_made.json, subscriptions.json at exports/<userId>/<exportId>.zip, marks READY with a 7 day expiry and mails data-export-ready; no-op unless PENDING; the last failed attempt marks FAILED"]
     fn build_data_export_job() {}
 
-    #[test]
-    #[ignore = "test ticket: unit: enqueue_build_data_export dedupes on users.build-data-export:<exportId>"]
-    fn enqueue_build_data_export_dedupe() {}
+    #[tokio::test]
+    async fn enqueue_build_data_export_dedupe() {
+        use crate::domain::jobs::BuildDataExportPayload;
+        let h = Harness::new();
+        let id = h
+            .cases
+            .enqueue_build_data_export(&BuildDataExportPayload {
+                export_id: "e1".into(),
+            })
+            .await
+            .unwrap();
+        assert_eq!(id, "users.build-data-export:e1");
+        let jobs = h.queue.jobs.lock().unwrap();
+        assert_eq!(jobs[0].name, "users.build-data-export");
+        assert_eq!(
+            jobs[0].dedupe_id.as_deref(),
+            Some("users.build-data-export:e1")
+        );
+        assert_eq!(jobs[0].payload, serde_json::json!({"exportId": "e1"}));
+    }
 
     #[test]
     fn go_time_format() {

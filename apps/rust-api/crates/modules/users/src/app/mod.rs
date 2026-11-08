@@ -43,6 +43,9 @@ mod unlink_identity;
 mod update_locale;
 mod update_onboarding;
 
+#[cfg(test)]
+pub(crate) mod testing;
+
 use std::sync::Arc;
 
 use rb_infra_cache::Cache;
