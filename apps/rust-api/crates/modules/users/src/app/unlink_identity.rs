@@ -109,19 +109,20 @@ mod tests {
     async fn unlink_identity_rules() {
         let Some((h, db)) = Harness::pg() else { return };
         // The fixed addresses below are unique in `users`: clear what an earlier run left.
-        sqlx::query(
+        rb_kernel_testkit::exec(
+            &db,
             "DELETE FROM users WHERE phone = '+84911111111' OR email IN \
              ('g@example.test', 'g2@example.test', 'ap@example.test', 'k@example.test', 'a@example.test')",
+            &[],
         )
-        .execute(db.pool())
-        .await
-        .unwrap();
+        .await;
         let id = rb_kernel_testkit::seed_user(&db, &rb_kernel_testkit::email("ul")).await;
-        sqlx::query("UPDATE users SET phone = '+84911111111' WHERE id = $1::uuid")
-            .bind(&id)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET phone = '+84911111111' WHERE id = $1::uuid",
+            &[(&id).into()],
+        )
+        .await;
         let put = |list: Vec<UserIdentity>| *h.accounts.identities.lock().unwrap() = list;
 
         // The only identity stays; another member's (or an unknown) one is not found.

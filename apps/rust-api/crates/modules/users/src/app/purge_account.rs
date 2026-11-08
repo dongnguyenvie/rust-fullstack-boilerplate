@@ -233,11 +233,12 @@ mod tests {
         // Restored before the job ran: a no-op.
         let back = seed_member(&db, "ACTIVE").await;
         h.cases.delete_account(&back, None).await.unwrap();
-        sqlx::query("UPDATE users SET status = 'ACTIVE', deleted_at = NULL, purge_after = NULL WHERE id = $1::uuid")
-            .bind(&back)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "UPDATE users SET status = 'ACTIVE', deleted_at = NULL, purge_after = NULL WHERE id = $1::uuid",
+            &[(&back).into()],
+        )
+        .await;
         h.cases.run_purge_account(job(&back)).await.unwrap();
         assert!(
             PgStore

@@ -853,26 +853,23 @@ fn write_mail_fixture() -> std::path::PathBuf {
 
 /// The `users.*` outbox rows of `user_id` on `topic`.
 pub async fn outbox_count(db: &Db, topic: &str, user_id: &str) -> i64 {
-    sqlx::query_scalar(
+    rb_kernel_testkit::fetch_i64(
+        db,
         "SELECT count(*) FROM outbox_events WHERE topic = $1 AND payload->>'userId' = $2",
+        &[topic.into(), user_id.into()],
     )
-    .bind(topic)
-    .bind(user_id)
-    .fetch_one(db.pool())
     .await
-    .unwrap()
 }
 
 /// A member row in `status` that finished onboarding, named, so restores come back ACTIVE.
 pub async fn seed_member(db: &Db, status: &str) -> String {
     let id = rb_kernel_testkit::seed_user_with(db, &rb_kernel_testkit::email("pg"), status).await;
-    sqlx::query(
+    rb_kernel_testkit::exec(
+        db,
         "UPDATE users SET first_name = 'Lan', onboarding_completed_at = now() WHERE id = $1::uuid",
+        &[(&id).into()],
     )
-    .bind(&id)
-    .execute(db.pool())
-    .await
-    .unwrap();
+    .await;
     id
 }
 

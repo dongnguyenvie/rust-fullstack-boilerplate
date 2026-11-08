@@ -307,14 +307,12 @@ mod tests {
         let member = seed_member(&db, "ACTIVE").await;
         let other = seed_member(&db, "ACTIVE").await;
         *h.module_exports.blocked.lock().unwrap() = Some(other);
-        sqlx::query(
+        rb_kernel_testkit::exec(
+            &db,
             "INSERT INTO consents (id, user_id, document, version) VALUES ($1::uuid, $2::uuid, 'TERMS', 'v1')",
+            &[rb_kernel_core::ids::new_string().as_str().into(), (&member).into()],
         )
-        .bind(rb_kernel_core::ids::new_string())
-        .bind(&member)
-        .execute(db.pool())
-        .await
-        .unwrap();
+        .await;
         let eid = rb_kernel_core::ids::new_string();
         PgDataExports
             .create_export(db.conn(), &eid, &member, h.clock.now())

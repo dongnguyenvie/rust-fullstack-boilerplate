@@ -55,10 +55,7 @@ mod tests {
         let p = SupportReadsProvider::new(h.cases.clone());
         let named = seed_member(&db, "ACTIVE").await;
         // `users.email` is NOT NULL: an account without an address stores the empty string.
-        sqlx::query("DELETE FROM users WHERE email = ''")
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(&db, "DELETE FROM users WHERE email = ''", &[]).await;
         let bare = rb_kernel_testkit::seed_user(&db, "").await;
         let got = p
             .members(&[
@@ -67,11 +64,12 @@ mod tests {
                 rb_kernel_core::ids::new_string(),
             ])
             .await;
-        sqlx::query("DELETE FROM users WHERE id = $1::uuid")
-            .bind(&bare)
-            .execute(db.pool())
-            .await
-            .unwrap();
+        rb_kernel_testkit::exec(
+            &db,
+            "DELETE FROM users WHERE id = $1::uuid",
+            &[(&bare).into()],
+        )
+        .await;
         let got = got.unwrap();
         assert_eq!(got.len(), 2, "unknown ids are left out");
         assert!(got[&named].email.is_some());
