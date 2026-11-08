@@ -1,0 +1,183 @@
+use rb_infra_imageproc::{Format, Options};
+use rb_kernel_core::AppError;
+use rb_kernel_core::enums::FileFeatureType;
+
+use super::{PhotoView, UseCases, photo_lock};
+use crate::domain::errors::{file_unavailable, photo_invalid, photos_max};
+use crate::domain::{MAX_DIMENSION_PX, ORIGINAL_QUALITY, PHOTO_MIN_SIDE_PX, PHOTOS_MAX, Photo};
+
+/// What `confirmPhotoUpload` takes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConfirmPhotoUploadInput {
+    pub upload_id: String,
+    pub width: i64,
+    pub height: i64,
+    pub position: Option<i64>,
+}
+
+/// What `confirmPhotoUpload` returns: the photo at its slot.
+pub type ConfirmPhotoUpload = PhotoView;
+
+/// The re-encoded original (Go `imageproc.Image`).
+struct Normalized {
+    data_len: i32,
+    width: i32,
+    height: i32,
+    content_type: &'static str,
+}
+
+impl UseCases {
+    /// Step 2 of an upload: confirms the file, strips and re-encodes the original, and creates the
+    /// photo at its slot. Idempotent per file (PHO-3..5).
+    pub async fn confirm_photo_upload(
+        &self,
+        user_id: &str,
+        input: ConfirmPhotoUploadInput,
+    ) -> Result<ConfirmPhotoUpload, AppError> {
+        let min_side = i64::from(PHOTO_MIN_SIDE_PX);
+        if input.width.min(input.height) < min_side {
+            return Err(photo_invalid());
+        }
+        if let Some(existing) = self.photo_of_file(user_id, &input.upload_id).await? {
+            return self.view(&existing).await;
+        }
+
+        let file = self
+            .consumers
+            .files
+            .confirm(&input.upload_id, user_id)
+            .await?;
+        if file.feature_type != FileFeatureType::ProfilePhoto {
+            return Err(photo_invalid());
+        }
+        let img = self.normalize(&file.key).await?;
+
+        let mut tx = self.db.begin().await?;
+        let photo = match self.create_in(&mut tx, user_id, &input, &file, &img).await {
+            Ok(photo) => photo,
+            Err(err) => {
+                let _ = tx.rollback().await;
+                return Err(err);
+            }
+        };
+        tx.commit().await?;
+        self.view(&photo).await
+    }
+
+    async fn photo_of_file(&self, user_id: &str, file_id: &str) -> Result<Option<Photo>, AppError> {
+        if !rb_kernel_core::ids::valid(file_id) {
+            return Ok(None);
+        }
+        Ok(self
+            .repo
+            .photo_by_file(self.db.conn(), user_id, file_id)
+            .await?)
+    }
+
+    /// The writes of the transaction: the lock, the count, the file claim, the shift, the row.
+    async fn create_in(
+        &self,
+        tx: &mut rb_kernel_db::Tx<'_>,
+        user_id: &str,
+        input: &ConfirmPhotoUploadInput,
+        file: &super::UploadedFile,
+        img: &Normalized,
+    ) -> Result<Photo, AppError> {
+        self.repo.lock(tx.conn(), &photo_lock(user_id)).await?;
+        if let Some(again) = self
+            .repo
+            .photo_by_file(tx.conn(), user_id, &file.id)
+            .await?
+        {
+            return Ok(again);
+        }
+        let count = self.repo.count_active(tx.conn(), user_id).await?;
+        if count >= PHOTOS_MAX {
+            return Err(photos_max());
+        }
+        if !self.consumers.files.attach(&file.id, user_id).await? {
+            return Err(file_unavailable());
+        }
+        let position = match input.position {
+            Some(p) if p >= 0 && p < count => p,
+            _ => count,
+        };
+        let now = self.clock.now();
+        if position < count {
+            self.repo
+                .shift_positions(tx.conn(), user_id, position as i32, now)
+                .await?;
+        }
+        let photo = Photo {
+            id: rb_kernel_core::ids::new_string(),
+            user_id: user_id.to_owned(),
+            file_id: file.id.clone(),
+            storage_key: file.key.clone(),
+            bucket: file.bucket.clone(),
+            position: position as i32,
+            width: img.width,
+            height: img.height,
+            content_type: img.content_type.to_owned(),
+            size_bytes: img.data_len,
+            created_at: now,
+            updated_at: now,
+            deleted_at: None,
+        };
+        self.repo.create_photo(tx.conn(), &photo).await?;
+        Ok(photo)
+    }
+
+    /// Reads the object, refuses what is not a decodable picture of an accepted size and writes
+    /// it back re-encoded, EXIF and GPS gone (PHO-4, ENG-342).
+    async fn normalize(&self, key: &str) -> Result<Normalized, AppError> {
+        let data = self.storage.get(key).await.map_err(AppError::internal)?;
+        let images = self.images.clone();
+        let processed = tokio::task::spawn_blocking(move || {
+            let info = images.probe(&data).map_err(|_| photo_invalid())?;
+            let format = if info.content_type == "image/webp" {
+                Format::Webp
+            } else {
+                Format::Jpeg
+            };
+            images
+                .process(
+                    &data,
+                    &Options {
+                        format,
+                        quality: ORIGINAL_QUALITY,
+                        ..Options::default()
+                    },
+                )
+                .map_err(|_| photo_invalid())
+        })
+        .await
+        .map_err(AppError::internal)??;
+        let (w, h) = (processed.width, processed.height);
+        if w.min(h) < PHOTO_MIN_SIDE_PX || w.max(h) > MAX_DIMENSION_PX {
+            return Err(photo_invalid());
+        }
+        let data_len = processed.data.len() as i32;
+        let content_type = processed.content_type;
+        self.storage
+            .put(key, processed.data, content_type)
+            .await
+            .map_err(AppError::internal)?;
+        Ok(Normalized {
+            data_len,
+            width: w as i32,
+            height: h as i32,
+            content_type,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    #[ignore = "test ticket: unit: confirm_photo_upload small side, wrong feature, undecodable image, full gallery, lost claim"]
+    fn confirm_photo_upload_rules() {}
+
+    #[test]
+    #[ignore = "test ticket: repo: confirm_photo_upload inserts at the slot and shifts later photos; a second confirm returns the same photo"]
+    fn confirm_photo_upload_repo() {}
+}
