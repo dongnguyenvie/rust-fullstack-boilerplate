@@ -4,19 +4,30 @@ use std::collections::HashSet;
 
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
+use rb_kernel_platform::Deps;
 use rb_mod_notifications::Blocks;
+use rb_mod_safety::SafetyProvider;
 
-/// No block until the safety module is ported.
-pub struct NotificationsSafety;
+/// The block reads of the safety provider.
+pub struct NotificationsSafety {
+    safety: SafetyProvider,
+}
+
+impl NotificationsSafety {
+    pub fn new(deps: &Deps) -> Self {
+        Self {
+            safety: rb_mod_safety::provider(deps),
+        }
+    }
+}
 
 #[async_trait]
 impl Blocks for NotificationsSafety {
-    // TODO(RB-7.2): the members among `ids` in a block with `viewer_id`, through the safety port.
     async fn blocked_among(
         &self,
-        _viewer_id: &str,
-        _ids: &[String],
+        viewer_id: &str,
+        ids: &[String],
     ) -> Result<HashSet<String>, AppError> {
-        Ok(HashSet::new())
+        self.safety.blocked_among(viewer_id, ids).await
     }
 }

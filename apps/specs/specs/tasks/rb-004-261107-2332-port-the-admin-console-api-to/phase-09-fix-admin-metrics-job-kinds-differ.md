@@ -3,7 +3,7 @@ title: "RB-4.9 Fix: Admin metrics job kinds differ from Go"
 id: RB-4.9
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
@@ -14,8 +14,9 @@ blocked_by: []
 fixes: RB-4.6
 specs: [ADM-1, ADM-4, ADM-15, ADM-40, ACC-80, APP-8]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 9
+finished: "2026-11-08"
 ---
 
 # RB-4.9 Fix: Admin metrics job kinds differ from Go
@@ -45,4 +46,8 @@ Plan: [RB-4](./plan) · found by [RB-4.6](./phase-06-tests-a-admin-contract-pari
 
 ## Notes
 
+closed: wrong ticket, job kinds follow ENG-102. The Rust names `admin.metrics-daily` / `admin.metrics-backfill` are `<lane>.<job-kebab>`; Go's dotted names violate ENG-102; Go uses memory/redis queues and Rust uses apalis on Postgres, so no store is shared. No code changed, gates not run.
+
 ## Log
+
+- 2026-11-08 todo → done: closed: wrong ticket, job kinds follow ENG-102 (Rust admin.metrics-daily / admin.metrics-backfill are kebab per <lane>.<job-kebab>; Go dotted names violate ENG-102 and Go/Rust queues share no store). No code changed; gates not run because nothing changed.

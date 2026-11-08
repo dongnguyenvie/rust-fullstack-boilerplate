@@ -4,6 +4,7 @@
 
 mod admin_metrics;
 mod admin_users;
+mod appconfig_admin;
 mod auth_appconfig;
 mod auth_moderation;
 mod auth_subscriptions;
@@ -14,6 +15,7 @@ mod notifications_users;
 mod photos_files;
 mod photos_safety;
 mod photos_users;
+mod safety_users;
 mod support_admin;
 mod support_files;
 mod support_users;
@@ -25,6 +27,7 @@ mod users_safety;
 
 pub use admin_metrics::metric_sources;
 pub use admin_users::consumers as admin_users_consumers;
+pub use appconfig_admin::AppConfigAdmin;
 pub use auth_appconfig::AuthAppConfig;
 pub use auth_moderation::AuthModeration;
 pub use auth_users::AuthUsers;
@@ -34,6 +37,7 @@ pub use notifications_users::NotificationsUsers;
 pub use photos_files::PhotosFiles;
 pub use photos_safety::PhotosSafety;
 pub use photos_users::PhotosUsers;
+pub use safety_users::consumers as safety_consumers;
 pub use support_admin::SupportAdmin;
 pub use support_files::SupportFiles;
 pub use support_users::SupportUsers;

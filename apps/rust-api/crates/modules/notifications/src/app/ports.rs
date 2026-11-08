@@ -3,13 +3,14 @@
 //! consumer traits are the ones the push gate needs (Go `biz/push_gate.go`); `rb_app` adapts
 //! providers to them in `adapters/notifications_<provider>.rs` (ENG-583, ENG-473).
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, DbError};
+use rb_mod_users_port::notifications::MailMember;
 
 use crate::domain::{Preferences, PushToken};
 
@@ -135,8 +136,19 @@ pub trait Chats: Send + Sync {
     async fn unread_messages(&self, user_id: &str) -> Result<i64, AppError>;
 }
 
+/// Members for marketing mail, from the users module (Go `biz.MailMembers`).
+#[async_trait]
+pub trait MailMembers: Send + Sync {
+    /// The members among `ids`, keyed by id; an unknown id is missing.
+    async fn mail_members(&self, ids: &[String]) -> Result<HashMap<String, MailMember>, AppError>;
+
+    /// The id of the member with this address, ignoring case.
+    async fn mail_member_id_by_email(&self, email: &str) -> Result<Option<String>, AppError>;
+}
+
 /// The providers the module consumes, adapted in `rb_app`.
 pub struct Consumers {
+    pub members: Arc<dyn MailMembers>,
     pub accounts: Arc<dyn Accounts>,
     pub blocks: Arc<dyn Blocks>,
     pub chats: Arc<dyn Chats>,

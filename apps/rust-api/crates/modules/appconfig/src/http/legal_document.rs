@@ -32,7 +32,7 @@ pub struct LegalDocumentQuery {
 #[serde(deny_unknown_fields)]
 pub struct LegalDocumentOutputBody {
     #[schema(value_type = LegalDocument)]
-    document: Option<LegalDocument>,
+    pub(super) document: Option<LegalDocument>,
 }
 
 #[utoipa::path(

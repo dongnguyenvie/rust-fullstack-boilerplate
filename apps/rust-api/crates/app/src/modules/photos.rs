@@ -13,7 +13,7 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
         Consumers {
             files: Arc::new(PhotosFiles::new(deps)),
             members: Arc::new(PhotosUsers::new(deps)),
-            blocks: Arc::new(PhotosSafety),
+            blocks: Arc::new(PhotosSafety::new(deps)),
         },
     ))
 }

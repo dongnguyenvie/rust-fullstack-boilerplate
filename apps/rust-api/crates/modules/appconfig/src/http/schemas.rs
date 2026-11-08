@@ -9,7 +9,14 @@ use rb_kernel_core::enums::{DevicePlatform, LegalDocumentType, Locale};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
+use rb_kernel_core::{AppError, FieldError};
+
 use crate::domain::{self, Maintenance as DomainMaintenance};
+
+/// A 422 for one refused field, as huma answers.
+pub fn invalid(location: &str, message: &str) -> AppError {
+    AppError::validation([FieldError::new(location, message)])
+}
 
 // `DevicePlatform` on the wire.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
@@ -153,5 +160,60 @@ impl From<domain::LegalDocument> for LegalDocument {
             content: d.content,
             published_at: d.published_at,
         }
+    }
+}
+
+// The settings as the admin console sees them.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct AppConfig {
+    #[schema(required = true)]
+    pub min_version_ios: Option<String>,
+    #[schema(required = true)]
+    pub min_version_android: Option<String>,
+    #[schema(required = true)]
+    pub latest_version_ios: Option<String>,
+    #[schema(required = true)]
+    pub latest_version_android: Option<String>,
+    #[schema(required = true)]
+    pub store_url_ios: Option<String>,
+    #[schema(required = true)]
+    pub store_url_android: Option<String>,
+    pub maintenance: Maintenance,
+    pub updated_at: DateTime<Utc>,
+}
+
+impl From<domain::Settings> for AppConfig {
+    fn from(s: domain::Settings) -> Self {
+        // The console sees the flag as stored, not whether maintenance is still active.
+        let maintenance = domain::maintenance_view(&s, s.maintenance_enabled).into();
+        Self {
+            min_version_ios: s.min_version_ios,
+            min_version_android: s.min_version_android,
+            latest_version_ios: s.latest_version_ios,
+            latest_version_android: s.latest_version_android,
+            store_url_ios: s.store_url_ios,
+            store_url_android: s.store_url_android,
+            maintenance,
+            updated_at: s.updated_at,
+        }
+    }
+}
+
+// The output of `adminAppConfig` and `adminUpdateAppConfig`.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminAppConfigOutputBody {
+    pub app_config: AppConfig,
+}
+
+/// The `Meta` of a staff request, for the audit log.
+pub fn meta(ctx: rb_kernel_http::RequestContext) -> crate::app::Meta {
+    crate::app::Meta {
+        ip: ctx.client.ip,
+        user_agent: ctx.client.user_agent,
+        request_id: ctx.request_id,
     }
 }
