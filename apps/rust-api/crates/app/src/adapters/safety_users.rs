@@ -11,6 +11,9 @@ use rb_infra_storage::ObjectStore;
 use rb_kernel_core::AppError;
 use rb_kernel_db::{Conn, Db, DbError, first};
 use rb_kernel_platform::Deps;
+use rb_mod_photos::PhotosProvider;
+
+use super::UsersPhotos;
 use rb_mod_safety::{
     ChatMessage, Consumers, Conversations, Members, Objects, ProfileText, Snapshots, SourcePhoto,
 };
@@ -30,12 +33,14 @@ pub fn consumers(deps: &Deps) -> Consumers {
 /// Members and their profile text.
 pub struct SafetyMembers {
     db: Db,
+    photos: Arc<PhotosProvider>,
 }
 
 impl SafetyMembers {
     pub fn new(deps: &Deps) -> Self {
         Self {
             db: deps.db.clone(),
+            photos: UsersPhotos::new(deps).provider(),
         }
     }
 }
@@ -81,7 +86,6 @@ impl Members for SafetyMembers {
 
 #[async_trait]
 impl Snapshots for SafetyMembers {
-    // TODO(RB-7.3): the live photos of the member through the photos port.
     async fn snapshot(
         &self,
         user_id: &str,
@@ -93,7 +97,20 @@ impl Snapshots for SafetyMembers {
         let text = first(self.db.conn(), q)
             .await?
             .map(|r| ProfileText { first_name: r.0 });
-        Ok((text, Vec::new()))
+        let photos = self
+            .photos
+            .live_photos(user_id)
+            .await?
+            .into_iter()
+            .map(|p| SourcePhoto {
+                id: p.id,
+                position: p.position,
+                moderation_status: p.moderation_status,
+                key: p.key,
+                bucket: p.bucket,
+            })
+            .collect();
+        Ok((text, photos))
     }
 }
 

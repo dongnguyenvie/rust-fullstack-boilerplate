@@ -8,14 +8,19 @@ use rb_mod_safety::SafetyProvider;
 use rb_mod_users::{ExportRecord, Exports, PhotosExport, SafetyExport};
 use serde_json::{Value, json};
 
-/// Each module's slot; empty until the module is ported.
+use super::UsersPhotos;
+
+/// The photos and safety parts through their providers; empty files until the other modules are
+/// ported.
 pub struct UsersExports {
+    photos: UsersPhotos,
     safety: SafetyProvider,
 }
 
 impl UsersExports {
     pub fn new(deps: &Deps) -> Self {
         Self {
+            photos: UsersPhotos::new(deps),
             safety: rb_mod_safety::provider(deps),
         }
     }
@@ -23,12 +28,8 @@ impl UsersExports {
 
 #[async_trait]
 impl Exports for UsersExports {
-    // TODO(RB-7.3): the photos' rows and original files through the photos port.
-    async fn photos(&self, _user_id: &str) -> Result<PhotosExport, AppError> {
-        Ok(PhotosExport {
-            photos: json!([]),
-            bodies: Vec::new(),
-        })
+    async fn photos(&self, user_id: &str) -> Result<PhotosExport, AppError> {
+        self.photos.export(user_id).await
     }
 
     // TODO(RB-7.5): the messages the member sent, through the chats port.

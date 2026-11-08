@@ -3,18 +3,21 @@ title: "RB-4.2 Module admin: staff accounts, roles, audit log and audit provider
 id: RB-4.2
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-2
 blocked_by: [RB-4.1]
 specs: [ACC-80, ADM-5]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 2
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 7
 ---
 
 # RB-4.2 Module admin: staff accounts, roles, audit log and audit provider
@@ -72,5 +75,16 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 
 - Shared one-line edits (RB-4.3 / RB-4.4 run beside this phase): `mod` and route lines in `admin/src/{app,http,infra}/mod.rs`; list them here.
 
+- Shared one-line edits outside *Files owned*: `mod` lines and `Components` / `UseCases` fields in `admin/src/app/mod.rs`; seven `routes!` lines and `mod` lines (plus the extra `http/staff_schemas.rs`: `Account`, role choice, `check_uuid`, `AuditPageInfo`) in `admin/src/http/mod.rs`; `mod audit_events; mod staff_accounts;` in `admin/src/infra/mod.rs`; `ACCOUNT_COLUMNS`, `AccountRow`, `account_sql`, `run` made `pub(super)` in `infra/store.rs`; `admin/src/lib.rs` (`Components` wiring, `AdminModule::audit_provider()`); `admin/Cargo.toml` (`rb_infra_mailer`); `Cargo.lock`. Extra file: `infra/staff_accounts.rs` (the `StaffRepository` impl; separate traits `StaffRepository` / `AuditLogRepository` so the shared `Repository` trait is untouched for RB-4.3 / RB-4.4). `admin_port` gets the `StaffAction` DTO only; a port crate holds DTOs (ENG-583), so the `AuditProvider` trait (`record(&mut Tx, StaffAction)`, in a transaction as Go) lives in `admin/src/app/audit.rs` and `AdminModule::audit_provider()` returns it. Consumers declare their own interface and get an `rb_app` adapter in RB-5 / RB-7; no consumer is wired here.
+- Audit actions, Rust = Go (`model/audit.go`): `admin.create` (after `{role}`), `admin.disable` (before / after `{status}`), `admin.enable` (before / after `{status}`), `admin.role_set` (before / after `{role}`), `admin.totp_reset` (no states), `permission_denied` (after `{operation, required}`, written by `UseCases::require` on a refused call); entity type `AdminAccount`, entity id the target account.
+- Deviation: `adminAuditLog` inlines `pageInfo` (`AuditPageInfo`) like `adminSupportRequests`, because two `PageInfo` schemas fail `check:schema-names`; `check:rust-contract` lists no difference for this phase's operations (its 12 differences belong to other modules). A shared `PageInfo` in `rb_kernel_http` would fix all three.
+- Tests needed (all `#[ignore]` stubs next to the code):
+  - http: `admin/src/http/admin_*.rs` (seven files), contract and problem codes per operation (403 `PERMISSION_REQUIRED`, 409 `EMAIL_IN_USE` / `SELF_CHANGE` / `LAST_ADMIN`, 422).
+  - repo: `infra/staff_accounts.rs` (disable and reset-totp revoke sessions in the transaction; reset-totp deletes recovery codes), `infra/audit_events.rs` (filters, `id desc` keyset, actor email join), `app/audit.rs` (`AuditRecorder` columns, rollback with the transaction).
+  - unit: `app/audit.rs` (`require` writes `permission_denied`), the app use cases (last admin, self-change, mail failure keeps the account with `inviteEmailQueued=false`, cursor key `ID`).
+
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 7m: seven admin account/audit operations equal Go; AuditProvider in admin app (StaffAction DTO in admin_port); gates green after merging plan/rb-3
