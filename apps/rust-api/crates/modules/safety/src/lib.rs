@@ -87,7 +87,52 @@ impl Module for SafetyModule {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: router exposes blockUser and reportUser under tag safety; jobs() registers the users.purged listener on lane safety"]
-    fn router_operations() {}
+    use rb_infra_events::MemoryOutbox;
+    use rb_kernel_platform::Module;
+
+    use crate::app::testing::Harness;
+
+    #[tokio::test]
+    async fn router_operations() {
+        let h = Harness::new();
+        let module = crate::SafetyModule {
+            cases: h.cases.clone(),
+        };
+        assert_eq!(module.name(), "safety");
+        let (_, doc) = rb_kernel_http::OpenApiRouter::new()
+            .nest("/v1", module.router())
+            .split_for_parts();
+        let v = serde_json::to_value(&doc).unwrap();
+        let mut ops = Vec::new();
+        for (path, item) in v["paths"].as_object().unwrap() {
+            for (method, op) in item.as_object().unwrap() {
+                assert_eq!(op["tags"], serde_json::json!(["safety"]), "{path}");
+                ops.push((
+                    method.clone(),
+                    path.clone(),
+                    op["operationId"].as_str().unwrap().to_owned(),
+                ));
+            }
+        }
+        ops.sort();
+        let want = |m: &str, p: &str, o: &str| (m.to_owned(), p.to_owned(), o.to_owned());
+        assert_eq!(
+            ops,
+            vec![
+                want("post", "/v1/safety/blocks", "blockUser"),
+                want("post", "/v1/safety/reports", "reportUser"),
+            ]
+        );
+
+        // jobs(): the users.purged listener on lane safety
+        let out = MemoryOutbox::new(None);
+        let mut reg = rb_kernel_platform::JobRegistry::new();
+        module.jobs(&mut reg, &out).unwrap();
+        assert_eq!(
+            reg.names().collect::<Vec<_>>(),
+            [rb_infra_events::job_name("safety", rb_mod_users_port::PURGED).as_str()]
+        );
+        assert_eq!(out.routes().lanes(rb_mod_users_port::PURGED), ["safety"]);
+        assert!(reg.check().is_ok());
+    }
 }

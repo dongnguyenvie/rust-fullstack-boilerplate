@@ -137,7 +137,66 @@ pub(super) async fn report_user(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/safety/reports answers {ok:true}, 400 DETAILS_REQUIRED for OTHER without a note, 400 INVALID_TARGET, 404, 429 on the 11th in a day, 422 on a bad reason, context, uuid or a 501-char note, 401 without a session"]
-    fn report_user_http() {}
+    use serde_json::{Value, json};
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn report_user_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.member();
+        let target = h.member();
+        let path = "/v1/safety/reports";
+        let body = |user: &str, reason: &str, ctx: &str| json!({"userId": user, "reason": reason, "context": ctx});
+        let post = |who: Option<String>, b: Value| {
+            let h = &h;
+            async move { on(h, "POST", path, who.as_deref(), Some(b)).await }
+        };
+        let (s, _) = post(None, body(&target, "SPAM_SCAM", "PROFILE")).await;
+        assert_eq!(s, 401);
+        // 422: a bad reason, context, uuid, conversation id or a 501-char note
+        let long = "x".repeat(501);
+        for bad in [
+            body(&target, "NOPE", "PROFILE"),
+            body(&target, "SPAM_SCAM", "NOPE"),
+            body("nope", "SPAM_SCAM", "PROFILE"),
+            json!({"userId": target, "reason": "SPAM_SCAM", "context": "CHAT", "conversationId": "nope"}),
+            json!({"userId": target, "reason": "SPAM_SCAM", "context": "PROFILE", "details": long}),
+        ] {
+            let (s, b) = post(Some(me.clone()), bad.clone()).await;
+            assert_eq!(s, 422, "{bad} {b}");
+        }
+        let at_limit = "x".repeat(500);
+        let (s, b) = post(
+            Some(me.clone()),
+            json!({"userId": target, "reason": "OTHER", "context": "PROFILE", "details": at_limit}),
+        )
+        .await;
+        assert_eq!((s, &b), (200, &json!({"ok": true})), "{b}");
+        // 400s and 404
+        let (s, b) = post(Some(me.clone()), body(&target, "OTHER", "PROFILE")).await;
+        assert_eq!((s, b["code"].as_str()), (400, Some("DETAILS_REQUIRED")));
+        let (s, b) = post(Some(me.clone()), body(&me, "SPAM_SCAM", "PROFILE")).await;
+        assert_eq!((s, b["code"].as_str()), (400, Some("INVALID_TARGET")));
+        let (s, b) = post(Some(me.clone()), body(&new_id(), "SPAM_SCAM", "PROFILE")).await;
+        assert_eq!((s, b["code"].as_str()), (404, Some("NOT_FOUND")));
+        let (s, b) = post(
+            Some(me.clone()),
+            json!({"userId": target, "reason": "SPAM_SCAM", "context": "CHAT", "conversationId": new_id()}),
+        )
+        .await;
+        assert_eq!((s, b["code"].as_str()), (404, Some("NOT_FOUND")));
+
+        // the 11th report in a day is 429 (one went through above)
+        let rep = h.member();
+        for i in 0..10 {
+            let t = h.member();
+            let (s, b) = post(Some(rep.clone()), body(&t, "SPAM_SCAM", "PROFILE")).await;
+            assert_eq!(s, 200, "{i} {b}");
+        }
+        let t = h.member();
+        let (s, b) = post(Some(rep), body(&t, "SPAM_SCAM", "PROFILE")).await;
+        assert_eq!((s, b["code"].as_str()), (429, Some("RATE_LIMITED")));
+    }
 }

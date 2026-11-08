@@ -9,6 +9,8 @@ mod member_photos;
 mod my_photos;
 mod reorder_photos;
 mod schemas;
+#[cfg(test)]
+pub(crate) mod testcall;
 
 use std::sync::Arc;
 

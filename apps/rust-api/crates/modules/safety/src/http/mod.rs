@@ -5,6 +5,8 @@
 mod block_user;
 mod report_user;
 mod schemas;
+#[cfg(test)]
+pub(crate) mod testcall;
 
 use std::sync::Arc;
 

@@ -84,7 +84,50 @@ pub(super) async fn confirm_photo_upload(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/photos answers its contract and the problem codes"]
-    fn confirm_photo_upload_http() {}
+    use rb_kernel_core::enums::FileFeatureType;
+    use serde_json::json;
+
+    use crate::app::testing::Harness;
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn confirm_photo_upload_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let f = h.upload(FileFeatureType::ProfilePhoto, 800, 600);
+        let body = |id: &str, w: i64, ht: i64| json!({"uploadId": id, "width": w, "height": ht});
+        let (s, _) = on(&h, "POST", "/v1/photos", None, Some(body(&f, 800, 600))).await;
+        assert_eq!(s, 401);
+        for bad in [
+            body("nope", 800, 600),
+            body(&f, 0, 600),
+            body(&f, 800, 20001),
+            json!({"uploadId": f, "width": 800, "height": 600, "position": 9}),
+            json!({"uploadId": f, "width": 800, "height": 600, "position": -1}),
+        ] {
+            let (s, b) = on(&h, "POST", "/v1/photos", Some(&me), Some(bad.clone())).await;
+            assert_eq!(s, 422, "{bad} {b}");
+        }
+        let (s, b) = on(
+            &h,
+            "POST",
+            "/v1/photos",
+            Some(&me),
+            Some(body(&f, 100, 600)),
+        )
+        .await;
+        assert_eq!((s, b["code"].as_str()), (400, Some("PHOTO_INVALID")), "{b}");
+        let (s, b) = on(
+            &h,
+            "POST",
+            "/v1/photos",
+            Some(&me),
+            Some(body(&f, 800, 600)),
+        )
+        .await;
+        assert_eq!(s, 200, "{b}");
+        assert_eq!(b["photo"]["position"], 0);
+        assert_eq!(b["photo"]["width"], 800);
+        assert!(b["photo"]["url"].is_string());
+    }
 }

@@ -131,7 +131,110 @@ impl UseCases {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: unit: take_evidence copies photos under evidence/<uuid>/, keeps the original on a failed copy, marks a gone conversation purged"]
-    fn take_evidence_rules() {}
+    use chrono::TimeZone;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::app::{ChatMessage, ProfileText, SourcePhoto};
+
+    fn photo(id: &str, key: &str, position: i32) -> SourcePhoto {
+        SourcePhoto {
+            id: id.to_owned(),
+            position,
+            moderation_status: "APPROVED".into(),
+            key: key.to_owned(),
+            bucket: "bkt".into(),
+        }
+    }
+
+    fn msg(id: &str, photo_key: Option<&str>) -> ChatMessage {
+        ChatMessage {
+            id: id.to_owned(),
+            sender_id: "s".into(),
+            kind: if photo_key.is_some() { "PHOTO" } else { "TEXT" }.into(),
+            text: photo_key.is_none().then(|| "hi".to_owned()),
+            created_at: chrono::Utc.with_ymd_and_hms(2026, 11, 8, 11, 0, 0).unwrap(),
+            photo_status: photo_key.map(|_| "APPROVED".to_owned()),
+            photo_key: photo_key.map(str::to_owned),
+            photo_bucket: photo_key.map(|_| "bkt".to_owned()),
+            unsent_at: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn take_evidence_rules() {
+        let h = Harness::new();
+        let target = new_id();
+        h.snapshots.0.lock().unwrap().insert(
+            target.clone(),
+            (
+                Some(ProfileText {
+                    first_name: Some("An".into()),
+                }),
+                vec![
+                    photo("p1", "photos/a.jpg", 0),
+                    photo("p2", "photos/b.jpg", 1),
+                ],
+            ),
+        );
+        h.objects.fail.lock().unwrap().insert("photos/b.jpg".into());
+        let cid = new_id();
+        h.conversations.messages.lock().unwrap().insert(
+            cid.clone(),
+            vec![msg("m1", None), msg("m2", Some("chat/c.jpg"))],
+        );
+
+        let ev = h.cases.take_evidence(&target, Some(&cid)).await.unwrap();
+        let profile = ev.profile.as_ref().unwrap();
+        assert_eq!(profile.first_name.as_deref(), Some("An"));
+        assert_eq!(profile.photos.len(), 2);
+        // copied under evidence/<uuid>/, one folder per filing
+        let first = &profile.photos[0].object;
+        assert!(first.copied);
+        assert_eq!(first.bucket, "bkt");
+        let rest = first.key.strip_prefix("evidence/").unwrap();
+        let (folder, tail) = rest.split_once('/').unwrap();
+        assert!(rb_kernel_core::ids::valid(folder));
+        assert_eq!(tail, "profile/p1");
+        // a failed copy keeps the original
+        let second = &profile.photos[1].object;
+        assert!(!second.copied);
+        assert_eq!(second.key, "photos/b.jpg");
+        assert_eq!(profile.photos[1].photo_id, "p2");
+        assert_eq!(profile.photos[1].position, 1);
+        // chat messages in order, the photo one copied into the same folder
+        let chat = ev.chat.as_ref().unwrap();
+        assert_eq!(chat.conversation_id, cid);
+        assert!(!chat.purged);
+        assert_eq!(
+            chat.messages
+                .iter()
+                .map(|m| m.id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["m1", "m2"]
+        );
+        assert!(chat.messages[0].photo.is_none());
+        let kept = chat.messages[1].photo.as_ref().unwrap();
+        assert!(kept.copied);
+        assert_eq!(kept.key, format!("evidence/{folder}/chat/m2"));
+        let copies = h.objects.copies.lock().unwrap().clone();
+        assert_eq!(copies.len(), 2);
+
+        // the row carries both documents
+        let row = ev.row("r1", chrono::Utc::now()).unwrap();
+        assert_eq!(row.report_id, "r1");
+        assert_eq!(row.profile_snapshot.unwrap()["photos"][0]["copied"], true);
+        assert_eq!(row.chat_snapshot.unwrap()["messages"][1]["id"], "m2");
+
+        // a conversation that is gone and empty is marked purged; no text, no profile
+        let gone = new_id();
+        h.conversations.gone.lock().unwrap().insert(gone.clone());
+        let ev = h.cases.take_evidence(&new_id(), Some(&gone)).await.unwrap();
+        assert!(ev.profile.is_none());
+        let chat = ev.chat.unwrap();
+        assert!(chat.purged);
+        assert!(chat.messages.is_empty());
+        // no conversation: no chat document
+        let ev = h.cases.take_evidence(&target, None).await.unwrap();
+        assert!(ev.chat.is_none());
+    }
 }

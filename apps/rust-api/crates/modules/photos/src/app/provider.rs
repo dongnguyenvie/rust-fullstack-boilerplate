@@ -150,7 +150,76 @@ impl PhotosProvider {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: repo: first_photo_urls returns the position-0 live photo per member; export lists live photos with bodies"]
-    fn photos_provider_repo() {}
+    use rb_kernel_core::enums::FileFeatureType;
+
+    use super::*;
+    use crate::app::ConfirmPhotoUploadInput;
+    use crate::app::testing::{Harness, new_id};
+
+    async fn add(h: &Harness, who: &str) -> String {
+        let f = h.upload(FileFeatureType::ProfilePhoto, 640, 480);
+        h.cases
+            .confirm_photo_upload(
+                who,
+                ConfirmPhotoUploadInput {
+                    upload_id: f,
+                    width: 640,
+                    height: 480,
+                    position: None,
+                },
+            )
+            .await
+            .unwrap()
+            .id
+    }
+
+    /// The position-0 live photo per member, and the export of live photos with bodies (Postgres).
+    #[tokio::test]
+    async fn photos_provider_repo() {
+        let Some(h) = Harness::pg() else { return };
+        let provider = PhotosProvider::new(h.cases.clone());
+        let (a, b, none) = (new_id(), new_id(), new_id());
+        let a0 = add(&h, &a).await;
+        let a1 = add(&h, &a).await;
+        let _b0 = add(&h, &b).await;
+
+        let urls = provider
+            .first_photo_urls(&[a.clone(), b.clone(), none.clone(), "bad".into()])
+            .await
+            .unwrap();
+        assert_eq!(urls.len(), 2);
+        assert!(!urls.contains_key(&none));
+        let a_photo = h.cases.my_photos(&a).await.unwrap();
+        assert_eq!(urls[&a], a_photo[0].url);
+        assert!(provider.first_photo_urls(&[]).await.unwrap().is_empty());
+
+        // delete the first: the second moves to position 0 and becomes the first photo
+        h.cases.delete_photo(&a, &a0).await.unwrap();
+        let urls = provider
+            .first_photo_urls(std::slice::from_ref(&a))
+            .await
+            .unwrap();
+        assert_eq!(urls[&a], h.cases.my_photos(&a).await.unwrap()[0].url);
+
+        let live = provider.live_photos(&a).await.unwrap();
+        assert_eq!(live.len(), 1);
+        assert_eq!(live[0].id, a1);
+        let admin = provider.admin_photos(&a).await.unwrap();
+        assert_eq!(admin.len(), 2);
+        assert!(
+            admin
+                .iter()
+                .any(|p| p.id == a0 && p.deleted_at.is_some() && p.url.is_none())
+        );
+        assert!(admin.iter().any(|p| p.id == a1 && p.url.is_some()));
+        assert!(provider.admin_photos("bad").await.unwrap().is_empty());
+
+        let export = provider.export(&a).await.unwrap();
+        assert_eq!(export.photos.len(), 1);
+        assert_eq!(export.photos[0].id, a1);
+        assert_eq!(export.bodies.len(), 1);
+        assert_eq!(export.bodies[0].name, "photos/photo-01.jpg");
+        assert_eq!(export.bodies[0].body, b"640x480");
+        assert!(provider.export(&new_id()).await.unwrap().photos.is_empty());
+    }
 }

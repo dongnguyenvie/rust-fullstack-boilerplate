@@ -68,7 +68,33 @@ pub(super) async fn reorder_photos(
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "test ticket: http: PUT /v1/photos/order answers its contract and the problem codes"]
-    fn reorder_photos_http() {}
+    use serde_json::json;
+
+    use crate::app::testing::{Harness, new_id};
+    use crate::http::testcall::on;
+
+    #[tokio::test]
+    async fn reorder_photos_http() {
+        let Some(h) = Harness::with_db() else { return };
+        let me = h.visible_member();
+        let (a, b) = (h.photo(&me, 0), h.photo(&me, 1));
+        let put = |u: Option<String>, body| {
+            let h = &h;
+            async move { on(h, "PUT", "/v1/photos/order", u.as_deref(), Some(body)).await }
+        };
+        let (s, _) = put(None, json!({"ids": [a.id, b.id]})).await;
+        assert_eq!(s, 401);
+        let (s, r) = put(Some(me.clone()), json!({"ids": [a.id, a.id]})).await;
+        assert_eq!(s, 422, "{r}");
+        let ten: Vec<String> = (0..10).map(|_| new_id()).collect();
+        let (s, r) = put(Some(me.clone()), json!({"ids": ten})).await;
+        assert_eq!(s, 422, "{r}");
+        let (s, r) = put(Some(me.clone()), json!({"ids": [a.id]})).await;
+        assert_eq!((s, r["code"].as_str()), (400, Some("INVALID_ORDER")));
+        let (s, r) = put(Some(me.clone()), json!({"ids": [b.id, a.id]})).await;
+        assert_eq!(s, 200, "{r}");
+        assert_eq!(r["data"][0]["id"], b.id);
+        assert_eq!(r["data"][0]["position"], 0);
+        assert_eq!(r["data"][1]["id"], a.id);
+    }
 }
