@@ -3,19 +3,21 @@ title: "RB-3.16 Fix: IdP injection seam for OAuth tests"
 id: RB-3.16
 kind: phase
 plan: RB-3
-status: todo
+status: in-progress
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-3-16
 blocked_by: []
 fixes: RB-3.11
 specs: [ACC-1, ACC-30, ACC-90, ACC-100, ENG-580, ENG-592]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 16
+started: "2026-11-08"
+started_at: "2026-11-08T07:02:31.165Z"
 ---
 
 # RB-3.16 Fix: IdP injection seam for OAuth tests
@@ -46,3 +48,5 @@ Plan: [RB-3](./plan) · found by [RB-3.11](./phase-11-tests-b-auth-flows-users-j
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)

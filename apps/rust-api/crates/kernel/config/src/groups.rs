@@ -105,6 +105,11 @@ pub struct Auth {
     pub apple_key_id: Option<String>,
     /// Base64 of the .p8.
     pub apple_private_key: Sec,
+    /// Test seam (RB-3.16): overrides of the identity providers' endpoints; unset in production.
+    pub idp_google_certs_url: Option<String>,
+    pub idp_apple_base: Option<String>,
+    pub idp_facebook_base: Option<String>,
+    pub idp_graph_base: Option<String>,
     /// AES-256-GCM key, base64 of 32 bytes.
     pub encryption_key: Sec,
     /// HMAC key of the ban list (ACC-70).
@@ -324,6 +329,10 @@ impl Auth {
             apple_team_id: r.opt("APPLE_TEAM_ID"),
             apple_key_id: r.opt("APPLE_KEY_ID"),
             apple_private_key: r.secret("APPLE_PRIVATE_KEY"),
+            idp_google_certs_url: r.opt("IDP_GOOGLE_CERTS_URL"),
+            idp_apple_base: r.opt("IDP_APPLE_BASE_URL"),
+            idp_facebook_base: r.opt("IDP_FACEBOOK_BASE_URL"),
+            idp_graph_base: r.opt("IDP_GRAPH_BASE_URL"),
             encryption_key: r.secret("APP_ENCRYPTION_KEY"),
             ban_list_secret: r.secret("BAN_LIST_SECRET"),
             admin_email: r.opt("ADMIN_EMAIL"),

@@ -9,15 +9,16 @@ use serde_json::Value;
 use crate::app::{IdentityVerifier, IdpError as BoxError};
 
 use super::jwks::{Claims, Jwks, audiences};
-use super::{
-    APPLE_ISSUER, FACEBOOK_ISSUER, GOOGLE_CERTS_URL, GOOGLE_ISSUERS, GRAPH_URL, IdpError, client,
-};
+use super::{GOOGLE_ISSUERS, IdpEndpoints, IdpError, client};
 
 /// The verifier over the providers' JWKS caches (Go `idp.Verifier`).
 pub struct Verifier {
     google: Jwks,
     apple: Jwks,
     facebook: Jwks,
+    apple_issuer: String,
+    facebook_issuer: String,
+    graph_base: String,
 }
 
 impl Default for Verifier {
@@ -29,10 +30,21 @@ impl Default for Verifier {
 impl Verifier {
     /// The caches start empty; the first token of each provider fetches its keys.
     pub fn new() -> Self {
+        Self::with_endpoints(&IdpEndpoints::default())
+    }
+
+    /// The same over other endpoints (the test seam of RB-3.16).
+    pub fn with_endpoints(e: &IdpEndpoints) -> Self {
         Self {
-            google: Jwks::new(GOOGLE_CERTS_URL),
-            apple: Jwks::new(format!("{APPLE_ISSUER}/auth/keys")),
-            facebook: Jwks::new(format!("{FACEBOOK_ISSUER}/.well-known/oauth/openid/jwks/")),
+            google: Jwks::new(e.google_certs_url.clone()),
+            apple: Jwks::new(format!("{}/auth/keys", e.apple_base)),
+            facebook: Jwks::new(format!(
+                "{}/.well-known/oauth/openid/jwks/",
+                e.facebook_base
+            )),
+            apple_issuer: e.apple_base.clone(),
+            facebook_issuer: e.facebook_base.clone(),
+            graph_base: e.graph_base.clone(),
         }
     }
 }
@@ -84,7 +96,7 @@ impl IdentityVerifier for Verifier {
     ) -> Result<VerifiedIdentity, BoxError> {
         let c = self
             .apple
-            .verify(identity_token, &[APPLE_ISSUER], audiences_ok)
+            .verify(identity_token, &[self.apple_issuer.as_str()], audiences_ok)
             .await?;
         let sub = claim(&c, "sub");
         if sub.is_empty() || claim(&c, "nonce") != sha256_hex(raw_nonce.as_bytes()) {
@@ -109,7 +121,11 @@ impl IdentityVerifier for Verifier {
     ) -> Result<VerifiedIdentity, BoxError> {
         let c = self
             .facebook
-            .verify(token, &[FACEBOOK_ISSUER], &[app_id.to_owned()])
+            .verify(
+                token,
+                &[self.facebook_issuer.as_str()],
+                &[app_id.to_owned()],
+            )
             .await?;
         let sub = claim(&c, "sub");
         if sub.is_empty() || claim(&c, "nonce") != nonce {
@@ -152,6 +168,7 @@ impl IdentityVerifier for Verifier {
         }
         let app_token = format!("{app_id}|{app_secret}");
         let debug: Debug = graph(
+            &self.graph_base,
             "/debug_token",
             &[("input_token", token), ("access_token", &app_token)],
         )
@@ -164,6 +181,7 @@ impl IdentityVerifier for Verifier {
             return Err(boxed("facebook: expired"));
         }
         let me: Me = graph(
+            &self.graph_base,
             "/me",
             &[("fields", "id,email,first_name"), ("access_token", token)],
         )
@@ -188,10 +206,11 @@ fn boxed(msg: impl Into<String>) -> BoxError {
 
 /// A Graph API GET (Go `graph`): anything but 200 is an error.
 async fn graph<T: serde::de::DeserializeOwned>(
+    base: &str,
     path: &str,
     params: &[(&str, &str)],
 ) -> Result<T, BoxError> {
-    let url = reqwest::Url::parse_with_params(&format!("{GRAPH_URL}{path}"), params)
+    let url = reqwest::Url::parse_with_params(&format!("{base}{path}"), params)
         .map_err(|e| IdpError::new(e.to_string()))?;
     let res = client().get(url).send().await?;
     if res.status() != reqwest::StatusCode::OK {
@@ -207,6 +226,7 @@ mod tests {
     use serde_json::json;
 
     use super::super::testidp::{FakeIdp, in_secs};
+    use super::super::{APPLE_ISSUER, FACEBOOK_ISSUER};
     use super::*;
 
     fn verifier(idp: &FakeIdp) -> Verifier {
@@ -214,6 +234,9 @@ mod tests {
             google: Jwks::new(&idp.url),
             apple: Jwks::new(&idp.url),
             facebook: Jwks::new(&idp.url),
+            apple_issuer: APPLE_ISSUER.to_owned(),
+            facebook_issuer: FACEBOOK_ISSUER.to_owned(),
+            graph_base: String::new(),
         }
     }
 
