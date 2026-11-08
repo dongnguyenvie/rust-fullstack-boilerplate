@@ -34,5 +34,6 @@ impl Exports for UsersExports {
         Ok(json!({ "transactions": [], "entitlements": [] }))
     }
 
-    // TODO(RB-5.3): the notifications slot, once the notifications module exports its rows.
+    // No notifications slot: the export has no notifications file (ACC-141, Go `export.go`); push
+    // tokens and toggles are device settings, dropped on purge (RB-5.3).
 }
