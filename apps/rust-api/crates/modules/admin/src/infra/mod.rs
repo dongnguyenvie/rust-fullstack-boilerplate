@@ -1,7 +1,7 @@
 //! The sqlx repository of the admin module.
 
-mod daily_metrics;
 mod audit_events;
+mod daily_metrics;
 mod staff_accounts;
 mod store;
 

@@ -10,19 +10,19 @@ mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
 mod admin_verify_totp;
+mod audit;
 mod compute_metrics;
+mod create_account;
+mod disable_account;
+mod enable_account;
 mod initial_backfill;
+mod invite_mail;
+mod list_accounts;
+mod list_audit_log;
 mod metrics;
 mod metrics_backfill;
 mod metrics_daily;
 mod report_metrics;
-mod audit;
-mod create_account;
-mod disable_account;
-mod enable_account;
-mod invite_mail;
-mod list_accounts;
-mod list_audit_log;
 mod reset_totp;
 mod set_account_role;
 mod shared;
@@ -31,10 +31,6 @@ mod validator;
 pub use admin_change_password::AdminChangePasswordInput;
 pub use admin_confirm_totp::AdminConfirmTotpInput;
 pub use admin_verify_totp::AdminVerifyTotpInput;
-pub use metrics::{
-    MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents, MetricsQuery, MetricsReport,
-    MetricsRepository, StoredMetric,
-};
 pub use audit::{
     ACTION_CREATE, ACTION_DISABLE, ACTION_ENABLE, ACTION_ROLE_SET, ACTION_TOTP_RESET,
     AuditProvider, AuditRecorder,
@@ -42,6 +38,10 @@ pub use audit::{
 pub use create_account::Invitation;
 pub use list_accounts::StaffRepository;
 pub use list_audit_log::{AuditFilter, AuditLogRepository, AuditRow};
+pub use metrics::{
+    MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents, MetricsQuery, MetricsReport,
+    MetricsRepository, StoredMetric,
+};
 pub use shared::RateKey;
 pub use validator::AdminTokenValidator;
 
