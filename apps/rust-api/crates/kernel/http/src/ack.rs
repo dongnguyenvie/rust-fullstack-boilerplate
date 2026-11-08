@@ -16,3 +16,18 @@ impl OkOutputBody {
         Self { ok }
     }
 }
+
+// The `{ ok }` acknowledgement Go names `OKOutputBody` (push tokens, marketing unsubscribe, campaign
+// test send): a second schema beside `OkOutputBody`, kept so the contract matches.
+#[derive(Debug, Serialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+#[schema(as = OKOutputBody)]
+pub struct OkAckOutputBody {
+    ok: bool,
+}
+
+impl OkAckOutputBody {
+    pub fn new(ok: bool) -> Self {
+        Self { ok }
+    }
+}

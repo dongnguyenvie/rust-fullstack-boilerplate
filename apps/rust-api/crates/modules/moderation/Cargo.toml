@@ -31,3 +31,4 @@ rand.workspace = true
 rb_infra_cache = { path = "../../infra/cache", default-features = false }
 rb_infra_ratelimit = { path = "../../infra/ratelimit", default-features = false }
 rb_infra_mailer = { path = "../../infra/mailer", default-features = false }
+rb_infra_storage = { path = "../../infra/storage", default-features = false }

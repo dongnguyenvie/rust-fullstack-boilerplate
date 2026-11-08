@@ -34,6 +34,81 @@ pub const APPEAL_REPORTS_SHOWN: i64 = 20;
 /// The reason key of the restore an overturn runs (MOD-86).
 pub const APPEAL_OVERTURNED_REASON: &str = "appeal_overturned";
 
+/// How long a claim on a queue item lives (MOD-12).
+pub const CLAIM_TTL: Duration = Duration::from_secs(30 * 60);
+/// How long a signed evidence image lives.
+pub const IMAGE_URL_TTL: Duration = Duration::from_secs(10 * 60);
+/// The report states that still wait for a moderator.
+pub const OPEN_REPORT_STATUSES: [&str; 2] = ["OPEN", "IN_REVIEW"];
+/// `moderation_claims.item_type` of a report.
+pub const ITEM_REPORT: &str = "REPORT";
+
+/// A live row of `moderation_claims`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ClaimRow {
+    pub item_id: String,
+    pub moderator_id: String,
+    pub created_at: DateTime<Utc>,
+    pub expires_at: DateTime<Utc>,
+}
+
+/// A report as the queues read it (Go `safetyport.ModerationReport`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReportRow {
+    pub id: String,
+    pub reporter_id: String,
+    pub reported_id: String,
+    pub reasons: Vec<String>,
+    pub details: Option<String>,
+    pub context: String,
+    pub conversation_id: Option<String>,
+    pub status: String,
+    pub priority: String,
+    pub is_low_trust: bool,
+    pub resolution: Option<String>,
+    pub resolved_by_id: Option<String>,
+    pub resolved_at: Option<DateTime<Utc>>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// An automatic flag as the flag queue reads it (Go `safetyport.ModerationFlag`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlagRow {
+    pub id: String,
+    pub user_id: String,
+    pub r#type: String,
+    pub priority: String,
+    pub details: Option<serde_json::Value>,
+    pub resolution: Option<String>,
+    pub created_at: DateTime<Utc>,
+    pub resolved_at: Option<DateTime<Utc>>,
+}
+
+/// The evidence of a report (Go `safetyport.ModerationSnapshot`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SnapshotRow {
+    pub id: String,
+    pub profile_snapshot: Option<serde_json::Value>,
+    pub chat_snapshot: Option<serde_json::Value>,
+    pub created_at: DateTime<Utc>,
+}
+
+/// What the report queue shows of a reported member.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TargetStat {
+    pub open_reports: i64,
+    pub auto_hidden: bool,
+}
+
+/// The report and flag numbers of the moderation home (MOD-92).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ReportCounts {
+    pub reports_by_status: std::collections::HashMap<String, i64>,
+    pub oldest_open_report_at: Option<DateTime<Utc>>,
+    pub auto_hidden: i64,
+    pub open_flags: i64,
+}
+
 /// A row of `ban_appeals` (Go `model.Appeal`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Appeal {

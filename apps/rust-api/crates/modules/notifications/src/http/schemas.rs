@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 use crate::domain::Preferences;
 use crate::domain::campaign::{CampaignContent as Content, CampaignStats as Stats, CampaignView};
 
-pub use rb_kernel_http::OkOutputBody;
+pub use rb_kernel_http::OkAckOutputBody;
 
 /// Push toggles per notification type (NTF-13).
 #[derive(Debug, Serialize, ToSchema)]
@@ -128,8 +128,18 @@ pub struct CampaignContent {
     #[schema(max_length = 40, nullable = false)]
     cta_label_vi: Option<String>,
     #[serde(default)]
-    #[schema(max_length = 500, nullable = false)]
+    #[schema(schema_with = cta_url_schema)]
     cta_url: Option<String>,
+}
+
+/// `ctaUrl`: a string of at most 500 characters in `uri` format (huma's `format:"uri"`).
+fn cta_url_schema() -> utoipa::openapi::Object {
+    use utoipa::openapi::schema::{SchemaFormat, Type};
+    utoipa::openapi::ObjectBuilder::new()
+        .schema_type(Type::String)
+        .format(Some(SchemaFormat::Custom("uri".to_string())))
+        .max_length(Some(500))
+        .build()
 }
 
 fn len_between(loc: &str, v: &str, min: usize, max: usize) -> Result<(), AppError> {

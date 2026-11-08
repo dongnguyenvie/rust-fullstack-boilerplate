@@ -26,6 +26,7 @@ mod subscriptions;
 mod support;
 mod users;
 
+pub(crate) use moderation::consumers as moderation_consumers;
 pub(crate) use users::consumers as users_consumers;
 
 /// The modules of the process, in dependency order.

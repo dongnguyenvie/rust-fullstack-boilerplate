@@ -11,7 +11,7 @@ use rb_kernel_core::{AppError, Page};
 use rb_kernel_platform::Deps;
 use rb_mod_admin::app::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};
 use rb_mod_chats::ChatsProvider;
-use rb_mod_moderation::AdminSections;
+use rb_mod_moderation::{AdminSections, ReportsSectionProvider};
 use rb_mod_subscriptions::SubscriptionsProvider;
 use rb_mod_users::{AdminDirectoryProvider, AdminSearch, UsersModule};
 
@@ -127,6 +127,24 @@ impl DetailSection for ModerationSection {
     }
 }
 
+/// The `reports` section: reports about the member, made by them, and their flags (RB-7.7).
+struct ReportsSection(ReportsSectionProvider);
+
+#[async_trait]
+impl DetailSection for ReportsSection {
+    fn name(&self) -> &'static str {
+        "reports"
+    }
+
+    async fn load(
+        &self,
+        user_id: &str,
+        _can_see_private: bool,
+    ) -> Result<serde_json::Value, AppError> {
+        self.0.load(user_id).await
+    }
+}
+
 /// The "chat" section: the member's chat activity (Go `chats/port.Section`).
 struct ChatSection(Arc<ChatsProvider>);
 
@@ -222,8 +240,10 @@ pub fn consumers(deps: &Deps) -> Consumers {
             own("sessions"),
             // TODO(RB-7.3): photos.
             slot("photos", list()),
-            // TODO(RB-7.7): reports (moderation).
-            slot("reports", serde_json::Value::Null),
+            Arc::new(ReportsSection(rb_mod_moderation::reports_section(
+                deps,
+                crate::modules::moderation_consumers(deps),
+            ))),
             moderation("sanctions"),
             moderation("banList"),
             Arc::new(ChatSection(rb_mod_chats::provider(deps))),
