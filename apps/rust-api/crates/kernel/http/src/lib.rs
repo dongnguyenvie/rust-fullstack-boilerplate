@@ -27,7 +27,7 @@ pub mod page_info;
 pub mod router;
 pub mod server;
 
-pub use ack::OkOutputBody;
+pub use ack::{OkAckOutputBody, OkOutputBody};
 pub use context::{Client, HEADER_REQUEST_ID, RequestContext};
 pub use error::{HttpError, HttpResult};
 pub use extract::{Json, Path, Query};

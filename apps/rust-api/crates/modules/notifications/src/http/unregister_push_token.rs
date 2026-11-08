@@ -8,7 +8,7 @@ use rb_kernel_http::{HttpResult, Json, MemberAuth, Query};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
-use super::schemas::OkOutputBody;
+use super::schemas::OkAckOutputBody;
 use crate::app::UseCases;
 use crate::domain::constants::TOKEN_MAX;
 
@@ -27,13 +27,13 @@ pub struct UnregisterPushTokenQuery {
     summary = "Remove a push token",
     params(UnregisterPushTokenQuery),
     security(("memberBearer" = [])),
-    responses((status = 200, description = "OK", body = OkOutputBody))
+    responses((status = 200, description = "OK", body = OkAckOutputBody))
 )]
 pub(super) async fn unregister_push_token(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(m): MemberAuth,
     Query(q): Query<UnregisterPushTokenQuery>,
-) -> HttpResult<Json<OkOutputBody>> {
+) -> HttpResult<Json<OkAckOutputBody>> {
     // An empty `token=` is no token (huma skips empty query values).
     let token = q.token.unwrap_or_default();
     if token.chars().count() > TOKEN_MAX {
@@ -44,7 +44,7 @@ pub(super) async fn unregister_push_token(
         .into());
     }
     cases.unregister_push_token(&m.user_id, &token).await?;
-    Ok(Json(OkOutputBody::new(true)))
+    Ok(Json(OkAckOutputBody::new(true)))
 }
 
 #[cfg(test)]
