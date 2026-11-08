@@ -3,7 +3,7 @@ title: "RB-5.3 Module notifications core: push tokens, preferences, push deliver
 id: RB-5.3
 kind: phase
 plan: RB-5
-status: in-progress
+status: done
 area: rust
 model: opus
 brainstorm: no
@@ -16,7 +16,8 @@ created: 2026-11-07
 updated: "2026-11-08"
 order: 3
 started: "2026-11-08"
-started_at: "2026-11-08T06:04:04.228Z"
+finished: "2026-11-08"
+minutes: 11
 ---
 
 # RB-5.3 Module notifications core: push tokens, preferences, push delivery, receipts, listeners
@@ -136,3 +137,4 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Log
 
 - 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 11m: notifications core: 4 operations equal Go (contract check), push request API (NotificationsProvider::send_push + port PushRequest), jobs push (5x/10s) / receipts / purge-stale-tokens (30 3 * * *), listeners signedOut / signedOutEverywhere / users.deleted / users.purged; base clippy error in users_auth_flows.rs:655 noted
