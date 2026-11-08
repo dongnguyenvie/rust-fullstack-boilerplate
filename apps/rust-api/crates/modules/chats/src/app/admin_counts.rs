@@ -97,11 +97,7 @@ mod tests {
         );
         // a member's activity: messages sent, open and closed conversations
         let (_, _, c3) = h.pg_pair_with(&lo).await;
-        sqlx::query("UPDATE conversations SET closed_at = now() WHERE id = $1::uuid")
-            .bind(&c3)
-            .execute(h.db.pool())
-            .await
-            .unwrap();
+        crate::infra::testsql::close_now(&h.db, &c3).await;
         let s = p.stats(&lo).await.unwrap();
         assert_eq!(
             (

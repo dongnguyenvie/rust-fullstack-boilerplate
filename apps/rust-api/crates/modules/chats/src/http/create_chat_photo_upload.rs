@@ -69,7 +69,7 @@ pub(super) async fn create_chat_photo_upload(
 #[cfg(test)]
 mod tests {
     use crate::app::testing::Harness;
-    use rb_kernel_core::ids;
+    use crate::http::testcall::on;
     use serde_json::json;
 
     #[tokio::test]
@@ -78,9 +78,9 @@ mod tests {
         let a = h.user();
         let url = "/v1/chat-uploads/photos";
         let ok = json!({"contentType": "image/jpeg", "sizeBytes": 1024});
-        let (st, _) = h.call("POST", url, None, Some(ok.clone())).await;
+        let (st, _) = on(&h, "POST", url, None, Some(ok.clone())).await;
         assert_eq!(st, 401);
-        let (st, v) = h.call("POST", url, Some(&a), Some(ok)).await;
+        let (st, v) = on(&h, "POST", url, Some(&a), Some(ok)).await;
         assert_eq!(st, 200, "{v}");
         assert!(
             v["uploadId"].is_string() && v["uploadUrl"].is_string() && v["expiresAt"].is_string()
@@ -102,7 +102,7 @@ mod tests {
                 "VALIDATION_FAILED",
             ),
         ] {
-            let (st, v) = h.call("POST", url, Some(&a), Some(b.clone())).await;
+            let (st, v) = on(&h, "POST", url, Some(&a), Some(b.clone())).await;
             assert_eq!((st, v["code"].as_str()), (status, Some(code)), "{b}");
         }
     }

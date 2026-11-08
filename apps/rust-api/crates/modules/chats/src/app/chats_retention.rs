@@ -128,11 +128,7 @@ mod tests {
 
     async fn eligible(h: &Harness) -> i64 {
         let cutoff = h.clock.now() - Duration::days(180);
-        sqlx::query_scalar("SELECT count(*) FROM conversations WHERE closed_at < $1")
-            .bind(cutoff)
-            .fetch_one(h.db.pool())
-            .await
-            .unwrap()
+        crate::infra::testsql::closed_before(&h.db, cutoff).await
     }
 
     /// Runs the job until no old closed conversation is left.
@@ -143,13 +139,7 @@ mod tests {
     }
 
     async fn exists(h: &Harness, table: &str, id: &str) -> bool {
-        sqlx::query_scalar(&format!(
-            "SELECT count(*) > 0 FROM {table} WHERE id = $1::uuid"
-        ))
-        .bind(id)
-        .fetch_one(h.db.pool())
-        .await
-        .unwrap()
+        crate::infra::testsql::exists(&h.db, table, id).await
     }
 
     #[tokio::test]
@@ -164,23 +154,13 @@ mod tests {
         let (_, _, recent) = h.pg_pair().await;
         let (_, _, open) = h.pg_pair().await;
         for (id, days) in [(&old, 181), (&recent, 179)] {
-            sqlx::query("UPDATE conversations SET closed_at = $2 WHERE id = $1::uuid")
-                .bind(id)
-                .bind(now - Duration::days(days))
-                .execute(h.db.pool())
-                .await
-                .unwrap();
+            crate::infra::testsql::set_closed_at(&h.db, id, now - Duration::days(days)).await;
         }
         // unsent 181 days ago (scrubbed, its file released), 179 days ago (kept)
         let stale = h.pg_say(&open, &lo, "PHOTO", now).await;
         let fresh = h.pg_say(&open, &lo, "TEXT", now).await;
         for (id, days) in [(&stale.id, 181), (&fresh.id, 179)] {
-            sqlx::query("UPDATE messages SET unsent_at = $2 WHERE id = $1::uuid")
-                .bind(id)
-                .bind(now - Duration::days(days))
-                .execute(h.db.pool())
-                .await
-                .unwrap();
+            crate::infra::testsql::set_unsent_at(&h.db, id, now - Duration::days(days)).await;
         }
         h.cases.run_chats_retention().await.unwrap();
         assert!(!exists(&h, "conversations", &old).await);
@@ -217,15 +197,7 @@ mod tests {
         let _one = RETENTION_LOCK.lock().await;
         drain(&h).await;
         let past = h.clock.now() - Duration::days(400);
-        sqlx::query(
-            "INSERT INTO conversations (id, user_low_id, user_high_id, created_at, closed_at) \
-             SELECT gen_random_uuid(), '00000000-0000-7000-8000-000000000000', gen_random_uuid(), $1, $1 \
-             FROM generate_series(1, 502)",
-        )
-        .bind(past)
-        .execute(h.db.pool())
-        .await
-        .unwrap();
+        crate::infra::testsql::insert_old_closed(&h.db, past).await;
         let before = eligible(&h).await;
         assert!(before >= 502);
         h.cases.run_chats_retention().await.unwrap();

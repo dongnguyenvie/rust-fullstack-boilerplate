@@ -89,6 +89,7 @@ pub(super) async fn send_message(
 #[cfg(test)]
 mod tests {
     use crate::app::testing::Harness;
+    use crate::http::testcall::on;
     use rb_kernel_core::ids;
     use serde_json::json;
 
@@ -98,9 +99,9 @@ mod tests {
         let (a, _b, cid) = h.pair().await;
         let url = format!("/v1/conversations/{cid}/messages");
         let body = json!({"clientMessageId": "c-1", "text": "hello"});
-        let (st, _) = h.call("POST", &url, None, Some(body.clone())).await;
+        let (st, _) = on(&h, "POST", &url, None, Some(body.clone())).await;
         assert_eq!(st, 401);
-        let (st, v) = h.call("POST", &url, Some(&a), Some(body.clone())).await;
+        let (st, v) = on(&h, "POST", &url, Some(&a), Some(body.clone())).await;
         assert_eq!(st, 200, "{v}");
         assert_eq!(
             (
@@ -109,7 +110,7 @@ mod tests {
             ),
             (Some("hello"), Some("SENT"))
         );
-        let (_, again) = h.call("POST", &url, Some(&a), Some(body)).await;
+        let (_, again) = on(&h, "POST", &url, Some(&a), Some(body)).await;
         assert_eq!(again["message"]["id"], v["message"]["id"]);
         let cases = [
             (json!({"clientMessageId": "c-2"}), 400, "MESSAGE_EMPTY"),
@@ -140,17 +141,17 @@ mod tests {
             ),
         ];
         for (b, status, code) in cases {
-            let (st, v) = h.call("POST", &url, Some(&a), Some(b.clone())).await;
+            let (st, v) = on(&h, "POST", &url, Some(&a), Some(b.clone())).await;
             assert_eq!((st, v["code"].as_str()), (status, Some(code)), "{b}");
         }
-        let (st, _) = h
-            .call(
-                "POST",
-                &url,
-                Some(&h.user()),
-                Some(json!({"clientMessageId": "z", "text": "x"})),
-            )
-            .await;
+        let (st, _) = on(
+            &h,
+            "POST",
+            &url,
+            Some(&h.user()),
+            Some(json!({"clientMessageId": "z", "text": "x"})),
+        )
+        .await;
         assert_eq!(st, 404);
     }
 }

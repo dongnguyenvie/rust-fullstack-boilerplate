@@ -54,6 +54,7 @@ pub(super) async fn create_conversation(
 #[cfg(test)]
 mod tests {
     use crate::app::testing::Harness;
+    use crate::http::testcall::on;
     use rb_kernel_core::ids;
     use serde_json::json;
 
@@ -61,75 +62,73 @@ mod tests {
     async fn create_conversation_http() {
         let Some(h) = Harness::with_db() else { return };
         let (a, b) = (h.user(), h.user());
-        let (st, _) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                None,
-                Some(json!({"memberId": b})),
-            )
-            .await;
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            None,
+            Some(json!({"memberId": b})),
+        )
+        .await;
         assert_eq!(st, 401);
-        let (st, v) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": b})),
-            )
-            .await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": b})),
+        )
+        .await;
         assert_eq!(st, 200, "{v}");
         assert_eq!(v["conversation"]["otherUserId"], b);
-        let (_, again) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": b})),
-            )
-            .await;
+        let (_, again) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": b})),
+        )
+        .await;
         assert_eq!(again["conversation"]["id"], v["conversation"]["id"]);
-        let (st, v) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": a})),
-            )
-            .await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": a})),
+        )
+        .await;
         assert_eq!((st, v["code"].as_str()), (400, Some("INVALID_TARGET")));
-        let (st, v) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": "x"})),
-            )
-            .await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": "x"})),
+        )
+        .await;
         assert_eq!((st, v["code"].as_str()), (422, Some("VALIDATION_FAILED")));
-        let (st, _) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": ids::new_string()})),
-            )
-            .await;
+        let (st, _) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": ids::new_string()})),
+        )
+        .await;
         assert_eq!(st, 404);
-        let (st, _) = h
-            .call("POST", "/v1/conversations", Some(&a), Some(json!({})))
-            .await;
+        let (st, _) = on(&h, "POST", "/v1/conversations", Some(&a), Some(json!({}))).await;
         assert_eq!(st, 422);
         *h.gate.0.lock().unwrap() = false;
         let c = h.user();
-        let (st, v) = h
-            .call(
-                "POST",
-                "/v1/conversations",
-                Some(&a),
-                Some(json!({"memberId": c})),
-            )
-            .await;
+        let (st, v) = on(
+            &h,
+            "POST",
+            "/v1/conversations",
+            Some(&a),
+            Some(json!({"memberId": c})),
+        )
+        .await;
         assert_eq!((st, v["code"].as_str()), (403, Some("CHAT_NOT_ALLOWED")));
     }
 }

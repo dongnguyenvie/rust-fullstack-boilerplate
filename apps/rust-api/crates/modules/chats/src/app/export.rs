@@ -63,13 +63,7 @@ mod tests {
         let unsent = h.pg_say(&cid, &lo, "TEXT", now).await;
         let deleted = h.pg_say(&cid, &lo, "TEXT", now).await;
         for (col, id) in [("unsent_at", &unsent.id), ("deleted_at", &deleted.id)] {
-            sqlx::query(&format!(
-                "UPDATE messages SET {col} = now() WHERE id = $1::uuid"
-            ))
-            .bind(id)
-            .execute(h.db.pool())
-            .await
-            .unwrap();
+            crate::infra::testsql::stamp_message(&h.db, col, id).await;
         }
         let out = h.provider_pg().export(&lo).await.unwrap();
         // own live messages only, oldest first
