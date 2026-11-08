@@ -61,3 +61,8 @@ chrono.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tracing-subscriber.workspace = true
 serde_json.workspace = true
+# Real WebSocket client for the realtime flows (the version the hub tests use, RB-6.2).
+tokio-tungstenite = "=0.29.0"
+futures-util.workspace = true
+jsonwebtoken.workspace = true
+base64.workspace = true

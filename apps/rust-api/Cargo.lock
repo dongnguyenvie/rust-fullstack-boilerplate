@@ -3409,7 +3409,10 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "axum",
+ "base64 0.22.1",
  "chrono",
+ "futures-util",
+ "jsonwebtoken",
  "rb_infra_audit",
  "rb_infra_cache",
  "rb_infra_events",
@@ -3448,6 +3451,7 @@ dependencies = [
  "sqlx",
  "thiserror",
  "tokio",
+ "tokio-tungstenite",
  "tower",
  "tracing",
  "tracing-subscriber",
@@ -4102,7 +4106,9 @@ version = "0.0.0"
 dependencies = [
  "async-trait",
  "axum",
+ "chrono",
  "rb_infra_events",
+ "rb_infra_pubsub",
  "rb_infra_queue",
  "rb_infra_realtime",
  "rb_kernel_core",
@@ -4114,6 +4120,8 @@ dependencies = [
  "rb_mod_users_port",
  "serde",
  "serde_json",
+ "tokio",
+ "tower",
  "utoipa",
 ]
 

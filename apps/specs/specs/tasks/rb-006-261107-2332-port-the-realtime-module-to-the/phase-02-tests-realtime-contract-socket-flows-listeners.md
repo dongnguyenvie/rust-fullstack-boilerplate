@@ -3,18 +3,21 @@ title: "RB-6.2 Tests: realtime contract, socket flows, listeners, cluster fan-ou
 id: RB-6.2
 kind: phase
 plan: RB-6
-status: todo
+status: done
 area: test
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-6-2
 blocked_by: [RB-6.1, RB-3.12]
 specs: [ENG-36, ENG-590, ENG-441]
 created: 2026-11-07
 updated: "2026-11-08"
 order: 2
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 20
 ---
 
 # RB-6.2 Tests: realtime contract, socket flows, listeners, cluster fan-out; close RB-6
@@ -64,3 +67,6 @@ Always: Docker only where it works (RB-1 notes: 01 mini-m4 or 04 lap-m2; a local
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 20m: Realtime covered end to end: realtime_flows.rs boots two API instances on one Redis (queue, cache, pubsub): subprotocol token connects (app.realtime.v1 echoed); missing, malformed, expired, unknown-session and revoked tokens refused 401; an event sent by a third process reaches sockets on both instances and not another member's; sign-out closes only that session (4001), sign-out-everywhere and account deletion close the member through the outbox listeners. Unit stubs filled (router 101 oneOf, listeners via a recording closer, token_from_protocols and 401 before upgrade, on_action_taken SUSPEND/BAN only, idempotent). go_parity: bad socket token refused identically by Go and Rust (run against both). Fixed wrong expected order in appconfig router_operations. Not green outside this scope: check:rust-contract reports 10 differences in admin and moderation schemas, none in realtime; typecheck:all stops at check:generated (four CLAUDE.md files tracked but gitignored). RB-3.12 was still open at start (warning only). Infra: local Homebrew Postgres 55762 and Redis 56379 (Docker down), removed afterwards.
