@@ -23,7 +23,7 @@ Plan: [RB-7](./plan)
 
 ## Goal
 
-<!-- One or two sentences: the state of the repo when this phase is done. -->
+Every `#[ignore = "test ticket: ..."]` stub of `rb_mod_safety`, `rb_mod_photos`, `rb_mod_chats`, `rb_mod_moderation`, `rb_mod_subscriptions` and `rb_infra_storeverify` is a real passing test or deleted as a duplicate of an existing test; the Apple and Google payload tests recorded by RB-7.10 exist.
 
 ## Spec
 
@@ -39,21 +39,24 @@ Plan: [RB-7](./plan)
 <!-- Only these change. Shared wiring: per-owner files (one registration file per module) rather than
      one list two phases append to; a shared root file (package.json scripts, lockfile) names its owner. -->
 
-- Create:
-- Modify:
+- Create: `#[cfg(test)]` harness files per module as needed (`src/app/testing.rs`), `crates/infra/storeverify/tests/` fixtures.
+- Modify: the `#[cfg(test)] mod tests` blocks of those crates (stub bodies only).
 
 ## Steps
 
-1. <!-- generator commands first where one covers it, then hand edits -->
+1. Counts left by RB-7.9/7.10 (Notes): safety 12, photos 16, chats 30, moderation 47, subscriptions 29, storeverify 14. `rg 'test ticket' apps/rust-api/crates/modules/{safety,photos,chats,moderation,subscriptions} apps/rust-api/crates/infra/storeverify`.
+2. Build a small in-memory fakes harness per module (repository + consumer traits) and fill each stub with a real assertion on the rule it names; delete a stub that an existing integration test already covers and say so in Notes.
+3. Record real Apple (JWS) and Google payload fixtures for the storeverify tests (sample payloads from the vendor docs, no secrets).
+4. Bugs in implementation code become fix phases (`pnpm task fix RB-7.14 ...`).
 
 ## Acceptance
 
-- [ ] <!-- checkable result -->
+- [ ] `rg 'test ticket' ...` of the six crates returns no ignored stub.
+- [ ] `cargo test --workspace` passes for those crates.
 
 ## Gates
 
-- [ ] <!-- fast checks only: the gate command of the area (pnpm gates:<area>); pnpm format:check (markdown is formatted by hand); no tests. Before done: merge the plan branch and run
-     them again. Work left: `pnpm task status <id> blocked`, never done. -->
+- [ ] `pnpm gates:rust`, `pnpm format:check`. Before done: merge the plan branch and run them again.
 
 ## Notes
 
