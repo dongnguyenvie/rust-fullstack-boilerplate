@@ -113,8 +113,12 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 - Push categories: `NotificationType::NewMessage` (`new_message`) only, as Go; toggle
   `newMessage`, text EN/VI equal to Go `push_text.go`, deep link `boilerplate://chats/<id>`,
   collapse id = conversation (NTF-3, burst key `ntf:msg:<recipient>:<conversation>` 60 s).
-- Gates: `pnpm gates:rust`, `pnpm check:rust-contract` (38 operations match),
-  `check:enums`, `check:schema-names` pass.
+- Gates: before the merge of `origin/plan/rb-3`, `pnpm gates:rust`, `pnpm check:rust-contract`
+  (38 operations match), `check:enums` and `check:schema-names` passed. After the merge (63ae1d1d),
+  everything passes except one clippy error that came in with the base, not with this phase:
+  `crates/app/tests/users_auth_flows.rs:655` `clippy::let_and_return` (RB-3.11, identical on
+  `plan/rb-3`). The coordinator or RB-3.11 fixes it. Conflict resolution on
+  `crates/app/Cargo.toml` and `modules/mod.rs` kept both sides (realtime, files, notifications).
 - Tests needed (stubs are `#[ignore = "test ticket: ..."]`):
   - unit `domain/push_token.rs`: `is_expo_token` shapes.
   - unit `domain/push_text.rs`: EN/VI text, Someone fallback, collapse count, photo marker.
