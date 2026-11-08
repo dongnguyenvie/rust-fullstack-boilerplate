@@ -117,6 +117,27 @@ pub fn require_permissions(
     })
 }
 
+/// A staff action for `rb_mod_admin`'s `AuditProvider` to record in the audit log (Go `audit.Event` as the other modules fill it):
+/// support close, campaigns, moderation. The actor is the signed-in staff account.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct StaffAction {
+    /// The staff account that acted (uuid text).
+    pub actor_id: String,
+    /// An action value such as `user.ban` (the Go action names).
+    pub action: String,
+    pub entity_type: String,
+    pub entity_id: Option<String>,
+    /// The member the action is about (uuid text), when there is one.
+    pub target_user_id: Option<String>,
+    pub before: Option<serde_json::Value>,
+    pub after: Option<serde_json::Value>,
+    pub request_id: Option<String>,
+    /// Raw; hashed before it is stored.
+    pub ip: Option<String>,
+    /// Raw; hashed before it is stored.
+    pub user_agent: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     #[test]

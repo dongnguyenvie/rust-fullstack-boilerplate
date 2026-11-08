@@ -9,13 +9,49 @@ mod admin_refresh;
 mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
+mod admin_user;
+mod admin_users;
 mod admin_verify_totp;
+mod compute_metrics;
+mod get_user_detail;
+mod initial_backfill;
+mod metrics;
+mod metrics_backfill;
+mod metrics_daily;
+mod moderation_reads;
+mod notifications_reads;
+mod report_metrics;
+mod audit;
+mod create_account;
+mod disable_account;
+mod enable_account;
+mod invite_mail;
+mod list_accounts;
+mod list_audit_log;
+mod reset_totp;
+mod set_account_role;
+mod search_users;
 mod shared;
 mod validator;
 
 pub use admin_change_password::AdminChangePasswordInput;
 pub use admin_confirm_totp::AdminConfirmTotpInput;
 pub use admin_verify_totp::AdminVerifyTotpInput;
+pub use get_user_detail::UserDetail;
+pub use metrics::{
+    MetricDay, MetricSource, MetricValue, Metrics, MetricsComponents, MetricsQuery, MetricsReport,
+    MetricsRepository, StoredMetric,
+};
+pub use audit::{
+    ACTION_CREATE, ACTION_DISABLE, ACTION_ENABLE, ACTION_ROLE_SET, ACTION_TOTP_RESET,
+    AuditProvider, AuditRecorder,
+};
+pub use create_account::Invitation;
+pub use list_accounts::StaffRepository;
+pub use list_audit_log::{AuditFilter, AuditLogRepository, AuditRow};
+pub use moderation_reads::{ModerationReadsProvider, StaffReads};
+pub use notifications_reads::NotificationsReadsProvider;
+pub use search_users::{Consumers, DetailSection, UserDirectory, UserListItem, UserSearch};
 pub use shared::RateKey;
 pub use validator::AdminTokenValidator;
 
@@ -24,6 +60,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_infra_audit::AuditWriter;
+use rb_infra_mailer::TemplatedMailer;
 use rb_infra_ratelimit::Limiter;
 use rb_infra_security::{Cipher, Hasher, TokenProvider};
 use rb_kernel_core::Clock;
@@ -36,7 +73,7 @@ use crate::domain::{Account, NewSession, Session};
 /// `storage.Store`). A malformed id finds nothing. The methods that write several rows run them on
 /// the one connection they are given, so the caller passes a transaction.
 #[async_trait]
-pub trait Repository: Send + Sync {
+pub trait Repository: StaffReads + Send + Sync {
     async fn account(&self, conn: Conn<'_>, id: &str) -> Result<Option<Account>, DbError>;
     async fn account_by_email(
         &self,
@@ -133,6 +170,12 @@ pub trait Repository: Send + Sync {
 /// What the use cases are built on.
 pub struct Components {
     pub repo: Arc<dyn Repository>,
+    /// The account changes (`StaffRepository`) and the audit log reads.
+    pub staff: Arc<dyn StaffRepository>,
+    pub audit_log: Arc<dyn AuditLogRepository>,
+    pub mail: Arc<TemplatedMailer>,
+    /// `PUBLIC_WEB_URL`: the sign-in link of the invitation mail.
+    pub web_url: String,
     pub db: Db,
     pub clock: Arc<dyn Clock>,
     pub tokens: Arc<dyn TokenProvider>,
@@ -141,11 +184,18 @@ pub struct Components {
     pub audit: Arc<dyn AuditWriter>,
     pub limiter: Arc<dyn Limiter>,
     pub guards: Arc<Guards>,
+    /// What the member search and detail read of other modules.
+    pub consumers: Consumers,
 }
 
 /// The use cases of the module on their shared components.
 pub struct UseCases {
     repo: Arc<dyn Repository>,
+    staff: Arc<dyn StaffRepository>,
+    audit_log: Arc<dyn AuditLogRepository>,
+    mail: Arc<TemplatedMailer>,
+    web_url: String,
+    recorder: Arc<AuditRecorder>,
     db: Db,
     clock: Arc<dyn Clock>,
     tokens: Arc<dyn TokenProvider>,
@@ -154,6 +204,7 @@ pub struct UseCases {
     audit: Arc<dyn AuditWriter>,
     limiter: Arc<dyn Limiter>,
     guards: Arc<Guards>,
+    consumers: Consumers,
     /// The hash a missing account is verified against, made once (Go `dummyHash`).
     dummy_hash: tokio::sync::OnceCell<String>,
 }
@@ -161,8 +212,14 @@ pub struct UseCases {
 impl UseCases {
     /// Binds the use cases to their components.
     pub fn new(c: Components) -> Self {
+        let recorder = Arc::new(AuditRecorder::new(c.audit.clone(), c.clock.clone()));
         Self {
             repo: c.repo,
+            staff: c.staff,
+            audit_log: c.audit_log,
+            mail: c.mail,
+            web_url: c.web_url,
+            recorder,
             db: c.db,
             clock: c.clock,
             tokens: c.tokens,
@@ -171,6 +228,7 @@ impl UseCases {
             audit: c.audit,
             limiter: c.limiter,
             guards: c.guards,
+            consumers: c.consumers,
             dummy_hash: tokio::sync::OnceCell::new(),
         }
     }
