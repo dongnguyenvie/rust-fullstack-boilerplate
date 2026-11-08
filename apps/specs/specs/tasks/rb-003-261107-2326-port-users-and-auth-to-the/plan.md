@@ -150,6 +150,7 @@ The `accounts.rs` consumer trait in users is created by RB-3.7 and extended by R
 | [RB-3.18](./phase-18-fix-accounts-provider-helper-in-rb) | Fix: accounts_provider helper in rb_mod_auth removes the double auth build | rust | sonnet | no | — |
 | [RB-3.19](./phase-19-fix-users-member-metrics-provider-for) | Fix: Users member-metrics provider for admin metrics | rust | sonnet | no | — |
 | [RB-3.20](./phase-20-fix-smtp-mailer-plaintext-opportunistic-when) | Fix: SMTP mailer: plaintext/opportunistic when SMTP_SECURE=false | rust | sonnet | no | — |
+| [RB-3.21](./phase-21-tests-e-users-module-usecases-harness) | Tests E: users module UseCases harness and the remaining users unit stubs | test | sonnet | no | RB-3.16 |
 <!-- phases:end -->
 
 ## Success criteria
