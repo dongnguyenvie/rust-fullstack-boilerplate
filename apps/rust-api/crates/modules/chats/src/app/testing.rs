@@ -24,6 +24,14 @@ use super::*;
 use crate::domain::{Conversation, ConversationRow, Member, Message, ordered_pair};
 use crate::infra::PgChats;
 
+/// The retention job takes every old row of the table, so its tests run one at a time.
+pub static RETENTION_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+/// A fresh id.
+pub fn new_id() -> String {
+    ids::new_string()
+}
+
 /// Lets the work a commit spawned (`after_commit`) run.
 pub async fn settle() {
     tokio::time::sleep(std::time::Duration::from_millis(50)).await;
@@ -804,6 +812,63 @@ impl Harness {
         s.photo_file_id = Some(id);
         s.photo_status = Some(status.to_owned());
         m = s.clone();
+        m
+    }
+
+    /// A conversation of two fresh members on the real repository: `(low, high, id)`.
+    pub async fn pg_pair(&self) -> (String, String, String) {
+        let (a, b) = (ids::new_string(), ids::new_string());
+        let (lo, hi) = ordered_pair(&a, &b);
+        let (lo, hi) = (lo.to_owned(), hi.to_owned());
+        let (id, _) = PgChats
+            .open_for_pair(self.db.conn(), &ids::new_string(), &lo, &hi, self.clock.now())
+            .await
+            .unwrap();
+        (lo, hi, id)
+    }
+
+    /// A conversation of `me` and a fresh member on the real repository.
+    pub async fn pg_pair_with(&self, me: &str) -> (String, String, String) {
+        let other = ids::new_string();
+        let (lo, hi) = ordered_pair(me, &other);
+        let (lo, hi) = (lo.to_owned(), hi.to_owned());
+        let (id, _) = PgChats
+            .open_for_pair(self.db.conn(), &ids::new_string(), &lo, &hi, self.clock.now())
+            .await
+            .unwrap();
+        (lo, hi, id)
+    }
+
+    /// The provider over the real repository.
+    pub fn provider_pg(&self) -> super::ChatsProvider {
+        super::ChatsProvider::new(Arc::new(PgChats), self.db.clone(), self.cache.clone())
+    }
+
+    /// A message stored on the real repository, created at `at`.
+    pub async fn pg_say(&self, cid: &str, sender: &str, kind: &str, at: DateTime<Utc>) -> Message {
+        let mut m = Message {
+            id: ids::new_string(),
+            conversation_id: cid.to_owned(),
+            sender_id: sender.to_owned(),
+            kind: kind.to_owned(),
+            text: Some("hi".into()),
+            photo_file_id: None,
+            photo_key: None,
+            photo_bucket: None,
+            photo_status: None,
+            client_message_id: ids::new_string(),
+            created_at: at,
+            deleted_at: None,
+            unsent_at: None,
+            scrubbed_at: None,
+        };
+        if kind == "PHOTO" {
+            m.photo_file_id = Some(ids::new_string());
+            m.photo_key = Some("k".into());
+            m.photo_bucket = Some("b".into());
+            m.photo_status = Some("APPROVED".into());
+        }
+        assert!(PgChats.create_message(self.db.conn(), &m, true).await.unwrap());
         m
     }
 
