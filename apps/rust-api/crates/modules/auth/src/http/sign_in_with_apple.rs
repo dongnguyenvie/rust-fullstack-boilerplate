@@ -96,10 +96,3 @@ pub(super) async fn sign_in_with_apple(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/apple answers a session, 422 on a long name or code, INVALID_ID_TOKEN on a bad nonce"]
-    fn sign_in_with_apple_http() {}
-}

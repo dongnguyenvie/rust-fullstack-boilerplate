@@ -20,7 +20,7 @@ fn consumers(deps: &Deps) -> Consumers {
         members: users.clone(),
         accounts: users,
         blocks: Arc::new(NotificationsSafety::new(deps)),
-        chats: Arc::new(NotificationsChats),
+        chats: Arc::new(NotificationsChats::new(deps)),
         admins: Arc::new(NotificationsAdmin::new(deps)),
     }
 }

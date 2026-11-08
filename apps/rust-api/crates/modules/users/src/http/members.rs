@@ -82,10 +82,3 @@ pub(super) async fn members(
         page_info: page.page_info.into(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/members answers its contract and the problem codes"]
-    fn members_http() {}
-}

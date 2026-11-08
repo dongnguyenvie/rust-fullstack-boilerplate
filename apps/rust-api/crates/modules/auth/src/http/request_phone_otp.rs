@@ -87,10 +87,3 @@ pub(super) async fn request_phone_otp(
         Err(e) => HttpError(e).into_response(),
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/phone-otp answers the challenge and E.164, INVALID_PHONE, 429 with Retry-After past 10 calls"]
-    fn request_phone_otp_http() {}
-}

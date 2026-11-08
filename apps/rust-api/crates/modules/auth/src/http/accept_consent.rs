@@ -54,10 +54,3 @@ pub(super) async fn accept_consent(
         .await?;
     Ok(Json(OkOutputBody::new(true)))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/auth/consent stores the current pair, 403 CONSENT_OUTDATED on a stale one, 422 past 32 characters"]
-    fn accept_consent_http() {}
-}

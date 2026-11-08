@@ -17,6 +17,7 @@ mod get_consent;
 mod list_campaigns;
 mod listeners;
 mod notification_preferences;
+mod on_message_sent;
 pub mod ports;
 mod preview_campaign;
 mod provider;

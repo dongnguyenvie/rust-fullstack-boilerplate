@@ -36,10 +36,3 @@ pub(super) async fn confirm_email_change(
     let email = cases.confirm_email_change(&member.user_id, &code).await?;
     Ok(Json(ConfirmEmailChangeOutputBody { email }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/email-change/confirm answers the new email, OTP_EXPIRED, OTP_INVALID, 422 on a bad code"]
-    fn confirm_email_change_http() {}
-}

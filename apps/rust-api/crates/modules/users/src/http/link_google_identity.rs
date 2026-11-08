@@ -37,10 +37,3 @@ pub(super) async fn link_google_identity(
         .await?;
     Ok(Json(i.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: POST /v1/me/identities/google answers the identity, IDENTITY_IN_USE, INVALID_ID_TOKEN"]
-    fn link_google_identity_http() {}
-}

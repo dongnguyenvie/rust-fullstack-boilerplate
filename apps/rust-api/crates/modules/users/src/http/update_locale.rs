@@ -38,10 +38,3 @@ pub(super) async fn update_locale(
         .await?;
     Ok(Json(me.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: PUT /v1/me/locale answers its contract and the problem codes"]
-    fn update_locale_http() {}
-}

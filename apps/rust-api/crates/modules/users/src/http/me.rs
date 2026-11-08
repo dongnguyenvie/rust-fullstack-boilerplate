@@ -23,10 +23,3 @@ pub(super) async fn me(
 ) -> HttpResult<Json<MeOutputBody>> {
     Ok(Json(cases.me(&member.user_id).await?.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "test ticket: http: GET /v1/me answers its contract and the problem codes"]
-    fn me_http() {}
-}
