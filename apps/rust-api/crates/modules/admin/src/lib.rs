@@ -17,6 +17,9 @@ pub mod domain;
 pub mod http;
 pub mod infra;
 
+/// The role table, for the app crate to wire (it may not depend on a `*_port` crate, ENG-581).
+pub use rb_mod_admin_port::grants as role_grants;
+
 use std::sync::Arc;
 
 use rb_infra_queue::HandlerOptions;

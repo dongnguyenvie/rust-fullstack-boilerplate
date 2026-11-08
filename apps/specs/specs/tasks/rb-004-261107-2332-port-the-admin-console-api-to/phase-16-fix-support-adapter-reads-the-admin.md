@@ -3,19 +3,22 @@ title: "RB-4.16 Fix: Support adapter reads the admin role table"
 id: RB-4.16
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: haiku
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-16
 blocked_by: []
 fixes: RB-4.8
 specs: [ADM-1, ADM-4, ADM-15, ADM-40, ACC-80, APP-8]
 created: 2026-11-08
-updated: 2026-11-08
+updated: "2026-11-08"
 order: 16
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 1
 ---
 
 # RB-4.16 Fix: Support adapter reads the admin role table
@@ -46,3 +49,6 @@ Plan: [RB-4](./plan) · found by [RB-4.8](./phase-08-tests-c-close-rb-4-adapters
 ## Notes
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 1m: SupportAdmin now answers from admin_port role table via rb_mod_admin::role_grants re-export (app may not depend on a *_port crate, ENG-581). Tests needed: SupportAdmin grants for moderator/admin/unknown.
