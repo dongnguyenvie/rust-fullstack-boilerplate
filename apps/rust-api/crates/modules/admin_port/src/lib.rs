@@ -179,7 +179,9 @@ mod tests {
         for p in role_permissions(RoleName::Moderator) {
             assert!(role_permissions(RoleName::Admin).contains(p));
         }
-        assert!(role_permissions(RoleName::Admin).len() > role_permissions(RoleName::Moderator).len());
+        assert!(
+            role_permissions(RoleName::Admin).len() > role_permissions(RoleName::Moderator).len()
+        );
     }
 
     #[test]

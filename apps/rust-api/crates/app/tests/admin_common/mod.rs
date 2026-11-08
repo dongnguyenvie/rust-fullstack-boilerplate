@@ -102,7 +102,9 @@ impl App {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_owned();
-        let bytes = axum::body::to_bytes(resp.into_body(), 1 << 22).await.unwrap();
+        let bytes = axum::body::to_bytes(resp.into_body(), 1 << 22)
+            .await
+            .unwrap();
         Resp {
             status,
             body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
@@ -126,10 +128,21 @@ impl App {
         let secret = totp::new_totp_secret();
         let enc = self.rt.deps.cipher.encrypt(&secret).unwrap();
         let db = &self.rt.deps.db;
-        let id = rb_kernel_testkit::seed_staff(db, &email, role, &hash, enrolled.then_some(enc.as_str())).await;
+        let id = rb_kernel_testkit::seed_staff(
+            db,
+            &email,
+            role,
+            &hash,
+            enrolled.then_some(enc.as_str()),
+        )
+        .await;
         let refresh = rb_kernel_core::ids::new_string();
-        let session =
-            rb_kernel_testkit::seed_staff_session(db, &id, &rb_mod_admin::domain::secrets::refresh_hash(&refresh)).await;
+        let session = rb_kernel_testkit::seed_staff_session(
+            db,
+            &id,
+            &rb_mod_admin::domain::secrets::refresh_hash(&refresh),
+        )
+        .await;
         let token = self.token_of(&id, &session);
         Staff {
             id,

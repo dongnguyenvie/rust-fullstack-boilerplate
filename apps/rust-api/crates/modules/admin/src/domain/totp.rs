@@ -173,7 +173,10 @@ mod tests {
         assert_eq!(verify_code(&secret, "05047a", now), None);
         assert_eq!(verify_code(&secret, "50471", now), None);
         assert_eq!(verify_code(&secret, "0504711", now), None);
-        assert_eq!(verify_code(&secret, &format!(" {} ", at(step)), now), Some(step));
+        assert_eq!(
+            verify_code(&secret, &format!(" {} ", at(step)), now),
+            Some(step)
+        );
         assert_eq!(verify_code("not base32 !", &at(step), now), None);
     }
 

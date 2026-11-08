@@ -267,8 +267,14 @@ mod tests {
     fn business_day_bounds() {
         let day = day_of(NaiveDate::from_ymd_opt(2026, 11, 8).unwrap());
         assert_eq!(day.date, "2026-11-08");
-        assert_eq!(day.start, Utc.with_ymd_and_hms(2026, 11, 7, 17, 0, 0).unwrap());
-        assert_eq!(day.end, Utc.with_ymd_and_hms(2026, 11, 8, 17, 0, 0).unwrap());
+        assert_eq!(
+            day.start,
+            Utc.with_ymd_and_hms(2026, 11, 7, 17, 0, 0).unwrap()
+        );
+        assert_eq!(
+            day.end,
+            Utc.with_ymd_and_hms(2026, 11, 8, 17, 0, 0).unwrap()
+        );
         // 16:59 UTC is still the day, 17:00 UTC is the next one
         let at = |h, m| Utc.with_ymd_and_hms(2026, 11, 8, h, m, 0).unwrap();
         assert_eq!(zone_date(at(16, 59)).to_string(), "2026-11-08");
