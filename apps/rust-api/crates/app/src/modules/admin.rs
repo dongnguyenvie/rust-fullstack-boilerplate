@@ -6,5 +6,9 @@ use rb_mod_admin::AdminModule;
 use crate::adapters::metric_sources;
 
 pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
-    Box::new(AdminModule::with_metric_sources(deps, metric_sources()))
+    Box::new(AdminModule::with_sources(
+        deps,
+        crate::adapters::admin_users_consumers(),
+        metric_sources(),
+    ))
 }

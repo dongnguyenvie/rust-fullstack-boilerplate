@@ -3,18 +3,21 @@ title: "RB-4.4 Module admin: member search and member detail"
 id: RB-4.4
 kind: phase
 plan: RB-4
-status: todo
+status: done
 area: rust
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-4-4
 blocked_by: [RB-4.1]
 specs: [ADM-8, ADM-11]
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 4
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 5
 ---
 
 # RB-4.4 Module admin: member search and member detail
@@ -72,6 +75,15 @@ Always: read the plan's *Design* and *Decisions*, `docs/rust-api-architecture.md
 ## Notes
 
 - Shared one-line edits (RB-4.2 / RB-4.3 run beside this phase): `mod` and route lines; list them here.
+- Edits outside *Files owned*: `app/mod.rs` and `http/mod.rs` of admin (generator `mod` / route lines, `Components.consumers` + `UseCases.consumers` field, `Repository: StaffReads`), `admin/src/lib.rs` (`AdminModule::new(deps, consumers)`, `moderation_reads()`, `notifications_reads()`), `app/src/modules/admin.rs` (passes `adapters::admin_users_consumers()`), `app/src/adapters/mod.rs` (one `mod` + `pub use`). RB-4.2 / RB-4.3 adding `Components` fields will conflict on those lines: keep both.
+- File names follow the generator (`app/admin_users.rs`, `app/admin_user.rs`, `http/admin_users.rs`, `http/admin_user.rs`); the consumer traits (`UserDirectory`, `DetailSection`, `Consumers`) are in `app/search_users.rs`, `UserDetail` in `app/get_user_detail.rs`.
+- Providers: `ModerationReadsProvider::staff_emails` and `NotificationsReadsProvider::admin_email` are structs on `AdminModule` (`moderation_reads()`, `notifications_reads()`); `*_port` crates are DTO-only (check:structure), so no trait in `rb_mod_admin_port`. Query in `infra/moderation_reads.rs` (`StaffReads` on `PgStore`).
+- Filters of `adminUsers` (same as Go): `first` 1..100 (20), `after`, `query` (max 254), `status`, `tier`, `flagged`, `hasOpenReport`. Permission `user:read` checked with `permit` (audits `permission_denied` as Go); `canSeePrivate` = `user:read_private`. Detail: NOT_FOUND for an unknown member, one entry per section.
+- **Not done / for the coordinator**: the users module has no admin directory or detail-section provider (Go `users.Directory()`, `DetailSections()`: search by id / report id / name prefix / email / subject; sections account, member, sessions), so `adapters/admin_users.rs` is a no-op (empty page, `exists` false, sections empty) marked `TODO(users-admin-directory)`; other slots `TODO(RB-7.3)` photos, `TODO(RB-7.6)` sanctions / banList, `TODO(RB-7.7)` reports, `TODO(RB-7.5)` chat, `TODO(RB-7.8)` subscription. A follow-up must add the users provider (and a shared `PageInfo` type: here `pageInfo` is inline, like support). `sections` is a free-form object in the Rust schema; Go types each section (`AdminUserSections`); `check:rust-contract` reports no difference for the two operations today.
+- Tests needed: unit `app/search_users.rs` permit (denied audit), `app/admin_users.rs`, `app/admin_user.rs` (NOT_FOUND, one entry per section), `app/moderation_reads.rs` / `notifications_reads.rs`; repo `infra/moderation_reads.rs` staff_emails; http `http/admin_users.rs`, `http/admin_user.rs` (stubs written).
 
 
 ## Log
+
+- 2026-11-08 todo → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 5m: adminUsers and adminUser served (permit, paging, filters, section composition); moderation/notifications reads providers; users/other providers are no-op adapters

@@ -3,6 +3,7 @@
 //! depend on each other. One file per consumer–provider pair: `adapters/<consumer>_<provider>.rs`.
 
 mod admin_metrics;
+mod admin_users;
 mod auth_appconfig;
 mod auth_moderation;
 mod auth_subscriptions;
@@ -22,6 +23,7 @@ mod users_photos;
 mod users_safety;
 
 pub use admin_metrics::metric_sources;
+pub use admin_users::consumers as admin_users_consumers;
 pub use auth_appconfig::AuthAppConfig;
 pub use auth_moderation::AuthModeration;
 pub use auth_users::AuthUsers;

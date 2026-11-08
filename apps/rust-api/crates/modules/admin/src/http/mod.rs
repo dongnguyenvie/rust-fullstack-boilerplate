@@ -17,6 +17,8 @@ mod admin_set_account_role;
 mod admin_setup_totp;
 mod admin_sign_in;
 mod admin_sign_out;
+mod admin_user;
+mod admin_users;
 mod admin_verify_totp;
 mod schemas;
 mod staff_schemas;
@@ -48,6 +50,8 @@ pub fn router(cases: Arc<UseCases>, metrics: Arc<Metrics>) -> ModuleRouter {
         .routes(routes!(admin_reset_totp::admin_reset_totp))
         .routes(routes!(admin_set_account_role::admin_set_account_role))
         .routes(routes!(admin_audit_log::admin_audit_log))
+        .routes(routes!(admin_users::admin_users))
+        .routes(routes!(admin_user::admin_user))
         // gen:operations
         .with_state(cases)
         .merge(metrics_routes)

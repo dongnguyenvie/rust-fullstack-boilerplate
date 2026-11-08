@@ -23,7 +23,8 @@ use rb_infra_queue::HandlerOptions;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 use crate::app::{
-    AdminTokenValidator, Components, MetricSource, Metrics, MetricsComponents, UseCases,
+    AdminTokenValidator, Components, Consumers, MetricSource, Metrics, MetricsComponents,
+    ModerationReadsProvider, NotificationsReadsProvider, UseCases,
 };
 use crate::domain::jobs::{
     METRICS_BACKFILL, METRICS_DAILY, METRICS_DAILY_CRON, METRICS_DAILY_SCHEDULE,
@@ -42,13 +43,17 @@ pub struct AdminModule {
 impl AdminModule {
     /// Wires the repository and the use cases and binds the staff validator into the shared
     /// guards. Built once per process: a second build keeps the first validator and logs.
-    pub fn new(deps: &Deps) -> Self {
-        Self::with_metric_sources(deps, Vec::new())
+    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
+        Self::with_sources(deps, consumers, Vec::new())
     }
 
     /// Like [`Self::new`] with the sources of the modules that own the dashboard counts (ENG-567;
     /// `rb_app::adapters` builds them, a no-op for a module not ported yet).
-    pub fn with_metric_sources(deps: &Deps, sources: Vec<Arc<dyn MetricSource>>) -> Self {
+    pub fn with_sources(
+        deps: &Deps,
+        consumers: Consumers,
+        sources: Vec<Arc<dyn MetricSource>>,
+    ) -> Self {
         let cases = Arc::new(UseCases::new(Components {
             repo: Arc::new(infra::PgStore),
             staff: Arc::new(infra::PgStore),
@@ -63,6 +68,7 @@ impl AdminModule {
             audit: deps.audit.clone(),
             limiter: deps.ratelimit.clone(),
             guards: deps.guards.clone(),
+            consumers,
         }));
         if let Err(e) = deps
             .guards
@@ -86,6 +92,16 @@ impl AdminModule {
     /// The provider other modules record their staff actions with (`rb_mod_admin_port`).
     pub fn audit_provider(&self) -> Arc<dyn crate::app::AuditProvider> {
         self.cases.audit_provider()
+    }
+
+    /// The staff-account reads of the moderation module (RB-7.6 adapts it).
+    pub fn moderation_reads(&self) -> Arc<ModerationReadsProvider> {
+        Arc::new(ModerationReadsProvider::new(self.cases.clone()))
+    }
+
+    /// The staff-account reads of the notifications module (RB-5.5 adapts it).
+    pub fn notifications_reads(&self) -> Arc<NotificationsReadsProvider> {
+        Arc::new(NotificationsReadsProvider::new(self.cases.clone()))
     }
 }
 
