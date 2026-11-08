@@ -18,7 +18,7 @@ pub(crate) fn consumers(deps: &Deps) -> Consumers {
         consent: Arc::new(UsersAuth::new(deps)),
         accounts: Arc::new(UsersAuth::new(deps)),
         blocks: Arc::new(UsersSafety),
-        photos: Arc::new(UsersPhotos),
-        exports: Arc::new(UsersExports),
+        photos: Arc::new(UsersPhotos::new(deps)),
+        exports: Arc::new(UsersExports::new(deps)),
     }
 }

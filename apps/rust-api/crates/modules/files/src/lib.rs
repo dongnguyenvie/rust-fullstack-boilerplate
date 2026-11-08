@@ -16,6 +16,8 @@ pub mod http;
 pub mod infra;
 
 pub use app::FilesProvider;
+/// The port DTO `rb_app` adapts `FilesProvider` with (ENG-581: `rb_app` reaches ports through the module).
+pub use rb_mod_files_port::PresignRequest;
 
 use std::sync::Arc;
 
