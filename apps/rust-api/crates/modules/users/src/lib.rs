@@ -29,8 +29,8 @@ use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, Q
 pub use crate::app::{
     Accounts, AdminDirectoryProvider, AdminIndex, AdminListItem, AdminSearch, AppleGrant,
     AuthMembersProvider, Blocks, ChatsReadsProvider, ConsentCheck, Consumers, ExportFile,
-    ExportRecord, Exports, NotificationsReadsProvider, Photos, PhotosExport, SafetyExport,
-    SafetyReadsProvider, SubscriptionsReadsProvider, SupportReadsProvider,
+    ExportRecord, Exports, MemberMetricsProvider, NotificationsReadsProvider, Photos, PhotosExport,
+    SafetyExport, SafetyReadsProvider, SubscriptionsReadsProvider, SupportReadsProvider,
 };
 use crate::app::{Components, UseCases};
 use crate::domain::jobs::{
@@ -105,6 +105,12 @@ impl UsersModule {
     pub fn auth_members(&self) -> Arc<AuthMembersProvider> {
         Arc::new(AuthMembersProvider::new(self.cases.clone()))
     }
+}
+
+/// The member counts of the dashboard metrics; it needs `Deps` only, so the admin adapter builds
+/// it without a cycle (ENG-583).
+pub fn member_metrics(deps: &Deps) -> Arc<MemberMetricsProvider> {
+    Arc::new(MemberMetricsProvider::new(deps.db.clone()))
 }
 
 impl Module for UsersModule {

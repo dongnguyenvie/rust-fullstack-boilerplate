@@ -23,9 +23,16 @@ use rb_kernel_platform::{Deps, Module, ModuleRouter};
 
 pub use crate::app::{
     AccountsProvider, BanListChecker, ConsentProvider, Consumers, Legal, LegalVersions,
-    MemberTokenValidator, Members, SanctionAppeals, SubscriptionsReadsProvider,
+    MemberTokenValidator, Members, PlatformReadsProvider, SanctionAppeals,
+    SubscriptionsReadsProvider,
 };
 use crate::app::{Components, Settings, UseCases};
+/// The session platform reads alone, without the members or the guards: what the admin dashboard
+/// consumes (`adapters/admin_metrics.rs`).
+pub fn platform_reads(deps: &Deps) -> Arc<PlatformReadsProvider> {
+    Arc::new(PlatformReadsProvider::new(deps.db.clone()))
+}
+
 /// The DTOs and topics of the module, for `rb_app` adapters.
 pub use rb_mod_auth_port as port;
 /// The member shape of [`Members`], from the users port.
