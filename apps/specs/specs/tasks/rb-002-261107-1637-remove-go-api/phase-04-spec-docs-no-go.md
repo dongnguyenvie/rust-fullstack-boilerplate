@@ -3,18 +3,21 @@ title: "RB-2.4 Spec and docs without Go: withdraw Go rules, rewrite guides"
 id: RB-2.4
 kind: phase
 plan: RB-2
-status: blocked
+status: done
 area: docs
 model: sonnet
 brainstorm: no
 priority: P1
-owner:
-branch:
+owner: Nolan
+branch: task/rb-2-4
 blocked_by: [RB-2.3]
 specs: []
 created: 2026-11-07
-updated: "2026-11-07"
+updated: "2026-11-08"
 order: 4
+started: "2026-11-08"
+finished: "2026-11-08"
+minutes: 8
 ---
 
 # RB-2.4 Spec and docs without Go: withdraw Go rules, rewrite guides
@@ -59,6 +62,13 @@ Always: this plan runs after every port plan (RB-1, RB-3..RB-7) is done; re-read
 
 ## Notes
 
+- `engineering.md`: Go-only rules are withdrawn stubs pointing at their Rust successor (ENG-51, 53, 73, 74, 91, 102, 350..355, 470..476, 480, 483..486, 488, 489, 569..571, 573..575); rules that still hold are rewritten for Rust (ENG-400, 403, 440, 441, 444, 450, 545, 550, 555, 563, 592, 593, 512) or patched (paths, `utoipa`, `infra/*` crates).
+- `docs/api-architecture.md` is removed; `docs/rust-api-architecture.md` is the API guide; `apps/rust-api/CLAUDE.md` is new. `docs/new-project.md` §3.6/3.7 and the pitfalls are rewritten for crates, sqlx and `export:rust`.
+- Left for owners of those files (not in this ticket's list): `apps/specs/specs/boilerplate/_index.md` (lines 179, 180, 193 cite `internal/config`, `common/*`, `internal/*`), `chat.md` CHA-123 (`internal/app/adapters_chats.go`, `biz`), `docs/code-standards.md` (Go tests, GORM field, `apps/api/internal/enum`, `--filter api check:enums`), `apps/rust-api/README.md` ("ported from the Go API", `check:rust-contract`), `packages/repo-skills/IMPROVEMENTS.md` (history), `packages/repo-skills/tasks.config.json` (area `api`), goose wording in `apps/rust-api` `.env.example`, test comments, `scripts/test-stack.sh`, `scripts/cluster-smoke.sh`, and `scripts/e2e-web/README.md`.
+- Gates run: `pnpm gates:docs` (check:docs, lint:spec) pass; the acceptance grep prints only withdrawn stubs, `docs/code-standards.md` and `IMPROVEMENTS.md`.
+
 ## Log
 
 - 2026-11-07 todo → blocked: waits for RB-1 and the module-port plans
+- 2026-11-08 blocked → in-progress (Nolan)
+- 2026-11-08 in-progress → done (Nolan) in 8m: spec and docs say Rust only; Go rules withdrawn, guides rewritten, apps/rust-api/CLAUDE.md added

@@ -52,7 +52,7 @@ translations change together.
 Add further templates here as they're needed, registering each in
 `src/index.ts`'s `EmailTemplates`/`registry`.
 
-Template names are a **wire value**: the Go API names a template by string when it enqueues a
+Template names are a **wire value**: the Rust API names a template by string when it enqueues a
 mail, and a job enqueued before a deploy has to still resolve after it, so renaming a key is a
 breaking change even though the type system will not say so (the mailer answers
 `ErrUnknownTemplate`).
@@ -71,11 +71,10 @@ breaking change even though the type system will not say so (the mailer answers
 
 ## Wiring into apps/api
 
-`apps/api` is Go, so it never imports this package. `pnpm --filter @repo/email build` (tsup) emits
-`dist/`, and `pnpm --filter @repo/email export:go` (`scripts/export-go-templates.mjs`) renders every
-template and locale to HTML, text and subject files with Go `text/template` placeholders in
-`apps/api/component/mailer/templates/gen` (gitignored, ENG-545). `component/mailer/templates`
-embeds that folder and sends with `Mailer.Send(ctx, template, to, data)`; until it is exported a
-send fails with `ErrNotGenerated`. A new or changed template therefore needs an entry in
-`TEMPLATES` of the export script and a rerun of `export:go`; `pnpm generate` does both builds
-and the API image build runs them in its `email` stage (`apps/api/Dockerfile`).
+`apps/rust-api` is Rust, so it never imports this package. `pnpm --filter @repo/email build` (tsup)
+emits `dist/`, and `pnpm --filter @repo/email export:rust` (`scripts/export-templates.mjs`) renders
+every template and locale to HTML, text and subject files with `{{.key}}` / `{{esc .key}}`
+placeholders in `apps/rust-api/crates/infra/mailer/templates/gen` (gitignored, ENG-545). The mailer
+crate reads that folder's manifest and renders by substitution; until it is exported a send fails
+with `MailError::NotGenerated`. A new or changed template therefore needs an entry in `TEMPLATES`
+of the export script and a rerun of `export:rust`; `pnpm generate` does both builds.

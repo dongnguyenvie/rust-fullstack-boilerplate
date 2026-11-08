@@ -106,7 +106,7 @@ import it from `.nuxt/fetch`). Nitro keeps its own auto-imports (`defineEventHan
 | A component used by one page | next to that page's `view.vue` | ENG-462 |
 | A component used by two pages, with a domain | `features/<x>/components/`, exported from the barrel | ENG-462 |
 | A component with no domain | `shared/components/`; a primitive: `shared/ui/`; only layouts: `shell/` | ENG-462, ENG-263 |
-| An API operation | the API (`apps/api`, `pnpm --filter api openapi`); the web gets it from the tag module Orval generates, nothing to write | ENG-131, ENG-66 |
+| An API operation | the API (`apps/rust-api`, `pnpm --filter rust-api openapi`); the web gets it from the tag module Orval generates, nothing to write | ENG-131, ENG-66 |
 | Running it | a feature composable over the generated hook, an admin composable over the `admin` output, or a generated function from a `*-api.ts` file where Vue Query is absent | ENG-386, ENG-431 |
 | A realtime event | handled in `core/api/realtime.ts` and the composable that owns the subscription | ENG-38 |
 | State shared beyond one component | `features/<x>/<x>-store.ts` (Pinia, options syntax) | ENG-410..412 |
@@ -126,7 +126,7 @@ page has an entry set to `false` under `i18n.pages` in `nuxt.config.ts` (`gen:pa
 
 ## API layer
 
-The API contract is `apps/api/openapi.yaml`, written by `pnpm --filter api openapi`.
+The API contract is `apps/rust-api/openapi.yaml`, written by `pnpm --filter rust-api openapi`.
 `apps/web/orval.config.ts` turns it into two outputs under `app/core/api/__generated__/`: `member`
 (the member tags, for the member app) and `admin` (the `admin-*` tags, used only by `features/admin*`,
 ENG-384). Each is one folder per OpenAPI tag, which is one API module (ENG-58): typed functions, Vue
@@ -143,7 +143,7 @@ one WebSocket to `/v1/realtime` in `core/api/realtime.ts`, with typed events fro
 models. The client maps the close codes of ENG-37: `4001` (session ended) refreshes the token once
 and reconnects, and signs out when the refresh fails or the socket is refused again right after
 opening; `4008` (too slow) and `1001` (server shutting down) reconnect on backoff and refetch on the
-next open; `4029` (too many sockets) stops reconnecting; any other close backs off. After the API changed: `pnpm --filter api openapi`, `pnpm --filter web api:generate`. A new
+next open; `4029` (too many sockets) stops reconnecting; any other close backs off. After the API changed: `pnpm --filter rust-api openapi`, `pnpm --filter web api:generate`. A new
 tag in use is added to `MEMBER_TAGS` or `ADMIN_TAGS` in `orval.config.ts`; a generated tag no feature
 uses is removed from it.
 
@@ -163,7 +163,7 @@ marked `(cần dịch)` for translation) and a `ROUTES` entry. `gen:feature` (al
 folders. `web:admin-page` adds a console area on top: `features/admin-<area>`, the page,
 `nav.admin.<key>` and an `ADMIN_NAV` entry under a `PermissionKey` (ENG-384).
 `web:composable` writes `composables/use-<name>.ts`; with `--operation <operationId>` it reads
-`apps/api/openapi.yaml`, adds the operation's tag to `orval.config.ts` when missing and calls the
+`apps/rust-api/openapi.yaml`, adds the operation's tag to `orval.config.ts` when missing and calls the
 generated service in the style of ENG-433 (a GET fills state on mount with `refresh()`, a GET with
 `first` / `after` is a page with `loadMore()`, `--get` makes a one-shot `get()`, any other method
 an action returning its failure), or through `adminCall` in a console area (`features/admin-*`);
@@ -198,7 +198,7 @@ and prints follow-ups under `next:` (ENG-510..515).
 
 ### Add a query to a feature
 
-1. The API operation exists (`docs/api-architecture.md`) and `pnpm generate` ran, so
+1. The API operation exists (`docs/rust-api-architecture.md`) and `pnpm generate` ran, so
    `__generated__/member/<tag>/` has it.
 2. A composable in `features/settings/composables/use-badges.ts`
    (`pnpm gen web:composable settings use-badges --operation myBadges` starts it) calls the generated

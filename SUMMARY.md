@@ -1,6 +1,6 @@
 # Boilerplate
 
-A Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions). Its API is being ported from Go (`apps/api`) to Rust (`apps/rust-api`), module by module; the Go API stays until the port ends (plan RB-1).
+A Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions).
 
 This file says **what the boilerplate gives a new project** and **how we work**. Detailed business
 logic lives in the spec (see [Spec](#spec)); tasks live in the repo (`apps/specs/specs/tasks/`,
@@ -9,7 +9,7 @@ logic lives in the spec (see [Spec](#spec)); tasks live in the repo (`apps/specs
 | | |
 |---|---|
 | Spec | `apps/specs/specs/boilerplate/` (browse with `pnpm --filter @repo/specs dev` → http://127.0.0.1:3002) |
-| API | `apps/api/` — Go REST (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose |
+| API | `apps/rust-api/` — Rust REST (axum + utoipa, OpenAPI 3.1) + sqlx + Postgres |
 | Web | `apps/web/` — Nuxt + shadcn-vue + Tailwind: the web app (home, members, chat, photos, profile), public legal pages, admin console |
 | Mobile | `apps/mobile/` — Expo + Expo Router + NativeWind + React Native Reusables |
 | References | `mockups/boilerplate-redesign.html` (visual reference only, not a spec) |
@@ -148,15 +148,15 @@ The spec expands each principle into concrete rules.
 
 ## Engineering
 
-### API — Go + REST
+### API — Rust + REST
 
-A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`component/`: cache,
-queue, pub/sub, realtime hub, mail, push, uploads, tracing; `common/`; `middleware/`) and one
-module per domain (`module/<name>/`). It serves REST under `/v1` with an OpenAPI 3.1
+A pnpm + turbo monorepo. The API keeps domain-agnostic infrastructure (`crates/kernel` and `crates/infra`: cache,
+queue, pub/sub, realtime hub, mail, push, uploads, tracing) and one
+crate per domain module (`crates/modules/<name>`). It serves REST under `/v1` with an OpenAPI 3.1
 contract and one WebSocket for realtime events; both clients generate their service layer from the
 contract. The spec lists every module and what it owns
 ([Spec index](apps/specs/specs/boilerplate/_index.md)); the code map is
-[`docs/api-architecture.md`](docs/api-architecture.md).
+[`docs/rust-api-architecture.md`](docs/rust-api-architecture.md).
 
 ### Web — Nuxt + shadcn-vue
 

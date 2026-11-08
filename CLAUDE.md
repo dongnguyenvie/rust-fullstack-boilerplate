@@ -1,6 +1,6 @@
 # Boilerplate monorepo
 
-Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); the API is being ported from Go (`apps/api`) to Rust (`apps/rust-api`): RB-1. The Go API stays until the port ends. Product scope and business-logic principles: `SUMMARY.md`. Business spec:
+Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); the API is Rust (`apps/rust-api`). Product scope and business-logic principles: `SUMMARY.md`. Business spec:
 `apps/specs/specs/boilerplate/` (start at `_index.md`); engineering rules (`ENG-<n>`):
 `apps/specs/specs/boilerplate/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a
@@ -8,15 +8,14 @@ ticket with `task-run`, run a whole plan with workers (a worktree per phase) wit
 
 Everything in this repo is Boilerplate. Its infrastructure (auth, components, queues, tooling) began
 as a fork of an unrelated codebase whose domain was removed, and its API moved from NestJS +
-GraphQL to Go + REST; do not bring code from outside the Boilerplate spec back in. Real money goes through the app stores (SUMMARY.md principle 7), so there is no
+GraphQL to Go + REST and then to Rust + REST (the Go API is removed); do not bring code from outside the Boilerplate spec back in. Real money goes through the app stores (SUMMARY.md principle 7), so there is no
 payment-processor code.
 
 ## Apps
 
 | Path | What | Read |
 |---|---|---|
-| `apps/api` | Go REST API (Gin + huma, OpenAPI 3.1) + GORM + Postgres + goose, in-process queue and realtime hub, port 7001 | `apps/api/CLAUDE.md`, `apps/api/README.md`, `docs/api-architecture.md` |
-| `apps/rust-api` | Rust API (Cargo workspace: axum + utoipa + sqlx), ported from `apps/api` module by module (RB-1); the Go API stays the contract and schema source until the port ends | `apps/rust-api/CLAUDE.md`, `docs/rust-api-architecture.md` |
+| `apps/rust-api` | Rust REST API (Cargo workspace: axum + utoipa + sqlx, OpenAPI 3.1), Postgres, in-process queue and realtime hub, port 7001; it writes the contract (`apps/rust-api/openapi.yaml`) and owns the schema (`apps/rust-api/migrations`) | `apps/rust-api/CLAUDE.md`, `docs/rust-api-architecture.md` |
 | `apps/web` | Nuxt 4 + shadcn-vue + Tailwind + Orval service layer: web app (home, members, chat, photos, profile), public legal pages, admin console, port 3001 | `apps/web/CLAUDE.md`, `docs/web-architecture.md` |
 | `apps/mobile` | Expo SDK 58 + Expo Router + NativeWind + React Native Reusables + Orval service layer | `apps/mobile/CLAUDE.md`, `docs/mobile-architecture.md` |
 | `apps/specs` | Spec hub (markdown), port 3002 | `apps/specs/README.md` |
@@ -32,35 +31,36 @@ Starting a new project from this repo: `docs/new-project.md`; an agent asks its 
 
 1. **Spec first** (ENG-531): behaviour the spec does not describe is written into the spec in the
    same commit; `pnpm lint:spec` reports 0 duplicates.
-2. **Generators first** (ENG-510): an API module, operation, job, event, component driver or
-   migration, a Rust module, operation, job, event or component (`rust:*`), and a web page, feature, composable, mobile feature, screen, hook or core enum starts
+2. **Generators first** (ENG-510): a Rust module, operation, job, event, component or
+   migration (`rust:*`), and a web page, feature, composable, mobile feature, screen, hook or core enum starts
    from `pnpm gen <target>` (`pnpm gen --help`).
-3. **Names**: web and mobile files and folders kebab-case; Go packages lowercase without
-   separators, Go files snake_case (`pnpm lint:names`); API infrastructure in `component/`,
-   `common/`, `middleware/`, `internal/`, domain code in `module/<name>/` (ENG-350, ENG-351).
+3. **Names**: web and mobile files and folders kebab-case; Rust crates and files snake_case
+   (`pnpm lint:names`); API infrastructure in `crates/kernel` and `crates/infra`, domain code in
+   `crates/modules/<name>` (ENG-580, ENG-595).
 4. **REST contract**: `fooBar` operations with one tag (the module; `admin-<module>` for staff
    operations, which start with `admin` and live under `/v1/admin`), payloads with named fields,
    pages `{ data, pageInfo }` on `first` / `after`, errors `application/problem+json` with `code`
-   (ENG-51, ENG-58..66); `pnpm --filter api check:openapi` passes. Clients call only the
-   Orval-generated service layer of `apps/api/openapi.yaml` (ENG-66, ENG-131, ENG-230).
+   (ENG-58..66, ENG-585); `pnpm --filter rust-api check:schema-names` passes. Clients call only the
+   Orval-generated service layer of `apps/rust-api/openapi.yaml` (ENG-66, ENG-131, ENG-230).
 5. **Enums and limits** a client needs live in `packages/core` (ENG-104, ENG-240, ENG-320).
 6. **UI text** is never hard-coded: EN and VI keys, default locale EN (ENG-84..88, ENG-111..113).
-7. **Schema changes are goose migrations** (ENG-400): `pnpm gen api:migration <module> <what>`
-   (or `pnpm --filter api db:new <module>_<what> sql`), then `pnpm --filter api db:migrate`;
+7. **Schema changes are sqlx migrations** (ENG-400): `pnpm gen rust:migration <module> <what>`
+   (or `pnpm --filter rust-api db:new <module>_<what>`), then `pnpm --filter rust-api db:migrate`;
    commit the file, never edit an applied one.
 8. **No cross-module foreign keys**; a table with a member id is listed in
-   `apps/api/module/users/registry.go` (ENG-129, `pnpm --filter api check:user-data`). Another
-   module is used only through `module/<other>/port`, and a consumer declares the interface it
-   needs in its own `biz` (ENG-473, ENG-475).
-9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Go 1.27 (`apps/api/go.mod`), Rust stable (`apps/rust-api/rust-toolchain.toml`, rustup) (ENG-530, ENG-580). After a
+   `apps/rust-api/crates/modules/users/src/domain/registry.rs` (ENG-129,
+   `pnpm --filter rust-api check:user-data`). Another module is used only through
+   `modules/<other>_port`, and a consumer declares the trait it needs in its own `app/` (ENG-581,
+   ENG-583).
+9. **Toolchain**: Node 24.22 (`.nvmrc`), pnpm 10, Rust stable (`apps/rust-api/rust-toolchain.toml`, rustup) (ENG-530, ENG-580). After a
    pull: `pnpm install && pnpm generate` (core and email `dist`, the exported mail templates,
-   `apps/api/openapi.yaml`, both Orval outputs; generated code is gitignored and never committed,
+   `apps/rust-api/openapi.yaml`, both Orval outputs; generated code is gitignored and never committed,
    ENG-545, `pnpm check:generated`).
 10. **Dependencies** (ENG-534, ENG-535): exact versions only; never `pnpm dedupe`, `pnpm up -r` or
     a bare `pnpm update`; `react` / `react-dom` / their types are pinned once in
     `pnpm-workspace.yaml` `overrides`.
 11. **Gates before a commit** (ENG-532): `pnpm format` and `pnpm format:check` (markdown is
-    formatted by hand); the gates of each app touched (api `pnpm check:go`; rust-api `pnpm gates:rust`, and `pnpm check:rust-contract` when an operation changes, ENG-594; web `pnpm --filter web
+    formatted by hand); the gates of each app touched (rust-api `pnpm gates:rust`, ENG-594; web `pnpm --filter web
     check-types` and `pnpm check:api:web`; mobile `pnpm --filter mobile typecheck` and
     `pnpm check:api:mobile`); `pnpm typecheck:all` before syncing. No `build`; tests only in test
     tickets (ENG-441).
