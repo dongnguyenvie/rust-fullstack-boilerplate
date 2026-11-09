@@ -165,11 +165,29 @@ fn aggregate(agg: MetricAggregation, days: &[String], values: &HashMap<&str, f64
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
+    use std::collections::{BTreeMap, HashMap};
 
     use rb_kernel_core::enums::{AdminMetric, DevicePlatform, MetricAggregation};
 
-    use super::{StoredMetric, metric_result};
+    use super::{StoredMetric, aggregate, metric_result};
+
+    #[test]
+    fn aggregate_looks_only_at_present_days() {
+        let d: Vec<String> = ["d1", "d2", "d3"].iter().map(|x| (*x).to_owned()).collect();
+        let v: HashMap<&str, f64> = HashMap::from([("d1", 2.0), ("d3", 6.0)]);
+        assert_eq!(aggregate(MetricAggregation::Sum, &d, &v), 8.0);
+        assert_eq!(aggregate(MetricAggregation::Average, &d, &v), 4.0);
+        assert_eq!(aggregate(MetricAggregation::Last, &d, &v), 6.0);
+        // No stored day reads as 0, for every aggregation.
+        let none: HashMap<&str, f64> = HashMap::new();
+        for agg in [
+            MetricAggregation::Sum,
+            MetricAggregation::Average,
+            MetricAggregation::Last,
+        ] {
+            assert_eq!(aggregate(agg, &d, &none), 0.0);
+        }
+    }
 
     fn row(date: &str, metric: AdminMetric, key: &str, value: f64) -> StoredMetric {
         StoredMetric {
