@@ -29,10 +29,11 @@ The enum rules are the ones agents most often get wrong, so here is the path thr
 
 - A column with a closed set of values is `text`, and its Rust field is the enum of its one
   value set: in `crates/kernel/core/src/enums.rs` when a client or several modules use it (mirrored
-  from `packages/core`), else in the module (ENG-127, ENG-402).
+  from `packages/core`), else in the owning module's `domain` (ENG-104, ENG-127, ENG-402).
 - An enum a client needs lives in `packages/core/src/enums` (`pnpm gen core:enum`, which also
-  writes the Rust mirror in `apps/rust-api/crates/kernel/core/src/enums.rs` with the same strings);
-  `pnpm --filter rust-api check:enums` fails when the two differ (ENG-104, ENG-320, ENG-574).
+  appends the Rust mirror to `apps/rust-api/crates/kernel/core/src/enums.rs` with the same strings);
+  `pnpm --filter rust-api check:enums` fails when a core enum has no mirror, when the value sets
+  differ, or when `enums.rs` holds an enum core lacks (ENG-104, ENG-320, ENG-596).
 - On web and mobile, an enum the API exposes is imported from `@repo/core` when core has it and its
   string values are the generated ones; an enum only the API knows stays the generated type
   (ENG-241, ENG-230). `ErrorCode`, `PermissionKey` and limits are always core's.

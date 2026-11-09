@@ -178,7 +178,9 @@ export function rustOperation(plan, [m, op, method, path]) {
     plan.next(
       'a staff operation needs the admin guard and RequirePermission once the auth module lands (ENG-62)',
     );
-  plan.next(`mirror the operation in apps/rust-api for the contract (ENG-592), then pnpm check:rust-contract`);
+  plan.next(
+    `mirror the operation in apps/rust-api for the contract (ENG-592), then pnpm check:rust-contract`,
+  );
 }
 
 /** Appends a `pub use` after the last `pub use`, or after the last `mod` line. */
