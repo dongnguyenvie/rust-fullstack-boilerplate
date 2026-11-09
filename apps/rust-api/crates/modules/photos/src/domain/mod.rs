@@ -1,4 +1,4 @@
-//! Entities and rules of the photos module (no IO). Go `model/`.
+//! Entities and rules of the photos module (no IO).
 
 pub mod errors;
 pub mod photo;

@@ -1,5 +1,5 @@
-//! The store webhooks (Go `transport/http/webhooks.go`): no member auth and not in the OpenAPI
-//! document, so they are plain axum routes on the module router (nested under `/v1` like Go's):
+//! The store webhooks: no member auth and not in the OpenAPI document, so they are plain axum
+//! routes on the module router (nested under `/v1`):
 //! - `POST /webhooks/app-store`: App Store Server Notifications v2 (SUB-13), signed payload;
 //! - `POST /webhooks/google-play`: Play Real-time Developer Notifications over Pub/Sub push
 //!   (SUB-13), Google-signed Authorization JWT.

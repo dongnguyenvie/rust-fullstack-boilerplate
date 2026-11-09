@@ -32,7 +32,7 @@ impl SmtpMailer {
             AsyncSmtpTransport::<Tokio1Executor>::relay(&o.host)
                 .map_err(|e| MailError::Build(format!("smtp: {e}")))?
         } else {
-            // Like Go: plain SMTP, upgraded to STARTTLS only when the server offers it
+            // Plain SMTP, upgraded to STARTTLS only when the server offers it
             // (Mailpit in dev offers none).
             let tls = match TlsParameters::new(o.host.clone()) {
                 Ok(p) => Tls::Opportunistic(p),
@@ -72,8 +72,8 @@ impl SmtpMailer {
         if !m.reply_to.is_empty() {
             b = b.reply_to(parse("reply-to", &m.reply_to)?);
         }
-        // Go's mailer sets the custom headers after From/To/Subject with SetGenHeader, which
-        // replaces an existing value; `raw_header` does the same here, with no reserved names.
+        // The custom headers are set after From/To/Subject with `raw_header`, which replaces an
+        // existing value, with no reserved names.
         for (name, value) in &m.headers {
             let name = HeaderName::new_from_ascii(name.clone())
                 .map_err(|e| MailError::Build(format!("header {name}: {e}")))?;

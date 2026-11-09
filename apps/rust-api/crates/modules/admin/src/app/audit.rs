@@ -1,6 +1,5 @@
-//! Audit of staff actions (Go `biz/audit.go` and `component/audit`): the account changes of this
-//! module, the `permission_denied` row of a refused call, and the [`AuditProvider`] other modules
-//! record their staff actions with.
+//! Audit of staff actions: the account changes of this module, the `permission_denied` row of a
+//! refused call, and the [`AuditProvider`] other modules record their staff actions with.
 
 use std::sync::Arc;
 
@@ -16,7 +15,7 @@ use serde_json::Value;
 use super::UseCases;
 use crate::domain::{Caller, ENTITY_ADMIN_ACCOUNT, non_empty};
 
-/// Audit actions of the staff account changes (Go `model/audit.go`).
+/// Audit actions of the staff account changes.
 pub const ACTION_CREATE: &str = "admin.create";
 pub const ACTION_ROLE_SET: &str = "admin.role_set";
 pub const ACTION_DISABLE: &str = "admin.disable";
@@ -24,9 +23,9 @@ pub const ACTION_ENABLE: &str = "admin.enable";
 pub const ACTION_TOTP_RESET: &str = "admin.totp_reset";
 
 /// Records staff actions in `admin_audit_events` inside the caller's transaction, so the change and
-/// its row commit together and a failed write fails the change (Go `component/audit`, ADM-3).
-/// A port crate holds DTOs only (ENG-583), so the trait lives here; another module declares the
-/// part it needs in its own `app` and an adapter in `rb_app` forwards to this one.
+/// its row commit together and a failed write fails the change (ADM-3). A port crate holds DTOs
+/// only (ENG-583), so the trait lives here; another module declares the part it needs in its own
+/// `app` and an adapter in `rb_app` forwards to this one.
 #[async_trait]
 pub trait AuditProvider: Send + Sync {
     async fn record(&self, tx: &mut Tx<'_>, action: StaffAction) -> Result<(), AppError>;
@@ -79,7 +78,7 @@ impl UseCases {
     }
 
     /// Writes the audit row of an account change inside the change's transaction; an error fails
-    /// the change (Go `recordAccountChange`, ADM-3).
+    /// the change (ADM-3).
     #[allow(clippy::too_many_arguments)]
     pub(super) async fn record_account_change(
         &self,
@@ -111,8 +110,7 @@ impl UseCases {
     }
 
     /// Refuses with 403 `PERMISSION_REQUIRED` unless the role of `admin` grants `perm`, and writes
-    /// the `permission_denied` row first; a failed write never changes the answer (Go
-    /// `permitted`, `auditDenied`).
+    /// the `permission_denied` row first; a failed write never changes the answer.
     pub async fn require(
         &self,
         admin: &AdminPrincipal,

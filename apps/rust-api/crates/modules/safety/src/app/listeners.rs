@@ -1,4 +1,4 @@
-//! The listeners of the module (Go `biz/purge_member.go`).
+//! The listeners of the module.
 
 use rb_infra_queue::{JobError, JobResult};
 

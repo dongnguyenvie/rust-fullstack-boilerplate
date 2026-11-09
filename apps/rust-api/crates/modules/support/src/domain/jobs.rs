@@ -8,7 +8,7 @@ use serde_json::Value;
 /// `support.mail`.
 pub const MAIL: &str = "support.mail";
 
-/// The payload of `support.mail`: one mail by template id (Go `model.MailJob`).
+/// The payload of `support.mail`: one mail by template id.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MailPayload {
     pub template: String,

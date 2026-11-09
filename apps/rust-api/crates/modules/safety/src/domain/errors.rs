@@ -1,4 +1,4 @@
-//! Refusals of the safety module over the shared codes (Go `model/errors.go`).
+//! Refusals of the safety module over the shared codes.
 
 use rb_kernel_core::{AppError, codes};
 

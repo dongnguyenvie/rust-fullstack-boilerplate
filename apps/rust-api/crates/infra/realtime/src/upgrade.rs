@@ -1,4 +1,4 @@
-//! The axum upgrade helper and the subprotocol token (Go `module/realtime` routes and biz).
+//! The axum upgrade helper and the subprotocol token.
 //!
 //! A browser cannot set headers on a WebSocket, so it offers its access token as a subprotocol:
 //! `Sec-WebSocket-Protocol: app.realtime.v1, bearer.<access token>` (ENG-37: never the query
@@ -68,7 +68,7 @@ pub(crate) fn origin_host(origin: &str) -> Option<String> {
 
 impl Hub {
     /// `true` when a browser `Origin` may open a socket: no `Origin` (native clients), the API's
-    /// own host, or a host of [`crate::HubConfig::allowed_origins`] (as Go's websocket.Accept).
+    /// own host, or a host of [`crate::HubConfig::allowed_origins`].
     pub fn origin_allowed(&self, headers: &HeaderMap) -> bool {
         let Some(origin) = headers.get(header::ORIGIN) else {
             return true;

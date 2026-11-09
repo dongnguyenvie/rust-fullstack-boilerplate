@@ -15,7 +15,7 @@ use rb_mod_users_port::{AuthMember, CreateAuthMemberError};
 
 use crate::domain::{Consent, Identity, Session};
 
-/// The `sessions` and `consents` tables (Go `storage/sessions.go`, `storage/consents.go`).
+/// The `sessions` and `consents` tables.
 #[async_trait]
 pub trait Repository: Send + Sync {
     /// Inserts `row` after deleting the sessions of the same user and device and revoking the
@@ -91,21 +91,20 @@ pub trait Repository: Send + Sync {
     async fn create_consents(&self, conn: Conn<'_>, rows: &[Consent]) -> Result<(), DbError>;
     /// Whether the two members were ever signed in on the same device id (SUB-35).
     async fn shares_device(&self, conn: Conn<'_>, a: &str, b: &str) -> Result<bool, DbError>;
-    /// The member ids of the identities whose provider subject is `subject` (Go
-    /// `UsersUserIDsBySubject`).
+    /// The member ids of the identities whose provider subject is `subject`.
     async fn user_ids_by_subject(
         &self,
         conn: Conn<'_>,
         subject: &str,
     ) -> Result<Vec<String>, DbError>;
-    /// The identity of `provider` and `subject`, or `None` (Go `FindIdentity`).
+    /// The identity of `provider` and `subject`, or `None`.
     async fn find_identity(
         &self,
         conn: Conn<'_>,
         provider: &str,
         subject: &str,
     ) -> Result<Option<Identity>, DbError>;
-    /// An identity holding `email` as verified, or `None` (Go `FindIdentityByVerifiedEmail`).
+    /// An identity holding `email` as verified, or `None`.
     async fn find_identity_by_verified_email(
         &self,
         conn: Conn<'_>,
@@ -115,15 +114,14 @@ pub trait Repository: Send + Sync {
     /// `constraint_kind` `Unique`).
     async fn create_identity(&self, conn: Conn<'_>, row: &Identity) -> Result<(), DbError>;
 
-    /// The member's identities, oldest first (Go `UsersListIdentities`).
+    /// The member's identities, oldest first.
     async fn list_identities(
         &self,
         conn: Conn<'_>,
         user_id: &str,
     ) -> Result<Vec<Identity>, DbError>;
 
-    /// Serialises the identity changes of one member until the transaction ends (Go
-    /// `UsersLockIdentities`).
+    /// Serialises the identity changes of one member until the transaction ends.
     async fn lock_identities(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError>;
 
     /// Removes one identity.
@@ -174,8 +172,8 @@ pub trait Repository: Send + Sync {
     async fn purge_member(&self, conn: Conn<'_>, user_id: &str) -> Result<(), DbError>;
 }
 
-/// The members table as sign-in needs it (Go `biz.Members`); adapted from
-/// `rb_mod_users::AuthMembersProvider` in `adapters/auth_users.rs`.
+/// The members table as sign-in needs it; adapted from `rb_mod_users::AuthMembersProvider` in
+/// `adapters/auth_users.rs`.
 #[async_trait]
 pub trait Members: Send + Sync {
     /// The member, or `None`.
@@ -194,29 +192,27 @@ pub trait Members: Send + Sync {
     ) -> Result<(), AppError>;
 }
 
-/// The versions of the legal documents a member must hold (Go `biz.LegalVersions`).
+/// The versions of the legal documents a member must hold.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LegalVersions {
     pub terms: String,
     pub privacy: String,
 }
 
-/// The current legal versions (Go `biz.LegalVersions`); adapted from
-/// `rb_mod_appconfig::LegalProvider` in `adapters/auth_appconfig.rs`.
+/// The current legal versions; adapted from `rb_mod_appconfig::LegalProvider` in
+/// `adapters/auth_appconfig.rs`.
 #[async_trait]
 pub trait Legal: Send + Sync {
     async fn consent_versions(&self) -> Result<LegalVersions, AppError>;
 }
 
-/// Whether any identity value is on the ban list (Go `biz.BanListChecker`, ACC-70); moderation
-/// provides it (RB-7.6).
+/// Whether any identity value is on the ban list (ACC-70); moderation provides it (RB-7.6).
 #[async_trait]
 pub trait BanListChecker: Send + Sync {
     async fn is_banned(&self, q: &BanListQuery) -> Result<bool, AppError>;
 }
 
-/// The appeal fields of a ban or suspension refusal (Go `biz.SanctionAppeals`, MOD-81); moderation
-/// provides it (RB-7.6).
+/// The appeal fields of a ban or suspension refusal (MOD-81); moderation provides it (RB-7.6).
 #[async_trait]
 pub trait SanctionAppeals: Send + Sync {
     async fn for_user(&self, user_id: &str) -> Result<AppealOffer, AppError>;

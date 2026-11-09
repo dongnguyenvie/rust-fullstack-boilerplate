@@ -1,4 +1,4 @@
-//! Postgres implementation of [`Repository`] and [`ModerationRepository`] (Go `storage/`).
+//! Postgres implementation of [`Repository`] and [`ModerationRepository`].
 
 use std::collections::HashMap;
 

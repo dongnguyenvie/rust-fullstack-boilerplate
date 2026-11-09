@@ -1,7 +1,7 @@
-//! The contract of the `sections` of `adminUser` (Go `AdminUserSections`): one typed entry per
-//! providing module. The providers answer JSON of these shapes through `DetailSection`; these
-//! types describe it. `Action` and `ReportsSectionData` belong to moderation and are only
-//! referenced by name here (moderation adds them to the contract).
+//! The contract of the `sections` of `adminUser`: one typed entry per providing module. The
+//! providers answer JSON of these shapes through `DetailSection`; these types describe it. `Action`
+//! and `ReportsSectionData` belong to moderation and are only referenced by name here (moderation
+//! adds them to the contract).
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;

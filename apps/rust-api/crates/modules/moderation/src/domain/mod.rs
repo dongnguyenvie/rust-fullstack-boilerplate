@@ -1,4 +1,4 @@
-//! Entities and rules of the moderation module, no IO (Go `module/moderation/model`).
+//! Entities and rules of the moderation module, no IO.
 
 pub mod ban;
 pub mod jobs;
@@ -52,7 +52,7 @@ pub struct ClaimRow {
     pub expires_at: DateTime<Utc>,
 }
 
-/// A report as the queues read it (Go `safetyport.ModerationReport`).
+/// A report as the queues read it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReportRow {
     pub id: String,
@@ -71,7 +71,7 @@ pub struct ReportRow {
     pub created_at: DateTime<Utc>,
 }
 
-/// An automatic flag as the flag queue reads it (Go `safetyport.ModerationFlag`).
+/// An automatic flag as the flag queue reads it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FlagRow {
     pub id: String,
@@ -84,7 +84,7 @@ pub struct FlagRow {
     pub resolved_at: Option<DateTime<Utc>>,
 }
 
-/// The evidence of a report (Go `safetyport.ModerationSnapshot`).
+/// The evidence of a report.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SnapshotRow {
     pub id: String,
@@ -109,7 +109,7 @@ pub struct ReportCounts {
     pub open_flags: i64,
 }
 
-/// A row of `ban_appeals` (Go `model.Appeal`).
+/// A row of `ban_appeals`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Appeal {
     pub id: String,
@@ -140,7 +140,7 @@ pub struct ReportSummary {
     pub created_at: DateTime<Utc>,
 }
 
-/// A moderation action (Go `model.Action`).
+/// A moderation action.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Action {
     pub id: String,
@@ -155,7 +155,7 @@ pub struct Action {
     pub created_at: DateTime<Utc>,
 }
 
-/// A banned identity value, stored as its keyed hash (Go `model.BanEntry`).
+/// A banned identity value, stored as its keyed hash.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BanEntry {
     pub id: String,

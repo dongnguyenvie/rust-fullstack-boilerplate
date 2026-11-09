@@ -1,4 +1,4 @@
-//! `adminBanEntries` (Go `biz/ban_list.go`, MOD-22): the ban list, newest first.
+//! `adminBanEntries` (MOD-22): the ban list, newest first.
 
 use std::collections::HashMap;
 

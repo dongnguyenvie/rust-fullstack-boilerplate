@@ -6,7 +6,7 @@
 //! - [`extract`]: [`Json`], [`Query`], [`Path`] whose rejections are problems (422
 //!   `VALIDATION_FAILED` with `errors`, or the transport code of the status).
 //! - [`guard`]: [`MemberAuth`] / [`AdminAuth`] extractors over [`Guards`], whose validators are
-//!   bound after the modules are built (Go `middleware.Guards`).
+//!   bound after the modules are built.
 //! - [`context`]: [`RequestContext`] (request id, client IP, user agent) and its middleware.
 //! - [`middleware`]: access log, request deadline, panic catch, CORS, the 404 / 405 fallbacks.
 //! - [`health`]: `/healthz` (in the contract) and `/readyz` ([`Readiness`], outside it).

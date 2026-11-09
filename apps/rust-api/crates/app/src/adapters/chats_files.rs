@@ -1,4 +1,4 @@
-//! `rb_mod_chats` consumes the files module (ENG-583, Go `adapters_chats.go`).
+//! `rb_mod_chats` consumes the files module (ENG-583).
 
 use std::sync::Arc;
 use std::time::Duration;

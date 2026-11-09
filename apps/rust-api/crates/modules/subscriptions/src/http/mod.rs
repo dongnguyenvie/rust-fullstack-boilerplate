@@ -29,7 +29,7 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         ))
         .routes(routes!(verify_play_purchase::verify_play_purchase))
         .routes(routes!(restore_purchases::restore_purchases))
-        // The plain webhooks: not in the contract, like Go's `RegisterWebhooks`.
+        // The plain webhooks: not in the contract.
         .route("/webhooks/app-store", post(webhooks::app_store))
         .route("/webhooks/google-play", post(webhooks::google_play))
         // gen:operations

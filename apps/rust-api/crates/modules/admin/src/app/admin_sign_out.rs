@@ -5,7 +5,7 @@ use super::shared::Audit;
 use crate::domain::{ACTION_SIGN_OUT, Caller, StaffToken};
 
 impl UseCases {
-    /// Ends the current staff session (Go `SignOut.Run`).
+    /// Ends the current staff session.
     pub async fn admin_sign_out(&self, caller: &Caller, me: &StaffToken) -> Result<(), AppError> {
         self.repo
             .revoke_session(self.db.conn(), &me.session_id, self.clock.now())

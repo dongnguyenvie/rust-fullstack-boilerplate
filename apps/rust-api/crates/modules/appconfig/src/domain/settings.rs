@@ -1,8 +1,8 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
-/// The single settings row (table `app_configs`) as the use cases and the cache see it (Go
-/// `model.Snapshot`). `Serialize` / `Deserialize` because it is cached as JSON.
+/// The single settings row (table `app_configs`) as the use cases and the cache see it. `Serialize`
+/// / `Deserialize` because it is cached as JSON.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {

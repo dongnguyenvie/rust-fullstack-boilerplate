@@ -1,5 +1,4 @@
-//! `adminSignOut`: `POST /v1/admin/auth/sign-out`, also while the password must change (Go
-//! `h.signOut`).
+//! `adminSignOut`: `POST /v1/admin/auth/sign-out`, also while the password must change.
 
 use std::sync::Arc;
 

@@ -1,5 +1,4 @@
-//! The listeners of the module (Go `biz/on_signed_out.go`, `on_user_gone.go`,
-//! `on_user_purged.go`). Deletes are idempotent, so a redelivery is harmless.
+//! The listeners of the module. Deletes are idempotent, so a redelivery is harmless.
 
 use rb_infra_queue::JobResult;
 

@@ -1,5 +1,5 @@
-//! Postgres implementation of [`DeliveryRepository`] (Go `storage/deliveries.go`): the table
-//! `campaign_deliveries` and the consent / suppression reads of the audience.
+//! Postgres implementation of [`DeliveryRepository`]: the table `campaign_deliveries` and the
+//! consent / suppression reads of the audience.
 
 use std::collections::HashSet;
 

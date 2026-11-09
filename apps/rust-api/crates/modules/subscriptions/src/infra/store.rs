@@ -1,4 +1,4 @@
-//! Postgres implementation of [`Repository`] (Go `storage/`).
+//! Postgres implementation of [`Repository`].
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -26,7 +26,7 @@ const ENT_COLUMNS: &str = "id::text AS id, user_id::text AS user_id, plan, \
 const NOTIFICATION_COLUMNS: &str = "id::text AS id, store, notification_id, type, subtype, \
     payload, received_at, processed_at, created_at";
 
-/// The current entitlement statuses (Go `current`).
+/// The current entitlement statuses.
 fn current() -> Vec<String> {
     [EntitlementStatus::Active, EntitlementStatus::Grace]
         .iter()

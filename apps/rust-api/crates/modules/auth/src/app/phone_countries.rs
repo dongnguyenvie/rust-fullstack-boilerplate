@@ -1,5 +1,5 @@
-//! The SMS countries (Go `biz/phone_countries.go` and `biz/parse_phone.go`, ACC-150, ACC-151):
-//! the phone pickers' list and the parse of a typed number, on libphonenumber's metadata.
+//! The SMS countries (ACC-150, ACC-151): the phone pickers' list and the parse of a typed number,
+//! on libphonenumber's metadata.
 
 use phonenumber::Mode;
 use phonenumber::country::Id;
@@ -10,7 +10,7 @@ use rb_mod_auth_port::ParsedPhone;
 use super::UseCases;
 use crate::domain::{invalid_phone, phone_country_not_allowed};
 
-/// A country the phone pickers offer (Go `PhoneCountry`).
+/// A country the phone pickers offer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhoneCountry {
     /// ISO 3166-1 alpha-2.
@@ -20,13 +20,13 @@ pub struct PhoneCountry {
 }
 
 impl UseCases {
-    /// `SMS_ALLOWED_COUNTRIES` with their calling codes (Go `PhoneCountries`).
+    /// `SMS_ALLOWED_COUNTRIES` with their calling codes.
     pub fn phone_countries(&self) -> Vec<PhoneCountry> {
         self.allowed_countries()
             .iter()
             .map(|code| PhoneCountry {
                 code: code.clone(),
-                // Go `GetCountryCodeForRegion` answers 0 for an unknown region.
+                // An unknown region has country code 0.
                 dial_code: DATABASE
                     .by_id(code.as_str())
                     .map_or(0, |m| m.country_code())
@@ -35,7 +35,7 @@ impl UseCases {
             .collect()
     }
 
-    /// The allowed countries; empty config means `VN` (Go `allowedCountries`).
+    /// The allowed countries; empty config means `VN`.
     pub(crate) fn allowed_countries(&self) -> Vec<String> {
         if self.settings.allowed_countries.is_empty() {
             vec!["VN".to_owned()]
@@ -44,9 +44,9 @@ impl UseCases {
         }
     }
 
-    /// Reads what the client typed (Go `ParsePhone`); `country` is the picked country, used when
-    /// the text has no `+`. A number that does not parse or is not valid is `INVALID_PHONE`, one
-    /// of a country not allowed `PHONE_COUNTRY_NOT_ALLOWED`.
+    /// Reads what the client typed; `country` is the picked country, used when the text has no `+`.
+    /// A number that does not parse or is not valid is `INVALID_PHONE`, one of a country not
+    /// allowed `PHONE_COUNTRY_NOT_ALLOWED`.
     pub fn parse_phone(&self, raw: &str, country: &str) -> Result<ParsedPhone, AppError> {
         let region: Option<Id> = country.to_uppercase().parse().ok();
         let num = phonenumber::parse(region, raw.trim()).map_err(|_| invalid_phone())?;

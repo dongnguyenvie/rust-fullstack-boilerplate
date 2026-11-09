@@ -1,4 +1,4 @@
-//! `adminSetAccountRole`: `PUT /v1/admin/accounts/{id}/role` (Go `h.setAccountRole`).
+//! `adminSetAccountRole`: `PUT /v1/admin/accounts/{id}/role`.
 
 use std::sync::Arc;
 

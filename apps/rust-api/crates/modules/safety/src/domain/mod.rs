@@ -1,5 +1,5 @@
 //! Entities and rules of the safety module (no IO): blocks, reports, flags, the evidence documents,
-//! limits and refusals (Go `model/`).
+//! limits and refusals.
 
 pub mod constants;
 pub mod errors;

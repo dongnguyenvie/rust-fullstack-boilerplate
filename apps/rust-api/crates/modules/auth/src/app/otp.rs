@@ -1,6 +1,6 @@
-//! The OTP challenge engine (Go `biz/otp.go`, ACC-1..11, ACC-152..154): issuing a code (cooldown,
-//! the caller's limits, one open challenge per subject) and checking it (attempts, single use).
-//! Challenges live in the cache under Go's keys, so a code issued by either API verifies on either.
+//! The OTP challenge engine (ACC-1..11, ACC-152..154): issuing a code (cooldown, the caller's
+//! limits, one open challenge per subject) and checking it (attempts, single use). Challenges live
+//! in the cache.
 
 use std::future::Future;
 use std::time::Duration;
@@ -17,26 +17,26 @@ use crate::domain::{
     PUBLIC_RATE_WINDOW, otp_cooldown, otp_expired, otp_invalid, otp_locked, otp_rate_limited,
 };
 
-/// Digits of a code (Go `OTPCodeLength`).
+/// Digits of a code.
 pub(crate) const OTP_CODE_LENGTH: usize = 6;
-/// A challenge lives this long (Go `OTPTTL`).
+/// A challenge lives this long.
 pub(crate) const OTP_TTL: Duration = Duration::from_secs(10 * 60);
-/// Wrong codes before the challenge locks (Go `OTPMaxAttempts`).
+/// Wrong codes before the challenge locks.
 pub(crate) const OTP_MAX_ATTEMPTS: i64 = 5;
-/// The wait between two codes for one subject (Go `OTPResendCooldown`).
+/// The wait between two codes for one subject.
 pub(crate) const OTP_RESEND_COOLDOWN: Duration = Duration::from_secs(60);
-/// Email codes per address and day (Go `OTPPerEmailPerDay`).
+/// Email codes per address and day.
 pub(crate) const OTP_PER_EMAIL_PER_DAY: u32 = 10;
-/// Email codes per client address and hour (Go `OTPPerIPPerHour`).
+/// Email codes per client address and hour.
 pub(crate) const OTP_PER_IP_PER_HOUR: u32 = 30;
-/// SMS-pumping caps of phone OTP (Go `SMS*Cap`, ACC-153).
+/// SMS-pumping caps of phone OTP (ACC-153).
 pub(crate) const SMS_NUMBER_DAILY_CAP: u32 = 5;
 pub(crate) const SMS_IP_HOURLY_CAP: u32 = 10;
 pub(crate) const SMS_IP_DAILY_CAP: u32 = 30;
 pub(crate) const SMS_PREFIX_HOURLY_CAP: u32 = 60;
 pub(crate) const SMS_PREFIX_DAILY_CAP: u32 = 300;
 pub(crate) const SMS_COUNTRY_DAILY_CAP: u32 = 2000;
-/// Hits per client address and window of a public sign-in operation (Go `PublicRateLimit`).
+/// Hits per client address and window of a public sign-in operation.
 pub(crate) const PUBLIC_RATE_LIMIT: u32 = 10;
 
 pub(crate) const HOUR: Duration = Duration::from_secs(60 * 60);
@@ -61,13 +61,13 @@ pub(crate) fn cooldown_at(subject: &str) -> String {
     format!("otp:cdat:{}", sha256_hex(subject.as_bytes()))
 }
 
-/// `sha256` hex of a value, for the rate limit keys (Go `sha256Hex`).
+/// `sha256` hex of a value, for the rate limit keys.
 pub(crate) fn hashed(v: &str) -> String {
     sha256_hex(v.as_bytes())
 }
 
-/// One rate limit an OTP request consumes (Go `OtpLimit`). `alert_at` logs `sms_spike` once when
-/// the counter reaches it (ACC-154).
+/// One rate limit an OTP request consumes. `alert_at` logs `sms_spike` once when the counter
+/// reaches it (ACC-154).
 pub(crate) struct OtpLimit {
     pub key: String,
     pub rule: Rule,
@@ -107,7 +107,7 @@ impl OtpKind {
         }
     }
 
-    /// An email address has an `@`, an E.164 number never does (Go `otpKindOf`).
+    /// An email address has an `@`, an E.164 number never does.
     fn of(subject: &str) -> Self {
         if subject.contains('@') {
             Self::Email
@@ -117,7 +117,7 @@ impl OtpKind {
     }
 }
 
-/// The cached challenge, in Go's JSON (`email` holds the subject of either kind).
+/// The cached challenge as JSON (`email` holds the subject of either kind).
 #[derive(Serialize, Deserialize)]
 struct StoredChallenge {
     #[serde(rename = "email")]
@@ -127,7 +127,7 @@ struct StoredChallenge {
     hash: String,
 }
 
-/// Whole seconds, rounded up (Go `seconds`).
+/// Whole seconds, rounded up.
 pub(crate) fn seconds(d: Duration) -> u64 {
     d.as_secs() + u64::from(d.subsec_nanos() > 0)
 }
@@ -313,9 +313,9 @@ impl UseCases {
         Ok(())
     }
 
-    /// Counts a call of a public sign-in operation from the client address (Go `public`, key
-    /// `rl:member.<op>:ip:<sha256>`, 10 per 10 minutes): the wait before the next allowed call
-    /// when refused. A limiter error lets the call through (fail open).
+    /// Counts a call of a public sign-in operation from the client address (key
+    /// `rl:member.<op>:ip:<sha256>`, 10 per 10 minutes): the wait before the next allowed call when
+    /// refused. A limiter error lets the call through (fail open).
     pub async fn public_retry_after(&self, operation: &str, ip: &str) -> Option<Duration> {
         let key = format!("rl:member.{operation}:ip:{}", hashed(ip));
         let rule = Rule {
@@ -333,7 +333,7 @@ impl UseCases {
     }
 }
 
-/// A uniformly random code of [`OTP_CODE_LENGTH`] digits, zero padded (Go `newCode`).
+/// A uniformly random code of [`OTP_CODE_LENGTH`] digits, zero padded.
 fn new_code() -> String {
     let n: u32 = rand::random_range(0..1_000_000);
     format!("{n:0width$}", width = OTP_CODE_LENGTH)
@@ -469,14 +469,14 @@ mod tests {
     async fn hash_is_go_hmac() {
         let h = Harness::new();
         let (id, code) = issue(&h, "a@x.io", &[]).await.unwrap();
-        // Go: hex(HMAC-SHA256(secret, challengeId+code)); the stored hash is that value
+        // hex(HMAC-SHA256(secret, challengeId+code)); the stored hash is that value
         let want = hmac_sha256_hex(b"secret", format!("{id}{code}").as_bytes());
         let raw = h.cache.get(&challenge_key(&id)).await.unwrap().unwrap();
         let v: serde_json::Value = serde_json::from_slice(&raw).unwrap();
         assert_eq!(v["hash"], want);
         assert_eq!(v["kind"], "EMAIL");
         assert_eq!(v["email"], "a@x.io");
-        // a Go-issued challenge (same JSON shape, kind PHONE) verifies
+        // a challenge in the stored JSON shape (kind PHONE) verifies
         let go_id = "01GOCHALLENGE";
         let go = serde_json::json!({"email":"+84900000001","kind":"PHONE","hash":hmac_sha256_hex(b"secret", format!("{go_id}123456").as_bytes())});
         h.cache

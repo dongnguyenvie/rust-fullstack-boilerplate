@@ -1,4 +1,4 @@
-//! The objects the operations answer and accept (Go `transport/http/schemas.go`).
+//! The objects the operations answer and accept.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{DevicePlatform, Locale, SupportCategory, SupportRequestStatus};

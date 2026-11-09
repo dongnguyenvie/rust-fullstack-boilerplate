@@ -1,6 +1,5 @@
-//! The sqlx side of the staff account changes (Go `storage/accounts.go`: List, Create, SetRole,
-//! Disable, Enable, ResetTotp, CountOtherActiveAdmins). Ids are bound as text and cast to uuid; a
-//! malformed id finds nothing.
+//! The sqlx side of the staff account changes (List, Create, SetRole, Disable, Enable, ResetTotp,
+//! CountOtherActiveAdmins). Ids are bound as text and cast to uuid; a malformed id finds nothing.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

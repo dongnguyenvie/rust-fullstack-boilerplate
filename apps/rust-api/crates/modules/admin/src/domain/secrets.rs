@@ -1,22 +1,22 @@
-//! Refresh tokens and recovery codes (Go `biz/token.go`).
+//! Refresh tokens and recovery codes.
 
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use rb_infra_security::sha256_hex;
 
-/// A refresh token: 32 random bytes, base64url without padding (Go `randomToken`).
+/// A refresh token: 32 random bytes, base64url without padding.
 pub fn new_refresh_token() -> String {
     let mut b = [0u8; 32];
     rand::fill(&mut b[..]);
     URL_SAFE_NO_PAD.encode(b)
 }
 
-/// The stored hash of a refresh token (Go `refreshHash`).
+/// The stored hash of a refresh token.
 pub fn refresh_hash(token: &str) -> String {
     sha256_hex(token.as_bytes())
 }
 
-/// A recovery code `xxxxx-xxxxx` of 5 random bytes in hex (Go `newRecoveryCode`).
+/// A recovery code `xxxxx-xxxxx` of 5 random bytes in hex.
 pub fn new_recovery_code() -> String {
     let mut b = [0u8; 5];
     rand::fill(&mut b[..]);
@@ -25,7 +25,7 @@ pub fn new_recovery_code() -> String {
 }
 
 /// The stored hash of a recovery code: dashes and whitespace (space, tab, newline) removed, lower
-/// case, SHA-256 hex (Go `recoveryHash`).
+/// case, SHA-256 hex.
 pub fn recovery_hash(code: &str) -> String {
     let norm: String = code
         .chars()
@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn hashes_match_go() {
-        // Go: sha256 hex of the lower-cased code without dashes and white space
+        // sha256 hex of the lower-cased code without dashes and white space
         let want = sha256_hex(b"abcde12345");
         assert_eq!(recovery_hash("abcde-12345"), want);
         assert_eq!(recovery_hash("ABCDE-12345"), want);

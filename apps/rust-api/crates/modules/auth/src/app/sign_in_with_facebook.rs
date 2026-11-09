@@ -6,7 +6,7 @@ use super::UseCases;
 use super::sign_in::{SignInContext, VerifiedSignIn};
 
 impl UseCases {
-    /// Signs in with a Facebook token of either kind (Go `SignInWithFacebook`, ACC-170..174).
+    /// Signs in with a Facebook token of either kind (ACC-170..174).
     pub async fn sign_in_with_facebook(
         &self,
         token: &str,

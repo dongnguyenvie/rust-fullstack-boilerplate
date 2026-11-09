@@ -1,4 +1,4 @@
-//! `rb_kernel_db`: the database kernel of the Rust API (ENG-586, mirrors Go `common/dbtx`, ENG-489).
+//! `rb_kernel_db`: the database kernel of the Rust API (ENG-586, ENG-489).
 //!
 //! - [`Db`]: the sqlx Postgres pool, built lazily from [`DbOptions`] so a process that never
 //!   queries (`/healthz`, `rb_bin_cli openapi`) needs no database.
@@ -9,8 +9,8 @@
 //!   spawned once after the outermost commit, discarded by a rollback.
 //! - [`Conn`]: what a repository method that may run inside or outside a transaction takes: the
 //!   pool or the open transaction's connection, never both. Inside a transaction there is no way
-//!   to reach the pool through it, so nothing asks for a second connection (the Go pool-freeze
-//!   lesson).
+//!   to reach the pool through it, so nothing asks for a second connection (a
+//!   pool freeze).
 //! - [`first`], [`DbError`] and [`map_constraint`]: one optional row, and the constraint name of a
 //!   unique / foreign key / check violation turned into the caller's error (an `AppError`).
 //! - [`MIGRATOR`], [`migrate_up`] and [`status`]: the sqlx migrations of `apps/rust-api/migrations`

@@ -1,5 +1,4 @@
-//! What the sign-in steps share (Go `biz/challenge.go`, `session.go`, `audit.go`, `account.go`,
-//! `token.go` and the `limit` rate rule of `transport/http/routes.go`).
+//! What the sign-in steps share.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,7 +19,7 @@ use crate::domain::{
     verify_code,
 };
 
-/// The public sign-in steps limited per client IP, one minute windows (Go `h.limit`).
+/// The public sign-in steps limited per client IP, one minute windows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RateKey {
     SignIn,
@@ -58,8 +57,8 @@ pub(super) struct Audit {
 }
 
 impl UseCases {
-    /// How long the caller waits before `key` may be called again from `ip`; `None` when allowed
-    /// or when the limiter is down (fail open, as Go).
+    /// How long the caller waits before `key` may be called again from `ip`; `None` when allowed or
+    /// when the limiter is down (fail open).
     pub async fn retry_after(&self, key: RateKey, ip: &str) -> Option<Duration> {
         let k = format!("rl:admin:{}:{ip}", key.key());
         let rule = Rule {
@@ -76,8 +75,8 @@ impl UseCases {
         }
     }
 
-    /// Writes an admin-account audit row in its own transaction (Go `recordAudit`): the error is
-    /// logged and returned as `INTERNAL`; sign-in steps ignore it.
+    /// Writes an admin-account audit row in its own transaction: the error is logged and returned
+    /// as `INTERNAL`; sign-in steps ignore it.
     pub(super) async fn record_audit(&self, caller: &Caller, a: Audit) -> Result<(), AppError> {
         let event = AuditEvent {
             actor_id: a.actor_id.as_deref().and_then(|s| s.parse().ok()),
@@ -117,8 +116,7 @@ impl UseCases {
             .map_err(AppError::internal)
     }
 
-    /// Verifies a password off the async workers; a malformed hash is a mismatch (Go ignores the
-    /// error).
+    /// Verifies a password off the async workers; a malformed hash is a mismatch.
     pub(super) async fn verify_password(&self, password: &str, hash: &str) -> bool {
         let h: Arc<dyn Hasher> = self.hasher.clone();
         let (p, e) = (password.to_owned(), hash.to_owned());
@@ -140,7 +138,7 @@ impl UseCases {
             .clone()
     }
 
-    /// `ADMIN_LOCKED` while the account is locked (Go `assertNotLocked`).
+    /// `ADMIN_LOCKED` while the account is locked.
     pub(super) fn assert_not_locked(&self, a: &Account) -> Result<(), AppError> {
         match a.locked_at(self.clock.now()) {
             Some(until) => Err(locked(until)),
@@ -148,8 +146,8 @@ impl UseCases {
         }
     }
 
-    /// Counts a failed password or code; the fifth inside the window locks the account (Go
-    /// `registerFailure`, ACC-83). Returns the error to answer.
+    /// Counts a failed password or code; the fifth inside the window locks the account (ACC-83).
+    /// Returns the error to answer.
     pub(super) async fn register_failure(
         &self,
         caller: &Caller,
@@ -202,7 +200,7 @@ impl UseCases {
         }
     }
 
-    /// A five-minute challenge for `purpose` (Go `signChallenge`).
+    /// A five-minute challenge for `purpose`.
     pub(super) fn sign_challenge(
         &self,
         admin_id: &str,
@@ -216,8 +214,7 @@ impl UseCases {
         Ok(t.value)
     }
 
-    /// The active account of a challenge issued for `purpose`, or `CHALLENGE_EXPIRED` (Go
-    /// `adminForChallenge`).
+    /// The active account of a challenge issued for `purpose`, or `CHALLENGE_EXPIRED`.
     pub(super) async fn admin_for_challenge(
         &self,
         challenge: &str,
@@ -234,7 +231,7 @@ impl UseCases {
     }
 
     /// Whether `code` matches the encrypted `secret_enc` at a step not used yet, and claims that
-    /// step (Go `checkTotp`: ACC-82 replay guard).
+    /// step (ACC-82 replay guard).
     pub(super) async fn claim_code(
         &self,
         admin_id: &str,
@@ -254,7 +251,7 @@ impl UseCases {
             .await?)
     }
 
-    /// Opens a 12-hour session and signs the access token (Go `startSession`).
+    /// Opens a 12-hour session and signs the access token.
     pub(super) async fn start_session(
         &self,
         caller: &Caller,
@@ -300,7 +297,7 @@ impl UseCases {
         })
     }
 
-    /// A 15-minute staff access token for the session (Go `signAccess`).
+    /// A 15-minute staff access token for the session.
     pub(super) fn access_token(
         &self,
         admin_id: &str,

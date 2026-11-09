@@ -66,7 +66,7 @@ impl Repository for FakeRepo {
     ) -> Result<Vec<String>, DbError> {
         let mut all = self.sessions.lock().unwrap();
         all.push(row.clone());
-        // the oldest live sessions over `max` are revoked (Go: max_sessions)
+        // the oldest live sessions over `max` are revoked
         let mut live: Vec<usize> = (0..all.len())
             .filter(|&i| all[i].user_id == row.user_id && all[i].revoked_at.is_none())
             .collect();

@@ -1,5 +1,5 @@
 //! Entities and rules of the notifications module (no IO): push tokens, the per-type toggles, the
-//! localized push text, limits, refusals, job names and payloads (Go `model/`).
+//! localized push text, limits, refusals, job names and payloads.
 
 pub mod campaign;
 pub mod constants;

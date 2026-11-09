@@ -15,7 +15,7 @@ pub struct CreatePhotoUploadInput {
     pub size_bytes: i64,
 }
 
-/// What `createPhotoUpload` returns (Go `biz.MediaUpload`).
+/// What `createPhotoUpload` returns.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreatePhotoUpload {
     pub upload_id: String,

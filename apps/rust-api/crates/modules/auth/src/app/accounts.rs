@@ -1,6 +1,5 @@
-//! The provider the users module consumes (Go `port.Accounts`): start a session, revoke every
-//! session, the consent check, the restore token and the codes of the contact change flows
-//! (RB-3.6 and RB-3.7 adapt it).
+//! The provider the users module consumes: start a session, revoke every session, the consent
+//! check, the restore token and the codes of the contact change flows (RB-3.6 and RB-3.7 adapt it).
 
 use std::sync::Arc;
 
@@ -34,7 +33,7 @@ impl AccountsProvider {
         self.cases.consents.has(user_id).await
     }
 
-    /// Opens a session for a member (restore after deletion, ACC-62; Go `StartSession`).
+    /// Opens a session for a member (restore after deletion, ACC-62).
     pub async fn start_session(
         &self,
         user_id: &str,
@@ -64,8 +63,8 @@ impl AccountsProvider {
         self.cases.revoke_all_sessions(user_id).await
     }
 
-    /// Issues a single-use restore token for the member, valid [`RESTORE_TOKEN_TTL`] (Go
-    /// `issueRestoreToken`, ACC-62); the sign-in refusals of RB-3.4 hand it out.
+    /// Issues a single-use restore token for the member, valid [`RESTORE_TOKEN_TTL`] (ACC-62); the
+    /// sign-in refusals of RB-3.4 hand it out.
     pub async fn issue_restore_token(&self, user_id: &str) -> Result<String, AppError> {
         let token = new_opaque_token();
         self.cases
@@ -76,8 +75,7 @@ impl AccountsProvider {
         Ok(token)
     }
 
-    /// The member id of a restore token, burning it; `None` when unknown, expired or used (Go
-    /// `RedeemRestoreToken`).
+    /// The member id of a restore token, burning it; `None` when unknown, expired or used.
     pub async fn redeem_restore_token(&self, token: &str) -> Result<Option<String>, AppError> {
         let cache = &self.cases.cache;
         let Some(raw) = cache
@@ -101,7 +99,7 @@ impl AccountsProvider {
         Ok(Some(String::from_utf8_lossy(&raw).into_owned()))
     }
 
-    /// Mails a code to an address (Go `RequestEmailOtp`; the email change flow, ACC-155).
+    /// Mails a code to an address (the email change flow, ACC-155).
     pub async fn request_email_otp(
         &self,
         email: &str,
@@ -111,7 +109,7 @@ impl AccountsProvider {
         self.cases.request_email_otp(email, locale, ip).await
     }
 
-    /// The verified email of an email challenge, burning it (Go `VerifyOtp.Email`).
+    /// The verified email of an email challenge, burning it.
     pub async fn verify_email_otp(
         &self,
         challenge_id: &str,
@@ -120,12 +118,12 @@ impl AccountsProvider {
         self.cases.verify_email_code(challenge_id, code).await
     }
 
-    /// Parses a typed number (Go `ParsePhone`, ACC-150, ACC-151).
+    /// Parses a typed number (ACC-150, ACC-151).
     pub fn parse_phone(&self, raw: &str, country: &str) -> Result<ParsedPhone, AppError> {
         self.cases.parse_phone(raw, country)
     }
 
-    /// Texts a code to a parsed number (Go `RequestPhoneOtp`; the phone change flow, ACC-157).
+    /// Texts a code to a parsed number (the phone change flow, ACC-157).
     pub async fn request_phone_otp(
         &self,
         phone: &ParsedPhone,
@@ -135,7 +133,7 @@ impl AccountsProvider {
         self.cases.request_phone_otp(phone, locale, ip).await
     }
 
-    /// The verified E.164 number of a phone challenge, burning it (Go `VerifyOtp.Phone`).
+    /// The verified E.164 number of a phone challenge, burning it.
     pub async fn verify_phone_otp(
         &self,
         challenge_id: &str,
@@ -144,8 +142,7 @@ impl AccountsProvider {
         self.cases.verify_phone_code(challenge_id, code).await
     }
 
-    /// Texts the old number that the account moved (Go `SendPhoneChangedNotice`, ACC-158); best
-    /// effort.
+    /// Texts the old number that the account moved (ACC-158); best effort.
     pub async fn send_phone_changed_notice(
         &self,
         previous_e164: &str,
@@ -173,8 +170,8 @@ fn user_identity(i: Identity) -> UserIdentity {
     }
 }
 
-/// A unique violation of `identities` is the member-facing `IDENTITY_IN_USE` (Go
-/// `ErrIdentityConflict`); calls join the transaction `conn` belongs to.
+/// A unique violation of `identities` is the member-facing `IDENTITY_IN_USE`; calls join the
+/// transaction `conn` belongs to.
 fn conflict(e: rb_kernel_db::DbError) -> AppError {
     if e.constraint_kind() == Some(ConstraintKind::Unique) {
         identity_in_use()
@@ -183,7 +180,7 @@ fn conflict(e: rb_kernel_db::DbError) -> AppError {
     }
 }
 
-/// The identity tables the users module reads and writes (Go `port.UsersReads`, RB-3.6).
+/// The identity tables the users module reads and writes (RB-3.6).
 impl AccountsProvider {
     /// The identities of a member, oldest first.
     pub async fn identities(
@@ -204,7 +201,7 @@ impl AccountsProvider {
         Ok(self.cases.repo.user_ids_by_subject(conn, subject).await?)
     }
 
-    /// The member's live sessions, most recently used first (admin detail, Go `ActiveSessions`).
+    /// The member's live sessions, most recently used first (admin detail).
     pub async fn active_sessions(
         &self,
         conn: Conn<'_>,

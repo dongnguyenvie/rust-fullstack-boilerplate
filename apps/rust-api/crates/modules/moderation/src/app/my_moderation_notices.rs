@@ -1,4 +1,4 @@
-//! `myModerationNotices` (Go `biz/notices.go`, MOD-20): the member's unacknowledged warnings.
+//! `myModerationNotices` (MOD-20): the member's unacknowledged warnings.
 
 use rb_kernel_core::AppError;
 

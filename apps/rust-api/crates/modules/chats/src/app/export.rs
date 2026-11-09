@@ -19,7 +19,7 @@ pub struct ExportMessage {
 }
 
 impl ExportMessage {
-    /// The row of `messages.json`, keys as Go (`recipientId` is left out).
+    /// The row of `messages.json` (`recipientId` is left out).
     pub fn row(&self) -> Value {
         json!({
             "id": self.id,
@@ -78,7 +78,7 @@ mod tests {
             out.iter()
                 .all(|m| m.recipient_id == hi && m.conversation_id == cid)
         );
-        // the row keeps Go's keys and leaves the recipient out
+        // the row leaves the recipient out
         let row = out[0].row();
         assert_eq!(row["id"], first.id);
         assert!(row.get("recipientId").is_none() && row.get("sentAt").is_some());

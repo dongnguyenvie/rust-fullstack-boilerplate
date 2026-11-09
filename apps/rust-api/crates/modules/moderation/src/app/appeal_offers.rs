@@ -1,4 +1,4 @@
-//! The appeal offers of a refused sign-in, for auth (Go `biz/appeal_offers.go`, MOD-80, MOD-81).
+//! The appeal offers of a refused sign-in, for auth (MOD-80, MOD-81).
 
 use std::sync::Arc;
 

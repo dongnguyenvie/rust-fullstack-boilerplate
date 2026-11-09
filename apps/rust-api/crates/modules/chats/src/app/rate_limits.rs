@@ -1,4 +1,4 @@
-//! Rate limits (CHA-30, CHA-31, CHA-126). Keys and windows are Go's; a limiter error lets the call
+//! Rate limits (CHA-30, CHA-31, CHA-126). A limiter error lets the call
 //! through (fail open).
 
 use std::time::Duration;

@@ -1,6 +1,6 @@
-//! The sign-in flow the verify and provider use cases share (Go `biz/sign_in.go`): the ban list
-//! (ACC-70), finding, linking (ACC-15) or creating (ACC-10) the member, the session and the consent
-//! standing. RB-3.5 signs provider identities through [`UseCases::sign_in`] too.
+//! The sign-in flow the verify and provider use cases share: the ban list (ACC-70), finding,
+//! linking (ACC-15) or creating (ACC-10) the member, the session and the consent standing. RB-3.5
+//! signs provider identities through [`UseCases::sign_in`] too.
 
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use rb_infra_observability::analytics::Props;
@@ -17,7 +17,7 @@ use crate::domain::{
     invalid_id_token, new_opaque_token, non_empty, phone_user_email, restore_key, to_auth_user,
 };
 
-/// The consent, device and client of a sign-in (Go `SignInContext`).
+/// The consent, device and client of a sign-in.
 #[derive(Debug, Clone)]
 pub struct SignInContext {
     pub consent: Option<LegalVersions>,
@@ -25,7 +25,7 @@ pub struct SignInContext {
     pub meta: ClientMeta,
 }
 
-/// A verified identity to sign in (Go `verifiedSignIn`).
+/// A verified identity to sign in.
 #[derive(Debug, Clone)]
 pub(crate) struct VerifiedSignIn {
     pub provider: AuthProvider,
@@ -36,7 +36,7 @@ pub(crate) struct VerifiedSignIn {
 }
 
 impl VerifiedSignIn {
-    /// A checked provider token to sign in (Go `fromVerified`).
+    /// A checked provider token to sign in.
     pub(crate) fn from_identity(
         provider: AuthProvider,
         v: rb_mod_auth_port::VerifiedIdentity,
@@ -82,19 +82,19 @@ impl From<CreateAuthMemberError> for Resolve {
     }
 }
 
-/// `google:<sub>` / `apple:<sub>` / `facebook:<id>` (Go `providerSubject`, ACC-70).
+/// `google:<sub>` / `apple:<sub>` / `facebook:<id>` (ACC-70).
 fn provider_subject(p: AuthProvider, subject: &str) -> String {
     format!("{}:{subject}", p.as_str().to_lowercase())
 }
 
-/// A time as Go writes it in JSON (RFC 3339, UTC).
+/// A time in JSON (RFC 3339, UTC).
 fn wire_time(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
 }
 
 impl UseCases {
-    /// Signs a verified identity in (Go `signer.signIn`): refused when on the ban list, otherwise
-    /// the member found, linked or created, and a new session.
+    /// Signs a verified identity in: refused when on the ban list, otherwise the member found,
+    /// linked or created, and a new session.
     pub(crate) async fn sign_in(
         &self,
         v: &VerifiedSignIn,
@@ -304,8 +304,7 @@ impl UseCases {
         Ok(())
     }
 
-    /// `ACCOUNT_PENDING_DELETION` with a restore token for `restoreAccount` (Go `refuseDeleted`,
-    /// ACC-62).
+    /// `ACCOUNT_PENDING_DELETION` with a restore token for `restoreAccount` (ACC-62).
     async fn refuse_deleted(&self, m: &AuthMember, now: DateTime<Utc>) -> AppError {
         let grace = TimeDelta::days(DELETION_GRACE_DAYS);
         let purge_at = m
@@ -331,8 +330,7 @@ impl UseCases {
     }
 }
 
-/// Adds the appeal offer to a refusal (Go `withAppeal`, MOD-81); a failed lookup leaves the bare
-/// refusal.
+/// Adds the appeal offer to a refusal (MOD-81); a failed lookup leaves the bare refusal.
 fn with_appeal(refusal: AppError, offer: Result<AppealOffer, AppError>) -> AppError {
     match offer {
         Ok(o) => refusal

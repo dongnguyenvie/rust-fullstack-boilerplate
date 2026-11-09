@@ -1,4 +1,4 @@
-//! The sqlx repository of `daily_metrics` (Go `storage/daily_metrics.go`).
+//! The sqlx repository of `daily_metrics`.
 
 use std::collections::BTreeMap;
 
@@ -24,7 +24,7 @@ struct Row {
 
 impl From<Row> for StoredMetric {
     fn from(r: Row) -> Self {
-        // Like Go, a dimensions value that is not a string map reads as empty.
+        // A dimensions value that is not a string map reads as empty.
         let dimensions: BTreeMap<String, String> =
             serde_json::from_value(r.dimensions).unwrap_or_default();
         Self {

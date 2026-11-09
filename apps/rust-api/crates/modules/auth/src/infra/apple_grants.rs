@@ -1,4 +1,4 @@
-//! The Apple grant columns of `identities` (Go `storage/identities.go` `SetAppleGrant`).
+//! The Apple grant columns of `identities`.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

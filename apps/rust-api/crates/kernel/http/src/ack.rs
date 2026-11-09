@@ -1,5 +1,5 @@
-//! The plain `{ ok }` acknowledgement several modules answer (Go `OkOutput`): one schema, so the
-//! contract names it once.
+//! The plain `{ ok }` acknowledgement several modules answer: one schema, so the contract names it
+//! once.
 
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -17,7 +17,7 @@ impl OkOutputBody {
     }
 }
 
-// The `{ ok }` acknowledgement Go names `OKOutputBody` (push tokens, marketing unsubscribe, campaign
+// The `{ ok }` acknowledgement named `OKOutputBody` (push tokens, marketing unsubscribe, campaign
 // test send): a second schema beside `OkOutputBody`, kept so the contract matches.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]

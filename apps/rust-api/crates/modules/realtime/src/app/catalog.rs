@@ -1,4 +1,4 @@
-//! The catalog of the event types the modules push (Go `biz.Catalog`).
+//! The catalog of the event types the modules push.
 
 use std::collections::HashSet;
 use std::sync::Arc;

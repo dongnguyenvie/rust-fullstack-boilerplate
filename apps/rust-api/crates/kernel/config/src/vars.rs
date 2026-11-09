@@ -90,7 +90,7 @@ impl<'a> Reader<'a> {
         self.vars.is_set(name)
     }
 
-    /// The value, or `default` when unset or empty (the Go loader's `envDefault` rule).
+    /// The value, or `default` when unset or empty.
     pub fn string(&self, name: &'static str, default: &str) -> String {
         match self.vars.raw(name) {
             Some(v) if !v.is_empty() => v.to_string(),

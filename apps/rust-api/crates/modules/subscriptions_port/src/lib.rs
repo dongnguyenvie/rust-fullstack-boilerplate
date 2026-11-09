@@ -1,6 +1,6 @@
 //! `rb_mod_subscriptions_port`: what other modules may use of the subscriptions module (ENG-583):
-//! the event topics and payloads (Go `model/events.go`) and the DTOs of its providers (data
-//! export, admin section). A consumer never depends on `rb_mod_subscriptions`.
+//! the event topics and payloads and the DTOs of its providers (data export, admin section). A
+//! consumer never depends on `rb_mod_subscriptions`.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -11,8 +11,8 @@ pub const STARTED: &str = "subscriptions.started";
 /// Topic `subscriptions.ended`: a member went from a paid plan back to FREE (SUB-17).
 pub const ENDED: &str = "subscriptions.ended";
 
-/// The payload of `subscriptions.started` and `subscriptions.ended` (Go `SubscriptionEvent`):
-/// `plan` is the plan gained (started) or lost (ended). Delivery is at least once.
+/// The payload of `subscriptions.started` and `subscriptions.ended`: `plan` is the plan gained
+/// (started) or lost (ended). Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SubscriptionEvent {
@@ -22,7 +22,7 @@ pub struct SubscriptionEvent {
     pub store: Option<String>,
 }
 
-/// One store purchase in the member's data export (Go `ExportTransaction`, ACC-141).
+/// One store purchase in the member's data export (ACC-141).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportTransaction {
@@ -36,7 +36,7 @@ pub struct ExportTransaction {
     pub revoked_at: Option<DateTime<Utc>>,
 }
 
-/// One entitlement in the member's data export (Go `ExportEntitlement`).
+/// One entitlement in the member's data export.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportEntitlement {
@@ -46,16 +46,16 @@ pub struct ExportEntitlement {
     pub status: String,
 }
 
-/// The `subscriptions` file of the data export (Go `biz.Export`): purchases by `purchasedAt`,
-/// entitlements by `startsAt`.
+/// The `subscriptions` file of the data export: purchases by `purchasedAt`, entitlements by
+/// `startsAt`.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct SubscriptionsExport {
     pub transactions: Vec<ExportTransaction>,
     pub entitlements: Vec<ExportEntitlement>,
 }
 
-/// The `subscription` section of the admin member page (Go `AdminSubscription`): the current
-/// entitlement of any plan, `FREE` with nulls when there is none.
+/// The `subscription` section of the admin member page: the current entitlement of any plan, `FREE`
+/// with nulls when there is none.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminSubscription {

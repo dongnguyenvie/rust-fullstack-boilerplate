@@ -1,14 +1,14 @@
 //! `rb_mod_files_port`: what other modules may use of the files module: DTOs only (ENG-583). A
 //! consumer (support, chats, photos, users export) never depends on `rb_mod_files`; it declares the
 //! trait it needs in its own crate, and `rb_app` adapts `rb_mod_files::FilesProvider` to it in
-//! `adapters/<consumer>_files.rs` (Go `module/files/port/port.go`).
+//! `adapters/<consumer>_files.rs`.
 
 use std::collections::BTreeMap;
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{FileFeatureType, FileStatus};
 
-/// A file as other modules see it (Go `port.File`).
+/// A file as other modules see it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FileRef {
     pub id: String,
@@ -20,7 +20,7 @@ pub struct FileRef {
     pub size: i64,
 }
 
-/// What a consumer asks to presign (Go `port.PresignInput`).
+/// What a consumer asks to presign.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PresignRequest {
     pub filename: String,
@@ -29,7 +29,7 @@ pub struct PresignRequest {
     pub feature_type: FileFeatureType,
 }
 
-/// A presigned upload (Go `port.Upload`).
+/// A presigned upload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadRef {
     pub file: FileRef,

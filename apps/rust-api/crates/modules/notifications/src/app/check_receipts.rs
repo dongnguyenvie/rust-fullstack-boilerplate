@@ -1,5 +1,4 @@
-//! The run of `notifications.receipts` (Go `biz/check_receipts.go`, NTF-10): disables the tokens
-//! Expo reports as dead.
+//! The run of `notifications.receipts` (NTF-10): disables the tokens Expo reports as dead.
 
 use std::collections::HashMap;
 

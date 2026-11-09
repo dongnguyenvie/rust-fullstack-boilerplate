@@ -1,5 +1,5 @@
-//! What other modules read of chats (Go `port.Adapter`): built from `Deps` alone so the adapters of
-//! safety and notifications need no cycle (ENG-583).
+//! What other modules read of chats: built from `Deps` alone so the adapters of safety and
+//! notifications need no cycle (ENG-583).
 
 use std::sync::Arc;
 

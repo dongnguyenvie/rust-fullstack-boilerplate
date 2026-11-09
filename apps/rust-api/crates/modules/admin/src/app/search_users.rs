@@ -1,6 +1,5 @@
-//! What the member search and detail read of other modules (Go `admin/port`, ENG-567): the
-//! consumer traits `rb_app` adapts in `adapters/admin_users.rs`, and the staff permission check
-//! the two operations share.
+//! What the member search and detail read of other modules (ENG-567): the consumer traits `rb_app`
+//! adapts in `adapters/admin_users.rs`, and the staff permission check the two operations share.
 
 use std::sync::Arc;
 
@@ -16,7 +15,7 @@ use super::UseCases;
 use super::shared::Audit;
 use crate::domain::Caller;
 
-/// The filter of `adminUsers` (Go `port.UserSearch`).
+/// The filter of `adminUsers`.
 #[derive(Debug, Clone, Default)]
 pub struct UserSearch {
     pub query: String,
@@ -29,7 +28,7 @@ pub struct UserSearch {
     pub page: PageInput,
 }
 
-/// One row of the member search (Go `port.UserListItem`).
+/// One row of the member search.
 #[derive(Debug, Clone, PartialEq)]
 pub struct UserListItem {
     pub id: String,
@@ -43,7 +42,7 @@ pub struct UserListItem {
     pub has_open_report: bool,
 }
 
-/// The member data the console searches, provided by the users module (Go `port.UserDirectory`).
+/// The member data the console searches, provided by the users module.
 #[async_trait]
 pub trait UserDirectory: Send + Sync {
     async fn search(&self, q: UserSearch) -> Result<Page<UserListItem>, AppError>;
@@ -51,8 +50,8 @@ pub trait UserDirectory: Send + Sync {
     async fn exists(&self, user_id: &str) -> Result<bool, AppError>;
 }
 
-/// One block of a member's detail page (account, member, photos, reports, ...), provided by the
-/// module that owns the data (Go `port.UserDetailSection`).
+/// One block of a member's detail page (account, member, photos, reports,...), provided by the
+/// module that owns the data.
 #[async_trait]
 pub trait DetailSection: Send + Sync {
     /// The key of the section in the response.
@@ -70,7 +69,7 @@ pub struct Consumers {
 
 impl UseCases {
     /// Refuses with 403 `PERMISSION_REQUIRED` unless the role grants `perm`, and audits the refusal
-    /// as `permission_denied` (Go `permit` / `auditDenied`).
+    /// as `permission_denied`.
     pub async fn permit(
         &self,
         caller: &Caller,
@@ -95,7 +94,7 @@ impl UseCases {
         Err(denied.error())
     }
 
-    /// Whether the role reads private member data (Go `canSeePrivate`).
+    /// Whether the role reads private member data.
     pub(super) fn can_see_private(admin: &AdminPrincipal) -> bool {
         rb_mod_admin_port::grants(&admin.role, PermissionKey::UserReadPrivate)
     }

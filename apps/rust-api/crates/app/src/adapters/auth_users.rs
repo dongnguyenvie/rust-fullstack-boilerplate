@@ -1,4 +1,4 @@
-//! `rb_mod_auth` consumes the members of the users module (ENG-583, Go `adapters_auth.go`).
+//! `rb_mod_auth` consumes the members of the users module (ENG-583).
 
 use std::sync::Arc;
 use std::time::Duration;

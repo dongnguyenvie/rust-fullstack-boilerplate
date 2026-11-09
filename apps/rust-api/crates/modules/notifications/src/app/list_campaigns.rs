@@ -1,5 +1,4 @@
-//! `adminCampaigns` (Go `biz/list_campaigns.go`, ADM-34): the keyset page for the console, newest
-//! first; ids are time-ordered.
+//! `adminCampaigns` (ADM-34): the keyset page for the console, newest first; ids are time-ordered.
 
 use rb_kernel_core::{AppError, Page, PageInput, paging};
 use serde::{Deserialize, Serialize};

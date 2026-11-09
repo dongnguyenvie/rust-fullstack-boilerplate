@@ -1,5 +1,5 @@
-//! `rb_mod_notifications` consumes the staff accounts of the admin module (ENG-583, Go
-//! `adapters_notifications.go`): the address a campaign test send goes to (MKT-13).
+//! `rb_mod_notifications` consumes the staff accounts of the admin module (ENG-583): the address a
+//! campaign test send goes to (MKT-13).
 
 use std::sync::Arc;
 

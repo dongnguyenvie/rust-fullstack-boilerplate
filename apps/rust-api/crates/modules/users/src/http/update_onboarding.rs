@@ -10,7 +10,7 @@ use utoipa::ToSchema;
 use super::schemas::{ConsentedMember, MeOutputBody, invalid};
 use crate::app::UseCases;
 
-/// Go `maxLength:"100"` on `firstName`, counted in characters.
+/// At most 100 characters on `firstName`.
 const FIRST_NAME_WIRE_MAX: usize = 100;
 
 // The body of `updateOnboarding`.

@@ -1,5 +1,5 @@
-//! The session platforms the users metrics split by (Go `UsersReads.ActiveUsersByPlatform` and
-//! `FirstPlatforms`, ADM-40..42); `rb_app` adapts it for the admin dashboard.
+//! The session platforms the users metrics split by (ADM-40..42); `rb_app` adapts it for the admin
+//! dashboard.
 
 use std::collections::HashMap;
 

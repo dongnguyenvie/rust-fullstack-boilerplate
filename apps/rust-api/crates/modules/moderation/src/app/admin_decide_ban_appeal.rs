@@ -1,5 +1,5 @@
-//! `adminDecideBanAppeal` (Go `biz/decide_appeal.go`, MOD-85..88): upholds or overturns an appeal.
-//! The caller has checked `report:resolve` (and `user:restore` for an overturn).
+//! `adminDecideBanAppeal` (MOD-85..88): upholds or overturns an appeal. The caller has checked
+//! `report:resolve` (and `user:restore` for an overturn).
 
 use rb_infra_mailer::Data;
 use rb_kernel_core::enums::ModerationActionType;

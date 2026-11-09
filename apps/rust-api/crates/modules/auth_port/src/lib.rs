@@ -1,7 +1,7 @@
 //! `rb_mod_auth_port`: what other modules may use of the auth module: event topics and payloads,
-//! and the DTOs of sign-in and sessions (Go `module/auth/port`, ENG-583). A consumer never depends
-//! on `rb_mod_auth`; it declares the trait it needs in its own crate and `rb_app` adapts the
-//! provider of `rb_mod_auth` to it.
+//! and the DTOs of sign-in and sessions (ENG-583). A consumer never depends on `rb_mod_auth`; it
+//! declares the trait it needs in its own crate and `rb_app` adapts the provider of `rb_mod_auth`
+//! to it.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
@@ -9,8 +9,7 @@ use serde::{Deserialize, Serialize};
 /// Topic `auth.signedUp`: a first sign-in that created the account (analytics `signed_up`).
 pub const SIGNED_UP: &str = "auth.signedUp";
 
-/// The payload of `auth.signedUp` (Go `SignedUpEvent`): ids, not entities (ENG-483). Delivery is
-/// at least once.
+/// The payload of `auth.signedUp`: ids, not entities (ENG-483). Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignedUp {
@@ -21,7 +20,7 @@ pub struct SignedUp {
 /// Topic `auth.signedOut`: one device signed out or revoked by its owner.
 pub const SIGNED_OUT: &str = "auth.signedOut";
 
-/// The payload of `auth.signedOut` (Go `SignedOutEvent`). Delivery is at least once.
+/// The payload of `auth.signedOut`. Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignedOut {
@@ -34,16 +33,15 @@ pub struct SignedOut {
 /// Topic `auth.signedOutEverywhere`: sign out everywhere.
 pub const SIGNED_OUT_EVERYWHERE: &str = "auth.signedOutEverywhere";
 
-/// The payload of `auth.signedOutEverywhere` (Go `SignedOutEverywhereEvent`). Delivery is at least
-/// once.
+/// The payload of `auth.signedOutEverywhere`. Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SignedOutEverywhere {
     pub user_id: String,
 }
 
-/// The device a session belongs to (Go `port.DeviceInput`). `platform` is a `DevicePlatform`
-/// string, checked by the operation that reads it.
+/// The device a session belongs to. `platform` is a `DevicePlatform` string, checked by the
+/// operation that reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DeviceInput {
     pub device_id: String,
@@ -52,14 +50,14 @@ pub struct DeviceInput {
     pub app_version: Option<String>,
 }
 
-/// Who sent the request: session rows, consent rows, rate limits (Go `port.ClientMeta`).
+/// Who sent the request: session rows, consent rows, rate limits.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct ClientMeta {
     pub ip: String,
     pub user_agent: String,
 }
 
-/// The member of a session payload (Go `port.AuthUser`).
+/// The member of a session payload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthUser {
     pub id: String,
@@ -69,7 +67,7 @@ pub struct AuthUser {
     pub status: String,
 }
 
-/// A new or refreshed session (Go `port.AuthPayload`).
+/// A new or refreshed session.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthPayload {
     pub access_token: String,
@@ -80,7 +78,7 @@ pub struct AuthPayload {
     pub needs_consent: bool,
 }
 
-/// The identity values checked against the ban list (Go `port.BanListQuery`, ACC-70, ACC-156).
+/// The identity values checked against the ban list (ACC-70, ACC-156).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BanListQuery {
     /// Canonical (ACC-73), or empty.
@@ -91,7 +89,7 @@ pub struct BanListQuery {
     pub phone: String,
 }
 
-/// What an `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` refusal carries (Go `port.AppealOffer`, MOD-81).
+/// What an `ACCOUNT_BANNED` / `ACCOUNT_SUSPENDED` refusal carries (MOD-81).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AppealOffer {
     /// `NONE`, `PENDING`, `UPHELD`, `OVERTURNED` or `UNAVAILABLE`.
@@ -102,7 +100,7 @@ pub struct AppealOffer {
     pub appeal_token: Option<String>,
 }
 
-/// A checked Google, Apple or Facebook token (Go `port.VerifiedIdentity`, ACC-13).
+/// A checked Google, Apple or Facebook token (ACC-13).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct VerifiedIdentity {
     pub subject: String,
@@ -114,14 +112,14 @@ pub struct VerifiedIdentity {
     pub audience: String,
 }
 
-/// An issued code (Go `port.OtpChallenge`).
+/// An issued code.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OtpChallenge {
     pub challenge_id: String,
     pub resend_available_at: DateTime<Utc>,
 }
 
-/// A number typed by the member (Go `port.ParsedPhone`, ACC-150, ACC-151).
+/// A number typed by the member (ACC-150, ACC-151).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParsedPhone {
     /// `+84912345678`.
@@ -132,7 +130,7 @@ pub struct ParsedPhone {
     pub prefix: String,
 }
 
-/// One sign-in method of a member as the users module reads it (Go `port.UserIdentity`).
+/// One sign-in method of a member as the users module reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserIdentity {
     pub id: String,
@@ -148,7 +146,7 @@ pub struct UserIdentity {
     pub updated_at: DateTime<Utc>,
 }
 
-/// One active session of a member as the admin detail reads it (Go `port.UserSession`).
+/// One active session of a member as the admin detail reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserSession {
     pub id: String,

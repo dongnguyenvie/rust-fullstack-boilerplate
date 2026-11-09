@@ -1,5 +1,5 @@
-//! Typed JSON values on the byte [`Cache`] (Go `cache.Typed`). The cache is an optimisation:
-//! every failure (backend down, a value that no longer decodes) is a miss, never an error.
+//! Typed JSON values on the byte [`Cache`]. The cache is an optimisation: every failure (backend
+//! down, a value that no longer decodes) is a miss, never an error.
 
 use std::time::Duration;
 

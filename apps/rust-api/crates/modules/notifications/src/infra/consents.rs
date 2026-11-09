@@ -1,6 +1,6 @@
-//! Postgres implementation of [`ConsentRepository`] (Go `storage/consents.go`): the tables
-//! `marketing_consents`, `marketing_consent_events` and `email_suppressions`, and the delivery
-//! reads of the provider events (`campaign_deliveries`, written by the campaigns phase).
+//! Postgres implementation of [`ConsentRepository`]: the tables `marketing_consents`,
+//! `marketing_consent_events` and `email_suppressions`, and the delivery reads of the provider
+//! events (`campaign_deliveries`, written by the campaigns phase).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

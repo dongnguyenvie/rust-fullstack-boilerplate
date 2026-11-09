@@ -1,4 +1,4 @@
-//! `rb_mod_support` asks which staff role grants a permission (ENG-583, Go `adapters_support.go`).
+//! `rb_mod_support` asks which staff role grants a permission (ENG-583).
 
 use rb_kernel_core::enums::PermissionKey;
 use rb_mod_support::app::Staff;

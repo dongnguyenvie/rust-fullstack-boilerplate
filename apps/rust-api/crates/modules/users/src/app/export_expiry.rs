@@ -3,7 +3,7 @@ use rb_infra_storage::StorageError;
 
 use super::UseCases;
 
-/// How many due exports one run expires (Go `DueExports` limit).
+/// How many due exports one run expires.
 const EXPIRY_LIMIT: i64 = 200;
 
 impl UseCases {

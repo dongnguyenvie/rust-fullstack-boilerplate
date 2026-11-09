@@ -1,5 +1,5 @@
-//! The Google Play side (SUB-7, SUB-10, SUB-13, Go `biz/google_play.go`): verify, bind and
-//! acknowledge a purchase, and apply the Real-time Developer Notifications.
+//! The Google Play side (SUB-7, SUB-10, SUB-13): verify, bind and acknowledge a purchase, and apply
+//! the Real-time Developer Notifications.
 
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
@@ -88,8 +88,7 @@ impl UseCases {
         self.sync_play(user_id, &st).await
     }
 
-    /// Applies a Play subscription, ends the purchase it replaces and acknowledges it (Go
-    /// `syncPlay`).
+    /// Applies a Play subscription, ends the purchase it replaces and acknowledges it.
     pub(crate) async fn sync_play(&self, user_id: &str, st: &Subscription) -> Result<(), AppError> {
         self.apply(user_id, SubscriptionStore::PlayStore, st)
             .await?;

@@ -1,6 +1,6 @@
-//! The run of `notifications.push` (Go `biz/deliver_push.go`, NTF-1..4): re-checks the gate at
-//! send time, builds the localized payload and hands it to Expo; receipts are checked later
-//! (NTF-10). A skipped push is not an error; a transport failure is, so the queue retries.
+//! The run of `notifications.push` (NTF-1..4): re-checks the gate at send time, builds the
+//! localized payload and hands it to Expo; receipts are checked later (NTF-10). A skipped push is
+//! not an error; a transport failure is, so the queue retries.
 
 use rb_infra_push::{ERROR_DEVICE_NOT_REGISTERED, Message};
 use rb_infra_queue::{EnqueueOptions, JobResult, QueueExt};

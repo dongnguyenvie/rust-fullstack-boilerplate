@@ -8,7 +8,7 @@ use crate::domain::Caller;
 
 impl UseCases {
     /// The member search of the console (ADM-8, `user:read`); the data belongs to the users module.
-    /// The email is masked without `user:read_private` (Go `SearchUsers.Run`).
+    /// The email is masked without `user:read_private`.
     pub async fn admin_users(
         &self,
         caller: &Caller,

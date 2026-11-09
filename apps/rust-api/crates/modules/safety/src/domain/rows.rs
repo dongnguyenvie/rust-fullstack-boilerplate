@@ -1,4 +1,4 @@
-//! The rows of `blocks`, `reports`, `report_snapshots` and `user_flags` (Go `model/*.go`).
+//! The rows of `blocks`, `reports`, `report_snapshots` and `user_flags`.
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;

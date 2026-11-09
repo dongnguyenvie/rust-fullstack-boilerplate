@@ -5,7 +5,7 @@ use super::UseCases;
 use super::session_issuer::forget_after_commit;
 
 impl UseCases {
-    /// Ends the session of this device and publishes `auth.signedOut` (Go `SignOut`, ACC-31).
+    /// Ends the session of this device and publishes `auth.signedOut` (ACC-31).
     pub async fn sign_out(&self, session_id: &str) -> Result<(), AppError> {
         let now = self.clock.now();
         // `in_tx` cannot borrow `self` in its closure, so the transaction is driven here: commit

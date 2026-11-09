@@ -1,5 +1,5 @@
-//! [`HttpError`]: an [`AppError`] answered as `application/problem+json` (ENG-585), the Go
-//! `problem.Write` / `problem.From`. The response carries a [`ProblemBody`] extension, so the
+//! [`HttpError`]: an [`AppError`] answered as `application/problem+json` (ENG-585). The
+//! response carries a [`ProblemBody`] extension, so the
 //! request-context middleware fills `requestId` and logs a 5xx with it (the cause is logged, never
 //! sent).
 
@@ -42,7 +42,7 @@ pub fn problem_response(err: &AppError) -> Response {
 }
 
 /// Answers `err` without the ERROR line (the caller logged it already, at its own level: the
-/// request deadline at WARN, `/readyz` not at all), like Go `problem.Write(c, nil, …)`.
+/// request deadline at WARN, `/readyz` not at all).
 pub fn quiet_problem_response(err: &AppError) -> Response {
     render(Problem::from_error(err, None), None)
 }

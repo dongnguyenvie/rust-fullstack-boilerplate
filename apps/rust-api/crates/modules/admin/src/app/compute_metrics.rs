@@ -1,4 +1,4 @@
-//! The step the daily job and the backfill share (Go `biz/compute_metrics.go`, ADM-40..43).
+//! The step the daily job and the backfill share (ADM-40..43).
 
 use chrono::NaiveDate;
 use rb_kernel_core::AppError;

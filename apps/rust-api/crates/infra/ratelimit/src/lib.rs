@@ -1,6 +1,6 @@
-//! `rb_infra_ratelimit`: a fixed-window limiter on `Cache::incr` (Go `component/ratelimit`), so
-//! it works on every cache driver and is shared across processes once the cache is. governor is
-//! not used: the window on the cache gives the same answer on memory and redis.
+//! `rb_infra_ratelimit`: a fixed-window limiter on `Cache::incr`, so it works on every cache driver
+//! and is shared across processes once the cache is. governor is not used: the window on the cache
+//! gives the same answer on memory and redis.
 
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

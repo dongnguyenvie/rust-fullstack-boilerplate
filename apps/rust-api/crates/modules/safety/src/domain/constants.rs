@@ -1,4 +1,4 @@
-//! The numbers of the safety spec (Go `model/constants.go`).
+//! The numbers of the safety spec.
 
 use std::time::Duration;
 

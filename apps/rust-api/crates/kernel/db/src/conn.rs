@@ -77,8 +77,8 @@ impl DerefMut for ConnGuard<'_> {
     }
 }
 
-/// One optional row: `Ok(None)` when nothing matches (Go `dbtx.First[T]`), the row otherwise;
-/// database failures become [`DbError`].
+/// One optional row: `Ok(None)` when nothing matches, the row otherwise; database failures become
+/// [`DbError`].
 ///
 /// ```no_run
 /// # use rb_kernel_db::{Conn, DbError, first};

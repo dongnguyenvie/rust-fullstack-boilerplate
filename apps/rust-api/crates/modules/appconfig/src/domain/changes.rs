@@ -1,9 +1,9 @@
 use chrono::{DateTime, Utc};
 
-/// A field of a partial update: absent leaves the value, `Some(None)` clears it (Go `Patch`).
+/// A field of a partial update: absent leaves the value, `Some(None)` clears it.
 pub type Patch<T> = Option<Option<T>>;
 
-/// A partial update of the settings row (Go `UpdateInput`).
+/// A partial update of the settings row.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SettingsChanges {
     pub min_version_ios: Patch<String>,
@@ -19,7 +19,7 @@ pub struct SettingsChanges {
     pub maintenance_ends_at: Patch<DateTime<Utc>>,
 }
 
-/// Whether `v` is `major.minor.patch` (Go `SemverPattern`).
+/// Whether `v` is `major.minor.patch`.
 pub fn is_semver(v: &str) -> bool {
     let parts: Vec<&str> = v.split('.').collect();
     parts.len() == 3

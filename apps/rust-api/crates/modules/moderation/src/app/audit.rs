@@ -1,4 +1,4 @@
-//! The staff audit rows of the module (Go `biz/audit.go`), written in the caller's transaction.
+//! The staff audit rows of the module, written in the caller's transaction.
 
 use rb_infra_audit::AuditEvent;
 use rb_kernel_core::{AppError, ids};

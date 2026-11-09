@@ -1,4 +1,4 @@
-//! Entities and rules of the support module (no IO). Go `module/support/model`.
+//! Entities and rules of the support module (no IO).
 
 pub mod jobs;
 

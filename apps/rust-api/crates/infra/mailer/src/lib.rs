@@ -1,6 +1,6 @@
 //! `rb_infra_mailer`: the mailer trait with an SMTP driver (feature `smtp`, lettre) and a log
 //! driver, plus the renderer of the templates exported by `pnpm --filter @repo/email export:rust`
-//! (RB-1 Design; Go `component/mailer`).
+//! (RB-1 Design).
 
 mod log;
 mod message;
@@ -23,8 +23,7 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 /// Errors of the mailer component.
 #[derive(Debug, thiserror::Error)]
 pub enum MailError {
-    /// The export folder holds no templates: run `pnpm --filter @repo/email export:rust`
-    /// (Go's `ErrNotGenerated`).
+    /// The export folder holds no templates: run `pnpm --filter @repo/email export:rust`.
     #[error("mail templates not generated: run `pnpm --filter @repo/email export:rust`")]
     NotGenerated,
     /// No template has that name.

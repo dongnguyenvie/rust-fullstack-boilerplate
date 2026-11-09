@@ -1,4 +1,4 @@
-//! `unregisterPushToken` (Go `biz/unregister_push_token.go`): drops one token of the member.
+//! `unregisterPushToken`: drops one token of the member.
 
 use rb_kernel_core::AppError;
 

@@ -290,7 +290,7 @@ async fn realtime_flows_on_two_instances() {
         "the subprotocol is echoed, never the token"
     );
 
-    // 2. Refusals before the upgrade, as Go: missing, malformed, expired, revoked.
+    // 2. Refusals before the upgrade: missing, malformed, expired, revoked.
     let r = tokio_tungstenite::connect_async(format!("ws://{aa}/v1/realtime")).await;
     assert_eq!(refused(r), 401, "no token");
     assert_eq!(refused(open(aa, "not-a-jwt").await), 401, "malformed token");

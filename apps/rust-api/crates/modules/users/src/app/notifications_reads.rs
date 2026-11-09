@@ -1,6 +1,6 @@
-//! The provider the notifications module reads members through (Go `port.NotificationsReads`,
-//! MKT-8..10, MKT-18, NTF-7). It answers in the DTOs of `rb_mod_users_port`; RB-5.3 adapts it to the
-//! trait notifications declares.
+//! The provider the notifications module reads members through (MKT-8..10, MKT-18, NTF-7). It
+//! answers in the DTOs of `rb_mod_users_port`; RB-5.3 adapts it to the trait notifications
+//! declares.
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! The per-ping session check of the hub (Go `Recheck`): the member guard on the socket's token.
+//! The per-ping session check of the hub: the member guard on the socket's token.
 
 use std::sync::Arc;
 

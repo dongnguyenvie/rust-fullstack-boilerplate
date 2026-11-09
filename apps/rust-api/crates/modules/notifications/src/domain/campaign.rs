@@ -1,10 +1,9 @@
-//! A marketing campaign, its deliveries and the rules around them (Go `model/campaign.go`,
-//! `model/delivery.go`, MKT-7..13).
+//! A marketing campaign, its deliveries and the rules around them (MKT-7..13).
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{CampaignSegment, CampaignStatus};
 
-/// Audit vocabulary of the campaigns (Go `model/constants.go`).
+/// Audit vocabulary of the campaigns.
 pub const AUDIT_ENTITY_CAMPAIGN: &str = "Campaign";
 pub const AUDIT_ACTION_CREATE: &str = "campaign.create";
 pub const AUDIT_ACTION_UPDATE: &str = "campaign.update";
@@ -98,7 +97,7 @@ impl CampaignContent {
     }
 }
 
-/// `None` for a blank string (Go `blank`).
+/// `None` for a blank string.
 pub fn blank(s: &str) -> Option<String> {
     let s = s.trim();
     (!s.is_empty()).then(|| s.to_owned())

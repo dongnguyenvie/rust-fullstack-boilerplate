@@ -66,8 +66,8 @@ pub(crate) struct Dispatcher {
     backend: Arc<dyn Backend>,
 }
 
-/// Retry budget of a job whose name this process does not handle: a worker ahead of this one
-/// may handle it later (the Go `unknownMaxRetry`).
+/// Retry budget of a job whose name this process does not handle: a worker ahead of this one may
+/// handle it later.
 const UNKNOWN_MAX_ATTEMPTS: u32 = 25;
 
 impl Dispatcher {

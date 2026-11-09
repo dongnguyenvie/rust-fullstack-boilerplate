@@ -1,5 +1,5 @@
-//! The template data of a campaign in one locale (Go `biz/campaign_props.go`, MKT-7, MKT-10): the
-//! localized copy with `{firstName}` filled in, and the unsubscribe page link.
+//! The template data of a campaign in one locale (MKT-7, MKT-10): the localized copy with
+//! `{firstName}` filled in, and the unsubscribe page link.
 
 use rb_infra_mailer::Data;
 use serde_json::Value;
@@ -7,7 +7,7 @@ use serde_json::Value;
 use super::Marketing;
 use crate::domain::campaign::Campaign;
 
-/// Percent-encodes a query value the way Go `url.QueryEscape` does.
+/// Percent-encodes a query value (space as `+`).
 pub(super) fn query_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {

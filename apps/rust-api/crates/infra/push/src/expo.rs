@@ -1,5 +1,5 @@
-//! Expo push service sender (Go `component/push/expo`): chunks of 100 messages, receipts in
-//! chunks of 1000 ids, `EXPO_ACCESS_TOKEN` optional.
+//! Expo push service sender: chunks of 100 messages, receipts in chunks of 1000 ids,
+//! `EXPO_ACCESS_TOKEN` optional.
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -141,7 +141,7 @@ impl Sender for ExpoSender {
     }
 }
 
-/// The Expo request shape; empty fields are left out like Go's `omitempty`.
+/// The Expo request shape; empty fields are left out.
 #[derive(Serialize)]
 struct WireMessage<'a> {
     to: &'a str,

@@ -1,4 +1,4 @@
-//! The data export query (Go `storage/export.go`).
+//! The data export query.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

@@ -1,4 +1,4 @@
-//! `StaffReads` on Postgres (Go `storage/moderation_reads.go`).
+//! `StaffReads` on Postgres.
 
 use std::collections::HashMap;
 

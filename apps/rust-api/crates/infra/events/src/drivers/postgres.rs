@@ -1,7 +1,7 @@
 //! [`PostgresOutbox`]: the `outbox_events` table (migration
 //! `20261031132448_events_outbox.sql`, ENG-593), written on the caller's transaction and relayed
 //! with `FOR UPDATE SKIP LOCKED`, so any number of worker processes relay each event once
-//! (ENG-589). Same table, columns and statements as Go `component/events/postgres`.
+//! (ENG-589).
 
 use std::sync::Arc;
 

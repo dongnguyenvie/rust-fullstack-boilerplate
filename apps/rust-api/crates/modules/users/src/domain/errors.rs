@@ -1,4 +1,4 @@
-//! Refusals of the users module over the shared codes (Go `model/errors.go`).
+//! Refusals of the users module over the shared codes.
 
 use rb_kernel_core::{AppError, codes};
 
@@ -57,7 +57,7 @@ pub fn account_banned() -> AppError {
     AppError::forbidden(codes::ACCOUNT_BANNED, "account banned")
 }
 
-/// 403 `ACCOUNT_SUSPENDED` with `until` (null when open ended), as Go writes the time.
+/// 403 `ACCOUNT_SUSPENDED` with `until` (null when open ended).
 pub fn account_suspended(until: Option<chrono::DateTime<chrono::Utc>>) -> AppError {
     AppError::forbidden(codes::ACCOUNT_SUSPENDED, "account suspended").with_extra(
         "until",

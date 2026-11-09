@@ -1,7 +1,6 @@
-//! `rb_mod_subscriptions` (SUB-1..42, Go `module/subscriptions`): store purchases (App Store,
-//! Google Play) verified through `rb_infra_storeverify`, the store notifications, the entitlements
-//! they grant, the expiry sweep and the reconciliation. Real money goes through the stores (P7):
-//! no payment-processor code.
+//! `rb_mod_subscriptions` (SUB-1..42): store purchases (App Store, Google Play) verified through
+//! `rb_infra_storeverify`, the store notifications, the entitlements they grant, the expiry sweep
+//! and the reconciliation. Real money goes through the stores (P7): no payment-processor code.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

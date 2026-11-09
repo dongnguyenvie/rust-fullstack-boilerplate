@@ -1,7 +1,7 @@
-//! SES events through SNS, verification (Go `biz/verify_sns.go`, MKT-20, ENG-568): the SNS
-//! signature is checked against the AWS signing certificate, the topic must be in
-//! `SES_SNS_TOPIC_ARNS`, and the certificate URL must be an SNS host over https. The certificate
-//! fetch is bounded (timeout, no redirect, 64 KiB) and cached by URL.
+//! SES events through SNS, verification (MKT-20, ENG-568): the SNS signature is checked against the
+//! AWS signing certificate, the topic must be in `SES_SNS_TOPIC_ARNS`, and the certificate URL must
+//! be an SNS host over https. The certificate fetch is bounded (timeout, no redirect, 64 KiB) and
+//! cached by URL.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;

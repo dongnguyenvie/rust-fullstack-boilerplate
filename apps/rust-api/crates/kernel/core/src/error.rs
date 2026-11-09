@@ -119,7 +119,7 @@ impl AppError {
         &self.extra
     }
 
-    /// Whether this error has the given code and status (the Go `errors.Is` rule).
+    /// Whether this error has the given code and status.
     pub fn is(&self, other: &AppError) -> bool {
         self.code == other.code && self.status == other.status
     }

@@ -1,5 +1,5 @@
-//! Job `marketing.send` (Go `biz/send_campaign.go`, MKT-8, MKT-10, MKT-14, MKT-16): one email to
-//! one member, after every check is run again at send time.
+//! Job `marketing.send` (MKT-8, MKT-10, MKT-14, MKT-16): one email to one member, after every check
+//! is run again at send time.
 
 use rb_infra_mailer::Message;
 use rb_infra_queue::{Job, JobError};

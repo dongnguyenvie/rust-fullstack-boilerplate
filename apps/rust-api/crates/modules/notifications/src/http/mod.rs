@@ -44,7 +44,7 @@ pub fn router(cases: Arc<UseCases>) -> ModuleRouter {
         .routes(routes!(
             unsubscribe_marketing_email::unsubscribe_marketing_email
         ))
-        // The plain webhooks: not in the contract, like Go's `RegisterWebhooks`.
+        // The plain webhooks: not in the contract.
         .route("/email/unsubscribe", post(webhooks::one_click))
         .route("/email/events", post(webhooks::provider_events))
         .route("/email/events/ses", post(webhooks::ses_events))

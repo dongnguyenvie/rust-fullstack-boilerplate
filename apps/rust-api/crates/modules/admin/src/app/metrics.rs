@@ -1,7 +1,7 @@
-//! The metrics dashboard of the admin module (Go `biz/metrics.go`, ADM-40..46): the types the
-//! use cases share, the consumer trait of the modules that own the counts, and [`Metrics`], the
-//! state of `adminMetrics` and of the two jobs. It is kept apart from [`super::UseCases`] so the
-//! staff-account phases that run beside this one edit different files.
+//! The metrics dashboard of the admin module (ADM-40..46): the types the use cases share, the
+//! consumer trait of the modules that own the counts, and [`Metrics`], the state of `adminMetrics`
+//! and of the two jobs. It is kept apart from [`super::UseCases`] so the staff-account phases that
+//! run beside this one edit different files.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,17 +14,17 @@ use rb_kernel_core::{AppError, Clock};
 use rb_kernel_db::{Conn, Db, DbError, Tx};
 use rb_kernel_http::{GuardState, Guards};
 
-/// The zone of the business days (Go `model.MetricsTimeZone`, UTC+7, no daylight saving).
+/// The zone of the business days (UTC+7, no daylight saving).
 pub const METRICS_TIME_ZONE: &str = "Asia/Ho_Chi_Minh";
-/// The longest `adminMetrics` range, inclusive (Go `MetricsMaxRangeDays`).
+/// The longest `adminMetrics` range, inclusive.
 pub const METRICS_MAX_RANGE_DAYS: i64 = 366;
-/// The default length of the backfill job (Go `MetricsBackfillDays`).
+/// The default length of the backfill job.
 pub const METRICS_BACKFILL_DAYS: i64 = 90;
 const ZONE_OFFSET_SECONDS: i32 = 7 * 3600;
 pub(super) const DATE_LAYOUT: &str = "%Y-%m-%d";
 
 /// One business day (ADM-40): its date `YYYY-MM-DD` in the product zone and the UTC instants that
-/// bound it, end exclusive (Go `port.MetricDay`).
+/// bound it, end exclusive.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MetricDay {
     pub date: String,
@@ -40,8 +40,8 @@ pub struct MetricValue {
     pub value: f64,
 }
 
-/// Computes the counts of the metrics a module owns (Go `port.MetricSource`). A module not ported
-/// yet answers with a no-op source in `rb_app::adapters`.
+/// Computes the counts of the metrics a module owns. A module not ported yet answers with a no-op
+/// source in `rb_app::adapters`.
 #[async_trait]
 pub trait MetricSource: Send + Sync {
     /// What `compute` returns; the nightly job replaces those rows of the day.
@@ -52,7 +52,7 @@ pub trait MetricSource: Send + Sync {
     -> Result<Vec<MetricValue>, AppError>;
 }
 
-/// One stored daily aggregate (Go `StoredMetric`).
+/// One stored daily aggregate.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoredMetric {
     pub date: String,
@@ -62,7 +62,7 @@ pub struct StoredMetric {
     pub value: f64,
 }
 
-/// The storage of `daily_metrics` (Go `storage/daily_metrics.go`).
+/// The storage of `daily_metrics`.
 #[async_trait]
 pub trait MetricsRepository: Send + Sync {
     /// The rows of `metrics` with date in `[from, to]` (`YYYY-MM-DD`).
@@ -127,7 +127,7 @@ impl GuardState for Metrics {
     }
 }
 
-/// The input of `adminMetrics` (Go `MetricsQuery`).
+/// The input of `adminMetrics`.
 #[derive(Debug, Clone)]
 pub struct MetricsQuery {
     pub from: String,
@@ -218,7 +218,7 @@ pub(super) fn day_of(date: NaiveDate) -> MetricDay {
     }
 }
 
-/// The canonical `name:value|name:value` in name order; empty for a total (Go `DimensionKey`).
+/// The canonical `name:value|name:value` in name order; empty for a total.
 pub fn dimension_key(dims: &BTreeMap<String, String>) -> String {
     dims.iter()
         .map(|(n, v)| format!("{n}:{v}"))
@@ -290,7 +290,6 @@ mod tests {
     fn aggregation_table() {
         use AdminMetric as M;
         use MetricAggregation as A;
-        // Go metricAggregation
         let go = [
             (M::Dau, A::Average),
             (M::Wau, A::Last),

@@ -1,5 +1,4 @@
-//! `rb_infra_events`: domain events through a Postgres outbox (ENG-589, mirrors Go
-//! `component/events`, ENG-91, ENG-474).
+//! `rb_infra_events`: domain events through a Postgres outbox (ENG-589, ENG-91, ENG-474).
 //!
 //! - [`Publisher::publish`] (or [`PublisherExt::publish_json`]) inserts one `outbox_events` row on
 //!   the caller's [`Tx`], so the event commits or rolls back with the change that caused it; a
@@ -142,8 +141,8 @@ impl EventsError {
     }
 }
 
-/// One stored domain event; it is also the payload of every listener job (the Go `Event`, same
-/// JSON, so both APIs read each other's jobs during the port).
+/// One stored domain event; it is also the payload of every listener job (same JSON, so both APIs
+/// read each other's jobs during the port).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Event {
@@ -219,7 +218,7 @@ pub const RETENTION: Duration = Duration::from_secs(7 * 24 * 3600);
 pub const SWEEP_LIMIT: i64 = 10_000;
 /// The retention sweep job, on the housekeeping lane (ENG-103).
 pub const JOB_SWEEP: &str = "housekeeping.events-outbox-sweep";
-/// The id of the daily sweep schedule; ⛔ it never changes (shared with Go).
+/// The id of the daily sweep schedule; ⛔ it never changes.
 pub const SCHEDULE_SWEEP: &str = "housekeeping-events-outbox-sweep";
 /// The sweep runs daily at 04:40 UTC.
 pub const CRON_SWEEP: &str = "40 4 * * *";
@@ -249,7 +248,7 @@ pub fn job_id(lane: &str, event_id: &str) -> String {
     format!("{lane}:on:{event_id}")
 }
 
-/// Refuses an empty topic (the Go `Marshal`).
+/// Refuses an empty topic.
 pub(crate) fn check_topic(topic: &str) -> Result<(), EventsError> {
     if topic.is_empty() {
         Err(EventsError::EmptyTopic)

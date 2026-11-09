@@ -1,6 +1,6 @@
-//! Extractors whose rejection is a problem (ENG-585): the axum [`axum::Json`], [`axum::extract::Query`]
-//! and [`axum::extract::Path`] with the status axum picks and the transport code of that status
-//! (Go `problem.statusCode`): a body or parameter the schema refuses is 422 `VALIDATION_FAILED`
+//! Extractors whose rejection is a problem (ENG-585): the axum [`axum::Json`],
+//! [`axum::extract::Query`] and [`axum::extract::Path`] with the status axum picks and the
+//! transport code of that status: a body or parameter the schema refuses is 422 `VALIDATION_FAILED`
 //! (RB-1 Decisions), bad JSON syntax 400 `BAD_REQUEST`, a missing JSON content type 415, a body
 //! over the limit 413; the rejection text goes in `errors[0]` with its location.
 

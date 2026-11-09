@@ -1,5 +1,5 @@
 //! `rb_mod_chats` consumes the member reads of the users module and the first photos of the photos
-//! module (ENG-583, Go `adapters_chats.go`).
+//! module (ENG-583).
 
 use std::collections::HashMap;
 use std::sync::Arc;

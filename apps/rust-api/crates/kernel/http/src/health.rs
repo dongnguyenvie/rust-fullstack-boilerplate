@@ -1,7 +1,7 @@
 //! The probes, outside `/v1` (ENG-58, ENG-575, ENG-599): `/healthz` is liveness and in the contract
-//! (operation `healthz`, tag `health`, as Go); `/readyz` is readiness, a plain route outside the
-//! contract: 200 when every [`ReadyCheck`] answers within a second, 503 otherwise and from the
-//! moment the shutdown starts.
+//! (operation `healthz`, tag `health`); `/readyz` is readiness, a plain route outside the contract:
+//! 200 when every [`ReadyCheck`] answers within a second, 503 otherwise and from the moment the
+//! shutdown starts.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -20,7 +20,7 @@ use utoipa::ToSchema;
 use crate::error::quiet_problem_response;
 use crate::extract::Json;
 
-// The liveness body (a plain comment: the component has no description, as in Go).
+// The liveness body (a plain comment: the component has no description).
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = HealthOutputBody)]
@@ -56,7 +56,7 @@ pub trait ReadyCheck: Send + Sync {
     fn ping(&self) -> CheckFuture<'_>;
 }
 
-/// Bound of each ping (Go `readyCheckTimeout`).
+/// Bound of each ping.
 const READY_CHECK_TIMEOUT: Duration = Duration::from_secs(1);
 
 /// The readiness state: the checks and the shutdown flag. Cheap to clone.

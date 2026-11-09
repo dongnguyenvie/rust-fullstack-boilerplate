@@ -1,4 +1,4 @@
-//! Limits of the module (Go `model/constants.go`, notifications.md).
+//! Limits of the module (notifications.md).
 
 use std::time::Duration;
 
@@ -14,7 +14,7 @@ pub const TOKEN_STALE_DAYS: i64 = 90;
 /// Expo receipts are ready after about 15 minutes; checked once.
 pub const RECEIPTS_DELAY: Duration = Duration::from_secs(15 * 60);
 
-/// The longest push token and device id the operations accept (Go huma tags).
+/// The longest push token and device id the operations accept.
 pub const TOKEN_MAX: usize = 300;
 pub const DEVICE_ID_MAX: usize = 200;
 

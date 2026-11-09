@@ -1,18 +1,18 @@
 //! `rb_mod_admin_port`: the staff RBAC table and the permission check every admin handler runs
-//! (Go `internal/enum/rbac.go` and `middleware/auth.go` `permitted`; admin.md RBAC, ACC-80..).
+//! (admin.md RBAC, ACC-80..).
 //!
 //! The table is the only source of staff authority: a role grants a fixed list of
 //! [`PermissionKey`]s and admin is a strict superset of moderator. A handler of another module
 //! (RB-5, RB-7) takes `AdminAuth`, then calls [`require_permissions`] with its `operationId`; on a
 //! refusal it writes the [`Denied::after_state`] row (action [`ACTION_PERMISSION_DENIED`], entity
-//! [`ENTITY_ADMIN_ACCOUNT`]) through its audit writer, as Go `auditDenied`, and answers the error.
+//! [`ENTITY_ADMIN_ACCOUNT`]) through its audit writer and answers the error.
 
 use rb_kernel_core::enums::{PermissionKey, RoleName};
 use rb_kernel_core::{AppError, codes};
 
-/// Audit action of a refused staff call (Go `auditDenied`).
+/// Audit action of a refused staff call.
 pub const ACTION_PERMISSION_DENIED: &str = "permission_denied";
-/// Audit entity type of staff accounts (Go `model.EntityAdminAccount`).
+/// Audit entity type of staff accounts.
 pub const ENTITY_ADMIN_ACCOUNT: &str = "AdminAccount";
 
 const MODERATOR: &[PermissionKey] = &[
@@ -59,7 +59,7 @@ pub fn role(name: &str) -> Option<RoleName> {
     RoleName::ALL.iter().copied().find(|r| r.as_str() == name)
 }
 
-/// The permissions `role` grants, in Go's order (`RolePermissions`).
+/// The permissions `role` grants, in a fixed order.
 pub fn role_permissions(role: RoleName) -> &'static [PermissionKey] {
     match role {
         RoleName::Moderator => MODERATOR,
@@ -77,7 +77,7 @@ pub fn permission_names(role_name: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether the stored role name grants `perm` (Go `RoleName.Grants`).
+/// Whether the stored role name grants `perm`.
 pub fn grants(role_name: &str, perm: PermissionKey) -> bool {
     role(role_name).is_some_and(|r| role_permissions(r).contains(&perm))
 }
@@ -90,19 +90,19 @@ pub struct Denied {
 }
 
 impl Denied {
-    /// The `after_state` of the `permission_denied` audit row (Go `{operation, required}`).
+    /// The `after_state` of the `permission_denied` audit row.
     pub fn after_state(&self) -> serde_json::Value {
         serde_json::json!({ "operation": self.operation, "required": self.required })
     }
 
-    /// 403 `PERMISSION_REQUIRED` (Go `apperror.Forbidden(CodePermissionRequired, "")`).
+    /// 403 `PERMISSION_REQUIRED`.
     pub fn error(&self) -> AppError {
         AppError::forbidden(codes::PERMISSION_REQUIRED, "")
     }
 }
 
-/// Ok when `role_name` grants every one of `perms`, otherwise the [`Denied`] to audit (Go
-/// `permitted`: every permission is required).
+/// Ok when `role_name` grants every one of `perms`, otherwise the [`Denied`] to audit (every
+/// permission is required).
 pub fn require_permissions(
     role_name: &str,
     operation: &str,
@@ -117,13 +117,13 @@ pub fn require_permissions(
     })
 }
 
-/// A staff action for `rb_mod_admin`'s `AuditProvider` to record in the audit log (Go `audit.Event` as the other modules fill it):
-/// support close, campaigns, moderation. The actor is the signed-in staff account.
+/// A staff action for `rb_mod_admin`'s `AuditProvider` to record in the audit log: support close,
+/// campaigns, moderation. The actor is the signed-in staff account.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StaffAction {
     /// The staff account that acted (uuid text).
     pub actor_id: String,
-    /// An action value such as `user.ban` (the Go action names).
+    /// An action value such as `user.ban`.
     pub action: String,
     pub entity_type: String,
     pub entity_id: Option<String>,
@@ -143,7 +143,7 @@ mod tests {
     use super::*;
     use rb_kernel_core::enums::{PermissionKey as P, RoleName};
 
-    // packages/core ROLE_PERMISSIONS and Go enum.RolePermissions, in order
+    // packages/core ROLE_PERMISSIONS, in order
     const CORE_MODERATOR: [P; 12] = [
         P::UserRead,
         P::UserWarn,

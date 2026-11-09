@@ -17,8 +17,8 @@ use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, Ma
 use super::Accounts;
 use crate::domain::User;
 
-/// The keyset of the member directory: the JSON inside the cursor, as Go `DirectoryCursor` (field
-/// names `At` and `ID`, no tags), so a cursor issued by either API is read by the other.
+/// The keyset of the member directory: the JSON inside the cursor (field
+/// names `At` and `ID`).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DirectoryCursor {
     #[serde(rename = "At", default)]
@@ -38,7 +38,7 @@ pub struct DirectoryQuery {
     pub limit: i64,
 }
 
-/// The member search of the console (Go `AdminUserQuery`); empty fields do not filter.
+/// The member search of the console; empty fields do not filter.
 #[derive(Debug, Clone, Default)]
 pub struct AdminUserQuery {
     /// An exact contact address.
@@ -96,7 +96,7 @@ pub trait Repository: Send + Sync {
         now: DateTime<Utc>,
     ) -> Result<(), DbError>;
 
-    /// Another member's row holds this address (Go `EmailTaken`).
+    /// Another member's row holds this address.
     async fn email_taken(
         &self,
         conn: Conn<'_>,
@@ -157,7 +157,7 @@ pub trait Repository: Send + Sync {
         q: &DirectoryQuery,
     ) -> Result<Vec<User>, DbError>;
 
-    /// One batch of the console member search, newest id first (Go `SearchUsers`).
+    /// One batch of the console member search, newest id first.
     async fn search_users(&self, conn: Conn<'_>, q: &AdminUserQuery) -> Result<Vec<User>, DbError>;
 
     /// Inserts only the columns sign-in sets; the others keep their database defaults.
@@ -243,8 +243,8 @@ pub trait Photos: Send + Sync {
     async fn first_photo_urls(&self, ids: &[String]) -> Result<HashMap<String, String>, AppError>;
 }
 
-/// The search filters and list marks other modules own (Go `AdminUserIndex`, ADM-8, ADM-9): one
-/// batch per page of members.
+/// The search filters and list marks other modules own (ADM-8, ADM-9): one batch per page of
+/// members.
 #[async_trait]
 pub trait AdminIndex: Send + Sync {
     /// The reported member of a report id (search by report id).

@@ -7,8 +7,8 @@ use super::otp::OtpKind;
 use super::sign_in::{SignInContext, VerifiedSignIn};
 
 impl UseCases {
-    /// The verified email of an email challenge, burning it (Go `VerifyOtp.Email`, ACC-152); the
-    /// users module's contact change calls it through the accounts provider.
+    /// The verified email of an email challenge, burning it (ACC-152); the users module's contact
+    /// change calls it through the accounts provider.
     pub async fn verify_email_code(
         &self,
         challenge_id: &str,
@@ -17,7 +17,7 @@ impl UseCases {
         self.verify_otp(OtpKind::Email, challenge_id, code).await
     }
 
-    /// Signs in with an email code (Go `VerifyEmailOtp`, ACC-1..15): the first verify signs up.
+    /// Signs in with an email code (ACC-1..15): the first verify signs up.
     pub async fn verify_email_otp(
         &self,
         challenge_id: &str,

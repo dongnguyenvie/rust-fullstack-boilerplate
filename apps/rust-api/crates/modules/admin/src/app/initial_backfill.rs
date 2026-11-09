@@ -1,4 +1,4 @@
-//! The start-up backfill (Go `biz/initial_backfill.go`, ADM-42).
+//! The start-up backfill (ADM-42).
 
 use rb_infra_queue::{EnqueueOptions, QueueExt};
 

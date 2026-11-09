@@ -1,5 +1,4 @@
-//! Applies what a store reports to the member's transaction and entitlement (SUB-7, SUB-8,
-//! SUB-11, Go `biz/apply_subscription.go`).
+//! Applies what a store reports to the member's transaction and entitlement (SUB-7, SUB-8, SUB-11).
 
 use rb_infra_storeverify::Subscription;
 use rb_kernel_core::enums::{
@@ -44,8 +43,8 @@ impl From<WriteError> for AppError {
 }
 
 impl UseCases {
-    /// Records `st` for the member in one transaction, then publishes the plan change (Go
-    /// `Apply`). An unknown product is refused; a purchase bound to another member is a 409.
+    /// Records `st` for the member in one transaction, then publishes the plan change. An unknown
+    /// product is refused; a purchase bound to another member is a 409.
     pub(crate) async fn apply(
         &self,
         user_id: &str,
@@ -91,7 +90,7 @@ impl UseCases {
             .await
     }
 
-    /// One attempt, in a savepoint so a lost race rolls back alone (Go `write`).
+    /// One attempt, in a savepoint so a lost race rolls back alone.
     async fn write(
         &self,
         tx: &mut Tx<'_>,

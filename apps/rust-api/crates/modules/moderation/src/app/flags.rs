@@ -1,5 +1,5 @@
-//! The automatic flags in the console (Go `biz/flags.go`): safety raises and owns them, moderation
-//! reads the queue and resolves them.
+//! The automatic flags in the console: safety raises and owns them, moderation reads the queue and
+//! resolves them.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;

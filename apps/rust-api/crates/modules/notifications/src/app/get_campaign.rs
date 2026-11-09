@@ -1,4 +1,4 @@
-//! `adminCampaign` (Go `biz/get_campaign.go`): one campaign with its stats.
+//! `adminCampaign`: one campaign with its stats.
 
 use rb_kernel_core::AppError;
 

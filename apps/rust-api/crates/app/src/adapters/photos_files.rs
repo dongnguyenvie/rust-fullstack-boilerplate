@@ -1,4 +1,4 @@
-//! `rb_mod_photos` consumes the files module (ENG-583, Go `adapters_photos.go`).
+//! `rb_mod_photos` consumes the files module (ENG-583).
 
 use std::sync::Arc;
 

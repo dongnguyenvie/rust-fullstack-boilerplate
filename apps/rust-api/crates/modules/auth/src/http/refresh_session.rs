@@ -1,5 +1,5 @@
 //! `refreshSession`: `POST /v1/auth/sessions/refresh`, public and rate limited per hashed client
-//! address (Go `public`, 100 per 10 minutes).
+//! address (100 per 10 minutes).
 
 use std::sync::Arc;
 

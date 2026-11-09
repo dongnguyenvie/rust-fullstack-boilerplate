@@ -1,5 +1,5 @@
-//! The shared step of the four email / phone change use cases (Go `biz/contact_change.go`): the
-//! pending change kept in the cache for [`CONTACT_CHANGE_TTL`] and the availability checks.
+//! The shared step of the four email / phone change use cases: the pending change kept in the cache
+//! for [`CONTACT_CHANGE_TTL`] and the availability checks.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
@@ -18,8 +18,7 @@ pub struct ContactChangeRequest {
     pub expires_at: DateTime<Utc>,
 }
 
-/// What the cache keeps between the request and the confirmation: the same JSON as Go, so either
-/// API confirms a change the other requested.
+/// What the cache keeps between the request and the confirmation.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(super) struct PendingChange {
@@ -48,7 +47,7 @@ pub(super) fn locale_of(s: &str) -> Locale {
     }
 }
 
-/// A unique violation of the users row is `IDENTITY_IN_USE` (Go `ErrConflict`).
+/// A unique violation of the users row is `IDENTITY_IN_USE`.
 pub(super) fn unique_to_in_use(e: DbError) -> AppError {
     if e.constraint_kind() == Some(ConstraintKind::Unique) {
         identity_in_use()

@@ -1,5 +1,4 @@
-//! The staff-account reads of the notifications module (Go `biz/notifications_reads.go`, MKT-13).
-//! RB-5.5 adapts the provider.
+//! The staff-account reads of the notifications module (MKT-13). RB-5.5 adapts the provider.
 
 use std::sync::Arc;
 

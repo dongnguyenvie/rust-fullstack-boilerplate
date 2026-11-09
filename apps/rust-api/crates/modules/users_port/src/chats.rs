@@ -1,4 +1,4 @@
-//! What the chats module reads of a member (Go `port.ChatMember`, `port/chats_reads.go`).
+//! What the chats module reads of a member.
 
 use serde::{Deserialize, Serialize};
 

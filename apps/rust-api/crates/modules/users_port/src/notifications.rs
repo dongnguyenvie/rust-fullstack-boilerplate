@@ -1,5 +1,4 @@
-//! What the notifications module reads of a member (Go `port.MailMember`, `port.MailAudienceQuery`,
-//! `port.MailAudienceMember`, `port/notifications_reads.go`).
+//! What the notifications module reads of a member.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

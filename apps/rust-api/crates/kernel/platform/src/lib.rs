@@ -1,4 +1,4 @@
-//! `rb_kernel_platform`: what a module receives (ENG-584, mirrors Go `internal/platform`).
+//! `rb_kernel_platform`: what a module receives (ENG-584).
 //!
 //! - [`Deps`]: the config, the clock, the database and one `Arc<dyn Trait>` per component
 //!   (ENG-587), passed explicitly: no service locator, no `static` state. `rb_app` builds it from
@@ -64,7 +64,7 @@ pub struct Deps {
     pub hub: Arc<rb_infra_realtime::Hub>,
     pub images: Arc<dyn rb_infra_imageproc::Processor>,
     /// The member and staff validators of the `MemberAuth` / `AdminAuth` extractors, bound late:
-    /// auth binds the member one, admin the staff one (Go `middleware.Guards`).
+    /// auth binds the member one, admin the staff one.
     pub guards: Arc<rb_kernel_http::Guards>,
 }
 

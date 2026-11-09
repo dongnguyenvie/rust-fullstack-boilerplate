@@ -1,5 +1,5 @@
 //! [`build`]: the module routers merged under `/v1`, the probes, the contract routes and the
-//! middleware stack (Go `app.NewHTTP`, ENG-584, ENG-599).
+//! middleware stack (ENG-584, ENG-599).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -20,17 +20,17 @@ use crate::health::{self, Readiness};
 use crate::middleware::{self as mw, TimeoutSettings};
 use crate::openapi;
 
-/// Base path of every module operation (Go `app.BasePath`).
+/// Base path of every module operation.
 pub const BASE_PATH: &str = "/v1";
 
 /// A module's routes and their contract, its state already applied.
 pub type ModuleRouter = OpenApiRouter;
 
-/// Default body limit: 1 MiB, the huma `DefaultMaxBodyBytes` the Go operations run with.
+/// Default body limit: 1 MiB.
 pub const DEFAULT_BODY_LIMIT: usize = 1024 * 1024;
 
-/// The routes without the request deadline (Go `noDeadline`, ENG-575): the realtime socket and
-/// the provider webhooks.
+/// The routes without the request deadline (ENG-575): the realtime socket and the provider
+/// webhooks.
 pub fn no_deadline_paths() -> Vec<String> {
     ["/realtime", "/webhooks", "/email/events"]
         .iter()
@@ -148,7 +148,7 @@ const DOCS_HTML: &str = r#"<!doctype html>
 </html>
 "#;
 
-/// `/openapi.json`, `/openapi.yaml` and the `/docs` page (ENG-572), as huma serves them in Go.
+/// `/openapi.json`, `/openapi.yaml` and the `/docs` page (ENG-572).
 fn contract_routes(doc: &OpenApi) -> Router {
     let json = doc.to_json().unwrap_or_default();
     let yaml = openapi::to_yaml(doc).unwrap_or_default();

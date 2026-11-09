@@ -1,9 +1,9 @@
-//! The `googleplay` driver (Go `component/storeverify/googleplay`): the Android Publisher API
-//! (purchases.subscriptionsv2.get, purchases.products.get, acknowledge) with the service account
-//! of GOOGLE_PLAY_SERVICE_ACCOUNT (JWT bearer grant, the access token cached until it expires),
-//! and the Pub/Sub push JWT check of Real-time Developer Notifications
-//! (GOOGLE_PLAY_PUBSUB_AUDIENCE, GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL). Every call goes to a
-//! fixed Google endpoint, bounded by [`HTTP_TIMEOUT`] (ENG-568).
+//! The `googleplay` driver: the Android Publisher API (purchases.subscriptionsv2.get,
+//! purchases.products.get, acknowledge) with the service account of GOOGLE_PLAY_SERVICE_ACCOUNT
+//! (JWT bearer grant, the access token cached until it expires), and the Pub/Sub push JWT check of
+//! Real-time Developer Notifications (GOOGLE_PLAY_PUBSUB_AUDIENCE,
+//! GOOGLE_PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL). Every call goes to a fixed Google endpoint, bounded
+//! by [`HTTP_TIMEOUT`] (ENG-568).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -22,10 +22,9 @@ use tokio::sync::Mutex;
 
 use crate::{GooglePlay, PlayProduct, Result, StoreError, Subscription};
 
-/// The bound of every Google call. Go relies on the API client's context; ENG-568 wants a bound,
-/// the App Store driver's 15 s.
+/// The bound of every Google call (ENG-568), the App Store driver's 15 s.
 pub const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
-/// The Android Publisher scope (Go `androidpublisher.AndroidpublisherScope`).
+/// The Android Publisher scope.
 const SCOPE: &str = "https://www.googleapis.com/auth/androidpublisher";
 const API_BASE: &str = "https://androidpublisher.googleapis.com/androidpublisher/v3";
 const DEFAULT_TOKEN_URI: &str = "https://oauth2.googleapis.com/token";
@@ -39,7 +38,7 @@ const TOKEN_MARGIN: i64 = 60;
 const CERTS_TTL: Duration = Duration::from_secs(60 * 60);
 const CERTS_REFETCH: Duration = Duration::from_secs(60);
 
-/// The GOOGLE_PLAY_* settings (Go `googleplay.Config`; read by `rb_kernel_config::Stores`).
+/// The GOOGLE_PLAY_* settings (read by `rb_kernel_config::Stores`).
 #[derive(Debug, Clone, Default)]
 pub struct Config {
     pub package_name: String,
@@ -59,7 +58,7 @@ struct ServiceAccount {
     token_uri: String,
 }
 
-/// The parsed key and its cached access token (Go: the API client made on first use).
+/// The parsed key and its cached access token.
 struct Credentials {
     email: String,
     key: EncodingKey,
@@ -73,7 +72,7 @@ struct Certs {
     fetched_at: Option<std::time::Instant>,
 }
 
-/// Implements [`GooglePlay`] (Go `googleplay.Store`).
+/// Implements [`GooglePlay`].
 pub struct GooglePlayVerifier {
     cfg: Config,
     http: reqwest::Client,
@@ -425,7 +424,7 @@ struct ProductPurchase {
     obfuscated_external_account_id: String,
 }
 
-/// The token of a `Bearer <token>` header, the scheme in any case (Go `(?i)^Bearer\s+(.+)$`).
+/// The token of a `Bearer <token>` header, the scheme in any case.
 fn bearer(authorization: &str) -> Option<&str> {
     let (scheme, rest) = authorization.split_at_checked(6)?;
     if !scheme.eq_ignore_ascii_case("bearer") || !rest.starts_with(char::is_whitespace) {

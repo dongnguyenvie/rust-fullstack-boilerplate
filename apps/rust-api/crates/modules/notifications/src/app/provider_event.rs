@@ -1,5 +1,5 @@
-//! Provider mail events (Go `biz/provider_event.go`, MKT-17, MKT-18): a bounce or complaint
-//! suppresses the address and opts its member out; an open marks the delivery.
+//! Provider mail events (MKT-17, MKT-18): a bounce or complaint suppresses the address and opts its
+//! member out; an open marks the delivery.
 
 use rb_infra_security::sha256_hex;
 use rb_kernel_core::AppError;

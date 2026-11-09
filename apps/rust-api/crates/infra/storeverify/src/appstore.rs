@@ -1,9 +1,8 @@
-//! The `appstore` driver (Go `component/storeverify/appstore`): signed transactions, renewal info
-//! and Server Notifications v2 verified against the Apple roots (APP_STORE_ROOT_CERTS), and the App
-//! Store Server API (Get All Subscription Statuses) signed with the In-App Purchase key. Production
-//! accepts Sandbox data only with APP_STORE_ACCEPT_SANDBOX=true (App Review and TestFlight
-//! purchases are sandbox). Every call goes to a fixed Apple host, bounded by [`HTTP_TIMEOUT`]
-//! (ENG-568).
+//! The `appstore` driver: signed transactions, renewal info and Server Notifications v2 verified
+//! against the Apple roots (APP_STORE_ROOT_CERTS), and the App Store Server API (Get All
+//! Subscription Statuses) signed with the In-App Purchase key. Production accepts Sandbox data only
+//! with APP_STORE_ACCEPT_SANDBOX=true (App Review and TestFlight purchases are sandbox). Every call
+//! goes to a fixed Apple host, bounded by [`HTTP_TIMEOUT`] (ENG-568).
 
 mod jws;
 
@@ -24,11 +23,11 @@ use crate::{
     AppNotification, AppStore, AppTransaction, Result, StoreError, Subscription, from_millis,
 };
 
-/// The bound of every App Store Server API call (Go `http.Client{Timeout: 15s}`).
+/// The bound of every App Store Server API call.
 pub const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
-/// The largest response body read (Go `io.LimitReader(…, 4<<20)`).
+/// The largest response body read.
 const MAX_BODY: usize = 4 << 20;
-/// Lifetime of the API bearer token (Go: 20 minutes).
+/// Lifetime of the API bearer token.
 const TOKEN_TTL: i64 = 20 * 60;
 
 const PRODUCTION_HOST: &str = "https://api.storekit.itunes.apple.com";
@@ -36,7 +35,7 @@ const SANDBOX_HOST: &str = "https://api.storekit-sandbox.itunes.apple.com";
 const ENV_PRODUCTION: &str = "Production";
 const ENV_SANDBOX: &str = "Sandbox";
 
-/// The APP_STORE_* settings (Go `appstore.Config`; read by `rb_kernel_config::Stores`).
+/// The APP_STORE_* settings (read by `rb_kernel_config::Stores`).
 #[derive(Debug, Clone, Default)]
 pub struct Config {
     pub bundle_id: String,
@@ -54,7 +53,7 @@ pub struct Config {
     pub accept_sandbox: bool,
 }
 
-/// Implements [`AppStore`] (Go `appstore.Store`).
+/// Implements [`AppStore`].
 pub struct AppStoreVerifier {
     cfg: Config,
     roots: Vec<jws::Root>,
@@ -292,7 +291,7 @@ struct NotificationPayload {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct NotificationData {
-    /// A number in Apple's payload (Go `json.Number`).
+    /// A number in Apple's payload.
     app_apple_id: Option<Value>,
     #[serde(default)]
     bundle_id: String,
@@ -360,7 +359,7 @@ fn apple_offer_type(t: i64) -> Option<StoreOfferType> {
     }
 }
 
-/// `appAppleId` as Go's `json.Number.String()`.
+/// `appAppleId` as the number's literal text.
 fn number_string(v: Option<&Value>) -> String {
     match v {
         Some(Value::Number(n)) => n.to_string(),

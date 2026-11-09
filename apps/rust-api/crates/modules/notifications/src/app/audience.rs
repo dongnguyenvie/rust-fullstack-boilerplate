@@ -1,7 +1,6 @@
 //! MKT-9 + MKT-8, the step the audience count and the dispatch share: the members of a segment who
-//! may get marketing mail right now, before the frequency cap (Go `biz/audience.go`). The account
-//! side (users) comes from the provider one page at a time; consent and suppression are this
-//! module's tables.
+//! may get marketing mail right now, before the frequency cap. The account side (users) comes from
+//! the provider one page at a time; consent and suppression are this module's tables.
 
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_core::AppError;

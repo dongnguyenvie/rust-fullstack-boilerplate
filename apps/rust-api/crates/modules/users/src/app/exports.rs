@@ -1,6 +1,5 @@
 //! The data export (ACC-140..145): the files each module adds to the member's archive, the
-//! `data_exports` repository and the refusals of the three operations. Go `biz/member_files.go`
-//! and `storage/data_exports.go`.
+//! `data_exports` repository and the refusals of the three operations.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

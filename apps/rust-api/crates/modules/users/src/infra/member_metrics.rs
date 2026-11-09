@@ -1,5 +1,5 @@
-//! The member counts of the dashboard metrics (Go `storage/admin.go`: `ActiveCounts`,
-//! `SignUpIDs`, `OnboardingCompletions`).
+//! The member counts of the dashboard metrics (`ActiveCounts`, `SignUpIDs`,
+//! `OnboardingCompletions`).
 
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_db::{Conn, DbError};

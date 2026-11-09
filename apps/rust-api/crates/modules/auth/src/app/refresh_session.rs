@@ -12,9 +12,9 @@ use crate::domain::{
 };
 
 impl UseCases {
-    /// Counts a public `refreshSession` call of the client address (Go `RateRule`
-    /// `member.refreshSession`, 100 per 10 minutes): the wait before the next allowed call when
-    /// refused. A limiter error lets the call through (fail open).
+    /// Counts a public `refreshSession` call of the client address (100 per 10 minutes): the wait
+    /// before the next allowed call when refused. A limiter error lets the call through (fail
+    /// open).
     pub async fn refresh_retry_after(&self, ip: &str) -> Option<Duration> {
         let key = format!("rl:member.refreshSession:ip:{}", sha256_hex(ip.as_bytes()));
         let rule = Rule {
@@ -31,9 +31,9 @@ impl UseCases {
         }
     }
 
-    /// Rotates the refresh token (Go `RefreshSession`, ACC-34): an earlier token of the session
-    /// revokes it (reuse detection); a revoked or expired session, another device or a member who
-    /// may not sign in is refused.
+    /// Rotates the refresh token (ACC-34): an earlier token of the session revokes it (reuse
+    /// detection); a revoked or expired session, another device or a member who may not sign in is
+    /// refused.
     pub async fn refresh_session(
         &self,
         refresh_token: &str,

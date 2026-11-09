@@ -1,5 +1,5 @@
-//! `rb_mod_notifications` consumes the members of the users module (ENG-583, Go
-//! `adapters_notifications.go`): the push gate's accounts and the locale of a registered token.
+//! `rb_mod_notifications` consumes the members of the users module (ENG-583): the push gate's
+//! accounts and the locale of a registered token.
 
 use std::collections::HashMap;
 use std::sync::Arc;

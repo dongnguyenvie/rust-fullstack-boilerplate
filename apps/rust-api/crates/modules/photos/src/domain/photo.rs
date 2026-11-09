@@ -1,5 +1,5 @@
-//! The `photos` row and its limits (Go `model/photo.go`, `model/constants.go`; PHO-1, PHO-2,
-//! PHO-10). The limits mirror `PHOTO_LIMITS` of `packages/core` (ENG-596).
+//! The `photos` row and its limits (PHO-1, PHO-2, PHO-10). The limits mirror `PHOTO_LIMITS` of
+//! `packages/core` (ENG-596).
 
 use std::time::Duration;
 

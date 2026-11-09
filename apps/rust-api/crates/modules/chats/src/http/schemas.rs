@@ -1,4 +1,4 @@
-//! The objects several operations answer (Go `transport/http/schemas.go`).
+//! The objects several operations answer.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::{AppError, FieldError};

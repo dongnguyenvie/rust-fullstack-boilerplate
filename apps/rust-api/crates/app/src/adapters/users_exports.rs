@@ -82,12 +82,12 @@ impl Exports for UsersExports {
         Ok(SafetyExport { blocks, reports })
     }
 
-    /// The store purchases and entitlements (Go `subscriptions.Export`).
+    /// The store purchases and entitlements.
     async fn subscriptions(&self, user_id: &str) -> Result<Value, AppError> {
         let e = self.subscriptions.export(user_id).await?;
         serde_json::to_value(e).map_err(AppError::internal)
     }
 
-    // No notifications slot: the export has no notifications file (ACC-141, Go `export.go`); push
-    // tokens and toggles are device settings, dropped on purge (RB-5.3).
+    // No notifications slot: the export has no notifications file (ACC-141); push tokens and
+    // toggles are device settings, dropped on purge (RB-5.3).
 }

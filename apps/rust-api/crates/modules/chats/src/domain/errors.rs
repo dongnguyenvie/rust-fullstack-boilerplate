@@ -1,4 +1,4 @@
-//! Refusals of the chats module over the shared codes (Go `model/errors.go`).
+//! Refusals of the chats module over the shared codes.
 
 use std::time::Duration;
 

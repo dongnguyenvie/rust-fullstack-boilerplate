@@ -94,7 +94,7 @@ impl UseCases {
         self.load_row(&input.id).await
     }
 
-    /// Writes the audit event; a failure is logged, never fails the close (Go `_ =`).
+    /// Writes the audit event; a failure is logged, never fails the close.
     async fn audit_close(
         &self,
         actor_id: &str,

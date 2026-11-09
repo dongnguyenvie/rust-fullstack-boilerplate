@@ -1,4 +1,4 @@
-//! Entities, constants and rules of the auth module, no IO (Go `model/` and `biz/member_rules.go`).
+//! Entities, constants and rules of the auth module, no IO.
 
 use std::time::Duration;
 
@@ -14,26 +14,26 @@ mod errors;
 
 pub use errors::*;
 
-/// How long a validated session stays cached (Go `ActiveCacheTTL`).
+/// How long a validated session stays cached.
 pub const ACTIVE_CACHE_TTL: Duration = Duration::from_secs(60);
-/// How long a held consent stays cached (Go `ConsentCacheTTL`).
+/// How long a held consent stays cached.
 pub const CONSENT_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
-/// `last_active_at` is written at most once per window (Go `LastActiveThrottle`, ENG-575).
+/// `last_active_at` is written at most once per window (ENG-575).
 pub const LAST_ACTIVE_THROTTLE: Duration = Duration::from_secs(5 * 60);
-/// A restore token lives this long (Go `RestoreTokenTTL`, ACC-62).
+/// A restore token lives this long (ACC-62).
 pub const RESTORE_TOKEN_TTL: Duration = Duration::from_secs(15 * 60);
-/// How long a deleted account can be restored (Go `DeletionGraceDays`, ACC-61, ACC-62).
+/// How long a deleted account can be restored (ACC-61, ACC-62).
 pub const DELETION_GRACE_DAYS: i64 = 30;
-/// `refreshSession` hits per IP and window (Go `PublicRefreshRateLimit`).
+/// `refreshSession` hits per IP and window.
 pub const PUBLIC_REFRESH_RATE_LIMIT: u32 = 100;
-/// The window of the public rate limits (Go `PublicRateWindow`).
+/// The window of the public rate limits.
 pub const PUBLIC_RATE_WINDOW: Duration = Duration::from_secs(10 * 60);
 /// A phone-only account has a synthetic email with this suffix; it is never shown.
 pub const PHONE_EMAIL_SUFFIX: &str = "@phone.invalid";
-/// Go truncates the stored user agent to this many characters.
+/// The stored user agent is truncated to this many characters.
 pub const USER_AGENT_MAX: usize = 300;
 
-/// A row of `sessions` (Go `model.Session`).
+/// A row of `sessions`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
     pub id: String,
@@ -53,7 +53,7 @@ pub struct Session {
     pub updated_at: DateTime<Utc>,
 }
 
-/// A row of `consents` (Go `model.Consent`).
+/// A row of `consents`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Consent {
     pub id: String,
@@ -104,14 +104,14 @@ pub fn hash_token(token: &str) -> String {
     rb_infra_security::sha256_hex(token.as_bytes())
 }
 
-/// 32 random bytes, base64 URL without padding (Go `newRefreshToken`).
+/// 32 random bytes, base64 URL without padding.
 pub fn new_opaque_token() -> String {
     let mut b = [0u8; 32];
     rand::fill(&mut b[..]);
     URL_SAFE_NO_PAD.encode(b)
 }
 
-/// `None` for an empty string (Go `strPtr`).
+/// `None` for an empty string.
 pub fn non_empty(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
@@ -128,13 +128,12 @@ pub fn clip_user_agent(ua: &str) -> String {
     ua[..end].to_owned()
 }
 
-/// A time as Go writes it in JSON (RFC 3339, UTC, `Z`).
+/// A time in JSON (RFC 3339, UTC, `Z`).
 fn wire_time(t: DateTime<Utc>) -> String {
     t.to_rfc3339_opts(SecondsFormat::AutoSi, true)
 }
 
-/// Refuses a member who may not sign in (Go `assertSignInAllowed`): banned, suspended until later
-/// (or for good), or deleted.
+/// Refuses a member who may not sign in: banned, suspended until later (or for good), or deleted.
 pub fn assert_sign_in_allowed(m: &AuthMember, now: DateTime<Utc>) -> Result<(), AppError> {
     if m.status == MemberStatus::Banned.as_str() {
         return Err(AppError::forbidden(codes::ACCOUNT_BANNED, "account banned"));
@@ -158,14 +157,14 @@ pub fn assert_sign_in_allowed(m: &AuthMember, now: DateTime<Utc>) -> Result<(), 
     Ok(())
 }
 
-/// A status the member token check refuses like a revoked session (Go `memberRefused`, ACC-36).
+/// A status the member token check refuses like a revoked session (ACC-36).
 pub fn member_refused(status: &str) -> bool {
     status == MemberStatus::Deleted.as_str()
         || status == MemberStatus::Suspended.as_str()
         || status == MemberStatus::Banned.as_str()
 }
 
-/// The member of a session payload (Go `toAuthUser`): a phone account's synthetic email is hidden.
+/// The member of a session payload: a phone account's synthetic email is hidden.
 pub fn to_auth_user(m: &AuthMember) -> AuthUser {
     AuthUser {
         id: m.id.clone(),
@@ -175,7 +174,7 @@ pub fn to_auth_user(m: &AuthMember) -> AuthUser {
     }
 }
 
-/// A row of `identities` (Go `model.Identity`): one sign-in method of a member.
+/// A row of `identities`: one sign-in method of a member.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identity {
     pub id: String,
@@ -191,13 +190,12 @@ pub struct Identity {
     pub updated_at: DateTime<Utc>,
 }
 
-/// The `users.email` of a member who signed up with a phone number (Go `PhoneUserEmail`, ACC-152).
+/// The `users.email` of a member who signed up with a phone number (ACC-152).
 pub fn phone_user_email(user_id: &str) -> String {
     format!("phone-{user_id}{PHONE_EMAIL_SUFFIX}")
 }
 
-/// The ban-list form of an address (Go `CanonicalEmail`, ACC-73): lower case, no `+tag`, Gmail
-/// dots dropped.
+/// The ban-list form of an address (ACC-73): lower case, no `+tag`, Gmail dots dropped.
 pub fn canonical_email(raw: &str) -> String {
     let lower = raw.trim().to_lowercase();
     let (local, domain) = lower.split_once('@').unwrap_or((lower.as_str(), ""));

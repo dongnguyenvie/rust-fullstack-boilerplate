@@ -1,5 +1,5 @@
-//! The "reports" block of the console member page (Go `transport/http/sections.go`), as the JSON the
-//! admin module embeds in the member detail.
+//! The "reports" block of the console member page, as the JSON the admin module embeds in the
+//! member detail.
 
 use std::sync::Arc;
 

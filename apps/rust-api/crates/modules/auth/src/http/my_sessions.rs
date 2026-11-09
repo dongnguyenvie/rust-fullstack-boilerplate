@@ -43,7 +43,7 @@ impl From<app::MemberSession> for MemberSession {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct MySessionsOutputBody {
-    // Nullable in the Go contract; the handler always sends a list (`[]` when empty).
+    // Nullable in the contract; the handler always sends a list (`[]` when empty).
     #[schema(required = true)]
     sessions: Option<Vec<MemberSession>>,
 }

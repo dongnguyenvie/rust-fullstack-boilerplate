@@ -10,8 +10,8 @@ pub const KIND_PHONE: &str = "PHONE";
 /// Characters of the hash shown to staff.
 pub const HASH_PREFIX_LEN: usize = 12;
 
-/// Trimmed, address part only, lower case (Go `canonicalEmail`); the input unchanged when it does not
-/// parse as an address.
+/// Trimmed, address part only, lower case; the input unchanged when it does not parse as an
+/// address.
 pub fn canonical_email(raw: &str) -> String {
     let t = raw.trim();
     // `Name <a@b>` form: the address between the angle brackets.
@@ -47,7 +47,7 @@ mod tests {
 
     #[test]
     fn ban_hash() {
-        // RFC 4231 test case 2: HMAC-SHA256 in hex, the algorithm Go uses for BAN_LIST_SECRET.
+        // RFC 4231 test case 2: HMAC-SHA256 in hex, the algorithm used for BAN_LIST_SECRET.
         let h = hash(b"Jefe", "what do ya want for nothing?");
         assert_eq!(
             h,

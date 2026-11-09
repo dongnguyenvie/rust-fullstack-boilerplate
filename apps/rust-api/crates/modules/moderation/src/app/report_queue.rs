@@ -1,5 +1,5 @@
-//! `adminReportQueue` (Go `biz/report_queue.go`, MOD-31): auto-hidden targets first, then urgent, then
-//! the target's open reports, low-trust last, oldest first.
+//! `adminReportQueue` (MOD-31): auto-hidden targets first, then urgent, then the target's open
+//! reports, low-trust last, oldest first.
 
 use rb_kernel_core::paging::PageInput;
 use rb_kernel_core::{AppError, Page};

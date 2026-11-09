@@ -1,5 +1,4 @@
-//! `notificationPreferences` (Go `biz/get_preferences.go`, NTF-13): the toggles, all on when never
-//! changed.
+//! `notificationPreferences` (NTF-13): the toggles, all on when never changed.
 
 use rb_kernel_core::AppError;
 

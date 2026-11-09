@@ -1,5 +1,5 @@
-//! `submitBanAppeal` (Go `biz/submit_appeal.go`, MOD-82): files an appeal with the token of a
-//! refused sign-in, without a session. 5 per IP per hour.
+//! `submitBanAppeal` (MOD-82): files an appeal with the token of a refused sign-in, without a
+//! session. 5 per IP per hour.
 
 use chrono::{DateTime, Utc};
 use rb_infra_ratelimit::Rule;

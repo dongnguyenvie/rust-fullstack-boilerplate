@@ -1,4 +1,4 @@
-//! The sqlx read of `admin_audit_events` (Go `storage/audit_events.go`).
+//! The sqlx read of `admin_audit_events`.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -51,7 +51,7 @@ impl AuditLogRepository for PgStore {
         after_id: Option<&str>,
         limit: i64,
     ) -> Result<Vec<AuditRow>, DbError> {
-        // A malformed id never matches (Go compares a uuid column with the text).
+        // A malformed id never matches.
         let bad = |s: &Option<String>| s.as_deref().is_some_and(|s| !ids::valid(s));
         if bad(&f.actor_id) || bad(&f.target_user_id) || after_id.is_some_and(|s| !ids::valid(s)) {
             return Ok(Vec::new());

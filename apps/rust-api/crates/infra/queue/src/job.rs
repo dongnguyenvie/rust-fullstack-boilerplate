@@ -54,7 +54,7 @@ impl JobError {
 /// What a handler returns.
 pub type JobResult = Result<(), JobError>;
 
-/// Retries and the deadline of one job name (the Go `HandlerOptions`).
+/// Retries and the deadline of one job name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HandlerOptions {
     /// Attempts in all, at least 1.

@@ -1,5 +1,4 @@
-//! `adminReport` (Go `biz/report_case.go`, MOD-14, MOD-27): the case page of a report; opening it logs
-//! `evidence.view`.
+//! `adminReport` (MOD-14, MOD-27): the case page of a report; opening it logs `evidence.view`.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;

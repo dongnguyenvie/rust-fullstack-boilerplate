@@ -1,6 +1,6 @@
-//! The evidence of a filing (Go `biz/evidence.go`, SAF-12, SAF-34): the profile and the last
-//! messages, photos copied under `evidence/<uuid>/` so a deletion or a purge cannot remove them; a
-//! failed copy keeps the original.
+//! The evidence of a filing (SAF-12, SAF-34): the profile and the last messages, photos copied
+//! under `evidence/<uuid>/` so a deletion or a purge cannot remove them; a failed copy keeps the
+//! original.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::{AppError, ids};

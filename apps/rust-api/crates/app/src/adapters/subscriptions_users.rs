@@ -1,6 +1,5 @@
-//! `rb_mod_subscriptions` consumes the accounts of the users module (ENG-583, Go
-//! `adapters_subscriptions.go`): a store notification is bound to the member its account token
-//! names when that account exists (SUB-9).
+//! `rb_mod_subscriptions` consumes the accounts of the users module (ENG-583): a store notification
+//! is bound to the member its account token names when that account exists (SUB-9).
 
 use std::sync::Arc;
 

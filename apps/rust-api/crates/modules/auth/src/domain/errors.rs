@@ -1,5 +1,4 @@
-//! Refusals of the auth module over the shared codes (Go `model/errors.go`). Each phase adds its
-//! own functions here.
+//! Refusals of the auth module over the shared codes. Each phase adds its own functions here.
 
 use rb_kernel_core::{AppError, codes};
 
@@ -70,7 +69,7 @@ pub fn otp_cooldown() -> AppError {
     )
 }
 
-/// 429 `RATE_LIMITED` with Go's message (the caller adds `retryAfterSeconds`).
+/// 429 `RATE_LIMITED` with its message (the caller adds `retryAfterSeconds`).
 pub fn otp_rate_limited() -> AppError {
     AppError::new(429, codes::RATE_LIMITED, "too many requests")
 }

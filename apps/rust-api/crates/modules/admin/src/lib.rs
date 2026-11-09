@@ -1,5 +1,5 @@
-//! `rb_mod_admin`: the staff accounts of the admin console and their sign-in (Go `module/admin`,
-//! spec `admin-console.md` ACC-80..ACC-89): email and password, mandatory TOTP with recovery codes,
+//! `rb_mod_admin`: the staff accounts of the admin console and their sign-in (spec
+//! `admin-console.md` ACC-80..ACC-89): email and password, mandatory TOTP with recovery codes,
 //! lockout, staff sessions, and the `AdminValidator` the kernel `AdminAuth` guard calls. The role
 //! table and `require_permissions` live in `rb_mod_admin_port` for every staff operation.
 //!

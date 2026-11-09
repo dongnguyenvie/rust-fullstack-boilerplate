@@ -1,5 +1,5 @@
-//! `marketingEmailConsent` (Go `biz/get_consent.go`, MKT-1): the member's current consent, plus
-//! the consent tables' storage contract and entities (Go `model/consent.go`).
+//! `marketingEmailConsent` (MKT-1): the member's current consent, plus the consent tables' storage
+//! contract and entities.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -40,7 +40,7 @@ pub struct Suppression {
 }
 
 /// The tables `marketing_consents`, `marketing_consent_events` and `email_suppressions`, plus the
-/// delivery reads of the provider events (Go `storage/consents.go`).
+/// delivery reads of the provider events.
 #[async_trait]
 pub trait ConsentRepository: Send + Sync {
     /// The current consent, or `None` when the member never chose.

@@ -9,7 +9,7 @@ use super::otp::{
 };
 use crate::domain::invalid_email;
 
-/// The locale of a code message: Vietnamese or English (Go `otpLocale`).
+/// The locale of a code message: Vietnamese or English.
 pub(crate) fn otp_locale(l: Locale) -> Locale {
     if l == Locale::Vi {
         Locale::Vi
@@ -19,8 +19,8 @@ pub(crate) fn otp_locale(l: Locale) -> Locale {
 }
 
 impl UseCases {
-    /// Mails a sign-in code (Go `RequestEmailOtp`, ACC-1..11): 30 per client address and hour, 10
-    /// per address and day, then the mail template `otp-code`.
+    /// Mails a sign-in code (ACC-1..11): 30 per client address and hour, 10 per address and day,
+    /// then the mail template `otp-code`.
     pub async fn request_email_otp(
         &self,
         raw_email: &str,

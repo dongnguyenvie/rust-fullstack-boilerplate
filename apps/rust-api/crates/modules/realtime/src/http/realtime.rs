@@ -1,4 +1,4 @@
-//! `realtime`: `GET /v1/realtime`, the member WebSocket (Go `transport/http/realtime.go`).
+//! `realtime`: `GET /v1/realtime`, the member WebSocket.
 
 use std::sync::Arc;
 
@@ -55,7 +55,7 @@ pub(super) async fn realtime(
 }
 
 /// Documents the events: the 101 response is a oneOf of their frames, the schemas join the
-/// components (Go `registerRealtime`).
+/// components.
 pub(super) fn document_events(doc: &mut OpenApi, events: &[Event]) {
     let mut schemas: Schemas = Vec::new();
     let refs: Vec<RefOr<_>> = events.iter().map(|e| e.register(&mut schemas)).collect();

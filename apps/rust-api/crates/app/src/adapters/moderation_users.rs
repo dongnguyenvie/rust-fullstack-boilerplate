@@ -1,5 +1,4 @@
-//! `rb_mod_moderation` consumes the account state of members and their sessions (ENG-583, Go
-//! `adapters_moderation.go`).
+//! `rb_mod_moderation` consumes the account state of members and their sessions (ENG-583).
 //!
 //! The status transition runs inside the decision's transaction, so it reads and writes the `users`
 //! table directly (the accepted precedent of `safety_users.rs`); the sessions are revoked through the

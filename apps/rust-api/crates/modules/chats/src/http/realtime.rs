@@ -1,5 +1,5 @@
-//! The realtime events of chats (Go `transport/http/realtime.go`): their payloads for the catalog of
-//! `GET /v1/realtime` and the announcer that pushes them to a member's sockets (CHA-13, CHA-92).
+//! The realtime events of chats: their payloads for the catalog of `GET /v1/realtime` and the
+//! announcer that pushes them to a member's sockets (CHA-13, CHA-92).
 
 use std::sync::Arc;
 

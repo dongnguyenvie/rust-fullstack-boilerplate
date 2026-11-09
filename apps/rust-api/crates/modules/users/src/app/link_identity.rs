@@ -1,7 +1,6 @@
-//! The shared step of the three link use cases (Go `biz/link_identity.go`): one identity per
-//! provider (ACC-20); already linked to this member is returned as is; linked to another member,
-//! or the member has another of the provider: `IDENTITY_IN_USE`; on the ban list: `ACCOUNT_BANNED`
-//! (ACC-72).
+//! The shared step of the three link use cases: one identity per provider (ACC-20); already linked
+//! to this member is returned as is; linked to another member, or the member has another of the
+//! provider: `IDENTITY_IN_USE`; on the ban list: `ACCOUNT_BANNED` (ACC-72).
 
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::{AuthProvider, FacebookTokenKind};

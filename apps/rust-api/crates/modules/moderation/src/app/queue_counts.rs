@@ -1,5 +1,4 @@
-//! `adminModerationQueueCounts` (Go `biz/queue_counts.go`, MOD-92): the numbers of the admin home and
-//! the queue tabs.
+//! `adminModerationQueueCounts` (MOD-92): the numbers of the admin home and the queue tabs.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;

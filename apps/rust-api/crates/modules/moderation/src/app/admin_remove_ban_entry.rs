@@ -1,4 +1,4 @@
-//! `adminRemoveBanEntry` (Go `biz/ban_list.go`, MOD-22): unlists a value.
+//! `adminRemoveBanEntry` (MOD-22): unlists a value.
 
 use rb_kernel_core::{AppError, codes, ids};
 use serde_json::json;

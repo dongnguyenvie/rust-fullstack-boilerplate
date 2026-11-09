@@ -9,7 +9,7 @@ use crate::domain::{Account, Caller, admin_not_found};
 
 impl UseCases {
     /// Disables an account and ends its sessions at once; nobody disables themselves and the last
-    /// active admin stays (Go `DisableAccount.Run`).
+    /// active admin stays.
     pub async fn admin_disable_account(
         &self,
         caller: &Caller,

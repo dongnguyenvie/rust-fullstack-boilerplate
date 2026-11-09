@@ -1,4 +1,4 @@
-//! Postgres implementation of [`Repository`] (Go `storage/`).
+//! Postgres implementation of [`Repository`].
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

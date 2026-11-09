@@ -1,5 +1,5 @@
-//! `blockUser` (Go `biz/block_user.go`, SAF-1..7): idempotent; chats reads the block through the
-//! conversation gate (CHA-123).
+//! `blockUser` (SAF-1..7): idempotent; chats reads the block through the conversation gate
+//! (CHA-123).
 
 use rb_kernel_core::{AppError, ids};
 use rb_mod_safety_port::Blocked;

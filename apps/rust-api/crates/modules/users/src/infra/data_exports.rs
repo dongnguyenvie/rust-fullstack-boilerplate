@@ -1,5 +1,5 @@
-//! The `data_exports` repository (Go `storage/data_exports.go`), plus the reads of the member's
-//! identities and consents the archive lists (`identities` and `consents` are shared with auth).
+//! The `data_exports` repository, plus the reads of the member's identities and consents the
+//! archive lists (`identities` and `consents` are shared with auth).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

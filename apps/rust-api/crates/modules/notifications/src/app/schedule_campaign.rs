@@ -1,5 +1,4 @@
-//! `adminScheduleCampaign` (Go `biz/schedule_campaign.go`, MKT-11): queues the delayed dispatch of
-//! a DRAFT.
+//! `adminScheduleCampaign` (MKT-11): queues the delayed dispatch of a DRAFT.
 
 use chrono::{DateTime, Duration, SecondsFormat, Utc};
 use rb_infra_queue::{EnqueueOptions, QueueExt};

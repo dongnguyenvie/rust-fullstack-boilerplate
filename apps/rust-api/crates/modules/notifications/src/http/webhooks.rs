@@ -1,6 +1,5 @@
-//! The plain routes for mail clients and the email provider (Go `transport/http/webhooks.go`): no
-//! member auth and not in the OpenAPI document, so they are plain axum routes on the module
-//! router (nested under `/v1` like Go's):
+//! The plain routes for mail clients and the email provider: no member auth and not in the OpenAPI
+//! document, so they are plain axum routes on the module router (nested under `/v1`):
 //! - `POST /email/unsubscribe?token=`: RFC 8058 one-click (MKT-14), body `List-Unsubscribe=One-Click`;
 //! - `POST /email/events`: provider events (MKT-17, MKT-18), shared secret header;
 //! - `POST /email/events/ses`: Amazon SES events through SNS (MKT-20), SNS signature.

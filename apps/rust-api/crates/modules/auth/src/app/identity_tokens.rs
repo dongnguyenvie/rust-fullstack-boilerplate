@@ -1,6 +1,6 @@
-//! The provider checks as the use cases run them (Go `biz/identity_tokens.go`): an unconfigured
-//! provider and every verifier failure are 401 `INVALID_ID_TOKEN`. The provider calls themselves
-//! (JWKS, Graph, Apple) are `infra::idp`, behind [`IdentityVerifier`] and [`AppleGrants`].
+//! The provider checks as the use cases run them: an unconfigured provider and every verifier
+//! failure are 401 `INVALID_ID_TOKEN`. The provider calls themselves (JWKS, Graph, Apple) are
+//! `infra::idp`, behind [`IdentityVerifier`] and [`AppleGrants`].
 
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ use crate::domain::invalid_id_token;
 /// A provider failure: logged, never shown to the client.
 pub type IdpError = Box<dyn std::error::Error + Send + Sync>;
 
-/// The provider checks (Go `biz.IdentityVerifier`).
+/// The provider checks.
 #[async_trait]
 pub trait IdentityVerifier: Send + Sync {
     /// A Google ID token whose `aud` is one of `audiences`.
@@ -47,7 +47,7 @@ pub trait IdentityVerifier: Send + Sync {
     ) -> Result<VerifiedIdentity, IdpError>;
 }
 
-/// The Sign in with Apple grant calls (Go `biz.AppleGrants`).
+/// The Sign in with Apple grant calls.
 #[async_trait]
 pub trait AppleGrants: Send + Sync {
     /// The refresh token of the code, encrypted; empty when off or failed (best effort).
@@ -63,7 +63,7 @@ pub struct Idp {
     pub grants: Arc<dyn AppleGrants>,
 }
 
-/// The provider ids from `config.auth` (Go `biz.Settings`).
+/// The provider ids from `config.auth`.
 #[derive(Debug, Clone, Default)]
 pub struct IdpSettings {
     /// `GOOGLE_CLIENT_ID_IOS`, `_ANDROID`, `_WEB`, the non-empty ones.
@@ -76,7 +76,7 @@ pub struct IdpSettings {
     pub facebook_secret: String,
 }
 
-/// The non-empty values (Go `nonEmpty` of `module.go`).
+/// The non-empty values.
 pub fn non_empty_ids<'a>(values: impl IntoIterator<Item = Option<&'a str>>) -> Vec<String> {
     values
         .into_iter()
@@ -87,7 +87,7 @@ pub fn non_empty_ids<'a>(values: impl IntoIterator<Item = Option<&'a str>>) -> V
 }
 
 impl UseCases {
-    /// A Google ID token (Go `tokenChecks.google`).
+    /// A Google ID token.
     pub async fn verify_google(&self, id_token: &str) -> Result<VerifiedIdentity, AppError> {
         let s = &self.idp.settings;
         if s.google_client_ids.is_empty() {
@@ -100,7 +100,7 @@ impl UseCases {
             .map_err(|e| refused("google", &e))
     }
 
-    /// An Apple identity token and its raw nonce (Go `tokenChecks.apple`).
+    /// An Apple identity token and its raw nonce.
     pub async fn verify_apple(
         &self,
         identity_token: &str,
@@ -117,8 +117,8 @@ impl UseCases {
             .map_err(|e| refused("apple", &e))
     }
 
-    /// A Facebook token of either kind (Go `tokenChecks.facebook`, ACC-170): Limited Login needs a
-    /// nonce, a classic access token the app secret.
+    /// A Facebook token of either kind (ACC-170): Limited Login needs a nonce, a classic access
+    /// token the app secret.
     pub async fn verify_facebook(
         &self,
         token: &str,

@@ -6,7 +6,7 @@
 //! - `<prefix>queue:job:<id>`: the dedupe hold, `SET NX` on enqueue (TTL = delay + a day), deleted
 //!   when the job is done, dead or cancelled.
 //! - `<prefix>queue:schedule:<id>:<tick>`: the tick claim, `SET NX` with a day's TTL, so a tick
-//!   fires once across processes (the Go driver's key).
+//!   fires once across processes.
 //! - `<prefix>queue:cancel:<id>`: a cancel marker (7 days); the worker skips and deletes it on
 //!   delivery. apalis-redis has no delete by id, so cancel is a marker; it also skips a retry of a
 //!   job that was running when cancelled.

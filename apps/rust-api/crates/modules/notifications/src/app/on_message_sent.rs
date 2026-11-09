@@ -1,4 +1,4 @@
-//! `chats.messageSent`: `new_message` to the recipient (Go `biz/on_message_sent.go`, NTF-1).
+//! `chats.messageSent`: `new_message` to the recipient (NTF-1).
 
 use rb_infra_queue::JobResult;
 use rb_mod_chats_port::MessageSent;

@@ -1,4 +1,4 @@
-//! Product analytics (Go `Analytics`): [`NoopAnalytics`] without a key, [`PostHog`] otherwise.
+//! Product analytics: [`NoopAnalytics`] without a key, [`PostHog`] otherwise.
 //!
 //! PostHog is a small client over `reqwest` (the capture API, `POST <host>/batch/`): events queue
 //! on a bounded channel, one task sends them in batches every second or at 20 events, and

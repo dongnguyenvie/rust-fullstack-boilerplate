@@ -1,6 +1,5 @@
-//! The sqlx repository of `admin_accounts`, `admin_sessions` and `admin_recovery_codes` (Go
-//! `storage/accounts.go`, `storage/sessions.go`). Ids are bound as text and cast to uuid; a
-//! malformed id finds nothing.
+//! The sqlx repository of `admin_accounts`, `admin_sessions` and `admin_recovery_codes`. Ids are
+//! bound as text and cast to uuid; a malformed id finds nothing.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

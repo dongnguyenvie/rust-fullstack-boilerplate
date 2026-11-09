@@ -1,5 +1,4 @@
-//! `adminCampaignPreview` (Go `biz/preview_campaign.go`, MKT-13): renders a campaign without
-//! sending it.
+//! `adminCampaignPreview` (MKT-13): renders a campaign without sending it.
 
 use rb_kernel_core::AppError;
 

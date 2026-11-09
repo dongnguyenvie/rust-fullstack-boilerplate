@@ -1,5 +1,5 @@
-//! `adminMetrics` (Go `biz/report_metrics.go`, ADM-44..46): the nightly `daily_metrics` rows for
-//! the range and the equally long range before it, never the live tables.
+//! `adminMetrics` (ADM-44..46): the nightly `daily_metrics` rows for the range and the equally long
+//! range before it, never the live tables.
 
 use std::collections::{BTreeMap, HashMap};
 

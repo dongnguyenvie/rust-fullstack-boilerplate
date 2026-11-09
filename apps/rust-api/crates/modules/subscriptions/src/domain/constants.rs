@@ -1,4 +1,4 @@
-//! Limits and fixed values of the subscriptions module (Go `model/constants.go`).
+//! Limits and fixed values of the subscriptions module.
 
 use std::time::Duration;
 
@@ -58,8 +58,7 @@ pub const PLAY_REVOKED_TYPE: i64 = 12;
 /// The voided-purchase productType of a subscription.
 pub const VOIDED_SUBSCRIPTION: i64 = 1;
 
-/// The name of a Play subscription notification type (Go `playNotificationTypes`), `TYPE_<n>`
-/// for one not listed.
+/// The name of a Play subscription notification type, `TYPE_<n>` for one not listed.
 pub fn play_notification_type(n: i64) -> String {
     let name = match n {
         1 => "RECOVERED",

@@ -1,9 +1,9 @@
-//! Field encryption (AES-256-GCM) and digest helpers, Go `component/crypto`.
+//! Field encryption (AES-256-GCM) and digest helpers.
 //!
 //! Compatibility: key `APP_ENCRYPTION_KEY` = base64 of 32 bytes; nonce (iv) 12 random bytes; tag
 //! 16 bytes; stored as `base64(iv):base64(tag):base64(ciphertext)` with padded standard base64,
-//! the NestJS layout. Go seals `ciphertext || tag` and splits it the same way, so a value made by
-//! Go, NestJS or this crate decrypts in the others. No additional data.
+//! the NestJS layout. The former Go API sealed `ciphertext || tag` and split it the same way, so a
+//! value stored by the former Go API, NestJS or this crate decrypts here. No additional data.
 
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::{Aes256Gcm, Nonce};
@@ -120,7 +120,7 @@ fn hex(bytes: &[u8]) -> String {
         })
 }
 
-/// Hex HMAC-SHA256 of `msg` under `key` (Go `HMACSHA256`).
+/// Hex HMAC-SHA256 of `msg` under `key`.
 pub fn hmac_sha256_hex(key: &[u8], msg: &[u8]) -> String {
     // HMAC accepts a key of any length, so `new_from_slice` cannot fail.
     let mut mac = <Hmac<Sha256> as KeyInit>::new_from_slice(key)
@@ -129,12 +129,12 @@ pub fn hmac_sha256_hex(key: &[u8], msg: &[u8]) -> String {
     hex(&mac.finalize().into_bytes())
 }
 
-/// Hex SHA-256 of `msg` (hashed IPs, suppressed addresses; Go `SHA256Hex`).
+/// Hex SHA-256 of `msg` (hashed IPs, suppressed addresses).
 pub fn sha256_hex(msg: &[u8]) -> String {
     hex(&Sha256::digest(msg))
 }
 
-/// Constant-time comparison of two hex digests (Go `EqualHex`).
+/// Constant-time comparison of two hex digests.
 pub fn equal_hex(a: &str, b: &str) -> bool {
     a.len() == b.len()
         && a.bytes()

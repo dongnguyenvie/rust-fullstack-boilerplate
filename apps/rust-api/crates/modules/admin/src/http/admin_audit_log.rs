@@ -1,4 +1,4 @@
-//! `adminAuditLog`: `GET /v1/admin/audit-log` (Go `h.auditLog`).
+//! `adminAuditLog`: `GET /v1/admin/audit-log`.
 
 use std::sync::Arc;
 

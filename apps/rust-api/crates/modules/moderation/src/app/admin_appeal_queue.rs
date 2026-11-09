@@ -1,5 +1,5 @@
-//! `adminAppealQueue` (Go `biz/appeal_queue.go`, MOD-84): the appeals of a status, pending oldest
-//! first. The cursor is a row offset (MOD-13).
+//! `adminAppealQueue` (MOD-84): the appeals of a status, pending oldest first. The cursor is a row
+//! offset (MOD-13).
 
 use rb_kernel_core::paging::{self, PageInfo, PageInput};
 use rb_kernel_core::{AppError, Page};

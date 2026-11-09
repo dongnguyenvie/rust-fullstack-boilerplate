@@ -1,4 +1,4 @@
-//! `rb_mod_support` consumes the files provider for screenshots (ENG-583, Go `adapters_support.go`).
+//! `rb_mod_support` consumes the files provider for screenshots (ENG-583).
 
 use std::sync::Arc;
 use std::time::Duration;

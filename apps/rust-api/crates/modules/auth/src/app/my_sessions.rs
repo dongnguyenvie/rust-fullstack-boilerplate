@@ -3,7 +3,7 @@ use rb_kernel_core::AppError;
 
 use super::UseCases;
 
-/// One signed-in device of the member (Go `MemberSession`).
+/// One signed-in device of the member.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemberSession {
     pub id: String,
@@ -16,8 +16,7 @@ pub struct MemberSession {
 }
 
 impl UseCases {
-    /// The member's live sessions, most recently used first, the caller's marked current (Go
-    /// `MySessions`, ACC-33).
+    /// The member's live sessions, most recently used first, the caller's marked current (ACC-33).
     pub async fn my_sessions(
         &self,
         user_id: &str,

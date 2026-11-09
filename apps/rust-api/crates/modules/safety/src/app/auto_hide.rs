@@ -1,5 +1,5 @@
-//! The auto-hide (Go `biz/auto_hide.go`): SAF-16 (underage hides at once) and SAF-18 (3 distinct
-//! trusted reporters in 30 days). Low-trust reports trigger neither (SAF-36).
+//! The auto-hide: SAF-16 (underage hides at once) and SAF-18 (3 distinct trusted reporters in 30
+//! days). Low-trust reports trigger neither (SAF-36).
 
 use chrono::Duration;
 use rb_kernel_core::AppError;

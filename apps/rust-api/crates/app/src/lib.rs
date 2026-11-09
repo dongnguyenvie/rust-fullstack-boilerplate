@@ -1,4 +1,4 @@
-//! `rb_app`: the wiring of the Rust API (ENG-584, mirrors Go `internal/app`).
+//! `rb_app`: the wiring of the Rust API (ENG-584).
 //!
 //! - [`drivers`]: [`Runtime`], the [`Deps`](rb_kernel_platform::Deps) built from config with the
 //!   driver of each component (`CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER`, `SMS_PROVIDER`,

@@ -3,7 +3,7 @@ use rb_infra_queue::{JobError, JobResult};
 use super::UseCases;
 use crate::domain::ORPHAN_AGE;
 
-/// Orphans retired per run (Go `cleanupBatch`).
+/// Orphans retired per run.
 const CLEANUP_BATCH: i64 = 100;
 
 impl UseCases {

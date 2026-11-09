@@ -1,6 +1,6 @@
 //! `rb_infra_sms`: SMS sender trait for phone sign-in with a twilio driver, a stub (log) driver and
-//! the email-sandbox driver, each behind a cargo feature (RB-1 Design; Go `component/sms`).
-//! Nothing is sent by building a request.
+//! the email-sandbox driver, each behind a cargo feature (RB-1 Design). Nothing is sent by building
+//! a request.
 
 #[cfg(feature = "email-sandbox")]
 mod email;

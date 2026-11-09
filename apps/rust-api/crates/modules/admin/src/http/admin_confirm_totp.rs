@@ -1,5 +1,5 @@
-//! `adminConfirmTotp`: `POST /v1/admin/auth/totp/confirm`, public, 10 per minute per IP (Go
-//! `h.confirmTotp`). `CodeBody` is declared here and shared with `adminVerifyTotp`.
+//! `adminConfirmTotp`: `POST /v1/admin/auth/totp/confirm`, public, 10 per minute per IP. `CodeBody`
+//! is declared here and shared with `adminVerifyTotp`.
 
 use std::sync::Arc;
 

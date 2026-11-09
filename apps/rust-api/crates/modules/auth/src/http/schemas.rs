@@ -16,7 +16,7 @@ use crate::app::UseCases;
 use crate::domain::clip_user_agent;
 
 /// The signed-in member who also holds the current consent: `MemberAuth`, then the consent guard,
-/// in Go's order (ACC-27).
+/// in that order (ACC-27).
 pub struct ConsentedMember {
     pub user_id: String,
     pub session_id: String,
@@ -38,8 +38,8 @@ impl FromRequestParts<Arc<UseCases>> for ConsentedMember {
     }
 }
 
-/// The client of the request as sessions and consent rows store it (Go `ClientMeta`): the user
-/// agent clipped to 300 bytes, `unknown` for a missing address.
+/// The client of the request as sessions and consent rows store it: the user agent clipped to 300
+/// bytes, `unknown` for a missing address.
 pub fn client_meta(ctx: &RequestContext) -> port::ClientMeta {
     let ip = if ctx.client.ip.is_empty() {
         "unknown".to_owned()
@@ -72,7 +72,7 @@ impl From<port::AuthPayload> for SessionOutputBody {
     }
 }
 
-/// 429 `RATE_LIMITED` with `Retry-After` in whole seconds, rounded up (Go `middleware.RateLimit`).
+/// 429 `RATE_LIMITED` with `Retry-After` in whole seconds, rounded up.
 pub fn rate_limited(wait: std::time::Duration) -> axum::response::Response {
     use axum::http::{HeaderValue, header};
     use axum::response::IntoResponse;
@@ -207,8 +207,7 @@ impl VerifyOtpInput {
     }
 }
 
-/// The checked consent and device of a sign-in body with the request's client (Go
-/// `signInContext`).
+/// The checked consent and device of a sign-in body with the request's client.
 pub fn sign_in_context(
     consent: Option<ConsentInput>,
     device: DeviceInput,

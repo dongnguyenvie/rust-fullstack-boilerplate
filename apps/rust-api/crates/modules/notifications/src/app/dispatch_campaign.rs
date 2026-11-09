@@ -1,6 +1,6 @@
-//! Job `marketing.dispatch` (Go `biz/dispatch_campaign.go`, MKT-8, MKT-10, MKT-11): turns a
-//! scheduled campaign into one QUEUED delivery and one `marketing.send` job per eligible member,
-//! paced at `SENDS_PER_SECOND` across the whole dispatch.
+//! Job `marketing.dispatch` (MKT-8, MKT-10, MKT-11): turns a scheduled campaign into one QUEUED
+//! delivery and one `marketing.send` job per eligible member, paced at `SENDS_PER_SECOND` across
+//! the whole dispatch.
 
 use rb_infra_queue::{EnqueueOptions, JobError, QueueExt};
 use rb_kernel_core::ids;

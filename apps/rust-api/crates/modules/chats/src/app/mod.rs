@@ -76,8 +76,8 @@ pub struct UnreadRow {
     pub count: i64,
 }
 
-/// The tables `conversations`, `conversation_members` and `messages` (Go `storage/`). `conn` is the
-/// pool or the open transaction.
+/// The tables `conversations`, `conversation_members` and `messages`. `conn` is the pool or the
+/// open transaction.
 #[async_trait]
 pub trait Repository: RetentionStore + ExportStore + CountsStore + Send + Sync {
     async fn conversation(
@@ -210,8 +210,8 @@ pub struct UploadedFile {
     pub feature_type: FileFeatureType,
 }
 
-/// The files module as chats consumes it (Go `biz.Files`); `rb_app` adapts it in
-/// `adapters/chats_files.rs` (ENG-583).
+/// The files module as chats consumes it; `rb_app` adapts it in `adapters/chats_files.rs`
+/// (ENG-583).
 #[async_trait]
 pub trait Files: Send + Sync {
     async fn presign(&self, user_id: &str, r: UploadRequest) -> Result<UploadSlot, AppError>;
@@ -259,7 +259,7 @@ pub trait Gate: Send + Sync {
     async fn can_message(&self, from: &str, to: &str) -> Result<bool, AppError>;
 }
 
-/// Pushes chat events to a member's sockets, best effort (Go `Announcer`).
+/// Pushes chat events to a member's sockets, best effort.
 #[async_trait]
 pub trait Announcer: Send + Sync {
     async fn message_added(&self, user_id: &str, m: &MessageView);

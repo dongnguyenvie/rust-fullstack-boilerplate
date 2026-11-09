@@ -1,5 +1,4 @@
-//! `adminSetupTotp`: `POST /v1/admin/auth/totp/setup`, public, 10 per minute per IP (Go
-//! `h.setupTotp`).
+//! `adminSetupTotp`: `POST /v1/admin/auth/totp/setup`, public, 10 per minute per IP.
 
 use std::sync::Arc;
 

@@ -1,4 +1,4 @@
-//! The retention queries (Go `storage/chats_retention.go`).
+//! The retention queries.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

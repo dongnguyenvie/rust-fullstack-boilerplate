@@ -1,6 +1,6 @@
-//! A provider's JSON Web Key Set behind a cache (Go `idp/jwks.go`): keys are kept
-//! [`JWKS_CACHE_TTL`], an unknown `kid` refetches at most once per [`JWKS_REFETCH_INTERVAL`], and a
-//! known key outlives a provider outage (the stale key keeps serving).
+//! A provider's JSON Web Key Set behind a cache: keys are kept [`JWKS_CACHE_TTL`], an unknown `kid`
+//! refetches at most once per [`JWKS_REFETCH_INTERVAL`], and a known key outlives a provider outage
+//! (the stale key keeps serving).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -12,10 +12,9 @@ use serde_json::{Map, Value};
 
 use super::{IdpError, client};
 
-/// How long fetched keys are trusted before a refetch (Go `jwksCacheTTL`).
+/// How long fetched keys are trusted before a refetch.
 pub const JWKS_CACHE_TTL: Duration = Duration::from_secs(24 * 60 * 60);
-/// The floor between two fetches, so unknown `kid`s cannot hammer the provider (Go
-/// `jwksRefetchInterval`).
+/// The floor between two fetches, so unknown `kid`s cannot hammer the provider.
 pub const JWKS_REFETCH_INTERVAL: Duration = Duration::from_secs(60);
 
 pub(super) type Claims = Map<String, Value>;
@@ -125,7 +124,7 @@ impl Jwks {
     }
 
     /// Checks an RS256 token signed by one of the keys: issuer one of `issuers`, `exp` required and
-    /// in the future (no leeway, like Go), and at least one `aud` in `audiences`.
+    /// in the future (no leeway), and at least one `aud` in `audiences`.
     pub(super) async fn verify(
         &self,
         token: &str,
@@ -148,7 +147,7 @@ impl Jwks {
     }
 }
 
-/// The token's audiences: a string or an array of strings (Go `GetAudience`).
+/// The token's audiences: a string or an array of strings.
 pub(super) fn audiences(claims: &Claims) -> Vec<String> {
     match claims.get("aud") {
         Some(Value::String(s)) => vec![s.clone()],

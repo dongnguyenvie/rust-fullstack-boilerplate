@@ -1,5 +1,5 @@
-//! The App Store side (SUB-7, SUB-10, SUB-13, Go `biz/app_store.go`): verify a signed
-//! transaction, restore, and apply the App Store Server Notifications v2.
+//! The App Store side (SUB-7, SUB-10, SUB-13): verify a signed transaction, restore, and apply the
+//! App Store Server Notifications v2.
 
 use rb_infra_storeverify::AppNotification;
 use rb_kernel_core::enums::{StoreTransactionStatus, SubscriptionStore};
@@ -20,9 +20,8 @@ pub(crate) fn owned_by(token: &str, user_id: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Verifies up to [`RESTORE_MAX`] items (Go `restoreEach`): a failure of one purchase is skipped
-/// unless the store is down or the server failed; when none was restored the first failure is
-/// returned.
+/// Verifies up to [`RESTORE_MAX`] items: a failure of one purchase is skipped unless the store is
+/// down or the server failed; when none was restored the first failure is returned.
 pub(crate) async fn restore_each<'a, F, Fut>(items: &'a [String], verify: F) -> Result<(), AppError>
 where
     F: Fn(&'a str) -> Fut,

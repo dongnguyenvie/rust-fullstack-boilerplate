@@ -1,5 +1,5 @@
 //! `rb_mod_users` consumes the photos module: the first photo of members and the data export
-//! (ENG-583, Go `adapters_users.go`).
+//! (ENG-583).
 
 use std::collections::HashMap;
 use std::sync::Arc;

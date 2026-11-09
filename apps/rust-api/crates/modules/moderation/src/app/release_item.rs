@@ -1,4 +1,4 @@
-//! `adminReleaseQueueItem` (Go `biz/release_item.go`, MOD-12): lets go of the caller's own claim.
+//! `adminReleaseQueueItem` (MOD-12): lets go of the caller's own claim.
 
 use rb_kernel_core::AppError;
 

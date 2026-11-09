@@ -5,8 +5,7 @@ use super::UseCases;
 use super::session_issuer::forget_after_commit;
 
 impl UseCases {
-    /// Ends every session of the member and publishes `auth.signedOutEverywhere` (Go
-    /// `SignOutEverywhere`, ACC-32).
+    /// Ends every session of the member and publishes `auth.signedOutEverywhere` (ACC-32).
     pub async fn sign_out_everywhere(&self, user_id: &str) -> Result<(), AppError> {
         let now = self.clock.now();
         // `in_tx` cannot borrow `self` in its closure, so the transaction is driven here: commit
@@ -37,7 +36,7 @@ impl UseCases {
         }
     }
 
-    /// Ends every session of the member without an event (Go `RevokeAllSessions`, ACC-39).
+    /// Ends every session of the member without an event (ACC-39).
     pub async fn revoke_all_sessions(&self, user_id: &str) -> Result<(), AppError> {
         let now = self.clock.now();
         let revoked = self

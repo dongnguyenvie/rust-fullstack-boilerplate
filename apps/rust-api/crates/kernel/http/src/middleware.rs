@@ -19,8 +19,8 @@ use crate::error::{problem_response, quiet_problem_response};
 /// The probes the access log skips.
 const PROBES: [&str; 2] = ["/healthz", "/readyz"];
 
-/// One line per request, the probes skipped (Go `middleware.AccessLog`): a 503 (a request past its
-/// deadline or a dependency down) at WARN, any other 5xx at ERROR, the rest at INFO.
+/// One line per request, the probes skipped: a 503 (a request past its deadline or a dependency
+/// down) at WARN, any other 5xx at ERROR, the rest at INFO.
 pub(crate) async fn access_log(req: Request, next: Next) -> Response {
     let start = Instant::now();
     let method = req.method().clone();
@@ -70,10 +70,10 @@ pub(crate) struct TimeoutSettings {
     pub(crate) skip: Arc<[String]>,
 }
 
-/// Bounds every operation by `REQUEST_TIMEOUT_MS` (ENG-575, ENG-599, Go `middleware.RequestTimeout`):
-/// past it the handler is dropped and the request answers 503 `TEMPORARILY_UNAVAILABLE`, logged at
-/// WARN with its route. Paths equal to or below one of `skip` (the realtime socket, the provider
-/// webhooks) have no deadline; a zero timeout sets none.
+/// Bounds every operation by `REQUEST_TIMEOUT_MS` (ENG-575, ENG-599): past it the handler is
+/// dropped and the request answers 503 `TEMPORARILY_UNAVAILABLE`, logged at WARN with its route.
+/// Paths equal to or below one of `skip` (the realtime socket, the provider webhooks) have no
+/// deadline; a zero timeout sets none.
 pub(crate) async fn request_timeout(
     State(settings): State<TimeoutSettings>,
     req: Request,
@@ -104,7 +104,7 @@ pub(crate) async fn request_timeout(
     }
 }
 
-/// A path equal to one of `prefixes` or below it (Go `skipped`).
+/// A path equal to one of `prefixes` or below it.
 pub(crate) fn skipped(path: &str, prefixes: &[String]) -> bool {
     prefixes.iter().any(|p| {
         let p = p.trim_end_matches('/');
@@ -115,8 +115,7 @@ pub(crate) fn skipped(path: &str, prefixes: &[String]) -> bool {
     })
 }
 
-/// A panic answers 500 `INTERNAL` (Go `middleware.Recover`); the request-context middleware logs it
-/// with the request id.
+/// A panic answers 500 `INTERNAL`; the request-context middleware logs it with the request id.
 pub(crate) fn panic_response(panic: Box<dyn Any + Send + 'static>) -> Response {
     let msg = panic
         .downcast_ref::<String>()
@@ -126,7 +125,7 @@ pub(crate) fn panic_response(panic: Box<dyn Any + Send + 'static>) -> Response {
     problem_response(&AppError::internal(format!("panic: {msg}")))
 }
 
-/// The request headers a browser or mobile client may send (Go `allowedRequestHeaders`).
+/// The request headers a browser or mobile client may send.
 const ALLOWED_REQUEST_HEADERS: [&str; 8] = [
     "authorization",
     "content-type",
@@ -138,9 +137,9 @@ const ALLOWED_REQUEST_HEADERS: [&str; 8] = [
     "x-app-version",
 ];
 
-/// CORS of `CORS_ALLOWED_ORIGINS` (Go `middleware.CORS`): exact origins (trailing `/` trimmed) with
-/// credentials, `X-Request-Id` and `Retry-After` exposed, preflight with the Go methods, headers
-/// and a 600 s max age. `None` when no origin is allowed (no CORS headers at all, as Go).
+/// CORS of `CORS_ALLOWED_ORIGINS`: exact origins (trailing `/` trimmed) with credentials,
+/// `X-Request-Id` and `Retry-After` exposed, preflight with the allowed methods, headers and a 600
+/// s max age. `None` when no origin is allowed (no CORS headers at all).
 pub(crate) fn cors(origins: &[String]) -> Option<CorsLayer> {
     let origins: Vec<HeaderValue> = origins
         .iter()
@@ -172,12 +171,12 @@ pub(crate) fn cors(origins: &[String]) -> Option<CorsLayer> {
     )
 }
 
-/// 404 `NOT_FOUND` "no such route" (Go `NoRoute`).
+/// 404 `NOT_FOUND` "no such route".
 pub(crate) async fn not_found() -> Response {
     problem_response(&AppError::not_found("no such route"))
 }
 
-/// 405 `METHOD_NOT_ALLOWED` (Go `NoMethod`).
+/// 405 `METHOD_NOT_ALLOWED`.
 pub(crate) async fn method_not_allowed() -> Response {
     problem_response(&AppError::new(
         StatusCode::METHOD_NOT_ALLOWED.as_u16(),

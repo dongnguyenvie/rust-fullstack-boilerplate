@@ -1,13 +1,13 @@
-//! `rb_infra_realtime`: the WebSocket hub (RB-1 Design: own code over `rb_infra_pubsub`; Go
-//! `component/realtime`; ENG-36..38).
+//! `rb_infra_realtime`: the WebSocket hub (RB-1 Design: own code over `rb_infra_pubsub`;
+//! ENG-36..38).
 //!
 //! One endpoint (`GET /v1/realtime`, mounted by the realtime module) pushes events to signed-in
 //! members. Every text frame is a JSON envelope `{ "type", "data" }` ([`Envelope`]). A member's
 //! sockets receive what is sent to the member ([`Sender::send_to_user`]) and to the rooms the
 //! member joined ([`Sender::send_to_room`], [`Sender::join`]). Fan-out, join / leave and close
 //! requests travel through pub/sub on the topics `realtime:user:<id>` and `realtime:room:<room>`
-//! with the Go frame shapes, so a member connected to any API process (Go or Rust, on a shared
-//! `PUBSUB_DRIVER`) gets the event.
+//! as [`Frame`] JSON, so a member connected to any API process (on a shared `PUBSUB_DRIVER`)
+//! gets the event.
 //!
 //! Close codes ([`close_code`], ENG-37): 1001 on shutdown, 4001 when the session behind the
 //! socket ended (sign-out, revocation, ban, suspension, expired token; re-checked on every ping
@@ -30,7 +30,7 @@ pub mod upgrade;
 pub use hub::{Hub, HubConfig, Member};
 
 /// Subprotocol the hub selects when the client offers it (browsers offer it beside their token,
-/// see [`upgrade::TOKEN_PROTOCOL_PREFIX`]); same as Go, so `core/api/realtime.ts` is unchanged.
+/// see [`upgrade::TOKEN_PROTOCOL_PREFIX`]); `core/api/realtime.ts` relies on it.
 pub const SUBPROTOCOL: &str = "app.realtime.v1";
 
 /// Default cap of open sockets per member on one process (`REALTIME_MAX_SOCKETS_PER_MEMBER`).
@@ -127,7 +127,7 @@ pub trait SessionCheck: Send + Sync {
     async fn still_valid(&self, token: &str) -> bool;
 }
 
-/// What travels on pub/sub (same JSON as Go `component/realtime` frame): an envelope for the
+/// What travels on pub/sub: an envelope for the
 /// clients, or a join / leave / close instruction for the sockets of a member.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Frame {
@@ -171,7 +171,7 @@ mod tests {
 
     #[test]
     fn frame_json_matches_go() {
-        // What Go writes: only the field that is set.
+        // Only the field that is set is written.
         let e = Envelope::new("t", &json!(1)).unwrap();
         let f = Frame {
             envelope: Some(e.clone()),
@@ -209,7 +209,7 @@ mod tests {
             serde_json::to_value(&close).unwrap(),
             json!({ "close": { "code": 4001, "reason": "bye" }, "session": "s9" })
         );
-        // Go's frames parse back, with absent fields defaulted.
+        // Frames parse back, with absent fields defaulted.
         let go = r#"{"e":{"type":"t","data":{"k":1}},"session":"s"}"#;
         let f: Frame = serde_json::from_str(go).unwrap();
         assert_eq!(f.envelope.unwrap().kind, "t");

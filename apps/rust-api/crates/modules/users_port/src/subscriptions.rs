@@ -1,5 +1,4 @@
-//! What the subscriptions module reads of a member (Go `port.SubscriptionAccount`,
-//! `port/subscriptions_reads.go`).
+//! What the subscriptions module reads of a member.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

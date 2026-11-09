@@ -1,6 +1,6 @@
-//! A member's plan (SUB-17, SUB-18, Go `biz/entitlements.go`): computed from the current
-//! entitlements, cached five minutes, invalidated after every change; a change of FREE to paid
-//! or back publishes `subscriptions.started` / `subscriptions.ended`.
+//! A member's plan (SUB-17, SUB-18): computed from the current entitlements, cached five minutes,
+//! invalidated after every change; a change of FREE to paid or back publishes
+//! `subscriptions.started` / `subscriptions.ended`.
 
 use std::sync::Arc;
 
@@ -56,7 +56,7 @@ impl Entitlements {
         }
     }
 
-    /// The member's plan, from the cache when it is still valid (Go `PlanOf`).
+    /// The member's plan, from the cache when it is still valid.
     pub async fn plan_of(
         &self,
         conn: Conn<'_>,
@@ -85,7 +85,7 @@ impl Entitlements {
         Ok(catalog::tier(&c.plan))
     }
 
-    /// The member's plan, never from the cache (Go `PlanFromDatabase`).
+    /// The member's plan, never from the cache.
     pub async fn plan_from_database(
         &self,
         conn: Conn<'_>,
@@ -107,7 +107,7 @@ impl Entitlements {
         Ok(catalog::tier(&c.plan))
     }
 
-    /// Whether the member's plan has feature `f` (Go `Has`).
+    /// Whether the member's plan has feature `f`.
     pub async fn has(
         &self,
         conn: Conn<'_>,
@@ -118,7 +118,7 @@ impl Entitlements {
         Ok(catalog::features(plan).contains(&f))
     }
 
-    /// Drops the cached plan (Go `Invalidate`).
+    /// Drops the cached plan.
     pub async fn invalidate(&self, user_id: &str) {
         invalidate(self.cache.as_ref(), user_id).await;
     }
@@ -145,9 +145,8 @@ impl Entitlements {
         Ok(best)
     }
 
-    /// Run in the transaction of a change (Go `afterChange`): drops the cache after commit and,
-    /// when the member went FREE to paid or back, publishes the event and captures the analytics
-    /// event after commit.
+    /// Run in the transaction of a change: drops the cache after commit and, when the member went
+    /// FREE to paid or back, publishes the event and captures the analytics event after commit.
     pub(crate) async fn after_change(
         &self,
         tx: &mut Tx<'_>,

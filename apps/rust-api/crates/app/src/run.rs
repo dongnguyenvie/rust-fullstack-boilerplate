@@ -1,4 +1,4 @@
-//! [`run`]: one process, one shutdown (ENG-575, ENG-584; Go `internal/app/app.go`).
+//! [`run`]: one process, one shutdown (ENG-575, ENG-584).
 //!
 //! Boot: the deploy refusals, the [`Runtime`], the modules, the job registry (every module's
 //! jobs, schedules and listeners, then the outbox sweep), then the roles: the queue workers and
@@ -25,11 +25,10 @@ use crate::drivers::step;
 use crate::ready::{CacheCheck, DbCheck};
 use crate::{AppRunError, Role, Runtime, check_deploy, modules};
 
-/// Share of what is left of the shutdown the queue workers get to finish running jobs (Go
-/// `queueShare`).
+/// Share of what is left of the shutdown the queue workers get to finish running jobs.
 pub const QUEUE_SHARE: f64 = 0.7;
 
-/// Jobs one process runs at once (Go default).
+/// Jobs one process runs at once.
 const WORKER_CONCURRENCY: usize = 4;
 
 /// Runs the process in `role` until SIGTERM / Ctrl-C, then shuts it down in the steps above.

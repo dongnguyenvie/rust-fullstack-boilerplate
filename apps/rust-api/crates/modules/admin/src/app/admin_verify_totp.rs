@@ -12,7 +12,7 @@ pub struct AdminVerifyTotpInput {
 
 impl UseCases {
     /// Staff sign-in step 2: an authenticator code (each step accepted once) or an unused recovery
-    /// code opens the session (Go `VerifyTotp.Run`, ACC-82, ACC-84).
+    /// code opens the session (ACC-82, ACC-84).
     pub async fn admin_verify_totp(
         &self,
         caller: &Caller,

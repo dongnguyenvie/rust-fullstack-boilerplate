@@ -17,19 +17,18 @@ pub use user::{OnboardingStatus, User, contact_email, onboarding_status};
 /// The first name length limit, in characters after trimming (ACC-181).
 pub const FIRST_NAME_MAX: usize = 30;
 
-/// How long a deleted account can be restored before the purge removes it (ACC-61, Go
-/// `DeletionGraceDays`).
+/// How long a deleted account can be restored before the purge removes it (ACC-61).
 pub const DELETION_GRACE_DAYS: i64 = 30;
 
-/// The longest deletion reason, in characters (Go `maxLength:"500"`).
+/// The longest deletion reason, in characters.
 pub const DELETION_REASON_MAX: usize = 500;
 
-/// The email of a purged tombstone (Go `PurgedEmail`).
+/// The email of a purged tombstone.
 pub fn purged_email(user_id: &str) -> String {
     format!("deleted+{user_id}@purged.invalid")
 }
 
-/// The most bytes of a user agent a session row keeps (Go `ClientMeta`).
+/// The most bytes of a user agent a session row keeps.
 pub const USER_AGENT_MAX: usize = 300;
 
 /// The user agent as stored: at most [`USER_AGENT_MAX`] bytes, cut at a character boundary.
@@ -44,11 +43,10 @@ pub fn clip_user_agent(ua: &str) -> String {
     ua[..end].to_owned()
 }
 
-/// How long a pending change of email or phone lasts (ACC-47), the OTP TTL (Go
-/// `ContactChangeTTL`).
+/// How long a pending change of email or phone lasts (ACC-47), the OTP TTL.
 pub const CONTACT_CHANGE_TTL: std::time::Duration = std::time::Duration::from_secs(10 * 60);
 
-/// The `users.email` of a member without an email identity (Go `PhoneUserEmail`, ACC-152).
+/// The `users.email` of a member without an email identity (ACC-152).
 pub fn phone_user_email(user_id: &str) -> String {
     format!("phone-{user_id}@phone.invalid")
 }
@@ -58,8 +56,7 @@ pub fn is_placeholder_email(email: &str) -> bool {
     email.ends_with(".invalid")
 }
 
-/// The ban-list form of an address (Go `canonicalEmail`, ACC-73): lower case, no `+tag`, no dots
-/// for Gmail.
+/// The ban-list form of an address (ACC-73): lower case, no `+tag`, no dots for Gmail.
 pub fn canonical_email(raw: &str) -> String {
     let lower = raw.trim().to_lowercase();
     let (local, domain) = lower.split_once('@').unwrap_or((lower.as_str(), ""));
@@ -72,7 +69,7 @@ pub fn canonical_email(raw: &str) -> String {
     format!("{name}@{domain}")
 }
 
-/// The ban-list subject of a provider identity (Go `providerSubject`).
+/// The ban-list subject of a provider identity.
 pub fn provider_subject(provider: &str, subject: &str) -> String {
     format!("{}:{subject}", provider.to_lowercase())
 }
