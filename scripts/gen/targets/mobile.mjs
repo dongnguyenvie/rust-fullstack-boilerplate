@@ -323,7 +323,7 @@ function addOrvalTag(plan, op) {
 /**
  * `mobile:hook <feature> <use-name> [--operation <operationId>] [--export]`: `hooks/use-<name>.ts` of a
  * feature (ENG-376, ENG-392). With `--operation` it calls the generated service of that operation
- * (`apps/api/openapi.yaml`, Orval tag module): a GET through its React Query hook, a GET with
+ * (`apps/rust-api/openapi.yaml`, Orval tag module): a GET through its React Query hook, a GET with
  * `first` / `after` as a page, any other method as an action in `usePending` returning a `Result`
  * (ENG-370..372); `--export` lists it in the barrel for other features (ENG-378, ENG-393).
  */

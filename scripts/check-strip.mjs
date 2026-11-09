@@ -7,7 +7,7 @@
  * list describes, it fails by design, so it is not part of `typecheck:all`.
  *
  *   pnpm check:strip                          # every group, whole repo
- *   pnpm check:strip apps/api packages/core   # only hits under these paths (a strip phase)
+ *   pnpm check:strip apps/rust-api packages/core # only hits under these paths (a strip phase)
  *   pnpm check:strip --group prefixes         # one group (repeatable)
  *   pnpm check:strip --all                    # print every hit, not the first 40 per group
  *

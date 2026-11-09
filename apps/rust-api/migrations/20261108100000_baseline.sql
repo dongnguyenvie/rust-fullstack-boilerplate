@@ -1,5 +1,5 @@
--- Baseline of the Boilerplate schema (ENG-400): one sqlx migration equal to the final goose schema
--- of the Go API (its five migrations squashed; no database was deployed). Every table of the kept
+-- Baseline of the Boilerplate schema (ENG-400): one sqlx migration equal to the final schema
+-- of the removed Go API, which was written as goose migrations (its five migrations squashed; no database was deployed). Every table of the kept
 -- modules (auth, users, admin, files, app config, support, notifications, chats, photos, safety,
 -- moderation, subscriptions), the hand-written CHECKs (ENG-401), the events outbox and the apalis
 -- queue schema. No cross-module foreign keys (ENG-129). Ids (UUID v7) and `updated_at` are set by

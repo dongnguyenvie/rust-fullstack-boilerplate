@@ -402,7 +402,7 @@ function addOrvalTag(plan, op) {
 /**
  * \`web:composable <feature> <use-name> [--operation <operationId>] [--get] [--export]\`: one
  * \`composables/use-<name>.ts\` (ENG-381, ENG-383). With \`--operation\` it calls the generated service of
- * that operation (\`apps/api/openapi.yaml\`, Orval tag module): a member feature catches into
+ * that operation (\`apps/rust-api/openapi.yaml\`, Orval tag module): a member feature catches into
  * \`errorFailure\`, a console area (features/admin-*) goes through \`adminCall\` (ENG-384). A GET fills
  * state on mount (\`--get\`: a one-shot \`get()\`), a GET with \`first\` / \`after\` is a page, any other
  * method an action. \`--export\` adds it to the barrel.

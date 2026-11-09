@@ -48,7 +48,7 @@ function forwardedHeaders(event: H3Event): Record<string, string> {
 }
 
 /**
- * Calls one REST operation of the Go API on behalf of the browser (member session routes). A
+ * Calls one REST operation of the Rust API on behalf of the browser (member session routes). A
  * problem+json answer becomes an h3 error with the API's status and its `code` and `extra`
  * in `data`; an unreachable API is 502.
  */
