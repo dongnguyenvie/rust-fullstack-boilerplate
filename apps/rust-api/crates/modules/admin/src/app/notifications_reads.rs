@@ -29,10 +29,3 @@ impl NotificationsReadsProvider {
         Ok(a.map(|a| a.email))
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered where the notifications adapter is tested (RB-5 tests); account lookup by id is covered by staff_accounts_repo: unit: admin_email returns the account email, None for an unknown or malformed id"]
-    fn admin_email_rules() {}
-}

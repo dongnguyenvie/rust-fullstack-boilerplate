@@ -72,10 +72,3 @@ pub(super) async fn admin_create_account(
         }),
     ))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/accounts answers 201 with the temporary password; 409 EMAIL_IN_USE; 422 on a bad email or role"]
-    fn admin_create_account_http() {}
-}

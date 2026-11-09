@@ -60,10 +60,3 @@ pub(super) async fn admin_confirm_totp(
     let out = cases.admin_confirm_totp(&caller(&ctx), input).await;
     respond(out.map(SessionBody::from))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/totp/confirm enables TOTP and returns the session with ten recovery codes; 401 INVALID_TOTP counts a failure"]
-    fn admin_confirm_totp_http() {}
-}

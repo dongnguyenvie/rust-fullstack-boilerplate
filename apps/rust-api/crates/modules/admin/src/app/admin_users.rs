@@ -31,10 +31,3 @@ impl UseCases {
         self.consumers.users.search(q).await
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminUsers passes the filters and canSeePrivate to the directory; refuses a role without user:read"]
-    fn admin_users_rules() {}
-}

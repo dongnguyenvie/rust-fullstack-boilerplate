@@ -165,11 +165,153 @@ fn aggregate(agg: MetricAggregation, days: &[String], values: &HashMap<&str, f64
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: report_metrics refuses an empty, future or over-366-day range with INVALID_RANGE and REVENUE without revenue:read with PERMISSION_REQUIRED"]
-    fn report_range_rules() {}
+    use std::collections::{BTreeMap, HashMap};
+
+    use rb_kernel_core::enums::{AdminMetric, DevicePlatform, MetricAggregation};
+
+    use super::{StoredMetric, aggregate, metric_result};
 
     #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: metric_result keeps the filtered platform series empty, adds an empty total, aggregates only present days (sum / average / last)"]
-    fn report_series_rules() {}
+    fn aggregate_looks_only_at_present_days() {
+        let d: Vec<String> = ["d1", "d2", "d3"].iter().map(|x| (*x).to_owned()).collect();
+        let v: HashMap<&str, f64> = HashMap::from([("d1", 2.0), ("d3", 6.0)]);
+        assert_eq!(aggregate(MetricAggregation::Sum, &d, &v), 8.0);
+        assert_eq!(aggregate(MetricAggregation::Average, &d, &v), 4.0);
+        assert_eq!(aggregate(MetricAggregation::Last, &d, &v), 6.0);
+        // No stored day reads as 0, for every aggregation.
+        let none: HashMap<&str, f64> = HashMap::new();
+        for agg in [
+            MetricAggregation::Sum,
+            MetricAggregation::Average,
+            MetricAggregation::Last,
+        ] {
+            assert_eq!(aggregate(agg, &d, &none), 0.0);
+        }
+    }
+
+    fn row(date: &str, metric: AdminMetric, key: &str, value: f64) -> StoredMetric {
+        StoredMetric {
+            date: date.to_owned(),
+            metric: metric.as_str().to_owned(),
+            dimension_key: key.to_owned(),
+            dimensions: super::dimensions_of(key),
+            value,
+        }
+    }
+
+    fn days(list: &[&str]) -> Vec<String> {
+        list.iter().map(|d| (*d).to_owned()).collect()
+    }
+
+    // The range is 03..05, the previous range 01..02; day 04 has no aggregate yet.
+    const DAYS: [&str; 3] = ["2026-01-03", "2026-01-04", "2026-01-05"];
+    const PREV: [&str; 2] = ["2026-01-01", "2026-01-02"];
+
+    #[test]
+    fn report_series_rules() {
+        let (d, p) = (days(&DAYS), days(&PREV));
+        // sum over the present days only, the previous range apart, 0 on a missing day
+        let rows = vec![
+            row("2026-01-01", AdminMetric::SignUps, "", 7.0),
+            row("2026-01-03", AdminMetric::SignUps, "", 2.0),
+            row("2026-01-05", AdminMetric::SignUps, "", 3.0),
+        ];
+        let r = metric_result(AdminMetric::SignUps, rows, &d, &p, None);
+        assert_eq!(r.aggregation, MetricAggregation::Sum);
+        assert!(!r.platform_applied);
+        assert_eq!(r.series.len(), 1);
+        let s = &r.series[0];
+        assert!(s.primary && s.dimension_key.is_empty());
+        assert_eq!((s.value, s.previous_value), (5.0, 7.0));
+        let points: Vec<f64> = s.points.iter().map(|x| x.value).collect();
+        assert_eq!(points, [2.0, 0.0, 3.0]);
+        // average: the missing day does not read as 0
+        let rows = vec![
+            row("2026-01-03", AdminMetric::Dau, "", 10.0),
+            row("2026-01-05", AdminMetric::Dau, "", 20.0),
+        ];
+        let r = metric_result(AdminMetric::Dau, rows, &d, &p, None);
+        assert_eq!(r.aggregation, MetricAggregation::Average);
+        assert_eq!((r.series[0].value, r.series[0].previous_value), (15.0, 0.0));
+        // last: the latest present day
+        let rows = vec![
+            row("2026-01-03", AdminMetric::Mau, "", 9.0),
+            row("2026-01-04", AdminMetric::Mau, "", 4.0),
+        ];
+        let r = metric_result(AdminMetric::Mau, rows, &d, &p, None);
+        assert_eq!(r.aggregation, MetricAggregation::Last);
+        assert_eq!(r.series[0].value, 4.0);
+        // no rows: an empty total series, all zeros
+        let r = metric_result(AdminMetric::Messages, vec![], &d, &p, None);
+        assert_eq!(r.series.len(), 1);
+        assert!(r.series[0].dimension_key.is_empty());
+        assert_eq!(r.series[0].value, 0.0);
+        assert!(r.series[0].points.iter().all(|x| x.value == 0.0));
+        assert_eq!(r.series[0].points.len(), 3);
+        // revenue gets no empty total
+        let r = metric_result(AdminMetric::Revenue, vec![], &d, &p, None);
+        assert!(r.series.is_empty());
+    }
+
+    #[test]
+    fn report_platform_filter() {
+        let (d, p) = (days(&DAYS), days(&PREV));
+        let rows = vec![
+            row("2026-01-03", AdminMetric::SignUps, "", 5.0),
+            row("2026-01-03", AdminMetric::SignUps, "platform:ANDROID", 3.0),
+        ];
+        // filtered on a platform with no rows: only that series, empty, primary
+        let r = metric_result(
+            AdminMetric::SignUps,
+            rows.clone(),
+            &d,
+            &p,
+            Some(DevicePlatform::Ios),
+        );
+        assert!(r.platform_applied);
+        assert_eq!(r.series.len(), 1);
+        let s = &r.series[0];
+        assert_eq!(s.dimension_key, "platform:IOS");
+        assert!(s.primary);
+        assert_eq!(s.value, 0.0);
+        let want: BTreeMap<String, String> = [("platform".to_owned(), "IOS".to_owned())]
+            .into_iter()
+            .collect();
+        assert_eq!(s.dimensions, want);
+        // filtered on a platform with rows: only that series
+        let r = metric_result(
+            AdminMetric::SignUps,
+            rows.clone(),
+            &d,
+            &p,
+            Some(DevicePlatform::Android),
+        );
+        assert_eq!(r.series.len(), 1);
+        assert_eq!(r.series[0].value, 3.0);
+        // a metric without the platform dimension ignores the filter: every series, the total
+        // primary
+        let rows = vec![
+            row("2026-01-03", AdminMetric::Messages, "", 4.0),
+            row("2026-01-03", AdminMetric::Messages, "kind:x", 1.0),
+        ];
+        let r = metric_result(
+            AdminMetric::Messages,
+            rows,
+            &d,
+            &p,
+            Some(DevicePlatform::Ios),
+        );
+        assert!(!r.platform_applied);
+        assert_eq!(r.series.len(), 2);
+        assert!(
+            r.series
+                .iter()
+                .any(|s| s.primary && s.dimension_key.is_empty())
+        );
+        assert!(
+            r.series
+                .iter()
+                .any(|s| !s.primary && s.dimension_key == "kind:x")
+        );
+    }
 }

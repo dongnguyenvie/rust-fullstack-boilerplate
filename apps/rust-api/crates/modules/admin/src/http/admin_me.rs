@@ -35,10 +35,3 @@ pub(super) async fn admin_me(
         admin: admin.into(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/me returns role and permissions, also with mustChangePassword; 401 without a token"]
-    fn admin_me_http() {}
-}

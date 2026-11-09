@@ -31,10 +31,3 @@ impl Admins for NotificationsAdmin {
         self.reads.admin_email(admin_id).await
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered end to end by campaign_test_send_goes_to_the_admins_own_address in crates/app/tests/files_support_notifications_flows.rs (RB-5.7); needs the admin module wired on a database"]
-    fn notifications_admin() {}
-}

@@ -27,10 +27,3 @@ impl UseCases {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminSetupTotp needs an enrol challenge, refuses an enrolled account with TOTP_ALREADY_ENROLLED and stores the secret encrypted"]
-    fn admin_setup_totp_rules() {}
-}

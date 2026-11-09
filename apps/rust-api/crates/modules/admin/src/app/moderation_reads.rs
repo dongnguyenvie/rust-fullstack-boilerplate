@@ -46,10 +46,3 @@ impl ModerationReadsProvider {
             .await?)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered by the repo test infra::staff_accounts::tests::staff_accounts_repo (staff_emails); the provider is exercised by the RB-7.6 adapter tests: unit: staff_emails of no ids is an empty map without a query; repo: returns id to email of the staff accounts among ids"]
-    fn staff_emails_rules() {}
-}

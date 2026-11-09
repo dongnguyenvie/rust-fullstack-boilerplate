@@ -27,6 +27,8 @@ pub struct Resp {
     pub status: u16,
     pub body: Value,
     pub content_type: String,
+    /// The `Retry-After` header, when there is one.
+    pub retry_after: Option<String>,
 }
 
 impl Resp {
@@ -75,6 +77,29 @@ pub async fn app_with(pairs: &[(&str, &str)]) -> Option<App> {
     Some(App { router, rt })
 }
 
+/// The app on `pairs` with the mailer replaced by a [`CaptureMailer`] (templates rendered), and
+/// that mailer (RB-8.4).
+pub async fn app_capturing_mail(
+    pairs: &[(&str, &str)],
+) -> Option<(App, std::sync::Arc<rb_kernel_testkit::CaptureMailer>)> {
+    let pairs = pairs.to_vec();
+    let cfg = Config::from_vars(&Vars::from_pairs(pairs)).unwrap();
+    let rt = Runtime::build(cfg).await.unwrap();
+    let mailer = std::sync::Arc::new(rb_kernel_testkit::CaptureMailer::new());
+    let mut deps = rt.deps.clone();
+    deps.mailer = mailer.clone();
+    deps.mail = std::sync::Arc::new(rb_infra_mailer::TemplatedMailer::new(
+        rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
+        mailer.clone(),
+    ));
+    let mods = modules::build(&deps);
+    let settings = HttpSettings::from_config(&deps.config);
+    let routers = mods.iter().map(|m| m.router()).collect();
+    let (router, _) = rb_kernel_http::build(&settings, routers, &Readiness::new(vec![]));
+    std::mem::forget(mods);
+    Some((App { router, rt }, mailer))
+}
+
 fn octet() -> u8 {
     (rb_kernel_core::ids::new().as_u128() % 250) as u8 + 1
 }
@@ -109,6 +134,11 @@ impl App {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_owned();
+        let retry_after = resp
+            .headers()
+            .get(header::RETRY_AFTER)
+            .and_then(|v| v.to_str().ok())
+            .map(str::to_owned);
         let bytes = axum::body::to_bytes(resp.into_body(), 1 << 22)
             .await
             .unwrap();
@@ -116,6 +146,7 @@ impl App {
             status,
             body: serde_json::from_slice(&bytes).unwrap_or(Value::Null),
             content_type,
+            retry_after,
         }
     }
 

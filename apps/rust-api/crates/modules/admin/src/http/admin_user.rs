@@ -55,10 +55,3 @@ pub(super) async fn admin_user(
         sections: d.sections,
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/users/{id} answers its contract; 404 for an unknown member; 403 without user:read"]
-    fn admin_user_http() {}
-}

@@ -180,10 +180,3 @@ pub(super) async fn admin_audit_log(
         page_info: page.page_info.into(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/audit-log answers its contract, the filters and the cursor; a moderator gets 403"]
-    fn admin_audit_log_http() {}
-}

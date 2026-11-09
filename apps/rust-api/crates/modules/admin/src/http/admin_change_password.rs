@@ -48,10 +48,3 @@ pub(super) async fn admin_change_password(
         .await?;
     Ok(Json(OkBody::yes()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/change-password stores the hash, clears mustChangePassword, revokes the other sessions; 401 on a wrong current password; 422 under 12 characters"]
-    fn admin_change_password_http() {}
-}

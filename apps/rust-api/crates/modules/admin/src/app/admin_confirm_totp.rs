@@ -76,10 +76,3 @@ impl UseCases {
         self.start_session(caller, &updated, codes).await
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminConfirmTotp refuses a wrong or replayed code (counted as a failure), activates the secret, returns 10 recovery codes and a session"]
-    fn admin_confirm_totp_rules() {}
-}

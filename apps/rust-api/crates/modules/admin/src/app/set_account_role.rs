@@ -59,10 +59,3 @@ impl UseCases {
         Ok(updated)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminSetAccountRole refuses self with SELF_CHANGE and demoting the last active admin with LAST_ADMIN, audits admin.role_set {role}"]
-    fn admin_set_account_role_rules() {}
-}
