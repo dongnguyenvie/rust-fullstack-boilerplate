@@ -1,5 +1,7 @@
 //! Refusals of the files module over the shared codes.
 
+use std::time::Duration;
+
 use rb_kernel_core::{AppError, codes};
 
 /// 400 `FILE_INVALID`.
@@ -20,4 +22,10 @@ pub fn file_unavailable() -> AppError {
 /// 404 `NOT_FOUND`: "file not found".
 pub fn file_not_found() -> AppError {
     AppError::not_found("file not found")
+}
+
+/// 429 `RATE_LIMITED` with the seconds until the window resets (`retryAfterSeconds`, at least 1).
+pub fn rate_limited(retry_after: Duration) -> AppError {
+    let secs = (retry_after.as_secs_f64().ceil() as i64).max(1);
+    AppError::rate_limited().with_extra("retryAfterSeconds", secs)
 }

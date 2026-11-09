@@ -3657,6 +3657,7 @@ version = "0.0.0"
 dependencies = [
  "aes-gcm",
  "argon2",
+ "async-trait",
  "base64 0.22.1",
  "chrono",
  "hmac 0.13.0",
@@ -3668,6 +3669,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "thiserror",
+ "tokio",
  "uuid",
 ]
 
@@ -3970,8 +3972,10 @@ dependencies = [
  "async-trait",
  "axum",
  "chrono",
+ "rb_infra_cache",
  "rb_infra_events",
  "rb_infra_queue",
+ "rb_infra_ratelimit",
  "rb_infra_storage",
  "rb_kernel_core",
  "rb_kernel_db",

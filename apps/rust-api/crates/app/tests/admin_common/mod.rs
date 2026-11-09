@@ -162,7 +162,7 @@ impl App {
     /// Like [`Self::staff`]; `enrolled` false leaves the authenticator unset (no token works).
     pub async fn staff_with(&self, role: &str, enrolled: bool) -> Staff {
         let email = rb_kernel_testkit::email(&format!("staff-{}", role.to_lowercase()));
-        let hash = self.rt.deps.hasher.hash(PASSWORD).unwrap();
+        let hash = self.rt.deps.hasher.hash(PASSWORD).await.unwrap();
         let secret = totp::new_totp_secret();
         let enc = self.rt.deps.cipher.encrypt(&secret).unwrap();
         let db = &self.rt.deps.db;

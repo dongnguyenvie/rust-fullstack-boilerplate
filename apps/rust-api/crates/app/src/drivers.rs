@@ -174,6 +174,16 @@ impl Runtime {
             rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
             Arc::clone(&d.mailer),
         ));
+        // Argon2id behind a semaphore: bounded memory, fast 503 when saturated (ENG-600).
+        let hasher = Arc::new(rb_infra_security::BoundedHasher::new(
+            Arc::new(rb_infra_security::Argon2idHasher::new(
+                rb_infra_security::Params::default(),
+            )),
+            rb_infra_security::Bounds {
+                concurrency: cfg.limits.password_hash_concurrency,
+                max_wait: cfg.limits.password_hash_max_wait,
+            },
+        ));
         let deps = Deps {
             tokens: tokens(&cfg)?,
             config: Arc::new(cfg),
@@ -187,9 +197,7 @@ impl Runtime {
             pubsub: d.pubsub,
             events: Arc::clone(&d.outbox) as Arc<dyn rb_infra_events::Publisher>,
             jobs: Arc::new(d.queue.clone()),
-            hasher: Arc::new(rb_infra_security::Argon2idHasher::new(
-                rb_infra_security::Params::default(),
-            )),
+            hasher,
             cipher: Arc::new(cipher),
             storage: Arc::new(storage),
             mailer: d.mailer,

@@ -28,7 +28,7 @@ impl UseCases {
         };
         if !self
             .verify_password(&input.current_password, &admin.password_hash)
-            .await
+            .await?
         {
             return Err(self
                 .register_failure(caller, &admin, FailureStep::Password)

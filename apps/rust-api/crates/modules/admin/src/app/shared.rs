@@ -1,12 +1,11 @@
 //! What the sign-in steps share.
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use rb_infra_audit::AuditEvent;
 use rb_infra_ratelimit::Rule;
-use rb_infra_security::{AUDIENCE_ADMIN, Claims, Hasher};
+use rb_infra_security::{AUDIENCE_ADMIN, Claims, HashError};
 use rb_kernel_core::{AppError, ids};
 use serde_json::{Value, json};
 
@@ -15,8 +14,8 @@ use crate::domain::{
     ACCESS_TTL, ACTION_LOCKED, ACTION_SIGN_IN, ACTION_SIGN_IN_FAILED, Account, CHALLENGE_AUDIENCE,
     CHALLENGE_TTL, Caller, ChallengePurpose, ENTITY_ADMIN_ACCOUNT, FAILURE_WINDOW, FailureStep,
     IssuedSession, LOCK_DURATION, MAX_FAILURES, Me, NewSession, SESSION_TTL, challenge_expired,
-    invalid_credentials, invalid_totp, locked, new_refresh_token, non_empty, refresh_hash,
-    verify_code,
+    hashing_busy, invalid_credentials, invalid_totp, locked, new_refresh_token, non_empty,
+    refresh_hash, verify_code,
 };
 
 /// The public sign-in steps limited per client IP, one minute windows.
@@ -106,36 +105,32 @@ impl UseCases {
         res
     }
 
-    /// Hashes a password off the async workers.
+    /// Hashes a password on the bounded hashing pool (ENG-600).
     pub(super) async fn hash_password(&self, password: &str) -> Result<String, AppError> {
-        let h: Arc<dyn Hasher> = self.hasher.clone();
-        let p = password.to_owned();
-        tokio::task::spawn_blocking(move || h.hash(&p))
-            .await
-            .map_err(AppError::internal)?
-            .map_err(AppError::internal)
+        self.hasher.hash(password).await.map_err(hash_error)
     }
 
-    /// Verifies a password off the async workers; a malformed hash is a mismatch.
-    pub(super) async fn verify_password(&self, password: &str, hash: &str) -> bool {
-        let h: Arc<dyn Hasher> = self.hasher.clone();
-        let (p, e) = (password.to_owned(), hash.to_owned());
-        matches!(
-            tokio::task::spawn_blocking(move || h.verify(&p, &e)).await,
-            Ok(Ok(true))
-        )
+    /// Verifies a password on the bounded hashing pool; a malformed hash is a mismatch. A saturated
+    /// pool is 503 `TEMPORARILY_UNAVAILABLE`, never a mismatch, so it does not count as a failure.
+    pub(super) async fn verify_password(
+        &self,
+        password: &str,
+        hash: &str,
+    ) -> Result<bool, AppError> {
+        match self.hasher.verify(password, hash).await {
+            Ok(ok) => Ok(ok),
+            Err(HashError::Hasher(_)) => Ok(false),
+            Err(e) => Err(hash_error(e)),
+        }
     }
 
-    /// The hash an unknown account is verified against, so every answer costs the same.
-    pub(super) async fn dummy_hash(&self) -> String {
+    /// The hash an unknown account is verified against, so every answer costs the same. Made once;
+    /// a failed attempt (a saturated pool) is not cached.
+    pub(super) async fn dummy_hash(&self) -> Result<String, AppError> {
         self.dummy_hash
-            .get_or_init(|| async {
-                self.hash_password(&new_refresh_token())
-                    .await
-                    .unwrap_or_default()
-            })
+            .get_or_try_init(|| async { self.hash_password(&new_refresh_token()).await })
             .await
-            .clone()
+            .cloned()
     }
 
     /// `ADMIN_LOCKED` while the account is locked.
@@ -309,5 +304,13 @@ impl UseCases {
             .issue(claims, ACCESS_TTL)
             .map_err(AppError::internal)?;
         Ok((t.value, t.expires_at))
+    }
+}
+
+/// `Busy` is 503 with a retry hint; anything else is `INTERNAL`.
+fn hash_error(e: HashError) -> AppError {
+    match e {
+        HashError::Busy => hashing_busy(),
+        e => AppError::internal(e),
     }
 }

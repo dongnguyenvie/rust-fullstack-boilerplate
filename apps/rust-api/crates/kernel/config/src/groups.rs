@@ -191,6 +191,10 @@ pub struct Limits {
     pub shutdown_timeout: Duration,
     /// After SIGTERM /readyz answers 503 and the process keeps serving this long.
     pub shutdown_drain: Duration,
+    /// `PASSWORD_HASH_CONCURRENCY`: Argon2id runs at once per process; 0 = the CPU count (ENG-600).
+    pub password_hash_concurrency: usize,
+    /// `PASSWORD_HASH_MAX_WAIT_MS`: wait for a hashing slot before 503 (ENG-600).
+    pub password_hash_max_wait: Duration,
 }
 
 /// App Store and Google Play in-app purchases (subscriptions.md).
@@ -453,6 +457,8 @@ impl Limits {
             request_timeout: r.millis("REQUEST_TIMEOUT_MS", 15_000),
             shutdown_timeout: r.millis("SHUTDOWN_TIMEOUT_MS", 15_000),
             shutdown_drain: r.millis("SHUTDOWN_DRAIN_MS", 5_000),
+            password_hash_concurrency: r.parse("PASSWORD_HASH_CONCURRENCY", "0"),
+            password_hash_max_wait: r.millis("PASSWORD_HASH_MAX_WAIT_MS", 2_000),
         }
     }
 }

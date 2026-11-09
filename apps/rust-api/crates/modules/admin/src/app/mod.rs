@@ -64,7 +64,7 @@ use chrono::{DateTime, Utc};
 use rb_infra_audit::AuditWriter;
 use rb_infra_mailer::TemplatedMailer;
 use rb_infra_ratelimit::Limiter;
-use rb_infra_security::{Cipher, Hasher, TokenProvider};
+use rb_infra_security::{Cipher, PasswordHashing, TokenProvider};
 use rb_kernel_core::Clock;
 use rb_kernel_db::{Conn, Db, DbError};
 use rb_kernel_http::{GuardState, Guards};
@@ -181,7 +181,7 @@ pub struct Components {
     pub db: Db,
     pub clock: Arc<dyn Clock>,
     pub tokens: Arc<dyn TokenProvider>,
-    pub hasher: Arc<dyn Hasher>,
+    pub hasher: Arc<dyn PasswordHashing>,
     pub cipher: Arc<dyn Cipher>,
     pub audit: Arc<dyn AuditWriter>,
     pub limiter: Arc<dyn Limiter>,
@@ -201,7 +201,7 @@ pub struct UseCases {
     db: Db,
     clock: Arc<dyn Clock>,
     tokens: Arc<dyn TokenProvider>,
-    hasher: Arc<dyn Hasher>,
+    hasher: Arc<dyn PasswordHashing>,
     cipher: Arc<dyn Cipher>,
     audit: Arc<dyn AuditWriter>,
     limiter: Arc<dyn Limiter>,
