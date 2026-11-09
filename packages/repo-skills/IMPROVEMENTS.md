@@ -65,7 +65,7 @@ list when the run ends (owner request, 2026-10-31).
     `plan.md` (solo / coordinated) that `prompt` reads.
 12. **Briefs have no toolchain or run notes.** Node 24 from `.nvmrc` was not the shell default and
     Go came from Homebrew; every brief needed `export PATH=…`. Fix: `prompt --append <file>` and a
-    `toolchain` block in `tasks.config.json` (or read `.nvmrc`, `go.mod`) printed in every brief;
+    `toolchain` block in `tasks.config.json` (or read `.nvmrc`, `rust-toolchain.toml`) printed in every brief;
     `worktree --setup` checks the Node version first.
 13. **`worktreeSetup` is stack-specific** (`pnpm --filter api prisma:generate`) and broke when the
     stack changed. Fix: setup per area, or steps that skip when their package is gone.

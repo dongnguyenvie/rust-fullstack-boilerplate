@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // check:migrations (ENG-400, ENG-550) on apps/rust-api/migrations, the sqlx migrations
-// (port of the Go tools/checkmigrations):
+// (it was a port of the removed Go tools/checkmigrations):
 //
 //   - every file is <YYYYMMDDHHMMSS>_<module>_<what>.sql (a real UTC time, lowercase words joined
 //     by `_`), the baseline is <timestamp>_baseline.sql and sorts first; no folder, no sqlx
-//     `.up.sql` / `.down.sql` pair and no goose marker (migrations run forward only);
+//     `.up.sql` / `.down.sql` pair and no leftover goose marker from the removed Go API (migrations run forward only);
 //   - no two files share a timestamp (the sqlx version);
 //   - a migration already on origin/master is not edited, renamed or deleted (git diff against
 //     origin/master; skipped with a warning when git or the remote ref is unavailable).

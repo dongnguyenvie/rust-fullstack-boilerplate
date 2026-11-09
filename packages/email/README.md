@@ -69,7 +69,7 @@ breaking change even though the type system will not say so (the mailer answers
 - **Plain text is always sent.** Some clients render it instead of the HTML, and
   a multipart message without it is far likelier to be marked as spam.
 
-## Wiring into apps/api
+## Wiring into apps/rust-api
 
 `apps/rust-api` is Rust, so it never imports this package. `pnpm --filter @repo/email build` (tsup)
 emits `dist/`, and `pnpm --filter @repo/email export:rust` (`scripts/export-templates.mjs`) renders

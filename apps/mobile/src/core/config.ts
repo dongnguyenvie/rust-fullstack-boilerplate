@@ -5,7 +5,7 @@
  */
 const API_BASE = (process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:7001').replace(/\/+$/, '');
 
-/** Base URL of the Go API (REST under `/v1`). */
+/** Base URL of the Rust API (REST under `/v1`). */
 export const API_URL = API_BASE;
 
 /** The realtime endpoint over WebSocket (`http` → `ws`, `https` → `wss`). */

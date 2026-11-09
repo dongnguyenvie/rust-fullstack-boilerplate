@@ -1,6 +1,6 @@
 /**
  * Action keys of the audit log, for the filter (mirrors `AdminAuditAction`
- * in apps/api/src/modules/admin/admin-audit-vocabulary.ts). The table shows
+ * in the admin audit vocabulary of apps/rust-api). The table shows
  * any key the API returns, listed here or not.
  */
 export const AUDIT_ACTIONS = [

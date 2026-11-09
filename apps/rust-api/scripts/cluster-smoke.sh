@@ -3,14 +3,14 @@
 # drivers boots `rb_bin_api --worker=false` beside `rb_bin_worker`, both healthy, a job enqueued
 # by the api runs in the worker, and both stop cleanly on SIGTERM (ENG-488, ENG-569, ENG-575).
 #
-# Needs a Postgres with the goose migrations applied (apps/api) and a Redis; no Docker here.
+# Needs a Postgres with the sqlx migrations applied (pnpm --filter rust-api db:migrate) and a Redis; no Docker here.
 #   DATABASE_URL=postgresql://... REDIS_URL=redis://127.0.0.1:6379/0 scripts/cluster-smoke.sh
 # Optional: SMOKE_API_PORT (default 17134), SMOKE_DIR (logs, default a mktemp dir),
 # CARGO_TARGET_DIR (where the built binaries are; the script builds them first).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-: "${DATABASE_URL:?set DATABASE_URL (Postgres with the apps/api goose migrations)}"
+: "${DATABASE_URL:?set DATABASE_URL (Postgres with the sqlx migrations applied)}"
 : "${REDIS_URL:?set REDIS_URL (redis://...)}"
 API_PORT="${SMOKE_API_PORT:-17134}"
 SMOKE_DIR="${SMOKE_DIR:-$(mktemp -d)}"

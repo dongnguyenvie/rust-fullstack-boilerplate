@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// check:user-data (ENG-129, port of the Go tools/checkuserdata): every table of
+// check:user-data (ENG-129, was a port of the removed Go tools/checkuserdata): every table of
 // apps/rust-api/migrations that holds a member-reference column is listed in the user-data registry
 // (crates/modules/users/src/domain/registry.rs), and every listed table exists. A registry entry
 // names its table in a `table: "<name>"` field. Without the registry the check warns and passes.

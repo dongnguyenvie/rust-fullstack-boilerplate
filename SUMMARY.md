@@ -140,7 +140,7 @@ change or delete it.
 5. **Staff actions are audited.** Every warn, suspend, ban, restore and role change leaves an
    audit row.
 6. **A member owns their data.** Delete and export are in the app, and every table with a member
-   id is listed in `apps/api/module/users/registry.go` (ENG-129).
+   id is listed in `apps/rust-api/crates/modules/users/src/domain/registry.rs` (ENG-129).
 7. **Real money goes through the app stores.** Subscriptions use in-app purchase;
    the server only verifies receipts and grants entitlements.
 
