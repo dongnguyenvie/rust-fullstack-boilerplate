@@ -58,14 +58,3 @@ impl UseCases {
         Ok(after)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: update_app_config refuses a non-semver version with INVALID_VERSION, null clears a field, absent leaves it, and the cache is dropped"]
-    fn update_app_config_rules() {}
-
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: repo: save_config writes updated_by_id and the audit row commits with the change"]
-    fn update_app_config_audit() {}
-}

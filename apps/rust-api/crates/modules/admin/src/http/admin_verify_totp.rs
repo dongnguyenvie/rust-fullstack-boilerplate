@@ -38,10 +38,3 @@ pub(super) async fn admin_verify_totp(
     let out = cases.admin_verify_totp(&caller(&ctx), input).await;
     respond(out.map(SessionBody::from))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/totp/verify accepts a code once (replay 401), a recovery code once, locks after five failures"]
-    fn admin_verify_totp_http() {}
-}

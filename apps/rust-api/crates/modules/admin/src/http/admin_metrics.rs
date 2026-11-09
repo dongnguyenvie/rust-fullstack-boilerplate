@@ -268,10 +268,3 @@ pub(super) async fn admin_metrics(
     let report = cases.report_metrics(&admin.role, q).await?;
     Ok(Json(report.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/metrics answers its contract; 401 without a token, 403 PERMISSION_REQUIRED for REVENUE as moderator, 400 INVALID_RANGE, 422 for a bad metric"]
-    fn admin_metrics_http() {}
-}

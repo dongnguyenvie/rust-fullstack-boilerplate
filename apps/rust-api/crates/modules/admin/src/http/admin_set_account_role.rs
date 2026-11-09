@@ -61,10 +61,3 @@ pub(super) async fn admin_set_account_role(
         .await?;
     Ok(Json(account.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: PUT /v1/admin/accounts/{id}/role answers its contract; 409 SELF_CHANGE and LAST_ADMIN; 422 on an unknown role"]
-    fn admin_set_account_role_http() {}
-}

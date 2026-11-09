@@ -47,10 +47,3 @@ pub(super) async fn admin_accounts(
         accounts: rows.into_iter().map(Into::into).collect(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/accounts answers its contract; a moderator gets 403 PERMISSION_REQUIRED"]
-    fn admin_accounts_http() {}
-}

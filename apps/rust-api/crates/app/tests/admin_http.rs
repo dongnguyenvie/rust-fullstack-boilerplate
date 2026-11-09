@@ -75,6 +75,14 @@ async fn sign_in_enrol_confirm_verify_and_recovery() {
     let uri = r.body["otpauthUri"].as_str().unwrap();
     assert!(uri.starts_with("otpauth://totp/"), "{uri}");
     assert!(uri.contains(&format!("secret={secret}")));
+    let pending: Option<String> =
+        sqlx::query_scalar("SELECT totp_pending_enc FROM admin_accounts WHERE id = $1::uuid")
+            .bind(&fresh.id)
+            .fetch_one(a.pool())
+            .await
+            .unwrap();
+    let pending = pending.expect("the pending secret is stored");
+    assert!(!pending.contains(&secret), "stored encrypted, not raw");
     // a wrong code is refused, the right one enables TOTP with ten recovery codes
     let r = a
         .call(
@@ -86,6 +94,13 @@ async fn sign_in_enrol_confirm_verify_and_recovery() {
         .await;
     assert_eq!(r.status, 401);
     assert_eq!(r.code(), "INVALID_TOTP");
+    let failures: i32 =
+        sqlx::query_scalar("SELECT failed_attempts FROM admin_accounts WHERE id = $1::uuid")
+            .bind(&fresh.id)
+            .fetch_one(a.pool())
+            .await
+            .unwrap();
+    assert_eq!(failures, 1, "a wrong confirm code counts as a failure");
     let code = App::code(&secret, 0);
     let r = a
         .call(
@@ -302,6 +317,45 @@ async fn verify_totp_locks_after_five_failures() {
     assert_eq!((r.status, r.code()), (401, "CHALLENGE_EXPIRED"));
 }
 
+/// Calls `path` with `payload` until it answers 429; the number of calls let through before it.
+/// The limit is a fixed window aligned to the minute, so a run that crosses a minute boundary lets
+/// through up to twice the limit.
+async fn calls_before_429(a: &App, path: &str, payload: Value, limit: usize) -> (usize, Resp) {
+    for i in 0..=2 * limit + 1 {
+        let r = a.call("POST", path, None, body(payload.clone())).await;
+        if r.status == 429 {
+            return (i, r);
+        }
+    }
+    panic!("{path}: no 429 after {} calls", 2 * limit + 2);
+}
+
+#[tokio::test]
+async fn sign_in_and_refresh_are_rate_limited() {
+    // in process there is no peer address and TRUST_PROXY_HOPS is 0: every call of this app comes
+    // from the same (empty) client address, and this app has its own limiter
+    let a = app!();
+    // sign-in: 10 a minute, then 429 RATE_LIMITED with Retry-After in whole seconds; the limit is
+    // checked before the payload (a bad email is cheap: 422 without a password hash)
+    let bad = json!({"email": "not-an-email", "password": "x"});
+    let r = a
+        .call("POST", "/v1/admin/auth/sign-in", None, body(bad.clone()))
+        .await;
+    assert_eq!(r.status, 422, "{:?}", r.body);
+    let (n, r) = calls_before_429(&a, "/v1/admin/auth/sign-in", bad, 10).await;
+    assert!((9..=19).contains(&n), "sign-in let {} calls through", n + 1);
+    assert_eq!(r.code(), "RATE_LIMITED", "{:?}", r.body);
+    assert_eq!(r.content_type, "application/problem+json");
+    let wait: u64 = r.retry_after.as_deref().unwrap().parse().unwrap();
+    assert!((1..=60).contains(&wait), "{wait}");
+    // refresh: 30 a minute, its own counter
+    let never = json!({"refreshToken": "never-issued"});
+    let (n, r) = calls_before_429(&a, "/v1/admin/auth/refresh", never, 30).await;
+    assert!((30..=60).contains(&n), "refresh let {n} calls through");
+    assert_eq!(r.code(), "RATE_LIMITED", "{:?}", r.body);
+    assert!(r.retry_after.is_some());
+}
+
 #[tokio::test]
 async fn me_refresh_sign_out_change_password() {
     let a = app!();
@@ -389,7 +443,12 @@ async fn me_refresh_sign_out_change_password() {
             body(json!({"refreshToken": refresh})),
         )
         .await;
-    assert_eq!(r.status, 401, "{:?}", r.body);
+    assert_eq!(
+        (r.status, r.code()),
+        (401, "SESSION_REVOKED"),
+        "{:?}",
+        r.body
+    );
     let r = a
         .call(
             "POST",
@@ -795,6 +854,76 @@ async fn accounts_create_list_disable_enable_role_reset() {
     assert_eq!(row["entityType"], "AdminAccount");
     assert_eq!(row["actorEmail"], admin.email);
     assert_eq!(row["after"]["role"], "moderator");
+}
+
+#[tokio::test]
+async fn create_account_mails_the_invitation() {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");
+        return;
+    };
+    let (a, mailer) = app_capturing_mail(&[
+        ("DATABASE_URL", url.as_str()),
+        ("AUTH_OTP_SECRET", "otp-secret-otp-secret-otp-secret"),
+        ("SMTP_HOST", ""),
+        (
+            "APP_ENCRYPTION_KEY",
+            "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
+        ),
+        ("PUBLIC_WEB_URL", "https://web.example.test/"),
+    ])
+    .await
+    .unwrap();
+    let admin = a.staff("admin").await;
+    let email = rb_kernel_testkit::email("invitee-mail").to_lowercase();
+    let r = a
+        .call(
+            "POST",
+            "/v1/admin/accounts",
+            Some(&admin.token),
+            body(json!({"email": email, "role": "moderator"})),
+        )
+        .await;
+    assert_eq!(r.status, 201, "{:?}", r.body);
+    assert_eq!(r.body["inviteEmailQueued"], true, "{:?}", r.body);
+    let temporary = r.body["temporaryPassword"].as_str().unwrap();
+    // one admin-invite mail to the invitee: the role, the temporary password and the sign-in link
+    // (PUBLIC_WEB_URL without its trailing slash, then /admin)
+    let mail = mailer.to(&email);
+    assert_eq!(mail.len(), 1, "{:?}", mailer.sent());
+    let m = &mail[0];
+    assert!(!m.subject.is_empty());
+    for part in [&m.html, &m.text] {
+        assert!(
+            part.contains(temporary),
+            "temporary password missing: {part}"
+        );
+        assert!(part.contains("moderator"), "role missing: {part}");
+        assert!(
+            part.contains("https://web.example.test/admin"),
+            "sign-in link missing: {part}"
+        );
+        assert!(!part.contains("example.test//admin"), "{part}");
+    }
+    // a failing mailer keeps the account and answers inviteEmailQueued false
+    mailer.fail.store(true, std::sync::atomic::Ordering::SeqCst);
+    let other = rb_kernel_testkit::email("invitee-down").to_lowercase();
+    let r = a
+        .call(
+            "POST",
+            "/v1/admin/accounts",
+            Some(&admin.token),
+            body(json!({"email": other, "role": "admin"})),
+        )
+        .await;
+    assert_eq!(r.status, 201, "{:?}", r.body);
+    assert_eq!(r.body["inviteEmailQueued"], false, "{:?}", r.body);
+    let kept: i64 = sqlx::query_scalar("SELECT count(*) FROM admin_accounts WHERE email = $1")
+        .bind(&other)
+        .fetch_one(a.pool())
+        .await
+        .unwrap();
+    assert_eq!(kept, 1);
 }
 
 #[tokio::test]

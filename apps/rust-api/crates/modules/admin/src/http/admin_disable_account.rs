@@ -51,10 +51,3 @@ pub(super) async fn admin_disable_account(
         .await?;
     Ok(Json(account.into()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/accounts/{id}/disable answers its contract and the problem codes"]
-    fn admin_disable_account_http() {}
-}

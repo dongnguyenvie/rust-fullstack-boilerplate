@@ -13,10 +13,3 @@ impl UseCases {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminMe returns the role's permissions in Go's order, totpEnabled and mustChangePassword"]
-    fn admin_me_rules() {}
-}

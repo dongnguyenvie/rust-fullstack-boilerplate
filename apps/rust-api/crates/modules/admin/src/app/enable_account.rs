@@ -50,10 +50,3 @@ impl UseCases {
         Ok(updated)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminEnableAccount sets ACTIVE, clears failed attempts and the lock, audits admin.enable {status}"]
-    fn admin_enable_account_rules() {}
-}

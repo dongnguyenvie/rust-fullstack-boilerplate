@@ -72,10 +72,3 @@ impl UseCases {
         })
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP by crates/app/tests/admin_http.rs (temporary_password_only_opens_me_change_password_and_sign_out, disabled_or_unenrolled_account_loses_its_token): unit: a bad token, empty sub or sid is UNAUTHENTICATED; revoked/expired session, disabled or unenrolled account is SESSION_REVOKED; temporary password is PASSWORD_CHANGE_REQUIRED unless allowed"]
-    fn validate_admin_token_rules() {}
-}

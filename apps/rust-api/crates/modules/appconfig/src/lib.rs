@@ -183,7 +183,9 @@ pub(crate) mod testutil {
             _changes: &crate::domain::SettingsChanges,
             _actor_id: &str,
         ) -> Result<Settings, DbError> {
-            unimplemented!("admin writes are covered by the test ticket")
+            unimplemented!(
+                "the fake repository is read-only: admin writes are tested over SQL in crates/app/tests/admin_http.rs"
+            )
         }
 
         async fn create_legal(
@@ -192,7 +194,9 @@ pub(crate) mod testutil {
             _doc: &LegalDocument,
             _actor_id: &str,
         ) -> Result<(), DbError> {
-            unimplemented!("admin writes are covered by the test ticket")
+            unimplemented!(
+                "the fake repository is read-only: admin writes are tested over SQL in crates/app/tests/admin_http.rs"
+            )
         }
     }
 
