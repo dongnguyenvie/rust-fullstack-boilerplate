@@ -384,3 +384,51 @@ async fn flags_open_resolve_priority_and_auto_hidden() {
     assert_eq!(got.resolution.as_deref(), Some("BANNED"));
     assert!(got.resolved_at.is_some());
 }
+
+#[tokio::test]
+async fn id_list_lookups_bind_typed_uuids_and_skip_malformed_ids() {
+    // ENG-600: `col = ANY($1::uuid[])` so the column's index serves the lookup; a string that is
+    // not a UUID matches nothing instead of failing the cast.
+    let Some(db) = db() else { return };
+    let r = PgStore;
+    let (a, b) = (
+        seed_user(&db, &email("sf")).await,
+        seed_user(&db, &email("sf")).await,
+    );
+    let blk = Block {
+        id: ids::new_string(),
+        blocker_id: a.clone(),
+        blocked_id: b.clone(),
+        created_at: Utc::now(),
+    };
+    r.create_block(db.conn(), &blk).await.unwrap();
+    r.create_report(db.conn(), &report(&a, &b)).await.unwrap();
+    r.create_flag(db.conn(), &flag(&b, "AUTO_HIDDEN"))
+        .await
+        .unwrap();
+    let ids = vec!["not-a-uuid".to_owned(), b.clone()];
+    assert_eq!(
+        r.blocked_among(db.conn(), &a, &ids).await.unwrap(),
+        vec![b.clone()]
+    );
+    assert_eq!(
+        r.flagged_among(db.conn(), &ids).await.unwrap(),
+        vec![b.clone()]
+    );
+    assert_eq!(
+        r.open_reported_among(db.conn(), &ids).await.unwrap(),
+        vec![b.clone()]
+    );
+    let stats = r.target_stats(db.conn(), &ids).await.unwrap();
+    assert!(
+        stats
+            .get(&b)
+            .is_some_and(|s| s.auto_hidden && s.open_reports == 1)
+    );
+    assert!(
+        r.flagged_among(db.conn(), &["nope".to_owned()])
+            .await
+            .unwrap()
+            .is_empty()
+    );
+}

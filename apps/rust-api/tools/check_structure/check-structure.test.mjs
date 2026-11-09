@@ -217,3 +217,36 @@ test('module src layout, layer imports and two operations in one http file are r
   const ok = check(mod({ 'domain/user.rs': '// use sqlx::PgPool;\n' }));
   assert.equal(ok.status, 0, ok.out);
 });
+
+test('a sort by a ::text output column and a ::text = ANY filter are reported (ENG-600)', () => {
+  const mod = (repo) => [
+    kernel,
+    infra,
+    { ...users, src: { 'lib.rs': '', 'infra/repo.rs': repo } },
+    usersPort,
+    chats,
+    app,
+    bin,
+  ];
+  rejects(
+    check(mod('const Q: &str = "SELECT id::text AS id, name FROM users ORDER BY id DESC LIMIT $1";\n')),
+    /sorts by `id`, a ::text output column/,
+  );
+  rejects(
+    check(
+      mod('const Q: &str = "SELECT DISTINCT ON (user_id) user_id::text FROM sessions ORDER BY user_id";\n'),
+    ),
+    /sorts by `user_id`, a ::text output column/,
+  );
+  rejects(
+    check(mod('const Q: &str = "SELECT 1 FROM user_flags WHERE user_id::text = ANY($1)";\n')),
+    /bind a typed array/,
+  );
+  const ok = check(
+    mod(
+      'const Q: &str = "SELECT id::text AS id FROM users WHERE id = ANY($1::uuid[]) \\\n' +
+        '    ORDER BY users.created_at DESC, users.id DESC LIMIT $2";\n',
+    ),
+  );
+  assert.equal(ok.status, 0, ok.out);
+});

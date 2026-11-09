@@ -8,7 +8,7 @@ use std::time::Duration as Std;
 use chrono::{Duration, Utc};
 use rb_kernel_core::ids;
 use rb_kernel_db::{ConstraintKind, Db};
-use rb_kernel_testkit::{count_of, db, email, seed_user, seed_user_with};
+use rb_kernel_testkit::{count_of, db, email, fetch_string, seed_user, seed_user_with};
 use rb_mod_users::app::{DataExportRepository, Repository};
 use rb_mod_users::domain::purged_email;
 use rb_mod_users::infra::{PgDataExports, PgStore};
@@ -202,6 +202,35 @@ async fn list_directory() {
             .unwrap()
             .iter()
             .all(|u| u.first_name.as_deref().unwrap_or("").contains('%'))
+    );
+}
+
+#[tokio::test]
+async fn directory_and_name_search_have_their_indexes() {
+    // ACC-191, ENG-600: the directory order is a partial btree on active members and the name
+    // searches (`ILIKE '%q%'`, admin `ILIKE 'q%'`) a pg_trgm GIN index.
+    let Some(db) = db() else { return };
+    let def = |name: &'static str| {
+        let db = db.clone();
+        async move {
+            fetch_string(
+                &db,
+                "SELECT indexdef FROM pg_indexes WHERE tablename = 'users' AND indexname = $1",
+                &[name.into()],
+            )
+            .await
+        }
+    };
+    let dir = def("users_directory_idx").await;
+    assert!(
+        dir.contains("(created_at DESC, id DESC)")
+            && dir.contains("WHERE (status = 'ACTIVE'::text)"),
+        "{dir}"
+    );
+    let trgm = def("users_first_name_trgm_idx").await;
+    assert!(
+        trgm.contains("USING gin (first_name gin_trgm_ops)"),
+        "{trgm}"
     );
 }
 

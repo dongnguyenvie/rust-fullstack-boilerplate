@@ -61,7 +61,7 @@ an order) without touching the module.
 | CHA-17 | `markConversationRead(input: { conversationId, messageId })` stores the reader's `lastReadMessageId`; it only moves forward. All messages up to it become `read` for the sender. |
 | CHA-18 | The client calls it when the chat screen is focused and the message is visible. Read receipts cannot be turned off in the MVP. |
 | CHA-19 | Typing: `setTyping(input: { conversationId, isTyping })` is throttled to one call per 3 s on the client; the server expires the typing state after 5 s without a refresh and never persists it. Typing is not sent when the other side is blocked or the conversation is closed. |
-| CHA-20 | Unread count per conversation = messages from the other member with id > `lastReadMessageId`. The app badge = sum over open conversations, capped at display `99+`. Closed conversations count as 0. |
+| CHA-20 | Unread count per conversation = messages from the other member with id > `lastReadMessageId`, counted up to 100 (`UNREAD_COUNT_CAP`): every client shows `99+` above 99, so the cap changes no badge and bounds the work of a long-unread conversation. The app badge = sum over open conversations, capped at display `99+`. Closed conversations count as 0. The conversation list counts only the conversations of its page (ENG-600). |
 
 ## List
 

@@ -335,15 +335,15 @@ impl Repository for PgStore {
             Some((at, id)) => {
                 let sql = format!(
                     "SELECT {BAN_COLUMNS} FROM ban_entries \
-                     WHERE (created_at, id) < ($1, $2::uuid) \
-                     ORDER BY created_at DESC, id DESC LIMIT $3"
+                     WHERE (ban_entries.created_at, ban_entries.id) < ($1, $2::uuid) \
+                     ORDER BY ban_entries.created_at DESC, ban_entries.id DESC LIMIT $3"
                 );
                 all(conn, sqlx::query_as(&sql).bind(at).bind(id).bind(limit)).await?
             }
             None => {
                 let sql = format!(
                     "SELECT {BAN_COLUMNS} FROM ban_entries \
-                     ORDER BY created_at DESC, id DESC LIMIT $1"
+                     ORDER BY ban_entries.created_at DESC, ban_entries.id DESC LIMIT $1"
                 );
                 all(conn, sqlx::query_as(&sql).bind(limit)).await?
             }
@@ -485,9 +485,9 @@ impl Repository for PgStore {
         limit: i64,
     ) -> Result<Vec<Appeal>, DbError> {
         let order = if status == "PENDING" {
-            "created_at ASC, id ASC"
+            "ban_appeals.created_at ASC, ban_appeals.id ASC"
         } else {
-            "created_at DESC, id DESC"
+            "ban_appeals.created_at DESC, ban_appeals.id DESC"
         };
         let sql = format!(
             "SELECT {APPEAL_COLUMNS} FROM ban_appeals WHERE status = $1 \

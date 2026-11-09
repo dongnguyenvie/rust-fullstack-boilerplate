@@ -137,7 +137,7 @@ impl Repository for PgSupport {
         let mut guard = conn.acquire().await?;
         let rows: Vec<RequestRow> = sqlx::query_as(&format!(
             "SELECT {COLUMNS} FROM support_requests WHERE {FILTER} AND category {cmp} 'SAFETY' \
-             AND ($3::uuid IS NULL OR id > $3::uuid) ORDER BY id ASC LIMIT $4"
+             AND ($3::uuid IS NULL OR id > $3::uuid) ORDER BY support_requests.id ASC LIMIT $4"
         ))
         .bind(status_of(filter))
         .bind(category_of(filter))

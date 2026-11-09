@@ -110,7 +110,7 @@ pub(super) async fn mail_audience(
         sql.push_str(&format!(" AND id > ${n}::uuid"));
     }
     n += 1;
-    sql.push_str(&format!(" ORDER BY id LIMIT ${n}"));
+    sql.push_str(&format!(" ORDER BY users.id LIMIT ${n}"));
 
     let mut query = sqlx::query_as::<_, MailAudienceRow>(&sql);
     for t in times {

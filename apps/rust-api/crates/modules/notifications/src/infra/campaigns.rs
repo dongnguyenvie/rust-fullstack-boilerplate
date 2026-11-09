@@ -144,7 +144,7 @@ impl CampaignRepository for PgStore {
         let mut guard = conn.acquire().await?;
         let rows: Vec<CampaignRow> = sqlx::query_as(&format!(
             "SELECT {COLUMNS} FROM campaigns \
-             WHERE ($1::uuid IS NULL OR id < $1::uuid) ORDER BY id DESC LIMIT $2"
+             WHERE ($1::uuid IS NULL OR id < $1::uuid) ORDER BY campaigns.id DESC LIMIT $2"
         ))
         .bind(after_id)
         .bind(limit)

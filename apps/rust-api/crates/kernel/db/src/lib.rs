@@ -15,6 +15,8 @@
 //!   unique / foreign key / check violation turned into the caller's error (an `AppError`).
 //! - [`MIGRATOR`], [`migrate_up`] and [`status`]: the sqlx migrations of `apps/rust-api/migrations`
 //!   embedded in the binary (ENG-400), run by `rb_bin_cli migrate`.
+//! - [`uuids`]: string ids as a typed `uuid[]` bind, so `col = ANY($1::uuid[])` uses the column's
+//!   index (ENG-600).
 //!
 //! Queries are runtime `sqlx::query_as` with `FromRow`, never the `query!` macros (ENG-582), so no
 //! gate needs a database.
@@ -67,12 +69,14 @@
 
 mod conn;
 mod error;
+mod ids;
 mod migrate;
 mod pool;
 mod tx;
 
 pub use conn::{Conn, ConnGuard, first};
 pub use error::{ConstraintKind, ConstraintRule, DbError, map_constraint};
+pub use ids::uuids;
 pub use migrate::{MIGRATOR, MigrationState, MigrationStatus, migrate_up, status};
 pub use pool::{Db, DbOptions};
 pub use tx::{Tx, TxFuture, in_tx};

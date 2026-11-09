@@ -310,14 +310,14 @@ impl Repository for PgStore {
         }
         if q.after.is_some() {
             sql.push_str(&format!(
-                " AND (created_at, id) < (${}::timestamptz, ${}::uuid)",
+                " AND (users.created_at, users.id) < (${}::timestamptz, ${}::uuid)",
                 n + 1,
                 n + 2
             ));
             n += 2;
         }
         sql.push_str(&format!(
-            " ORDER BY created_at DESC, id DESC LIMIT ${}",
+            " ORDER BY users.created_at DESC, users.id DESC LIMIT ${}",
             n + 1
         ));
         let mut query = sqlx::query_as::<_, UserRow>(&sql)
@@ -376,7 +376,7 @@ impl Repository for PgStore {
         if q.after_id.is_some() {
             sql.push_str(&format!(" AND id < ${}::uuid", next()));
         }
-        sql.push_str(&format!(" ORDER BY id DESC LIMIT ${}", next()));
+        sql.push_str(&format!(" ORDER BY users.id DESC LIMIT ${}", next()));
         let mut query = sqlx::query_as::<_, UserRow>(&sql);
         if let Some(email) = &q.email {
             query = query.bind(email);

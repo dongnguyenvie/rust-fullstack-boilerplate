@@ -3,7 +3,7 @@
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{EntitlementStatus, StoreTransactionStatus};
-use rb_kernel_db::{Conn, DbError, first};
+use rb_kernel_db::{Conn, DbError, first, uuids};
 use rb_mod_subscriptions_port::{ExportEntitlement, ExportTransaction, SubscriptionsExport};
 use serde_json::Value;
 use sqlx::postgres::{PgArguments, PgRow};
@@ -342,7 +342,7 @@ impl Repository for PgStore {
         .collect();
         let sql = format!(
             "SELECT {TX_COLUMNS} FROM store_transactions \
-             WHERE status = ANY($1) AND ($2 = '' OR id > $2::uuid) ORDER BY id ASC LIMIT $3"
+             WHERE status = ANY($1) AND ($2 = '' OR id > $2::uuid) ORDER BY store_transactions.id ASC LIMIT $3"
         );
         let q = sqlx::query_as::<_, TxRow>(&sql)
             .bind(live)
@@ -552,10 +552,10 @@ impl Repository for PgStore {
     ) -> Result<Vec<String>, DbError> {
         let q = sqlx::query_as::<_, (String,)>(
             "SELECT DISTINCT user_id::text FROM entitlements \
-             WHERE user_id::text = ANY($1) AND status = ANY($2) AND expires_at > $3 \
+             WHERE user_id = ANY($1::uuid[]) AND status = ANY($2) AND expires_at > $3 \
              AND ($4::text IS NULL OR plan = $4)",
         )
-        .bind(ids.to_vec())
+        .bind(uuids(ids))
         .bind(current())
         .bind(now)
         .bind(tier);

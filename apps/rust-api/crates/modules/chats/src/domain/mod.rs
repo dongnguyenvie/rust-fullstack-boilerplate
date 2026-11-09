@@ -14,6 +14,9 @@ pub const PHOTO_MAX_BYTES: i64 = 10 * 1024 * 1024;
 pub const CONVERSATIONS_PAGE_SIZE: i64 = 30;
 pub const MESSAGES_PAGE_SIZE: i64 = 50;
 pub const PAGE_SIZE_MAX: i64 = 100;
+/// CHA-20: unread messages are counted up to this many per conversation; clients show `99+`
+/// above 99, so the cap changes no badge and bounds the count's cost.
+pub const UNREAD_COUNT_CAP: i64 = 100;
 /// The lifetime of a signed photo URL.
 pub const MEDIA_URL_TTL: Duration = Duration::from_secs(5 * 60);
 /// CHA-90: a message can be unsent this long after it was sent.

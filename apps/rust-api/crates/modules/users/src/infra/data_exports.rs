@@ -219,7 +219,7 @@ impl DataExportRepository for PgDataExports {
         let mut guard = conn.acquire().await?;
         let rows: Vec<IdentityRow> = sqlx::query_as(
             "SELECT provider, email, created_at FROM identities WHERE user_id = $1::uuid \
-             ORDER BY created_at, id",
+             ORDER BY identities.created_at, identities.id",
         )
         .bind(user_id)
         .fetch_all(&mut *guard)
@@ -243,7 +243,7 @@ impl DataExportRepository for PgDataExports {
         let mut guard = conn.acquire().await?;
         let rows: Vec<ConsentRow> = sqlx::query_as(
             "SELECT document, version, accepted_at, platform, app_version FROM consents \
-             WHERE user_id = $1::uuid ORDER BY accepted_at, id",
+             WHERE user_id = $1::uuid ORDER BY consents.accepted_at, consents.id",
         )
         .bind(user_id)
         .fetch_all(&mut *guard)
