@@ -75,7 +75,7 @@ suppressed (principle 3).
 
 ## API
 
-Member operations (`MemberAuth`). Code: `apps/api/module/notifications`, jobs on its `notifications` lane.
+Member operations (`MemberAuth`). Code: `apps/rust-api/crates/modules/notifications`, jobs on its `notifications` lane.
 
 | Operation | Behaviour |
 |---|---|
@@ -85,7 +85,7 @@ Member operations (`MemberAuth`). Code: `apps/api/module/notifications`, jobs on
 
 Implementation choices (not spelled out above):
 
-- The trigger is `chats.messageSent`. Every quiet rule is applied when the job runs. Block checks go through the `BlockChecker` of ENG-473.
+- The trigger is `chats.messageSent`. Every quiet rule is applied when the job runs. Block checks go through the `BlockChecker` consumer trait of ENG-583.
 - `data` is `{ type, conversationId?, url }`; `url` is the deep link of the Types table. Android channel id: `messages`.
 - Collapsing (NTF-3) uses Expo `collapseId` = conversation id plus a 60 s counter that switches the text to "{name} sent {n} messages".
 - Sign-out, revoking one session, sign-out everywhere, account deletion and purge delete tokens (auth emits `auth.signedOut` / `auth.signedOutEverywhere`). `DeviceNotRegistered` (ticket or receipt, receipts read 15 minutes after sending) sets `disabledAt`, which stops sends until the app registers again; a daily job deletes rows not seen for 90 days.
@@ -165,7 +165,7 @@ sends the whole content again), `adminCampaignPreview(input: { id, locale })` â†
 and `adminCancelCampaign(input: { id })` â†’ `{ campaign }`. `locale` is the shared `Locale` enum. Errors:
 `CAMPAIGN_NOT_FOUND`, `CAMPAIGN_NOT_EDITABLE`, `INVALID_SCHEDULE`.
 
-Code: `apps/api/module/notifications/biz/campaigns.go` and `campaign_send.go`, jobs `marketing.dispatch` and `marketing.send` (registered in `Module.Jobs`), template
+Code: `apps/rust-api/crates/modules/notifications` (`src/app/`: `create_campaign.rs`, `dispatch_campaign.rs` and the send use cases), jobs `marketing.dispatch` and `marketing.send` (registered in the module's `lib.rs`), template
 `marketing-campaign` in `packages/email`.
 
 ## Acceptance
