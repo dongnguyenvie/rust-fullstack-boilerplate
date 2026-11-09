@@ -15,7 +15,7 @@ pub const PASSWORD_CHANGE_REQUIRED: &str = "PASSWORD_CHANGE_REQUIRED";
 pub const ADMIN_LOCKED: &str = "ADMIN_LOCKED";
 
 /// 503 `TEMPORARILY_UNAVAILABLE` with `retryAfterSeconds`: every password-hashing slot stayed
-/// taken (ENG-600). Never counted as a failed sign-in.
+/// taken (ENG-602). Never counted as a failed sign-in.
 pub fn hashing_busy() -> AppError {
     AppError::new(
         503,

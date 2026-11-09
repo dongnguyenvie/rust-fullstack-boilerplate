@@ -175,7 +175,7 @@ impl Runtime {
             rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
             Arc::clone(&d.mailer),
         ));
-        // Argon2id behind a semaphore: bounded memory, fast 503 when saturated (ENG-600).
+        // Argon2id behind a semaphore: bounded memory, fast 503 when saturated (ENG-602).
         let hasher = Arc::new(rb_infra_security::BoundedHasher::new(
             Arc::new(rb_infra_security::Argon2idHasher::new(
                 rb_infra_security::Params::default(),

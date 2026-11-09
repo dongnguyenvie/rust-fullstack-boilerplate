@@ -4,7 +4,7 @@
 use anyhow::Context;
 
 fn main() -> anyhow::Result<()> {
-    // not `#[tokio::main]`: the runtime stops within rb_app::BLOCKING_GRACE (ENG-600)
+    // not `#[tokio::main]`: the runtime stops within rb_app::BLOCKING_GRACE (ENG-602)
     rb_app::block_on(serve()).context("runtime")?
 }
 

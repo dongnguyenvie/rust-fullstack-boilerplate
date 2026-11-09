@@ -13,7 +13,7 @@
 //!
 //! The bins drive [`run`] through [`block_on`], whose runtime waits at most [`BLOCKING_GRACE`] for
 //! blocking tasks still running (a password hash, an image resize) instead of until they end: the
-//! process always exits (ENG-600).
+//! process always exits (ENG-602).
 
 use std::sync::Arc;
 

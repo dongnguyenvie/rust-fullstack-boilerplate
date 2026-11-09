@@ -87,7 +87,7 @@ pub struct Components {
     pub key_prefix: String,
     /// `S3_PRESIGN_TTL_S`.
     pub presign_ttl: Duration,
-    /// Counts presigned uploads per member (ENG-601).
+    /// Counts presigned uploads per member (ENG-603).
     pub limiter: Arc<dyn Limiter>,
 }
 

@@ -13,7 +13,7 @@ pub const UPLOAD_MAX_BYTES: i64 = 20 * 1024 * 1024;
 /// A file stays this long in `PENDING` / `UPLOADED` / `DELETED` before the cleanup retires it.
 pub const ORPHAN_AGE: Duration = Duration::hours(24);
 
-/// Presigned uploads one member may start per hour, every feature together (ENG-601): each one
+/// Presigned uploads one member may start per hour, every feature together (ENG-603): each one
 /// writes a `PENDING` row.
 pub const UPLOADS_PER_HOUR: u32 = 30;
 

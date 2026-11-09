@@ -358,7 +358,7 @@ async fn sign_in_and_refresh_are_rate_limited() {
 
 #[tokio::test]
 async fn saturated_password_hashing_answers_503_without_counting_a_failure() {
-    // ENG-600: one hashing slot and a 1 ms wait, so concurrent sign-ins past the first are refused
+    // ENG-602: one hashing slot and a 1 ms wait, so concurrent sign-ins past the first are refused
     // at once instead of queueing a 64 MiB hash each
     let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");

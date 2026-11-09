@@ -1,4 +1,4 @@
-//! [`PasswordHashing`]: the async side of [`Hasher`], bounded (ENG-600).
+//! [`PasswordHashing`]: the async side of [`Hasher`], bounded (ENG-602).
 //!
 //! One Argon2id run holds its memory cost (64 MiB by default) on a blocking thread and cannot be
 //! cancelled once started. [`BoundedHasher`] runs at most `concurrency` of them at once, each on

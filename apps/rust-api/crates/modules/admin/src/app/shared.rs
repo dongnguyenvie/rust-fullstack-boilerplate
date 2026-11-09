@@ -105,7 +105,7 @@ impl UseCases {
         res
     }
 
-    /// Hashes a password on the bounded hashing pool (ENG-600).
+    /// Hashes a password on the bounded hashing pool (ENG-602).
     pub(super) async fn hash_password(&self, password: &str) -> Result<String, AppError> {
         self.hasher.hash(password).await.map_err(hash_error)
     }

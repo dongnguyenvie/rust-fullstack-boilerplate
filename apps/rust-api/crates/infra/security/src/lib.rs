@@ -6,7 +6,7 @@
 //! - [`token`]: [`TokenProvider`] and the RS256 [`JwtProvider`] (fixed claims and lifetimes).
 //! - [`hasher`]: [`Hasher`] and [`Argon2idHasher`] (PHC `$argon2id$v=19$m=65536,t=3,p=4$...`).
 //! - [`pool`]: [`PasswordHashing`] and [`BoundedHasher`], the async, bounded side of [`Hasher`]
-//!   (ENG-600).
+//!   (ENG-602).
 //! - [`crypto`]: [`Cipher`] and [`AesGcmCipher`] (`base64(iv):base64(tag):base64(ciphertext)`),
 //!   plus the HMAC / SHA-256 helpers.
 //! - [`keys`]: a throwaway RS256 pair for outside production.

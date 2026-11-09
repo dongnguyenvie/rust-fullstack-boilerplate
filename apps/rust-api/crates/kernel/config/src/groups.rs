@@ -191,9 +191,9 @@ pub struct Limits {
     pub shutdown_timeout: Duration,
     /// After SIGTERM /readyz answers 503 and the process keeps serving this long.
     pub shutdown_drain: Duration,
-    /// `PASSWORD_HASH_CONCURRENCY`: Argon2id runs at once per process; 0 = the CPU count (ENG-600).
+    /// `PASSWORD_HASH_CONCURRENCY`: Argon2id runs at once per process; 0 = the CPU count (ENG-602).
     pub password_hash_concurrency: usize,
-    /// `PASSWORD_HASH_MAX_WAIT_MS`: wait for a hashing slot before 503 (ENG-600).
+    /// `PASSWORD_HASH_MAX_WAIT_MS`: wait for a hashing slot before 503 (ENG-602).
     pub password_hash_max_wait: Duration,
 }
 
