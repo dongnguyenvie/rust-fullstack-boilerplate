@@ -45,7 +45,8 @@ impl Default for Params {
     }
 }
 
-/// Hashes and verifies passwords. CPU- and memory-heavy: call from `spawn_blocking` in async code.
+/// Hashes and verifies passwords. CPU- and memory-heavy: async code goes through
+/// [`crate::PasswordHashing`] ([`crate::BoundedHasher`]), never `spawn_blocking` on its own.
 pub trait Hasher: Send + Sync {
     fn hash(&self, password: &str) -> Result<String, HasherError>;
     /// `Ok(false)` for a wrong password, `Err(Malformed)` for a stored value that is no hash.

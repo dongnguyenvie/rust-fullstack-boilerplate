@@ -2,16 +2,19 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use chrono::{DateTime, Utc};
+use rb_infra_ratelimit::Rule;
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::{FileFeatureType, FileStatus};
 
 use super::UseCases;
 use crate::domain::File;
-use crate::domain::errors::file_invalid;
+use crate::domain::errors::{file_invalid, rate_limited};
 use crate::domain::file::{
-    DEFAULT_TTL_SECS, PHOTO_TYPES, UPLOAD_MAX_BYTES, can_be_public, is_accepted_type,
-    is_photo_feature, key_folder, max_bytes, safe_ext,
+    DEFAULT_TTL_SECS, PHOTO_TYPES, UPLOAD_MAX_BYTES, UPLOADS_PER_HOUR, can_be_public,
+    is_accepted_type, is_photo_feature, key_folder, max_bytes, safe_ext,
 };
+
+const HOUR: Duration = Duration::from_secs(60 * 60);
 
 /// What `createPresignedUpload` takes.
 #[derive(Debug, Clone)]
@@ -38,7 +41,8 @@ pub struct Presigned {
 }
 
 impl UseCases {
-    /// Presigns a direct upload and records the `PENDING` row (ENG-342).
+    /// Presigns a direct upload and records the `PENDING` row (ENG-342), at most
+    /// [`UPLOADS_PER_HOUR`] per member across every feature (ENG-601).
     pub async fn create_presigned_upload(
         &self,
         user_id: &str,
@@ -57,6 +61,7 @@ impl UseCases {
         if is_photo_feature(feature) && !PHOTO_TYPES.contains(&input.content_type.as_str()) {
             return Err(file_invalid());
         }
+        self.consume_upload(user_id).await?;
         let is_public = input.is_public && can_be_public(feature);
 
         let mut ttl = if self.presign_ttl.is_zero() {
@@ -104,6 +109,28 @@ impl UseCases {
             expires_in: ttl.as_secs() as i64,
             expires_at: put.expires_at,
         })
+    }
+}
+
+impl UseCases {
+    /// Counts one presign of `user_id`; a limiter error lets it through (fail open).
+    async fn consume_upload(&self, user_id: &str) -> Result<(), AppError> {
+        let rule = Rule {
+            limit: UPLOADS_PER_HOUR,
+            window: HOUR,
+        };
+        match self
+            .limiter
+            .allow(&format!("files:rl:presign:{user_id}"), rule)
+            .await
+        {
+            Ok(o) if !o.allowed => Err(rate_limited(o.retry_after)),
+            Ok(_) => Ok(()),
+            Err(e) => {
+                tracing::warn!(error = %e, "files: presign rate limit skipped");
+                Ok(())
+            }
+        }
     }
 }
 
@@ -215,5 +242,45 @@ mod tests {
             60,
             "a request ttl overrides the default"
         );
+    }
+
+    #[tokio::test]
+    async fn presigns_are_limited_per_member_per_hour() {
+        let Some(h) = Harness::with_db() else { return };
+        let (me, other) = (h.owner().await, h.owner().await);
+        let c = &h.cases;
+        // the window is the wall-clock hour: a run across its edge proves nothing
+        let hour = || {
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs()
+                / 3600
+        };
+        let start = hour();
+        // a refused input does not count
+        c.create_presigned_upload(&me, input(FileFeatureType::ChatPhoto, "text/plain", 10))
+            .await
+            .unwrap_err();
+        for _ in 0..crate::domain::file::UPLOADS_PER_HOUR {
+            c.create_presigned_upload(&me, input(FileFeatureType::ChatPhoto, "image/png", 10))
+                .await
+                .unwrap();
+        }
+        // every feature shares the count
+        let refused = c
+            .create_presigned_upload(&me, input(FileFeatureType::ProfilePhoto, "image/png", 10))
+            .await;
+        if hour() != start {
+            return;
+        }
+        let e = refused.unwrap_err();
+        assert_eq!((e.status(), e.code()), (429, codes::RATE_LIMITED));
+        let wait = e.extra()["retryAfterSeconds"].as_i64().unwrap();
+        assert!((1..=3600).contains(&wait), "{wait}");
+        // another member has their own count
+        c.create_presigned_upload(&other, input(FileFeatureType::ChatPhoto, "image/png", 10))
+            .await
+            .unwrap();
     }
 }

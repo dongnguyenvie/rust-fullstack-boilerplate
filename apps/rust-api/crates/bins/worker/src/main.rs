@@ -3,8 +3,12 @@
 
 use anyhow::Context;
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
+    // not `#[tokio::main]`: the runtime stops within rb_app::BLOCKING_GRACE (ENG-600)
+    rb_app::block_on(serve()).context("runtime")?
+}
+
+async fn serve() -> anyhow::Result<()> {
     let cfg = rb_kernel_config::Config::load().context("config")?;
     let _guard = rb_app::init_observability(&cfg)?;
     if cfg.drivers.queue == rb_kernel_config::Driver::Memory {

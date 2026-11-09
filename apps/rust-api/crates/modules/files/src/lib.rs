@@ -48,6 +48,7 @@ impl FilesModule {
                 public_url: deps.config.storage.public_url.clone().unwrap_or_default(),
                 key_prefix: deps.config.storage.key_prefix.clone(),
                 presign_ttl: deps.config.storage.presign_ttl,
+                limiter: deps.ratelimit.clone(),
             })),
         }
     }

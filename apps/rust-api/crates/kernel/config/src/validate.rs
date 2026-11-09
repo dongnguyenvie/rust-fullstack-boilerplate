@@ -95,6 +95,11 @@ impl Config {
         );
         positive(
             errs,
+            "PASSWORD_HASH_MAX_WAIT_MS",
+            !self.limits.password_hash_max_wait.is_zero(),
+        );
+        positive(
+            errs,
             "REQUEST_TIMEOUT_MS",
             !self.limits.request_timeout.is_zero(),
         );

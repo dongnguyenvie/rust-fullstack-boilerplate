@@ -357,6 +357,60 @@ async fn sign_in_and_refresh_are_rate_limited() {
 }
 
 #[tokio::test]
+async fn saturated_password_hashing_answers_503_without_counting_a_failure() {
+    // ENG-600: one hashing slot and a 1 ms wait, so concurrent sign-ins past the first are refused
+    // at once instead of queueing a 64 MiB hash each
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
+        eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");
+        return;
+    };
+    let a = app_with(&[
+        ("DATABASE_URL", url.as_str()),
+        ("AUTH_OTP_SECRET", "otp-secret-otp-secret-otp-secret"),
+        ("SMTP_HOST", ""),
+        (
+            "APP_ENCRYPTION_KEY",
+            "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=",
+        ),
+        ("PASSWORD_HASH_CONCURRENCY", "1"),
+        ("PASSWORD_HASH_MAX_WAIT_MS", "1"),
+    ])
+    .await
+    .unwrap();
+    let s = a.staff("moderator").await;
+    // below the sign-in rate limit (10 a minute from one address)
+    let calls = (0..8).map(|_| a.call("POST", "/v1/admin/auth/sign-in", None, body(creds(&s))));
+    let out = futures_util::future::join_all(calls).await;
+    let ok = out.iter().filter(|r| r.status == 200).count();
+    let busy: Vec<_> = out.iter().filter(|r| r.status == 503).collect();
+    assert_eq!(
+        ok + busy.len(),
+        8,
+        "only 200 or 503: {:?}",
+        out.iter().map(|r| r.status).collect::<Vec<_>>()
+    );
+    assert!(ok >= 1, "the slot ran");
+    assert!(!busy.is_empty(), "the rest was refused, not queued");
+    for r in busy {
+        assert_eq!(r.code(), "TEMPORARILY_UNAVAILABLE", "{:?}", r.body);
+        assert_eq!(r.body["extra"]["retryAfterSeconds"], 1, "{:?}", r.body);
+    }
+    // a refusal is not a wrong password: no failure recorded, the account is not locked
+    let failed: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM admin_audit_events WHERE action = 'admin.sign_in_failed' AND entity_id = $1",
+    )
+    .bind(&s.id)
+    .fetch_one(a.pool())
+    .await
+    .unwrap();
+    assert_eq!(failed, 0);
+    let r = a
+        .call("POST", "/v1/admin/auth/sign-in", None, body(creds(&s)))
+        .await;
+    assert_eq!(r.status, 200, "{:?}", r.body);
+}
+
+#[tokio::test]
 async fn me_refresh_sign_out_change_password() {
     let a = app!();
     let s = a.staff("moderator").await;

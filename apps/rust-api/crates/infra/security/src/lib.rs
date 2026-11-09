@@ -5,6 +5,8 @@
 //!
 //! - [`token`]: [`TokenProvider`] and the RS256 [`JwtProvider`] (fixed claims and lifetimes).
 //! - [`hasher`]: [`Hasher`] and [`Argon2idHasher`] (PHC `$argon2id$v=19$m=65536,t=3,p=4$...`).
+//! - [`pool`]: [`PasswordHashing`] and [`BoundedHasher`], the async, bounded side of [`Hasher`]
+//!   (ENG-600).
 //! - [`crypto`]: [`Cipher`] and [`AesGcmCipher`] (`base64(iv):base64(tag):base64(ciphertext)`),
 //!   plus the HMAC / SHA-256 helpers.
 //! - [`keys`]: a throwaway RS256 pair for outside production.
@@ -12,11 +14,13 @@
 pub mod crypto;
 pub mod hasher;
 pub mod keys;
+pub mod pool;
 pub mod token;
 
 pub use crypto::{AesGcmCipher, Cipher, CryptoError, equal_hex, hmac_sha256_hex, sha256_hex};
 pub use hasher::{Argon2idHasher, Hasher, HasherError, Params};
 pub use keys::{KeyPair, generate_key_pair};
+pub use pool::{BoundedHasher, Bounds, HashError, PasswordHashing};
 pub use token::{
     AUDIENCE_ADMIN, AUDIENCE_MEMBER, Claims, JwtProvider, Token, TokenError, TokenProvider,
 };

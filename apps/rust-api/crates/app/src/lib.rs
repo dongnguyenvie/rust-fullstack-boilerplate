@@ -28,7 +28,7 @@ pub use deploy::{Role, check_deploy, worker_flag};
 pub use drivers::Runtime;
 pub use error::AppRunError;
 pub use observe::{ObservabilityGuard, init_observability};
-pub use run::run;
+pub use run::{BLOCKING_GRACE, block_on, run};
 
 /// The staff password floor, for the first admin `rb_bin_cli seed` writes (a bin depends on no
 /// module, ENG-581).

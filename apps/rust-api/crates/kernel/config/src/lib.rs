@@ -277,6 +277,14 @@ mod tests {
         assert!(cfg(&[("DB_STATEMENT_TIMEOUT_MS", "20000")]).is_err());
         assert!(cfg(&[("SHUTDOWN_DRAIN_MS", "15000")]).is_err());
         assert!(cfg(&[("DB_MAX_IDLE_CONNS", "30")]).is_err());
+        assert!(cfg(&[("PASSWORD_HASH_MAX_WAIT_MS", "0")]).is_err());
+        assert!(cfg(&[("PASSWORD_HASH_CONCURRENCY", "-1")]).is_err());
+        let c = cfg(&[("PASSWORD_HASH_CONCURRENCY", "3")]).unwrap();
+        assert_eq!(c.limits.password_hash_concurrency, 3);
+        assert_eq!(
+            c.limits.password_hash_max_wait,
+            std::time::Duration::from_secs(2)
+        );
         assert!(cfg(&[("DB_MAX_OPEN_CONNS", "0"), ("DB_MAX_IDLE_CONNS", "0")]).is_err());
         let err = cfg(&[("PORT", "abc"), ("JOBS_WORKERS", "off")]).unwrap_err();
         assert_eq!(vars_of(&err), ["PORT"], "every error names its variable");

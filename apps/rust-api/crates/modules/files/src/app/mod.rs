@@ -18,6 +18,7 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
+use rb_infra_ratelimit::Limiter;
 use rb_infra_storage::ObjectStore;
 use rb_kernel_core::enums::FileStatus;
 use rb_kernel_core::{AppError, Clock};
@@ -86,6 +87,8 @@ pub struct Components {
     pub key_prefix: String,
     /// `S3_PRESIGN_TTL_S`.
     pub presign_ttl: Duration,
+    /// Counts presigned uploads per member (ENG-601).
+    pub limiter: Arc<dyn Limiter>,
 }
 
 /// The use cases of the module on their shared components.
@@ -98,6 +101,7 @@ pub struct UseCases {
     public_url: String,
     key_prefix: String,
     presign_ttl: Duration,
+    limiter: Arc<dyn Limiter>,
 }
 
 impl UseCases {
@@ -112,6 +116,7 @@ impl UseCases {
             public_url: c.public_url,
             key_prefix: c.key_prefix,
             presign_ttl: c.presign_ttl,
+            limiter: c.limiter,
         }
     }
 

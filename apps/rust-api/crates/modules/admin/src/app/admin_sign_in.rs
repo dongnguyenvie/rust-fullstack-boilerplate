@@ -23,8 +23,8 @@ impl UseCases {
         let admin = match admin {
             Some(a) if a.active() => a,
             other => {
-                let dummy = self.dummy_hash().await;
-                let _ = self.verify_password(password, &dummy).await;
+                let dummy = self.dummy_hash().await?;
+                self.verify_password(password, &dummy).await?;
                 let (entity_id, reason) = match &other {
                     Some(a) => (Some(a.id.clone()), "disabled"),
                     None => (None, "unknown_account"),
@@ -44,7 +44,7 @@ impl UseCases {
             }
         };
         self.assert_not_locked(&admin)?;
-        if !self.verify_password(password, &admin.password_hash).await {
+        if !self.verify_password(password, &admin.password_hash).await? {
             return Err(self
                 .register_failure(caller, &admin, FailureStep::Password)
                 .await);

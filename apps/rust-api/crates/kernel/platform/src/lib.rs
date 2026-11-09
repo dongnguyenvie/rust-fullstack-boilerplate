@@ -45,7 +45,8 @@ pub struct Deps {
     pub jobs: Arc<dyn rb_infra_queue::Queue>,
     pub ratelimit: Arc<dyn rb_infra_ratelimit::Limiter>,
     pub tokens: Arc<dyn rb_infra_security::TokenProvider>,
-    pub hasher: Arc<dyn rb_infra_security::Hasher>,
+    /// Password hashing, bounded per process (ENG-600).
+    pub hasher: Arc<dyn rb_infra_security::PasswordHashing>,
     pub cipher: Arc<dyn rb_infra_security::Cipher>,
     pub storage: Arc<dyn rb_infra_storage::ObjectStore>,
     /// The raw mailer (one message).

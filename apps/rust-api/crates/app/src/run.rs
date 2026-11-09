@@ -10,6 +10,10 @@
 //! 3. the queue workers finish their running jobs within [`QUEUE_SHARE`] of what is left, then the
 //!    relay stops;
 //! 4. the rest (analytics, pubsub, cache, database) closes by the deadline.
+//!
+//! The bins drive [`run`] through [`block_on`], whose runtime waits at most [`BLOCKING_GRACE`] for
+//! blocking tasks still running (a password hash, an image resize) instead of until they end: the
+//! process always exits (ENG-600).
 
 use std::sync::Arc;
 
@@ -30,6 +34,21 @@ pub const QUEUE_SHARE: f64 = 0.7;
 
 /// Jobs one process runs at once.
 const WORKER_CONCURRENCY: usize = 4;
+
+/// How long the runtime waits for blocking tasks once [`block_on`]'s future has returned.
+pub const BLOCKING_GRACE: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Runs `fut` on a new multi-thread runtime, then shuts the runtime down within
+/// [`BLOCKING_GRACE`]: a blocking task cannot be cancelled, and a plain `#[tokio::main]` waits for
+/// every one of them, so a burst of hashes could keep a stopped process alive for minutes.
+pub fn block_on<T>(fut: impl std::future::Future<Output = T>) -> std::io::Result<T> {
+    let rt = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()?;
+    let out = rt.block_on(fut);
+    rt.shutdown_timeout(BLOCKING_GRACE);
+    Ok(out)
+}
 
 /// Runs the process in `role` until SIGTERM / Ctrl-C, then shuts it down in the steps above.
 pub async fn run(cfg: Config, role: Role) -> Result<(), AppRunError> {
@@ -170,3 +189,31 @@ async fn stopped(mut rx: watch::Receiver<bool>) {
 
 // The tests of `run` are in `tests/run.rs`: they send SIGTERM to their own process, so they run
 // as one sequential integration test instead of unit tests beside the other threads.
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use std::time::{Duration, Instant};
+
+    use super::{BLOCKING_GRACE, block_on};
+
+    #[test]
+    fn block_on_does_not_wait_for_a_running_blocking_task() {
+        let started = Instant::now();
+        let out = block_on(async {
+            // a hash that is still running when the process stops
+            drop(tokio::task::spawn_blocking(|| {
+                std::thread::sleep(Duration::from_secs(30))
+            }));
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            7
+        })
+        .unwrap();
+        assert_eq!(out, 7);
+        assert!(
+            started.elapsed() < BLOCKING_GRACE + Duration::from_secs(2),
+            "{:?}",
+            started.elapsed()
+        );
+    }
+}

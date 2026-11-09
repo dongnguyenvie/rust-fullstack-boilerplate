@@ -68,6 +68,10 @@ impl Harness {
             public_url: "https://cdn.test".into(),
             key_prefix: String::new(),
             presign_ttl: Duration::from_secs(600),
+            limiter: Arc::new(rb_infra_ratelimit::FixedWindow::new(
+                Arc::new(rb_infra_cache::memory::MemoryCache::new(1000)),
+                "rl:",
+            )),
         }));
         Self {
             cases,
