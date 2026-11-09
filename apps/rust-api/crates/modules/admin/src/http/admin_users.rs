@@ -217,10 +217,3 @@ pub(super) async fn admin_users(
         page_info: page.page_info.into(),
     }))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: GET /v1/admin/users answers its contract, filters and the problem codes; 403 without user:read"]
-    fn admin_users_http() {}
-}

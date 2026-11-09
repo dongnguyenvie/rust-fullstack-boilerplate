@@ -24,10 +24,3 @@ impl UseCases {
         Ok(())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminSignOut revokes the current session only and audits admin.sign_out"]
-    fn admin_sign_out_rules() {}
-}

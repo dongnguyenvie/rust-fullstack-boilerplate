@@ -183,7 +183,7 @@ pub(crate) mod testutil {
             _changes: &crate::domain::SettingsChanges,
             _actor_id: &str,
         ) -> Result<Settings, DbError> {
-            unimplemented!("admin writes are covered by the test ticket")
+            unimplemented!("admin writes are not used by this test double")
         }
 
         async fn create_legal(
@@ -192,7 +192,7 @@ pub(crate) mod testutil {
             _doc: &LegalDocument,
             _actor_id: &str,
         ) -> Result<(), DbError> {
-            unimplemented!("admin writes are covered by the test ticket")
+            unimplemented!("admin writes are not used by this test double")
         }
     }
 

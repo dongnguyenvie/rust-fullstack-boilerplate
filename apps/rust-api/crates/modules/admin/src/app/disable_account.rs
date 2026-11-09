@@ -58,10 +58,3 @@ impl UseCases {
         Ok(updated)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminDisableAccount refuses self with SELF_CHANGE and the last active admin with LAST_ADMIN, revokes the sessions, audits admin.disable {status}"]
-    fn admin_disable_account_rules() {}
-}

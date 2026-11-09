@@ -211,10 +211,18 @@ where
 mod tests {
     use std::sync::Arc;
 
+    use axum::Router;
+    use axum::body::Body;
     use axum::extract::State;
+    use axum::http::Request;
     use axum::routing::get;
+    use rb_kernel_core::AppError;
 
-    use super::{AdminAuth, GuardState, Guards, MemberAuth, bearer};
+    use super::{
+        AdminAuth, AdminPrincipal, AdminValidator, AlreadyBound, GuardState, Guards, MemberAuth,
+        MemberPrincipal, MemberValidator, ValidateFuture, bearer,
+    };
+    use crate::testutil::{call, json_of};
     use crate::{Json, ModuleRouter, OpenApiRouter};
 
     /// A module state holding the `Guards` of `Deps`, as a module's use cases do.
@@ -247,29 +255,160 @@ mod tests {
             }))
     }
 
-    #[test]
-    #[ignore = "test ticket: bearer parses like Go (any case, trimmed, `Bearer ` alone and Basic refused)"]
-    fn bearer_parses_like_go() {
-        let _ = bearer;
+    struct Member;
+
+    impl MemberValidator for Member {
+        fn validate_member_token<'a>(
+            &'a self,
+            token: &'a str,
+        ) -> ValidateFuture<'a, MemberPrincipal> {
+            Box::pin(async move {
+                if token == "revoked" {
+                    return Err(AppError::new(401, "SESSION_REVOKED", "session revoked"));
+                }
+                Ok(MemberPrincipal {
+                    user_id: token.to_owned(),
+                    session_id: "s1".into(),
+                    status: "ACTIVE".into(),
+                })
+            })
+        }
+    }
+
+    struct Staff;
+
+    impl AdminValidator for Staff {
+        fn validate_admin_token<'a>(
+            &'a self,
+            token: &'a str,
+        ) -> ValidateFuture<'a, AdminPrincipal> {
+            Box::pin(async move {
+                Ok(AdminPrincipal {
+                    admin_id: token.to_owned(),
+                    session_id: "s1".into(),
+                    role: "ADMIN".into(),
+                })
+            })
+        }
+    }
+
+    fn router(guards: Guards) -> Router {
+        Router::new()
+            .route("/me", get(me))
+            .route("/staff", get(staff))
+            .with_state(Arc::new(Cases {
+                guards: Arc::new(guards),
+            }))
+    }
+
+    fn bound() -> Guards {
+        let g = Guards::new();
+        g.bind_member(Arc::new(Member)).unwrap();
+        g.bind_admin(Arc::new(Staff)).unwrap();
+        g
+    }
+
+    fn req(path: &str, authorization: Option<&str>) -> Request<Body> {
+        let mut b = Request::builder().uri(path);
+        if let Some(a) = authorization {
+            b = b.header("authorization", a);
+        }
+        b.body(Body::empty()).unwrap()
     }
 
     #[test]
-    #[ignore = "test ticket: missing Authorization header is 401 UNAUTHENTICATED"]
-    fn missing_header() {}
+    fn bearer_parses_like_go() {
+        assert_eq!(bearer(Some("Bearer abc")), Some("abc"));
+        assert_eq!(bearer(Some("bearer abc")), Some("abc"));
+        assert_eq!(bearer(Some("BEARER abc")), Some("abc"));
+        assert_eq!(bearer(Some("bEaReR   abc  ")), Some("abc"));
+        assert_eq!(bearer(Some("Bearer ")), None);
+        assert_eq!(bearer(Some("Bearer")), None);
+        assert_eq!(bearer(Some("Basic dXNlcjpwYXNz")), None);
+        assert_eq!(bearer(Some("Bearerabcdefgh")), None);
+        assert_eq!(bearer(Some("")), None);
+        assert_eq!(bearer(None), None);
+        // A multi-byte character across the prefix boundary is refused, not a panic.
+        assert_eq!(bearer(Some("Beare\u{e9}abc")), None);
+    }
+
+    #[tokio::test]
+    async fn bearer_token_reaches_the_handler() {
+        let app = router(bound());
+        let (status, _, body) = json_of(call(&app, req("/me", Some("bearer  tok1 "))).await).await;
+        assert_eq!((status.as_u16(), body), (200, "tok1".into()));
+        let (status, _, body) = json_of(call(&app, req("/staff", Some("Bearer a1"))).await).await;
+        assert_eq!((status.as_u16(), body), (200, "ADMIN".into()));
+    }
+
+    #[tokio::test]
+    async fn missing_header() {
+        let app = router(bound());
+        for path in ["/me", "/staff"] {
+            let res = call(&app, req(path, None)).await;
+            assert_eq!(res.headers()["content-type"], "application/problem+json");
+            let (status, _, body) = json_of(res).await;
+            assert_eq!(status, 401, "{path}");
+            assert_eq!(body["code"], "UNAUTHENTICATED");
+            assert_eq!(body["detail"], "missing bearer token");
+        }
+    }
+
+    #[tokio::test]
+    async fn wrong_scheme() {
+        let app = router(bound());
+        for path in ["/me", "/staff"] {
+            for h in ["Basic dXNlcjpwYXNz", "Bearer ", "Token abcdefgh"] {
+                let (status, _, body) = json_of(call(&app, req(path, Some(h))).await).await;
+                assert_eq!(status, 401, "{path} {h}");
+                assert_eq!(body["code"], "UNAUTHENTICATED");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn unbound_validator() {
+        let app = router(Guards::new());
+        for path in ["/me", "/staff"] {
+            let (status, _, body) = json_of(call(&app, req(path, Some("Bearer tok"))).await).await;
+            assert_eq!(status, 500, "{path}");
+            assert_eq!(body["code"], "INTERNAL");
+            assert!(!body.to_string().contains("no validator"), "cause hidden");
+        }
+        // Binding only the member validator leaves the admin guard unbound.
+        let g = Guards::new();
+        g.bind_member(Arc::new(Member)).unwrap();
+        let app = router(g);
+        assert_eq!(call(&app, req("/me", Some("Bearer t"))).await.status(), 200);
+        assert_eq!(
+            call(&app, req("/staff", Some("Bearer t"))).await.status(),
+            500
+        );
+    }
+
+    #[tokio::test]
+    async fn refusal_passes_through() {
+        let app = router(bound());
+        let (status, _, body) = json_of(call(&app, req("/me", Some("Bearer revoked"))).await).await;
+        assert_eq!(status, 401);
+        assert_eq!(body["code"], "SESSION_REVOKED");
+        assert_eq!(body["detail"], "session revoked");
+    }
 
     #[test]
-    #[ignore = "test ticket: a non-bearer scheme (Basic) is 401 UNAUTHENTICATED"]
-    fn wrong_scheme() {}
-
-    #[test]
-    #[ignore = "test ticket: no validator bound is 500 INTERNAL (member and admin)"]
-    fn unbound_validator() {}
-
-    #[test]
-    #[ignore = "test ticket: a validator refusal (SESSION_REVOKED) is answered with its own status and code"]
-    fn refusal_passes_through() {}
-
-    #[test]
-    #[ignore = "test ticket: a second bind_member / bind_admin returns AlreadyBound"]
-    fn second_bind_fails() {}
+    fn second_bind_fails() {
+        let g = Guards::new();
+        assert!(g.bind_member(Arc::new(Member)).is_ok());
+        let err = g.bind_member(Arc::new(Member)).unwrap_err();
+        assert_eq!(err, AlreadyBound("member"));
+        assert_eq!(
+            err.to_string(),
+            "guards: the member validator is already bound"
+        );
+        assert!(g.bind_admin(Arc::new(Staff)).is_ok());
+        assert_eq!(
+            g.bind_admin(Arc::new(Staff)).unwrap_err(),
+            AlreadyBound("admin")
+        );
+    }
 }

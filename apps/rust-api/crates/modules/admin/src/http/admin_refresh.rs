@@ -44,10 +44,3 @@ pub(super) async fn admin_refresh(
         .await;
     respond(out.map(SessionBody::from))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/refresh rotates the token, keeps the session end, revokes the session on a reused token (401 SESSION_REVOKED), 429 past 30 a minute"]
-    fn admin_refresh_http() {}
-}

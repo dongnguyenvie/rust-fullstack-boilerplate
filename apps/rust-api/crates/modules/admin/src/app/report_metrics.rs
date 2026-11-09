@@ -165,11 +165,119 @@ fn aggregate(agg: MetricAggregation, days: &[String], values: &HashMap<&str, f64
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: report_metrics refuses an empty, future or over-366-day range with INVALID_RANGE and REVENUE without revenue:read with PERMISSION_REQUIRED"]
-    fn report_range_rules() {}
+    use std::collections::{BTreeMap, HashMap};
+
+    use rb_kernel_core::enums::{AdminMetric, DevicePlatform, MetricAggregation};
+
+    use super::{StoredMetric, aggregate, metric_result};
+
+    fn days(list: &[&str]) -> Vec<String> {
+        list.iter().map(|d| (*d).to_owned()).collect()
+    }
+
+    fn row(date: &str, metric: &str, key: &str, value: f64) -> StoredMetric {
+        StoredMetric {
+            date: date.into(),
+            metric: metric.into(),
+            dimension_key: key.into(),
+            dimensions: BTreeMap::new(),
+            value,
+        }
+    }
 
     #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: metric_result keeps the filtered platform series empty, adds an empty total, aggregates only present days (sum / average / last)"]
-    fn report_series_rules() {}
+    fn aggregate_looks_only_at_present_days() {
+        let d = days(&["d1", "d2", "d3"]);
+        let v: HashMap<&str, f64> = HashMap::from([("d1", 2.0), ("d3", 6.0)]);
+        assert_eq!(aggregate(MetricAggregation::Sum, &d, &v), 8.0);
+        assert_eq!(aggregate(MetricAggregation::Average, &d, &v), 4.0);
+        assert_eq!(aggregate(MetricAggregation::Last, &d, &v), 6.0);
+        // No stored day reads as 0, for every aggregation.
+        let none: HashMap<&str, f64> = HashMap::new();
+        for agg in [
+            MetricAggregation::Sum,
+            MetricAggregation::Average,
+            MetricAggregation::Last,
+        ] {
+            assert_eq!(aggregate(agg, &d, &none), 0.0);
+        }
+    }
+
+    #[test]
+    fn report_series_rules() {
+        let cur = days(&["2026-01-02", "2026-01-03"]);
+        let prev = days(&["2026-01-01"]);
+
+        // Sum over the range; the previous range reads its own days; the missing day plots 0.
+        let rows = vec![
+            row("2026-01-01", "SIGN_UPS", "", 1.0),
+            row("2026-01-03", "SIGN_UPS", "", 4.0),
+        ];
+        let r = metric_result(AdminMetric::SignUps, rows, &cur, &prev, None);
+        assert_eq!(r.aggregation, MetricAggregation::Sum);
+        assert!(!r.platform_applied);
+        assert_eq!(r.series.len(), 1);
+        let s = &r.series[0];
+        assert!(s.primary);
+        assert_eq!((s.value, s.previous_value), (4.0, 1.0));
+        let plotted: Vec<f64> = s.points.iter().map(|p| p.value).collect();
+        assert_eq!(plotted, [0.0, 4.0]);
+
+        // No rows still yields the empty total series (the tile shows 0).
+        let r = metric_result(AdminMetric::SignUps, vec![], &cur, &prev, None);
+        assert_eq!(r.series.len(), 1);
+        assert!(r.series[0].primary && r.series[0].dimension_key.is_empty());
+        assert_eq!(r.series[0].value, 0.0);
+
+        // Average and last use their own aggregation.
+        let rows = vec![
+            row("2026-01-02", "DAU", "", 2.0),
+            row("2026-01-03", "DAU", "", 6.0),
+        ];
+        let r = metric_result(AdminMetric::Dau, rows, &cur, &prev, None);
+        assert_eq!(r.series[0].value, 4.0);
+        let rows = vec![
+            row("2026-01-02", "WAU", "", 2.0),
+            row("2026-01-03", "WAU", "", 6.0),
+        ];
+        let r = metric_result(AdminMetric::Wau, rows, &cur, &prev, None);
+        assert_eq!(r.series[0].value, 6.0);
+
+        // A platform filter keeps only that platform's series, empty when it has no rows, and
+        // the filter is ignored by a metric without a platform dimension.
+        let rows = vec![
+            row("2026-01-03", "SIGN_UPS", "", 9.0),
+            row("2026-01-03", "SIGN_UPS", "platform:ANDROID", 3.0),
+        ];
+        let r = metric_result(
+            AdminMetric::SignUps,
+            rows.clone(),
+            &cur,
+            &prev,
+            Some(DevicePlatform::Ios),
+        );
+        assert!(r.platform_applied);
+        assert_eq!(r.series.len(), 1);
+        assert_eq!(r.series[0].dimension_key, "platform:IOS");
+        assert!(r.series[0].primary);
+        assert_eq!(r.series[0].value, 0.0);
+        let r = metric_result(
+            AdminMetric::SignUps,
+            rows,
+            &cur,
+            &prev,
+            Some(DevicePlatform::Android),
+        );
+        assert_eq!(r.series.len(), 1);
+        assert_eq!(r.series[0].value, 3.0);
+        let r = metric_result(
+            AdminMetric::Messages,
+            vec![row("2026-01-03", "MESSAGES", "", 5.0)],
+            &cur,
+            &prev,
+            Some(DevicePlatform::Ios),
+        );
+        assert!(!r.platform_applied);
+        assert_eq!(r.series[0].value, 5.0);
+    }
 }

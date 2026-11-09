@@ -74,10 +74,3 @@ impl UseCases {
         Ok(doc)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: publish_legal_document refuses a bad version (INVALID_VERSION) and a duplicate (VERSION_EXISTS), drops the versions cache and audits legal_document.publish"]
-    fn publish_legal_document_rules() {}
-}

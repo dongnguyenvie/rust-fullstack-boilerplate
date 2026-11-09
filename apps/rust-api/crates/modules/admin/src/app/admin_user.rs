@@ -32,10 +32,3 @@ impl UseCases {
         Ok(out)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: adminUser answers NOT_FOUND for an unknown member and one entry per section otherwise"]
-    fn admin_user_rules() {}
-}

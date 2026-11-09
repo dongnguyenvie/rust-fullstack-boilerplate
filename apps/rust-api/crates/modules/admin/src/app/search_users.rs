@@ -100,10 +100,3 @@ impl UseCases {
         rb_mod_admin_port::grants(&admin.role, PermissionKey::UserReadPrivate)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: unit: permit refuses a role without the permission with PERMISSION_REQUIRED and audits permission_denied"]
-    fn permit_rules() {}
-}

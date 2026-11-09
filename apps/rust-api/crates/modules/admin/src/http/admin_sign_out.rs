@@ -26,10 +26,3 @@ pub(super) async fn admin_sign_out(
     cases.admin_sign_out(&caller(&ctx), &me).await?;
     Ok(Json(OkBody::yes()))
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    #[ignore = "covered over HTTP and SQL by crates/app/tests/admin_http.rs: http: POST /v1/admin/auth/sign-out revokes the session and audits sign_out; 401 without a token"]
-    fn admin_sign_out_http() {}
-}
