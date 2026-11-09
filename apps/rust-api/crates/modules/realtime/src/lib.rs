@@ -184,6 +184,7 @@ pub(crate) mod testutil {
             HubConfig {
                 max_sockets_per_member: 10,
                 allowed_origins: vec![],
+                ..HubConfig::default()
             },
         );
         let closer = Arc::new(RecordingCloser::default());

@@ -152,6 +152,7 @@ impl Runtime {
             HubConfig {
                 max_sockets_per_member: cfg.realtime.max_sockets_per_member as usize,
                 allowed_origins: cfg.http.cors_allowed_origins.clone(),
+                ..HubConfig::default()
             },
         );
         let cipher = rb_infra_security::AesGcmCipher::new(secret(&cfg.auth.encryption_key))

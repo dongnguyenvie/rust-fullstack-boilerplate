@@ -18,8 +18,8 @@ use crate::{
 
 const USER_TOPIC: &str = "realtime:user:";
 const ROOM_TOPIC: &str = "realtime:room:";
-/// Server ping period; the session is re-checked after each ping (ENG-37).
-const PING_EVERY: Duration = Duration::from_secs(30);
+/// Default server ping period; the session is re-checked after each ping (ENG-37).
+pub const DEFAULT_PING_EVERY: Duration = Duration::from_secs(30);
 /// Bound of one write (frame, ping) and of one session re-check.
 const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 /// How long a close waits for the client's close frame.
@@ -36,6 +36,8 @@ pub struct HubConfig {
     pub max_sockets_per_member: usize,
     /// Origins (full URLs) a browser may connect from, besides the API's own host.
     pub allowed_origins: Vec<String>,
+    /// Server ping period (and session re-check); zero = [`DEFAULT_PING_EVERY`].
+    pub ping_every: Duration,
 }
 
 impl Default for HubConfig {
@@ -43,6 +45,7 @@ impl Default for HubConfig {
         Self {
             max_sockets_per_member: DEFAULT_MAX_SOCKETS_PER_MEMBER,
             allowed_origins: Vec::new(),
+            ping_every: DEFAULT_PING_EVERY,
         }
     }
 }
@@ -90,6 +93,8 @@ struct Entry {
 #[derive(Default)]
 struct State {
     conns: HashMap<u64, Entry>,
+    /// Open sockets per member, for the cap (O(1) per connect).
+    per_member: HashMap<String, usize>,
     next_id: u64,
     closed: bool,
 }
@@ -100,6 +105,7 @@ pub struct Hub {
     /// Allowed origin hosts, lowercase.
     pub(crate) origin_hosts: Vec<String>,
     max_per_member: usize,
+    ping_every: Duration,
     check: RwLock<Option<Arc<dyn SessionCheck>>>,
     state: Mutex<State>,
     /// Open sockets, for [`Hub::close`].
@@ -126,6 +132,11 @@ impl Hub {
                 DEFAULT_MAX_SOCKETS_PER_MEMBER
             } else {
                 cfg.max_sockets_per_member
+            },
+            ping_every: if cfg.ping_every.is_zero() {
+                DEFAULT_PING_EVERY
+            } else {
+                cfg.ping_every
             },
             check: RwLock::new(None),
             state: Mutex::new(State::default()),
@@ -197,9 +208,10 @@ impl Hub {
         if s.closed {
             return Added::Closed;
         }
-        if s.conns.values().filter(|e| e.user_id == user_id).count() >= self.max_per_member {
+        if s.per_member.get(user_id).copied().unwrap_or(0) >= self.max_per_member {
             return Added::Full;
         }
+        *s.per_member.entry(user_id.to_owned()).or_default() += 1;
         let id = s.next_id;
         s.next_id += 1;
         let ctl: Ctl = Arc::new(watch::channel(Signal::Run).0);
@@ -216,7 +228,15 @@ impl Hub {
 
     fn remove(&self, id: u64) {
         let mut s = self.lock();
-        if s.conns.remove(&id).is_some() {
+        if let Some(e) = s.conns.remove(&id) {
+            if let std::collections::hash_map::Entry::Occupied(mut n) =
+                s.per_member.entry(e.user_id)
+            {
+                *n.get_mut() -= 1;
+                if *n.get() == 0 {
+                    n.remove();
+                }
+            }
             self.live.send_modify(|n| *n = n.saturating_sub(1));
         }
     }
@@ -279,7 +299,7 @@ impl Hub {
         });
         let user_pump = tokio::spawn(user_pump(conn.clone(), sub));
 
-        let mut ping = interval_at(Instant::now() + PING_EVERY, PING_EVERY);
+        let mut ping = interval_at(Instant::now() + self.ping_every, self.ping_every);
         // A ping without a pong by the next tick means the peer is gone.
         let mut awaiting_pong = false;
         loop {
@@ -301,10 +321,22 @@ impl Hub {
                     }
                 }
                 incoming = socket.recv() => match incoming {
-                    // No client-to-server messages yet: anything but a close is discarded.
-                    Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                    Some(Ok(Message::Close(_))) | None => break,
                     Some(Ok(Message::Pong(_))) => awaiting_pong = false,
-                    Some(Ok(_)) => {}
+                    Some(Ok(Message::Ping(_))) => {}
+                    // No client-to-server messages: a data frame is refused (1003).
+                    Some(Ok(Message::Text(_) | Message::Binary(_))) => {
+                        let (code, reason) = (close_code::UNSUPPORTED_DATA, "no client messages");
+                        close_socket(&mut socket, code, reason, Some(&mut ctl_rx)).await;
+                        break;
+                    }
+                    // Above MAX_INBOUND_MESSAGE: refused before it is buffered (1009).
+                    Some(Err(e)) if too_big(&e) => {
+                        let (code, reason) = (close_code::MESSAGE_TOO_BIG, "message too big");
+                        close_socket(&mut socket, code, reason, Some(&mut ctl_rx)).await;
+                        break;
+                    }
+                    Some(Err(_)) => break,
                 },
                 Some(text) = out_rx.recv() => {
                     if !send(&mut socket, Message::Text(text.into())).await {
@@ -330,6 +362,17 @@ impl Hub {
         user_pump.abort();
         conn.leave_all();
     }
+}
+
+/// `true` when a read failed because the client's frame or message is above the limit.
+fn too_big(e: &axum::Error) -> bool {
+    use tungstenite::error::{CapacityError, Error};
+    matches!(
+        std::error::Error::source(e).and_then(|s| s.downcast_ref::<Error>()),
+        Some(Error::Capacity(
+            CapacityError::MessageTooLong { .. } | CapacityError::TooManyHeaders
+        ))
+    )
 }
 
 /// Removes the socket from the hub when its serve loop ends, however it ends.
@@ -453,9 +496,25 @@ impl Conn {
     }
 }
 
+/// The pub/sub ended a subscription (its backend connection was lost): the socket would miss
+/// events from now on, so it is closed with 1011 and the client reconnects and refetches.
+fn subscription_lost(conn: &Conn) {
+    kick(
+        &conn.ctl,
+        CloseRequest {
+            code: close_code::INTERNAL,
+            reason: "subscription lost".to_owned(),
+        },
+    );
+}
+
 /// Frames of the member topic: envelopes, join / leave and close requests.
 async fn user_pump(conn: Arc<Conn>, mut sub: Subscription) {
-    while let Some(msg) = sub.recv().await {
+    loop {
+        let Some(msg) = sub.recv().await else {
+            subscription_lost(&conn);
+            return;
+        };
         let Ok(frame) = serde_json::from_slice::<Frame>(&msg.payload) else {
             continue;
         };
@@ -477,7 +536,11 @@ async fn user_pump(conn: Arc<Conn>, mut sub: Subscription) {
 
 /// Envelopes of one room topic.
 async fn room_pump(conn: Arc<Conn>, mut sub: Subscription) {
-    while let Some(msg) = sub.recv().await {
+    loop {
+        let Some(msg) = sub.recv().await else {
+            subscription_lost(&conn);
+            return;
+        };
         if let Ok(Frame {
             envelope: Some(e), ..
         }) = serde_json::from_slice::<Frame>(&msg.payload)
@@ -562,11 +625,14 @@ mod tests {
     use std::time::Duration;
 
     use async_trait::async_trait;
-    use futures_util::StreamExt;
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::Message;
 
-    use super::SEND_BUFFER;
+    use super::{SEND_BUFFER, Signal};
     use crate::testutil::*;
-    use crate::{Closer, Envelope, RealtimeError, Sender, SessionCheck, close_code};
+    use crate::{
+        Closer, Envelope, MAX_INBOUND_MESSAGE, RealtimeError, Sender, SessionCheck, close_code,
+    };
 
     #[tokio::test]
     async fn send_to_user_fans_out_across_hubs() {
@@ -669,13 +735,25 @@ mod tests {
         tokio::time::sleep(Duration::from_millis(100)).await;
 
         // Big envelopes the client does not read: kernel buffers fill, the socket's queue of
-        // SEND_BUFFER envelopes fills, the next one closes it.
+        // SEND_BUFFER envelopes fills, the next one kicks it. Stop as soon as it is kicked, so
+        // the server's blocked write never outlasts WRITE_TIMEOUT on a loaded machine.
+        let kicked = || {
+            h.lock()
+                .conns
+                .values()
+                .any(|e| *e.ctl.borrow() != Signal::Run)
+        };
         let big = "x".repeat(256 * 1024);
         let e = Envelope::new("big", &big).unwrap();
-        for _ in 0..(SEND_BUFFER * 8) {
+        for _ in 0..(SEND_BUFFER * 16) {
+            if kicked() {
+                break;
+            }
             h.send_to_user("u1", &e).await.unwrap();
-            tokio::time::sleep(Duration::from_millis(2)).await;
+            // Let the member pump queue it (and the serve loop write what it can).
+            tokio::task::yield_now().await;
         }
+        assert!(kicked(), "the slow socket was kicked");
         // The client reads again: it gets what was buffered, then the close frame.
         let (code, reason) = next_close(&mut slow).await;
         assert_eq!(code, close_code::TOO_SLOW);
@@ -729,10 +807,12 @@ mod tests {
         }
     }
 
-    #[tokio::test(start_paused = true)]
+    // Real time, never a paused clock: tokio would jump virtual time past a close frame still in
+    // flight on the real loopback socket (RB-9.2). A short ping period keeps it fast.
+    #[tokio::test]
     async fn recheck_false_closes_with_4001() {
         let ps = pubsub();
-        let h = hub(&ps, 0);
+        let h = hub_with(&ps, 0, Duration::from_millis(300));
         let check = Arc::new(Check {
             valid: AtomicBool::new(true),
             asked: AtomicUsize::new(0),
@@ -743,19 +823,69 @@ mod tests {
         let mut ws = connect(addr, "user=u1&token=tok-1").await;
         wait_sockets(&h, 1).await;
 
-        // First ping (30 s): the token is re-checked and valid; the socket stays.
-        tokio::time::sleep(Duration::from_secs(31)).await;
-        assert_eq!(check.asked.load(Ordering::SeqCst), 1);
+        // First ping: the token is re-checked and valid; the socket stays. The client reads
+        // meanwhile, so tungstenite answers the pings.
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        while check.asked.load(Ordering::SeqCst) == 0 {
+            assert!(std::time::Instant::now() < deadline, "no re-check");
+            assert!(silent(&mut ws, 50).await);
+        }
         assert_eq!(*check.token.lock().unwrap(), "tok-1");
         assert_eq!(h.open_sockets(), 1);
-        // The client answers pings while it reads (tungstenite pongs on its own).
-        assert!(silent(&mut ws, 10).await);
 
         // The session ends: the next ping closes the socket with 4001.
+        let asked = check.asked.load(Ordering::SeqCst);
         check.valid.store(false, Ordering::SeqCst);
         let (code, reason) = next_close(&mut ws).await;
         assert_eq!((code, reason.as_str()), (4001, "session ended"));
-        assert_eq!(check.asked.load(Ordering::SeqCst), 2);
+        assert!(check.asked.load(Ordering::SeqCst) > asked);
+        wait_sockets(&h, 0).await;
+    }
+
+    #[tokio::test]
+    async fn data_frame_closes_with_1003() {
+        let h = hub(&pubsub(), 0);
+        let addr = serve(&h).await;
+        let mut ws = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        ws.send(Message::Text("hello".into())).await.unwrap();
+        let (code, _) = next_close(&mut ws).await;
+        assert_eq!(code, close_code::UNSUPPORTED_DATA);
+        wait_sockets(&h, 0).await;
+    }
+
+    #[tokio::test]
+    async fn oversized_message_closes_with_1009() {
+        let h = hub(&pubsub(), 0);
+        let addr = serve(&h).await;
+        let mut ws = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        // Far above the limit: refused from its header, never buffered whole.
+        let big = vec![0u8; 1024 * 1024];
+        assert!(big.len() > MAX_INBOUND_MESSAGE);
+        let _ = ws.send(Message::Binary(big.into())).await;
+        let (code, _) = next_close(&mut ws).await;
+        assert_eq!(code, close_code::MESSAGE_TOO_BIG);
+        wait_sockets(&h, 0).await;
+    }
+
+    #[tokio::test]
+    async fn lost_subscription_closes_with_1011() {
+        let ps = pubsub();
+        let h = hub(&ps, 0);
+        let addr = serve(&h).await;
+        let mut ws = connect(addr, "user=u1").await;
+        wait_sockets(&h, 1).await;
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        // The pub/sub ends every subscription (as the redis driver does when its connection
+        // drops): the socket would miss events, so the client is told to reconnect.
+        ps.close().await.unwrap();
+        let (code, reason) = next_close(&mut ws).await;
+        assert_eq!(
+            (code, reason.as_str()),
+            (close_code::INTERNAL, "subscription lost")
+        );
+        wait_sockets(&h, 0).await;
     }
 
     #[tokio::test]

@@ -30,11 +30,17 @@ pub(crate) fn pubsub() -> Arc<dyn PubSub> {
 }
 
 pub(crate) fn hub(ps: &Arc<dyn PubSub>, max: usize) -> Arc<Hub> {
+    hub_with(ps, max, Duration::ZERO)
+}
+
+/// A hub with its own ping period (zero = default).
+pub(crate) fn hub_with(ps: &Arc<dyn PubSub>, max: usize, ping_every: Duration) -> Arc<Hub> {
     Hub::new(
         ps.clone(),
         HubConfig {
             max_sockets_per_member: max,
-            allowed_origins: vec![],
+            ping_every,
+            ..HubConfig::default()
         },
     )
 }

@@ -9,10 +9,11 @@
 //! as [`Frame`] JSON, so a member connected to any API process (on a shared `PUBSUB_DRIVER`)
 //! gets the event.
 //!
-//! Close codes ([`close_code`], ENG-37): 1001 on shutdown, 4001 when the session behind the
+//! Close codes ([`close_code`], ENG-37, ENG-590): 1001 on shutdown, 4001 when the session behind the
 //! socket ended (sign-out, revocation, ban, suspension, expired token; re-checked on every ping
 //! through [`SessionCheck`]), 4008 when the client is too slow and missed an event, 4029 above
-//! the per-member socket cap.
+//! the per-member socket cap; 1003 / 1009 when a client sends a data frame / one above
+//! [`MAX_INBOUND_MESSAGE`], 1011 when a subscription fails or is lost.
 //!
 //! Wiring: build a [`Hub`] from the pub/sub component and [`HubConfig`], hand it to modules as
 //! `Arc<dyn Sender>` / `Arc<dyn Closer>`, plug the auth module's [`SessionCheck`] with
@@ -27,7 +28,7 @@ mod hub;
 mod testutil;
 pub mod upgrade;
 
-pub use hub::{Hub, HubConfig, Member};
+pub use hub::{DEFAULT_PING_EVERY, Hub, HubConfig, Member};
 
 /// Subprotocol the hub selects when the client offers it (browsers offer it beside their token,
 /// see [`upgrade::TOKEN_PROTOCOL_PREFIX`]); `core/api/realtime.ts` relies on it.
@@ -36,13 +37,31 @@ pub const SUBPROTOCOL: &str = "app.realtime.v1";
 /// Default cap of open sockets per member on one process (`REALTIME_MAX_SOCKETS_PER_MEMBER`).
 pub const DEFAULT_MAX_SOCKETS_PER_MEMBER: usize = 10;
 
+/// Largest frame or message a client may send (bytes). Clients send only control frames (a pong
+/// echoes at most 125 bytes); anything larger is refused before it is buffered and closes the
+/// socket with [`close_code::MESSAGE_TOO_BIG`].
+pub const MAX_INBOUND_MESSAGE: usize = 4 * 1024;
+
+/// Per-socket read buffer (bytes): sized for control frames, not tungstenite's 128 KiB default,
+/// so an idle socket costs a few KiB.
+pub const READ_BUFFER: usize = 4 * 1024;
+
+/// Per-socket write buffer target (bytes): small envelopes are written as they come, a larger one
+/// grows the buffer only while it is written.
+pub const WRITE_BUFFER: usize = 16 * 1024;
+
 /// WebSocket close codes the hub sends (ENG-37; application range 4000..4999).
 pub mod close_code {
     /// Normal closure (the client left).
     pub const NORMAL: u16 = 1000;
     /// Going away: the server shuts down; the client reconnects.
     pub const GOING_AWAY: u16 = 1001;
-    /// Internal error (subscribe failed).
+    /// The client sent a data frame; clients send none.
+    pub const UNSUPPORTED_DATA: u16 = 1003;
+    /// The client sent a frame or message above [`crate::MAX_INBOUND_MESSAGE`].
+    pub const MESSAGE_TOO_BIG: u16 = 1009;
+    /// Internal error (subscribe failed, or the pub/sub lost the socket's subscription): the
+    /// client reconnects with backoff and refetches.
     pub const INTERNAL: u16 = 1011;
     /// Sign-out, revocation, ban, suspension or an expired token: the client refreshes its token
     /// or signs out; it never reconnects blindly.

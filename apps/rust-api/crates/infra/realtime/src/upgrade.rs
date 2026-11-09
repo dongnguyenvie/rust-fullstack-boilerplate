@@ -18,7 +18,7 @@ use axum::extract::ws::WebSocketUpgrade;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 
-use crate::{Hub, Member, SUBPROTOCOL};
+use crate::{Hub, MAX_INBOUND_MESSAGE, Member, READ_BUFFER, SUBPROTOCOL, WRITE_BUFFER};
 
 /// Marks the access token offered as a subprotocol (`bearer.<access token>`).
 pub const TOKEN_PROTOCOL_PREFIX: &str = "bearer.";
@@ -86,6 +86,8 @@ impl Hub {
     /// Upgrades a member-authenticated request and serves the socket until the client leaves, its
     /// session ends or the hub closes: 403 for a foreign origin; a socket above the per-member cap
     /// or after [`Hub::close`] is accepted and closed with 4029 / 1001 so the client sees the code.
+    /// The socket gets small buffers ([`READ_BUFFER`], [`WRITE_BUFFER`]) and refuses inbound
+    /// frames above [`MAX_INBOUND_MESSAGE`].
     pub fn upgrade(
         self: &Arc<Self>,
         ws: WebSocketUpgrade,
@@ -97,6 +99,10 @@ impl Hub {
         }
         let hub = self.clone();
         ws.protocols([SUBPROTOCOL])
+            .read_buffer_size(READ_BUFFER)
+            .write_buffer_size(WRITE_BUFFER)
+            .max_message_size(MAX_INBOUND_MESSAGE)
+            .max_frame_size(MAX_INBOUND_MESSAGE)
             .on_failed_upgrade(|e| tracing::warn!(error = %e, "realtime: upgrade failed"))
             .on_upgrade(move |socket| hub.serve(socket, member))
     }
@@ -192,6 +198,7 @@ mod tests {
                     "https://App.Example.com".into(),
                     "http://localhost:3001/".into(),
                 ],
+                ..HubConfig::default()
             },
         );
         let req = |origin: Option<&str>, host: Option<&str>| {
