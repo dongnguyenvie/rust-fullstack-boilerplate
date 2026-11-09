@@ -1,25 +1,50 @@
-//! In-process driver on tokio broadcast (`PUBSUB_DRIVER=memory`): one channel per topic; a
-//! lagging subscriber skips the messages it missed (at most once).
+//! In-process driver on tokio broadcast (`PUBSUB_DRIVER=memory`): one channel per topic, read
+//! directly by each [`Subscription`] (no forwarder task); a lagging subscriber skips the messages
+//! it missed (at most once). A topic's channel is dropped with its last subscriber.
 
 use std::collections::HashMap;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use async_trait::async_trait;
-use tokio::sync::{broadcast, mpsc};
-use tokio::task::JoinHandle;
+use tokio::sync::broadcast;
 
 use crate::{DEFAULT_BUFFER, Message, PubSub, PubSubError, Result, Subscription};
 
+#[derive(Default)]
 struct State {
     topics: HashMap<String, broadcast::Sender<Message>>,
-    tasks: Vec<JoinHandle<()>>,
     closed: bool,
+}
+
+type Shared = Arc<Mutex<State>>;
+
+fn lock(state: &Mutex<State>) -> MutexGuard<'_, State> {
+    // Plain inserts / removes: a panic while holding the lock leaves the map consistent.
+    state.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 /// In-memory [`PubSub`].
 pub struct MemoryPubSub {
     buffer: usize,
-    state: Mutex<State>,
+    state: Shared,
+}
+
+/// Drops the topic's channel once its last subscriber is gone.
+struct TopicGuard {
+    state: Shared,
+    topic: String,
+}
+
+impl Drop for TopicGuard {
+    fn drop(&mut self) {
+        let mut s = lock(&self.state);
+        if s.topics
+            .get(&self.topic)
+            .is_some_and(|tx| tx.receiver_count() == 0)
+        {
+            s.topics.remove(&self.topic);
+        }
+    }
 }
 
 impl MemoryPubSub {
@@ -28,19 +53,17 @@ impl MemoryPubSub {
         let buffer = if buffer == 0 { DEFAULT_BUFFER } else { buffer };
         Self {
             buffer,
-            state: Mutex::new(State {
-                topics: HashMap::new(),
-                tasks: Vec::new(),
-                closed: false,
-            }),
+            state: Arc::default(),
         }
     }
 
-    fn lock(&self) -> Result<std::sync::MutexGuard<'_, State>> {
-        let s = self
-            .state
-            .lock()
-            .map_err(|_| PubSubError::Backend("poisoned".into()))?;
+    /// Topics with at least one subscriber (tests and diagnostics).
+    pub fn topic_count(&self) -> usize {
+        lock(&self.state).topics.len()
+    }
+
+    fn open(&self) -> Result<MutexGuard<'_, State>> {
+        let s = lock(&self.state);
         if s.closed {
             Err(PubSubError::Closed)
         } else {
@@ -52,7 +75,7 @@ impl MemoryPubSub {
 #[async_trait]
 impl PubSub for MemoryPubSub {
     async fn publish(&self, topic: &str, payload: &[u8]) -> Result<()> {
-        let s = self.lock()?;
+        let s = self.open()?;
         if let Some(tx) = s.topics.get(topic) {
             // No receiver is not an error: nobody listens.
             let _ = tx.send(Message {
@@ -64,42 +87,25 @@ impl PubSub for MemoryPubSub {
     }
 
     async fn subscribe(&self, topic: &str) -> Result<Subscription> {
-        let mut s = self.lock()?;
+        let mut s = self.open()?;
         let buffer = self.buffer;
-        let mut brx = s
+        let rx = s
             .topics
             .entry(topic.to_owned())
             .or_insert_with(|| broadcast::channel(buffer).0)
             .subscribe();
-        let (tx, rx) = mpsc::channel(1);
-        let task = tokio::spawn(async move {
-            loop {
-                match brx.recv().await {
-                    Ok(m) => {
-                        if tx.send(m).await.is_err() {
-                            break;
-                        }
-                    }
-                    Err(broadcast::error::RecvError::Lagged(_)) => {}
-                    Err(broadcast::error::RecvError::Closed) => break,
-                }
-            }
-        });
-        s.tasks.retain(|t| !t.is_finished());
-        s.tasks.push(task);
-        Ok(Subscription::new(rx))
+        let guard = TopicGuard {
+            state: self.state.clone(),
+            topic: topic.to_owned(),
+        };
+        Ok(Subscription::broadcast(rx, guard))
     }
 
     async fn close(&self) -> Result<()> {
-        let mut s = self
-            .state
-            .lock()
-            .map_err(|_| PubSubError::Backend("poisoned".into()))?;
+        let mut s = lock(&self.state);
         s.closed = true;
+        // Dropping the senders ends every subscription.
         s.topics.clear();
-        for t in s.tasks.drain(..) {
-            t.abort();
-        }
         Ok(())
     }
 }

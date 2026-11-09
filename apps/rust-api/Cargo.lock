@@ -3591,6 +3591,7 @@ dependencies = [
  "redis",
  "thiserror",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -3649,6 +3650,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "tracing",
+ "tungstenite",
 ]
 
 [[package]]

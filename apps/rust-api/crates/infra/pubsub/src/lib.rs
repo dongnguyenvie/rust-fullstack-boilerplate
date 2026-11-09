@@ -37,23 +37,86 @@ pub struct Message {
 }
 
 /// Receives the messages of one topic until dropped or the pub/sub is closed.
+///
+/// Dropping it (or [`Subscription::close`]) releases everything the driver holds for it at once:
+/// no task, buffer or backend subscription outlives it.
 pub struct Subscription {
-    rx: tokio::sync::mpsc::Receiver<Message>,
+    inner: Inner,
+    /// Driver cleanup run on drop, after the receiver is gone.
+    guard: Option<Box<dyn Send + Sync>>,
+}
+
+enum Inner {
+    Mpsc(tokio::sync::mpsc::Receiver<Message>),
+    #[cfg(feature = "memory")]
+    Broadcast(Option<tokio::sync::broadcast::Receiver<Message>>),
 }
 
 impl Subscription {
-    pub(crate) fn new(rx: tokio::sync::mpsc::Receiver<Message>) -> Self {
-        Self { rx }
+    /// A subscription fed through `rx`; `guard` is dropped when the subscription ends.
+    #[cfg_attr(not(feature = "redis"), allow(dead_code))]
+    pub(crate) fn new(
+        rx: tokio::sync::mpsc::Receiver<Message>,
+        guard: impl Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            inner: Inner::Mpsc(rx),
+            guard: Some(Box::new(guard)),
+        }
     }
 
-    /// The next message; `None` once the subscription ended.
+    /// A subscription reading a broadcast channel directly (no forwarder task).
+    #[cfg(feature = "memory")]
+    pub(crate) fn broadcast(
+        rx: tokio::sync::broadcast::Receiver<Message>,
+        guard: impl Send + Sync + 'static,
+    ) -> Self {
+        Self {
+            inner: Inner::Broadcast(Some(rx)),
+            guard: Some(Box::new(guard)),
+        }
+    }
+
+    /// The next message; `None` once the subscription ended. A lagging subscriber skips what it
+    /// missed (at most once).
     pub async fn recv(&mut self) -> Option<Message> {
-        self.rx.recv().await
+        match &mut self.inner {
+            Inner::Mpsc(rx) => rx.recv().await,
+            #[cfg(feature = "memory")]
+            Inner::Broadcast(rx) => loop {
+                let r = rx.as_mut()?;
+                match r.recv().await {
+                    Ok(m) => return Some(m),
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => return None,
+                }
+            },
+        }
     }
 
-    /// Ends the subscription; `recv` then returns `None`.
+    /// Ends the subscription and releases what the driver holds for it; `recv` then returns what
+    /// was already buffered, then `None`.
     pub fn close(&mut self) {
-        self.rx.close();
+        match &mut self.inner {
+            Inner::Mpsc(rx) => rx.close(),
+            #[cfg(feature = "memory")]
+            Inner::Broadcast(rx) => *rx = None,
+        }
+        self.guard = None;
+    }
+}
+
+impl Drop for Subscription {
+    fn drop(&mut self) {
+        // The receiver goes first, so the guard sees it gone (memory: `receiver_count`).
+        if let Inner::Mpsc(rx) = &mut self.inner {
+            rx.close();
+        }
+        #[cfg(feature = "memory")]
+        if let Inner::Broadcast(rx) = &mut self.inner {
+            *rx = None;
+        }
+        self.guard = None;
     }
 }
 

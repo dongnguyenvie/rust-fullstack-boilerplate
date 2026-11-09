@@ -135,6 +135,41 @@ pub async fn close_ends_subscriptions(make: Make<'_>) {
     ps.close().await.unwrap();
 }
 
+/// Dropped and closed subscriptions release what the driver held for them: no task per
+/// subscription survives it, and the rest keep working (RB-9.2: no leak under socket churn).
+pub async fn dropped_subscriptions_release_everything(make: Make<'_>) {
+    let ps = make(0).await;
+    let metrics = tokio::runtime::Handle::current().metrics();
+    // Warm up: what the driver keeps per process (a connection, its reader) is the baseline.
+    drop(ps.subscribe("churn:warm").await.unwrap());
+    tokio::time::sleep(QUIET).await;
+    let baseline = metrics.num_alive_tasks();
+
+    let mut shared = ps.subscribe("churn:shared").await.unwrap();
+    for i in 0..1000 {
+        let a = ps.subscribe(&format!("churn:{i}")).await.unwrap();
+        let mut b = ps.subscribe("churn:shared").await.unwrap();
+        if i % 2 == 0 {
+            drop(a);
+            b.close();
+        } else {
+            drop(b);
+            drop(a);
+        }
+    }
+    // Nothing waits on the dropped ones; the subscriber kept all along still receives.
+    ps.publish("churn:shared", b"still").await.unwrap();
+    assert_eq!(next(&mut shared).await.unwrap(), b"still");
+    drop(shared);
+    tokio::time::sleep(QUIET).await;
+    let alive = metrics.num_alive_tasks();
+    assert!(
+        alive <= baseline,
+        "tasks left behind by dropped subscriptions: {alive} alive, baseline {baseline}"
+    );
+    ps.close().await.unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -198,6 +233,91 @@ mod tests {
     suite!(topics_are_isolated);
     suite!(slow_subscriber_misses_messages);
     suite!(close_ends_subscriptions);
+    suite!(dropped_subscriptions_release_everything);
+
+    /// Memory: a topic's channel goes with its last subscriber.
+    #[tokio::test]
+    async fn memory_drops_empty_topics() {
+        let ps = crate::memory::MemoryPubSub::new(0);
+        for i in 0..1000 {
+            let a = ps.subscribe(&format!("t{i}")).await.unwrap();
+            let b = ps.subscribe(&format!("t{i}")).await.unwrap();
+            drop(a);
+            assert_eq!(ps.topic_count(), 1, "one subscriber left");
+            drop(b);
+        }
+        assert_eq!(ps.topic_count(), 0);
+    }
+
+    /// Redis: one subscribe connection serves every channel, `UNSUBSCRIBE` follows the last
+    /// subscriber, and the connection closes once unused.
+    #[cfg(feature = "redis")]
+    #[tokio::test]
+    async fn redis_one_shared_connection_released_when_unused() {
+        use crate::redis_driver::RedisPubSub;
+        let Some(url) = redis_url() else { return };
+        let prefix = format!("rbtest:shared:{}:", std::process::id());
+        let ps = RedisPubSub::connect_with(&url, &prefix, 0, Duration::from_millis(200))
+            .await
+            .unwrap();
+        let mut admin = redis::Client::open(url.as_str())
+            .unwrap()
+            .get_multiplexed_async_connection()
+            .await
+            .unwrap();
+        let numsub = |conn: &mut redis::aio::MultiplexedConnection, channels: Vec<String>| {
+            let mut conn = conn.clone();
+            async move {
+                let counts: Vec<(String, i64)> = redis::cmd("PUBSUB")
+                    .arg("NUMSUB")
+                    .arg(&channels)
+                    .query_async(&mut conn)
+                    .await
+                    .unwrap();
+                counts.iter().map(|(_, n)| n).sum::<i64>()
+            }
+        };
+        let channels = |names: &[&str]| -> Vec<String> {
+            names.iter().map(|n| format!("{prefix}{n}")).collect()
+        };
+
+        // Many subscribers on many channels: still one connection, one Redis subscriber each.
+        let mut subs = Vec::new();
+        for i in 0..200 {
+            subs.push(ps.subscribe(&format!("c{}", i % 20)).await.unwrap());
+        }
+        assert_eq!(ps.subscribe_connections_opened(), 1);
+        assert!(ps.subscribe_connected());
+        let names: Vec<String> = (0..20).map(|i| format!("c{i}")).collect();
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        assert_eq!(numsub(&mut admin, channels(&refs)).await, 20);
+        ps.publish("c3", b"hi").await.unwrap();
+        assert_eq!(next(&mut subs[3]).await.unwrap(), b"hi");
+        assert_eq!(next(&mut subs[23]).await.unwrap(), b"hi");
+
+        // Churn: subscribe and drop 1,000 times; no new connection, nothing left subscribed.
+        for i in 0..1000 {
+            drop(ps.subscribe(&format!("churn{i}")).await.unwrap());
+        }
+        assert_eq!(ps.subscribe_connections_opened(), 1);
+        drop(subs);
+        // Every drop reached Redis (ordered behind a subscribe that round-trips).
+        drop(ps.subscribe("barrier").await.unwrap());
+        let churn: Vec<String> = (0..1000).map(|i| format!("churn{i}")).collect();
+        let mut all: Vec<&str> = churn.iter().map(String::as_str).collect();
+        all.extend(refs.iter().copied());
+        assert_eq!(numsub(&mut admin, channels(&all)).await, 0);
+
+        // Unused: the connection closes after the idle delay, and reopens on demand.
+        tokio::time::sleep(Duration::from_millis(600)).await;
+        assert!(!ps.subscribe_connected(), "closed when unused");
+        let mut again = ps.subscribe("again").await.unwrap();
+        assert_eq!(ps.subscribe_connections_opened(), 2);
+        ps.publish("again", b"back").await.unwrap();
+        assert_eq!(next(&mut again).await.unwrap(), b"back");
+        ps.close().await.unwrap();
+        assert!(!ps.subscribe_connected());
+    }
 
     /// A message crosses two instances of one prefix, not of another.
     #[cfg(feature = "redis")]
