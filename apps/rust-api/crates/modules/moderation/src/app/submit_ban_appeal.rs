@@ -39,7 +39,7 @@ impl UseCases {
             .await
             .map_err(AppError::internal)?;
         if !res.allowed {
-            return Err(AppError::rate_limited());
+            return Err(AppError::rate_limited_for(res.retry_after));
         }
         let message = message.trim();
         let n = message.chars().count();

@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use axum::extract::FromRequestParts;
+use axum::http::header;
 use axum::http::request::Parts;
-use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
 use rb_kernel_core::{AppError, FieldError};
@@ -101,11 +101,7 @@ pub fn caller(ctx: &RequestContext) -> Caller {
 /// the caller's IP.
 pub async fn limited(cases: &UseCases, key: RateKey, ctx: &RequestContext) -> Option<Response> {
     let wait = cases.retry_after(key, &ctx.client.ip).await?;
-    let mut res = HttpError(AppError::rate_limited()).into_response();
-    let secs = wait.as_secs_f64().ceil() as u64;
-    res.headers_mut()
-        .insert(header::RETRY_AFTER, HeaderValue::from(secs));
-    Some(res)
+    Some(HttpError(AppError::rate_limited_for(wait)).into_response())
 }
 
 /// The JSON of `out`, or the problem of the error.

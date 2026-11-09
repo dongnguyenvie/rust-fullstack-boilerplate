@@ -65,7 +65,7 @@ impl UseCases {
                     Some(json!({ "cap": "reports.perDay" })),
                 )
                 .await;
-            return Err(AppError::rate_limited());
+            return Err(AppError::rate_limited_for(res.retry_after));
         }
 
         let conv_id = self

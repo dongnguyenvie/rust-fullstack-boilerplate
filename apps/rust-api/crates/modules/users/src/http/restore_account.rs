@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use rb_kernel_core::{AppError, FieldError, ids};
 use rb_kernel_http::{HttpError, Json, RequestContext};
@@ -57,11 +56,7 @@ pub(super) async fn restore_account(
     Json(body): Json<RestoreAccountInput>,
 ) -> Response {
     if let Some(wait) = cases.restore_retry_after(&ctx.client.ip).await {
-        let mut res = HttpError(AppError::rate_limited()).into_response();
-        let secs = wait.as_secs_f64().ceil() as u64;
-        res.headers_mut()
-            .insert(header::RETRY_AFTER, HeaderValue::from(secs));
-        return res;
+        return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
     if body.restore_token.chars().count() > 128 {
         return invalid("body.restoreToken", "expected length <= 128");

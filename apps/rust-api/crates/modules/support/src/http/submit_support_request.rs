@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use rb_kernel_core::{AppError, ids};
 use rb_kernel_http::{HttpError, Json, RequestContext};
@@ -72,11 +72,7 @@ pub(super) async fn submit_support_request(
         .submit_retry_after(user_id.as_deref(), &ctx.client.ip)
         .await
     {
-        let mut res = HttpError(AppError::rate_limited()).into_response();
-        let secs = wait.as_secs_f64().ceil() as u64;
-        res.headers_mut()
-            .insert(header::RETRY_AFTER, HeaderValue::from(secs));
-        return res;
+        return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
     match run(&cases, user_id, body).await {
         Ok(out) => (StatusCode::CREATED, Json(out)).into_response(),
