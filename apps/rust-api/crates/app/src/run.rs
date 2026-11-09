@@ -55,7 +55,8 @@ pub async fn run(cfg: Config, role: Role) -> Result<(), AppRunError> {
     check_deploy(&cfg, role.worker)?;
     let budget = ShutdownBudget::from_config(&cfg);
     let rt = Runtime::build(cfg).await?;
-    let mods = modules::build(&rt.deps);
+    let mods = modules::build(&rt.deps)?;
+    modules::check_mail_templates(&mods, rt.deps.mail.renderer())?;
     tracing::info!(
         modules = mods.len(),
         http = role.http,

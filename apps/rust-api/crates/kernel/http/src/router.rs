@@ -132,7 +132,7 @@ pub fn build(
     (router, doc)
 }
 
-/// The Stoplight Elements page huma serves at `/docs`, reading `/openapi.json`.
+/// The Stoplight Elements page served at `/docs`, reading `/openapi.json`.
 const DOCS_HTML: &str = r#"<!doctype html>
 <html lang="en">
   <head>

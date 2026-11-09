@@ -83,7 +83,7 @@ fn json_rejection(e: &JsonRejection) -> HttpError {
 }
 
 fn query_rejection(e: &QueryRejection) -> HttpError {
-    // A query that does not deserialise is a value the schema refuses: 422, as huma answers it.
+    // A query that does not deserialise is a value the schema refuses: 422.
     let text = e.body_text();
     let msg = text
         .strip_prefix("Failed to deserialize query string: ")
@@ -98,7 +98,7 @@ fn query_rejection(e: &QueryRejection) -> HttpError {
 
 fn path_rejection(e: &PathRejection) -> HttpError {
     let status = e.status().as_u16();
-    // A path value of the wrong type is 422 (huma); a missing route parameter is the server's bug.
+    // A path value of the wrong type is 422; a missing route parameter is the server's bug.
     let status = if status == 400 { 422 } else { status };
     let text = e.body_text();
     if status == 422 {
@@ -118,7 +118,7 @@ fn path_rejection(e: &PathRejection) -> HttpError {
     rejection(status, "path", text)
 }
 
-/// The huma wording of a value outside an enum (`expected value to be one of A, B`), from serde's
+/// The wording of a value outside an enum (`expected value to be one of A, B`), from serde's
 /// ``unknown variant `X`, expected one of `A`, `B` `` inside `msg`.
 fn enum_error(place: &str, name: Option<&str>, msg: &str) -> Option<HttpError> {
     let rest = msg.split_once("unknown variant `")?.1;

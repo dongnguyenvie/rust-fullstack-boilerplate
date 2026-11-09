@@ -1,6 +1,6 @@
 //! The OpenAPI 3.1 document (ENG-572, ENG-592): the info and security schemes (title `API`, version
 //! `1.0.0`, no servers, `memberBearer` / `adminBearer`), the `Problem` and `FieldError` components,
-//! and a `default` problem response on every operation, as huma writes it. Modules contribute their
+//! and a `default` problem response on every operation. Modules contribute their
 //! paths through their `OpenApiRouter`.
 
 use std::collections::HashMap;
@@ -106,7 +106,7 @@ fn bearer(description: &str) -> SecurityScheme {
 }
 
 /// Adds the `default` problem response (`application/problem+json`, `Problem`) to every operation
-/// that has none, as huma does.
+/// that has none.
 pub fn add_default_problem(doc: &mut OpenApi) {
     for item in doc.paths.paths.values_mut() {
         let ops = [

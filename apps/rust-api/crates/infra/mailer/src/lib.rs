@@ -26,6 +26,12 @@ pub enum MailError {
     /// The export folder holds no templates: run `pnpm --filter @repo/email export:rust`.
     #[error("mail templates not generated: run `pnpm --filter @repo/email export:rust`")]
     NotGenerated,
+    /// Templates a module sends are not in the build: the boot refuses (ENG-601).
+    #[error(
+        "mail templates missing from the build: {}; run `pnpm --filter @repo/email export:rust` and rebuild",
+        .0.join(", ")
+    )]
+    Missing(Vec<String>),
     /// No template has that name.
     #[error("unknown mail template: {0}")]
     UnknownTemplate(String),
@@ -71,12 +77,16 @@ mod tests {
     use super::*;
 
     fn renderer() -> Renderer {
-        Renderer::new(Renderer::default_dir())
+        Renderer::embedded()
     }
 
     fn manifest() -> serde_json::Value {
-        let raw = std::fs::read(Renderer::default_dir().join("manifest.json")).unwrap();
-        serde_json::from_slice(&raw).unwrap()
+        let raw = render::EMBEDDED
+            .iter()
+            .find(|(p, _)| *p == "manifest.json")
+            .map(|(_, body)| *body)
+            .expect("templates exported before the build");
+        serde_json::from_str(raw).unwrap()
     }
 
     /// Every combination of the dimensions of a template.
@@ -217,7 +227,33 @@ mod tests {
             Renderer::new(&dir).render("x", &Data::new()),
             Err(MailError::TemplateFile { .. })
         ));
+        // the boot check names what is missing
+        assert!(matches!(
+            Renderer::new(&dir).ensure(&["x"]),
+            Err(MailError::Missing(m)) if m == ["x"]
+        ));
+        let err = empty.ensure(&["otp-code", "admin-invite"]).unwrap_err();
+        assert!(matches!(&err, MailError::Missing(m) if m.len() == 2));
+        assert!(err.to_string().contains("otp-code, admin-invite"), "{err}");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// ENG-601: the processes render from the binary, not from the build machine's folder: a
+    /// renderer works with the export folder gone.
+    #[test]
+    fn embedded_templates_need_no_folder() {
+        let r = Renderer::embedded();
+        let names: Vec<String> = manifest().as_object().unwrap().keys().cloned().collect();
+        let names: Vec<&str> = names.iter().map(String::as_str).collect();
+        r.ensure(&names).unwrap();
+        assert!(
+            Renderer::new("/nonexistent/rb-mail")
+                .ensure(&["otp-code"])
+                .is_err()
+        );
+        let mut d = Data::new();
+        d.insert("code".into(), json!("654321"));
+        assert!(r.render("otp-code", &d).unwrap().text.contains("654321"));
     }
 
     #[test]

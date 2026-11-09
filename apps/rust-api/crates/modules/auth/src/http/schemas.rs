@@ -52,7 +52,7 @@ pub fn client_meta(ctx: &RequestContext) -> port::ClientMeta {
     }
 }
 
-/// A 422 for one refused field, as huma answers.
+/// A 422 for one refused field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
@@ -83,7 +83,7 @@ pub fn rate_limited(wait: std::time::Duration) -> axum::response::Response {
     res
 }
 
-/// A 422 when `value` has more than `max` characters, as huma answers `maxLength`.
+/// A 422 when `value` has more than `max` characters (`maxLength`).
 pub fn check_max(location: &str, value: &str, max: usize) -> Result<(), AppError> {
     if value.chars().count() > max {
         return Err(invalid(location, &format!("expected length <= {max}")));
@@ -91,7 +91,7 @@ pub fn check_max(location: &str, value: &str, max: usize) -> Result<(), AppError
     Ok(())
 }
 
-/// A 422 when `value` is not a uuid, as huma answers `format: uuid`.
+/// A 422 when `value` is not a uuid (`format: uuid`).
 pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
     if !rb_kernel_core::ids::valid(value) {
         return Err(invalid(location, "expected string to be RFC 4122 uuid"));
@@ -136,7 +136,7 @@ impl From<port::OtpChallenge> for OtpChallenge {
     }
 }
 
-/// Checks the fields of a device as huma does and maps it to the port's device.
+/// Checks the fields of a device and maps it to the port's device.
 pub trait DeviceInputExt {
     fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError>;
 }
@@ -170,7 +170,7 @@ pub struct ConsentInput {
 }
 
 impl ConsentInput {
-    /// Checks the fields as huma does and maps to the versions.
+    /// Checks the fields and maps to the versions.
     pub fn into_versions(self, at: &str) -> Result<crate::app::LegalVersions, AppError> {
         check_max(&format!("{at}.termsVersion"), &self.terms_version, 32)?;
         check_max(&format!("{at}.privacyVersion"), &self.privacy_version, 32)?;

@@ -11,6 +11,7 @@ use rb_mod_auth_port::AuthUser;
 use rb_mod_users_port::AuthMember;
 
 mod errors;
+pub mod jobs;
 
 pub use errors::*;
 

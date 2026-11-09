@@ -5,10 +5,13 @@ use std::sync::Arc;
 use rb_kernel_platform::{Deps, Module};
 use rb_mod_auth::{AuthModule, Consumers};
 
+use crate::AppRunError;
 use crate::adapters::{AuthAppConfig, AuthModeration, AuthUsers};
 
-pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
-    Box::new(AuthModule::new(
+/// The one build of the auth module: it binds the member validator, so a second build is a boot
+/// error (ENG-584).
+pub(super) fn module(deps: &Deps) -> Result<Box<dyn Module>, AppRunError> {
+    Ok(Box::new(AuthModule::new(
         deps,
         Consumers {
             members: Arc::new(AuthUsers::new(deps)),
@@ -16,5 +19,5 @@ pub(super) fn module(deps: &Deps) -> Box<dyn Module> {
             ban_list: Arc::new(AuthModeration::new(deps)),
             appeals: Arc::new(AuthModeration::new(deps)),
         },
-    ))
+    )?))
 }

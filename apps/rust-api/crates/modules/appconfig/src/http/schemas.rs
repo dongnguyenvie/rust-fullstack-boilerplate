@@ -13,7 +13,7 @@ use rb_kernel_core::{AppError, FieldError};
 
 use crate::domain::{self, Maintenance as DomainMaintenance};
 
-/// A 422 for one refused field, as huma answers.
+/// A 422 for one refused field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }

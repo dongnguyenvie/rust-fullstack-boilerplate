@@ -34,7 +34,7 @@ impl FromRequestParts<Arc<UseCases>> for ConsentedMember {
     }
 }
 
-/// A 422 for one refused field, as huma answers.
+/// A 422 for one refused field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
@@ -210,7 +210,7 @@ pub struct ConfirmCodeInput {
 }
 
 impl ConfirmCodeInput {
-    /// The code, or the 422 huma answers for a `pattern` mismatch.
+    /// The code, or a 422 for a `pattern` mismatch.
     pub fn checked(self) -> Result<String, AppError> {
         let t = self.code.trim();
         if t.len() == 6 && t.bytes().all(|b| b.is_ascii_digit()) {

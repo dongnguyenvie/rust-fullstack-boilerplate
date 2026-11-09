@@ -70,10 +70,10 @@ async fn rig() -> Option<Rig> {
     deps.push = push.clone();
     deps.mailer = mailer.clone();
     deps.mail = Arc::new(rb_infra_mailer::TemplatedMailer::new(
-        rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
+        rb_infra_mailer::Renderer::embedded(),
         mailer.clone(),
     ));
-    let mods = modules::build(&deps);
+    let mods = modules::build(&deps).unwrap();
     let settings = HttpSettings::from_config(&deps.config);
     let routers = mods.iter().map(|m| m.router()).collect();
     let (router, _) = rb_kernel_http::build(&settings, routers, &Readiness::new(vec![]));

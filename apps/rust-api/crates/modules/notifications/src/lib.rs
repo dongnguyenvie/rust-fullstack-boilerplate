@@ -95,6 +95,10 @@ impl Module for NotificationsModule {
         NAME
     }
 
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["marketing-campaign"]
+    }
+
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
     }

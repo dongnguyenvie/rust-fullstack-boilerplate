@@ -62,7 +62,7 @@ impl From<RoleChoice> for RoleName {
     }
 }
 
-/// A 422 when `value` is not a uuid, as huma answers `format: uuid`.
+/// A 422 when `value` is not a uuid (`format: uuid`).
 pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
     if value.parse::<uuid::Uuid>().is_err() {
         return Err(invalid(location, "expected string to be RFC 4122 uuid"));

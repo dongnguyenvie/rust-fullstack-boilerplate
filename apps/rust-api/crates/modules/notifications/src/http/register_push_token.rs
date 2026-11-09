@@ -25,7 +25,7 @@ pub struct RegisterPushTokenInputBody {
     platform: DevicePlatformInput,
 }
 
-/// The huma length checks of one field.
+/// The length checks of one field.
 fn check_len(errs: &mut Vec<FieldError>, location: &str, v: &str, max: usize) {
     let n = v.chars().count();
     if n < 1 {

@@ -101,6 +101,12 @@ pub trait Module: Send + Sync {
         doc
     }
 
+    /// The mail templates of `packages/email` the module sends: the boot refuses a build whose
+    /// embedded export lacks one (ENG-601).
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &[]
+    }
+
     /// Writes the module's reference data (`rb_bin_cli seed`); idempotent. Most modules have none.
     fn seed(&self) -> SeedFuture<'_> {
         Box::pin(async { Ok(()) })

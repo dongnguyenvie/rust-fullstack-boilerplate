@@ -178,7 +178,7 @@ fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
 
-/// Reads the query the way huma does: `metrics` as a comma list in its first key only (later keys ignored), empty values skipped.
+/// Reads the query: `metrics` as a comma list in its first key only (later keys ignored), empty values skipped.
 fn parse_query(raw: Option<&str>) -> Result<MetricsQuery, AppError> {
     let (mut from, mut to, mut platform) = (String::new(), String::new(), None);
     let mut metrics: Vec<AdminMetric> = Vec::new();

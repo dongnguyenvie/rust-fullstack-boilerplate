@@ -659,10 +659,7 @@ impl Harness {
             ban_secret: SECRET.to_vec(),
             cache: cache_dyn.clone(),
             limiter: Arc::new(FixedWindow::new(cache_dyn, "rl")),
-            mail: Arc::new(TemplatedMailer::new(
-                Renderer::new(Renderer::default_dir()),
-                mailer.clone(),
-            )),
+            mail: Arc::new(TemplatedMailer::new(Renderer::embedded(), mailer.clone())),
             web_url: "https://app.test".to_owned(),
             storage: storage.clone(),
             consumers: Consumers {

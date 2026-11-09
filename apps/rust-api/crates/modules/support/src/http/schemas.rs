@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 
 use crate::app::Row;
 
-/// A 422 for one refused field, as huma answers.
+/// A 422 for one refused field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }

@@ -320,10 +320,7 @@ impl Harness {
             members: members.clone(),
             staff: Arc::new(FakeStaff),
             audit: audit.clone(),
-            mail: Arc::new(TemplatedMailer::new(
-                Renderer::new(Renderer::default_dir()),
-                mailer.clone(),
-            )),
+            mail: Arc::new(TemplatedMailer::new(Renderer::embedded(), mailer.clone())),
             limiter: limiter.clone(),
             guards: Arc::new(Guards::new()),
             inbox_email: "inbox@test.dev".into(),

@@ -52,7 +52,7 @@ async fn app() -> Option<App> {
     ];
     let cfg = Config::from_vars(&Vars::from_pairs(pairs)).unwrap();
     let rt = Runtime::build(cfg).await.unwrap();
-    let mods = modules::build(&rt.deps);
+    let mods = modules::build(&rt.deps).unwrap();
     let settings = HttpSettings::from_config(&rt.deps.config);
     let routers = mods.iter().map(|m| m.router()).collect();
     let (router, _) = rb_kernel_http::build(&settings, routers, &Readiness::new(vec![]));

@@ -132,7 +132,7 @@ pub struct CampaignContent {
     cta_url: Option<String>,
 }
 
-/// `ctaUrl`: a string of at most 500 characters in `uri` format (huma's `format:"uri"`).
+/// `ctaUrl`: a string of at most 500 characters in `uri` format.
 fn cta_url_schema() -> utoipa::openapi::Object {
     use utoipa::openapi::schema::{SchemaFormat, Type};
     utoipa::openapi::ObjectBuilder::new()

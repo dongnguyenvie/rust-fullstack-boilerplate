@@ -9,6 +9,7 @@ mod consents;
 mod identity_tokens;
 mod my_sessions;
 mod otp;
+mod otp_mail_job;
 mod phone_countries;
 mod platform_reads;
 mod ports;
@@ -41,6 +42,7 @@ pub use identity_tokens::{
     AppleGrants, IdentityVerifier, Idp, IdpError, IdpSettings, non_empty_ids,
 };
 pub use my_sessions::MemberSession;
+pub(crate) use otp_mail_job::otp_mail_options;
 pub use phone_countries::PhoneCountry;
 pub use platform_reads::PlatformReadsProvider;
 pub use ports::{
@@ -58,6 +60,7 @@ use rb_infra_cache::Cache;
 use rb_infra_events::Publisher;
 use rb_infra_mailer::TemplatedMailer;
 use rb_infra_observability::Analytics;
+use rb_infra_queue::Queue;
 use rb_infra_ratelimit::Limiter;
 use rb_infra_security::TokenProvider;
 use rb_infra_sms::Sender as SmsSender;
@@ -88,6 +91,8 @@ pub struct Components {
     pub tokens: Arc<dyn TokenProvider>,
     pub guards: Arc<Guards>,
     pub mail: Arc<TemplatedMailer>,
+    /// Enqueues the code mails (`auth.otp-mail`).
+    pub jobs: Arc<dyn Queue>,
     pub sms: Arc<dyn SmsSender>,
     pub analytics: Arc<dyn Analytics>,
     pub settings: Settings,
@@ -109,6 +114,7 @@ pub struct UseCases {
     tokens: Arc<dyn TokenProvider>,
     guards: Arc<Guards>,
     mail: Arc<TemplatedMailer>,
+    jobs: Arc<dyn Queue>,
     sms: Arc<dyn SmsSender>,
     analytics: Arc<dyn Analytics>,
     settings: Settings,
@@ -133,6 +139,7 @@ impl UseCases {
             tokens: c.tokens,
             guards: c.guards,
             mail: c.mail,
+            jobs: c.jobs,
             sms: c.sms,
             analytics: c.analytics,
             settings: c.settings,

@@ -78,6 +78,10 @@ impl Module for SupportModule {
         NAME
     }
 
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["support-request-received", "support-request-reply"]
+    }
+
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
     }

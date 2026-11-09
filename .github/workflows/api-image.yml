@@ -3,7 +3,7 @@
 # Actions → "API image" → Run workflow.
 #
 # Image: ghcr.io/<owner>/rust-ts-boilerplate-api. Tags come from the "tags" input (comma-separated),
-# default "latest". The Dockerfile's context is apps/rust-api; the layer cache lives in the Actions cache.
+# default "latest". The build context is the repo root (the Dockerfile exports the mail templates); the layer cache lives in the Actions cache.
 name: API image
 
 on:
@@ -47,7 +47,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           builder: ${{ steps.buildx.outputs.name }}
-          context: apps/rust-api
+          context: .
           file: apps/rust-api/Dockerfile
           platforms: linux/amd64
           push: true

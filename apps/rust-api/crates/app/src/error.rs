@@ -19,6 +19,9 @@ pub enum AppRunError {
     /// The HTTP listener failed.
     #[error("http: {0}")]
     Http(#[from] std::io::Error),
+    /// A module that binds a guard validator was built twice (ENG-584).
+    #[error("{0}")]
+    Bind(#[from] rb_kernel_http::AlreadyBound),
     /// A module's seeder failed.
     #[error("seed {module}: {reason}")]
     Seed {

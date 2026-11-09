@@ -222,6 +222,6 @@ A plan run with `task-coordinate` (ENG-539) lives on `plan/bp-12`; each phase ha
 | Vite 8 `manualChunks` | a chunk group pulled the Vue runtime in, so every page loaded AG Grid; the web config has none | [web](web-architecture.md#lessons) |
 | `nuxt build` and `nuxt typecheck` in parallel | both write `.nuxt/` and break each other | [web](web-architecture.md#lessons) |
 | `$fetch` imported from `.nuxt/fetch` | it is a Nuxt global; import nothing | [web](web-architecture.md#imports) |
-| Stale `@repo/core` / `@repo/email` `dist`, `openapi.yaml`, Orval output or exported mail templates after a pull | unrelated type errors everywhere, or a mail send that answers 500; `pnpm generate` | ENG-530, ENG-545 |
+| Stale `@repo/core` / `@repo/email` `dist`, `openapi.yaml`, Orval output or exported mail templates after a pull | unrelated type errors everywhere, or an API that refuses to boot for missing mail templates; `pnpm generate` | ENG-530, ENG-545, ENG-601 |
 | `nuxt dev` reachable only on `::1` | an IPv4-only browser cannot open it; `pnpm --filter web dev --host 127.0.0.1` | [web](web-architecture.md#lessons) |
 | A route file moved on mobile | deep links and push `url`s break | ENG-108 |

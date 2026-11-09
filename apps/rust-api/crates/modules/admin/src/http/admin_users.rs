@@ -66,7 +66,7 @@ impl From<TierChoice> for SubscriptionTier {
     }
 }
 
-// An optional boolean query parameter, as huma spells it.
+// An optional boolean query parameter.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
 pub enum FlagChoice {
     #[serde(rename = "true")]

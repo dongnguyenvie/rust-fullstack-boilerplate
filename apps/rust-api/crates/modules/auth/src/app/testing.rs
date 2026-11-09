@@ -3,7 +3,7 @@
 //! A test that needs a transaction runs against Postgres in `crates/app/tests` instead.
 #![allow(dead_code)]
 
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock, Weak};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -12,6 +12,7 @@ use rb_infra_cache::Cache;
 use rb_infra_cache::memory::MemoryCache;
 use rb_infra_mailer::{Renderer, TemplatedMailer};
 use rb_infra_observability::NoopAnalytics;
+use rb_infra_queue::{BoxFuture, EnqueueOptions, Queue, QueueError};
 use rb_infra_ratelimit::FixedWindow;
 use rb_infra_security::JwtProvider;
 use rb_infra_sms::{Sender, SmsError};
@@ -676,6 +677,55 @@ pub struct Harness {
     pub events: Arc<FakeEvents>,
     pub bans: Arc<FakeBans>,
     pub tokens: Arc<JwtProvider>,
+    pub jobs: Arc<OtpQueue>,
+}
+
+/// The queue of the harness: records every job; with `inline` on (the default harness) it runs an
+/// `auth.otp-mail` job at once, so a test reads the mailed code right after the request.
+#[derive(Default)]
+pub struct OtpQueue {
+    inline: bool,
+    cases: OnceLock<Weak<UseCases>>,
+    jobs: Mutex<Vec<(String, serde_json::Value)>>,
+}
+
+impl OtpQueue {
+    /// Takes the recorded jobs of one name.
+    pub fn taken(&self, name: &str) -> Vec<serde_json::Value> {
+        let mut jobs = self.jobs.lock().unwrap();
+        let (hit, rest): (Vec<_>, Vec<_>) = jobs.drain(..).partition(|(n, _)| n == name);
+        *jobs = rest;
+        hit.into_iter().map(|(_, v)| v).collect()
+    }
+}
+
+impl Queue for OtpQueue {
+    fn enqueue<'a>(
+        &'a self,
+        name: &'a str,
+        payload: serde_json::Value,
+        _: EnqueueOptions,
+    ) -> BoxFuture<'a, Result<String, QueueError>> {
+        Box::pin(async move {
+            let cases = self.cases.get().and_then(Weak::upgrade);
+            if self.inline
+                && name == crate::domain::jobs::OTP_MAIL
+                && let Some(cases) = cases
+            {
+                let p = serde_json::from_value(payload)
+                    .map_err(|e| QueueError::Payload(e.to_string()))?;
+                // a failed send is the queue's to retry: the request already answered
+                let _ = cases.run_otp_mail(p).await;
+            } else {
+                self.jobs.lock().unwrap().push((name.to_owned(), payload));
+            }
+            Ok(rb_kernel_core::ids::new_string())
+        })
+    }
+
+    fn cancel<'a>(&'a self, _: &'a str) -> BoxFuture<'a, Result<(), QueueError>> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 /// A Postgres for the tests that open a transaction (the fakes ignore it): `TEST_DATABASE_URL`.
@@ -712,7 +762,39 @@ impl Harness {
         Self::build(idp, vec![], &url)
     }
 
+    /// Code mails stay in [`Harness::jobs`] until the test runs them (ACC-12).
+    pub fn queued() -> Self {
+        Self::build_with(
+            IdpSettings::default(),
+            vec![],
+            "postgres://u:p@127.0.0.1:1/none",
+            false,
+            true,
+        )
+    }
+
+    /// [`Harness::queued`] with no mail templates at all.
+    pub fn queued_without_templates() -> Self {
+        Self::build_with(
+            IdpSettings::default(),
+            vec![],
+            "postgres://u:p@127.0.0.1:1/none",
+            false,
+            false,
+        )
+    }
+
     fn build(idp: IdpSettings, allowed_countries: Vec<String>, url: &str) -> Self {
+        Self::build_with(idp, allowed_countries, url, true, true)
+    }
+
+    fn build_with(
+        idp: IdpSettings,
+        allowed_countries: Vec<String>,
+        url: &str,
+        inline: bool,
+        templates: bool,
+    ) -> Self {
         let repo = Arc::new(FakeRepo::default());
         let clock = FixedClock::at_noon();
         let cache = Arc::new(MemoryCache::new(1000));
@@ -735,6 +817,10 @@ impl Harness {
         let cache_dyn: Arc<dyn Cache> = cache.clone();
         let grants = Arc::new(FakeGrants::default());
         let grant_store = Arc::new(FakeGrantStore::default());
+        let jobs = Arc::new(OtpQueue {
+            inline,
+            ..OtpQueue::default()
+        });
         let cases = UseCases::new(Components {
             repo: repo.clone(),
             db: db.clone(),
@@ -745,9 +831,14 @@ impl Harness {
             tokens: tokens.clone(),
             guards: Arc::new(Guards::new()),
             mail: Arc::new(TemplatedMailer::new(
-                Renderer::new(template_dir()),
+                if templates {
+                    Renderer::new(template_dir())
+                } else {
+                    Renderer::new(std::env::temp_dir().join("rb-auth-no-templates"))
+                },
                 mail.clone(),
             )),
+            jobs: jobs.clone(),
             sms: sms.clone(),
             analytics: Arc::new(NoopAnalytics),
             settings: Settings {
@@ -776,8 +867,11 @@ impl Harness {
             },
             grant_store: grant_store.clone(),
         });
+        let cases = Arc::new(cases);
+        let _ = jobs.cases.set(Arc::downgrade(&cases));
         Self {
-            cases: Arc::new(cases),
+            jobs,
+            cases,
             grants,
             grant_store,
             repo,

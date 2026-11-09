@@ -34,7 +34,7 @@ pub(super) async fn unregister_push_token(
     MemberAuth(m): MemberAuth,
     Query(q): Query<UnregisterPushTokenQuery>,
 ) -> HttpResult<Json<OkAckOutputBody>> {
-    // An empty `token=` is no token (huma skips empty query values).
+    // An empty `token=` is no token (empty query values are skipped).
     let token = q.token.unwrap_or_default();
     if token.chars().count() > TOKEN_MAX {
         return Err(AppError::validation([FieldError::new(

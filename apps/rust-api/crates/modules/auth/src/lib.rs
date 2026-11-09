@@ -19,7 +19,8 @@ pub mod infra;
 
 use std::sync::Arc;
 
-use rb_kernel_platform::{Deps, Module, ModuleRouter};
+use rb_kernel_http::AlreadyBound;
+use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 pub use crate::app::{
     AccountsProvider, BanListChecker, ConsentProvider, Consumers, Legal, LegalVersions,
@@ -27,6 +28,7 @@ pub use crate::app::{
     SubscriptionsReadsProvider,
 };
 use crate::app::{Components, Settings, UseCases};
+use crate::domain::jobs::{OTP_MAIL, OtpMailPayload};
 /// The session platform reads alone, without the members or the guards: what the admin dashboard
 /// consumes (`adapters/admin_metrics.rs`).
 pub fn platform_reads(deps: &Deps) -> Arc<PlatformReadsProvider> {
@@ -108,6 +110,7 @@ fn build_cases(deps: &Deps, consumers: Consumers) -> Arc<UseCases> {
         tokens: deps.tokens.clone(),
         guards: deps.guards.clone(),
         mail: deps.mail.clone(),
+        jobs: deps.jobs.clone(),
         sms: deps.sms.clone(),
         analytics: deps.analytics.clone(),
         settings: Settings {
@@ -142,16 +145,12 @@ pub struct AuthModule {
 
 impl AuthModule {
     /// Wires the repository and the use cases and binds the member validator into the shared
-    /// guards. Built once per process: a second build keeps the first validator and logs.
-    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
+    /// guards. Built once per process: a second build is a boot error (ENG-584).
+    pub fn new(deps: &Deps, consumers: Consumers) -> Result<Self, AlreadyBound> {
         let cases = build_cases(deps, consumers);
-        if let Err(e) = deps
-            .guards
-            .bind_member(Arc::new(MemberTokenValidator::new(cases.clone())))
-        {
-            tracing::warn!(error = %e, "auth: member validator not bound");
-        }
-        Self { cases }
+        deps.guards
+            .bind_member(Arc::new(MemberTokenValidator::new(cases.clone())))?;
+        Ok(Self { cases })
     }
 
     /// The provider the users module consumes (RB-3.6 and RB-3.7 adapt it).
@@ -170,8 +169,28 @@ impl Module for AuthModule {
         NAME
     }
 
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["otp-code"]
+    }
+
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
+    }
+
+    fn jobs(&self, jobs: &mut JobRegistry, _outbox: &dyn EventRouter) -> Result<(), QueueError> {
+        {
+            let cases = self.cases.clone();
+            jobs.register_typed(
+                OTP_MAIL,
+                app::otp_mail_options(),
+                move |payload: OtpMailPayload, _job| {
+                    let cases = cases.clone();
+                    async move { cases.run_otp_mail(payload).await }
+                },
+            )?;
+        }
+        // gen:jobs
+        Ok(())
     }
 }
 
