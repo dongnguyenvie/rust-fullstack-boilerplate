@@ -9,7 +9,7 @@
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use rb_app::{AppRunError, Role, run};
@@ -73,12 +73,23 @@ fn free_port() -> u16 {
         .port()
 }
 
+/// One RS256 pair for every `run()` of the test, made before any timed step: with empty JWT keys
+/// each boot would make its own (ENG-576), seconds of bignum work in a debug build under load,
+/// and the "port is taken" refusal would time that instead of the boot.
+fn jwt_keys() -> &'static rb_infra_security::KeyPair {
+    static KEYS: OnceLock<rb_infra_security::KeyPair> = OnceLock::new();
+    KEYS.get_or_init(|| rb_infra_security::generate_key_pair().unwrap())
+}
+
 fn config(port: u16, extra: &[(&str, &str)]) -> Config {
     let db = std::env::var("TEST_DATABASE_URL").unwrap_or_else(|_| DEAD_DB.to_owned());
     let port = port.to_string();
+    let keys = jwt_keys();
     let mut pairs = vec![
         ("PORT", port.as_str()),
         ("DATABASE_URL", db.as_str()),
+        ("JWT_PRIVATE_KEY", keys.private_b64.as_str()),
+        ("JWT_PUBLIC_KEY", keys.public_b64.as_str()),
         ("SHUTDOWN_TIMEOUT_MS", "6000"),
         ("SHUTDOWN_DRAIN_MS", "1500"),
     ];
@@ -133,6 +144,7 @@ async fn run_boots_and_shuts_down() {
         .with_ansi(false)
         .with_max_level(tracing::Level::DEBUG)
         .init();
+    jwt_keys();
 
     refusals().await;
     api_boots_and_drains(&logs).await;

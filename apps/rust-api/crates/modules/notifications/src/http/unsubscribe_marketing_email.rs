@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::http::{HeaderValue, header};
 use axum::response::{IntoResponse, Response};
 use rb_kernel_core::enums::MarketingConsentSource;
 use rb_kernel_core::{AppError, FieldError};
@@ -37,11 +36,7 @@ pub(super) async fn unsubscribe_marketing_email(
     Json(body): Json<UnsubscribeMarketingEmailInputBody>,
 ) -> Response {
     if let Some(wait) = cases.unsubscribe_retry_after(&ctx.client.ip).await {
-        let mut res = HttpError(AppError::rate_limited()).into_response();
-        let secs = wait.as_secs_f64().ceil() as u64;
-        res.headers_mut()
-            .insert(header::RETRY_AFTER, HeaderValue::from(secs));
-        return res;
+        return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
     let n = body.token.chars().count();
     if !(1..=TOKEN_MAX).contains(&n) {

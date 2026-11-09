@@ -168,6 +168,19 @@ impl AppError {
     pub fn rate_limited() -> Self {
         Self::new(429, codes::RATE_LIMITED, "")
     }
+
+    /// 429 `RATE_LIMITED` with `retryAfterSeconds` (ENG-54); the HTTP layer mirrors it into
+    /// `Retry-After`.
+    pub fn rate_limited_for(wait: std::time::Duration) -> Self {
+        Self::rate_limited().with_retry_after(wait)
+    }
+
+    /// Adds `retryAfterSeconds`: `wait` in whole seconds, rounded up, at least 1 (ENG-54).
+    #[must_use]
+    pub fn with_retry_after(self, wait: std::time::Duration) -> Self {
+        let secs = (wait.as_secs_f64().ceil() as u64).max(1);
+        self.with_extra("retryAfterSeconds", secs)
+    }
 }
 
 impl fmt::Display for AppError {
@@ -232,6 +245,14 @@ mod tests {
             .with_details([FieldError::new("a", "b")]);
         assert_eq!(x.extra()["retryAfterSeconds"], 30);
         assert_eq!(x.details().len(), 1);
+
+        let w = AppError::rate_limited_for(std::time::Duration::from_millis(200));
+        assert_eq!(
+            (w.status(), w.extra()["retryAfterSeconds"].as_u64()),
+            (429, Some(1))
+        );
+        let w = AppError::rate_limited_for(std::time::Duration::from_millis(60_001));
+        assert_eq!(w.extra()["retryAfterSeconds"], 61);
     }
 
     #[test]

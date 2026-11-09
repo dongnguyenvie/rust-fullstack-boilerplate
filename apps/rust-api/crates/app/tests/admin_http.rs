@@ -348,6 +348,8 @@ async fn sign_in_and_refresh_are_rate_limited() {
     assert_eq!(r.content_type, "application/problem+json");
     let wait: u64 = r.retry_after.as_deref().unwrap().parse().unwrap();
     assert!((1..=60).contains(&wait), "{wait}");
+    // ENG-54: the body carries the same wait as the header
+    assert_eq!(r.body["extra"]["retryAfterSeconds"], wait, "{:?}", r.body);
     // refresh: 30 a minute, its own counter
     let never = json!({"refreshToken": "never-issued"});
     let (n, r) = calls_before_429(&a, "/v1/admin/auth/refresh", never, 30).await;

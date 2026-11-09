@@ -53,7 +53,8 @@ fn render(problem: Problem, log: Option<String>) -> Response {
     res
 }
 
-/// Serialises `problem` with its status and content type.
+/// Serialises `problem` with its status and content type, plus `Retry-After` (ENG-54) when a 429
+/// or 503 carries `extra.retryAfterSeconds`.
 pub(crate) fn body_response(problem: &Problem) -> Response {
     let status = StatusCode::from_u16(problem.status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
     let body = serde_json::to_vec(problem).unwrap_or_default();
@@ -62,8 +63,25 @@ pub(crate) fn body_response(problem: &Problem) -> Response {
         header::CONTENT_TYPE,
         HeaderValue::from_static(problem::CONTENT_TYPE),
     );
+    let retryable = matches!(
+        status,
+        StatusCode::TOO_MANY_REQUESTS | StatusCode::SERVICE_UNAVAILABLE
+    );
+    if let (true, Some(secs)) = (
+        retryable,
+        problem
+            .extra
+            .get(RETRY_AFTER_SECONDS)
+            .and_then(|v| v.as_u64()),
+    ) {
+        res.headers_mut()
+            .insert(header::RETRY_AFTER, HeaderValue::from(secs));
+    }
     res
 }
+
+/// The problem extra that carries the wait of a refusal, mirrored into `Retry-After`.
+const RETRY_AFTER_SECONDS: &str = "retryAfterSeconds";
 
 #[cfg(test)]
 mod tests {
@@ -92,6 +110,41 @@ mod tests {
         assert_eq!(body["detail"], "taken");
         assert_eq!(body["extra"]["retryAfterSeconds"], 3);
         assert!(body.get("errors").is_none());
+    }
+
+    #[tokio::test]
+    async fn retry_after_header_mirrors_the_extra() {
+        // ENG-54: a 429 (or 503) with retryAfterSeconds sends the same seconds as Retry-After
+        let err = AppError::rate_limited_for(std::time::Duration::from_millis(1500));
+        let res = HttpError(err).into_response();
+        assert_eq!(res.status(), 429);
+        assert_eq!(res.headers()["retry-after"], "2");
+        let (_, _, body) = json_of(res).await;
+        assert_eq!(body["extra"]["retryAfterSeconds"], 2);
+
+        let busy =
+            AppError::new(503, "TEMPORARILY_UNAVAILABLE", "").with_extra("retryAfterSeconds", 1);
+        assert_eq!(
+            HttpError(busy).into_response().headers()["retry-after"],
+            "1"
+        );
+        // not a 429/503, or no extra: no header
+        let other = AppError::new(409, "CONFLICT", "").with_extra("retryAfterSeconds", 3);
+        assert!(
+            HttpError(other)
+                .into_response()
+                .headers()
+                .get("retry-after")
+                .is_none()
+        );
+        let bare = AppError::new(429, "RATE_LIMITED", "");
+        assert!(
+            HttpError(bare)
+                .into_response()
+                .headers()
+                .get("retry-after")
+                .is_none()
+        );
     }
 
     #[tokio::test]

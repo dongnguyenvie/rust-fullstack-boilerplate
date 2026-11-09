@@ -74,13 +74,8 @@ impl From<port::AuthPayload> for SessionOutputBody {
 
 /// 429 `RATE_LIMITED` with `Retry-After` in whole seconds, rounded up.
 pub fn rate_limited(wait: std::time::Duration) -> axum::response::Response {
-    use axum::http::{HeaderValue, header};
     use axum::response::IntoResponse;
-    let mut res = HttpError(AppError::rate_limited()).into_response();
-    let secs = wait.as_secs_f64().ceil() as u64;
-    res.headers_mut()
-        .insert(header::RETRY_AFTER, HeaderValue::from(secs));
-    res
+    HttpError(AppError::rate_limited_for(wait)).into_response()
 }
 
 /// A 422 when `value` has more than `max` characters (`maxLength`).

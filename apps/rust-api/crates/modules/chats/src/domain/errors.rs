@@ -41,6 +41,5 @@ pub fn not_allowed() -> AppError {
 
 /// 429 `RATE_LIMITED` with the seconds until the window resets (`retryAfterSeconds`, at least 1).
 pub fn rate_limited(retry_after: Duration) -> AppError {
-    let secs = (retry_after.as_secs_f64().round() as i64).max(1);
-    AppError::rate_limited().with_extra("retryAfterSeconds", secs)
+    AppError::rate_limited_for(retry_after)
 }
