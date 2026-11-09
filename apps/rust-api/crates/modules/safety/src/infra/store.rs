@@ -4,7 +4,7 @@ use std::collections::HashMap;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use rb_kernel_db::{Conn, DbError, first};
+use rb_kernel_db::{Conn, DbError, first, uuids};
 use rb_mod_safety_port::{
     ModerationCounts, ModerationFlag, ModerationReport, ModerationSnapshot, ModerationTargetStat,
 };
@@ -238,12 +238,12 @@ impl Repository for PgStore {
             conn,
             sqlx::query_as(
                 "SELECT blocked_id::text FROM blocks WHERE blocker_id = $1::uuid \
-                 AND blocked_id::text = ANY($2) \
+                 AND blocked_id = ANY($2::uuid[]) \
                  UNION SELECT blocker_id::text FROM blocks WHERE blocked_id = $1::uuid \
-                 AND blocker_id::text = ANY($2)",
+                 AND blocker_id = ANY($2::uuid[])",
             )
             .bind(viewer_id)
-            .bind(ids.to_vec()),
+            .bind(uuids(ids)),
         )
         .await
     }
@@ -578,7 +578,7 @@ impl Repository for PgStore {
 const REPORT_QUEUE_ORDER: &str = "EXISTS (SELECT 1 FROM user_flags f WHERE f.user_id = reports.reported_id \
     AND f.type = 'AUTO_HIDDEN' AND f.resolved_at IS NULL) DESC, (priority = 'URGENT') DESC, \
     (SELECT count(*) FROM reports o WHERE o.reported_id = reports.reported_id \
-    AND o.status IN ('OPEN','IN_REVIEW')) DESC, is_low_trust ASC, created_at ASC, id ASC";
+    AND o.status IN ('OPEN','IN_REVIEW')) DESC, reports.is_low_trust ASC, reports.created_at ASC, reports.id ASC";
 
 fn reports(rows: Vec<ReportRow>) -> Vec<ModerationReport> {
     rows.into_iter().map(Into::into).collect()
@@ -657,15 +657,13 @@ impl ModerationRepository for PgStore {
         let sql = format!(
             "SELECT {REPORT_COLUMNS} FROM (SELECT reports.*, row_number() OVER \
              (PARTITION BY reported_id ORDER BY created_at DESC) AS rn FROM reports \
-             WHERE reported_id::text = ANY($1)) r WHERE r.rn <= $2 \
+             WHERE reported_id = ANY($1::uuid[])) r WHERE r.rn <= $2 \
              ORDER BY r.reported_id, r.created_at DESC"
         );
         Ok(reports(
             all(
                 conn,
-                sqlx::query_as(&sql)
-                    .bind(user_ids.to_vec())
-                    .bind(per_member),
+                sqlx::query_as(&sql).bind(uuids(user_ids)).bind(per_member),
             )
             .await?,
         ))
@@ -716,9 +714,9 @@ impl ModerationRepository for PgStore {
             conn,
             sqlx::query(
                 "UPDATE reports SET status = $2, resolution = $3, resolved_by_id = $4::uuid, \
-                 resolved_at = $5, updated_at = $5 WHERE id::text = ANY($1)",
+                 resolved_at = $5, updated_at = $5 WHERE id = ANY($1::uuid[])",
             )
-            .bind(ids.to_vec())
+            .bind(uuids(ids))
             .bind(status)
             .bind(resolution)
             .bind(actor_id)
@@ -776,9 +774,9 @@ impl ModerationRepository for PgStore {
             re(&mut conn),
             sqlx::query_as(
                 "SELECT reported_id::text, count(*) FROM reports \
-                 WHERE reported_id::text = ANY($1) AND status = ANY($2) GROUP BY reported_id",
+                 WHERE reported_id = ANY($1::uuid[]) AND status = ANY($2) GROUP BY reported_id",
             )
-            .bind(ids.to_vec())
+            .bind(uuids(ids))
             .bind(open_statuses()),
         )
         .await?;
@@ -788,10 +786,10 @@ impl ModerationRepository for PgStore {
         let hidden = strings(
             conn,
             sqlx::query_as(
-                "SELECT user_id::text FROM user_flags WHERE user_id::text = ANY($1) \
+                "SELECT user_id::text FROM user_flags WHERE user_id = ANY($1::uuid[]) \
                  AND type = 'AUTO_HIDDEN' AND resolved_at IS NULL",
             )
-            .bind(ids.to_vec()),
+            .bind(uuids(ids)),
         )
         .await?;
         for id in hidden {
@@ -837,10 +835,10 @@ impl ModerationRepository for PgStore {
         strings(
             conn,
             sqlx::query_as(
-                "SELECT DISTINCT user_id::text FROM user_flags WHERE user_id::text = ANY($1) \
+                "SELECT DISTINCT user_id::text FROM user_flags WHERE user_id = ANY($1::uuid[]) \
                  AND resolved_at IS NULL",
             )
-            .bind(ids.to_vec()),
+            .bind(uuids(ids)),
         )
         .await
     }
@@ -854,9 +852,9 @@ impl ModerationRepository for PgStore {
             conn,
             sqlx::query_as(
                 "SELECT DISTINCT reported_id::text FROM reports \
-                 WHERE reported_id::text = ANY($1) AND status = 'OPEN'",
+                 WHERE reported_id = ANY($1::uuid[]) AND status = 'OPEN'",
             )
-            .bind(ids.to_vec()),
+            .bind(uuids(ids)),
         )
         .await
     }
@@ -897,9 +895,9 @@ impl ModerationRepository for PgStore {
             conn,
             sqlx::query_as(
                 "SELECT report_id::text, count(*) FROM report_snapshots \
-                 WHERE report_id::text = ANY($1) GROUP BY report_id",
+                 WHERE report_id = ANY($1::uuid[]) GROUP BY report_id",
             )
-            .bind(report_ids.to_vec()),
+            .bind(uuids(report_ids)),
         )
         .await?;
         Ok(rows.into_iter().collect())
@@ -914,7 +912,7 @@ impl ModerationRepository for PgStore {
     ) -> Result<Vec<ModerationFlag>, DbError> {
         let sql = format!(
             "SELECT {FLAG_COLUMNS} FROM user_flags WHERE resolved_at IS NULL \
-             AND ($1 = '' OR type = $1) ORDER BY priority DESC, created_at ASC, id ASC \
+             AND ($1 = '' OR type = $1) ORDER BY user_flags.priority DESC, user_flags.created_at ASC, user_flags.id ASC \
              OFFSET $2 LIMIT $3"
         );
         Ok(flags(

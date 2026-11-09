@@ -29,7 +29,7 @@ Texts exist in EN and VI, chosen by the receiver's app language
 | NTF-2 | `new_message` is sent only if the recipient is not viewing that conversation (`setConversationViewing`, CHA-121). |
 | NTF-3 | Message pushes in the same conversation within 60 s are collapsed into one notification ("{name} sent 3 messages") using a collapse id. |
 | NTF-4 | (withdrawn) |
-| NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/boilerplate/chat) CHA-20), set in every push and cleared by the app when it reads them. |
+| NTF-5 | iOS badge = total unread across open conversations (see [Chat](/specs/boilerplate/chat) CHA-20, each conversation counted up to 100), set in every push and cleared by the app when it reads them. |
 | NTF-6 | Push content never contains a phone number, email or location. |
 
 ## Devices and tokens

@@ -7,7 +7,7 @@ use rb_kernel_core::ids;
 use rb_kernel_db::Db;
 use rb_kernel_testkit::{db, email, seed_user};
 use rb_mod_chats::app::{MessageQuery, Repository};
-use rb_mod_chats::domain::{Message, ordered_pair};
+use rb_mod_chats::domain::{Message, UNREAD_COUNT_CAP, ordered_pair};
 use rb_mod_chats::infra::PgChats;
 
 /// Two members and their conversation: (low, high, conversation id).
@@ -315,4 +315,49 @@ async fn list_conversations_orders_by_activity_and_pages() {
         .await
         .unwrap();
     assert_eq!(rest.len(), 1);
+}
+
+#[tokio::test]
+async fn unread_counts_stop_at_the_cap_and_start_at_the_read_mark() {
+    // CHA-20: a conversation counts at most UNREAD_COUNT_CAP unread messages (clients show 99+).
+    let Some(db) = db() else { return };
+    let (lo, hi, cid) = pair(&db).await;
+    let mut sent = vec![];
+    for i in 0..(UNREAD_COUNT_CAP + 5) {
+        let m = text(&cid, &lo, &format!("cap-{i}"));
+        PgChats.create_message(db.conn(), &m, true).await.unwrap();
+        sent.push(m.id);
+    }
+    // my own message is never unread for me
+    let mine = text(&cid, &hi, "cap-mine");
+    PgChats
+        .create_message(db.conn(), &mine, true)
+        .await
+        .unwrap();
+    let count = |rows: Vec<rb_mod_chats::app::UnreadRow>| {
+        rows.iter()
+            .filter(|r| r.conversation_id == cid)
+            .map(|r| (r.sender_id.clone(), r.count))
+            .collect::<Vec<_>>()
+    };
+    let all = PgChats.unread_rows(db.conn(), &hi, None).await.unwrap();
+    assert_eq!(count(all), vec![(lo.clone(), UNREAD_COUNT_CAP)]);
+    let page = PgChats
+        .unread_rows(db.conn(), &hi, Some(std::slice::from_ref(&cid)))
+        .await
+        .unwrap();
+    assert_eq!(count(page), vec![(lo.clone(), UNREAD_COUNT_CAP)]);
+    // read up to the 100th: 5 left
+    let mark = &sent[(UNREAD_COUNT_CAP - 1) as usize];
+    assert!(
+        PgChats
+            .advance_read(db.conn(), &cid, &hi, mark, Utc::now())
+            .await
+            .unwrap()
+    );
+    let left = PgChats.unread_rows(db.conn(), &hi, None).await.unwrap();
+    assert_eq!(count(left), vec![(lo.clone(), 5)]);
+    // the other side counts only the one message from the other member, never its own
+    let none = PgChats.unread_rows(db.conn(), &lo, None).await.unwrap();
+    assert_eq!(count(none), vec![(hi.clone(), 1)]);
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Structure check for apps/rust-api (ENG-581, ENG-582, ENG-595; RB-1.21).
+// Structure check for apps/rust-api (ENG-581, ENG-582, ENG-595, ENG-600; RB-1.21).
 // Reads `cargo metadata` (no build, no network) and the module source folders, and fails on any
 // crate edge, crate name or module layout the rules do not allow. Rules are data: add a row to
 // EDGE_RULES / LAYER_RULES below and nothing else.
@@ -271,6 +271,51 @@ for (const [name, c] of crates) {
   for (const f of isDir(app) ? list(app) : []) {
     if (isDir(join(app, f)))
       fail(name, `src/app/${f}/`, 'app/ is a flat folder, one use case per file (ENG-582)');
+  }
+}
+
+// ---- Rule: SQL that sorts or filters past an index (ENG-600) ---------------------------------
+
+// A file that selects `col::text AS name` (or `col::text`, named `col`) and then sorts by the bare
+// `name` sorts by that text output column, not the indexed column: Postgres resolves a bare
+// ORDER BY / DISTINCT ON name to an output column first. And `col::text = ANY($1)` compares an
+// expression that no index on `col` serves; bind a typed array (`col = ANY($1::uuid[])`).
+const TEXT_OUTPUT =
+  /\b(?:[a-z_]\w*\.)?([a-z_]\w*)::text(?:\s+AS\s+([a-z_]\w*))?(?=\s*(?:,|\bFROM\b|"|\\|$))/gi;
+const SORT_LIST =
+  /\bORDER\s+BY\s+([\s\S]*?)(?=\bLIMIT\b|\bOFFSET\b|\bFOR\b|\)|"|;|$)|\bDISTINCT\s+ON\s*\(([^)]*)\)/gi;
+const TEXT_ANY = /\b[a-z_]\w*::text\s*(?:=|<>|!=)\s*(?:ANY|ALL)\s*\(/gi;
+
+for (const [name, c] of crates) {
+  if (!c.kind) continue;
+  for (const f of rsFiles(join(c.dir, 'src'))) {
+    const text = readFileSync(f, 'utf8')
+      .split('\n')
+      .map((l) => (l.trim().startsWith('//') ? '' : l))
+      .join('\n');
+    const lineOf = (i) => text.slice(0, i).split('\n').length;
+    const outputs = new Set();
+    for (const m of text.matchAll(TEXT_OUTPUT)) outputs.add((m[2] ?? m[1]).toLowerCase());
+    for (const m of text.matchAll(SORT_LIST)) {
+      for (const raw of (m[1] ?? m[2]).split(',')) {
+        const item = raw
+          .replace(/\\/g, ' ')
+          .replace(/\b(ASC|DESC|NULLS\s+FIRST|NULLS\s+LAST)\b/gi, ' ')
+          .trim();
+        if (/^[a-z_]\w*$/i.test(item) && outputs.has(item.toLowerCase()))
+          fail(
+            name,
+            `${rel(f)}:${lineOf(m.index)}  sorts by \`${item}\`, a ::text output column`,
+            'qualify the sort column (`users.id`) so the sort uses its index (ENG-600)',
+          );
+      }
+    }
+    for (const m of text.matchAll(TEXT_ANY))
+      fail(
+        name,
+        `${rel(f)}:${lineOf(m.index)}  ${m[0]}`,
+        'bind a typed array (`col = ANY($1::uuid[])`, rb_kernel_db::uuids) so the index serves it (ENG-600)',
+      );
   }
 }
 

@@ -66,7 +66,7 @@ impl DeliveryRepository for PgStore {
         let rows: Vec<(String,)> = sqlx::query_as(
             "SELECT id::text FROM campaign_deliveries \
              WHERE campaign_id = $1::uuid AND user_id = ANY($2::uuid[]) AND status = 'QUEUED' \
-             ORDER BY user_id",
+             ORDER BY campaign_deliveries.user_id",
         )
         .bind(campaign_id)
         .bind(user_ids)

@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use rb_kernel_db::{Conn, DbError};
 
 use crate::app::{MessageQuery, Repository, UnreadRow};
-use crate::domain::{Conversation, ConversationRow, Member, Message};
+use crate::domain::{Conversation, ConversationRow, Member, Message, UNREAD_COUNT_CAP};
 
 /// Postgres implementation of [`Repository`]. Stateless.
 pub struct PgChats;
@@ -239,27 +239,39 @@ impl Repository for PgChats {
         user_id: &str,
         conversation_ids: Option<&[String]>,
     ) -> Result<Vec<UnreadRow>, DbError> {
-        let ids: Option<Vec<String>> = conversation_ids.map(<[String]>::to_vec);
-        let found = rows::<UnreadRecord>(
-            conn,
-            sqlx::query_as(
-                "SELECT m.conversation_id::text AS conversation_id, m.sender_id::text AS sender_id, \
-                        COUNT(*) AS count \
-                 FROM conversation_members me \
-                 JOIN conversations c ON c.id = me.conversation_id AND c.closed_at IS NULL \
-                 JOIN messages m ON m.conversation_id = me.conversation_id \
-                 WHERE me.user_id = $1::uuid \
-                   AND ($2::uuid[] IS NULL OR me.conversation_id = ANY($2::uuid[])) \
-                   AND m.sender_id <> me.user_id \
-                   AND m.deleted_at IS NULL AND m.unsent_at IS NULL \
-                   AND (m.photo_status IS NULL OR m.photo_status = 'APPROVED') \
-                   AND (me.last_read_message_id IS NULL OR m.id > me.last_read_message_id) \
-                 GROUP BY m.conversation_id, m.sender_id",
-            )
-            .bind(user_id)
-            .bind(ids),
-        )
-        .await?;
+        // One capped, index-bounded scan per conversation with unread messages: the conversation's
+        // `last_message_id` (the newest id, CHA-20) skips read ones, and the lateral scan walks
+        // `messages_conversation_id_id_idx` from the read mark and stops at the cap. The page
+        // variant is its own statement, so its plan always filters on the page ids (ENG-600).
+        let page = if conversation_ids.is_some() {
+            "AND me.conversation_id = ANY($3::uuid[])"
+        } else {
+            ""
+        };
+        let sql = format!(
+            "SELECT me.conversation_id::text AS conversation_id, u.sender_id::text AS sender_id, \
+                    COUNT(*) AS count \
+             FROM conversation_members me \
+             JOIN conversations c ON c.id = me.conversation_id AND c.closed_at IS NULL \
+              AND c.last_message_id IS NOT NULL \
+              AND (me.last_read_message_id IS NULL OR c.last_message_id > me.last_read_message_id) \
+             CROSS JOIN LATERAL ( \
+               SELECT m.sender_id FROM messages m \
+               WHERE m.conversation_id = me.conversation_id \
+                 AND m.id > COALESCE(me.last_read_message_id, '00000000-0000-0000-0000-000000000000'::uuid) \
+                 AND m.sender_id <> me.user_id \
+                 AND m.deleted_at IS NULL AND m.unsent_at IS NULL \
+                 AND (m.photo_status IS NULL OR m.photo_status = 'APPROVED') \
+               ORDER BY m.id \
+               LIMIT $2) u \
+             WHERE me.user_id = $1::uuid {page} \
+             GROUP BY me.conversation_id, u.sender_id"
+        );
+        let mut query = sqlx::query_as(&sql).bind(user_id).bind(UNREAD_COUNT_CAP);
+        if let Some(ids) = conversation_ids {
+            query = query.bind(ids.to_vec());
+        }
+        let found = rows::<UnreadRecord>(conn, query).await?;
         Ok(found
             .into_iter()
             .map(|r| UnreadRow {
@@ -516,7 +528,7 @@ impl Repository for PgChats {
             conn,
             sqlx::query_as(&format!(
                 "SELECT {MESSAGE_COLUMNS} FROM messages WHERE conversation_id = $1::uuid \
-                 ORDER BY id DESC LIMIT $2"
+                 ORDER BY messages.id DESC LIMIT $2"
             ))
             .bind(conversation_id)
             .bind(limit),

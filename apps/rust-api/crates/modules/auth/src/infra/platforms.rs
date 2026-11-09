@@ -35,8 +35,8 @@ pub async fn first_platforms(
     }
     let mut guard = conn.acquire().await?;
     sqlx::query_as(
-        "SELECT DISTINCT ON (user_id) user_id::text, platform FROM sessions \
-         WHERE user_id = ANY($1::uuid[]) ORDER BY user_id, created_at ASC",
+        "SELECT DISTINCT ON (sessions.user_id) user_id::text, platform FROM sessions \
+         WHERE user_id = ANY($1::uuid[]) ORDER BY sessions.user_id, sessions.created_at ASC",
     )
     .bind(&valid)
     .fetch_all(&mut *guard)
