@@ -130,7 +130,7 @@ status `onboarding` (ACC-10, ACC-15, ACC-152, ACC-174); setting the name moves i
 
 The list of other members, and the entry point of the chat, block and report demos.
 Module `users`; photos come from the photos module port, blocks from the safety one
-(ENG-473).
+(ENG-583).
 
 | ID | Rule |
 |---|---|
@@ -223,7 +223,7 @@ Phase: 🔵 Post-MVP (NOL-63).
 | ACC-102 | `unlinkIdentity(id)` → `LAST_IDENTITY` when it is the only one, `NOT_FOUND` when it is not the caller's. After unlinking, `user.email` is recomputed by ACC-23. |
 | ACC-103 | Restore: signing in to a `deleted` account returns `ACCOUNT_PENDING_DELETION` with `purgeAt` and a `restoreToken` (single-use, 15 min; `null` once the purge date passed). `restoreAccount(restoreToken, device)` returns an `AuthPayload` for the restored account. An unknown, used or expired token, or an account past its purge date → `RESTORE_UNAVAILABLE`. A suspension in force at deletion comes back with the account (`ACCOUNT_SUSPENDED`, no session); a banned account cannot be restored (`ACCOUNT_BANNED`). |
 | ACC-104 | `deleteAccount(reason?)` stores the optional reason (≤ 500 characters, removed by the purge) and returns `{ deletedAt, purgeAt }`. It emits `users.deleted`; the chats and notifications modules close the member's conversations and drop push tokens on it. Other modules use `UsersService.isActiveMember` (status `ACTIVE`) or filter on status. |
-| ACC-105 | The purge is a delayed job on the `users` lane (`users.purge-account`, ENG-102) at `purgeAfter` (`deleted_at` + 30 days). It re-reads the user and does nothing if the account was restored. It deletes every storage object and file row the member uploaded (photos included), photo rows, sessions, identities and consent rows, clears the name and replaces the email with a tombstone address. The user row stays so reports, ban-list entries and audit entries keep their reference. It then emits `users.purged`; push tokens and messages (anonymised, author shown as "Deleted user") are handled by their modules on that event. |
+| ACC-105 | The purge is a delayed job on the `users` lane (`users.purge-account`, ENG-588) at `purgeAfter` (`deleted_at` + 30 days). It re-reads the user and does nothing if the account was restored. It deletes every storage object and file row the member uploaded (photos included), photo rows, sessions, identities and consent rows, clears the name and replaces the email with a tombstone address. The user row stays so reports, ban-list entries and audit entries keep their reference. It then emits `users.purged`; push tokens and messages (anonymised, author shown as "Deleted user") are handled by their modules on that event. |
 | ACC-108 | An hourly sweep re-enqueues purges lost from the queue: accounts in `deleted` with `purgeAfter` more than 1 hour in the past and no `purgedAt` (500 per run, oldest first). A missing job is added again with the same job id, a failed one is retried. The job's own re-check keeps a duplicate harmless. |
 
 ## Mobile client (auth screens)
