@@ -34,7 +34,9 @@ COPY --from=email /repo/apps/rust-api/crates/infra/mailer/templates/gen crates/i
 RUN test -s crates/infra/mailer/templates/gen/manifest.json || { \
       echo "mail templates not exported: the email stage wrote no manifest.json (ENG-600)" >&2; \
       exit 1; }
-RUN cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli --features rb_infra_imageproc/heic
+# `heic` belongs to rb_infra_imageproc, a dependency of the bins: selecting it in the same build
+# unifies the feature into the binaries (cargo refuses a feature of a package not selected).
+RUN cargo build --release -p rb_bin_api -p rb_bin_worker -p rb_bin_cli -p rb_infra_imageproc --features rb_infra_imageproc/heic
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends libheif1 ca-certificates && rm -rf /var/lib/apt/lists/*
