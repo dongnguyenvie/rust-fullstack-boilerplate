@@ -1,4 +1,4 @@
-//! The middleware of every request, the Go `apps/api/middleware` (ENG-599): access log, request
+//! The middleware of every request (ENG-599): access log, request
 //! deadline, panic catch, CORS, and the 404 / 405 fallbacks. The order is set in
 //! [`router::build`](crate::router::build).
 

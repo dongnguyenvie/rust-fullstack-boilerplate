@@ -1,5 +1,5 @@
-//! `PgFiles` on a goose-migrated Postgres (RB-5.6, ENG-593): `TEST_DATABASE_URL`; skipped when
-//! it is not set. Every status move is conditional.
+//! `PgFiles` on a Postgres migrated by `rb_bin_cli migrate` (RB-5.6, ENG-593): `TEST_DATABASE_URL`;
+//! skipped when it is not set. Every status move is conditional.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

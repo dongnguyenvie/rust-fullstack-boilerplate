@@ -1,7 +1,7 @@
 //! HTTP tests of the files, support and notifications operations (RB-5.6): the real modules on
-//! the memory drivers and a goose-migrated Postgres (`TEST_DATABASE_URL`, skipped when unset),
-//! driven in process through tower `oneshot`. Success shapes, problem codes, guard and RBAC
-//! refusals.
+//! the memory drivers and a Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped
+//! when unset), driven in process through tower `oneshot`. Success shapes, problem codes, guard and
+//! RBAC refusals.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

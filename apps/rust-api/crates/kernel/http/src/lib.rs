@@ -1,6 +1,5 @@
 //! `rb_kernel_http`: the axum layer every module and binary shares (ENG-585, ENG-599, ENG-575,
-//! RB-1 Design). Same headers, CORS, deadlines and problem body as the Go API
-//! (`apps/api/middleware`, `apps/api/internal/app/http.go`, `apps/api/common/apperror/problem`).
+//! RB-1 Design). Same headers, CORS, deadlines and problem body on every route.
 //!
 //! - [`error`]: [`HttpError`] (an [`AppError`](rb_kernel_core::AppError) as an
 //!   `application/problem+json` response).

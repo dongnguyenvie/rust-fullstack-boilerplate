@@ -1,5 +1,5 @@
 //! Enums mirrored from `packages/core` `enums` (ENG-596), same names and string values.
-//! Generated once from `apps/api/internal/enum`; values are persisted, changing one is a migration.
+//! Values are persisted, changing one is a migration.
 
 use serde::{Deserialize, Serialize};
 

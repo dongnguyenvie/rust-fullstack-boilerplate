@@ -1,4 +1,4 @@
-//! `PgStore` and `PgDataExports` on a goose-migrated Postgres (RB-3.10, ENG-593):
+//! `PgStore` and `PgDataExports` on a Postgres migrated by `rb_bin_cli migrate` (RB-3.10, ENG-593):
 //! `TEST_DATABASE_URL`; skipped when it is not set.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]

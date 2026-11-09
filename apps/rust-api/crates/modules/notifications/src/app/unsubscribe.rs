@@ -3,7 +3,7 @@
 //! changes nothing.
 //!
 //! Token: `base64url(userId).base64url(HMAC-SHA256(userId))`, unpadded, no expiry, signed with
-//! `MARKETING_UNSUBSCRIBE_SECRET`: a link mailed by the Go API verifies here and the reverse.
+//! `MARKETING_UNSUBSCRIBE_SECRET`: a link mailed earlier keeps verifying.
 
 use std::time::Duration;
 
@@ -130,7 +130,7 @@ mod tests {
 
     #[test]
     fn unsubscribe_go_vector() {
-        // the token a Go API mailed verifies here, and ours is the same string
+        // a token mailed earlier verifies here, and ours is the same string
         assert_eq!(
             verify_unsubscribe_token(GO_KEY, GO_TOKEN).as_deref(),
             Some(GO_USER)

@@ -1,4 +1,4 @@
-//! Staff accounts, sessions and the sign-in rules (Go `apps/api/module/admin/model`, ACC-80..85).
+//! Staff accounts, sessions and the sign-in rules (ACC-80..85).
 //! No IO: the TOTP maths, the secrets and the errors are pure functions.
 
 pub mod errors;

@@ -1,6 +1,7 @@
 //! HTTP tests of the 34 users and auth operations (RB-3.10): the real modules on the memory
-//! drivers and a goose-migrated Postgres (`TEST_DATABASE_URL`, skipped when unset), driven in
-//! process through tower `oneshot`. Success shapes, problem codes and guard refusals.
+//! drivers and a Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped when
+//! unset), driven in process through tower `oneshot`. Success shapes, problem codes and guard
+//! refusals.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

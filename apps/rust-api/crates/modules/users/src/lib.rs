@@ -1,5 +1,5 @@
 //! `rb_mod_users`: the member's own account (`me`, onboarding, locale), the member directory and
-//! the [`AuthMembersProvider`] the auth module signs in through. Port of Go `apps/api/module/users`
+//! the [`AuthMembersProvider`] the auth module signs in through
 //! (RB-3.2); lifecycle (RB-3.7) and data export (RB-3.8); identities come with RB-3.6.
 //!
 //! Layout every module follows (RB-1 Design):

@@ -1,5 +1,5 @@
 //! `rb_kernel_config`: the whole environment read once into typed structs, one per group, with the
-//! variable names and defaults of `apps/api/.env.example` (RB-1 Design, ENG-73..78, ENG-405,
+//! variable names and defaults of `apps/rust-api/.env.example` (RB-1 Design, ENG-73..78, ENG-405,
 //! ENG-488, ENG-569, ENG-576). There is no global: `Config::load()` returns the value and the
 //! caller passes it down.
 

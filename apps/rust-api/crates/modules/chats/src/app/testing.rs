@@ -1,8 +1,8 @@
 //! The `UseCases` harness of the unit tests (RB-7.16): an in-memory repository and fake consumers,
 //! a fixed clock, a recording announcer and event publisher. A use case that opens a transaction
-//! needs a real connection (`TEST_DATABASE_URL`, a goose-migrated Postgres): the fake repository
-//! ignores it, so [`Harness::with_db`] skips when it is unset; [`Harness::pg`] swaps in `PgChats`
-//! and the Postgres outbox for the integration tests.
+//! needs a real connection (`TEST_DATABASE_URL`, a Postgres migrated by `rb_bin_cli migrate`): the
+//! fake repository ignores it, so [`Harness::with_db`] skips when it is unset; [`Harness::pg`]
+//! swaps in `PgChats` and the Postgres outbox for the integration tests.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::{HashMap, HashSet};

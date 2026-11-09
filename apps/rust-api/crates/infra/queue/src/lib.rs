@@ -210,7 +210,7 @@ impl QueueService {
         }
     }
 
-    /// Connects the driver. Postgres expects the apalis tables to exist (created by a goose
+    /// Connects the driver. Postgres expects the apalis tables to exist (created by a SQL
     /// migration, ENG-593); redis needs `REDIS_URL`.
     pub async fn connect(driver: QueueDriver) -> Result<Self, QueueError> {
         let backend: Arc<dyn Backend> = match driver {
@@ -332,7 +332,7 @@ impl Workers {
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     //! The driver suite: every case runs on memory, and on Redis and Postgres when `REDIS_URL` /
-    //! `DATABASE_URL` are set (the Postgres schema comes from the goose migrations, apalis
+    //! `DATABASE_URL` are set (the Postgres schema comes from the SQL migrations, apalis
     //! included). Postgres jobs share one namespace, so those tests run one at a time on a
     //! cleaned table; Redis tests get a key prefix of their own.
 
@@ -375,7 +375,7 @@ mod tests {
                     sqlx::query("DELETE FROM apalis.jobs WHERE job_type = 'rb.jobs'")
                         .execute(&pool)
                         .await
-                        .expect("apalis.jobs exists: run the goose migrations");
+                        .expect("apalis.jobs exists: run `rb_bin_cli migrate`");
                 }
                 _ => unreachable!(),
             }

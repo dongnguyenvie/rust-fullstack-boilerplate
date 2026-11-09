@@ -17,7 +17,7 @@
 //! Delivery is at least once and once per deployment, in no promised order, so listeners are
 //! idempotent. Domain events never travel on `pubsub` (ENG-36).
 //!
-//! Drivers: [`PostgresOutbox`] (feature `postgres`, the `outbox_events` table of the goose
+//! Drivers: [`PostgresOutbox`] (feature `postgres`, the `outbox_events` table of the
 //! migration `20261031132448_events_outbox.sql`, ENG-593) and [`MemoryOutbox`] (tests; it does
 //! not join the transaction).
 //!

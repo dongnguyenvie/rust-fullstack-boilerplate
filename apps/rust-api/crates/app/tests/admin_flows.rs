@@ -1,7 +1,7 @@
-//! Flow tests of RB-4.7 on the booted app (memory drivers, goose-migrated Postgres through
-//! `TEST_DATABASE_URL`, skipped when unset): sign-in with a Go-hashed password, the metrics jobs
-//! against `daily_metrics`, and the audit rows' transaction. The HTTP matrix lives in
-//! `admin_http.rs`; the shared harness in `admin_common`.
+//! Flow tests of RB-4.7 on the booted app (memory drivers, a Postgres migrated by
+//! `rb_bin_cli migrate` through `TEST_DATABASE_URL`, skipped when unset): sign-in with a stored
+//! Argon2id hash, the metrics jobs against `daily_metrics`, and the audit rows' transaction. The
+//! HTTP matrix lives in `admin_http.rs`; the shared harness in `admin_common`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -27,14 +27,15 @@ macro_rules! app {
         match app().await {
             Some(a) => a,
             None => {
-                eprintln!("skipped: set TEST_DATABASE_URL (a goose-migrated Postgres)");
+                eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");
                 return;
             }
         }
     };
 }
 
-/// Argon2id hash `Correct-Horse-Battery-1` made by the Go hasher (`apps/api`, default params).
+/// Argon2id hash `Correct-Horse-Battery-1` with the default Argon2id params, a fixed hash kept to
+/// check that stored hashes keep verifying.
 const GO_HASH: &str = "$argon2id$v=19$m=65536,t=3,p=4$Vs+oLV1XgF/C5cm1Du6sJA$0f7M9JMau98G4hSWpjTQTw5yljj/h4zg45lT97wHsgg";
 
 #[tokio::test]

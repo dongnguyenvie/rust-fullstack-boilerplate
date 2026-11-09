@@ -95,7 +95,7 @@ impl ObjectStore for S3Store {
         size: u64,
         ttl: Duration,
     ) -> StorageResult<PutRequest> {
-        // Content-Type and Content-Length are signed, like the Go API: a body of another size or
+        // Content-Type and Content-Length are signed: a body of another size or
         // type is rejected by the store.
         let req = self
             .client

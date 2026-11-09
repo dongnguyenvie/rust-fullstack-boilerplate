@@ -1,5 +1,5 @@
 //! One typed struct per group of variables; names and defaults are those of
-//! `apps/api/.env.example` and the Go `internal/config`.
+//! `apps/rust-api/.env.example`.
 
 use std::time::Duration;
 
@@ -8,7 +8,7 @@ use crate::{Reader, Secret};
 type Sec = Option<Secret<String>>;
 
 /// Component driver (CACHE_DRIVER, PUBSUB_DRIVER, QUEUE_DRIVER). `Postgres` is accepted by
-/// QUEUE_DRIVER only (apalis-sql on the app database; the tables come from a goose migration).
+/// QUEUE_DRIVER only (apalis-sql on the app database; the tables come from a SQL migration).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Driver {
     #[default]
@@ -243,7 +243,7 @@ impl Db {
         Self {
             url: Secret::new(r.string(
                 "DATABASE_URL",
-                "postgresql://user:password@localhost:5432/go_ts_boilerplate?sslmode=disable",
+                "postgresql://user:password@localhost:5432/boilerplate?sslmode=disable",
             )),
             statement_timeout: r.millis("DB_STATEMENT_TIMEOUT_MS", 10_000),
             max_open_conns: r.parse("DB_MAX_OPEN_CONNS", "20"),

@@ -1,4 +1,4 @@
-//! The use cases of the admin module, one per file (Go `apps/api/module/admin/biz`). [`UseCases`]
+//! The use cases of the admin module, one per file. [`UseCases`]
 //! holds what they share; the sign-in steps share the helpers in `shared.rs`; the storage they
 //! need is the [`Repository`] trait, so a use case never sees sqlx.
 

@@ -1,7 +1,7 @@
 //! Flow tests of files, support and notifications (RB-5.7): uploads and their cleanup, the email
 //! webhooks, support mail, campaigns, push delivery and the listeners. The real modules on a
-//! goose-migrated Postgres (`TEST_DATABASE_URL`, skipped when unset), the object store, the push
-//! sender and the mailer replaced by the testkit doubles, driven in process.
+//! Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped when unset), the object
+//! store, the push sender and the mailer replaced by the testkit doubles, driven in process.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 

@@ -1,6 +1,6 @@
 //! Error codes: the strings of `packages/core` `ErrorCode` (ENG-52, ENG-574, ENG-585) plus the
-//! transport codes of the HTTP layer. Same names and values as `apps/api/common/apperror/codes.go`;
-//! `check:enums` (RB-1.17) compares them with `packages/core`.
+//! transport codes of the HTTP layer. `check:enums` (RB-1.17) compares them with
+//! `packages/core`.
 
 // ---- Transport: produced by the HTTP layer itself, not by a module (not in packages/core yet).
 /// `INTERNAL`.

@@ -1,6 +1,6 @@
 //! `rb_mod_appconfig`: the reference module (RB-1.16): the public reads `appStatus`,
-//! `legalDocumentVersions` and `legalDocument`, and the [`LegalProvider`] other modules consume through `rb_mod_appconfig_port`. Port of Go
-//! `apps/api/module/appconfig`, with the staff operations (app settings, legal documents).
+//! `legalDocumentVersions` and `legalDocument`, and the [`LegalProvider`] other modules consume
+//! through `rb_mod_appconfig_port`, with the staff operations (app settings, legal documents).
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

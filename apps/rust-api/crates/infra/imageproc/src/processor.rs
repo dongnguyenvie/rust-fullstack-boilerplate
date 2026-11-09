@@ -161,7 +161,7 @@ impl Processor for ImageRsProcessor {
                 "image/jpeg"
             }
             Format::Webp => {
-                // Lossy, like the Go API (default quality 90).
+                // Lossy (default quality 90).
                 let rgba = img.to_rgba8();
                 let enc = webp::Encoder::from_rgba(rgba.as_raw(), width, height);
                 out.extend_from_slice(&enc.encode(f32::from(quality)));
