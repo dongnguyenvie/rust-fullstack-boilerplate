@@ -1,5 +1,5 @@
-//! The `pageInfo` of every page (Go `PageInfo`, ENG-61): one schema, so the contract names it once
-//! and no module repeats it (`check:schema-names`).
+//! The `pageInfo` of every page (ENG-61): one schema, so the contract names it once and no module
+//! repeats it (`check:schema-names`).
 
 use rb_kernel_core::PageInfo;
 use serde::Serialize;

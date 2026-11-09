@@ -1,6 +1,6 @@
-//! What the users module needs from the auth module (Go `port.Accounts` and `port.UsersReads`):
-//! sessions, restore token and the Apple grant (ENG-567, ENG-583). `rb_app` adapts the provider of
-//! `rb_mod_auth` to it in `adapters/users_auth.rs`; RB-3.6 extends it with the identity calls.
+//! What the users module needs from the auth module: sessions, restore token and the Apple grant
+//! (ENG-567, ENG-583). `rb_app` adapts the provider of `rb_mod_auth` to it in
+//! `adapters/users_auth.rs`; RB-3.6 extends it with the identity calls.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

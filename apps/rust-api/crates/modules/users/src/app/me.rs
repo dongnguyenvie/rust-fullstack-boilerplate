@@ -5,7 +5,7 @@ use rb_kernel_core::enums::MemberStatus;
 use super::UseCases;
 use crate::domain::{OnboardingStatus, User, contact_email, not_found, onboarding_status};
 
-/// The signed-in member's own account (Go `biz.Me`).
+/// The signed-in member's own account.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Me {
     pub id: String,

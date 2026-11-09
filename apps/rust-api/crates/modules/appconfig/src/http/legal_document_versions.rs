@@ -15,7 +15,7 @@ use crate::app::UseCases;
 #[serde(deny_unknown_fields)]
 #[serde(rename_all = "camelCase")]
 pub struct Version {
-    // A plain string, as in the Go contract.
+    // A plain string in the contract.
     #[serde(rename = "type")]
     #[schema(value_type = String)]
     doc_type: LegalType,
@@ -28,7 +28,7 @@ pub struct Version {
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LegalDocumentVersionsOutputBody {
-    // Nullable in the Go contract; the handler always sends a list (`[]` when empty), as Go does.
+    // Nullable in the contract; the handler always sends a list (`[]` when empty).
     #[schema(required = true)]
     versions: Option<Vec<Version>>,
 }

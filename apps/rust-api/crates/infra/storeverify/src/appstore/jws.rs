@@ -1,6 +1,6 @@
-//! Apple compact JWS check (Go `appstore/jws.go`): ES256, an x5c chain of leaf, intermediate and
-//! root where the root is one of the configured roots, the Apple marker extensions, the chain
-//! signatures and validity at `now`, then the payload signature.
+//! Apple compact JWS check: ES256, an x5c chain of leaf, intermediate and root where the root is
+//! one of the configured roots, the Apple marker extensions, the chain signatures and validity at
+//! `now`, then the payload signature.
 
 use base64::Engine;
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
@@ -97,9 +97,9 @@ fn has_extension(c: &X509Certificate<'_>, oid: &str) -> bool {
     c.extensions().iter().any(|e| e.oid.to_id_string() == oid)
 }
 
-/// Go `leaf.Verify` with the root pool and the intermediate: names chain, issuers are CAs, every
+/// Verifies the leaf with the root pool and the intermediate: names chain, issuers are CAs, every
 /// certificate is valid at `now`, each one is signed by the next (the root by itself). Key usages
-/// are not restricted (Go `ExtKeyUsageAny`).
+/// are not restricted.
 fn verify_chain(
     leaf: &X509Certificate<'_>,
     intermediate: &X509Certificate<'_>,
@@ -131,7 +131,7 @@ fn verify_chain(
     Ok(())
 }
 
-/// Decodes the APP_STORE_ROOT_CERTS values (DER, base64; Go `parseRoots`).
+/// Decodes the APP_STORE_ROOT_CERTS values (DER, base64).
 pub(super) fn parse_roots(values: &[String]) -> Result<Vec<Root>, String> {
     let mut roots = Vec::new();
     for v in values.iter().map(|v| v.trim()).filter(|v| !v.is_empty()) {

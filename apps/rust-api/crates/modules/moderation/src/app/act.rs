@@ -1,5 +1,5 @@
-//! `Act`: a moderator's decision on a member (Go `biz/act.go`, MOD-16..22). The action, the status
-//! change, the ban entries, the audit row and `moderation.actionTaken` commit together.
+//! `Act`: a moderator's decision on a member (MOD-16..22). The action, the status change, the ban
+//! entries, the audit row and `moderation.actionTaken` commit together.
 
 use chrono::{DateTime, Duration, Utc};
 use rb_infra_queue::{EnqueueOptions, QueueExt};

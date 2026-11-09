@@ -1,4 +1,4 @@
-/// The `major.minor.patch` prefix of `v` (after trimming), any suffix ignored (Go `parseVersion`).
+/// The `major.minor.patch` prefix of `v` (after trimming), any suffix ignored.
 fn parse(v: &str) -> Option<[u64; 3]> {
     let mut rest = v.trim();
     let mut out = [0u64; 3];

@@ -1,4 +1,4 @@
-//! `admin.metrics-daily` (Go `biz/metrics_daily.go`, ADM-41).
+//! `admin.metrics-daily` (ADM-41).
 
 use rb_infra_queue::{JobError, JobResult};
 

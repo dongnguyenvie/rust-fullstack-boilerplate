@@ -1,4 +1,4 @@
-//! `adminSignIn`: `POST /v1/admin/auth/sign-in`, public, 10 per minute per IP (Go `h.signIn`).
+//! `adminSignIn`: `POST /v1/admin/auth/sign-in`, public, 10 per minute per IP.
 
 use std::sync::Arc;
 

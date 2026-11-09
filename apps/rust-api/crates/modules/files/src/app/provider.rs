@@ -1,5 +1,5 @@
-//! The provider other modules consume through `rb_mod_files_port` (Go `port.Files`); `rb_app`
-//! adapts it to each consumer's own trait (ENG-583).
+//! The provider other modules consume through `rb_mod_files_port`; `rb_app` adapts it to each
+//! consumer's own trait (ENG-583).
 
 use std::sync::Arc;
 use std::time::Duration;

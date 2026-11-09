@@ -1,5 +1,5 @@
-//! The member detail page: one entry per section, loaded from the module that owns it (Go
-//! `biz/get_user_detail.go`). The consumer traits are in `search_users.rs`.
+//! The member detail page: one entry per section, loaded from the module that owns it. The consumer
+//! traits are in `search_users.rs`.
 
 use std::collections::BTreeMap;
 

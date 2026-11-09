@@ -1,7 +1,6 @@
-//! `rb_mod_admin` reads members for the console search and detail (ENG-583, Go
-//! `adapters_admin.go`): one slot per providing module. The users module provides the directory
-//! and the account / member / sessions sections; photos, moderation, chats and subscriptions
-//! provide the rest.
+//! `rb_mod_admin` reads members for the console search and detail (ENG-583): one slot per providing
+//! module. The users module provides the directory and the account / member / sessions sections;
+//! photos, moderation, chats and subscriptions provide the rest.
 
 use std::sync::Arc;
 
@@ -145,7 +144,7 @@ impl DetailSection for ReportsSection {
     }
 }
 
-/// The "chat" section: the member's chat activity (Go `chats/port.Section`).
+/// The "chat" section: the member's chat activity.
 struct ChatSection(Arc<ChatsProvider>);
 
 #[async_trait]
@@ -168,7 +167,7 @@ impl DetailSection for ChatSection {
     }
 }
 
-/// The `photos` section (Go `photosport.Section`): the gallery with signed URLs, removed ones included.
+/// The `photos` section: the gallery with signed URLs, removed ones included.
 struct PhotosSection(Arc<rb_mod_photos::PhotosProvider>);
 
 #[async_trait]
@@ -187,7 +186,7 @@ impl DetailSection for PhotosSection {
     }
 }
 
-/// The `subscription` section (Go `subscriptionsport.Section`): plan, expiry and status.
+/// The `subscription` section: plan, expiry and status.
 struct SubscriptionSection(SubscriptionsProvider);
 
 #[async_trait]

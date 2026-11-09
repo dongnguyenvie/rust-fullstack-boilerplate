@@ -37,7 +37,7 @@ impl From<Me> for MeBody {
             id: m.id,
             email: m.email,
             role: m.role,
-            // Go sends `null` for a role without permissions (a nil slice).
+            // `null` for a role without permissions.
             permissions: (!m.permissions.is_empty()).then_some(m.permissions),
             totp_enabled: m.totp_enabled,
             must_change_password: m.must_change_password,
@@ -88,7 +88,7 @@ impl OkBody {
     }
 }
 
-/// The caller of the request as audit rows store it (Go `actorMeta`).
+/// The caller of the request as audit rows store it.
 pub fn caller(ctx: &RequestContext) -> Caller {
     Caller {
         ip: ctx.client.ip.clone(),
@@ -98,7 +98,7 @@ pub fn caller(ctx: &RequestContext) -> Caller {
 }
 
 /// A 429 `RATE_LIMITED` with `Retry-After` in whole seconds, rounded up, when `key` is spent for
-/// the caller's IP (Go `h.limit`, `middleware.RateLimit`).
+/// the caller's IP.
 pub async fn limited(cases: &UseCases, key: RateKey, ctx: &RequestContext) -> Option<Response> {
     let wait = cases.retry_after(key, &ctx.client.ip).await?;
     let mut res = HttpError(AppError::rate_limited()).into_response();
@@ -141,8 +141,8 @@ pub fn check_len(
     Ok(())
 }
 
-/// A 422 when `value` is not an address, as huma answers `format: email` (Go `net/mail`); a
-/// best-effort check: one `@` with text on both sides and no whitespace.
+/// A 422 when `value` is not an address, as huma answers `format: email`; a best-effort check: one
+/// `@` with text on both sides and no whitespace.
 pub fn check_email(location: &str, value: &str) -> Result<(), AppError> {
     let ok = match value.trim().rsplit_once('@') {
         Some((local, domain)) => {
@@ -156,8 +156,8 @@ pub fn check_email(location: &str, value: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The signed-in staff account, also while it must still change its password (Go
-/// `allowTemporary`: me, sign-out and change-password).
+/// The signed-in staff account, also while it must still change its password (me, sign-out and
+/// change-password).
 pub struct SignedIn(pub StaffToken);
 
 impl FromRequestParts<Arc<UseCases>> for SignedIn {

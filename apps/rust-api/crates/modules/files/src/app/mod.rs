@@ -27,7 +27,7 @@ use rb_kernel_http::{GuardState, Guards};
 use crate::domain::File;
 use crate::domain::errors::file_not_found;
 
-/// The `files` table (Go `storage/files.go`). `conn` is the pool or the open transaction.
+/// The `files` table. `conn` is the pool or the open transaction.
 #[async_trait]
 pub trait Repository: Send + Sync {
     async fn create(&self, conn: Conn<'_>, f: &File) -> Result<(), DbError>;
@@ -115,7 +115,7 @@ impl UseCases {
         }
     }
 
-    /// The public URL of a public file, empty otherwise (Go `biz.PublicURL`).
+    /// The public URL of a public file, empty otherwise.
     pub fn public_url_of(&self, f: &File) -> String {
         let base = self.public_url.trim_end_matches('/');
         if !f.is_public || base.is_empty() {
@@ -129,7 +129,7 @@ impl UseCases {
         }
     }
 
-    /// The file when `user_id` owns it, else 404 (Go `owned`).
+    /// The file when `user_id` owns it, else 404.
     async fn owned(&self, id: &str, user_id: &str) -> Result<File, AppError> {
         if !rb_kernel_core::ids::valid(id) || !rb_kernel_core::ids::valid(user_id) {
             return Err(file_not_found());

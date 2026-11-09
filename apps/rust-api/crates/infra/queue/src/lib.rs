@@ -172,7 +172,7 @@ pub enum QueueDriver {
 /// Worker settings of one process.
 #[derive(Debug, Clone, Copy)]
 pub struct WorkerConfig {
-    /// Jobs this process runs at once (default 4, as Go).
+    /// Jobs this process runs at once (default 4).
     pub concurrency: usize,
     /// How long [`Workers::shutdown`] waits for running jobs before it cancels them
     /// (`SHUTDOWN_TIMEOUT_MS`).

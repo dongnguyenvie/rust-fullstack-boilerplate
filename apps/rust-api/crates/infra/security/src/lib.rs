@@ -68,7 +68,7 @@ mod tests {
     fn jwt_interoperates_with_go() {
         let f = go();
         let p = JwtProvider::new(&field(&f, "privateKeyB64"), &field(&f, "publicKeyB64")).unwrap();
-        // Go -> Rust
+        // former Go API -> Rust
         let c = p.parse(&field(&f, "token"), AUDIENCE_MEMBER).unwrap();
         assert_eq!(c.subject, "user-123");
         assert_eq!(c.session_id, "sess-456");
@@ -78,7 +78,8 @@ mod tests {
         let a = p.parse(&field(&f, "adminToken"), AUDIENCE_ADMIN).unwrap();
         assert_eq!(a.subject, "admin-1");
         assert_eq!(a.session_id, "");
-        // Rust -> Rust and the wire shape Go reads (aud array, iss, sid omitted when empty)
+        // Rust -> Rust and the wire shape the former Go API reads (aud array, iss, sid omitted when
+        // empty)
         let t = p
             .issue(Claims::new("u1", "s1", AUDIENCE_MEMBER), Duration::hours(1))
             .unwrap();
@@ -110,7 +111,7 @@ mod tests {
         )
         .unwrap();
         assert!(payload.get("sid").is_none());
-        // Rust -> Go: artifacts for the one-off Go verifier, signed with the Go key.
+        // Rust -> former Go API: artifacts for a one-off verifier, signed with the fixture key.
         let long = p
             .issue(
                 Claims {
@@ -139,7 +140,7 @@ mod tests {
             p.parse(&tok, AUDIENCE_ADMIN),
             Err(TokenError::Invalid)
         ));
-        // wrong issuer: re-sign with the Go key but another iss
+        // wrong issuer: re-sign with the fixture key but another iss
         let other_key = generate_key_pair().unwrap();
         let other = JwtProvider::new(&other_key.private_b64, &other_key.public_b64).unwrap();
         let foreign = other
@@ -250,10 +251,10 @@ mod tests {
         let f = go();
         let h = Argon2idHasher::default();
         let pw = field(&f, "password");
-        // Go -> Rust, default and light costs
+        // former Go API -> Rust, default and light costs
         assert!(h.verify(&pw, &field(&f, "hash")).unwrap());
         assert!(h.verify(&pw, &field(&f, "hashLight")).unwrap());
-        // Rust -> Rust and the PHC shape Go reads
+        // Rust -> Rust and the PHC shape the former Go API reads
         let mine = h.hash(&pw).unwrap();
         assert!(
             mine.starts_with("$argon2id$v=19$m=65536,t=3,p=4$"),

@@ -39,8 +39,7 @@ use rb_mod_users_port::support::SupportMember;
 
 use crate::domain::{ListFilter, Request, SUBMIT_LIMIT, SUBMIT_WINDOW};
 
-/// The `support_requests` table (Go `storage/support_requests.go`). `conn` is the pool or the open
-/// transaction.
+/// The `support_requests` table. `conn` is the pool or the open transaction.
 #[async_trait]
 pub trait Repository: Send + Sync {
     async fn create(&self, conn: Conn<'_>, r: &Request) -> Result<(), DbError>;
@@ -146,7 +145,7 @@ impl UseCases {
     }
 
     /// The member of an `Authorization` header when it carries a valid access token, else `None`:
-    /// the website form is anonymous (Go `optionalMember`).
+    /// the website form is anonymous.
     pub async fn optional_member(&self, authorization: Option<&str>) -> Option<String> {
         authorization?;
         self.guards
@@ -181,8 +180,7 @@ impl UseCases {
         }
     }
 
-    /// Refuses with 403 `PERMISSION_REQUIRED` unless the staff role grants `permission` (Go
-    /// `RequirePermission`).
+    /// Refuses with 403 `PERMISSION_REQUIRED` unless the staff role grants `permission`.
     pub fn require(
         &self,
         admin: &AdminPrincipal,

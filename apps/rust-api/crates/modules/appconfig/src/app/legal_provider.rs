@@ -8,7 +8,7 @@ use rb_mod_appconfig_port::ConsentVersions;
 
 use super::UseCases;
 
-/// Gives the legal document versions a member must accept (Go `port.Legal`).
+/// Gives the legal document versions a member must accept.
 pub struct LegalProvider {
     cases: Arc<UseCases>,
 }

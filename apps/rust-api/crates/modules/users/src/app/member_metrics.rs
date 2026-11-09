@@ -1,5 +1,5 @@
-//! The member counts of the dashboard metrics (Go `biz/member_metrics.go`, ADM-40..42). The
-//! platform split is auth's; `rb_app` composes both in the admin metric source.
+//! The member counts of the dashboard metrics (ADM-40..42). The platform split is auth's; `rb_app`
+//! composes both in the admin metric source.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;

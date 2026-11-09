@@ -1,6 +1,5 @@
-//! `rb_infra_push`: push sender trait with an Expo driver (feature `expo`, reqwest, like Go
-//! `component/push/expo`) and a log driver for offline runs and tests. Building a request sends
-//! nothing.
+//! `rb_infra_push`: push sender trait with an Expo driver (feature `expo`, reqwest) and a log
+//! driver for offline runs and tests. Building a request sends nothing.
 
 #[cfg(feature = "expo")]
 mod expo;

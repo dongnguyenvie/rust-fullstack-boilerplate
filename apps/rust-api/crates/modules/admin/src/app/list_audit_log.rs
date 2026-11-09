@@ -1,5 +1,4 @@
-//! `adminAuditLog` (Go `biz/list_audit_log.go`, `storage/audit_events.go`): the append-only log,
-//! newest first (MOD-26: nothing here updates or deletes).
+//! `adminAuditLog`: the append-only log, newest first (MOD-26: nothing here updates or deletes).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -10,7 +9,7 @@ use serde_json::Value;
 
 use super::UseCases;
 
-/// Narrows the audit log (Go `AuditFilter`).
+/// Narrows the audit log.
 #[derive(Debug, Clone, Default)]
 pub struct AuditFilter {
     pub actor_id: Option<String>,
@@ -20,7 +19,7 @@ pub struct AuditFilter {
     pub to: Option<DateTime<Utc>>,
 }
 
-/// A log row with the actor's email (Go `AuditRow`).
+/// A log row with the actor's email.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AuditRow {
     pub id: String,
@@ -51,7 +50,7 @@ pub trait AuditLogRepository: Send + Sync {
 
 #[derive(Debug, Serialize, Deserialize)]
 struct Cursor {
-    /// Go encodes the keyset struct without tags, so the key is `ID`.
+    /// The keyset key in the cursor is `ID`.
     #[serde(rename = "ID")]
     id: String,
 }

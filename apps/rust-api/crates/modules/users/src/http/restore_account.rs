@@ -1,5 +1,5 @@
-//! `restoreAccount`: `POST /v1/account-restores`, public and rate limited per client address
-//! (Go `restoreRule`, 10 per 10 minutes).
+//! `restoreAccount`: `POST /v1/account-restores`, public and rate limited per client address (10
+//! per 10 minutes).
 
 use std::sync::Arc;
 

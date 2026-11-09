@@ -1,6 +1,5 @@
-//! The Apple grant of an identity (Go `biz/apple_grants.go`, `store_apple_grant.go`,
-//! `revoke_apple_grant.go`, ACC-17, ACC-63): the exchanged refresh token is stored encrypted on the
-//! member's Apple identity and revoked when the account is deleted.
+//! The Apple grant of an identity (ACC-17, ACC-63): the exchanged refresh token is stored encrypted
+//! on the member's Apple identity and revoked when the account is deleted.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -11,7 +10,7 @@ use rb_mod_auth_port::VerifiedIdentity;
 use super::{AccountsProvider, UseCases};
 use rb_kernel_core::enums::FacebookTokenKind;
 
-/// The `identities` column pair of the grant (Go `biz.AppleGrantStore`).
+/// The `identities` column pair of the grant.
 #[async_trait]
 pub trait AppleGrantStore: Send + Sync {
     /// Sets `refresh_token_enc` and `client_id` on the Apple identity of `subject`.
@@ -27,7 +26,7 @@ pub trait AppleGrantStore: Send + Sync {
 
 impl UseCases {
     /// Exchanges the sign-in authorization code and stores the grant; best effort, failures are
-    /// logged (Go `appleGrant`).
+    /// logged.
     pub async fn store_apple_grant(
         &self,
         subject: &str,
@@ -52,7 +51,7 @@ impl UseCases {
         }
     }
 
-    /// Gives a stored grant back to Apple (Go `RevokeAppleGrant`); an error asks for a retry.
+    /// Gives a stored grant back to Apple; an error asks for a retry.
     pub async fn revoke_apple_grant(
         &self,
         refresh_token_enc: &str,

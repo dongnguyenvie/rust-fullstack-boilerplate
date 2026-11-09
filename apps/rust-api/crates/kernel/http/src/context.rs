@@ -1,5 +1,5 @@
-//! [`RequestContext`]: the request id and the client of a request, the Go `middleware.RequestContext`
-//! and `common/reqctx`. Handlers take it as an extractor; use cases receive the plain values.
+//! [`RequestContext`]: the request id and the client of a request.
+//! Handlers take it as an extractor; use cases receive the plain values.
 
 use std::convert::Infallible;
 use std::net::{IpAddr, SocketAddr};
@@ -53,7 +53,7 @@ pub(crate) struct ContextSettings {
 }
 
 /// Outermost middleware: sets the [`RequestContext`], echoes `X-Request-Id`, renders every problem
-/// body with its `requestId` and logs a 5xx with its cause (Go `problem.From`).
+/// body with its `requestId` and logs a 5xx with its cause.
 pub(crate) async fn request_context(
     State(settings): State<ContextSettings>,
     mut req: Request,
@@ -99,7 +99,7 @@ pub(crate) async fn request_context(
     res
 }
 
-/// `^[A-Za-z0-9._-]{1,128}$`, the Go `validRequestID`.
+/// `^[A-Za-z0-9._-]{1,128}$`.
 pub(crate) fn valid_request_id(id: &str) -> bool {
     (1..=128).contains(&id.len())
         && id
@@ -108,7 +108,7 @@ pub(crate) fn valid_request_id(id: &str) -> bool {
 }
 
 /// The address `hops` entries from the right of `X-Forwarded-For` (hops 0 or no header: the
-/// peer), the Go `middleware.ClientIP`. Never trust more hops than there are proxies.
+/// peer). Never trust more hops than there are proxies.
 pub fn client_ip(peer: &str, forwarded_for: &str, hops: u32) -> String {
     if hops == 0 || forwarded_for.is_empty() {
         return peer.to_owned();

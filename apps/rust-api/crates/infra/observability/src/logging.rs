@@ -1,4 +1,4 @@
-//! Logs: `tracing-subscriber` to stdout (Go `NewLogger`: JSON handler at `LOG_LEVEL`).
+//! Logs: `tracing-subscriber` to stdout (JSON handler at `LOG_LEVEL`).
 
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::fmt;
@@ -17,7 +17,7 @@ pub enum LogFormat {
 /// What `LOG_LEVEL` and the environment ask for.
 #[derive(Debug, Clone)]
 pub struct LogOptions {
-    /// `debug`, `info`, `warn` or `error`; anything else is `info`, as Go.
+    /// `debug`, `info`, `warn` or `error`; anything else is `info`.
     pub level: String,
     pub format: LogFormat,
 }

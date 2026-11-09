@@ -1,4 +1,4 @@
-//! Entities and rules of the chats module (no IO). Go `model/`.
+//! Entities and rules of the chats module (no IO).
 
 pub mod errors;
 pub mod jobs;

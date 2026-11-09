@@ -5,8 +5,8 @@
 //! [`PostgresAuditWriter`] (the `admin_audit_events` table) and [`MemoryAuditWriter`] (tests,
 //! OpenAPI dump: records the event, touches no database).
 //!
-//! The actor IP and user agent are hashed (SHA-256 hex, as Go) and never stored raw; before/after
-//! states are redacted by the caller.
+//! The actor IP and user agent are hashed (SHA-256 hex) and never stored raw; before/after states
+//! are redacted by the caller.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -27,7 +27,7 @@ pub struct AuditEvent {
     pub entity_type: String,
     pub entity_id: Option<String>,
     pub target_user_id: Option<Uuid>,
-    /// The request id of the call (the Go writer read it from the context; here the caller sets it).
+    /// The request id of the call (the caller sets it).
     pub request_id: Option<String>,
     pub before_state: Option<serde_json::Value>,
     pub after_state: Option<serde_json::Value>,
@@ -296,7 +296,7 @@ mod tests {
     #[tokio::test]
     async fn rows_match_go_shape() {
         let Some(db) = db().await else { return };
-        // the columns the Rust writer fills are exactly the Go table's columns
+        // the columns the Rust writer fills are exactly the table's columns
         let cols: Vec<String> = sqlx::query_scalar(
             "SELECT column_name FROM information_schema.columns \
              WHERE table_name = 'admin_audit_events' ORDER BY ordinal_position",
@@ -321,7 +321,7 @@ mod tests {
                 "created_at"
             ]
         );
-        // a Go-style row (only the NOT NULL columns, the rest NULL / default) and a Rust row read
+        // a minimal row (only the NOT NULL columns, the rest NULL / default) and a Rust row read
         // back through the same query
         let go = format!("t-go-{}", Uuid::now_v7());
         sqlx::query(

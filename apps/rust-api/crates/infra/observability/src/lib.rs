@@ -1,5 +1,5 @@
-//! `rb_infra_observability`: logs, error tracking and product analytics, Go
-//! `component/observability` (RB-1 Design, *Libraries*).
+//! `rb_infra_observability`: logs, error tracking and product analytics (RB-1
+//! Design, *Libraries*).
 //!
 //! - [`logging`]: `tracing-subscriber`, JSON in production and pretty elsewhere, level from
 //!   `LOG_LEVEL` (`RUST_LOG` directives win when set).

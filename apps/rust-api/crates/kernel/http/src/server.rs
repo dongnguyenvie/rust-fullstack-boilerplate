@@ -1,8 +1,7 @@
-//! [`serve`]: the HTTP server and the HTTP steps of the ENG-575 shutdown (Go `app.Run` and
-//! `app.shutdown`). On the signal `/readyz` turns 503, the server keeps serving for
-//! `SHUTDOWN_DRAIN_MS`, then the graceful shutdown gets 40 % of what is left of
-//! `SHUTDOWN_TIMEOUT_MS`. The deadline is returned so `rb_app` runs the later steps (hub, queue,
-//! the other components) inside the same budget.
+//! [`serve`]: the HTTP server and the HTTP steps of the ENG-575 shutdown. On the signal `/readyz`
+//! turns 503, the server keeps serving for `SHUTDOWN_DRAIN_MS`, then the graceful shutdown gets 40
+//! % of what is left of `SHUTDOWN_TIMEOUT_MS`. The deadline is returned so `rb_app` runs the later
+//! steps (hub, queue, the other components) inside the same budget.
 
 use std::future::Future;
 use std::time::Duration;
@@ -23,7 +22,7 @@ use tower::ServiceExt;
 
 use crate::health::Readiness;
 
-/// Share of what is left after the drain that HTTP (and the realtime hub) get (Go `httpShare`).
+/// Share of what is left after the drain that HTTP (and the realtime hub) get.
 pub const HTTP_SHARE: f64 = 0.4;
 
 /// `SHUTDOWN_TIMEOUT_MS` and `SHUTDOWN_DRAIN_MS`.
@@ -73,11 +72,10 @@ pub async fn shutdown_signal() {
     }
 }
 
-/// Time a client has to send the request head, also bounding an idle keep-alive wait (Go
-/// `readHeaderTimeout`, ENG-575).
+/// Time a client has to send the request head, also bounding an idle keep-alive wait (ENG-575).
 pub const READ_HEADER_TIMEOUT: Duration = Duration::from_secs(5);
 
-/// Idle HTTP/2 connections are pinged every half of Go's `idleTimeout` (120 s) and dropped when
+/// Idle HTTP/2 connections are pinged every half of the idle timeout (120 s) and dropped when
 /// the ping goes unanswered for the other half.
 pub const IDLE_TIMEOUT: Duration = Duration::from_secs(120);
 

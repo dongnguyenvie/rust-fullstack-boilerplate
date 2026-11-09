@@ -15,7 +15,7 @@ pub struct SendMessageInput {
     pub photo_upload_id: Option<String>,
 }
 
-/// Characters of a text kept in the push payload (Go `PushPreviewMax`).
+/// Characters of a text kept in the push payload.
 const PREVIEW_MAX: usize = 80;
 
 fn preview(text: &str) -> String {

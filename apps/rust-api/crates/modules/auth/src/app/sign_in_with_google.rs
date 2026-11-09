@@ -6,8 +6,7 @@ use super::UseCases;
 use super::sign_in::{SignInContext, VerifiedSignIn};
 
 impl UseCases {
-    /// Signs in with a Google ID token (Go `SignInWithGoogle`, ACC-13..15): the first sign-in
-    /// signs up.
+    /// Signs in with a Google ID token (ACC-13..15): the first sign-in signs up.
     pub async fn sign_in_with_google(
         &self,
         id_token: &str,

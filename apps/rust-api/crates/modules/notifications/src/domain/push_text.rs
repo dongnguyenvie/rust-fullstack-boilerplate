@@ -1,5 +1,4 @@
-//! The localized title and body of a push and its deep link (Go `model/push_text.go`, NTF-3,
-//! NTF-16, NTF-18).
+//! The localized title and body of a push and its deep link (NTF-3, NTF-16, NTF-18).
 
 use rb_kernel_core::enums::NotificationType;
 

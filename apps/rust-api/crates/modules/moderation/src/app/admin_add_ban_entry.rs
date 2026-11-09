@@ -1,4 +1,4 @@
-//! `adminAddBanEntry` (Go `biz/ban_list.go`, MOD-22): lists an identity value by hand.
+//! `adminAddBanEntry` (MOD-22): lists an identity value by hand.
 
 use rb_kernel_core::{AppError, codes, ids};
 use rb_kernel_db::Tx;

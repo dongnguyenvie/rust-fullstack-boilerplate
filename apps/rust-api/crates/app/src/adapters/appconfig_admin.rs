@@ -1,5 +1,5 @@
 //! `rb_mod_appconfig` records its staff actions through the admin module's audit provider
-//! (ENG-583, Go `component/audit`).
+//! (ENG-583).
 
 use std::sync::Arc;
 

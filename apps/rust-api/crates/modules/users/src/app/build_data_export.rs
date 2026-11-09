@@ -16,7 +16,7 @@ use crate::domain::jobs::{
 };
 use crate::domain::{User, contact_email};
 
-/// `README.txt` of the archive, word for word as Go writes it (a client and support rely on it).
+/// `README.txt` of the archive, word for word (a client and support rely on it).
 const EXPORT_README: &str = "Boilerplate: a copy of your personal data
 
 account.json                 your account and linked sign-in methods
@@ -136,7 +136,7 @@ impl UseCases {
         }
     }
 
-    /// Every file of a member: `account.json`, `consents.json` and the modules' (Go `all`).
+    /// Every file of a member: `account.json`, `consents.json` and the modules'.
     async fn member_files(&self, m: &User) -> Result<Vec<ExportFile>, AppError> {
         let mut files = self.own_files(m).await?;
         files.extend(self.module_files(&m.id).await?);
@@ -241,7 +241,7 @@ impl UseCases {
     }
 }
 
-/// Each row as an object with the first name of its member next to it (Go `withNames`).
+/// Each row as an object with the first name of its member next to it.
 fn with_names(
     rows: Vec<ExportRecord>,
     field: &str,
@@ -260,7 +260,7 @@ fn with_names(
         .collect()
 }
 
-/// `README.txt` then every file, JSON indented by two spaces, like Go `json.MarshalIndent`.
+/// `README.txt` then every file, JSON indented by two spaces.
 fn zip_archive(files: &[ExportFile]) -> Result<Vec<u8>, AppError> {
     let mut zw = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let opts = SimpleFileOptions::default();
@@ -281,7 +281,7 @@ fn zip_archive(files: &[ExportFile]) -> Result<Vec<u8>, AppError> {
     Ok(zw.finish().map_err(AppError::internal)?.into_inner())
 }
 
-/// A time as Go marshals it: RFC 3339 UTC, fractional seconds without trailing zeros.
+/// A time as RFC 3339 UTC, fractional seconds without trailing zeros.
 fn go_time(t: DateTime<Utc>) -> String {
     let base = t.format("%Y-%m-%dT%H:%M:%S").to_string();
     let frac = format!("{:09}", t.timestamp_subsec_nanos());

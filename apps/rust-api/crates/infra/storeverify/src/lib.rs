@@ -1,10 +1,10 @@
-//! `rb_infra_storeverify` (Go `component/storeverify`): talks to the stores for in-app purchases
-//! (subscriptions module, SUB-6..14, SUB-25, SUB-42): the App Store (signed JWS transactions and
-//! notifications, App Store Server API) and Google Play (Android Publisher API, Real-time Developer
-//! Notifications over Pub/Sub push). It only reads store state: no payment-processor code (P7).
-//! Drivers sit behind cargo features (`appstore`, `googleplay`, `fake`, ENG-587); modules see the
-//! [`AppStore`] and [`GooglePlay`] traits only, through [`Stores`]. Without credentials a driver
-//! answers [`StoreError::Unavailable`].
+//! `rb_infra_storeverify`: talks to the stores for in-app purchases (subscriptions module,
+//! SUB-6..14, SUB-25, SUB-42): the App Store (signed JWS transactions and notifications, App Store
+//! Server API) and Google Play (Android Publisher API, Real-time Developer Notifications over
+//! Pub/Sub push). It only reads store state: no payment-processor code (P7). Drivers sit behind
+//! cargo features (`appstore`, `googleplay`, `fake`, ENG-587); modules see the [`AppStore`] and
+//! [`GooglePlay`] traits only, through [`Stores`]. Without credentials a driver answers
+//! [`StoreError::Unavailable`].
 
 use std::sync::Arc;
 
@@ -29,7 +29,7 @@ pub mod googleplay;
 ))]
 mod testkit;
 
-/// Store failure (Go `ErrInvalid` / `ErrUnavailable`).
+/// Store failure.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum StoreError {
     /// A purchase the store does not vouch for: a forged or unsigned payload, another app's, or a
@@ -43,7 +43,7 @@ pub enum StoreError {
 
 pub type Result<T> = std::result::Result<T, StoreError>;
 
-/// One store subscription as the store reports it now, in our vocabulary (Go `Subscription`).
+/// One store subscription as the store reports it now, in our vocabulary.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Subscription {
     pub product_id: String,
@@ -73,7 +73,7 @@ pub struct Subscription {
     pub pending: bool,
 }
 
-/// A verified App Store signed transaction (JWSTransactionDecodedPayload, Go `AppTransaction`).
+/// A verified App Store signed transaction (JWSTransactionDecodedPayload).
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppTransaction {
     pub transaction_id: String,
@@ -91,7 +91,7 @@ pub struct AppTransaction {
     pub raw: Value,
 }
 
-/// A verified App Store Server Notification v2 (Go `AppNotification`).
+/// A verified App Store Server Notification v2.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AppNotification {
     pub notification_uuid: String,
@@ -103,7 +103,7 @@ pub struct AppNotification {
     pub raw: Value,
 }
 
-/// The Apple side of SUB-7, SUB-12, SUB-13 (Go `AppStore`).
+/// The Apple side of SUB-7, SUB-12, SUB-13.
 // async_trait on a `Result`-returning trait trips this lint (false positive).
 #[allow(clippy::double_must_use)]
 #[async_trait]
@@ -125,7 +125,7 @@ pub trait AppStore: Send + Sync {
     ) -> Result<Subscription>;
 }
 
-/// A Play one-time product purchase (SUB-42, Go `PlayProduct`).
+/// A Play one-time product purchase (SUB-42).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PlayProduct {
     /// 0 purchased, 1 canceled, 2 pending.
@@ -134,7 +134,7 @@ pub struct PlayProduct {
     pub account_id: String,
 }
 
-/// The Google side of SUB-7, SUB-12, SUB-13, SUB-42 (Go `GooglePlay`).
+/// The Google side of SUB-7, SUB-12, SUB-13, SUB-42.
 #[allow(clippy::double_must_use)]
 #[async_trait]
 pub trait GooglePlay: Send + Sync {
@@ -151,14 +151,14 @@ pub trait GooglePlay: Send + Sync {
     async fn acknowledge(&self, product_id: &str, purchase_token: &str) -> Result<()>;
 }
 
-/// Both drivers (Go `Stores`).
+/// Both drivers.
 #[derive(Clone)]
 pub struct Stores {
     pub app_store: Arc<dyn AppStore>,
     pub google_play: Arc<dyn GooglePlay>,
 }
 
-/// Unix milliseconds as UTC (Go `time.UnixMilli(v).UTC()`).
+/// Unix milliseconds as UTC.
 #[cfg(feature = "appstore")]
 pub(crate) fn from_millis(ms: i64) -> DateTime<Utc> {
     DateTime::from_timestamp_millis(ms).unwrap_or(DateTime::UNIX_EPOCH)

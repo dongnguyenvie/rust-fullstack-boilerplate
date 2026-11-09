@@ -1,5 +1,5 @@
 //! [`Runtime`]: the [`Deps`] of the process built from config, with the driver of each component
-//! (ENG-584, ENG-587; Go `internal/app/deps.go`), and what the process closes at shutdown.
+//! (ENG-584, ENG-587), and what the process closes at shutdown.
 //!
 //! Providers are plain structs of `Arc<dyn Trait>`: a module takes the fields it needs. Nothing
 //! dials at build time but the redis drivers and the redis / postgres queue, which `QUEUE_DRIVER`,
@@ -21,7 +21,7 @@ use tokio::time::Instant;
 
 use crate::AppRunError;
 
-/// Entries of the in-process cache (Go ristretto `MaxCost`).
+/// Entries of the in-process cache.
 const MEMORY_CACHE_CAPACITY: u64 = 100_000;
 
 /// The built process: the [`Deps`] handed to modules, the queue's worker role and the outbox the
@@ -283,10 +283,10 @@ fn unsupported(component: &'static str, var: &str) -> AppRunError {
     )
 }
 
-/// The JWT provider. Outside production with both JWT keys empty, a throwaway RS256 pair is made
-/// at boot (ENG-576, as the Go loader does): access tokens end at restart. Otherwise without
-/// `JWT_PUBLIC_KEY` a provider that refuses every token, so the process (and `cli openapi`) boots
-/// and auth answers 401 (production refuses the empty keys in `rb_kernel_config`).
+/// The JWT provider. Outside production with both JWT keys empty, a throwaway RS256 pair is made at
+/// boot (ENG-576): access tokens end at restart. Otherwise without `JWT_PUBLIC_KEY` a provider that
+/// refuses every token, so the process (and `cli openapi`) boots and auth answers 401 (production
+/// refuses the empty keys in `rb_kernel_config`).
 fn tokens(cfg: &Config) -> Result<Arc<dyn TokenProvider>, AppRunError> {
     let private = secret(&cfg.auth.jwt_private_key);
     let public = secret(&cfg.auth.jwt_public_key);
@@ -337,7 +337,7 @@ fn mailer(cfg: &Config) -> Result<Arc<dyn rb_infra_mailer::Mailer>, AppRunError>
     Ok(Arc::new(smtp))
 }
 
-/// The Expo push service like Go (`EXPO_ACCESS_TOKEN`, an empty token is allowed).
+/// The Expo push service (`EXPO_ACCESS_TOKEN`, an empty token is allowed).
 fn push(cfg: &Config) -> Result<Arc<dyn rb_infra_push::Sender>, AppRunError> {
     let sender = rb_infra_push::ExpoSender::new(secret(&cfg.push.expo_access_token))
         .map_err(|e| AppRunError::component("push", e))?;

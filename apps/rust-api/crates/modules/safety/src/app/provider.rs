@@ -1,7 +1,6 @@
-//! What other modules read and write of safety (Go `port.Adapter`, `port.ModerationReads`,
-//! `biz.ExportMember`): block checks, flags, auto-hidden members, moderation reads, the export.
-//! It needs only `Deps`, so the adapters of users and notifications build it without a cycle with
-//! the consumers safety itself needs (ENG-583).
+//! What other modules read and write of safety: block checks, flags, auto-hidden members,
+//! moderation reads, the export. It needs only `Deps`, so the adapters of users and notifications
+//! build it without a cycle with the consumers safety itself needs (ENG-583).
 
 use std::collections::HashSet;
 use std::sync::Arc;

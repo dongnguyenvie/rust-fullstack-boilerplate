@@ -1,5 +1,5 @@
-//! The use cases of the subscriptions module (Go `biz/`), one per file. [`UseCases`] holds what
-//! they share; the traits they need are declared in [`ports`], so a use case never sees sqlx.
+//! The use cases of the subscriptions module, one per file. [`UseCases`] holds what they share; the
+//! traits they need are declared in [`ports`], so a use case never sees sqlx.
 
 mod app_store;
 mod apply;
@@ -80,7 +80,7 @@ impl GuardState for UseCases {
     }
 }
 
-/// A store failure as the API answers it (Go `storeErr`).
+/// A store failure as the API answers it.
 pub(crate) fn store_err(e: StoreError) -> AppError {
     match e {
         StoreError::Invalid => errors::invalid_purchase(),

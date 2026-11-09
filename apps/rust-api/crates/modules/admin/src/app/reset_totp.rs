@@ -6,7 +6,7 @@ use crate::domain::{Account, Caller, admin_not_found};
 
 impl UseCases {
     /// Clears the authenticator and the recovery codes of an account (lost device); the admin
-    /// enrols again at the next sign-in (Go `ResetTotp.Run`, ACC-85).
+    /// enrols again at the next sign-in (ACC-85).
     pub async fn admin_reset_totp(
         &self,
         caller: &Caller,

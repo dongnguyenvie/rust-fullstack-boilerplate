@@ -1,6 +1,6 @@
-//! `rb_mod_safety_port`: what other modules may use of the safety module: event topics and payloads,
-//! the DTOs of the moderation reads and the flag resolutions (ENG-583, Go `module/safety/port`). A
-//! consumer never depends on `rb_mod_safety`.
+//! `rb_mod_safety_port`: what other modules may use of the safety module: event topics and
+//! payloads, the DTOs of the moderation reads and the flag resolutions (ENG-583). A consumer never
+//! depends on `rb_mod_safety`.
 
 use std::collections::HashMap;
 
@@ -11,8 +11,7 @@ use serde_json::Value;
 /// Topic `safety.autoHidden`.
 pub const AUTO_HIDDEN: &str = "safety.autoHidden";
 
-/// The payload of `safety.autoHidden` (Go `model.AutoHidden`): ids, not entities (ENG-483).
-/// Delivery is at least once.
+/// The payload of `safety.autoHidden`: ids, not entities (ENG-483). Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AutoHidden {
@@ -71,13 +70,13 @@ pub mod resolutions {
     pub const BAN: &str = "BAN";
 }
 
-/// The hard rate limits of the safety spec (SAF-39, Go `RATE_LIMITS`).
+/// The hard rate limits of the safety spec (SAF-39).
 pub mod rate_limits {
     /// Reports a member may file per day.
     pub const REPORTS_PER_DAY: u32 = 10;
 }
 
-/// A report as the moderation queues read it (Go `ModerationReport`).
+/// A report as the moderation queues read it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModerationReport {
     pub id: String,
@@ -96,7 +95,7 @@ pub struct ModerationReport {
     pub created_at: DateTime<Utc>,
 }
 
-/// An automatic flag as the moderation flag queue reads it (Go `ModerationFlag`).
+/// An automatic flag as the moderation flag queue reads it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModerationFlag {
     pub id: String,
@@ -109,7 +108,7 @@ pub struct ModerationFlag {
     pub resolved_at: Option<DateTime<Utc>>,
 }
 
-/// The evidence of a report (SAF-34, Go `ModerationSnapshot`).
+/// The evidence of a report (SAF-34).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ModerationSnapshot {
     pub id: String,
@@ -119,14 +118,14 @@ pub struct ModerationSnapshot {
     pub created_at: DateTime<Utc>,
 }
 
-/// What the report queue shows of a reported member (Go `ModerationTargetStat`).
+/// What the report queue shows of a reported member.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ModerationTargetStat {
     pub open_reports: i64,
     pub auto_hidden: bool,
 }
 
-/// The report and flag numbers of the moderation home (MOD-92, Go `ModerationCounts`).
+/// The report and flag numbers of the moderation home (MOD-92).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ModerationCounts {
     pub reports_by_status: HashMap<String, i64>,

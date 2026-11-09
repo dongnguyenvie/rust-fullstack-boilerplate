@@ -1,5 +1,4 @@
-//! `reportUser` (Go `biz/report_user.go`, SAF-9..17): the report, its evidence and the block in one
-//! transaction.
+//! `reportUser` (SAF-9..17): the report, its evidence and the block in one transaction.
 
 use chrono::{DateTime, Duration, Utc};
 use rb_infra_ratelimit::Rule;

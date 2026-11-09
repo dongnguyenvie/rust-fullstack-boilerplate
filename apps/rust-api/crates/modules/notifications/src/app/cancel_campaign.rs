@@ -1,5 +1,5 @@
-//! `adminCancelCampaign` (Go `biz/cancel_campaign.go`, MKT-11): a scheduled campaign goes back to
-//! draft; a draft is cancelled for good.
+//! `adminCancelCampaign` (MKT-11): a scheduled campaign goes back to draft; a draft is cancelled
+//! for good.
 
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::CampaignStatus;

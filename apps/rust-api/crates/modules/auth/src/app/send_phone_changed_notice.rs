@@ -3,8 +3,8 @@ use rb_kernel_core::enums::Locale;
 use super::UseCases;
 
 impl UseCases {
-    /// Texts the old number that the account moved to another one (Go `SendPhoneChangedNotice`,
-    /// ACC-158): only the last 2 digits of the new number; a failure is logged.
+    /// Texts the old number that the account moved to another one (ACC-158): only the last 2 digits
+    /// of the new number; a failure is logged.
     pub async fn send_phone_changed_notice(
         &self,
         previous_e164: &str,

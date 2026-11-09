@@ -1,5 +1,4 @@
-//! The documents stored in `report_snapshots` (SAF-34, Go `model/evidence.go`): what one filing
-//! keeps, as JSON.
+//! The documents stored in `report_snapshots` (SAF-34): what one filing keeps, as JSON.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

@@ -1,4 +1,4 @@
-//! `admin.metrics-backfill` (Go `biz/metrics_backfill.go`, ADM-42).
+//! `admin.metrics-backfill` (ADM-42).
 
 use rb_infra_queue::{JobError, JobResult};
 

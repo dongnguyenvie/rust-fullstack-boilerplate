@@ -12,7 +12,7 @@ use super::UseCases;
 use crate::domain::jobs::purge_job_id;
 use crate::domain::{account_banned, account_suspended, restore_unavailable};
 
-/// The per-IP limit of `restoreAccount` (Go `restoreRule`): 10 per 10 minutes.
+/// The per-IP limit of `restoreAccount`: 10 per 10 minutes.
 const RESTORE_RATE_LIMIT: u32 = 10;
 const RESTORE_RATE_WINDOW: Duration = Duration::from_secs(10 * 60);
 

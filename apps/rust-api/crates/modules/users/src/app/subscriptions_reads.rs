@@ -1,6 +1,5 @@
-//! The provider the subscriptions module reads members through (Go `port.SubscriptionsReads`,
-//! SUB-32..35, ADM-40). It answers in the DTOs of `rb_mod_users_port`; RB-7.8 adapts it to the trait
-//! subscriptions declares.
+//! The provider the subscriptions module reads members through (SUB-32..35, ADM-40). It answers in
+//! the DTOs of `rb_mod_users_port`; RB-7.8 adapts it to the trait subscriptions declares.
 
 use std::sync::Arc;
 

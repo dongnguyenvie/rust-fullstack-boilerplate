@@ -1,5 +1,5 @@
-//! The cross-module surface of moderation (Go `port.go`): the ban-list check auth runs, and the
-//! reads the console and the metrics adapt (ENG-583).
+//! The cross-module surface of moderation: the ban-list check auth runs, and the reads the console
+//! and the metrics adapt (ENG-583).
 
 use std::sync::Arc;
 
@@ -83,7 +83,7 @@ impl ModerationProvider {
 }
 
 /// The blocks of a member's detail page that moderation owns: the sanctions and the ban list
-/// (MOD-20, Go `transport/http/sections.go`).
+/// (MOD-20).
 pub struct AdminSections {
     repo: Arc<dyn Repository>,
     db: Db,

@@ -1,5 +1,4 @@
-//! `rb_mod_safety` consumes members, profile snapshots, chats and the object store (ENG-583, Go
-//! `adapters_safety.go`).
+//! `rb_mod_safety` consumes members, profile snapshots, chats and the object store (ENG-583).
 //!
 //! Members and the profile text read the `users` table directly: the users crate has no provider
 //! for the status transition safety needs inside its own transaction.

@@ -1,4 +1,4 @@
-//! The token checks of each provider (Go `idp/verifier.go`, ACC-13..16, ACC-170..178).
+//! The token checks of each provider (ACC-13..16, ACC-170..178).
 
 use async_trait::async_trait;
 use rb_infra_security::sha256_hex;
@@ -11,7 +11,7 @@ use crate::app::{IdentityVerifier, IdpError as BoxError};
 use super::jwks::{Claims, Jwks, audiences};
 use super::{GOOGLE_ISSUERS, IdpEndpoints, IdpError, client};
 
-/// The verifier over the providers' JWKS caches (Go `idp.Verifier`).
+/// The verifier over the providers' JWKS caches.
 pub struct Verifier {
     google: Jwks,
     apple: Jwks,
@@ -49,13 +49,13 @@ impl Verifier {
     }
 }
 
-/// A trimmed, lower-cased e-mail, `None` when absent or blank (Go `lowerEmail`).
+/// A trimmed, lower-cased e-mail, `None` when absent or blank.
 fn lower_email(v: Option<&Value>) -> Option<String> {
     let s = v?.as_str()?.trim();
     (!s.is_empty()).then(|| s.to_lowercase())
 }
 
-/// A string claim as is (Go `str`).
+/// A string claim as is.
 fn string(v: Option<&Value>) -> Option<String> {
     v?.as_str().map(str::to_owned)
 }
@@ -204,7 +204,7 @@ fn boxed(msg: impl Into<String>) -> BoxError {
     Box::new(IdpError::new(msg))
 }
 
-/// A Graph API GET (Go `graph`): anything but 200 is an error.
+/// A Graph API GET: anything but 200 is an error.
 async fn graph<T: serde::de::DeserializeOwned>(
     base: &str,
     path: &str,

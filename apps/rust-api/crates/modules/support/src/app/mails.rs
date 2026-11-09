@@ -1,5 +1,5 @@
-//! The mails of support requests (Go `biz/mails.go`): every method enqueues and returns, so a request
-//! never waits on SMTP and a queue hiccup is logged rather than failing a saved request.
+//! The mails of support requests: every method enqueues and returns, so a request never waits on
+//! SMTP and a queue hiccup is logged rather than failing a saved request.
 
 use std::collections::BTreeMap;
 

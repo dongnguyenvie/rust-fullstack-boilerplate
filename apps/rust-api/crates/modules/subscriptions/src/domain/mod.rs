@@ -1,4 +1,4 @@
-//! Entities and rules of the subscriptions module (no IO), Go `model/`.
+//! Entities and rules of the subscriptions module (no IO).
 
 pub mod catalog;
 pub mod constants;
@@ -11,9 +11,8 @@ use rb_kernel_core::enums::{
 };
 use serde_json::Value;
 
-/// One `store_transactions` row: a store subscription bound to a member (Go
-/// `model.StoreTransaction`). `original_transaction_id` is the App Store original transaction id
-/// or the Play purchase token, unique per store.
+/// One `store_transactions` row: a store subscription bound to a member. `original_transaction_id`
+/// is the App Store original transaction id or the Play purchase token, unique per store.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoreTransaction {
     pub id: String,
@@ -35,7 +34,7 @@ pub struct StoreTransaction {
     pub updated_at: DateTime<Utc>,
 }
 
-/// One `entitlements` row: a plan granted until `expires_at` (Go `model.Entitlement`).
+/// One `entitlements` row: a plan granted until `expires_at`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Entitlement {
     pub id: String,
@@ -50,8 +49,7 @@ pub struct Entitlement {
     pub updated_at: DateTime<Utc>,
 }
 
-/// One `store_notifications` row: a store notification claimed once (Go
-/// `model.StoreNotification`, SUB-13).
+/// One `store_notifications` row: a store notification claimed once (SUB-13).
 #[derive(Debug, Clone, PartialEq)]
 pub struct StoreNotification {
     pub id: String,
@@ -65,7 +63,7 @@ pub struct StoreNotification {
     pub created_at: DateTime<Utc>,
 }
 
-/// The entitlement status a store transaction status grants (Go `entitlementOf`).
+/// The entitlement status a store transaction status grants.
 pub fn entitlement_of(s: StoreTransactionStatus) -> EntitlementStatus {
     match s {
         StoreTransactionStatus::Active => EntitlementStatus::Active,

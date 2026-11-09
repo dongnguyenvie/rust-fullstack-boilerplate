@@ -1,6 +1,5 @@
 //! Registration of `rb_mod_subscriptions` (ENG-584): the store drivers built from the `Stores`
-//! config (Go `newStores`; without credentials they answer STORE_UNAVAILABLE) and the accounts of
-//! the users module.
+//! config (without credentials they answer STORE_UNAVAILABLE) and the accounts of the users module.
 
 use std::sync::Arc;
 

@@ -7,7 +7,7 @@ use super::otp::OtpKind;
 use super::sign_in::{SignInContext, VerifiedSignIn};
 
 impl UseCases {
-    /// The verified E.164 number of a phone challenge, burning it (Go `VerifyOtp.Phone`, ACC-152).
+    /// The verified E.164 number of a phone challenge, burning it (ACC-152).
     pub async fn verify_phone_code(
         &self,
         challenge_id: &str,
@@ -16,8 +16,7 @@ impl UseCases {
         self.verify_otp(OtpKind::Phone, challenge_id, code).await
     }
 
-    /// Signs in with an SMS code (Go `VerifyPhoneOtp`, ACC-152): the first verify signs up a
-    /// phone-only member.
+    /// Signs in with an SMS code (ACC-152): the first verify signs up a phone-only member.
     pub async fn verify_phone_otp(
         &self,
         challenge_id: &str,

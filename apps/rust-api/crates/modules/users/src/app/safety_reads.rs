@@ -1,6 +1,5 @@
-//! The provider the safety module reads members through (Go `port.SafetyReads`, SAF-1, SAF-13,
-//! SAF-49). It answers in the DTOs of `rb_mod_users_port`; RB-7.2 adapts it to the trait safety
-//! declares.
+//! The provider the safety module reads members through (SAF-1, SAF-13, SAF-49). It answers in the
+//! DTOs of `rb_mod_users_port`; RB-7.2 adapts it to the trait safety declares.
 
 use std::sync::Arc;
 
@@ -16,7 +15,7 @@ pub struct SafetyReadsProvider {
     cases: Arc<UseCases>,
 }
 
-/// The account of a row (Go `toAccount`).
+/// The account of a row.
 fn to_account(u: User) -> Account {
     Account {
         id: u.id,

@@ -1,4 +1,4 @@
-//! What the use cases answer (Go `biz.Conversation`, `biz.Message`, `biz.MemberSummary`).
+//! What the use cases answer.
 
 use chrono::{DateTime, Utc};
 

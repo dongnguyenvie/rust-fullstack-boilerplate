@@ -41,8 +41,8 @@ pub struct Export {
     pub reports: Vec<ExportReport>,
 }
 
-/// Blocks, reports, snapshots and flags (Go `storage/`). Every method takes the [`Conn`] of the
-/// caller's transaction or the pool.
+/// Blocks, reports, snapshots and flags. Every method takes the [`Conn`] of the caller's
+/// transaction or the pool.
 #[async_trait]
 pub trait Repository: Send + Sync {
     /// Inserts the pair; false when it already existed.
@@ -132,9 +132,9 @@ pub trait Repository: Send + Sync {
     async fn export(&self, conn: Conn<'_>, user_id: &str) -> Result<Export, DbError>;
 }
 
-/// The reads and writes the moderation module makes on reports, snapshots and flags (Go
-/// `port.ModerationReads`). Every method takes the [`Conn`] of the moderation transaction, so a
-/// sanction closes the reports with it (MOD-17, MOD-31).
+/// The reads and writes the moderation module makes on reports, snapshots and flags. Every method
+/// takes the [`Conn`] of the moderation transaction, so a sanction closes the reports with it
+/// (MOD-17, MOD-31).
 #[async_trait]
 pub trait ModerationRepository: Send + Sync {
     /// The reports of `statuses` (and `reason` when set), in the MOD-31 order.
@@ -259,7 +259,7 @@ pub trait ModerationRepository: Send + Sync {
     async fn counts(&self, conn: Conn<'_>) -> Result<ModerationCounts, DbError>;
 }
 
-/// What safety asks of the users module (Go `biz.Members`).
+/// What safety asks of the users module.
 #[async_trait]
 pub trait Members: Send + Sync {
     /// A member account that is not purged.
@@ -293,7 +293,7 @@ pub struct SourcePhoto {
     pub bucket: String,
 }
 
-/// What safety asks of the users and photos modules for a report's evidence (Go `Snapshots`).
+/// What safety asks of the users and photos modules for a report's evidence.
 #[async_trait]
 pub trait Snapshots: Send + Sync {
     /// The profile text and every live photo; no text when the member has no account.
@@ -317,7 +317,7 @@ pub struct ChatMessage {
     pub unsent_at: Option<DateTime<Utc>>,
 }
 
-/// What safety asks of the chats module (Go `Conversations`).
+/// What safety asks of the chats module.
 #[async_trait]
 pub trait Conversations: Send + Sync {
     /// A conversation both members belong to.

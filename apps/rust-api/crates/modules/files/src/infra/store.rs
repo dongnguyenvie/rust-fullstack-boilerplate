@@ -1,4 +1,4 @@
-//! The `files` repository (Go `storage/files.go`). Same table and columns as Go (ENG-593).
+//! The `files` repository (ENG-593).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

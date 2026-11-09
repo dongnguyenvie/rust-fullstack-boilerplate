@@ -13,7 +13,7 @@ use crate::domain::file::{
     is_photo_feature, key_folder, max_bytes, safe_ext,
 };
 
-/// What `createPresignedUpload` takes (Go `biz.PresignInput`).
+/// What `createPresignedUpload` takes.
 #[derive(Debug, Clone)]
 pub struct PresignInput {
     pub filename: String,
@@ -26,7 +26,7 @@ pub struct PresignInput {
     pub expires_in: i64,
 }
 
-/// What `createPresignedUpload` returns (Go `biz.Presigned`).
+/// What `createPresignedUpload` returns.
 #[derive(Debug, Clone)]
 pub struct Presigned {
     pub file: File,

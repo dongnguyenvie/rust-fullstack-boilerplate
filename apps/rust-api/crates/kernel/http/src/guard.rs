@@ -2,21 +2,20 @@
 //!
 //! [`Guards`] holds the two validators, bound late: `rb_app` builds one `Guards` into `Deps` before
 //! any module, the auth module binds the [`MemberValidator`] and the admin module the
-//! [`AdminValidator`] in their constructors, so the module order is free (as Go `NewGuards`,
-//! `BindMember`, `BindAdmin`). A handler asks for the signed-in caller with the [`MemberAuth`] or
-//! [`AdminAuth`] extractor, which reads `Authorization: Bearer <token>` and calls the bound
-//! validator:
+//! [`AdminValidator`] in their constructors, so the module order is free. A handler asks for the
+//! signed-in caller with the [`MemberAuth`] or [`AdminAuth`] extractor, which reads `Authorization:
+//! Bearer <token>` and calls the bound validator:
 //!
 //! - no header, or not the `bearer ` scheme (case-insensitive): 401 `UNAUTHENTICATED`
 //!   (`missing bearer token`);
-//! - no validator bound: 500 `INTERNAL` (Go `apperror.Internal(errNoValidator)`);
+//! - no validator bound: 500 `INTERNAL`;
 //! - the validator refuses: its [`AppError`] as is (`SESSION_REVOKED`, `ACCOUNT_BANNED`, ...).
 //!
 //! The router state gives the extractor the `Guards` through [`GuardState`]: a module implements it
 //! on its own state (its use cases keep the `Arc<Guards>` of `Deps`). The realtime upgrade reads
 //! its token from the subprotocol and stays in `rb_infra_realtime`.
 //!
-//! An operation declares its scheme exactly as Go lists it: `security(("memberBearer" = []))` or
+//! An operation declares its scheme exactly: `security(("memberBearer" = []))` or
 //! `security(("adminBearer" = []))` in `#[utoipa::path]` (the names are
 //! [`SCHEME_MEMBER`](crate::openapi::SCHEME_MEMBER) and [`SCHEME_ADMIN`](crate::openapi::SCHEME_ADMIN)).
 //!
@@ -42,7 +41,7 @@ use crate::error::HttpError;
 /// What a validator returns.
 pub type ValidateFuture<'a, T> = Pin<Box<dyn Future<Output = Result<T, AppError>> + Send + 'a>>;
 
-/// The signed-in member of a request (Go `reqctx.Member`).
+/// The signed-in member of a request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemberPrincipal {
     pub user_id: String,
@@ -51,7 +50,7 @@ pub struct MemberPrincipal {
     pub status: String,
 }
 
-/// The signed-in staff account of a request (Go `reqctx.Admin`).
+/// The signed-in staff account of a request.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdminPrincipal {
     pub admin_id: String,
@@ -116,14 +115,14 @@ impl Guards {
         self.admin.set(v).map_err(|_| AlreadyBound("admin"))
     }
 
-    /// The member of `authorization` (the raw header), as Go `authMember`.
+    /// The member of `authorization` (the raw header).
     pub async fn member(&self, authorization: Option<&str>) -> Result<MemberPrincipal, AppError> {
         let token = bearer(authorization).ok_or_else(missing)?;
         let v = self.member.get().ok_or_else(unbound)?;
         v.validate_member_token(token).await
     }
 
-    /// The staff account of `authorization` (the raw header), as Go `authAdmin`.
+    /// The staff account of `authorization` (the raw header).
     pub async fn admin(&self, authorization: Option<&str>) -> Result<AdminPrincipal, AppError> {
         let token = bearer(authorization).ok_or_else(missing)?;
         let v = self.admin.get().ok_or_else(unbound)?;
@@ -140,7 +139,7 @@ fn unbound() -> AppError {
 }
 
 /// The token of an `Authorization` header: the `bearer ` scheme in any case, then the rest trimmed
-/// (Go `bearer`: a header no longer than the prefix is refused).
+/// (a header no longer than the prefix is refused).
 fn bearer(header: Option<&str>) -> Option<&str> {
     const PREFIX: &str = "bearer ";
     let h = header?;
@@ -175,7 +174,7 @@ fn authorization(parts: &Parts) -> Option<&str> {
         .and_then(|v| v.to_str().ok())
 }
 
-/// The signed-in member; refuses the request otherwise (Go `Guards.MemberAuth`).
+/// The signed-in member; refuses the request otherwise.
 #[derive(Debug, Clone)]
 pub struct MemberAuth(pub MemberPrincipal);
 
@@ -191,7 +190,7 @@ where
     }
 }
 
-/// The signed-in staff account; refuses the request otherwise (Go `Guards.AdminAuth`).
+/// The signed-in staff account; refuses the request otherwise.
 #[derive(Debug, Clone)]
 pub struct AdminAuth(pub AdminPrincipal);
 

@@ -38,7 +38,7 @@ impl ConfigError {
     }
 }
 
-/// Every refusal found in one pass (the Go loader joins them the same way).
+/// Every refusal found in one pass.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub struct ConfigErrors(pub Vec<ConfigError>);
 

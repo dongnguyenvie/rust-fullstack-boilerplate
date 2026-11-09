@@ -52,7 +52,7 @@ pub fn consent_provider(deps: &Deps, legal: Arc<dyn Legal>) -> Arc<ConsentProvid
     ))
 }
 
-/// The identity providers from `config.auth`, Go's env names (`module.go`).
+/// The identity providers from `config.auth`.
 fn idp(deps: &Deps) -> app::Idp {
     use app::{IdpSettings, non_empty_ids};
     use infra::idp::{AppleKey, AppleSignIn, IdpEndpoints, Verifier};

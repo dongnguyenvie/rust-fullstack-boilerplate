@@ -1,6 +1,6 @@
-//! `adminResolveReport` (Go `biz/resolve_report.go`, MOD-15, MOD-31): dismisses one report, or applies a
-//! sanction and closes every open report on the target in the same transaction. Refused while
-//! another moderator holds the report (MOD-12).
+//! `adminResolveReport` (MOD-15, MOD-31): dismisses one report, or applies a sanction and closes
+//! every open report on the target in the same transaction. Refused while another moderator holds
+//! the report (MOD-12).
 
 use rb_kernel_core::enums::{ModerationActionType, ReportDecision};
 use rb_kernel_core::{AppError, codes};

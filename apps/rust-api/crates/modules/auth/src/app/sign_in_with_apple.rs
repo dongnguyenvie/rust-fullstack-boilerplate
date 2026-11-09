@@ -18,8 +18,8 @@ pub struct AppleSignIn {
 }
 
 impl UseCases {
-    /// Signs in with an Apple identity token and stores the grant (Go `SignInWithApple`,
-    /// ACC-13..17): the name is the one the client sends, never the token's.
+    /// Signs in with an Apple identity token and stores the grant (ACC-13..17): the name is the one
+    /// the client sends, never the token's.
     pub async fn sign_in_with_apple(
         &self,
         input: &AppleSignIn,

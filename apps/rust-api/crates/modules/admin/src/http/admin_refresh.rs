@@ -1,4 +1,4 @@
-//! `adminRefresh`: `POST /v1/admin/auth/refresh`, public, 30 per minute per IP (Go `h.refresh`).
+//! `adminRefresh`: `POST /v1/admin/auth/refresh`, public, 30 per minute per IP.
 
 use std::sync::Arc;
 

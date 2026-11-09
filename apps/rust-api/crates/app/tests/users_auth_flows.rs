@@ -709,7 +709,7 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
     assert_eq!(again.body["code"], "EXPORT_RATE_LIMITED");
     let export_id = r.body["dataExport"]["id"].as_str().unwrap().to_owned();
     // The build job runs against the fake S3: READY with a 7 day expiry, the archive at
-    // exports/<userId>/<exportId>.zip with the Go layout, and the data-export-ready mail.
+    // exports/<userId>/<exportId>.zip, and the data-export-ready mail.
     until("export ready", || {
         psql(
             db,

@@ -1,5 +1,5 @@
-//! The plan catalog (SUB-1..5, Go `model/catalog.go`): one paid tier, three periods. Product ids
-//! are the store product ids (`bp_premium_<months>m`); prices come from the store.
+//! The plan catalog (SUB-1..5): one paid tier, three periods. Product ids are the store product ids
+//! (`bp_premium_<months>m`); prices come from the store.
 
 use rb_kernel_core::enums::{Entitlement, SubscriptionPeriod, SubscriptionTier};
 
@@ -32,7 +32,7 @@ pub fn product(id: &str) -> Option<Product> {
     products().into_iter().find(|p| p.id == id)
 }
 
-/// The rank of a tier: the best current entitlement wins (Go `TierRank`).
+/// The rank of a tier: the best current entitlement wins.
 pub fn rank(tier: &str) -> u8 {
     if tier == SubscriptionTier::Premium.as_str() {
         1
@@ -41,7 +41,7 @@ pub fn rank(tier: &str) -> u8 {
     }
 }
 
-/// The features of a tier (Go `TierEntitlements`).
+/// The features of a tier.
 pub fn features(tier: SubscriptionTier) -> &'static [Entitlement] {
     match tier {
         SubscriptionTier::Free => &[],

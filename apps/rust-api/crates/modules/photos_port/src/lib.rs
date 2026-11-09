@@ -1,12 +1,12 @@
 //! `rb_mod_photos_port`: what other modules may use of the photos module: DTOs only (ENG-583). A
 //! consumer (users, admin) never depends on `rb_mod_photos`; it declares the trait it needs in its
 //! own crate, and `rb_app` adapts `rb_mod_photos::PhotosProvider` to it in
-//! `adapters/<consumer>_photos.rs` (Go `module/photos/port/port.go`).
+//! `adapters/<consumer>_photos.rs`.
 
 use chrono::{DateTime, Utc};
 use serde::Serialize;
 
-/// A photo of the member's gallery as the console shows it (Go `biz.AdminPhoto`, PHO-11).
+/// A photo of the member's gallery as the console shows it (PHO-11).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AdminPhoto {
@@ -18,7 +18,7 @@ pub struct AdminPhoto {
     pub created_at: DateTime<Utc>,
 }
 
-/// A live photo as moderation reads it (Go `biz.SourcePhoto`).
+/// A live photo as moderation reads it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SourcePhoto {
     pub id: String,
@@ -28,7 +28,7 @@ pub struct SourcePhoto {
     pub bucket: String,
 }
 
-/// One photo row of `photos.json` in the data export (Go `biz.ExportPhoto`, ACC-141).
+/// One photo row of `photos.json` in the data export (ACC-141).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ExportPhoto {
@@ -49,7 +49,7 @@ pub struct ExportBody {
     pub body: Vec<u8>,
 }
 
-/// The photos part of the data export (Go `biz.Export`).
+/// The photos part of the data export.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Export {
     pub photos: Vec<ExportPhoto>,

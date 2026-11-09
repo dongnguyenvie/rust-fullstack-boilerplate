@@ -1,6 +1,6 @@
-//! The session issuer (Go `biz/session_issuer.go`, ACC-30): a session row with a hashed opaque
-//! refresh token, and an RS256 member access token with Go's claims (`sub`, `sid`, `aud` member,
-//! `jti`, `iat`), lifetimes from `config.auth`.
+//! The session issuer (ACC-30): a session row with a hashed opaque refresh token, and an RS256
+//! member access token with the claims (`sub`, `sid`, `aud` member, `jti`, `iat`), lifetimes from
+//! `config.auth`.
 
 use std::sync::Arc;
 
@@ -114,7 +114,7 @@ mod tests {
             .decode(payload)
             .unwrap();
         let v: serde_json::Value = serde_json::from_slice(&raw).unwrap();
-        // the names and shapes Go's golang-jwt provider reads
+        // the claim names and shapes golang-jwt reads
         assert_eq!(v["sub"], "u1");
         assert_eq!(v["sid"], "s1");
         assert!(v["aud"] == "member" || v["aud"] == serde_json::json!(["member"]));

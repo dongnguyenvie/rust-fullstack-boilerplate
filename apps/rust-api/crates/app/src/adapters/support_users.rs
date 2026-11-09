@@ -1,4 +1,4 @@
-//! `rb_mod_support` consumes the account reads of the users module (ENG-583, Go `adapters_support.go`).
+//! `rb_mod_support` consumes the account reads of the users module (ENG-583).
 
 use std::collections::HashMap;
 use std::sync::Arc;

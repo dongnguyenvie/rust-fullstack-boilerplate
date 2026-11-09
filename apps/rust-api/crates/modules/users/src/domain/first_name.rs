@@ -1,4 +1,4 @@
-//! The first-name rules (ACC-181; Go `biz/first_name.go`).
+//! The first-name rules (ACC-181).
 
 use std::sync::LazyLock;
 

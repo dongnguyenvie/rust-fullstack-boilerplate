@@ -1,4 +1,4 @@
-//! The errors of the subscriptions module (Go `model/errors.go`), empty messages like Go.
+//! The errors of the subscriptions module, with empty messages.
 
 use rb_kernel_core::{AppError, codes};
 

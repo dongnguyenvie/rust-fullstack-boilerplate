@@ -1,6 +1,6 @@
-//! `end-suspension` (Go `biz/end_suspension.go`, MOD-19): a suspension that reached its end
-//! lifts. The job is enqueued with the suspension (delayed to its end, id `suspension-end:<actionId>`)
-//! and `sweep-suspension` catches the ones it missed.
+//! `end-suspension` (MOD-19): a suspension that reached its end lifts. The job is enqueued with the
+//! suspension (delayed to its end, id `suspension-end:<actionId>`) and `sweep-suspension` catches
+//! the ones it missed.
 
 use rb_infra_queue::{JobError, JobResult};
 use rb_kernel_core::AppError;

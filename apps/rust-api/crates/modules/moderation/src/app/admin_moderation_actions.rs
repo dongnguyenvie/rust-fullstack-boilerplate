@@ -1,4 +1,4 @@
-//! `adminModerationActions` (Go `biz/actions.go`, MOD-16): a member's actions, newest first.
+//! `adminModerationActions` (MOD-16): a member's actions, newest first.
 
 use rb_kernel_core::AppError;
 

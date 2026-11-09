@@ -1,4 +1,4 @@
-//! The DTOs the operations share (Go `transport/http/schemas.go`).
+//! The DTOs the operations share.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::{AppError, FieldError};

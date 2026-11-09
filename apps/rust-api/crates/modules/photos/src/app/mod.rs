@@ -36,11 +36,11 @@ use rb_kernel_http::{GuardState, Guards};
 
 use crate::domain::Photo;
 
-/// The `photos` table (Go `storage/`). `conn` is the pool or the open transaction.
+/// The `photos` table. `conn` is the pool or the open transaction.
 #[async_trait]
 pub trait Repository: Send + Sync {
-    /// Takes the transaction-scoped advisory lock of `key` (Go `Lock`): two writes on one member's
-    /// set never interleave.
+    /// Takes the transaction-scoped advisory lock of `key`: two writes on one member's set never
+    /// interleave.
     async fn lock(&self, conn: Conn<'_>, key: &str) -> Result<(), DbError>;
     /// The member's live photos by position.
     async fn active_photos(&self, conn: Conn<'_>, user_id: &str) -> Result<Vec<Photo>, DbError>;
@@ -89,7 +89,7 @@ pub trait Repository: Send + Sync {
     ) -> Result<bool, DbError>;
 }
 
-/// What a consumer asks the files module to presign (Go `biz.UploadRequest`).
+/// What a consumer asks the files module to presign.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadRequest {
     pub filename: String,
@@ -98,7 +98,7 @@ pub struct UploadRequest {
     pub feature_type: FileFeatureType,
 }
 
-/// A presigned upload (Go `biz.UploadSlot`).
+/// A presigned upload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadSlot {
     pub file_id: String,
@@ -107,7 +107,7 @@ pub struct UploadSlot {
     pub expires_at: DateTime<Utc>,
 }
 
-/// A confirmed upload (Go `biz.UploadedFile`).
+/// A confirmed upload.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UploadedFile {
     pub id: String,
@@ -116,8 +116,8 @@ pub struct UploadedFile {
     pub feature_type: FileFeatureType,
 }
 
-/// The files module as photos consumes it (Go `biz.Files`); `rb_app` adapts it in
-/// `adapters/photos_files.rs` (ENG-583).
+/// The files module as photos consumes it; `rb_app` adapts it in `adapters/photos_files.rs`
+/// (ENG-583).
 #[async_trait]
 pub trait Files: Send + Sync {
     async fn presign(&self, user_id: &str, r: UploadRequest) -> Result<UploadSlot, AppError>;
@@ -127,14 +127,14 @@ pub trait Files: Send + Sync {
     async fn release(&self, file_id: &str) -> Result<(), AppError>;
 }
 
-/// A member whose gallery others may read (Go `biz.Members`).
+/// A member whose gallery others may read.
 #[async_trait]
 pub trait Members: Send + Sync {
     /// The member exists and is not suspended, banned or deleted.
     async fn visible(&self, user_id: &str) -> Result<bool, AppError>;
 }
 
-/// Block lookups (Go `biz.BlockChecker`, safety module).
+/// Block lookups (safety module).
 #[async_trait]
 pub trait Blocks: Send + Sync {
     /// Whether `a` and `b` are in a block either way.
@@ -174,7 +174,7 @@ pub struct UseCases {
     cdn_url: String,
 }
 
-/// A photo with its URL (Go `biz.Photo`).
+/// A photo with its URL.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PhotoView {
     pub id: String,
@@ -185,7 +185,7 @@ pub struct PhotoView {
     pub created_at: DateTime<Utc>,
 }
 
-/// The advisory lock key of one member's gallery (Go `photoLock`).
+/// The advisory lock key of one member's gallery.
 fn photo_lock(user_id: &str) -> String {
     format!("photos:{user_id}")
 }
@@ -205,7 +205,7 @@ impl UseCases {
         }
     }
 
-    /// The URL of `key`: the CDN one when configured, else a signed GET (Go `urls.of`).
+    /// The URL of `key`: the CDN one when configured, else a signed GET.
     pub(crate) async fn url_of(&self, key: &str, ttl: Duration) -> Result<String, AppError> {
         if !self.cdn_url.is_empty() {
             let path: Vec<String> = key.split('/').map(escape_segment).collect();
@@ -221,7 +221,7 @@ impl UseCases {
             .map_err(AppError::internal)
     }
 
-    /// A photo row with its URL (Go `urls.photo`).
+    /// A photo row with its URL.
     pub(crate) async fn view(&self, p: &Photo) -> Result<PhotoView, AppError> {
         Ok(PhotoView {
             url: self
@@ -244,7 +244,7 @@ impl UseCases {
     }
 }
 
-/// Go `url.PathEscape` for one path segment.
+/// Percent-escapes one path segment.
 fn escape_segment(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {

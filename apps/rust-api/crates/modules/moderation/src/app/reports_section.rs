@@ -1,4 +1,4 @@
-//! The "reports" block of a member's detail page (Go `biz/reports_section.go`).
+//! The "reports" block of a member's detail page.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;

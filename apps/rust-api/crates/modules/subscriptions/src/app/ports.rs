@@ -33,8 +33,7 @@ pub struct RevenueRow {
     pub count: i64,
 }
 
-/// The storage of the module (Go `SubscriptionsStore`, `EntitlementsStore`, `MetricsStore`, ...).
-/// `ACTIVE` and `GRACE` are the current entitlement statuses.
+/// The storage of the module (...). `ACTIVE` and `GRACE` are the current entitlement statuses.
 #[async_trait]
 pub trait Repository: Send + Sync {
     async fn transaction_by_id(
@@ -145,8 +144,8 @@ pub trait Repository: Send + Sync {
     ) -> Result<Vec<RevenueRow>, DbError>;
 }
 
-/// The member accounts (users module, Go `Accounts`): binds a store notification to the member
-/// named by its account token (SUB-9).
+/// The member accounts (users module): binds a store notification to the member named by its
+/// account token (SUB-9).
 #[async_trait]
 pub trait Accounts: Send + Sync {
     /// Whether the member exists.

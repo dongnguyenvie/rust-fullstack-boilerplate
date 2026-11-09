@@ -1,5 +1,4 @@
-//! The `conversations`, `conversation_members` and `messages` repository (Go `storage/`). Same
-//! tables and columns as Go (ENG-593).
+//! The `conversations`, `conversation_members` and `messages` repository (ENG-593).
 
 use std::collections::HashMap;
 

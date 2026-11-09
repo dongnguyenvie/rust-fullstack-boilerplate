@@ -1,5 +1,4 @@
-//! The `photos` repository (Go `storage/photos.go`, `storage/export.go`). Same table and columns as
-//! Go (ENG-593).
+//! The `photos` repository (ENG-593).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

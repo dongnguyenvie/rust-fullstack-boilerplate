@@ -1,5 +1,5 @@
-//! The report rows of the queues (Go `biz/reports.go`): a report with its target's numbers and its
-//! live claim (MOD-13..15), and the helpers the report and flag operations share.
+//! The report rows of the queues: a report with its target's numbers and its live claim
+//! (MOD-13..15), and the helpers the report and flag operations share.
 
 use std::collections::HashMap;
 
@@ -138,8 +138,7 @@ impl UseCases {
             .collect())
     }
 
-    /// Writes an audit row in its own transaction; a failure is logged, the decision stands
-    /// (Go `Recorder.Record` is best effort).
+    /// Writes an audit row in its own transaction; a failure is logged, the decision stands.
     pub(super) async fn record_quietly(&self, meta: &Meta, e: Entry<'_>) {
         let action = e.action.to_owned();
         let res = async {

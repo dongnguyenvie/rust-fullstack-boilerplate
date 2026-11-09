@@ -1,7 +1,7 @@
-//! The OpenAPI 3.1 document (ENG-572, ENG-592): the info and security schemes of the Go
-//! `humaConfig` (title `API`, version `1.0.0`, no servers, `memberBearer` / `adminBearer`), the
-//! `Problem` and `FieldError` components, and a `default` problem response on every operation, as
-//! huma writes it. Modules contribute their paths through their `OpenApiRouter`.
+//! The OpenAPI 3.1 document (ENG-572, ENG-592): the info and security schemes (title `API`, version
+//! `1.0.0`, no servers, `memberBearer` / `adminBearer`), the `Problem` and `FieldError` components,
+//! and a `default` problem response on every operation, as huma writes it. Modules contribute their
+//! paths through their `OpenApiRouter`.
 
 use std::collections::HashMap;
 
@@ -12,15 +12,15 @@ use utoipa::openapi::{
 };
 use utoipa::{PartialSchema, ToSchema};
 
-/// Version of the API contract (`info.version`, Go `app.Version`).
+/// Version of the API contract (`info.version`).
 pub const VERSION: &str = "1.0.0";
 
-/// Security scheme of member operations (Go `middleware.SchemeMember`).
+/// Security scheme of member operations.
 pub const SCHEME_MEMBER: &str = "memberBearer";
-/// Security scheme of staff operations (Go `middleware.SchemeAdmin`).
+/// Security scheme of staff operations.
 pub const SCHEME_ADMIN: &str = "adminBearer";
 
-/// The `security` of a member operation, as Go `middleware.MemberSecurity` (`[{memberBearer: []}]`).
+/// The `security` of a member operation (`[{memberBearer: []}]`).
 /// In `#[utoipa::path]` the same is written `security(("memberBearer" = []))`.
 pub fn member_security() -> Vec<SecurityRequirement> {
     vec![SecurityRequirement::new(
@@ -29,14 +29,14 @@ pub fn member_security() -> Vec<SecurityRequirement> {
     )]
 }
 
-/// The `security` of a staff operation, as Go `middleware.AdminSecurity` (`[{adminBearer: []}]`).
+/// The `security` of a staff operation (`[{adminBearer: []}]`).
 /// In `#[utoipa::path]` the same is written `security(("adminBearer" = []))`.
 pub fn admin_security() -> Vec<SecurityRequirement> {
     vec![SecurityRequirement::new(SCHEME_ADMIN, Vec::<String>::new())]
 }
 
 // The schema of `rb_kernel_core::FieldError` (kernel/core has no utoipa dependency); a plain
-// comment, so the component has no description, as in Go.
+// comment, so the component has no description.
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 #[schema(as = FieldError)]
@@ -49,7 +49,7 @@ pub struct FieldErrorSchema {
     value: serde_json::Value,
 }
 
-// The schema of `rb_kernel_core::Problem`, the Go `Problem` field for field (no description).
+// The schema of `rb_kernel_core::Problem`, field for field (no description).
 #[derive(Debug, Serialize, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields, rename_all = "camelCase")]
 #[schema(as = Problem)]

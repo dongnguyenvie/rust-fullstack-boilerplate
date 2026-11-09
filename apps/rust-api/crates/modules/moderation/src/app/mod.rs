@@ -71,7 +71,7 @@ use crate::domain::{
     ReportRow, ReportSummary, SnapshotRow, TargetStat, Transition,
 };
 
-/// Reads and writes of the tables the module owns (Go `biz.Store`).
+/// Reads and writes of the tables the module owns.
 #[async_trait]
 pub trait Repository: Send + Sync {
     async fn create_action(&self, conn: Conn<'_>, a: &Action) -> Result<(), DbError>;
@@ -213,7 +213,7 @@ pub trait Repository: Send + Sync {
     async fn pending_appeals(&self, conn: Conn<'_>) -> Result<i64, DbError>;
 }
 
-/// The account state and sessions of members (users and auth, Go `biz.Accounts`).
+/// The account state and sessions of members (users and auth).
 #[async_trait]
 pub trait Accounts: Send + Sync {
     /// `None` when the member does not exist (or is purged).
@@ -238,7 +238,7 @@ pub trait Accounts: Send + Sync {
     async fn states(&self, user_ids: &[String]) -> Result<HashMap<String, MemberInfo>, AppError>;
 }
 
-/// What the appeal queue and the sign-in offer read of a member (Go `Accounts.States`).
+/// What the appeal queue and the sign-in offer read of a member.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MemberInfo {
     pub name: Option<String>,

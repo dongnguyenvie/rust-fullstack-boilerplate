@@ -1,5 +1,5 @@
-//! `adminAccounts` (Go `biz/list_accounts.go`) and what the account changes share (Go
-//! `biz/account.go`): the storage trait, the target lookup and the last-admin rule.
+//! `adminAccounts` and what the account changes share: the storage trait, the target lookup and the
+//! last-admin rule.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -9,9 +9,9 @@ use rb_kernel_db::{Conn, DbError};
 use super::UseCases;
 use crate::domain::{Account, errors};
 
-/// The storage of the staff account changes (Go `storage` List, Create, SetRole, Disable, Enable,
-/// ResetTotp, CountOtherActiveAdmins). The writes that touch several rows run them on the one
-/// connection they are given, so the caller passes a transaction. A malformed id finds nothing.
+/// The storage of the staff account changes (Create, SetRole, Disable, Enable, ResetTotp,
+/// CountOtherActiveAdmins). The writes that touch several rows run them on the one connection they
+/// are given, so the caller passes a transaction. A malformed id finds nothing.
 #[async_trait]
 pub trait StaffRepository: Send + Sync {
     /// Every account, oldest first.
@@ -77,7 +77,7 @@ impl UseCases {
         Ok(self.staff.list_accounts(self.db.conn()).await?)
     }
 
-    /// The account an admin changes, or `NOT_FOUND` (Go `adminTarget`).
+    /// The account an admin changes, or `NOT_FOUND`.
     pub(super) async fn account_target(&self, id: &str) -> Result<Account, AppError> {
         self.repo
             .account(self.db.conn(), id)
@@ -85,7 +85,7 @@ impl UseCases {
             .ok_or_else(errors::admin_not_found)
     }
 
-    /// Refuses to demote or disable the last active admin (Go `assertOtherActiveAdmin`, ADM-5).
+    /// Refuses to demote or disable the last active admin (ADM-5).
     pub(super) async fn assert_other_active_admin(&self, id: &str) -> Result<(), AppError> {
         if self
             .staff

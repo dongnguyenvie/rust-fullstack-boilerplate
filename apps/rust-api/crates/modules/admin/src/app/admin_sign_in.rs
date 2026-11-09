@@ -10,8 +10,8 @@ use crate::domain::{
 
 impl UseCases {
     /// Staff sign-in step 1: checks the password and returns the challenge for the TOTP step, or
-    /// for enrolment on the first sign-in (Go `SignIn.Run`, ACC-80..83). An unknown, disabled or
-    /// wrong account all answer `INVALID_CREDENTIALS` after the same work (no account probing).
+    /// for enrolment on the first sign-in (ACC-80..83). An unknown, disabled or wrong account all
+    /// answer `INVALID_CREDENTIALS` after the same work (no account probing).
     pub async fn admin_sign_in(
         &self,
         caller: &Caller,

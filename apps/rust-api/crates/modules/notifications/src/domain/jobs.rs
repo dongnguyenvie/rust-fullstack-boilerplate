@@ -1,10 +1,9 @@
-//! Job names of the notifications module (`<module>.<job-kebab>`, ENG-102) and their payloads
-//! (Go `model/jobs.go`; JSON shapes equal Go's so either API may run the job).
+//! Job names of the notifications module (`<module>.<job-kebab>`, ENG-102) and their payloads.
 
 use rb_kernel_core::enums::NotificationType;
 use serde::{Deserialize, Serialize};
 
-/// `notifications.push`: one queued notification (5 attempts, 10 s backoff, Go `module.go`).
+/// `notifications.push`: one queued notification (5 attempts, 10 s backoff).
 pub const PUSH: &str = "notifications.push";
 
 /// `notifications.receipts`: the Expo tickets to check.
@@ -13,7 +12,7 @@ pub const RECEIPTS: &str = "notifications.receipts";
 /// `notifications.purge-stale-tokens`: scheduled daily, no payload.
 pub const PURGE_STALE_TOKENS: &str = "notifications.purge-stale-tokens";
 
-/// The schedule of the daily purge and its spec (UTC), Go `ScheduleStalePurge`, `CronPurgeStale`.
+/// The schedule of the daily purge and its spec (UTC).
 pub const SCHEDULE_STALE_PURGE: &str = "notifications-purge-stale-tokens";
 pub const CRON_PURGE_STALE: &str = "30 3 * * *";
 
@@ -21,8 +20,7 @@ pub const CRON_PURGE_STALE: &str = "30 3 * * *";
 pub const PUSH_ATTEMPTS: u32 = 5;
 pub const PUSH_BACKOFF: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// The payload of `notifications.push` (Go `PushJob`). Whether it is still wanted is decided when
-/// it runs.
+/// The payload of `notifications.push`. Whether it is still wanted is decided when it runs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PushPayload {
@@ -36,7 +34,7 @@ pub struct PushPayload {
     pub text: String,
 }
 
-/// The payload of `notifications.receipts` (Go `ReceiptsJob`).
+/// The payload of `notifications.receipts`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReceiptsPayload {
     pub tickets: Vec<TicketRef>,
@@ -55,20 +53,20 @@ pub const DISPATCH: &str = "marketing.dispatch";
 /// `marketing.send`: the send of one marketing email.
 pub const SEND: &str = "marketing.send";
 
-/// Retry budget of `marketing.send`; the last attempt marks the delivery FAILED (Go `SendAttempts`).
+/// Retry budget of `marketing.send`; the last attempt marks the delivery FAILED.
 pub const SEND_ATTEMPTS: u32 = 5;
 
-/// A dispatch scans the whole audience, so it may run long (Go `module.go`).
+/// A dispatch scans the whole audience, so it may run long.
 pub const DISPATCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(3600);
 
-/// The payload of `marketing.dispatch` (Go `DispatchJob`).
+/// The payload of `marketing.dispatch`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DispatchPayload {
     pub campaign_id: String,
 }
 
-/// The payload of `marketing.send` (Go `SendJob`).
+/// The payload of `marketing.send`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SendPayload {

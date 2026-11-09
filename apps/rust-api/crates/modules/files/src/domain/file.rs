@@ -1,4 +1,4 @@
-//! The `files` row and its limits (Go `model/constants.go`, `model/file.go`; ENG-342).
+//! The `files` row and its limits (ENG-342).
 
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_core::enums::{FileFeatureType, FileStatus};
@@ -36,17 +36,17 @@ pub const DELETABLE_STATUSES: &[FileStatus] = &[
     FileStatus::Deleted,
 ];
 
-/// Whether the content type is accepted at all (Go `IsAcceptedType`; the feature is not read).
+/// Whether the content type is accepted at all (the feature is not read).
 pub fn is_accepted_type(content_type: &str) -> bool {
     ATTACHMENT_TYPES.contains(&content_type)
 }
 
-/// Only a profile photo can be public (Go `CanBePublic`).
+/// Only a profile photo can be public.
 pub fn can_be_public(feature: FileFeatureType) -> bool {
     feature == FileFeatureType::ProfilePhoto
 }
 
-/// Every feature today is a photo feature (Go `photoFeatures`).
+/// Every feature today is a photo feature.
 pub fn is_photo_feature(_feature: FileFeatureType) -> bool {
     true
 }
@@ -79,7 +79,7 @@ pub struct File {
     pub updated_at: DateTime<Utc>,
 }
 
-/// The extension of the last path element, with its dot (Go `path.Ext`).
+/// The extension of the last path element, with its dot.
 pub fn path_ext(name: &str) -> &str {
     let base = name.rsplit('/').next().unwrap_or(name);
     match base.rfind('.') {
@@ -88,7 +88,7 @@ pub fn path_ext(name: &str) -> &str {
     }
 }
 
-/// The folder part of a storage key (Go `fileFolder`).
+/// The folder part of a storage key.
 pub fn key_folder(user_id: &str, feature: FileFeatureType, folder: &str) -> String {
     let mut p = format!("files/{user_id}/{}", feature.as_str().to_lowercase());
     if !folder.is_empty() {
@@ -98,7 +98,7 @@ pub fn key_folder(user_id: &str, feature: FileFeatureType, folder: &str) -> Stri
     p
 }
 
-/// Keeps `[a-zA-Z0-9._-]` of the extension (Go `unsafeName.ReplaceAllString`).
+/// Keeps `[a-zA-Z0-9._-]` of the extension.
 pub fn safe_ext(filename: &str) -> String {
     path_ext(filename)
         .chars()

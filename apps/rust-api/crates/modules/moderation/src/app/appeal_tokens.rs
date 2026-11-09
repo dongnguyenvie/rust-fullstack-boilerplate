@@ -1,5 +1,5 @@
-//! Appeal tokens (Go `biz/appeal_tokens.go`, MOD-81): random, single use, 30 minutes. The cache
-//! holds the claim under `sanction-appeal:` + the SHA-256 hex of the token.
+//! Appeal tokens (MOD-81): random, single use, 30 minutes. The cache holds the claim under
+//! `sanction-appeal:` + the SHA-256 hex of the token.
 
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use super::MemberInfo;
 use crate::domain::{APPEAL_TOKEN_TTL, Action, UNAPPEALABLE_REASON};
 
-/// What an appeal token stands for; the field names are Go's (a token issued by either API redeems
-/// on the other).
+/// What an appeal token stands for; the field names are those of the former Go API (a token it
+/// issued still redeems).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub(super) struct Claim {
     #[serde(rename = "UserID")]

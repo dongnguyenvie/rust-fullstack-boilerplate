@@ -1,6 +1,5 @@
-//! `unsubscribeMarketingEmail` and the one-click webhook (Go `biz/unsubscribe.go`, MKT-14..16):
-//! the signed token is the authority, no session. A test-send token (no member) is accepted and
-//! changes nothing.
+//! `unsubscribeMarketingEmail` and the one-click webhook (MKT-14..16): the signed token is the
+//! authority, no session. A test-send token (no member) is accepted and changes nothing.
 //!
 //! Token: `base64url(userId).base64url(HMAC-SHA256(userId))`, unpadded, no expiry, signed with
 //! `MARKETING_UNSUBSCRIBE_SECRET`: a link mailed earlier keeps verifying.
@@ -30,7 +29,7 @@ fn mac(key: &[u8], user_id: &str) -> Vec<u8> {
     m.finalize().into_bytes().to_vec()
 }
 
-/// The link token of a member (Go `unsubscribeKey.sign`).
+/// The link token of a member.
 pub fn sign_unsubscribe_token(key: &str, user_id: &str) -> String {
     format!(
         "{}.{}",
@@ -39,7 +38,7 @@ pub fn sign_unsubscribe_token(key: &str, user_id: &str) -> String {
     )
 }
 
-/// The member id of a token, or `None` for anything not signed by us (Go `unsubscribeKey.verify`).
+/// The member id of a token, or `None` for anything not signed by us.
 pub fn verify_unsubscribe_token(key: &str, token: &str) -> Option<String> {
     if token.is_empty() || token.len() > TOKEN_MAX {
         return None;
@@ -65,7 +64,7 @@ pub fn invalid_unsubscribe_token() -> AppError {
     AppError::bad_request(codes::INVALID_UNSUBSCRIBE_TOKEN, "")
 }
 
-/// The per-IP limit of `unsubscribeMarketingEmail` (Go `marketing.unsubscribe`): 30 per hour.
+/// The per-IP limit of `unsubscribeMarketingEmail`: 30 per hour.
 const UNSUBSCRIBE_RATE_LIMIT: u32 = 30;
 const UNSUBSCRIBE_RATE_WINDOW: Duration = Duration::from_secs(60 * 60);
 
@@ -122,8 +121,8 @@ mod tests {
     use crate::app::testing::{Harness, member};
     use rb_kernel_testkit::fetch_i64;
 
-    /// Signed with the algorithm of Go `unsubscribeKey.sign` (HMAC-SHA256 of the member id bytes,
-    /// base64url without padding), key `GO_KEY`.
+    /// Signed with the algorithm of the former Go API's unsubscribe links (HMAC-SHA256 of the
+    /// member id bytes, base64url without padding), key `GO_KEY`.
     const GO_KEY: &str = "unsub-secret-go-vector";
     const GO_USER: &str = "018f3b0e-7c1a-7b52-9d2e-4a1f6c3b8d90";
     const GO_TOKEN: &str = "MDE4ZjNiMGUtN2MxYS03YjUyLTlkMmUtNGExZjZjM2I4ZDkw.7NHxM4yzcYCipojWzL_l5wAfiKKVuRW3imXHlyzO1BQ";

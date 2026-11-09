@@ -11,14 +11,14 @@ use super::otp::{
 use super::request_email_otp::otp_locale;
 use crate::domain::otp_rate_limited;
 
-/// Half a cap, rounded up: where `sms_spike` alerts (Go `half`, ACC-154).
+/// Half a cap, rounded up: where `sms_spike` alerts (ACC-154).
 fn half(n: u32) -> u32 {
     n.div_ceil(2)
 }
 
 impl UseCases {
-    /// Texts a sign-in code to a parsed number (Go `RequestPhoneOtp`, ACC-152..154): the
-    /// SMS-pumping caps per client address, number, number prefix and country.
+    /// Texts a sign-in code to a parsed number (ACC-152..154): the SMS-pumping caps per client
+    /// address, number, number prefix and country.
     pub async fn request_phone_otp(
         &self,
         p: &ParsedPhone,

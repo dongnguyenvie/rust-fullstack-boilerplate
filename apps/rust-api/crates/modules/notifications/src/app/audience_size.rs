@@ -1,5 +1,4 @@
-//! `adminCampaignAudience` (Go `biz/audience_size.go`, MKT-8): the members a segment would reach
-//! right now.
+//! `adminCampaignAudience` (MKT-8): the members a segment would reach right now.
 
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::CampaignSegment;

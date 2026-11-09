@@ -5,8 +5,8 @@ use super::UseCases;
 use super::session_issuer::forget_after_commit;
 
 impl UseCases {
-    /// Signs out one of the member's devices (Go `RevokeSession`, ACC-33); `false` when the
-    /// session is not the member's or ended already. A revoke publishes `auth.signedOut`.
+    /// Signs out one of the member's devices (ACC-33); `false` when the session is not the member's
+    /// or ended already. A revoke publishes `auth.signedOut`.
     pub async fn revoke_session(&self, user_id: &str, session_id: &str) -> Result<bool, AppError> {
         let now = self.clock.now();
         // `in_tx` cannot borrow `self` in its closure, so the transaction is driven here: commit

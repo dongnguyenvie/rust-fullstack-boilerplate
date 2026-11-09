@@ -1,5 +1,5 @@
-//! The provider other modules consume through `rb_mod_photos_port` (Go `port.Adapter`, `Export`);
-//! `rb_app` adapts it to each consumer's own trait (ENG-583).
+//! The provider other modules consume through `rb_mod_photos_port`; `rb_app` adapts it to each
+//! consumer's own trait (ENG-583).
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -15,7 +15,7 @@ pub struct PhotosProvider {
     cases: Arc<UseCases>,
 }
 
-/// The extension of an exported original (Go `exportExt`).
+/// The extension of an exported original.
 fn export_ext(content_type: &str) -> &'static str {
     match content_type {
         "image/png" => "png",
@@ -56,7 +56,7 @@ impl PhotosProvider {
         Ok(out)
     }
 
-    /// The member's live photos as moderation reads them (Go `LivePhotos`).
+    /// The member's live photos as moderation reads them.
     pub async fn live_photos(&self, user_id: &str) -> Result<Vec<SourcePhoto>, AppError> {
         let rows = self.all(user_id).await?;
         Ok(rows
@@ -72,7 +72,7 @@ impl PhotosProvider {
             .collect())
     }
 
-    /// The member's photos for the console detail, removed ones included (Go `AdminPhotos`).
+    /// The member's photos for the console detail, removed ones included.
     pub async fn admin_photos(&self, user_id: &str) -> Result<Vec<AdminPhoto>, AppError> {
         let rows = self.all(user_id).await?;
         let mut out = Vec::with_capacity(rows.len());

@@ -1,5 +1,4 @@
-//! Shared reads: access to a conversation and the views (Go `reader.go`, `conversation_view.go`,
-//! `message_view.go`).
+//! Shared reads: access to a conversation and the views.
 
 use std::collections::HashMap;
 
@@ -10,7 +9,7 @@ use super::{Card, ConversationView, MemberSummary, MessageView, UseCases};
 use crate::domain::errors::not_found;
 use crate::domain::{ConversationRow, MEDIA_URL_TTL, Message, UNSEND_WINDOW, is_open};
 
-/// What a member may do in a conversation (Go `access`).
+/// What a member may do in a conversation.
 #[derive(Debug, Clone)]
 pub(crate) struct Access {
     pub conversation_id: String,

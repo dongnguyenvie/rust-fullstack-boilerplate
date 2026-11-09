@@ -1,4 +1,4 @@
-//! RFC 6238 TOTP as Go's `pquerna/otp` v1.5.0 runs it (ACC-82): SHA-1, 6 digits, 30 s steps, a
+//! RFC 6238 TOTP as `pquerna/otp` v1.5.0 runs it (ACC-82): SHA-1, 6 digits, 30 s steps, a
 //! ±1 step tolerance checked in the order step, step-1, step+1; RFC 4648 base32 secrets of 20
 //! random bytes without padding; the otpauth URI with sorted query keys. Hand-written over `hmac`
 //! and `sha1` (no TOTP crate, under 40 lines of maths).
@@ -6,7 +6,7 @@
 use hmac::{Hmac, KeyInit, Mac};
 use sha1::Sha1;
 
-/// Time step in seconds (Go `totpPeriod`).
+/// Time step in seconds.
 pub const TOTP_PERIOD: i64 = 30;
 /// Code length.
 pub const TOTP_DIGITS: u32 = 6;
@@ -15,7 +15,7 @@ pub const TOTP_SECRET_BYTES: usize = 20;
 
 const B32: &[u8; 32] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
-/// RFC 4648 base32 without padding (Go `base32.StdEncoding.WithPadding(NoPadding)`).
+/// RFC 4648 base32 without padding.
 pub fn base32_encode(data: &[u8]) -> String {
     let mut out = String::with_capacity(data.len().div_ceil(5) * 8);
     let (mut buf, mut bits) = (0u32, 0u32);
@@ -33,8 +33,8 @@ pub fn base32_encode(data: &[u8]) -> String {
     out
 }
 
-/// Decodes a secret as pquerna does: trimmed, padded to a multiple of 8, upper-cased, then RFC
-/// 4648 base32 (Go `base32.StdEncoding`, not strict). `None` for anything else.
+/// Decodes a secret as pquerna does: trimmed, padded to a multiple of 8, upper-cased, then RFC 4648
+/// base32 (not strict). `None` for anything else.
 pub fn base32_decode(secret: &str) -> Option<Vec<u8>> {
     let s = secret.trim().to_ascii_uppercase();
     let body = s.trim_end_matches('=');
@@ -78,13 +78,13 @@ pub fn hotp(key: &[u8], step: u64) -> String {
     )
 }
 
-/// Constant-time equality of two strings (Go `subtle.ConstantTimeCompare`).
+/// Constant-time equality of two strings.
 pub fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
     a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
 /// Checks `code` against the base32 `secret` at unix second `now` with a ±1 step tolerance and
-/// returns the step it matched, which the caller claims once (Go `verifyCode`, ACC-82).
+/// returns the step it matched, which the caller claims once (ACC-82).
 pub fn verify_code(secret: &str, code: &str, now: i64) -> Option<i64> {
     let code = code.trim();
     if code.len() != TOTP_DIGITS as usize || !code.bytes().all(|b| b.is_ascii_digit()) {
@@ -97,7 +97,7 @@ pub fn verify_code(secret: &str, code: &str, now: i64) -> Option<i64> {
     })
 }
 
-/// Percent-escapes a URI path as Go `url.URL.EscapedPath` does (`shouldEscape(encodePath)`).
+/// Percent-escapes a URI path (path-segment escaping).
 fn escape_path(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {
@@ -111,7 +111,7 @@ fn escape_path(s: &str) -> String {
     out
 }
 
-/// Percent-escapes a query value as Go `url.QueryEscape` does (space as `+`).
+/// Percent-escapes a query value (space as `+`).
 fn escape_query(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for b in s.bytes() {

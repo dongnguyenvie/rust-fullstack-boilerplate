@@ -1,5 +1,4 @@
-//! The session platform reads of the dashboard metrics (Go `UsersActiveUsersByPlatform`,
-//! `UsersFirstPlatforms`).
+//! The session platform reads of the dashboard metrics.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::ids;

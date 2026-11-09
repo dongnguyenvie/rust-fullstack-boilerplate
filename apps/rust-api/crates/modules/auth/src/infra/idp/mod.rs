@@ -1,7 +1,6 @@
-//! The identity providers (Go `module/auth/idp`): the JWKS cache, the Google / Apple / Facebook
-//! token verifiers and the Sign in with Apple grants (code exchange, revoke). Every call goes to a
-//! fixed provider endpoint (ENG-568: no `safeget` needed) through one client capped at 8 s, like
-//! Go's `httpClient`.
+//! The identity providers: the JWKS cache, the Google / Apple / Facebook token verifiers and the
+//! Sign in with Apple grants (code exchange, revoke). Every call goes to a fixed provider endpoint
+//! (ENG-568: no `safeget` needed) through one client capped at 8 s.
 
 mod apple_grant;
 mod jwks;
@@ -15,7 +14,7 @@ pub use verifier::Verifier;
 use std::sync::LazyLock;
 use std::time::Duration;
 
-/// The bound of every provider call (Go `httpClient.Timeout`).
+/// The bound of every provider call.
 pub const HTTP_TIMEOUT: Duration = Duration::from_secs(8);
 
 /// The issuer of Apple identity tokens and the audience of the Apple client secret.

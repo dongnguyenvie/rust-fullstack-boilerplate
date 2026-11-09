@@ -1,6 +1,6 @@
-//! The member token check (Go `biz/validate_member_token.go`, ACC-36): the access token, then the
-//! session row and the member status (cached for a minute), then the throttled last-active stamp.
-//! Bound into `Guards` by `AuthModule::new`, so `MemberAuth` of every module runs it.
+//! The member token check (ACC-36): the access token, then the session row and the member status
+//! (cached for a minute), then the throttled last-active stamp. Bound into `Guards` by
+//! `AuthModule::new`, so `MemberAuth` of every module runs it.
 
 use std::sync::Arc;
 
@@ -15,7 +15,7 @@ use crate::domain::{
     session_cache_key, session_ended,
 };
 
-/// The cached result of a session check (Go `cachedSession`).
+/// The cached result of a session check.
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct CachedSession {

@@ -7,7 +7,7 @@ use super::audit::ACTION_ENABLE;
 use crate::domain::{Account, Caller, admin_not_found};
 
 impl UseCases {
-    /// Reactivates an account and clears its lock (Go `EnableAccount.Run`).
+    /// Reactivates an account and clears its lock.
     pub async fn admin_enable_account(
         &self,
         caller: &Caller,

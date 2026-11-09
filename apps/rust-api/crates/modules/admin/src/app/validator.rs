@@ -1,7 +1,7 @@
-//! The staff token check (Go `biz/validate_token.go`): the token proves who and which session; the
-//! account (still active, authenticator enrolled) and the session (not revoked or expired) are read
-//! live, so a disabled admin or a role change applies on the next request. Bound into `Guards` by
-//! `AdminModule::new`, so `AdminAuth` of every module runs it.
+//! The staff token check: the token proves who and which session; the account (still active,
+//! authenticator enrolled) and the session (not revoked or expired) are read live, so a disabled
+//! admin or a role change applies on the next request. Bound into `Guards` by `AdminModule::new`,
+//! so `AdminAuth` of every module runs it.
 
 use std::sync::Arc;
 
@@ -37,8 +37,8 @@ impl AdminValidator for AdminTokenValidator {
 }
 
 impl UseCases {
-    /// The staff account of an access token (Go `validate`). `allow_temporary` lets an account on
-    /// a temporary password through: only me, sign-out and change-password pass it (ADM-20).
+    /// The staff account of an access token. `allow_temporary` lets an account on a temporary
+    /// password through: only me, sign-out and change-password pass it (ADM-20).
     pub async fn validate_admin_token(
         &self,
         token: &str,

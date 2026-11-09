@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 /// Topic `chats.conversationOpened`.
 pub const CONVERSATION_OPENED: &str = "chats.conversationOpened";
 
-/// The payload of `chats.conversationOpened` (Go `ChatConversationOpenedEvent`): ids, not
-/// entities (ENG-483). Delivery is at least once.
+/// The payload of `chats.conversationOpened`: ids, not entities (ENG-483). Delivery is at least
+/// once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConversationOpened {
@@ -22,7 +22,7 @@ pub struct ConversationOpened {
 /// Topic `chats.messageSent`.
 pub const MESSAGE_SENT: &str = "chats.messageSent";
 
-/// The payload of `chats.messageSent` (Go `MessageSentEvent`). Delivery is at least once.
+/// The payload of `chats.messageSent`. Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MessageSent {
@@ -42,7 +42,7 @@ pub struct MessageSent {
 /// Topic `chats.photoPending`.
 pub const PHOTO_PENDING: &str = "chats.photoPending";
 
-/// The payload of `chats.photoPending` (Go `PhotoPendingEvent`). Delivery is at least once.
+/// The payload of `chats.photoPending`. Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PhotoPending {

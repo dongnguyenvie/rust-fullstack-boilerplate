@@ -113,7 +113,7 @@ mod tests {
         r.enqueue(Some(&q), &event("a.b")).await.unwrap();
         assert_eq!(q.names(), ["safety.on-a-b", "push.on-a-b"]);
         assert_eq!(q.ids(), ["safety:on:e1", "push:on:e1"]);
-        // the job payload is the event, in the Go JSON shape
+        // the job payload is the event, as JSON
         let body = q.jobs.lock().unwrap()[0].1.clone();
         assert_eq!(body["id"], "e1");
         assert_eq!(body["topic"], "a.b");

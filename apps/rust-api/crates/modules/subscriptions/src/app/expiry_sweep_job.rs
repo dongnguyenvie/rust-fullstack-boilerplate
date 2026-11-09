@@ -1,6 +1,5 @@
-//! `subscriptions.expiry-sweep` (SUB-15, Go `biz/expire_subscriptions.go`): every 15 minutes the
-//! current entitlements past their end are refreshed from the store, or expired when the store
-//! cannot be asked.
+//! `subscriptions.expiry-sweep` (SUB-15): every 15 minutes the current entitlements past their end
+//! are refreshed from the store, or expired when the store cannot be asked.
 
 use rb_infra_queue::{JobError, JobResult};
 use rb_kernel_core::AppError;
@@ -93,7 +92,7 @@ impl UseCases {
         }
     }
 
-    /// Asks the store for the transaction's state now and applies it (Go `refresh`).
+    /// Asks the store for the transaction's state now and applies it.
     pub(crate) async fn refresh(&self, t: &StoreTransaction) -> Result<Refresh, AppError> {
         if t.store == SubscriptionStore::PlayStore.as_str() {
             let st = self

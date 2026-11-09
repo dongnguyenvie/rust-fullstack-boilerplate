@@ -1,5 +1,5 @@
-//! `rb_mod_users` consumes the member search filters and list marks of subscriptions and
-//! moderation (ENG-583, Go `AdminUserIndex`, ADM-8, ADM-9).
+//! `rb_mod_users` consumes the member search filters and list marks of subscriptions and moderation
+//! (ENG-583, ADM-8, ADM-9).
 
 use std::collections::HashSet;
 
@@ -31,7 +31,7 @@ impl UsersAdminIndex {
 
 #[async_trait]
 impl AdminIndex for UsersAdminIndex {
-    /// The reported member of a report id (Go `ReportedUserOf`).
+    /// The reported member of a report id.
     async fn reported_user_of(&self, report_id: &str) -> Result<Option<String>, AppError> {
         Ok(self
             .safety
@@ -40,7 +40,7 @@ impl AdminIndex for UsersAdminIndex {
             .await?)
     }
 
-    /// The ids with an active or grace entitlement (Go `subscriptions.PaidAmong`).
+    /// The ids with an active or grace entitlement.
     async fn paid_among(
         &self,
         ids: &[String],

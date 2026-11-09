@@ -1,6 +1,6 @@
-//! The errors of the admin module (Go `model/errors.go`, packages/core `AdminErrorCode`).
+//! The errors of the admin module (packages/core `AdminErrorCode`).
 //!
-//! The admin codes are not in `rb_kernel_core::codes` yet; they are declared here with Go's exact
+//! The admin codes are not in `rb_kernel_core::codes` yet; they are declared here with their exact
 //! strings (RB-4.1 Notes) and move there when the kernel lists them.
 
 use chrono::{DateTime, SecondsFormat, Utc};
@@ -46,12 +46,12 @@ pub fn password_change_required() -> AppError {
     AppError::new(403, PASSWORD_CHANGE_REQUIRED, "")
 }
 
-/// 401 for a token that does not parse (Go `apperror.Unauthenticated`).
+/// 401 for a token that does not parse.
 pub fn invalid_token() -> AppError {
     AppError::unauthenticated("invalid or expired token")
 }
 
-/// `ADMIN_LOCKED` until `until`, the instant in the `until` detail (Go `Locked`, RFC 3339 UTC).
+/// `ADMIN_LOCKED` until `until`, the instant in the `until` detail (RFC 3339 UTC).
 pub fn locked(until: DateTime<Utc>) -> AppError {
     AppError::new(403, ADMIN_LOCKED, "").with_details([FieldError::new(
         "until",

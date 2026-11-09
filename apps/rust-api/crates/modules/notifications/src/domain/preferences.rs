@@ -1,5 +1,4 @@
-//! The per-type push toggles of a member (Go `model/preferences.go`, table
-//! `notification_preferences`, NTF-13).
+//! The per-type push toggles of a member (table `notification_preferences`, NTF-13).
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::NotificationType;

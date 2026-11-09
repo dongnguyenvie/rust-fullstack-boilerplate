@@ -1,5 +1,4 @@
-//! What the safety module reads of a member (Go `port.Account`, `port.SafetyIdentities`,
-//! `port/safety_reads.go`).
+//! What the safety module reads of a member.
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};

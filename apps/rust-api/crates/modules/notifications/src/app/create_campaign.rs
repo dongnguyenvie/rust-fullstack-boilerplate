@@ -1,4 +1,4 @@
-//! `adminCreateCampaign` (Go `biz/create_campaign.go`, MKT-7): makes a DRAFT.
+//! `adminCreateCampaign` (MKT-7): makes a DRAFT.
 
 use rb_kernel_core::enums::CampaignStatus;
 use rb_kernel_core::{AppError, ids};

@@ -1,6 +1,5 @@
-//! [`Problem`]: the `application/problem+json` body of every error response (ENG-585), the Go
-//! `Problem` schema field for field. It has no HTTP framework dependency; `kernel/http` turns it
-//! into a response.
+//! [`Problem`]: the `application/problem+json` body of every error response (ENG-585). It has no
+//! HTTP framework dependency; `kernel/http` turns it into a response.
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -53,7 +52,7 @@ impl Problem {
     }
 }
 
-/// The reason phrase of an HTTP status (`Go http.StatusText`), empty when unknown.
+/// The reason phrase of an HTTP status (the standard reason phrase), empty when unknown.
 pub fn status_text(status: u16) -> &'static str {
     match status {
         400 => "Bad Request",
@@ -83,7 +82,7 @@ pub fn status_text(status: u16) -> &'static str {
 }
 
 /// The transport code of an error the HTTP framework raises itself (extractor rejections, body
-/// size, negotiation), mirroring Go `problem.statusCode`.
+/// size, negotiation).
 pub fn transport_code(status: u16) -> &'static str {
     use crate::codes;
     match status {

@@ -1,7 +1,7 @@
-//! The provider the auth module reads and writes the `users` table through (ENG-567; Go
-//! `biz.AuthReads`). It answers in the DTOs of `rb_mod_users_port`; RB-3.3 adapts it to the trait
-//! auth declares (`adapters/auth_users.rs`). Every method takes the [`Conn`] to run on, so a call
-//! joins the transaction of the caller.
+//! The provider the auth module reads and writes the `users` table through (ENG-567). It answers in
+//! the DTOs of `rb_mod_users_port`; RB-3.3 adapts it to the trait auth declares
+//! (`adapters/auth_users.rs`). Every method takes the [`Conn`] to run on, so a call joins the
+//! transaction of the caller.
 
 use std::sync::Arc;
 use std::time::Duration;

@@ -1,5 +1,4 @@
-//! The process role and the deploy refusals (ENG-488, ENG-584, Go `checkDeploy` and the
-//! `--worker` flag of `cmd/api`).
+//! The process role and the deploy refusals (ENG-488, ENG-584).
 //!
 //! - `DEPLOY_MODE=single`: one `rb_bin_api` process with the workers on (the default).
 //! - `DEPLOY_MODE=cluster`: any number of `rb_bin_api --worker=false` plus `rb_bin_worker`

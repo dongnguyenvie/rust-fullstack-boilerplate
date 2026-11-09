@@ -1,5 +1,4 @@
-//! Shapes shared by several operations, the consent extractor and the manual validation that Go
-//! leaves to huma.
+//! Shapes shared by several operations, the consent extractor and the manual validation.
 
 use std::sync::Arc;
 
@@ -17,7 +16,7 @@ use crate::app::{
 };
 
 /// The signed-in member who also holds the current consent: `MemberAuth`, then the consent guard,
-/// in Go's order (ACC-27). Every operation of this module takes it.
+/// in that order (ACC-27). Every operation of this module takes it.
 pub struct ConsentedMember {
     pub user_id: String,
 }

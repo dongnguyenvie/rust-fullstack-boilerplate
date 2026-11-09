@@ -830,7 +830,7 @@ async fn accounts_create_list_disable_enable_role_reset() {
             .await;
         assert!(matches!(r.status, 404 | 422), "{p}: {}", r.status);
     }
-    // the audit log of the admin shows every action with the Go names
+    // the audit log of the admin shows every action with its action name
     let log = audit_of(&a, &admin, &format!("first=100&actorId={}", admin.id)).await;
     let actions = audit_actions(&log);
     for want in [
@@ -1055,7 +1055,7 @@ async fn metrics_report_contract_and_refusals() {
     if let Some(m) = dau {
         assert_eq!(m["aggregation"], "AVERAGE");
     }
-    // Go (huma, `query:"metrics"` without explode) reads the first key only, as a comma list.
+    // `metrics` without explode: the first key only is read, as a comma list.
     let r = a
         .call(
             "GET",

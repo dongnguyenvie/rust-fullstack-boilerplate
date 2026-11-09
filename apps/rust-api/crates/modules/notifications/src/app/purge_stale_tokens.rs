@@ -1,5 +1,5 @@
-//! The run of `notifications.purge-stale-tokens`, daily (Go `biz/purge_stale_tokens.go`, NTF-10):
-//! drops the tokens not seen for 90 days.
+//! The run of `notifications.purge-stale-tokens`, daily (NTF-10): drops the tokens not seen for 90
+//! days.
 
 use chrono::TimeDelta;
 use rb_infra_queue::JobResult;

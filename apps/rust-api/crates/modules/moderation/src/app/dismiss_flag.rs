@@ -1,5 +1,5 @@
-//! `adminDismissFlag` (Go `biz/dismiss_flag.go`, MOD-39, SAF-22): closes one open flag; dismissing
-//! AUTO_HIDDEN also lifts the hide.
+//! `adminDismissFlag` (MOD-39, SAF-22): closes one open flag; dismissing AUTO_HIDDEN also lifts the
+//! hide.
 
 use rb_kernel_core::{AppError, codes};
 use serde_json::json;

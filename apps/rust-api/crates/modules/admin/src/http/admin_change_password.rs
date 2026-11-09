@@ -1,5 +1,5 @@
 //! `adminChangePassword`: `POST /v1/admin/auth/change-password`, also while the password must
-//! change (Go `h.changePassword`).
+//! change.
 
 use std::sync::Arc;
 

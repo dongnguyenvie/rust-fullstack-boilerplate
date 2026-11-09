@@ -27,7 +27,7 @@ pub struct LegalDocumentQuery {
     locale: LocaleQuery,
 }
 
-// `document` is null while nothing is published; the Go contract types it as the bare object.
+// `document` is null while nothing is published; the contract types it as the bare object.
 #[derive(Debug, Serialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct LegalDocumentOutputBody {

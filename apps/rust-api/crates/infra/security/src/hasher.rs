@@ -1,9 +1,10 @@
-//! Password / one-time-code hashing: Argon2id in the PHC string format of Go
-//! `component/hasher/argon2id` (and node-argon2 before it).
+//! Password / one-time-code hashing: Argon2id in the PHC string format of the
+//! former Go API (and node-argon2 before it).
 //!
 //! Compatibility: `$argon2id$v=19$m=65536,t=3,p=4$<salt>$<hash>` with unpadded standard base64,
 //! 16-byte salt, 32-byte key. `verify` reads the parameters and the key length from the stored
-//! hash, so a hash made with other costs by Go or node-argon2 verifies here and the reverse.
+//! hash, so a hash made with other costs by the former Go API or node-argon2 verifies here and the
+//! reverse.
 
 use argon2::{Algorithm, Argon2, Params as Argon2Params, Version};
 use base64::Engine as _;
@@ -32,7 +33,7 @@ pub struct Params {
 }
 
 impl Default for Params {
-    /// node-argon2's defaults, as in Go.
+    /// node-argon2's defaults.
     fn default() -> Self {
         Self {
             memory: 64 * 1024,

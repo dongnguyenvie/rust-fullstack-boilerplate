@@ -1,6 +1,5 @@
-//! The provider the chats module reads members through (Go `port.ChatsReads`, CHA-28, CHA-52,
-//! CHA-105, ADM-40). It answers in the DTOs of `rb_mod_users_port`; RB-7.4 adapts it to the trait
-//! chats declares.
+//! The provider the chats module reads members through (CHA-28, CHA-52, CHA-105, ADM-40). It
+//! answers in the DTOs of `rb_mod_users_port`; RB-7.4 adapts it to the trait chats declares.
 
 use std::collections::HashMap;
 use std::sync::Arc;

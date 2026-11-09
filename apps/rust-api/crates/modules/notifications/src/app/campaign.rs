@@ -1,5 +1,5 @@
-//! What every campaign use case shares: the storage contract, the staff checks, the audit write
-//! and the step that finds one campaign (Go `biz/campaign.go`, MKT-7..13).
+//! What every campaign use case shares: the storage contract, the staff checks, the audit write and
+//! the step that finds one campaign (MKT-7..13).
 
 use std::collections::{HashMap, HashSet};
 
@@ -38,7 +38,7 @@ pub struct Transition {
     pub now: DateTime<Utc>,
 }
 
-/// The table `campaigns` (Go `storage/campaigns.go`).
+/// The table `campaigns`.
 #[async_trait]
 pub trait CampaignRepository: Send + Sync {
     async fn create_campaign(&self, conn: Conn<'_>, c: &Campaign) -> Result<(), DbError>;
@@ -95,8 +95,7 @@ pub trait CampaignRepository: Send + Sync {
     ) -> Result<(), DbError>;
 }
 
-/// The table `campaign_deliveries` and the consent reads of the audience (Go
-/// `storage/deliveries.go`, `storage/consents.go`).
+/// The table `campaign_deliveries` and the consent reads of the audience.
 #[async_trait]
 pub trait DeliveryRepository: Send + Sync {
     /// Inserts QUEUED deliveries, skipping the (campaign, member) pairs that exist.
@@ -157,7 +156,7 @@ pub trait DeliveryRepository: Send + Sync {
 
 impl UseCases {
     /// Refuses with 403 `PERMISSION_REQUIRED` unless the staff role grants `perm`, and audits the
-    /// refusal as `permission_denied` (Go `adminOp` guard, `auditDenied`).
+    /// refusal as `permission_denied`.
     pub async fn permit(
         &self,
         admin: &AdminPrincipal,
@@ -215,8 +214,7 @@ impl UseCases {
         }
     }
 
-    /// Writes the audit event of a campaign action; a failure is logged, never fails the action
-    /// (Go `_ = w.Write`).
+    /// Writes the audit event of a campaign action; a failure is logged, never fails the action.
     pub(super) async fn audit_campaign(
         &self,
         actor_id: &str,

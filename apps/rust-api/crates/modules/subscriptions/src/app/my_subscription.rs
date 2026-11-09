@@ -1,5 +1,4 @@
-//! `mySubscription` (SUB-4, SUB-16, Go `biz/subscriptions.go`): the plan, its status, renewal
-//! and the store's management link.
+//! `mySubscription` (SUB-4, SUB-16): the plan, its status, renewal and the store's management link.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::AppError;
@@ -8,7 +7,7 @@ use rb_kernel_core::enums::{EntitlementSource, EntitlementStatus, SubscriptionTi
 use super::UseCases;
 use crate::domain::constants::management_url;
 
-/// The member's subscription as the API answers it (Go `biz.MySubscription`).
+/// The member's subscription as the API answers it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MySubscription {
     pub plan: String,

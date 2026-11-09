@@ -1,4 +1,4 @@
-//! `adminFlagQueue` (Go `biz/flag_queue.go`, MOD-39): unresolved flags, urgent first, then oldest.
+//! `adminFlagQueue` (MOD-39): unresolved flags, urgent first, then oldest.
 
 use rb_kernel_core::paging::PageInput;
 use rb_kernel_core::{AppError, Page};

@@ -15,8 +15,8 @@ pub struct AdminChangePasswordInput {
 }
 
 impl UseCases {
-    /// Replaces the password of the signed-in account and ends every other session (Go
-    /// `ChangePassword.Run`, ADM-20). A wrong current password counts as a failed sign-in.
+    /// Replaces the password of the signed-in account and ends every other session (ADM-20). A
+    /// wrong current password counts as a failed sign-in.
     pub async fn admin_change_password(
         &self,
         caller: &Caller,

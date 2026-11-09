@@ -1,4 +1,4 @@
-//! The hub: per-member socket sets on this process, routed through pub/sub (Go `Hub`).
+//! The hub: per-member socket sets on this process, routed through pub/sub.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};

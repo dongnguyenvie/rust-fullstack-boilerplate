@@ -1,4 +1,4 @@
-//! Error tracking: Sentry, off without a DSN (Go `SetupSentry`, `CaptureError`).
+//! Error tracking: Sentry, off without a DSN.
 
 use std::time::Duration;
 

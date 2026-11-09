@@ -8,7 +8,7 @@ use super::audit::ACTION_CREATE;
 use super::list_accounts::{email_in_use, invalid_email};
 use crate::domain::{Account, Caller, new_refresh_token};
 
-/// The result of creating an account (Go `Invitation`).
+/// The result of creating an account.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Invitation {
     pub account: Account,
@@ -17,8 +17,8 @@ pub struct Invitation {
 }
 
 impl UseCases {
-    /// Invites a staff member with a temporary password that must change at the first sign-in;
-    /// a mail failure does not undo the account (Go `CreateAccount.Run`, ADM-3, ADM-20).
+    /// Invites a staff member with a temporary password that must change at the first sign-in; a
+    /// mail failure does not undo the account (ADM-3, ADM-20).
     pub async fn admin_create_account(
         &self,
         caller: &Caller,

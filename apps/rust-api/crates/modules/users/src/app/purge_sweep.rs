@@ -4,7 +4,7 @@ use rb_infra_queue::JobResult;
 use super::UseCases;
 use super::purge_account::retry;
 
-/// How many overdue purges one sweep re-enqueues (Go `OverduePurges` limit).
+/// How many overdue purges one sweep re-enqueues.
 const SWEEP_LIMIT: i64 = 500;
 
 impl UseCases {

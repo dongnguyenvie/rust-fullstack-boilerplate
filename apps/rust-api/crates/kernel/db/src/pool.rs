@@ -10,8 +10,8 @@ use crate::conn::Conn;
 use crate::error::DbError;
 use crate::tx::Tx;
 
-/// Pool settings. `rb_app` fills them from `rb_kernel_config::Config` (the Go `DATABASE_URL` and
-/// `DB_*` vars, ENG-599); this crate reads no env.
+/// Pool settings. `rb_app` fills them from `rb_kernel_config::Config` (ENG-599); this crate reads
+/// no env.
 #[derive(Clone, Debug)]
 pub struct DbOptions {
     /// Postgres URL (`postgres://user:pass@host:5432/db?sslmode=disable`).
@@ -31,7 +31,7 @@ pub struct DbOptions {
 }
 
 impl DbOptions {
-    /// Options with the Go defaults for everything but the URL.
+    /// Options with the defaults for everything but the URL.
     pub fn new(url: impl Into<String>) -> Self {
         Self {
             url: url.into(),

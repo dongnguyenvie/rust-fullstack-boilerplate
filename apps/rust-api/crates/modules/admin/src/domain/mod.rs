@@ -13,26 +13,26 @@ pub use errors::*;
 pub use secrets::*;
 pub use totp::*;
 
-/// Life of a staff access token (Go `AccessTTL`).
+/// Life of a staff access token.
 pub const ACCESS_TTL: Duration = Duration::minutes(15);
-/// Absolute life of a staff session: refresh never extends it (Go `SessionTTL`).
+/// Absolute life of a staff session: refresh never extends it.
 pub const SESSION_TTL: Duration = Duration::hours(12);
-/// Life of the sign-in challenge between the password and the TOTP step (Go `ChallengeTTL`).
+/// Life of the sign-in challenge between the password and the TOTP step.
 pub const CHALLENGE_TTL: Duration = Duration::minutes(5);
-/// Token audience of the challenge, apart from member and admin (Go `ChallengeAudience`).
+/// Token audience of the challenge, apart from member and admin.
 pub const CHALLENGE_AUDIENCE: &str = "admin-challenge";
 /// Failures inside [`FAILURE_WINDOW`] that lock the account for [`LOCK_DURATION`] (ACC-83).
 pub const MAX_FAILURES: i32 = 5;
 pub const FAILURE_WINDOW: Duration = Duration::minutes(15);
 pub const LOCK_DURATION: Duration = Duration::minutes(15);
-/// Recovery codes made at enrolment (Go `RecoveryCodeCount`).
+/// Recovery codes made at enrolment.
 pub const RECOVERY_CODE_COUNT: usize = 10;
-/// Shortest staff password, in characters (Go `PasswordMinLength`).
+/// Shortest staff password, in characters.
 pub const PASSWORD_MIN_LENGTH: usize = 12;
-/// Issuer of the otpauth URI (Go `TotpIssuer`).
+/// Issuer of the otpauth URI.
 pub const TOTP_ISSUER: &str = "Boilerplate";
 
-/// Audit entity type and actions (Go `model/audit.go`).
+/// Audit entity type and actions.
 pub const ENTITY_ADMIN_ACCOUNT: &str = "AdminAccount";
 pub const ACTION_SIGN_IN: &str = "admin.sign_in";
 pub const ACTION_SIGN_IN_FAILED: &str = "admin.sign_in_failed";
@@ -41,7 +41,7 @@ pub const ACTION_SIGN_OUT: &str = "admin.sign_out";
 pub const ACTION_TOTP_ENROLLED: &str = "admin.totp_enrolled";
 pub const ACTION_PASSWORD_CHANGE: &str = "admin.password_change";
 
-/// What a sign-in challenge may be used for (Go `ChallengePurpose`); it rides in the `sid` claim.
+/// What a sign-in challenge may be used for; it rides in the `sid` claim.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChallengePurpose {
     Verify,
@@ -94,7 +94,7 @@ pub struct Account {
 }
 
 impl Account {
-    /// An active authenticator (Go `TotpEnrolled`).
+    /// An active authenticator.
     pub fn totp_enrolled(&self) -> bool {
         self.totp_enabled_at.is_some() && self.totp_secret_enc.is_some()
     }
@@ -125,7 +125,7 @@ pub struct Session {
     pub created_at: DateTime<Utc>,
 }
 
-/// A new session row (Go `CreateSession`).
+/// A new session row.
 #[derive(Debug, Clone, PartialEq)]
 pub struct NewSession {
     pub id: String,
@@ -137,7 +137,7 @@ pub struct NewSession {
     pub user_agent: Option<String>,
 }
 
-/// The client of a request, for the session row and the audit (Go `clientOf`, `reqctx`).
+/// The client of a request, for the session row and the audit.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Caller {
     pub ip: String,
@@ -145,12 +145,12 @@ pub struct Caller {
     pub request_id: String,
 }
 
-/// `None` for an empty string (Go `ptr`).
+/// `None` for an empty string.
 pub fn non_empty(s: &str) -> Option<String> {
     (!s.is_empty()).then(|| s.to_owned())
 }
 
-/// What the console needs of the signed-in account (Go `Me`).
+/// What the console needs of the signed-in account.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Me {
     pub id: String,
@@ -174,7 +174,7 @@ impl Me {
     }
 }
 
-/// A staff session as the API returns it (Go `Session`).
+/// A staff session as the API returns it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct IssuedSession {
     pub access_token: String,
@@ -186,7 +186,7 @@ pub struct IssuedSession {
     pub recovery_codes: Vec<String>,
 }
 
-/// The answer of sign-in step 1 (Go `SignInResult`).
+/// The answer of sign-in step 1.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SignInResult {
     pub totp_setup_required: bool,
@@ -194,14 +194,14 @@ pub struct SignInResult {
     pub challenge_id: String,
 }
 
-/// The authenticator to scan (Go `TotpSetup`).
+/// The authenticator to scan.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TotpSetup {
     pub otpauth_uri: String,
     pub secret: String,
 }
 
-/// A checked staff access token (Go `ValidateToken` result).
+/// A checked staff access token.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StaffToken {
     pub admin_id: String,
@@ -209,7 +209,7 @@ pub struct StaffToken {
     pub role: String,
 }
 
-/// Whether `password` is long enough (Go `requireStrongPassword`, characters not bytes).
+/// Whether `password` is long enough (characters not bytes).
 pub fn strong_password(password: &str) -> bool {
     password.chars().count() >= PASSWORD_MIN_LENGTH
 }

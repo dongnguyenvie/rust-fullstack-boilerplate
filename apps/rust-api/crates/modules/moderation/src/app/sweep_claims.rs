@@ -1,5 +1,5 @@
-//! `moderation.sweep-claims` (Go `biz/sweep_claims.go`): deletes the expired claims (they are already
-//! free; this keeps the table small).
+//! `moderation.sweep-claims`: deletes the expired claims (they are already free; this keeps the
+//! table small).
 
 use rb_infra_queue::{JobError, JobResult};
 

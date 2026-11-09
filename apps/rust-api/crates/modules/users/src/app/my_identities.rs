@@ -5,7 +5,7 @@ use rb_mod_auth_port::UserIdentity;
 
 use super::UseCases;
 
-/// One linked sign-in method (Go `biz.MemberIdentity`).
+/// One linked sign-in method.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct MemberIdentity {
     pub id: String,

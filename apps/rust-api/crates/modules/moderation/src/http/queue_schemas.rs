@@ -275,7 +275,7 @@ pub struct ReportDetailBody {
     target_actions: Vec<ActionBody>,
 }
 
-// The case page is a flat object on the wire (Go embeds the report item), so no `allOf`.
+// The case page is a flat object on the wire, so no `allOf`.
 impl From<ReportDetail> for ReportDetailBody {
     fn from(d: ReportDetail) -> Self {
         let r = ReportItemBody::from(d.report);

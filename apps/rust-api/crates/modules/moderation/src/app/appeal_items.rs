@@ -1,5 +1,5 @@
-//! Appeals as the admin queue shows them (Go `biz/appeal_items.go`, MOD-84): one batch per read
-//! for the whole page, whatever its size.
+//! Appeals as the admin queue shows them (MOD-84): one batch per read for the whole page, whatever
+//! its size.
 
 use std::collections::HashMap;
 

@@ -1,5 +1,5 @@
-//! Adds the requester's account and the signed screenshot URL to requests (QA-13); the shared step of
-//! submit, list, get and close (Go `biz/reader.go`).
+//! Adds the requester's account and the signed screenshot URL to requests (QA-13); the shared step
+//! of submit, list, get and close.
 
 use std::collections::HashMap;
 

@@ -1,5 +1,4 @@
-//! The session read the subscriptions module consumes (Go `SubscriptionsReads`, SUB-35); RB-7.8
-//! adapts it.
+//! The session read the subscriptions module consumes (SUB-35); RB-7.8 adapts it.
 
 use std::sync::Arc;
 

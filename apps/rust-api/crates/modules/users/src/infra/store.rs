@@ -66,7 +66,7 @@ impl From<UserRow> for User {
     }
 }
 
-/// A `LIKE` pattern matching `s` literally: `\`, `%` and `_` escaped (Go `escapeLike`).
+/// A `LIKE` pattern matching `s` literally: `\`, `%` and `_` escaped.
 fn like_contains(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('%');

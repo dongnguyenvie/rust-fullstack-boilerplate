@@ -1,5 +1,5 @@
-//! `setMarketingEmailOptIn` (Go `biz/set_consent.go`, MKT-3): a no-op when the state already
-//! matches, so repeated unsubscribes add no history. Unsubscribe and the provider events share it.
+//! `setMarketingEmailOptIn` (MKT-3): a no-op when the state already matches, so repeated
+//! unsubscribes add no history. Unsubscribe and the provider events share it.
 
 use rb_kernel_core::enums::MarketingConsentSource;
 use rb_kernel_core::{AppError, ids};
@@ -7,7 +7,7 @@ use rb_kernel_core::{AppError, ids};
 use super::UseCases;
 use super::get_consent::{Consent, ConsentEvent, ConsentState};
 
-/// The client of a request, for the consent history (Go `biz.Meta`).
+/// The client of a request, for the consent history.
 #[derive(Debug, Clone, Default)]
 pub struct Meta {
     pub ip: String,

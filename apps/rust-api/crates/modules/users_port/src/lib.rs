@@ -16,15 +16,14 @@ pub mod support;
 /// Topic `users.onboarded`: onboarding finished, the member is now ACTIVE (ACC-182).
 pub const ONBOARDED: &str = "users.onboarded";
 
-/// The payload of `users.onboarded` (Go `LifecycleEvent`): ids, not entities (ENG-483). Delivery is
-/// at least once.
+/// The payload of `users.onboarded`: ids, not entities (ENG-483). Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Onboarded {
     pub user_id: String,
 }
 
-/// The users row as sign-in reads and creates it (Go `port.AuthMember`).
+/// The users row as sign-in reads and creates it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AuthMember {
     pub id: String,
@@ -44,8 +43,7 @@ pub struct AuthMember {
 /// Why `AuthMembersProvider::create` failed.
 #[derive(Debug)]
 pub enum CreateAuthMemberError {
-    /// The email or phone is taken (a unique violation: two first sign-ins raced; Go
-    /// `port.ErrConflict`).
+    /// The email or phone is taken (a unique violation: two first sign-ins raced).
     Conflict,
     /// Any other failure.
     Other(AppError),

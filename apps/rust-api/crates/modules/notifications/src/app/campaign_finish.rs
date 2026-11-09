@@ -1,5 +1,4 @@
-//! Marks a campaign SENT once nothing is queued; the dispatch and the sends share it (Go
-//! `biz/campaign_finish.go`).
+//! Marks a campaign SENT once nothing is queued; the dispatch and the sends share it.
 
 use rb_infra_queue::JobError;
 use rb_kernel_core::enums::CampaignStatus;

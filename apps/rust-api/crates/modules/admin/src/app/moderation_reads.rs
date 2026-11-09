@@ -1,5 +1,5 @@
-//! The staff-account reads of the moderation module (Go `biz/moderation_reads.go`): moderators
-//! carry no name, the console shows their email (MOD-12, MOD-21). RB-7.6 adapts the provider.
+//! The staff-account reads of the moderation module: moderators carry no name, the console shows
+//! their email (MOD-12, MOD-21). RB-7.6 adapts the provider.
 
 use std::collections::HashMap;
 use std::sync::Arc;

@@ -1,5 +1,4 @@
-//! The sqlx repository of `sessions` and `consents` (Go `storage/sessions.go`,
-//! `storage/consents.go`, `storage/subscriptions_reads.go`).
+//! The sqlx repository of `sessions` and `consents`.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

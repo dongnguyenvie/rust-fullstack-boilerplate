@@ -17,7 +17,7 @@ pub struct AdminConfirmTotpInput {
 
 impl UseCases {
     /// First sign-in: confirms the authenticator with a code of the pending secret, makes the
-    /// recovery codes (shown once) and opens the session (Go `TotpConfirm.Run`, ACC-82).
+    /// recovery codes (shown once) and opens the session (ACC-82).
     pub async fn admin_confirm_totp(
         &self,
         caller: &Caller,

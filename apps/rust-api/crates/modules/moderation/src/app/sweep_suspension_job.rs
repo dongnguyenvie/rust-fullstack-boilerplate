@@ -1,4 +1,4 @@
-//! `sweep-suspension` (Go `biz/end_suspension.go`): ends the suspensions whose job was lost.
+//! `sweep-suspension`: ends the suspensions whose job was lost.
 
 use rb_infra_queue::{JobError, JobResult};
 

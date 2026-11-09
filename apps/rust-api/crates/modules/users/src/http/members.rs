@@ -11,7 +11,7 @@ use utoipa::{IntoParams, ToSchema};
 use super::schemas::{ConsentedMember, MemberCard, invalid};
 use crate::app::UseCases;
 
-/// Go `maximum:"50"` on `first`, `maxLength:"100"` on `query`.
+/// At most 50 on `first`, at most 100 characters on `query`.
 const FIRST_MAX: i64 = 50;
 const QUERY_MAX: usize = 100;
 

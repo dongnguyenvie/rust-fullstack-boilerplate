@@ -1,5 +1,5 @@
-//! The sqlx repository (runtime queries, `FromRow`, no `query!` macros, ENG-582). Same table and
-//! columns as Go (`storage/support_requests.go`, ENG-593).
+//! The sqlx repository (runtime queries, `FromRow`, no `query!` macros, ENG-582,
+//! ENG-593).
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

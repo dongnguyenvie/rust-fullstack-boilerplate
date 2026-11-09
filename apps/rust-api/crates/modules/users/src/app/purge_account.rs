@@ -10,14 +10,14 @@ use crate::domain::jobs::{
     PURGE_ACCOUNT, PurgeAccountPayload, REVOKE_APPLE_GRANT, RevokeAppleGrantPayload, purge_job_id,
 };
 
-/// A failed attempt is retried with the job's backoff (Go returns the error).
+/// A failed attempt is retried with the job's backoff.
 pub(super) fn retry(e: AppError) -> JobError {
     JobError::retry(e.to_string())
 }
 
 impl UseCases {
     /// The delayed `users.purge-account` job at `at`, with the id a restore cancels; the job
-    /// re-checks the row, so a stale one is harmless (Go `schedulePurge`).
+    /// re-checks the row, so a stale one is harmless.
     pub(super) async fn schedule_purge(
         &self,
         user_id: &str,
@@ -55,8 +55,8 @@ impl UseCases {
         }
     }
 
-    /// Queues the purge and gives an Apple grant back (Go `afterDeletion`). Failures are logged:
-    /// the hourly sweep re-enqueues the purge (ACC-108).
+    /// Queues the purge and gives an Apple grant back. Failures are logged: the hourly sweep
+    /// re-enqueues the purge (ACC-108).
     pub(super) async fn after_deletion(&self, user_id: &str, purge_at: DateTime<Utc>) {
         if let Err(e) = self.schedule_purge(user_id, purge_at).await {
             tracing::warn!(user_id, error = %e, "users: purge not scheduled");

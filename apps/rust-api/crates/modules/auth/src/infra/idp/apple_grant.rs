@@ -1,6 +1,6 @@
-//! Sign in with Apple grants (Go `idp/apple_grant.go`, ACC-17, ACC-63): the authorization code is
-//! exchanged for a refresh token, stored encrypted, and revoked when the account is deleted. Off
-//! (every call a no-op) until `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` are set.
+//! Sign in with Apple grants (ACC-17, ACC-63): the authorization code is exchanged for a refresh
+//! token, stored encrypted, and revoked when the account is deleted. Off (every call a no-op) until
+//! `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` are set.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,7 +16,7 @@ use async_trait::async_trait;
 use super::{APPLE_ISSUER, IdpError, client};
 use crate::app::{AppleGrants, IdpError as BoxError};
 
-/// The lifetime of the client-secret JWT (Go `clientSecretTTL`).
+/// The lifetime of the client-secret JWT.
 pub const CLIENT_SECRET_TTL: Duration = Duration::from_secs(5 * 60);
 
 /// The Sign in with Apple key of the team.
@@ -28,7 +28,7 @@ pub struct AppleKey {
     pub private_key: String,
 }
 
-/// The code exchange and revoke calls (Go `idp.AppleGrants`).
+/// The code exchange and revoke calls.
 pub struct AppleSignIn {
     key: AppleKey,
     cipher: Arc<dyn Cipher>,
@@ -113,7 +113,7 @@ impl AppleSignIn {
         if res.status() != reqwest::StatusCode::OK {
             return Err(IdpError::new(format!("status {}", res.status().as_u16())));
         }
-        // An unreadable body or no refresh token is no grant, not logged (Go).
+        // An unreadable body or no refresh token is no grant, not logged.
         let Ok(body) = res.json::<Body>().await else {
             return Ok(String::new());
         };
@@ -168,7 +168,7 @@ impl AppleSignIn {
     }
 }
 
-/// The EC key of a .p8: PEM as is, or base64 of the PEM (Go `parseP8`).
+/// The EC key of a.p8: PEM as is, or base64 of the PEM.
 fn parse_p8(raw: &str) -> Result<EncodingKey, IdpError> {
     let text = if raw.contains("BEGIN") {
         raw.to_owned()

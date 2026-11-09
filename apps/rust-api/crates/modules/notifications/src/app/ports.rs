@@ -1,7 +1,7 @@
 //! What the use cases need from storage and from other modules. The repository speaks
 //! `rb_kernel_db::Conn` (the pool or the open transaction) and `DbError`, never a sqlx type. The
-//! consumer traits are the ones the push gate needs (Go `biz/push_gate.go`); `rb_app` adapts
-//! providers to them in `adapters/notifications_<provider>.rs` (ENG-583, ENG-473).
+//! consumer traits are the ones the push gate needs; `rb_app` adapts providers to them in
+//! `adapters/notifications_<provider>.rs` (ENG-583, ENG-473).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
@@ -14,7 +14,7 @@ use rb_mod_users_port::notifications::{MailAudienceMember, MailAudienceQuery, Ma
 
 use crate::domain::{Preferences, PushToken};
 
-/// The token a device registers (Go `ReplaceToken` arguments).
+/// The token a device registers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TokenWrite {
     pub id: String,
@@ -29,8 +29,7 @@ pub struct TokenWrite {
 /// The tables `push_tokens` and `notification_preferences`.
 #[async_trait]
 pub trait Repository: Send + Sync {
-    /// Drops the row holding `token` for another member or device (a token moves, Go
-    /// `ReplaceToken` step 1).
+    /// Drops the row holding `token` for another member or device (a token moves).
     async fn free_token(
         &self,
         conn: Conn<'_>,
@@ -39,7 +38,7 @@ pub trait Repository: Send + Sync {
         device_id: &str,
     ) -> Result<(), DbError>;
 
-    /// Upserts the token of `(user_id, device_id)` and enables it again (Go `ReplaceToken` step 2).
+    /// Upserts the token of `(user_id, device_id)` and enables it again.
     async fn upsert_token(&self, conn: Conn<'_>, w: &TokenWrite) -> Result<(), DbError>;
 
     /// Drops one token of a member.
@@ -108,7 +107,7 @@ pub trait Accounts: Send + Sync {
     /// The member, or `None` when unknown (or not shown: suspended, banned, deleted).
     async fn account(&self, id: &str) -> Result<Option<PushAccount>, AppError>;
 
-    /// The member's locale for push text, or `None` when unknown (Go `MailMembers(..).Locale`).
+    /// The member's locale for push text, or `None` when unknown.
     async fn locale(&self, id: &str) -> Result<Option<String>, AppError>;
 }
 
@@ -136,7 +135,7 @@ pub trait Chats: Send + Sync {
     async fn unread_messages(&self, user_id: &str) -> Result<i64, AppError>;
 }
 
-/// Members for marketing mail, from the users module (Go `biz.MailMembers`).
+/// Members for marketing mail, from the users module.
 #[async_trait]
 pub trait MailMembers: Send + Sync {
     /// The members among `ids`, keyed by id; an unknown id is missing.

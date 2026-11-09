@@ -1,5 +1,5 @@
 //! [`NotificationsProvider`]: what other modules ask of notifications through
-//! `rb_mod_notifications_port` (Go `biz/push_queue.go`).
+//! `rb_mod_notifications_port`.
 
 use std::sync::Arc;
 
@@ -77,7 +77,7 @@ mod tests {
         p.send_push(&req).await.unwrap();
         let jobs = h.queue.named("notifications.push");
         assert_eq!(jobs.len(), 1);
-        // Go's PushJob JSON
+        // the PushJob JSON
         assert_eq!(
             jobs[0].payload,
             serde_json::json!({

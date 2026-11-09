@@ -1,6 +1,5 @@
-//! The provider the admin console reads members through (Go `AdminDirectory` and the users
-//! sections of the member detail, ADM-8..10, `adapters_admin.go`). It answers in its own types;
-//! `rb_app` adapts it to the traits `rb_mod_admin` declares.
+//! The provider the admin console reads members through (ADM-8..10, `adapters_admin.go`). It
+//! answers in its own types; `rb_app` adapts it to the traits `rb_mod_admin` declares.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -15,7 +14,7 @@ use serde_json::{Value, json};
 use super::{AdminUserQuery, UseCases};
 use crate::domain::User;
 
-/// The filter of the console member search (Go `port.UserSearch`).
+/// The filter of the console member search.
 #[derive(Debug, Clone, Default)]
 pub struct AdminSearch {
     pub query: String,
@@ -28,7 +27,7 @@ pub struct AdminSearch {
     pub page: PageInput,
 }
 
-/// One row of the member search (Go `port.UserListItem`).
+/// One row of the member search.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AdminListItem {
     pub id: String,
@@ -41,13 +40,13 @@ pub struct AdminListItem {
     pub has_open_report: bool,
 }
 
-/// The keyset inside the cursor: Go `{"id": ...}`.
+/// The keyset inside the cursor: `{"id": ...}`.
 #[derive(Serialize, Deserialize)]
 struct Cursor {
     id: String,
 }
 
-/// `ab***@example.com`: enough to recognise an address, not to read it (Go `MaskEmail`).
+/// `ab***@example.com`: enough to recognise an address, not to read it.
 pub fn mask_email(email: &str) -> String {
     let (local, domain) = email.split_once('@').unwrap_or((email, ""));
     let head: String = local.chars().take(2).collect();

@@ -1,5 +1,5 @@
-//! `rb_mod_support`: member support and feedback requests, private screenshots, the staff queue and the
-//! support mails (APP-15..20b, Go `module/support`).
+//! `rb_mod_support`: member support and feedback requests, private screenshots, the staff queue and
+//! the support mails (APP-15..20b).
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

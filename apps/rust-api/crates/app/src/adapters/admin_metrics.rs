@@ -1,6 +1,5 @@
 //! `rb_mod_admin` consumes the counts of the modules that own the dashboard metrics (ENG-567,
-//! ENG-583, Go `port.MetricSource` implementations): users, chats, moderation, safety and
-//! subscriptions. Go has no source for photos.
+//! ENG-583): users, chats, moderation, safety and subscriptions. Photos are not a source.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,7 +13,7 @@ use rb_mod_chats::ChatsProvider;
 use rb_mod_moderation::ModerationProvider;
 use rb_mod_subscriptions::SubscriptionsProvider;
 
-/// REPORTS: the reports filed in the day, one per report (Go `safety/biz/day_counts.go`).
+/// REPORTS: the reports filed in the day, one per report.
 struct ReportsSource {
     safety: rb_mod_safety::SafetyProvider,
     db: rb_kernel_db::Db,
@@ -44,7 +43,7 @@ impl MetricSource for ReportsSource {
     }
 }
 
-/// BANS: the members banned in the day, one per BAN action (Go `moderation/biz/day_counts.go`).
+/// BANS: the members banned in the day, one per BAN action.
 struct BansSource(ModerationProvider);
 
 #[async_trait]
@@ -67,7 +66,7 @@ impl MetricSource for BansSource {
     }
 }
 
-/// MESSAGES and FIRST_MESSAGES (ADM-40, Go `chats/port.Metrics`).
+/// MESSAGES and FIRST_MESSAGES (ADM-40).
 struct ChatsSource(Arc<ChatsProvider>);
 
 #[async_trait]
@@ -99,8 +98,7 @@ impl MetricSource for ChatsSource {
 }
 
 /// DAU / WAU / MAU (snapshots, DAU also per platform), sign-ups (also per first-session platform)
-/// and onboarding completions (ADM-40..42, Go `users/biz/member_metrics.go`). The platform of a
-/// session is auth's.
+/// and onboarding completions (ADM-40..42). The platform of a session is auth's.
 struct MembersSource {
     members: Arc<rb_mod_users::MemberMetricsProvider>,
     platforms: Arc<rb_mod_auth::PlatformReadsProvider>,
@@ -168,7 +166,7 @@ impl MetricSource for MembersSource {
     }
 }
 
-/// ACTIVE_SUBSCRIPTIONS and REVENUE (Go `subscriptions.Metrics`).
+/// ACTIVE_SUBSCRIPTIONS and REVENUE.
 struct SubscriptionsSource(SubscriptionsProvider);
 
 #[async_trait]

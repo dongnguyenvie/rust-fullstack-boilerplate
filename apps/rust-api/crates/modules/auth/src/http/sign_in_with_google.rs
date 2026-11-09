@@ -1,5 +1,5 @@
 //! `signInWithGoogle`: `POST /v1/auth/google`, public and rate limited per hashed client address
-//! (Go `public`, 10 per 10 minutes).
+//! (10 per 10 minutes).
 
 use std::sync::Arc;
 

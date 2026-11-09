@@ -13,7 +13,7 @@ fn state(s: &Settings) -> Value {
 
 impl UseCases {
     /// Changes the settings (APP-21..28) and audits it; the public config reads the new value at
-    /// once because the cached snapshot is dropped (Go `UpdateAppConfig`).
+    /// once because the cached snapshot is dropped.
     pub async fn update_app_config(
         &self,
         actor_id: &str,

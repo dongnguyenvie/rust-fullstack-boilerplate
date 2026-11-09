@@ -1,4 +1,4 @@
-//! What the support module reads of a member (Go `port.SupportMember`, `port/support_reads.go`).
+//! What the support module reads of a member.
 
 use serde::{Deserialize, Serialize};
 

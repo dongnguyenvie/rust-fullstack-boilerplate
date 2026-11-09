@@ -1,5 +1,4 @@
-//! Staff permission check and audit rows of the admin operations (Go `middleware.RequirePermission`
-//! and `biz/audit.go`).
+//! Staff permission check and audit rows of the admin operations.
 
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::PermissionKey;

@@ -1,5 +1,4 @@
-//! `users.purged` (ACC-61, Go `biz/on_user_purged.go`): the purge removes the member's
-//! entitlements and store transactions.
+//! `users.purged` (ACC-61): the purge removes the member's entitlements and store transactions.
 
 use rb_infra_queue::{JobError, JobResult};
 

@@ -1,4 +1,4 @@
-//! Constants and the session event of the realtime module (Go `model`, no IO).
+//! Constants and the session event of the realtime module (no IO).
 
 use serde::Deserialize;
 
@@ -12,7 +12,7 @@ pub const SESSION_ENDED_REASON: &str = "session ended";
 pub const ACTION_SUSPEND: &str = "SUSPEND";
 pub const ACTION_BAN: &str = "BAN";
 
-/// The part of the auth, users and moderation events this module reads (Go `SessionEnded`).
+/// The part of the auth, users and moderation events this module reads.
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionEnded {

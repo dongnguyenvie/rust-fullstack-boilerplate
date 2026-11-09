@@ -1,5 +1,5 @@
-//! The moderators' live holds on queue items (Go `biz/claims.go`, MOD-12), shared by the queues and
-//! the report resolution.
+//! The moderators' live holds on queue items (MOD-12), shared by the queues and the report
+//! resolution.
 
 use std::collections::HashMap;
 

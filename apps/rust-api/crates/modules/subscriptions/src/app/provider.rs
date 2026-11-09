@@ -1,6 +1,6 @@
-//! What other modules read of subscriptions (ENG-583), adapted in `rb_app::adapters`: the plan of
-//! a member, paid members among ids (Go `UsersReads`), the data export (ACC-141), the admin member
-//! section and the dashboard metrics (ADM-40).
+//! What other modules read of subscriptions (ENG-583), adapted in `rb_app::adapters`: the plan of a
+//! member, paid members among ids, the data export (ACC-141), the admin member section and the
+//! dashboard metrics (ADM-40).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -54,7 +54,7 @@ impl SubscriptionsProvider {
         self.ent.has(self.db.conn(), user_id, f).await
     }
 
-    /// The members among `ids` on a paid plan, of `tier` when given (Go `PaidAmong`).
+    /// The members among `ids` on a paid plan, of `tier` when given.
     pub async fn paid_among(
         &self,
         ids: &[String],
@@ -105,7 +105,7 @@ impl SubscriptionsProvider {
     }
 
     /// ACTIVE_SUBSCRIPTIONS at the day's end (total first, then per plan) and REVENUE of the
-    /// production purchases of the day per store and currency (Go `Metrics.Compute`).
+    /// production purchases of the day per store and currency.
     pub async fn compute_metrics(
         &self,
         date: &str,

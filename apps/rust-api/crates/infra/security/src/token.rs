@@ -1,10 +1,10 @@
-//! Access tokens: RS256 JWT, claims and lifetimes of Go `component/tokenprovider/jwt`.
+//! Access tokens: RS256 JWT, claims and lifetimes.
 //!
-//! Compatibility with Go (golang-jwt v5): header `alg=RS256`; claims `iss="api"`, `sub`, `aud`
-//! (one-element array, as golang-jwt marshals a single audience), `jti`, `iat`, `exp` (NumericDate,
-//! whole seconds), `sid` (omitted when empty). `Parse` requires RS256, the issuer, the audience
-//! asked for and an `exp`, with zero leeway, like Go. Keys are base64 of the PEM (PKCS#1 or PKCS#8
-//! private, PKIX or PKCS#1 public).
+//! Compatibility with the former Go API (golang-jwt v5): header `alg=RS256`; claims `iss="api"`,
+//! `sub`, `aud` (one-element array, as golang-jwt marshals a single audience), `jti`, `iat`, `exp`
+//! (NumericDate, whole seconds), `sid` (omitted when empty). `Parse` requires RS256, the issuer,
+//! the audience asked for and an `exp`, with zero leeway. Keys are base64 of the PEM (PKCS#1 or
+//! PKCS#8 private, PKIX or PKCS#1 public).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;

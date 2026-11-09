@@ -1,4 +1,4 @@
-//! The admin counts queries (Go `storage/admin_counts.go`).
+//! The admin counts queries.
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};

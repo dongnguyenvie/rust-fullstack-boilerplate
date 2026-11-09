@@ -1,5 +1,5 @@
-//! `adminTestSendCampaign` (Go `biz/test_send_campaign.go`, MKT-13): to the admin's own address,
-//! `[TEST]` subject, inert unsubscribe link, no stats.
+//! `adminTestSendCampaign` (MKT-13): to the admin's own address, `[TEST]` subject, inert
+//! unsubscribe link, no stats.
 
 use rb_infra_mailer::Message;
 use rb_kernel_core::AppError;

@@ -1,5 +1,5 @@
-//! The `users` reads the notifications module needs (Go `storage/notifications_reads.go`): the mail
-//! fields of members, the member of an address, and the MKT-9 audience. Runtime queries, `FromRow`.
+//! The `users` reads the notifications module needs: the mail fields of members, the member of an
+//! address, and the MKT-9 audience. Runtime queries, `FromRow`.
 
 use chrono::{DateTime, Utc};
 use rb_kernel_db::{Conn, DbError};

@@ -18,7 +18,7 @@ pub struct ConfirmPhotoUploadInput {
 /// What `confirmPhotoUpload` returns: the photo at its slot.
 pub type ConfirmPhotoUpload = PhotoView;
 
-/// The re-encoded original (Go `imageproc.Image`).
+/// The re-encoded original.
 struct Normalized {
     data_len: i32,
     width: i32,

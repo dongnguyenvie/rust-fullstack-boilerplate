@@ -1,5 +1,4 @@
-//! `updateNotificationPreferences` (Go `biz/update_preferences.go`, NTF-13): changes the toggles
-//! that are set and returns them all.
+//! `updateNotificationPreferences` (NTF-13): changes the toggles that are set and returns them all.
 
 use rb_kernel_core::AppError;
 

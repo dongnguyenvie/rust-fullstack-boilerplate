@@ -1,5 +1,5 @@
-//! `acknowledgeModerationNotice` (Go `biz/notices.go`, MOD-20): idempotent; a notice that is not
-//! the caller's or not a warning changes nothing.
+//! `acknowledgeModerationNotice` (MOD-20): idempotent; a notice that is not the caller's or not a
+//! warning changes nothing.
 
 use rb_kernel_core::{AppError, ids};
 

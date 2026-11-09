@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// Topic `moderation.actionTaken`.
 pub const ACTION_TAKEN: &str = "moderation.actionTaken";
 
-/// The payload of `moderation.actionTaken` (Go `model.ActionTaken`). Delivery is at least once.
+/// The payload of `moderation.actionTaken`. Delivery is at least once.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ActionTaken {

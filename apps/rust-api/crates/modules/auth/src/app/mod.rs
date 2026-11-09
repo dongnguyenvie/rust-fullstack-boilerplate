@@ -65,8 +65,7 @@ use rb_kernel_core::Clock;
 use rb_kernel_db::Db;
 use rb_kernel_http::{GuardState, Guards};
 
-/// The session lifetimes and cap, the OTP secret and the SMS countries, from `config` (Go
-/// `biz.Settings`).
+/// The session lifetimes and cap, the OTP secret and the SMS countries, from `config`.
 #[derive(Clone)]
 pub struct Settings {
     pub access_ttl: Duration,
@@ -146,7 +145,7 @@ impl UseCases {
         }
     }
 
-    /// The consent guard of member operations (Go `port.ConsentGuard`).
+    /// The consent guard of member operations.
     pub async fn require_consent(&self, user_id: &str) -> Result<(), rb_kernel_core::AppError> {
         self.consents.require(user_id).await
     }

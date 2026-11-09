@@ -25,7 +25,7 @@ struct Entry {
     keys: Vec<String>,
 }
 
-/// Renders templates by name and data from the export folder (same names and variants as Go).
+/// Renders templates by name and data from the export folder.
 #[derive(Debug, Clone)]
 pub struct Renderer {
     root: PathBuf,
@@ -127,7 +127,7 @@ fn variant(e: &Entry, data: &Data) -> String {
     }
 }
 
-/// HTML-escapes a value; line breaks become `<br>` (Go's `esc`).
+/// HTML-escapes a value; line breaks become `<br>`.
 fn esc(v: &str) -> String {
     v.replace("\r\n", "\n")
         .replace('&', "&amp;")

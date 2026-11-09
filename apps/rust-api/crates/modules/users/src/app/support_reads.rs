@@ -1,5 +1,5 @@
-//! The provider the support module reads members through (Go `port.SupportReads`, APP-20). It
-//! answers in the DTOs of `rb_mod_users_port`; the RB-5 support phase adapts it to the trait support declares.
+//! The provider the support module reads members through (APP-20). It answers in the DTOs of
+//! `rb_mod_users_port`; the RB-5 support phase adapts it to the trait support declares.
 
 use std::collections::HashMap;
 use std::sync::Arc;

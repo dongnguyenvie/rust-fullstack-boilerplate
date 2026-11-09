@@ -8,7 +8,7 @@ use crate::domain::{Caller, admin_not_found};
 
 impl UseCases {
     /// Loads every section of a member (ADM-9..12, `user:read`), or `NOT_FOUND` for an unknown
-    /// member (Go `GetUserDetail.Run`).
+    /// member.
     pub async fn admin_user(
         &self,
         caller: &Caller,

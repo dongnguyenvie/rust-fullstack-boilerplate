@@ -1,4 +1,4 @@
-//! A device push token (Go `model/push_token.go`, table `push_tokens`).
+//! A device push token (table `push_tokens`).
 
 use chrono::{DateTime, Utc};
 
@@ -19,7 +19,7 @@ pub struct PushToken {
 }
 
 /// Reports an Expo push token: `ExponentPushToken[...]` or `ExpoPushToken[...]` with a non-empty
-/// inside free of `]` (Go `IsExpoToken`).
+/// inside free of `]`.
 pub fn is_expo_token(t: &str) -> bool {
     let Some(rest) = t
         .strip_prefix("ExponentPushToken[")

@@ -1,5 +1,4 @@
-//! SES events through SNS (Go `biz/sns_events.go`, MKT-20): the envelope and its mapping to
-//! provider events.
+//! SES events through SNS (MKT-20): the envelope and its mapping to provider events.
 
 use serde::Deserialize;
 

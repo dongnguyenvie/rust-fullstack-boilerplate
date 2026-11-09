@@ -1,6 +1,6 @@
-//! The consent rules (Go `biz/consents.go`, ACC-25..27): the current versions, the check of an
-//! accepted pair and whether a member holds the current consent. [`ConsentProvider`] needs neither
-//! the members nor the guards, so the users module consumes it without building the auth module
+//! The consent rules (ACC-25..27): the current versions, the check of an accepted pair and whether
+//! a member holds the current consent. [`ConsentProvider`] needs neither the members nor the
+//! guards, so the users module consumes it without building the auth module
 //! (`adapters/users_auth.rs`).
 
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use rb_kernel_db::Db;
 use super::{Legal, LegalVersions, Repository};
 use crate::domain::{CONSENT_CACHE_TTL, consent_cache_key, consent_outdated, consent_required};
 
-/// Answers whether a member holds the current Terms and Privacy (Go `consents`, `port.ConsentChecker`).
+/// Answers whether a member holds the current Terms and Privacy.
 pub struct ConsentProvider {
     repo: Arc<dyn Repository>,
     db: Db,
@@ -88,8 +88,8 @@ impl ConsentProvider {
         Ok(privacy)
     }
 
-    /// The consent guard of member operations (Go `port.ConsentGuard`): 403 `CONSENT_REQUIRED`
-    /// unless the member holds the current consent.
+    /// The consent guard of member operations: 403 `CONSENT_REQUIRED` unless the member holds the
+    /// current consent.
     pub async fn require(&self, user_id: &str) -> Result<(), AppError> {
         if self.has(user_id).await? {
             Ok(())

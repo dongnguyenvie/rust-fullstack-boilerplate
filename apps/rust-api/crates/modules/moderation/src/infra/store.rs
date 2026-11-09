@@ -1,5 +1,4 @@
-//! The sqlx implementation of [`Repository`] (Go `module/moderation/storage`). Stateless: every
-//! method takes the [`Conn`] to run on.
+//! The sqlx implementation of [`Repository`]. Stateless: every method takes the [`Conn`] to run on.
 
 use std::collections::HashMap;
 

@@ -1,5 +1,5 @@
-//! The send-time checks of a push (Go `biz/push_gate.go`, NTF-2, NTF-4): both members pushable,
-//! no block between them, the conversation still open and not on screen.
+//! The send-time checks of a push (NTF-2, NTF-4): both members pushable, no block between them, the
+//! conversation still open and not on screen.
 
 use rb_kernel_core::AppError;
 use rb_kernel_core::enums::{MemberStatus, NotificationType};

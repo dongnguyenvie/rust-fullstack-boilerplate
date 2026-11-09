@@ -9,7 +9,7 @@ use rb_kernel_db::{Conn, DbError};
 
 use crate::domain::Message;
 
-/// What the retention job needs from storage (Go `ChatsRetentionStore`).
+/// What the retention job needs from storage.
 #[async_trait]
 pub trait RetentionStore: Send + Sync {
     /// Up to `limit` messages unsent before `cutoff` and not scrubbed yet.

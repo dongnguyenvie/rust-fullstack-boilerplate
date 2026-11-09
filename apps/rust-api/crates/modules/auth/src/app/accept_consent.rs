@@ -6,8 +6,8 @@ use super::{LegalVersions, UseCases};
 use crate::domain::{Consent, non_empty};
 
 impl UseCases {
-    /// Records the member's acceptance of the current Terms and Privacy (Go `AcceptConsent`,
-    /// ACC-25..27): a missing or stale pair is refused.
+    /// Records the member's acceptance of the current Terms and Privacy (ACC-25..27): a missing or
+    /// stale pair is refused.
     pub async fn accept_consent(
         &self,
         user_id: &str,

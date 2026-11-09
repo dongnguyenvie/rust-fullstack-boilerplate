@@ -71,9 +71,9 @@ use rb_kernel_http::{GuardState, Guards};
 
 use crate::domain::{Account, NewSession, Session};
 
-/// The storage of `admin_accounts`, `admin_sessions` and `admin_recovery_codes` (Go
-/// `storage.Store`). A malformed id finds nothing. The methods that write several rows run them on
-/// the one connection they are given, so the caller passes a transaction.
+/// The storage of `admin_accounts`, `admin_sessions` and `admin_recovery_codes`. A malformed id
+/// finds nothing. The methods that write several rows run them on the one connection they are
+/// given, so the caller passes a transaction.
 #[async_trait]
 pub trait Repository: StaffReads + Send + Sync {
     async fn account(&self, conn: Conn<'_>, id: &str) -> Result<Option<Account>, DbError>;
@@ -207,7 +207,7 @@ pub struct UseCases {
     limiter: Arc<dyn Limiter>,
     guards: Arc<Guards>,
     consumers: Consumers,
-    /// The hash a missing account is verified against, made once (Go `dummyHash`).
+    /// The hash a missing account is verified against, made once.
     dummy_hash: tokio::sync::OnceCell<String>,
 }
 

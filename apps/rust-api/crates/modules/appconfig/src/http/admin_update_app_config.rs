@@ -68,7 +68,7 @@ impl From<AdminUpdateAppConfigBody> for SettingsChanges {
             latest_version_android: b.latest_version_android,
             store_url_ios: b.store_url_ios,
             store_url_android: b.store_url_android,
-            // A null leaves the flag as it is (Go ignores it).
+            // A null leaves the flag as it is.
             maintenance_enabled: b.maintenance_enabled.flatten(),
             maintenance_message_en: b.maintenance_message_en,
             maintenance_message_vi: b.maintenance_message_vi,

@@ -1,4 +1,4 @@
-//! The `File` object both operations answer (Go `transport/http/schemas.go`).
+//! The `File` object both operations answer.
 
 use rb_kernel_core::enums::{FileFeatureType, FileStatus};
 use serde::{Deserialize, Serialize};

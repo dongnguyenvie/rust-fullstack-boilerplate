@@ -1,5 +1,5 @@
-//! `requestPhoneOtp`: `POST /v1/auth/phone-otp`, public and rate limited per hashed client
-//! address (Go `public`, 10 per 10 minutes).
+//! `requestPhoneOtp`: `POST /v1/auth/phone-otp`, public and rate limited per hashed client address
+//! (10 per 10 minutes).
 
 use std::sync::Arc;
 

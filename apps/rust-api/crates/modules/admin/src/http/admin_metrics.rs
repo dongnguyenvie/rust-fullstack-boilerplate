@@ -1,4 +1,4 @@
-//! `adminMetrics`: `GET /v1/admin/metrics` (Go `transport/http/admin_metrics.go`, ADM-44..46).
+//! `adminMetrics`: `GET /v1/admin/metrics` (ADM-44..46).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -51,8 +51,8 @@ pub enum MetricsPlatformChoice {
     Web,
 }
 
-// The query of `adminMetrics`. `metrics` is a comma list (explode:false; only the first key is read, as Go), so the
-// handler reads the raw query string; this type is the contract.
+// The query of `adminMetrics`. `metrics` is a comma list (explode:false; only the first key is
+// read), so the handler reads the raw query string; this type is the contract.
 #[derive(Debug, Deserialize, IntoParams)]
 #[into_params(parameter_in = Query)]
 #[allow(dead_code)]
@@ -186,7 +186,7 @@ fn parse_query(raw: Option<&str>) -> Result<MetricsQuery, AppError> {
     for pair in raw.unwrap_or_default().split('&') {
         let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
         let value = value.replace("%2C", ",").replace("%2c", ",");
-        // Go reads `metrics` with explode:false: only the first key counts, as a comma list.
+        // `metrics` is read with explode:false: only the first key counts, as a comma list.
         if name == "metrics" {
             if metrics_seen {
                 continue;

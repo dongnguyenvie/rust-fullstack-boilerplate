@@ -1,4 +1,4 @@
-//! `adminCreateAccount`: `POST /v1/admin/accounts` (Go `h.createAccount`).
+//! `adminCreateAccount`: `POST /v1/admin/accounts`.
 
 use std::sync::Arc;
 

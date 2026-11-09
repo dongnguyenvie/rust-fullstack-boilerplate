@@ -1,5 +1,4 @@
-//! `adminUpdateCampaign` (Go `biz/update_campaign.go`, MKT-7): changes the content of a DRAFT; the
-//! whole content is sent again.
+//! `adminUpdateCampaign` (MKT-7): changes the content of a DRAFT; the whole content is sent again.
 
 use rb_kernel_core::AppError;
 use serde_json::json;

@@ -6,9 +6,9 @@ use crate::domain::{
 };
 
 impl UseCases {
-    /// Rotates the refresh token; the session end does not move (Go `Refresh.Run`, ACC-81). An
-    /// earlier token of the session revokes it (reuse detection); a revoked or expired session or
-    /// an account that may not sign in is `SESSION_REVOKED`.
+    /// Rotates the refresh token; the session end does not move (ACC-81). An earlier token of the
+    /// session revokes it (reuse detection); a revoked or expired session or an account that may
+    /// not sign in is `SESSION_REVOKED`.
     pub async fn admin_refresh(
         &self,
         caller: &Caller,
@@ -24,8 +24,8 @@ impl UseCases {
             return Err(session_revoked());
         };
         if s.refresh_token_hash != hash {
-            // The previous token again: someone kept a copy, so the session ends (Go ignores a
-            // failed revoke here).
+            // The previous token again: someone kept a copy, so the session ends (a failed revoke
+            // is ignored).
             let _ = self.repo.revoke_session(self.db.conn(), &s.id, now).await;
             return Err(session_revoked());
         }

@@ -7,7 +7,7 @@ use crate::domain::{
 
 impl UseCases {
     /// First sign-in: a new authenticator secret, stored encrypted as pending, and its otpauth URI
-    /// (Go `TotpSetup.Run`, ACC-82).
+    /// (ACC-82).
     pub async fn admin_setup_totp(&self, challenge_id: &str) -> Result<TotpSetup, AppError> {
         let admin = self
             .admin_for_challenge(challenge_id, ChallengePurpose::Enrol)

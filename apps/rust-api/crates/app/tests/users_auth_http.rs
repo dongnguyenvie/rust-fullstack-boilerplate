@@ -514,8 +514,8 @@ async fn sessions_list_refresh_rotate_revoke_and_sign_out() {
         )
         .await;
     assert!(is_problem(&old) && old.status == 401, "{:?}", old.body);
-    // reuse of a rotated token revokes the session (Go RefreshSession): the access token dies too,
-    // and so does the rotated refresh token
+    // reuse of a rotated token revokes the session: the access token dies too, and so does the
+    // rotated refresh token
     refused(
         &app.call("GET", "/v1/me", Some(&access2), None).await,
         401,
@@ -538,7 +538,7 @@ async fn revoking_a_session_and_signing_out() {
     let m = app.sign_in("revoke").await;
     let access2 = m.access.clone();
 
-    // an unknown session id answers ok:false (Go RevokeSession returns a bool)
+    // an unknown session id answers ok:false
     let r = app
         .call(
             "DELETE",

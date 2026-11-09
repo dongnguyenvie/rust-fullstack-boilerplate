@@ -9,7 +9,7 @@ use crate::domain::{Account, Caller, admin_not_found};
 
 impl UseCases {
     /// Changes a role: nobody changes their own, and the last active admin cannot be demoted
-    /// (Go `SetAccountRole.Run`, ADM-5).
+    /// (ADM-5).
     pub async fn admin_set_account_role(
         &self,
         caller: &Caller,

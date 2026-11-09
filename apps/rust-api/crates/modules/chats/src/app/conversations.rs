@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use super::{ConversationView, UseCases};
 use crate::domain::errors::not_found;
 
-/// The keyset of the list (Go `conversationCursor`).
+/// The keyset of the list.
 #[derive(Debug, Serialize, Deserialize)]
 struct Cursor {
     #[serde(rename = "At")]

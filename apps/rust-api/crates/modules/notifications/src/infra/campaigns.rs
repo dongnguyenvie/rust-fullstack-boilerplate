@@ -1,5 +1,5 @@
-//! Postgres implementation of [`CampaignRepository`] (Go `storage/campaigns.go`): the table
-//! `campaigns` and the delivery counts of its stats.
+//! Postgres implementation of [`CampaignRepository`]: the table `campaigns` and the delivery counts
+//! of its stats.
 
 use std::collections::HashMap;
 

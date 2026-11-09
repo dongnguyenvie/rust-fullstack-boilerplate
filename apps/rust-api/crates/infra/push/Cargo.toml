@@ -6,7 +6,7 @@ publish = false
 
 [features]
 default = ["expo"]
-# Expo push service over reqwest (Go `component/push/expo`).
+# Expo push service over reqwest.
 expo = ["dep:reqwest", "dep:serde"]
 
 [dependencies]

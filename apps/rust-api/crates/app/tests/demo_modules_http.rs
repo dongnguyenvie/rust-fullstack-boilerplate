@@ -213,7 +213,7 @@ fn staff_ops() -> Vec<(&'static str, String, Option<Value>)> {
 async fn member_operations_refuse_a_missing_or_bad_token() {
     let a = app!();
     for (m, p, b) in member_ops() {
-        // subscriptionProducts is the one public catalogue read in Go; skip a 200 there
+        // subscriptionProducts is the one public catalogue read; skip a 200 there
         let r = a.call(m, &p, None, b.clone()).await;
         if p == "/v1/subscriptions/products" {
             assert!(r.status == 200 || r.status == 401, "{m} {p}: {}", r.status);

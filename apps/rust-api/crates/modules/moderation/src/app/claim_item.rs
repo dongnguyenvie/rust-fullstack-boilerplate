@@ -1,5 +1,4 @@
-//! `adminClaimQueueItem` (Go `biz/claim_item.go`, MOD-12): takes or refreshes the caller's claim for
-//! another 30 minutes.
+//! `adminClaimQueueItem` (MOD-12): takes or refreshes the caller's claim for another 30 minutes.
 
 use chrono::Duration;
 use rb_kernel_core::{AppError, codes};

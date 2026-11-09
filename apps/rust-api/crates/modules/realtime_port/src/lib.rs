@@ -1,6 +1,6 @@
-//! `rb_mod_realtime_port`: what the modules that push realtime events give the realtime module:
-//! the event types and their payloads, documented on `GET /v1/realtime` so clients get generated
-//! types (Go `module/realtime/port`, ENG-36, ENG-583).
+//! `rb_mod_realtime_port`: what the modules that push realtime events give the realtime module: the
+//! event types and their payloads, documented on `GET /v1/realtime` so clients get generated types
+//! (ENG-36, ENG-583).
 
 use std::borrow::Cow;
 
@@ -40,7 +40,7 @@ fn register<T: ToSchema>(out: &mut Schemas) -> String {
 }
 
 impl Event {
-    /// An event whose `data` is `T` (Go `Event.Payload`).
+    /// An event whose `data` is `T`.
     pub fn payload<T: ToSchema>(
         kind: &'static str,
         name: &'static str,
@@ -54,7 +54,7 @@ impl Event {
         }
     }
 
-    /// An event whose whole frame is `T`, registered under `name` (Go `Event.Envelope`).
+    /// An event whose whole frame is `T`, registered under `name`.
     pub fn envelope<T: ToSchema>(kind: &'static str, name: &'static str) -> Self {
         Self {
             kind,
@@ -97,7 +97,7 @@ fn frame(e: &Event, data: &str) -> RefOr<Schema> {
     RefOr::T(Schema::Object(obj))
 }
 
-/// A module that pushes realtime events (Go `port.Source`).
+/// A module that pushes realtime events.
 pub trait Source: Send + Sync {
     /// The event types the module pushes.
     fn realtime_events(&self) -> Vec<Event>;

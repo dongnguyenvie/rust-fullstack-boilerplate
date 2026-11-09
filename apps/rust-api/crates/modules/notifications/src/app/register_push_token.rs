@@ -1,5 +1,5 @@
-//! `registerPushToken` (Go `biz/register_push_token.go`, NTF-9): stores this device's Expo token,
-//! moving it away from another member or device.
+//! `registerPushToken` (NTF-9): stores this device's Expo token, moving it away from another member
+//! or device.
 
 use rb_kernel_core::{AppError, ids};
 

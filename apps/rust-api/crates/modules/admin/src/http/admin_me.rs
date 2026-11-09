@@ -1,4 +1,4 @@
-//! `adminMe`: `GET /v1/admin/me`, also while the password must change (Go `h.me`).
+//! `adminMe`: `GET /v1/admin/me`, also while the password must change.
 
 use std::sync::Arc;
 
