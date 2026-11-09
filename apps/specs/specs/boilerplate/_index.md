@@ -8,7 +8,7 @@ order: 10
 
 ## Product
 
-Boilerplate is a generic Go + TypeScript starter: a REST API, a web app, an admin console and a
+Boilerplate is a generic Rust + TypeScript starter: a REST API, a web app, an admin console and a
 mobile app that share one contract. It ships the foundation every product needs — sign-in (email
 and phone OTP, Google, Apple, Facebook), users and sessions, an admin console, file uploads,
 app configuration, support, realtime events and notifications — plus five slim **demo modules**
@@ -182,15 +182,15 @@ When a value changes, change the core export and this table in the same commit.
 
 ## API module map
 
-Every folder in `apps/api/module/`, with what it owns, its spec and the queue lane that carries
-its background work (ENG-102, ENG-476): the module declares its lane's jobs and handlers and keeps
-the logic they call. Infrastructure outside `module/` is listed first (ENG-470). Spec files are named by feature and modules by noun, so
+Every domain module under `apps/rust-api/crates/modules/`, with what it owns, its spec and the queue lane that carries
+its background work (ENG-588): the module declares its lane's jobs and handlers and keeps
+the logic they call. Infrastructure outside the modules is listed first (ENG-581). Spec files are named by feature and modules by noun, so
 one spec can cover several modules.
 
 | Module | Owns | Spec | Queue |
 |---|---|---|---|
-| `component/*` | Cache, pub/sub, queue, rate limiter, token provider, hasher, crypto, upload provider (S3), mailer (OTP and account mail), SMS, push, audit log writer, realtime hub, image processing, observability; each an interface with its drivers (ENG-569) | [Engineering](/specs/boilerplate/engineering#api-structure) | `mail` |
-| `common/*`, `middleware/`, `internal/*` | Error contract, cursor pagination, clock, ids, validation, safe fetch; HTTP middlewares (auth, permissions, rate limit); config, `Deps`, wiring and the module list, enums mirrored from core | [Engineering](/specs/boilerplate/engineering#rest-contract-and-pagination) | `housekeeping` (sweeps registered by each module) |
+| `infra/*` crates | Cache, pub/sub, queue, rate limiter, token provider, hasher, crypto, upload provider (S3), mailer (OTP and account mail), SMS, push, audit log writer, realtime hub, image processing, observability; each a trait with its drivers (ENG-587) | [Engineering](/specs/boilerplate/engineering#api-structure) | `mail` |
+| `kernel/*` crates, `bins/*`, `app` | Error contract, cursor pagination, clock, ids, validation (`kernel/core`); HTTP helpers and middlewares (auth, permissions, rate limit); config, `Deps`, wiring and the module list, enums mirrored from core | [Engineering](/specs/boilerplate/engineering#rest-contract-and-pagination) | `housekeeping` (sweeps registered by each module) |
 | `auth` | Email and SMS OTP, Google / Apple / Facebook id-token sign-in, identities, sessions, member auth | [Accounts](/specs/boilerplate/accounts) | — |
 | `users` | User row, status, name onboarding, consent, delete / restore / purge, data export, last active, member directory | [Accounts](/specs/boilerplate/accounts) | `users` |
 | `photos` | Member gallery: upload, list, delete, reorder (uses `files`) | [Accounts](/specs/boilerplate/accounts) | — |
@@ -199,7 +199,7 @@ one spec can cover several modules.
 | `realtime` | The member WebSocket `/v1/realtime`: auth, per-member delivery of realtime events over `pubsub` | [Engineering](/specs/boilerplate/engineering#realtime-websocket), [Chat](/specs/boilerplate/chat) | — |
 | `safety` | Block, report with snapshots, user flags, message rate limits | [Safety](/specs/boilerplate/safety) | — |
 | `moderation` | Ban list, report and flag queues and claims, sanctions (warn, suspend, ban, restore), member notices, appeals | [Moderation](/specs/boilerplate/moderation) | `moderation` |
-| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`biz/campaigns.go`, `biz/campaign_send.go`) | [Notifications](/specs/boilerplate/notifications) | `notifications`, `marketing` |
+| `notifications` | Push tokens, push sending and receipts, per-type preferences, deep links, marketing email (`src/app/` campaign use cases) | [Notifications](/specs/boilerplate/notifications) | `notifications`, `marketing` |
 | `subscriptions` | Store receipt verification, store notifications, one generic `PREMIUM` entitlement | [Subscriptions](/specs/boilerplate/subscriptions) | — |
 | `appconfig` | Min app version, maintenance mode, tunable limits | [App settings](/specs/boilerplate/app-settings) | — |
 | `support` | Contact support / feedback, screenshot upload | [App settings](/specs/boilerplate/app-settings#support) | `support` |

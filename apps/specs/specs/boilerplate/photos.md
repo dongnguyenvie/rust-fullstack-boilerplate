@@ -23,14 +23,14 @@ Block rules are in [Safety](/specs/boilerplate/safety); storage is the `files` c
 | PHO-6 | `myPhotos` lists the member's own photos in position order. |
 | PHO-7 | `deletePhoto` removes one of the member's own photos (another member's id → `NOT_FOUND`). Deletion is soft (the row keeps `deleted_at`), positions are compacted, and the storage object is removed by the background file cleanup. |
 | PHO-8 | `reorderPhotos { ids }` takes the complete ordered list of the member's photo ids; a missing, repeated or foreign id → `INVALID_ORDER`, and nothing changes. |
-| PHO-9 | `memberPhotos` returns another member's gallery in position order. It answers `NOT_FOUND` when the member does not exist, is not visible (suspended, banned, deleted, [Accounts](/specs/boilerplate/accounts#member-status)) or either member blocked the other (P2.1, P3.4); the block check goes through a `BlockChecker` the photos biz declares and `module/safety/port` satisfies (ENG-473, SAF-40). |
+| PHO-9 | `memberPhotos` returns another member's gallery in position order. It answers `NOT_FOUND` when the member does not exist, is not visible (suspended, banned, deleted, [Accounts](/specs/boilerplate/accounts#member-status)) or either member blocked the other (P2.1, P3.4); the block check goes through a `BlockChecker` consumer trait the photos `app` layer declares and `safety_port` satisfies (ENG-583, SAF-40). |
 | PHO-10 | A photo's `url` is a short-lived signed GET URL (the storage presign TTL, 15 min by default), or a CDN URL when `PHOTO_CDN_URL` is set. Clients refetch rather than cache URLs. |
 | PHO-11 | The account purge (ACC-61) deletes the member's photos and their objects; copies held as report evidence (SAF-34) are kept. |
-| PHO-12 | `module/photos/port` answers the first photo (position 0) of many members in one call, as signed URLs (PHO-10) keyed by member id, absent for an empty gallery; the member directory (ACC-192) and the conversation list (CHA-22) read it through an interface they declare in their own `biz` (ENG-475). |
+| PHO-12 | `modules/photos_port` answers the first photo (position 0) of many members in one call, as signed URLs (PHO-10) keyed by member id, absent for an empty gallery; the member directory (ACC-192) and the conversation list (CHA-22) read it through a consumer trait they declare in their own `app` layer (ENG-583). |
 
 ## API
 
-Module `photos`. Table: `photos` (member id listed in `module/users/registry.go`, ENG-129).
+Module `photos`. Table: `photos` (member id listed in `crates/modules/users/src/domain/registry.rs`, ENG-129).
 
 | Operation | Route | Notes |
 |---|---|---|
