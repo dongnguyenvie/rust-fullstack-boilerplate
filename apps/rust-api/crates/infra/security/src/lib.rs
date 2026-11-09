@@ -1,11 +1,9 @@
-//! `rb_infra_security`: tokens, password hashing and field encryption (RB-1 Design, Go
-//! `component/{tokenprovider,hasher,crypto}`).
+//! `rb_infra_security`: tokens, password hashing and field encryption (RB-1 Design).
 //!
-//! Every primitive is byte-compatible with the Go API, which shares the database during the port
-//! (RB-1 Design, *Schema*): a token, hash or ciphertext made by one API verifies / decrypts in the
-//! other.
+//! The byte formats are fixed by fixtures (`tests/fixtures/go-security.json`), so a token, hash or
+//! ciphertext stored or issued earlier still verifies / decrypts.
 //!
-//! - [`token`]: [`TokenProvider`] and the RS256 [`JwtProvider`] (claims and lifetimes of Go).
+//! - [`token`]: [`TokenProvider`] and the RS256 [`JwtProvider`] (fixed claims and lifetimes).
 //! - [`hasher`]: [`Hasher`] and [`Argon2idHasher`] (PHC `$argon2id$v=19$m=65536,t=3,p=4$...`).
 //! - [`crypto`]: [`Cipher`] and [`AesGcmCipher`] (`base64(iv):base64(tag):base64(ciphertext)`),
 //!   plus the HMAC / SHA-256 helpers.
@@ -31,7 +29,8 @@ mod tests {
     use chrono::Duration;
     use serde_json::Value;
 
-    /// Fixtures made by the Go API components (`tests/fixtures/go-security.json`).
+    /// Fixtures of the reference token, hash and ciphertext formats
+    /// (`tests/fixtures/go-security.json`).
     fn go() -> Value {
         serde_json::from_str(include_str!("../../../../tests/fixtures/go-security.json"))
             .expect("fixture json")

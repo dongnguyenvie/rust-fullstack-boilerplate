@@ -2,8 +2,8 @@
 //! chat send → outbox → relay, unsend and the retention job, moderation actions (suspension jobs,
 //! claims sweep, ban), the subscriptions flows on the `fake` store drivers (verify, App Store and
 //! Google Play webhooks, expiry sweep, reconcile) and the outbox topics written in the use case
-//! transaction. Postgres from `TEST_DATABASE_URL` (goose-migrated, skipped when unset); the queue
-//! workers and the events relay run in process on the memory queue.
+//! transaction. Postgres from `TEST_DATABASE_URL` (migrated by `rb_bin_cli migrate`, skipped when
+//! unset); the queue workers and the events relay run in process on the memory queue.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -119,7 +119,7 @@ macro_rules! flow {
         match flow().await {
             Some(f) => f,
             None => {
-                eprintln!("skipped: set TEST_DATABASE_URL (a goose-migrated Postgres)");
+                eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");
                 return;
             }
         }

@@ -1,6 +1,6 @@
 //! `rb_mod_notifications`: device push tokens, the per-type push toggles, push delivery through
 //! Expo with receipts, and the listeners that drop a member's tokens (notifications.md NTF-1..18).
-//! Port of Go `apps/api/module/notifications` core (RB-5.3); marketing comes with RB-5.4 / RB-5.5.
+//! Core is RB-5.3; marketing comes with RB-5.4 / RB-5.5.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

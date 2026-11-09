@@ -1,4 +1,4 @@
-//! Member and staff guards (ENG-584, ENG-585; Go `apps/api/middleware/auth.go`).
+//! Member and staff guards (ENG-584, ENG-585).
 //!
 //! [`Guards`] holds the two validators, bound late: `rb_app` builds one `Guards` into `Deps` before
 //! any module, the auth module binds the [`MemberValidator`] and the admin module the

@@ -1,4 +1,4 @@
-//! The reference data of `rb_bin_cli seed` (port of Go `apps/api/cmd/seed`): placeholder legal
+//! The reference data of `rb_bin_cli seed` placeholder legal
 //! documents (v1, EN and VI), the default app config row and the first admin (`ADMIN_EMAIL` /
 //! `ADMIN_PASSWORD`). Idempotent: nothing that exists is changed. Staff roles and permissions are
 //! code, not rows.

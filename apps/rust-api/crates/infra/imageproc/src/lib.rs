@@ -7,7 +7,7 @@ mod processor;
 
 pub use processor::ImageRsProcessor;
 
-/// Largest input read (bytes), as in the Go API.
+/// Largest input read (bytes).
 pub const MAX_INPUT_BYTES: usize = 64 << 20;
 /// Largest input picture (pixels), refused before a full decode.
 pub const MAX_INPUT_PIXELS: u64 = 100_000_000;

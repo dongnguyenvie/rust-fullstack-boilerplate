@@ -1,8 +1,9 @@
 //! The `UseCases` harness of the unit tests (RB-7.17): in-memory fakes of the modules moderation
 //! reads (accounts, staff, flags, reports), a fixed clock, a recording queue and publisher, the
 //! memory audit writer and cache. The repository is the real `PgStore` over `TEST_DATABASE_URL`
-//! (a goose-migrated Postgres): the use cases open transactions, so a harness with a database is
-//! [`Harness::with_db`], which is `None` (the test returns) when the variable is unset.
+//! (a Postgres migrated by `rb_bin_cli migrate`): the use cases open transactions, so a harness
+//! with a database is [`Harness::with_db`], which is `None` (the test returns) when the variable is
+//! unset.
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
 use std::collections::{HashMap, HashSet};

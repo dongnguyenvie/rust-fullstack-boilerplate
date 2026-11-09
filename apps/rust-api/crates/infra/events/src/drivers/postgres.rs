@@ -1,4 +1,4 @@
-//! [`PostgresOutbox`]: the `outbox_events` table (goose migration
+//! [`PostgresOutbox`]: the `outbox_events` table (migration
 //! `20261031132448_events_outbox.sql`, ENG-593), written on the caller's transaction and relayed
 //! with `FOR UPDATE SKIP LOCKED`, so any number of worker processes relay each event once
 //! (ENG-589). Same table, columns and statements as Go `component/events/postgres`.
@@ -171,8 +171,8 @@ impl Outbox for PostgresOutbox {
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
-    //! Integration tests on Postgres (the `outbox_events` table of the goose migration): they run
-    //! when `DATABASE_URL` is set and skip otherwise. They share one table, so they take a lock
+    //! Integration tests on Postgres (the `outbox_events` table, created by the migrations): they
+    //! run when `DATABASE_URL` is set and skip otherwise. They share one table, so they take a lock
     //! and start from an empty table.
 
     use std::time::Duration;
@@ -203,7 +203,7 @@ mod tests {
         sqlx::query("DELETE FROM outbox_events")
             .execute(db.pool())
             .await
-            .expect("outbox_events exists: run the goose migrations");
+            .expect("outbox_events exists: run `rb_bin_cli migrate`");
         Some(Rig { db, _guard: guard })
     }
 

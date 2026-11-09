@@ -1,5 +1,5 @@
 //! A throwaway RS256 key pair for outside production: with both JWT keys empty the app makes one
-//! at boot (access tokens end at restart; clients refresh), as the Go API does (ENG-576).
+//! at boot (access tokens end at restart; clients refresh), (ENG-576).
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as B64;

@@ -1,7 +1,7 @@
 //! Postgres driver (apalis-sql): jobs persist in `apalis.jobs`, so any number of processes
 //! enqueue and any number of worker processes run them (ENG-488).
 //!
-//! - The apalis tables and functions are created by a goose migration of `apps/api` (ENG-593);
+//! - The apalis tables and functions are created by a SQL migration (ENG-593);
 //!   this driver never runs the apalis migrations.
 //! - All jobs share one apalis namespace ([`NAMESPACE`]); the job name is in the envelope.
 //! - Dedupe: the enqueue takes a transaction-scoped advisory lock on the id, looks for a

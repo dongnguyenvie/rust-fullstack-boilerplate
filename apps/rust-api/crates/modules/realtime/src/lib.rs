@@ -1,7 +1,7 @@
 //! `rb_mod_realtime`: the member WebSocket `GET /v1/realtime` (the token offered as a subprotocol,
 //! the member guard, the upgrade on `rb_infra_realtime`), the catalog of the events the modules
-//! push, and the listeners that close the sockets of a session that ended. Port of Go
-//! `apps/api/module/realtime` (RB-6.1; ENG-36, ENG-37, ENG-590).
+//! push, and the listeners that close the sockets of a session that ended
+//! (RB-6.1; ENG-36, ENG-37, ENG-590).
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: constants and the session event, no IO.

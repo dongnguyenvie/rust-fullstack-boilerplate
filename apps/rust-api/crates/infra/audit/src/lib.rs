@@ -1,8 +1,8 @@
-//! `rb_infra_audit`: the admin audit log (`admin_audit_events`), Go `component/audit`.
+//! `rb_infra_audit`: the admin audit log (`admin_audit_events`).
 //!
 //! [`AuditWriter::write`] takes the caller's `&mut Tx`, so a change and its audit row commit
 //! together and a failed write fails the transaction (RB-1 Design, `kernel/db`). Drivers:
-//! [`PostgresAuditWriter`] (the table the Go API also writes) and [`MemoryAuditWriter`] (tests,
+//! [`PostgresAuditWriter`] (the `admin_audit_events` table) and [`MemoryAuditWriter`] (tests,
 //! OpenAPI dump: records the event, touches no database).
 //!
 //! The actor IP and user agent are hashed (SHA-256 hex, as Go) and never stored raw; before/after
@@ -141,7 +141,7 @@ mod tests {
 
     use super::*;
 
-    /// Postgres with the Go goose migrations applied (`TEST_DATABASE_URL`); the integration tests
+    /// Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`); the integration tests
     /// report and return when it is not set.
     async fn db() -> Option<Db> {
         let Ok(url) = std::env::var("TEST_DATABASE_URL") else {

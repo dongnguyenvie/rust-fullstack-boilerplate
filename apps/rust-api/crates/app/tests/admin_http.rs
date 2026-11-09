@@ -1,7 +1,7 @@
 //! HTTP tests of the 22 admin operations of RB-4 (admin-auth 8, admin-accounts 6, admin-audit 1,
 //! admin-metrics 1, admin-users 2, admin-appconfig 4): success shapes, problem codes, the RBAC
 //! matrix and the repository effects (sessions revoked in the same transaction, audit columns).
-//! Needs a goose-migrated Postgres (`TEST_DATABASE_URL`), skipped when unset.
+//! Needs a Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`), skipped when unset.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -15,7 +15,7 @@ macro_rules! app {
         match app().await {
             Some(a) => a,
             None => {
-                eprintln!("skipped: set TEST_DATABASE_URL (a goose-migrated Postgres)");
+                eprintln!("skipped: set TEST_DATABASE_URL (after `rb_bin_cli migrate`)");
                 return;
             }
         }

@@ -6,7 +6,7 @@
 //! - [`infra`]: the sqlx repository.
 //! - [`http`]: one file per operation (handler, query / path / body DTOs), plus the router.
 //!
-//! Port of Go `apps/api/module/safety` (RB-7.2).
+//! Built in RB-7.2.
 //!
 //! `SafetyModule::new` only wires structs: no query, no dial (the offline build of
 //! `rb_bin_cli openapi` calls it).

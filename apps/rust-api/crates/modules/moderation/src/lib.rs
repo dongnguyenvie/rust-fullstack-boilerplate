@@ -1,6 +1,6 @@
 //! `rb_mod_moderation`: actions, the ban list, notices and the suspension jobs (moderation.md MOD-16..22).
 //!
-//! Port of Go `apps/api/module/moderation` (RB-7.6); appeals and the report queues follow (RB-7.7).
+//! Actions and notices are RB-7.6; appeals and the report queues follow (RB-7.7).
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

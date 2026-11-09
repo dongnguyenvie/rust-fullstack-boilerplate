@@ -1,7 +1,6 @@
 //! `rb_mod_chats`: 1-1 conversations between members, text and photo messages, send, unsend, chat
-//! photo uploads and their realtime events (chats.md CHA-1..127, ENG-342). Port of Go
-//! `apps/api/module/chats` parts A and B (RB-7.4, RB-7.5): read marks, typing, viewing, unread summary,
-//! retention, export and admin counts.
+//! photo uploads and their realtime events (chats.md CHA-1..127, ENG-342), parts A and B (RB-7.4,
+//! RB-7.5): read marks, typing, viewing, unread summary, retention, export and admin counts.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

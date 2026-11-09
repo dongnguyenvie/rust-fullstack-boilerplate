@@ -1,7 +1,7 @@
 //! `rb_mod_auth`: sessions (issue, refresh, list, revoke, sign out), consent to the legal
-//! documents, the member token validator every `MemberAuth` runs, and the auth events. Port of Go
-//! `apps/api/module/auth` (RB-3.3, ACC-25..27, ACC-30.., ACC-90..96), email and phone OTP sign-in
-//! (RB-3.4, ACC-1..11, ACC-70..74, ACC-150..160); the provider sign-ins come with RB-3.5.
+//! documents, the member token validator every `MemberAuth` runs, and the auth events (RB-3.3,
+//! ACC-25..27, ACC-30.., ACC-90..96), email and phone OTP sign-in (RB-3.4, ACC-1..11, ACC-70..74,
+//! ACC-150..160); the provider sign-ins come with RB-3.5.
 //!
 //! Layout every module follows (RB-1 Design):
 //! - [`domain`]: entities and rules, no IO.

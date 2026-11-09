@@ -1,6 +1,7 @@
 //! Shared harness of the admin suites (RB-4.6): the real modules on the memory drivers and a
-//! goose-migrated Postgres (`TEST_DATABASE_URL`, skipped when unset), driven in process through
-//! tower `oneshot`; staff are seeded straight in Postgres and given a signed staff token.
+//! Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped when unset), driven in
+//! process through tower `oneshot`; staff are seeded straight in Postgres and given a signed staff
+//! token.
 
 #![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
 
