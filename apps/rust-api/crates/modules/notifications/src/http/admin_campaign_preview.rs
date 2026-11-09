@@ -18,7 +18,7 @@ pub struct AdminCampaignPreviewPath {
     id: String,
 }
 
-// `locale` of the preview query: `en` unless given (the default sits on the schema, as huma does).
+// `locale` of the preview query: `en` unless given (the default sits on the schema).
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
 #[schema(default = "en")]
 pub enum PreviewLocale {

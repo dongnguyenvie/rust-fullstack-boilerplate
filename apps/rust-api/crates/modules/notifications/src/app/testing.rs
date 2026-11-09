@@ -290,10 +290,7 @@ impl Harness {
             campaigns: Arc::new(PgStore),
             deliveries: Arc::new(PgStore),
             audit: audit.clone(),
-            mail: Arc::new(TemplatedMailer::new(
-                Renderer::new(Renderer::default_dir()),
-                mailer.clone(),
-            )),
+            mail: Arc::new(TemplatedMailer::new(Renderer::embedded(), mailer.clone())),
             mailer: mailer.clone(),
             limiter: Arc::new(OpenLimiter),
             marketing,

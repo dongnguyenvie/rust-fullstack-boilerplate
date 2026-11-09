@@ -6,7 +6,6 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
-use rb_mod_admin::AdminModule;
 use rb_mod_admin::app::NotificationsReadsProvider;
 use rb_mod_notifications::Admins;
 
@@ -16,11 +15,11 @@ pub struct NotificationsAdmin {
 }
 
 impl NotificationsAdmin {
-    /// Builds the provider on its own admin module: the constructor only wires structs.
+    /// The reads alone (`rb_mod_admin::notifications_reads`): the admin module itself is built
+    /// once, by `modules::admin`, and binds the staff validator there.
     pub fn new(deps: &Deps) -> Self {
-        let admin = AdminModule::new(deps, super::admin_users_consumers(deps));
         Self {
-            reads: admin.notifications_reads(),
+            reads: rb_mod_admin::notifications_reads(deps, super::admin_users_consumers(deps)),
         }
     }
 }

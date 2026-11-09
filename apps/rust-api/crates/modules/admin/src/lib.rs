@@ -9,7 +9,7 @@
 //! - [`infra`]: the sqlx repository.
 //! - [`http`]: one file per operation (handler, query / path / body DTOs), plus the router.
 //!
-//! `AdminModule::new` only wires structs: no query, no dial (the offline build of
+//! `AdminModule::with_sources` only wires structs: no query, no dial (the offline build of
 //! `rb_bin_cli openapi` calls it).
 
 pub mod app;
@@ -23,6 +23,7 @@ pub use rb_mod_admin_port::grants as role_grants;
 use std::sync::Arc;
 
 use rb_infra_queue::HandlerOptions;
+use rb_kernel_http::AlreadyBound;
 use rb_kernel_platform::{Deps, EventRouter, JobRegistry, Module, ModuleRouter, QueueError};
 
 use crate::app::{
@@ -57,10 +58,18 @@ fn build_cases(deps: &Deps, consumers: Consumers) -> Arc<UseCases> {
     }))
 }
 
-/// The staff-account reads of the moderation module alone: one build of the use cases, and the
-/// staff validator is not bound (only [`AdminModule::new`] binds it).
+/// The staff-account reads of the moderation module alone: its own build of the use cases (they
+/// only wire structs), and the staff validator is not bound (only [`AdminModule::with_sources`]
+/// binds it), so an adapter never builds a second admin module.
 pub fn moderation_reads(deps: &Deps, consumers: Consumers) -> Arc<ModerationReadsProvider> {
     Arc::new(ModerationReadsProvider::new(build_cases(deps, consumers)))
+}
+
+/// The staff-account reads of the notifications module alone, like [`moderation_reads`].
+pub fn notifications_reads(deps: &Deps, consumers: Consumers) -> Arc<NotificationsReadsProvider> {
+    Arc::new(NotificationsReadsProvider::new(build_cases(
+        deps, consumers,
+    )))
 }
 
 /// The admin module, built once at boot by `rb_app::modules::admin`.
@@ -70,26 +79,17 @@ pub struct AdminModule {
 }
 
 impl AdminModule {
-    /// Wires the repository and the use cases and binds the staff validator into the shared
-    /// guards. Built once per process: a second build keeps the first validator and logs.
-    pub fn new(deps: &Deps, consumers: Consumers) -> Self {
-        Self::with_sources(deps, consumers, Vec::new())
-    }
-
-    /// Like [`Self::new`] with the sources of the modules that own the dashboard counts (ENG-567;
-    /// `rb_app::adapters` builds them, a no-op for a module not ported yet).
+    /// Wires the repository, the use cases and the dashboard metrics on the sources of the modules
+    /// that own the counts (ENG-567; `rb_app::adapters` builds them), and binds the staff validator
+    /// into the shared guards. Built once per process: a second build is a boot error (ENG-584).
     pub fn with_sources(
         deps: &Deps,
         consumers: Consumers,
         sources: Vec<Arc<dyn MetricSource>>,
-    ) -> Self {
+    ) -> Result<Self, AlreadyBound> {
         let cases = build_cases(deps, consumers);
-        if let Err(e) = deps
-            .guards
-            .bind_admin(Arc::new(AdminTokenValidator::new(cases.clone())))
-        {
-            tracing::warn!(error = %e, "admin: staff validator not bound");
-        }
+        deps.guards
+            .bind_admin(Arc::new(AdminTokenValidator::new(cases.clone())))?;
         let metrics = Arc::new(Metrics::new(MetricsComponents {
             repo: Arc::new(infra::PgDailyMetrics),
             sources,
@@ -98,7 +98,7 @@ impl AdminModule {
             jobs: deps.jobs.clone(),
             guards: deps.guards.clone(),
         }));
-        Self { cases, metrics }
+        Ok(Self { cases, metrics })
     }
 }
 
@@ -122,6 +122,10 @@ impl AdminModule {
 impl Module for AdminModule {
     fn name(&self) -> &'static str {
         NAME
+    }
+
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["admin-invite"]
     }
 
     fn router(&self) -> ModuleRouter {

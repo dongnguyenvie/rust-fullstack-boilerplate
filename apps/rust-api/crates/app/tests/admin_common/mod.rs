@@ -69,7 +69,7 @@ pub async fn app_with(pairs: &[(&str, &str)]) -> Option<App> {
     let pairs = pairs.to_vec();
     let cfg = Config::from_vars(&Vars::from_pairs(pairs)).unwrap();
     let rt = Runtime::build(cfg).await.unwrap();
-    let mods = modules::build(&rt.deps);
+    let mods = modules::build(&rt.deps).unwrap();
     let settings = HttpSettings::from_config(&rt.deps.config);
     let routers = mods.iter().map(|m| m.router()).collect();
     let (router, _) = rb_kernel_http::build(&settings, routers, &Readiness::new(vec![]));
@@ -89,10 +89,10 @@ pub async fn app_capturing_mail(
     let mut deps = rt.deps.clone();
     deps.mailer = mailer.clone();
     deps.mail = std::sync::Arc::new(rb_infra_mailer::TemplatedMailer::new(
-        rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
+        rb_infra_mailer::Renderer::embedded(),
         mailer.clone(),
     ));
-    let mods = modules::build(&deps);
+    let mods = modules::build(&deps).unwrap();
     let settings = HttpSettings::from_config(&deps.config);
     let routers = mods.iter().map(|m| m.router()).collect();
     let (router, _) = rb_kernel_http::build(&settings, routers, &Readiness::new(vec![]));

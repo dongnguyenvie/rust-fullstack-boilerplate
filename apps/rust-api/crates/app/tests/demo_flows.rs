@@ -66,7 +66,7 @@ async fn flow() -> Option<Flow> {
     let rt = Runtime::build(cfg).await.unwrap();
     let apple = Arc::new(FakeAppStore::new());
     let play = Arc::new(FakeGooglePlay::new(PKG));
-    let mut mods = modules::build(&rt.deps);
+    let mut mods = modules::build(&rt.deps).unwrap();
     let pos = mods
         .iter()
         .position(|m| m.name() == "subscriptions")

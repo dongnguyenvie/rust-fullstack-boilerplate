@@ -47,7 +47,7 @@ pub fn offline_config() -> Result<Config, AppRunError> {
 /// (`rb_bin_cli openapi`).
 pub fn document() -> Result<utoipa::openapi::OpenApi, AppRunError> {
     let rt = Runtime::offline(offline_config()?)?;
-    let routers = modules::build(&rt.deps)
+    let routers = modules::build(&rt.deps)?
         .iter()
         .map(|m| m.router())
         .collect();
@@ -57,7 +57,8 @@ pub fn document() -> Result<utoipa::openapi::OpenApi, AppRunError> {
 /// Runs the seeder of every module in module order (`rb_bin_cli seed`). Needs the database.
 pub async fn seed(cfg: Config) -> Result<(), AppRunError> {
     let rt = Runtime::build(cfg).await?;
-    let mods = modules::build(&rt.deps);
+    let mods = modules::build(&rt.deps)?;
+    modules::check_mail_templates(&mods, rt.deps.mail.renderer())?;
     let mut result = Ok(());
     for m in &mods {
         tracing::info!(module = m.name(), "seed");

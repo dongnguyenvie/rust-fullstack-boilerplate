@@ -27,6 +27,25 @@ use crate::app::{Audit, UseCases};
 /// The module name: the tag of its operations.
 pub const NAME: &str = "appconfig";
 
+/// The use cases on the shared components.
+fn build_cases(deps: &Deps, audit: Arc<dyn Audit>) -> Arc<UseCases> {
+    Arc::new(UseCases::new(
+        Arc::new(infra::PgStore),
+        deps.db.clone(),
+        deps.cache.clone(),
+        deps.clock.clone(),
+        audit,
+        deps.guards.clone(),
+    ))
+}
+
+/// The provider alone, for an adapter built away from the module list (the auth consumers):
+/// its own build of the use cases, which only wire structs and hold no state, so an adapter
+/// never builds a second appconfig module.
+pub fn legal_provider(deps: &Deps, audit: Arc<dyn Audit>) -> Arc<LegalProvider> {
+    Arc::new(LegalProvider::new(build_cases(deps, audit)))
+}
+
 /// The appconfig module, built once at boot by `rb_app::modules::appconfig`.
 pub struct AppConfigModule {
     cases: Arc<UseCases>,
@@ -36,16 +55,8 @@ impl AppConfigModule {
     /// Wires the repository and the use cases on the shared components; `audit` records the
     /// staff actions (the adapter of the admin module's `AuditProvider`).
     pub fn new(deps: &Deps, audit: Arc<dyn Audit>) -> Self {
-        let repo = Arc::new(infra::PgStore);
         Self {
-            cases: Arc::new(UseCases::new(
-                repo,
-                deps.db.clone(),
-                deps.cache.clone(),
-                deps.clock.clone(),
-                audit,
-                deps.guards.clone(),
-            )),
+            cases: build_cases(deps, audit),
         }
     }
 

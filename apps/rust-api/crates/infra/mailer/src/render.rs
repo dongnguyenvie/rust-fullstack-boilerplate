@@ -25,32 +25,73 @@ struct Entry {
     keys: Vec<String>,
 }
 
-/// Renders templates by name and data from the export folder.
+// `EMBEDDED`: the files of `templates/gen` when the crate was built (`build.rs`).
+include!(concat!(env!("OUT_DIR"), "/templates.rs"));
+
+/// Renders templates by name and data. The files are held in memory: embedded in the binary
+/// ([`Renderer::embedded`], what the processes use) or read once from a folder ([`Renderer::new`]).
 #[derive(Debug, Clone)]
 pub struct Renderer {
-    root: PathBuf,
-    manifest: BTreeMap<String, Entry>,
+    files: Arc<BTreeMap<String, String>>,
+    manifest: Arc<BTreeMap<String, Entry>>,
 }
 
 impl Renderer {
-    /// The folder `pnpm --filter @repo/email export:rust` writes to.
-    pub fn default_dir() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("templates/gen")
+    /// The templates embedded at build time (ENG-600): no path of the build machine is read at
+    /// run time, so the binary renders the same mail wherever it runs.
+    pub fn embedded() -> Self {
+        Self::from_files(
+            EMBEDDED
+                .iter()
+                .map(|(path, body)| ((*path).to_owned(), (*body).to_owned())),
+        )
     }
 
-    /// Reads the manifest of `root`; a missing one leaves the renderer empty (`NotGenerated` on use).
+    /// Reads every template under `root` once (tests, a fresh export); a missing manifest leaves
+    /// the renderer empty (`NotGenerated` on use, refused by [`Renderer::ensure`]).
     pub fn new(root: impl Into<PathBuf>) -> Self {
         let root = root.into();
-        let manifest = std::fs::read(root.join("manifest.json"))
-            .ok()
-            .and_then(|raw| serde_json::from_slice::<BTreeMap<String, Entry>>(&raw).ok())
+        let mut files = Vec::new();
+        read_dir(&root, &root, &mut files);
+        Self::from_files(files)
+    }
+
+    fn from_files(files: impl IntoIterator<Item = (String, String)>) -> Self {
+        let files: BTreeMap<String, String> = files.into_iter().collect();
+        let manifest = files
+            .get("manifest.json")
+            .and_then(|raw| serde_json::from_str::<BTreeMap<String, Entry>>(raw).ok())
             .unwrap_or_default();
-        Self { root, manifest }
+        Self {
+            files: Arc::new(files),
+            manifest: Arc::new(manifest),
+        }
     }
 
     /// Whether the template exists.
     pub fn has(&self, name: &str) -> bool {
         self.manifest.contains_key(name)
+    }
+
+    /// The boot check (ENG-600): every template in `names` is in the manifest with its files, or
+    /// the error names the ones missing, so a build without the export never boots and fails each
+    /// mail later.
+    pub fn ensure(&self, names: &[&str]) -> Result<(), MailError> {
+        let missing: Vec<String> = names
+            .iter()
+            .filter(|name| {
+                self.manifest.get(**name).is_none_or(|e| {
+                    let prefix = format!("{}/", e.dir);
+                    !self.files.keys().any(|f| f.starts_with(&prefix))
+                })
+            })
+            .map(|name| (*name).to_owned())
+            .collect();
+        if missing.is_empty() {
+            Ok(())
+        } else {
+            Err(MailError::Missing(missing))
+        }
     }
 
     /// Fills the template. Keys the caller leaves out render empty.
@@ -74,18 +115,42 @@ impl Renderer {
     }
 
     fn exec(&self, file: &str, data: &Data, e: &Entry) -> Result<String, MailError> {
-        let raw = std::fs::read_to_string(self.root.join(file)).map_err(|source| {
-            MailError::TemplateFile {
+        let raw = self
+            .files
+            .get(file)
+            .ok_or_else(|| MailError::TemplateFile {
                 file: file.to_owned(),
-                source,
-            }
-        })?;
+                source: std::io::Error::from(std::io::ErrorKind::NotFound),
+            })?;
         let mut vals: BTreeMap<&str, String> =
             e.keys.iter().map(|k| (k.as_str(), String::new())).collect();
         for (k, v) in data {
             vals.insert(k.as_str(), display(v));
         }
-        Ok(substitute(&raw, &vals))
+        Ok(substitute(raw, &vals))
+    }
+}
+
+/// The text files under `dir`, keyed by their path relative to `root` with '/'.
+fn read_dir(root: &Path, dir: &Path, out: &mut Vec<(String, String)>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if path.is_dir() {
+            read_dir(root, &path, out);
+            continue;
+        }
+        let (Ok(rel), Ok(body)) = (path.strip_prefix(root), std::fs::read_to_string(&path)) else {
+            continue;
+        };
+        let rel = rel
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().into_owned())
+            .collect::<Vec<_>>()
+            .join("/");
+        out.push((rel, body));
     }
 }
 

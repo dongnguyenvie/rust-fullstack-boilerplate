@@ -18,7 +18,7 @@ impl SafetyOkOutputBody {
     }
 }
 
-/// The huma uuid check of a body field.
+/// The uuid check of a body field.
 pub fn uuid_error(location: &str) -> FieldError {
     FieldError::new(location, "expected string to be RFC 9562 UUID")
 }

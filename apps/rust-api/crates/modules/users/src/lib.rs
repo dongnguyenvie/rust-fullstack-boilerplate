@@ -118,6 +118,10 @@ impl Module for UsersModule {
         NAME
     }
 
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["data-export-ready", "email-changed-notice"]
+    }
+
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
     }

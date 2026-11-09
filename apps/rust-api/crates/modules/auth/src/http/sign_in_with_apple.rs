@@ -42,7 +42,7 @@ pub struct SignInWithAppleInput {
 }
 
 impl SignInWithAppleInput {
-    /// Checks the fields as huma does and splits the use case input from the sign-in context.
+    /// Checks the fields and splits the use case input from the sign-in context.
     fn into_parts(self, ctx: &RequestContext) -> Result<(AppleSignIn, SignInContext), AppError> {
         let (given_name, family_name) = match self.full_name {
             Some(n) => (

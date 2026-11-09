@@ -11,7 +11,7 @@ use crate::app::{AppealAction, AppealItem, BanEntryView, Meta};
 use crate::domain::Action as ActionRow;
 use crate::domain::ReportSummary;
 
-/// The huma validation error of a field.
+/// The 422 validation error of a field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }

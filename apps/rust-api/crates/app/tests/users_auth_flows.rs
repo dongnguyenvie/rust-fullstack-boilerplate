@@ -322,15 +322,44 @@ fn psql(db: &str, sql: &str) -> String {
 }
 
 /// The six digits of the last mail or SMS to `to` in the log.
-fn code_for(logs: &Logs, to: &str) -> String {
-    let text = logs.text();
-    let line = text
-        .lines()
-        .rev()
-        .find(|l| {
-            l.contains(to) && (l.contains("mail (log driver)") || l.contains("sms (stub driver)"))
-        })
-        .unwrap_or_else(|| panic!("no mail or sms to {to}:\n{text}"));
+/// The code of the next message to `to` not read yet. A code mail goes out from the
+/// `auth.otp-mail` job (ACC-12), so it may land a moment after the response: wait for it.
+async fn code_for(logs: &Logs, to: &str) -> String {
+    static READ: Mutex<Vec<(String, usize)>> = Mutex::new(Vec::new());
+    let matches = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|l| {
+                l.contains(to)
+                    && (l.contains("mail (log driver)") || l.contains("sms (stub driver)"))
+            })
+            .map(str::to_owned)
+            .collect()
+    };
+    let read = READ
+        .lock()
+        .unwrap()
+        .iter()
+        .find(|(t, _)| t == to)
+        .map_or(0, |(_, n)| *n);
+    let mut found = Vec::new();
+    for _ in 0..100 {
+        found = matches(&logs.text());
+        if found.len() > read {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert!(
+        found.len() > read,
+        "no new mail or sms to {to}:\n{}",
+        logs.text()
+    );
+    {
+        let mut r = READ.lock().unwrap();
+        r.retain(|(t, _)| t != to);
+        r.push((to.to_owned(), found.len()));
+    }
+    let line = found.pop().unwrap_or_default();
     let digits: Vec<&str> = line
         .split(|c: char| !c.is_ascii_digit())
         .filter(|d| d.len() == 6)
@@ -409,7 +438,7 @@ async fn sign_up(port: u16, logs: &Logs, email: &str, dev: &str) -> Value {
         .as_str()
         .unwrap()
         .to_owned();
-    let code = code_for(logs, email);
+    let code = code_for(logs, email).await;
     let r = call(
         port,
         "POST",
@@ -508,7 +537,7 @@ async fn phone_otp_sign_up(port: u16, logs: &Logs) {
         .as_str()
         .unwrap()
         .to_owned();
-    let code = code_for(logs, "84");
+    let code = code_for(logs, "84").await;
     let r = call(
         port,
         "POST",
@@ -620,7 +649,7 @@ struct JobRig {
 async fn job_rig(cfg: Config) -> JobRig {
     use std::sync::Arc;
     let rt = rb_app::Runtime::build(cfg).await.unwrap();
-    let mods = rb_app::modules::build(&rt.deps);
+    let mods = rb_app::modules::build(&rt.deps).unwrap();
     let mut registry = rb_infra_queue::JobRegistry::new();
     for m in &mods {
         m.jobs(&mut registry, &*rt.outbox).unwrap();
@@ -890,7 +919,7 @@ async fn lifecycle_events_and_jobs(port: u16, db: &str, logs: &Logs, cfg: &Confi
         "POST",
         "/v1/auth/email-otp/verify",
         None,
-        Some(json!({ "challengeId": challenge, "code": code_for(logs, &email), "device": device(&uuid()) })),
+        Some(json!({ "challengeId": challenge, "code": code_for(logs, &email).await, "device": device(&uuid()) })),
     )
     .await;
     assert_eq!(r.status, 403, "{:?}", r.body);
@@ -1038,7 +1067,7 @@ async fn identity_unlink_and_apple_revoke(port: u16, db: &str, logs: &Logs) {
         "POST",
         "/v1/me/phone-change/confirm",
         Some(&token),
-        Some(json!({ "code": code_for(logs, &format!("+84{national}")) })),
+        Some(json!({ "code": code_for(logs, &format!("+84{national}")).await })),
     )
     .await;
     assert_eq!(r.status, 200, "{:?}", r.body);

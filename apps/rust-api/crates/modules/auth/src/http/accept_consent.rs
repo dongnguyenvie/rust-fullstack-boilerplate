@@ -10,7 +10,7 @@ use utoipa::ToSchema;
 use super::schemas::{OkOutputBody, client_meta, invalid};
 use crate::app::{LegalVersions, UseCases};
 
-/// The longest version string huma accepts.
+/// The longest version string accepted.
 const VERSION_MAX: usize = 32;
 
 // The Terms and Privacy versions the member accepts.

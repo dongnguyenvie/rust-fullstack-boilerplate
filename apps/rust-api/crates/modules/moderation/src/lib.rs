@@ -109,6 +109,10 @@ impl Module for ModerationModule {
         NAME
     }
 
+    fn mail_templates(&self) -> &'static [&'static str] {
+        &["appeal-decided"]
+    }
+
     fn router(&self) -> ModuleRouter {
         http::router(self.cases.clone())
     }

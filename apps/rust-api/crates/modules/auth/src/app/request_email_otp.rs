@@ -1,13 +1,14 @@
-use rb_infra_mailer::Data;
+use rb_infra_security::Cipher;
 use rb_kernel_core::enums::Locale;
 use rb_kernel_core::{AppError, validate};
 use rb_mod_auth_port::OtpChallenge;
 
 use super::UseCases;
 use super::otp::{
-    DAY, HOUR, OTP_PER_EMAIL_PER_DAY, OTP_PER_IP_PER_HOUR, OTP_TTL, OtpLimit, hashed,
+    DAY, HOUR, OTP_PER_EMAIL_PER_DAY, OTP_PER_IP_PER_HOUR, OTP_TTL, OtpLimit, hashed, mail_code_key,
 };
 use crate::domain::invalid_email;
+use crate::domain::jobs::OtpMailPayload;
 
 /// The locale of a code message: Vietnamese or English.
 pub(crate) fn otp_locale(l: Locale) -> Locale {
@@ -20,7 +21,8 @@ pub(crate) fn otp_locale(l: Locale) -> Locale {
 
 impl UseCases {
     /// Mails a sign-in code (ACC-1..11): 30 per client address and hour, 10 per address and day,
-    /// then the mail template `otp-code`.
+    /// then the job `auth.otp-mail` sends the template `otp-code` (ACC-12): the request never
+    /// waits on SMTP, and a mail server that is down delays the code instead of failing sign-in.
     pub async fn request_email_otp(
         &self,
         raw_email: &str,
@@ -40,16 +42,21 @@ impl UseCases {
             ),
         ];
         let locale = otp_locale(locale);
-        let to = email.as_str();
-        self.issue_otp(&email, &limits, |code| async move {
-            let mut data = Data::new();
-            data.insert("code".into(), code.into());
-            data.insert("expiresInMinutes".into(), (OTP_TTL.as_secs() / 60).into());
-            data.insert("locale".into(), locale.as_str().into());
-            self.mail
-                .send("otp-code", to, &data)
+        self.issue_otp(&email, &limits, |id, code| async move {
+            let sealed = self
+                .otp_mail_cipher()?
+                .encrypt(&code)
+                .map_err(AppError::internal)?;
+            self.cache
+                .set(&mail_code_key(&id), sealed.as_bytes(), OTP_TTL)
                 .await
-                .map_err(AppError::internal)
+                .map_err(AppError::internal)?;
+            self.enqueue_otp_mail(&OtpMailPayload {
+                challenge_id: id,
+                locale,
+            })
+            .await
+            .map(|_| ())
         })
         .await
     }

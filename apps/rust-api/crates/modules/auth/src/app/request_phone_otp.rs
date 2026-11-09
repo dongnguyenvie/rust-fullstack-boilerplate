@@ -53,7 +53,7 @@ impl UseCases {
             ),
         ];
         let vi = otp_locale(locale) == Locale::Vi;
-        self.issue_otp(&p.e164, &limits, |code| async move {
+        self.issue_otp(&p.e164, &limits, |_, code| async move {
             let body = if vi {
                 format!("{code} là mã Boilerplate của bạn. Mã có hiệu lực trong 10 phút.")
             } else {

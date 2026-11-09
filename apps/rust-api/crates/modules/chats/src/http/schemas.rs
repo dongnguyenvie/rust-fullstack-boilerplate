@@ -133,7 +133,7 @@ impl From<ConversationView> for ChatConversation {
     }
 }
 
-/// A 422 on one field (the shape huma answers).
+/// A 422 on one field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }

@@ -171,7 +171,7 @@ impl Runtime {
         })
         .map_err(|e| AppRunError::component("storage", e))?;
         let mail = Arc::new(rb_infra_mailer::TemplatedMailer::new(
-            rb_infra_mailer::Renderer::new(rb_infra_mailer::Renderer::default_dir()),
+            rb_infra_mailer::Renderer::embedded(),
             Arc::clone(&d.mailer),
         ));
         let deps = Deps {

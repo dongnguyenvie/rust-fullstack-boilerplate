@@ -5,9 +5,11 @@
 use std::future::Future;
 use std::time::Duration;
 
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD as B64;
 use chrono::TimeDelta;
 use rb_infra_ratelimit::Rule;
-use rb_infra_security::{equal_hex, hmac_sha256_hex, sha256_hex};
+use rb_infra_security::{AesGcmCipher, equal_hex, hmac_sha256_hex, sha256_hex};
 use rb_kernel_core::{AppError, ids};
 use rb_mod_auth_port::OtpChallenge;
 use serde::{Deserialize, Serialize};
@@ -47,6 +49,13 @@ fn challenge_key(id: &str) -> String {
 }
 fn attempts_key(id: &str) -> String {
     format!("otp:att:{id}")
+}
+/// The code of an email challenge, sealed by [`UseCases::otp_mail_cipher`], until its
+/// `auth.otp-mail` job sends it: it lives as long as the challenge and goes with it, so a job that
+/// runs after the challenge expired or was replaced finds nothing to send, and the code never sits
+/// in the job store.
+pub(crate) fn mail_code_key(id: &str) -> String {
+    format!("otp:mail:{id}")
 }
 fn burn_key(id: &str) -> String {
     format!("otp:burn:{id}")
@@ -138,7 +147,7 @@ fn cache_err(e: impl std::error::Error + Send + Sync + 'static) -> AppError {
 
 impl UseCases {
     /// Creates a challenge for a subject (email or E.164): cooldown, the caller's limits, one open
-    /// challenge per subject (ACC-8), then `send` with the code.
+    /// challenge per subject (ACC-8), then `send` with the challenge id and the code.
     pub(crate) async fn issue_otp<F, Fut>(
         &self,
         subject: &str,
@@ -146,7 +155,7 @@ impl UseCases {
         send: F,
     ) -> Result<OtpChallenge, AppError>
     where
-        F: FnOnce(String) -> Fut,
+        F: FnOnce(String, String) -> Fut,
         Fut: Future<Output = Result<(), AppError>>,
     {
         let cache = &self.cache;
@@ -184,7 +193,11 @@ impl UseCases {
         if let Some(prev) = cache.get(&active_key(subject)).await.map_err(cache_err)? {
             let prev = String::from_utf8_lossy(&prev).into_owned();
             cache
-                .delete(&[challenge_key(&prev).as_str(), attempts_key(&prev).as_str()])
+                .delete(&[
+                    challenge_key(&prev).as_str(),
+                    attempts_key(&prev).as_str(),
+                    mail_code_key(&prev).as_str(),
+                ])
                 .await
                 .map_err(cache_err)?;
         }
@@ -206,11 +219,28 @@ impl UseCases {
             .set(&active_key(subject), id.as_bytes(), OTP_TTL)
             .await
             .map_err(cache_err)?;
-        send(code).await?;
+        send(id.clone(), code).await?;
         Ok(OtpChallenge {
             challenge_id: id,
             resend_available_at: resend_at,
         })
+    }
+
+    /// The subject of an open challenge, `None` once it expired, was burnt or was replaced.
+    pub(crate) async fn open_challenge_subject(
+        &self,
+        id: &str,
+    ) -> Result<Option<String>, AppError> {
+        let Some(raw) = self
+            .cache
+            .get(&challenge_key(id))
+            .await
+            .map_err(cache_err)?
+        else {
+            return Ok(None);
+        };
+        let stored: StoredChallenge = serde_json::from_slice(&raw).map_err(AppError::internal)?;
+        Ok(Some(stored.subject))
     }
 
     /// Checks the code of a challenge of `kind` and burns it (ACC-152); a challenge of the other
@@ -270,6 +300,21 @@ impl UseCases {
     }
 
     /// HMAC-SHA256(`AUTH_OTP_SECRET`, challengeId + code), hex (ACC-5).
+    /// The cipher of a code waiting for its mail (ACC-5, ACC-11a): AES-256-GCM under a key derived
+    /// from `AUTH_OTP_SECRET`, so neither the cache nor the job store holds a plain code.
+    pub(crate) fn otp_mail_cipher(&self) -> Result<AesGcmCipher, AppError> {
+        let secret = &self.settings.otp_secret;
+        if secret.is_empty() {
+            return Err(AppError::internal("AUTH_OTP_SECRET is not set"));
+        }
+        let hex = hmac_sha256_hex(secret.as_bytes(), b"rb-auth-otp-mail-v1");
+        let key: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .filter_map(|i| u8::from_str_radix(hex.get(i..i + 2)?, 16).ok())
+            .collect();
+        AesGcmCipher::new(&B64.encode(key)).map_err(AppError::internal)
+    }
+
     fn otp_hash(&self, challenge_id: &str, code: &str) -> Result<String, AppError> {
         let secret = &self.settings.otp_secret;
         if secret.is_empty() {
@@ -355,7 +400,7 @@ mod tests {
         let s2 = seen.clone();
         let ch = h
             .cases
-            .issue_otp(subject, limits, |code| async move {
+            .issue_otp(subject, limits, |_, code| async move {
                 *s2.lock().unwrap() = code;
                 Ok(())
             })

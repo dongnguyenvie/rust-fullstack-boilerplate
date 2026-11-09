@@ -5,7 +5,7 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use rb_kernel_core::AppError;
 use rb_kernel_platform::Deps;
-use rb_mod_appconfig::{AppConfigModule, LegalProvider};
+use rb_mod_appconfig::LegalProvider;
 use rb_mod_auth::{Legal, LegalVersions};
 
 /// The appconfig `LegalProvider` as the auth module's [`Legal`].
@@ -14,9 +14,14 @@ pub struct AuthAppConfig {
 }
 
 impl AuthAppConfig {
+    /// The provider alone (`rb_mod_appconfig::legal_provider`): the appconfig module itself is
+    /// built once, by `modules::appconfig`.
     pub fn new(deps: &Deps) -> Self {
         Self {
-            legal: AppConfigModule::new(deps, Arc::new(super::AppConfigAdmin::new(deps))).legal(),
+            legal: rb_mod_appconfig::legal_provider(
+                deps,
+                Arc::new(super::AppConfigAdmin::new(deps)),
+            ),
         }
     }
 }

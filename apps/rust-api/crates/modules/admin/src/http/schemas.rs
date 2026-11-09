@@ -1,5 +1,5 @@
 //! Shapes shared by several operations: the staff profile, the session, the caller of a request,
-//! the rate limit refusal, the allow-temporary staff extractor and huma-like field checks.
+//! the rate limit refusal, the allow-temporary staff extractor and the 422 field checks.
 
 use std::sync::Arc;
 
@@ -116,13 +116,13 @@ pub fn respond<T: Serialize>(out: Result<T, AppError>) -> Response {
     }
 }
 
-/// A 422 for one refused field, as huma answers.
+/// A 422 for one refused field.
 pub fn invalid(location: &str, message: &str) -> AppError {
     AppError::validation([FieldError::new(location, message)])
 }
 
-/// A 422 when `value` is shorter than `min` or longer than `max` characters, as huma answers
-/// `minLength` / `maxLength`.
+/// A 422 when `value` is shorter than `min` or longer than `max` characters
+/// (`minLength` / `maxLength`).
 pub fn check_len(
     location: &str,
     value: &str,
@@ -141,7 +141,7 @@ pub fn check_len(
     Ok(())
 }
 
-/// A 422 when `value` is not an address, as huma answers `format: email`; a best-effort check: one
+/// A 422 when `value` is not an address (`format: email`); a best-effort check: one
 /// `@` with text on both sides and no whitespace.
 pub fn check_email(location: &str, value: &str) -> Result<(), AppError> {
     let ok = match value.trim().rsplit_once('@') {
