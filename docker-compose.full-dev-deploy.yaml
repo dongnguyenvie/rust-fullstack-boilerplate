@@ -38,8 +38,8 @@ services:
   migrate:
     image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
     build:
-      context: apps/rust-api
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: apps/rust-api/Dockerfile
     restart: 'no'
     depends_on:
       postgres:

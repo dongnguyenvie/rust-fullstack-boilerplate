@@ -47,7 +47,7 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           builder: ${{ steps.buildx.outputs.name }}
-          context: apps/rust-api
+          context: .
           file: apps/rust-api/Dockerfile
           platforms: linux/amd64
           push: true
