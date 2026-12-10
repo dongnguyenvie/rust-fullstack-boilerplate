@@ -1,5 +1,6 @@
-//! Flow tests of files, support and notifications (RB-5.7): uploads and their cleanup, the email
-//! webhooks, support mail, campaigns, push delivery and the listeners. The real modules on a
+//! Flow tests of files, support and notifications (RB-5.7): upload refusals and cleanup, the email
+//! webhooks, campaigns, push delivery and the listeners (the upload happy path and support mail
+//! are in `testing_examples.rs`). The real modules on a
 //! Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped when unset), the object
 //! store, the push sender and the mailer replaced by the testkit doubles, driven in process.
 
@@ -256,31 +257,6 @@ async fn presign(r: &Rig, tok: &str, size: i64, ct: &str) -> (String, String) {
         .await
         .unwrap();
     (f["id"].as_str().unwrap().to_owned(), key)
-}
-
-#[tokio::test]
-async fn upload_confirm_happy_path() {
-    let r = rig!();
-    let (_, tok, _) = r.member().await;
-    let (id, key) = presign(&r, &tok, 4, "image/jpeg").await;
-    // not uploaded yet: the object is missing
-    let c = r
-        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
-        .await;
-    assert_eq!(c.status, 400, "{:?}", c.body);
-    assert_eq!(c.body["code"], "FILE_MISMATCH");
-    r.store.upload(&key, vec![1, 2, 3, 4], "image/jpeg");
-    let c = r
-        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
-        .await;
-    assert_eq!(c.status, 200, "{:?}", c.body);
-    assert_eq!(c.body["file"]["status"], "UPLOADED");
-    // idempotent
-    let c = r
-        .call("POST", &format!("/v1/files/{id}/confirm"), Some(&tok), None)
-        .await;
-    assert_eq!(c.status, 200, "{:?}", c.body);
-    assert_eq!(c.body["file"]["status"], "UPLOADED");
 }
 
 #[tokio::test]
@@ -1189,47 +1165,7 @@ async fn stale_tokens_are_purged_after_90_days() {
     assert!(p.exists(&fresh).await);
 }
 
-// ---- support mail ---------------------------------------------------------------------------
-
-#[tokio::test]
-async fn support_request_mails_the_inbox_and_the_requester_and_the_close_reply() {
-    let r = rig!();
-    let admin = r.staff("admin").await;
-    let (_, tok, addr) = r.member().await;
-    let created = r
-        .call(
-            "POST",
-            "/v1/support-requests",
-            Some(&tok),
-            Some(
-                json!({"category": "BUG", "message": "the photo grid never loads for me",
-                "locale": "vi"}),
-            ),
-        )
-        .await;
-    assert_eq!(created.status, 201, "{:?}", created.body);
-    let id = created.body["request"]["id"].as_str().unwrap().to_owned();
-    // one copy for staff, one acknowledgement for the signed-in requester
-    until("inbox copy and acknowledgement mailed", || async {
-        !r.mailer.to(INBOX).is_empty() && !r.mailer.to(&addr).is_empty()
-    })
-    .await;
-    assert_eq!(r.mailer.to(INBOX).len(), 1);
-    assert_eq!(r.mailer.to(&addr).len(), 1);
-    // closing with a note and replyToMember mails the requester once more
-    let closed = r
-        .call(
-            "POST",
-            &format!("/v1/admin/support-requests/{id}/close"),
-            Some(&admin),
-            Some(json!({"note": "fixed in the next release", "replyToMember": true})),
-        )
-        .await;
-    assert_eq!(closed.status, 200, "{:?}", closed.body);
-    until("reply mailed", || async { r.mailer.to(&addr).len() == 2 }).await;
-    // closing without replyToMember sends nothing more
-    assert_eq!(r.mailer.to(INBOX).len(), 1);
-}
+// ---- campaign test send ---------------------------------------------------------------------
 
 #[tokio::test]
 async fn campaign_test_send_goes_to_the_admins_own_address() {

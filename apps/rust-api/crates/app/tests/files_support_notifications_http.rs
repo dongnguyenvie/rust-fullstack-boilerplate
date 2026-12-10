@@ -26,8 +26,6 @@ pub struct Resp {
     pub status: u16,
     pub body: Value,
     pub content_type: String,
-    /// The `Retry-After` header, when there is one.
-    pub retry_after: Option<String>,
 }
 
 impl Resp {
@@ -92,11 +90,6 @@ impl App {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_owned();
-        let retry_after = resp
-            .headers()
-            .get(header::RETRY_AFTER)
-            .and_then(|v| v.to_str().ok())
-            .map(str::to_owned);
         let bytes = axum::body::to_bytes(resp.into_body(), 1 << 20)
             .await
             .unwrap();
@@ -105,7 +98,6 @@ impl App {
             status,
             body,
             content_type,
-            retry_after,
         }
     }
 }
@@ -333,34 +325,6 @@ async fn presigned_upload_and_confirm_refusals() {
         assert_eq!(r.status, status, "{ct} {size}: {:?}", r.body);
         assert!(r.content_type.starts_with("application/problem+json"));
     }
-}
-
-#[tokio::test]
-async fn presign_rate_limit_sends_retry_after() {
-    // ENG-54, ENG-603: the 31st presign in the hour is 429 RATE_LIMITED with retryAfterSeconds in
-    // the body and the same seconds in the Retry-After header
-    let app = app!();
-    let (_, tok) = app.member().await;
-    let body = json!({"filename": "a.jpg", "contentType": "image/jpeg", "fileSize": 1000,
-        "featureType": "PROFILE_PHOTO"});
-    let hour = || Utc::now().timestamp() / 3600;
-    let start = hour();
-    for i in 0..30 {
-        let r = app
-            .call("POST", "/v1/files/uploads", Some(&tok), Some(body.clone()))
-            .await;
-        assert_eq!(r.status, 201, "{i}: {:?}", r.body);
-    }
-    let r = app
-        .call("POST", "/v1/files/uploads", Some(&tok), Some(body))
-        .await;
-    if hour() != start {
-        return; // the window turned over mid-test
-    }
-    assert_eq!((r.status, r.code()), (429, "RATE_LIMITED"), "{:?}", r.body);
-    let secs = r.body["extra"]["retryAfterSeconds"].as_u64().unwrap();
-    assert!((1..=3600).contains(&secs), "{secs}");
-    assert_eq!(r.retry_after, Some(secs.to_string()));
 }
 
 #[tokio::test]

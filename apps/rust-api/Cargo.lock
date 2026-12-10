@@ -3805,14 +3805,20 @@ name = "rb_kernel_testkit"
 version = "0.0.0"
 dependencies = [
  "async-trait",
+ "axum",
  "chrono",
+ "rb_infra_events",
  "rb_infra_mailer",
  "rb_infra_push",
+ "rb_infra_queue",
  "rb_infra_storage",
  "rb_kernel_core",
  "rb_kernel_db",
+ "rb_kernel_platform",
+ "serde_json",
  "sqlx",
  "tokio",
+ "tower",
 ]
 
 [[package]]
