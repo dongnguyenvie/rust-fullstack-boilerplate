@@ -3,11 +3,10 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Valid, ValidationFailed};
 
 use super::queue_schemas::ClaimInputBody;
-use super::schemas::{ModerationOkOutputBody, invalid};
+use super::schemas::ModerationOkOutputBody;
 use crate::app::UseCases;
 
 #[utoipa::path(
@@ -18,16 +17,13 @@ use crate::app::UseCases;
     summary = "Drops the caller's own claim",
     request_body = ClaimInputBody,
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = ModerationOkOutputBody))
+    responses((status = 200, description = "OK", body = ModerationOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_release_queue_item(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Json(body): Json<ClaimInputBody>,
+    Valid(Json(body)): Valid<Json<ClaimInputBody>>,
 ) -> HttpResult<Json<ModerationOkOutputBody>> {
-    if !ids::valid(&body.id) {
-        return Err(invalid("body.id", "expected string to be RFC 9562 UUID").into());
-    }
     cases
         .admin_release_queue_item(&admin.admin_id, body.r#type.as_str(), &body.id)
         .await?;

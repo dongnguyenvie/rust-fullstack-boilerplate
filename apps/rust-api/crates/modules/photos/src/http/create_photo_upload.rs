@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_core::enums::ValidationRule;
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::{Validate, ValidationError};
 
-use super::schemas::invalid;
 use crate::app::{CreatePhotoUploadInput as CreateCase, UseCases};
-use crate::domain::{PHOTO_CONTENT_TYPES, PHOTO_MAX_BYTES};
+use crate::domain::{PHOTO_MAX_BYTES, extension_of};
 
 fn content_type_schema() -> utoipa::openapi::Object {
     use utoipa::openapi::{ObjectBuilder, Type};
@@ -26,13 +27,32 @@ fn content_type_schema() -> utoipa::openapi::Object {
         .build()
 }
 
+/// One of `PHOTO_CONTENT_TYPES`: `ENUM`.
+fn photo_content_type(s: &str) -> Result<(), ValidationError> {
+    if extension_of(s).is_some() {
+        Ok(())
+    } else {
+        Err(
+            ValidationError::new(ValidationRule::Enum.as_str()).with_message(
+                "expected value to be one of \"image/jpeg, image/png, image/webp, image/heic\""
+                    .into(),
+            ),
+        )
+    }
+}
+
+// The rule and the schema below spell the domain's bound (`validator` takes a literal).
+const _: () = assert!(PHOTO_MAX_BYTES == 10485760);
+
 // The body of `createPhotoUpload`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreatePhotoUploadInput {
     #[schema(schema_with = content_type_schema)]
+    #[validate(custom(function = "photo_content_type"))]
     content_type: String,
     #[schema(format = Int64, minimum = 1, maximum = 10485760)]
+    #[validate(range(min = 1, max = 10485760))]
     size_bytes: i64,
 }
 
@@ -60,29 +80,13 @@ pub struct CreateUploadOutput {
     summary = "Step 1: a presigned PUT URL for a new photo (PHO-1..3)",
     security(("memberBearer" = [])),
     request_body = CreatePhotoUploadInput,
-    responses((status = 200, description = "OK", body = CreateUploadOutput))
+    responses((status = 200, description = "OK", body = CreateUploadOutput), ValidationFailed)
 )]
 pub(super) async fn create_photo_upload(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<CreatePhotoUploadInput>,
+    Valid(Json(body)): Valid<Json<CreatePhotoUploadInput>>,
 ) -> HttpResult<Json<CreateUploadOutput>> {
-    if !PHOTO_CONTENT_TYPES
-        .iter()
-        .any(|(t, _)| *t == body.content_type)
-    {
-        return Err(invalid(
-            "body.contentType",
-            "expected value to be one of \"image/jpeg, image/png, image/webp, image/heic\"",
-        )
-        .into());
-    }
-    if body.size_bytes < 1 {
-        return Err(invalid("body.sizeBytes", "expected number >= 1").into());
-    }
-    if body.size_bytes > PHOTO_MAX_BYTES {
-        return Err(invalid("body.sizeBytes", "expected number <= 10485760").into());
-    }
     let up = cases
         .create_photo_upload(
             &member.user_id,

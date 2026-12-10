@@ -3,29 +3,31 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::realtime::ChatReadReceipt;
-use super::schemas::check_uuid;
 use crate::app::UseCases;
 
 // The path of `markConversationRead`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct MarkConversationReadPath {
     #[serde(rename = "conversationId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: String,
 }
 
 // The body of `markConversationRead`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct MarkConversationReadInputBody {
     /// The newest message the member has seen
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     message_id: String,
 }
 
@@ -45,16 +47,14 @@ pub struct MarkConversationReadOutputBody {
     security(("memberBearer" = [])),
     params(MarkConversationReadPath),
     request_body = MarkConversationReadInputBody,
-    responses((status = 200, description = "OK", body = MarkConversationReadOutputBody))
+    responses((status = 200, description = "OK", body = MarkConversationReadOutputBody), ValidationFailed)
 )]
 pub(super) async fn mark_conversation_read(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<MarkConversationReadPath>,
-    Json(body): Json<MarkConversationReadInputBody>,
+    Valid(Path(path)): Valid<Path<MarkConversationReadPath>>,
+    Valid(Json(body)): Valid<Json<MarkConversationReadInputBody>>,
 ) -> HttpResult<Json<MarkConversationReadOutputBody>> {
-    check_uuid("path.conversationId", &path.conversation_id)?;
-    check_uuid("body.messageId", &body.message_id)?;
     let receipt = cases
         .mark_conversation_read(&member.user_id, &path.conversation_id, &body.message_id)
         .await?;

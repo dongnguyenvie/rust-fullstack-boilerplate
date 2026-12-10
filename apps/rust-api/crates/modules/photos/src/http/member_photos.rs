@@ -3,19 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
-use super::schemas::{PhotosOutput, check_uuid};
+use super::schemas::PhotosOutput;
 use crate::app::UseCases;
 
 // The path of `memberPhotos`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct MemberPhotosPath {
     #[serde(rename = "memberId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     member_id: String,
 }
 
@@ -27,14 +29,13 @@ pub struct MemberPhotosPath {
     summary = "Another member's gallery in order; NOT_FOUND when hidden or blocked (PHO-9)",
     security(("memberBearer" = [])),
     params(MemberPhotosPath),
-    responses((status = 200, description = "OK", body = PhotosOutput))
+    responses((status = 200, description = "OK", body = PhotosOutput), ValidationFailed)
 )]
 pub(super) async fn member_photos(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<MemberPhotosPath>,
+    Valid(Path(path)): Valid<Path<MemberPhotosPath>>,
 ) -> HttpResult<Json<PhotosOutput>> {
-    check_uuid("path.memberId", &path.member_id)?;
     let rows = cases
         .member_photos(&member.user_id, &path.member_id)
         .await?;

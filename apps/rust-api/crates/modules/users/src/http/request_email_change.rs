@@ -3,18 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, RequestContext};
+use rb_kernel_http::{HttpResult, Json, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{ConsentedMember, ContactChangeOutputBody, OtpLocaleInput, invalid};
+use super::schemas::{ConsentedMember, ContactChangeOutputBody, OtpLocaleInput};
 use crate::app::UseCases;
 
-// The new address; `locale` is the code mail's language (default: mine).
-#[derive(Debug, Deserialize, ToSchema)]
+// The new address; `locale` is the code mail's language (default: mine). Whether it is an address
+// is the use case's `INVALID_EMAIL` (400, ACC-120), not a field rule.
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RequestEmailChangeInput {
     #[schema(max_length = 320)]
+    #[validate(length(max = 320))]
     new_email: String,
     #[schema(inline, nullable = false)]
     locale: Option<OtpLocaleInput>,
@@ -28,17 +31,14 @@ pub struct RequestEmailChangeInput {
     summary = "Send a code to a new email",
     security(("memberBearer" = [])),
     request_body = RequestEmailChangeInput,
-    responses((status = 200, description = "OK", body = ContactChangeOutputBody))
+    responses((status = 200, description = "OK", body = ContactChangeOutputBody), ValidationFailed)
 )]
 pub(super) async fn request_email_change(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
     ctx: RequestContext,
-    Json(body): Json<RequestEmailChangeInput>,
+    Valid(Json(body)): Valid<Json<RequestEmailChangeInput>>,
 ) -> HttpResult<Json<ContactChangeOutputBody>> {
-    if body.new_email.chars().count() > 320 {
-        return Err(invalid("body.newEmail", "expected length <= 320").into());
-    }
     let r = cases
         .request_email_change(
             &member.user_id,

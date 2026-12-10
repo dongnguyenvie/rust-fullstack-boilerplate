@@ -1,16 +1,18 @@
 //! The OpenAPI 3.1 document (ENG-572, ENG-592): the info and security schemes (title `API`, version
-//! `1.0.0`, no servers, `memberBearer` / `adminBearer`), the `Problem` and `FieldError` components,
-//! and a `default` problem response on every operation. Modules contribute their
-//! paths through their `OpenApiRouter`.
+//! `1.0.0`, no servers, `memberBearer` / `adminBearer`), the `Problem`, `FieldError` and
+//! `ValidationRule` components, and a `default` problem response on every operation. An operation
+//! that validates its input lists [`ValidationFailed`] in its responses (ENG-604). Modules
+//! contribute their paths through their `OpenApiRouter`.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use serde::{Deserialize, Serialize};
 use utoipa::openapi::security::{Http, HttpAuthScheme, SecurityRequirement, SecurityScheme};
 use utoipa::openapi::{
-    Components, Content, InfoBuilder, OpenApi, OpenApiBuilder, Ref, RefOr, ResponseBuilder,
+    Components, Content, InfoBuilder, OpenApi, OpenApiBuilder, Ref, RefOr, Response,
+    ResponseBuilder,
 };
-use utoipa::{PartialSchema, ToSchema};
+use utoipa::{IntoResponses, PartialSchema, ToSchema};
 
 /// Version of the API contract (`info.version`).
 pub const VERSION: &str = "1.0.0";
@@ -41,12 +43,60 @@ pub fn admin_security() -> Vec<SecurityRequirement> {
 #[serde(deny_unknown_fields)]
 #[schema(as = FieldError)]
 pub struct FieldErrorSchema {
+    /// The rule the field broke; clients translate by it and `location`
+    #[serde(default)]
+    #[schema(nullable = false)]
+    code: Option<ValidationRuleSchema>,
     #[serde(default)]
     location: String,
     #[serde(default)]
     message: String,
     #[serde(default)]
     value: serde_json::Value,
+}
+
+/// `ValidationRule` of `packages/core` (`rb_kernel_core::enums::ValidationRule`, value for value; a
+/// test compares them): the `code` of a field error.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+#[schema(as = ValidationRule)]
+pub enum ValidationRuleSchema {
+    Required,
+    Length,
+    Range,
+    Pattern,
+    Email,
+    Phone,
+    Uuid,
+    Url,
+    Enum,
+    Type,
+    Unique,
+    Exists,
+    Invalid,
+}
+
+/// The 422 of an operation whose input has rules (ENG-604):
+/// `responses((status = 200, …), rb_kernel_http::ValidationFailed)`.
+pub struct ValidationFailed;
+
+impl IntoResponses for ValidationFailed {
+    fn responses() -> BTreeMap<String, RefOr<Response>> {
+        BTreeMap::from([(
+            "422".to_owned(),
+            RefOr::T(problem_response("Validation failed")),
+        )])
+    }
+}
+
+fn problem_response(description: &str) -> Response {
+    ResponseBuilder::new()
+        .description(description)
+        .content(
+            rb_kernel_core::problem::CONTENT_TYPE,
+            Content::new(Some(Ref::from_schema_name("Problem"))),
+        )
+        .build()
 }
 
 // The schema of `rb_kernel_core::Problem`, field for field (no description).
@@ -92,6 +142,10 @@ pub fn base() -> OpenApi {
         <FieldErrorSchema as ToSchema>::name().into_owned(),
         <FieldErrorSchema as PartialSchema>::schema(),
     );
+    components.schemas.insert(
+        <ValidationRuleSchema as ToSchema>::name().into_owned(),
+        <ValidationRuleSchema as PartialSchema>::schema(),
+    );
     OpenApiBuilder::new()
         .info(InfoBuilder::new().title("API").version(VERSION).build())
         .components(Some(components))
@@ -123,17 +177,7 @@ pub fn add_default_problem(doc: &mut OpenApi) {
             op.responses
                 .responses
                 .entry("default".to_owned())
-                .or_insert_with(|| {
-                    RefOr::T(
-                        ResponseBuilder::new()
-                            .description("Error")
-                            .content(
-                                rb_kernel_core::problem::CONTENT_TYPE,
-                                Content::new(Some(Ref::from_schema_name("Problem"))),
-                            )
-                            .build(),
-                    )
-                });
+                .or_insert_with(|| RefOr::T(problem_response("Error")));
         }
     }
 }
@@ -145,7 +189,13 @@ pub fn to_yaml(doc: &OpenApi) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{SCHEME_ADMIN, SCHEME_MEMBER, VERSION, add_default_problem, base};
+    use rb_kernel_core::enums::ValidationRule;
+    use utoipa::IntoResponses;
+
+    use super::{
+        SCHEME_ADMIN, SCHEME_MEMBER, VERSION, ValidationFailed, ValidationRuleSchema,
+        add_default_problem, base,
+    };
     use crate::router::document;
     use crate::testutil::module;
 
@@ -194,5 +244,37 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn validation_rule_component() {
+        let v = serde_json::to_value(base()).unwrap();
+        let schemas = &v["components"]["schemas"];
+        assert_eq!(
+            schemas["FieldError"]["properties"]["code"]["$ref"],
+            "#/components/schemas/ValidationRule",
+            "{}",
+            schemas["FieldError"]
+        );
+        assert!(schemas["FieldError"].get("required").is_none());
+        let values: Vec<String> = schemas["ValidationRule"]["enum"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|x| x.as_str().unwrap().to_owned())
+            .collect();
+        let core: Vec<String> = ValidationRule::ALL
+            .iter()
+            .map(|r| r.as_str().to_owned())
+            .collect();
+        assert_eq!(values, core, "the schema mirrors the core enum");
+        let r: ValidationRuleSchema = serde_json::from_value("UUID".into()).unwrap();
+        assert_eq!(r, ValidationRuleSchema::Uuid);
+
+        let res = serde_json::to_value(ValidationFailed::responses()).unwrap();
+        assert_eq!(
+            res["422"]["content"]["application/problem+json"]["schema"]["$ref"],
+            "#/components/schemas/Problem"
+        );
     }
 }

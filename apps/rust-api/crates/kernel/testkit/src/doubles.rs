@@ -1,6 +1,7 @@
 //! Test doubles of the infra traits (RB-5.7): an in-memory object store, a push sender and a
-//! mailer that record what they are given and can be told to fail. Additive: no suite depends on
-//! them but the ones that name them.
+//! mailer that record what they are given, assert on it and can be told to fail. Additive: no
+//! suite depends on them but the ones that name them. The queue and event fakes are in
+//! `fakes.rs`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -23,6 +24,7 @@ use rb_infra_storage::{ObjectInfo, ObjectStore, PutRequest, StorageError, Storag
 #[derive(Default)]
 pub struct MemoryStore {
     objects: Mutex<HashMap<String, (Vec<u8>, String)>>,
+    deleted: Mutex<Vec<String>>,
 }
 
 impl MemoryStore {
@@ -46,6 +48,40 @@ impl MemoryStore {
         let mut k: Vec<String> = self.objects.lock().unwrap().keys().cloned().collect();
         k.sort();
         k
+    }
+
+    /// Every key `delete` was called with, in order.
+    pub fn deleted(&self) -> Vec<String> {
+        self.deleted.lock().unwrap().clone()
+    }
+
+    #[track_caller]
+    pub fn assert_stored(&self, key: &str) {
+        assert!(
+            self.contains(key),
+            "expected an object at {key:?}; stored: {:?}",
+            self.keys()
+        );
+    }
+
+    #[track_caller]
+    pub fn assert_missing(&self, key: &str) {
+        assert!(!self.contains(key), "expected no object at {key:?}");
+    }
+
+    #[track_caller]
+    pub fn assert_deleted(&self, key: &str) {
+        let deleted = self.deleted();
+        assert!(
+            deleted.iter().any(|k| k == key),
+            "expected {key:?} to be deleted; deleted: {deleted:?}"
+        );
+    }
+
+    #[track_caller]
+    pub fn assert_nothing_stored(&self) {
+        let keys = self.keys();
+        assert!(keys.is_empty(), "expected an empty store; stored: {keys:?}");
     }
 }
 
@@ -83,6 +119,7 @@ impl ObjectStore for MemoryStore {
     }
 
     async fn delete(&self, key: &str) -> StorageResult<()> {
+        self.deleted.lock().unwrap().push(key.to_owned());
         self.objects.lock().unwrap().remove(key);
         Ok(())
     }
@@ -140,6 +177,24 @@ impl FakePush {
     /// Every message handed to `send`, in order.
     pub fn sent(&self) -> Vec<PushMessage> {
         self.sent.lock().unwrap().clone()
+    }
+
+    /// The messages sent to the push `token`; fails when there is none.
+    #[track_caller]
+    pub fn assert_sent_to(&self, token: &str) -> Vec<PushMessage> {
+        let found: Vec<PushMessage> = self.sent().into_iter().filter(|m| m.to == token).collect();
+        let all: Vec<String> = self.sent().into_iter().map(|m| m.to).collect();
+        assert!(
+            !found.is_empty(),
+            "expected a push to {token:?}; pushed to: {all:?}"
+        );
+        found
+    }
+
+    #[track_caller]
+    pub fn assert_nothing_sent(&self) {
+        let all: Vec<String> = self.sent().into_iter().map(|m| m.to).collect();
+        assert!(all.is_empty(), "expected no push; pushed to: {all:?}");
     }
 }
 
@@ -231,6 +286,47 @@ impl CaptureMailer {
             .into_iter()
             .filter(|m| m.to.iter().any(|t| t == address))
             .collect()
+    }
+
+    /// The messages sent to `address`; fails when there is none.
+    #[track_caller]
+    pub fn assert_sent_to(&self, address: &str) -> Vec<MailMessage> {
+        let found = self.to(address);
+        assert!(
+            !found.is_empty(),
+            "expected a mail to {address:?}; sent: {:?}",
+            self.summary()
+        );
+        found
+    }
+
+    /// Fails unless exactly `n` mails were sent to `address`.
+    #[track_caller]
+    pub fn assert_sent_times(&self, address: &str, n: usize) -> Vec<MailMessage> {
+        let found = self.to(address);
+        assert_eq!(
+            found.len(),
+            n,
+            "mails to {address:?}; sent: {:?}",
+            self.summary()
+        );
+        found
+    }
+
+    #[track_caller]
+    pub fn assert_not_sent_to(&self, address: &str) {
+        self.assert_sent_times(address, 0);
+    }
+
+    #[track_caller]
+    pub fn assert_nothing_sent(&self) {
+        let all = self.summary();
+        assert!(all.is_empty(), "expected no mail; sent: {all:?}");
+    }
+
+    /// `(recipients, subject)` of every mail, for failure messages.
+    fn summary(&self) -> Vec<(Vec<String>, String)> {
+        self.sent().into_iter().map(|m| (m.to, m.subject)).collect()
     }
 }
 

@@ -17,6 +17,8 @@ mod set_typing;
 pub(crate) mod testcall;
 mod unread_summary;
 mod unsend_message;
+#[cfg(test)]
+mod validation_tests;
 
 pub use realtime::{ChatsRealtime, HubAnnouncer};
 

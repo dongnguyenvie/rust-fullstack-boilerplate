@@ -3,20 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::check_uuid;
 use super::set_typing::ChatOkOutputBody;
 use crate::app::UseCases;
 
 // The path of `setConversationViewing`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct SetConversationViewingPath {
     #[serde(rename = "conversationId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: String,
 }
 
@@ -37,15 +38,14 @@ pub struct SetConversationViewingInputBody {
     security(("memberBearer" = [])),
     params(SetConversationViewingPath),
     request_body = SetConversationViewingInputBody,
-    responses((status = 200, description = "OK", body = ChatOkOutputBody))
+    responses((status = 200, description = "OK", body = ChatOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn set_conversation_viewing(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<SetConversationViewingPath>,
+    Valid(Path(path)): Valid<Path<SetConversationViewingPath>>,
     Json(body): Json<SetConversationViewingInputBody>,
 ) -> HttpResult<Json<ChatOkOutputBody>> {
-    check_uuid("path.conversationId", &path.conversation_id)?;
     cases
         .set_conversation_viewing(&member.user_id, &path.conversation_id, body.viewing)
         .await?;

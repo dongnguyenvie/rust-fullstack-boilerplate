@@ -4,20 +4,21 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::invalid;
 use crate::app::{CreateChatPhotoUploadInput, UseCases};
 
 // The body of `createChatPhotoUpload`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateChatUploadInputBody {
     /// image/jpeg, image/png or image/heic
     content_type: String,
     #[schema(format = Int64, minimum = 1)]
+    #[validate(range(min = 1))]
     size_bytes: i64,
 }
 
@@ -40,16 +41,13 @@ pub struct ChatUploadSlot {
     summary = "CHA-7 step 1: presigned PUT for a private chat photo",
     security(("memberBearer" = [])),
     request_body = CreateChatUploadInputBody,
-    responses((status = 200, description = "OK", body = ChatUploadSlot))
+    responses((status = 200, description = "OK", body = ChatUploadSlot), ValidationFailed)
 )]
 pub(super) async fn create_chat_photo_upload(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<CreateChatUploadInputBody>,
+    Valid(Json(body)): Valid<Json<CreateChatUploadInputBody>>,
 ) -> HttpResult<Json<ChatUploadSlot>> {
-    if body.size_bytes < 1 {
-        return Err(invalid("body.sizeBytes", "expected number >= 1").into());
-    }
     let slot = cases
         .create_chat_photo_upload(
             &member.user_id,

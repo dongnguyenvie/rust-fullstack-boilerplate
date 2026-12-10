@@ -5,19 +5,26 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
+use rb_kernel_core::AppError;
 use rb_kernel_core::enums::MarketingConsentSource;
-use rb_kernel_core::{AppError, FieldError};
-use rb_kernel_http::{HttpError, Json, OkAckOutputBody, RequestContext};
+use rb_kernel_http::{
+    HttpError, Json, OkAckOutputBody, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
 use crate::app::{Meta, TOKEN_MAX, UseCases};
 
-#[derive(Debug, Deserialize, ToSchema)]
+// `validator` takes a literal: the contract and the token limit stay the same.
+const _: () = assert!(TOKEN_MAX == 200);
+
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UnsubscribeMarketingEmailInputBody {
     /// The token of the unsubscribe link
     #[schema(min_length = 1, max_length = 200)]
+    #[validate(length(min = 1, max = 200))]
     token: String,
 }
 
@@ -28,7 +35,7 @@ pub struct UnsubscribeMarketingEmailInputBody {
     tag = "notifications",
     summary = "Unsubscribe with the signed link token (public)",
     request_body = UnsubscribeMarketingEmailInputBody,
-    responses((status = 200, description = "OK", body = OkAckOutputBody))
+    responses((status = 200, description = "OK", body = OkAckOutputBody), ValidationFailed)
 )]
 pub(super) async fn unsubscribe_marketing_email(
     State(cases): State<Arc<UseCases>>,
@@ -38,15 +45,9 @@ pub(super) async fn unsubscribe_marketing_email(
     if let Some(wait) = cases.unsubscribe_retry_after(&ctx.client.ip).await {
         return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
-    let n = body.token.chars().count();
-    if !(1..=TOKEN_MAX).contains(&n) {
-        let msg = if n < 1 {
-            "expected length >= 1".to_owned()
-        } else {
-            format!("expected length <= {TOKEN_MAX}")
-        };
-        return HttpError(AppError::validation([FieldError::new("body.token", msg)]))
-            .into_response();
+    // Every attempt counts against the limit, a malformed one too: the rules run after it.
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let meta = Meta {
         ip: ctx.client.ip,

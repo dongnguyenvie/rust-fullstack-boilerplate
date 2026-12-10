@@ -9,6 +9,7 @@ page only says where each topic lives. Cite the rule ID in code and reviews, not
 | REST operation, payload and page names, the contract file | *REST contract and pagination* | ENG-58..66, ENG-572, ENG-573 |
 | Guards and principals | *API guards* | ENG-67..72 |
 | Error codes and `apperror` (problem+json) | *API errors* | ENG-51..57 |
+| Request validation (rules on DTOs, the 422 body) | *Rust API* | ENG-585, ENG-604 |
 | Env vars and secrets | *API configuration* | ENG-73..78 |
 | Rate limits | *API rate limits* | ENG-81..83 |
 | Time zones, time helpers, events, queues and schedules, enums | *API runtime conventions*, *API structure* | ENG-89..91, ENG-102..104, ENG-483..488, ENG-574 |
@@ -38,3 +39,85 @@ The enum rules are the ones agents most often get wrong, so here is the path thr
   string values are the generated ones; an enum only the API knows stays the generated type
   (ENG-241, ENG-230). `ErrorCode`, `PermissionKey` and limits are always core's.
 - Clients compare enum values through members, never string literals (ENG-320).
+
+## Request validation
+
+The rule is ENG-604; this is the pattern. The reference is the users module
+(`apps/rust-api/crates/modules/users/src/http/`, tests in `http/validation_tests.rs`); what stays
+outside the declared rules on purpose is listed in [`validation-audit.md`](validation-audit.md).
+
+1. **Declare the rules on the DTO**, next to the same bound in `#[schema]` / `#[param]` (the
+   contract and the check must agree; `validator` takes a `u64` literal, so pin a domain constant with
+   `const _: () = assert!(MAX == 500);` as `delete_account.rs` does):
+
+   ```rust
+   use validator::Validate;
+
+   #[derive(Debug, Deserialize, ToSchema, Validate)]
+   #[serde(rename_all = "camelCase", deny_unknown_fields)]
+   pub struct RequestPhoneChangeInput {
+       #[schema(max_length = 32)]
+       #[validate(length(max = 32))]
+       new_phone: String,
+       #[schema(min_length = 2, max_length = 2, nullable = false)]
+       #[validate(custom(function = "empty_or_two"))]
+       country: Option<String>,
+       #[validate(nested)]              // a nested DTO or a Vec of them
+       device: DeviceInputBody,
+   }
+   ```
+
+   Rules on an `Option` run only on `Some`. Built-ins: `length`, `range`, `regex(path = *STATIC)`,
+   `email`, `nested`, `custom`. Shared custom rules are in `rb_kernel_core::validate::rule`
+   (`uuid`, `email`, `e164`, `version`, `not_blank`); a module rule returns
+   `ValidationError::new(ValidationRule::X.as_str())` with a message. Field names become wire names
+   by `snake_case` → `camelCase`, the DTO convention; a DTO that renames a field otherwise needs a
+   custom message or a matching Rust name. A port DTO may derive `Validate` too (ENG-583 allows
+   `validator` in `*_port`).
+
+2. **Take it validated** in the handler: `Valid(Json(body)): Valid<Json<T>>`,
+   `Valid(Query(q)): Valid<Query<T>>`, `Valid(Path(p)): Valid<Path<T>>` (`rb_kernel_http`). When a
+   rate limit that counts every attempt must run first, keep `Json<T>` and call
+   `rb_kernel_http::validate_in("body", &body)` after it (`restore_account.rs`).
+
+3. **List the 422** in the operation: `responses((status = 200, …), ValidationFailed)`.
+
+4. **Rules that need I/O or several fields** run in the use case through
+   `rb_kernel_core::validate::Violations`, which answers the same body:
+
+   ```rust
+   let mut v = Violations::new();
+   v.check(input.ends_at > input.starts_at, "body.endsAt", ValidationRule::Range, "expected after startsAt");
+   v.unique("body.slug", self.repo.slug_taken(tx.conn(), &input.slug)).await?;
+   v.exists("body.fileId", self.files.owned(user_id, &input.file_id)).await?;
+   v.into_result()?;
+   ```
+
+   A field that already failed is not looked up. The database constraint still decides a race;
+   a refusal that has a domain code (`IDENTITY_IN_USE`, `INVALID_EMAIL`…) keeps it.
+
+5. **PATCH** fields that tell "left out" from "null" are `Sometimes<T>` (`rb_kernel_http`):
+   `#[serde(default)]` (without it a left-out field reads as `Null`) and
+   `#[schema(value_type = Option<T>)]`; rules apply to a value only; the use case gets
+   `into_patch()` (`Option<Option<T>>`: `None` keep, `Some(None)` clear).
+
+The body every client sees (`application/problem+json`, status 422):
+
+```json
+{
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "code": "VALIDATION_FAILED",
+  "detail": "validation failed",
+  "errors": [
+    { "code": "LENGTH", "location": "body.country", "message": "expected length 2" },
+    { "code": "LENGTH", "location": "body.newPhone", "message": "expected length <= 32" }
+  ]
+}
+```
+
+Every broken rule is listed, sorted by `location`; the value is never echoed. `code` is
+`ValidationRule` of `@repo/core`; clients translate by `code` and `location`, never by `message`. A
+body that does not deserialise is the same 422 with `TYPE`, `REQUIRED` or `ENUM`; malformed JSON is
+400 `BAD_REQUEST`.
+

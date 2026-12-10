@@ -10,6 +10,8 @@ mod app_status;
 mod legal_document;
 mod legal_document_versions;
 mod schemas;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

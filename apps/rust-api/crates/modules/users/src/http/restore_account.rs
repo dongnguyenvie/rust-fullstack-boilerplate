@@ -5,22 +5,25 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_core::{AppError, FieldError, ids};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_core::AppError;
+use rb_kernel_http::{HttpError, Json, RequestContext, ValidationFailed, validate_in};
 use rb_mod_auth_port as port;
 use rb_mod_auth_port::schemas::{AuthPayloadBody, DeviceInputBody};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
 use crate::app::UseCases;
 use crate::domain::clip_user_agent;
 
 // The token of `extra.restoreToken` in the `ACCOUNT_PENDING_DELETION` error.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RestoreAccountInput {
     #[schema(max_length = 128)]
+    #[validate(length(max = 128))]
     restore_token: String,
+    #[validate(nested)]
     device: DeviceInputBody,
 }
 
@@ -37,10 +40,6 @@ impl From<port::AuthPayload> for RestoreAccountOutputBody {
     }
 }
 
-fn invalid(location: &str, message: &str) -> Response {
-    HttpError(AppError::validation([FieldError::new(location, message)])).into_response()
-}
-
 #[utoipa::path(
     post,
     path = "/account-restores",
@@ -48,38 +47,21 @@ fn invalid(location: &str, message: &str) -> Response {
     tag = "users",
     summary = "Restore a deleted account with the token of the sign-in error",
     request_body = RestoreAccountInput,
-    responses((status = 200, description = "OK", body = RestoreAccountOutputBody))
+    responses((status = 200, description = "OK", body = RestoreAccountOutputBody), ValidationFailed)
 )]
 pub(super) async fn restore_account(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     Json(body): Json<RestoreAccountInput>,
 ) -> Response {
+    // Every attempt counts against the limit, a malformed one too: the rules run after it.
     if let Some(wait) = cases.restore_retry_after(&ctx.client.ip).await {
         return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
-    if body.restore_token.chars().count() > 128 {
-        return invalid("body.restoreToken", "expected length <= 128");
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let d = body.device;
-    if !ids::valid(&d.device_id) {
-        return invalid(
-            "body.device.deviceId",
-            "expected string to be RFC 4122 uuid",
-        );
-    }
-    if d.device_name
-        .as_deref()
-        .is_some_and(|v| v.chars().count() > 120)
-    {
-        return invalid("body.device.deviceName", "expected length <= 120");
-    }
-    if d.app_version
-        .as_deref()
-        .is_some_and(|v| v.chars().count() > 32)
-    {
-        return invalid("body.device.appVersion", "expected length <= 32");
-    }
     let device = port::DeviceInput {
         device_id: d.device_id,
         platform: d.platform.as_str().to_owned(),

@@ -1469,3 +1469,74 @@ impl SupportRequestStatus {
         }
     }
 }
+
+/// `ValidationRule` (`packages/core` `validation.enum.ts`).
+/// The rule a field broke: `code` of each `errors[]` member of a `VALIDATION_FAILED` problem
+/// (ENG-585, ENG-598); built by [`crate::validate`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ValidationRule {
+    #[serde(rename = "REQUIRED")]
+    Required,
+    #[serde(rename = "LENGTH")]
+    Length,
+    #[serde(rename = "RANGE")]
+    Range,
+    #[serde(rename = "PATTERN")]
+    Pattern,
+    #[serde(rename = "EMAIL")]
+    Email,
+    #[serde(rename = "PHONE")]
+    Phone,
+    #[serde(rename = "UUID")]
+    Uuid,
+    #[serde(rename = "URL")]
+    Url,
+    #[serde(rename = "ENUM")]
+    Enum,
+    #[serde(rename = "TYPE")]
+    Type,
+    #[serde(rename = "UNIQUE")]
+    Unique,
+    #[serde(rename = "EXISTS")]
+    Exists,
+    #[serde(rename = "INVALID")]
+    Invalid,
+}
+
+impl ValidationRule {
+    /// Every value, in declaration order.
+    pub const ALL: &'static [ValidationRule] = &[
+        ValidationRule::Required,
+        ValidationRule::Length,
+        ValidationRule::Range,
+        ValidationRule::Pattern,
+        ValidationRule::Email,
+        ValidationRule::Phone,
+        ValidationRule::Uuid,
+        ValidationRule::Url,
+        ValidationRule::Enum,
+        ValidationRule::Type,
+        ValidationRule::Unique,
+        ValidationRule::Exists,
+        ValidationRule::Invalid,
+    ];
+
+    /// The persisted string.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            ValidationRule::Required => "REQUIRED",
+            ValidationRule::Length => "LENGTH",
+            ValidationRule::Range => "RANGE",
+            ValidationRule::Pattern => "PATTERN",
+            ValidationRule::Email => "EMAIL",
+            ValidationRule::Phone => "PHONE",
+            ValidationRule::Uuid => "UUID",
+            ValidationRule::Url => "URL",
+            ValidationRule::Enum => "ENUM",
+            ValidationRule::Type => "TYPE",
+            ValidationRule::Unique => "UNIQUE",
+            ValidationRule::Exists => "EXISTS",
+            ValidationRule::Invalid => "INVALID",
+        }
+    }
+}

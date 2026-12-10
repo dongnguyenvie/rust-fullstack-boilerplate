@@ -4,11 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, ValidationFailed, validate_in};
 
 use super::queue_schemas::{ClaimInputBody, ClaimOutputBody};
-use super::schemas::invalid;
 use crate::app::UseCases;
 
 #[utoipa::path(
@@ -19,7 +17,7 @@ use crate::app::UseCases;
     summary = "Takes or refreshes a 30-minute claim on a queue item (MOD-12)",
     request_body = ClaimInputBody,
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = ClaimOutputBody))
+    responses((status = 200, description = "OK", body = ClaimOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_claim_queue_item(
     State(cases): State<Arc<UseCases>>,
@@ -27,9 +25,7 @@ pub(super) async fn admin_claim_queue_item(
     Json(body): Json<ClaimInputBody>,
 ) -> HttpResult<Json<ClaimOutputBody>> {
     cases.require(&admin, PermissionKey::ReportResolve)?;
-    if !ids::valid(&body.id) {
-        return Err(invalid("body.id", "expected string to be RFC 9562 UUID").into());
-    }
+    validate_in("body", &body)?;
     let claim = cases
         .admin_claim_queue_item(&admin.admin_id, body.r#type.as_str(), &body.id)
         .await?;

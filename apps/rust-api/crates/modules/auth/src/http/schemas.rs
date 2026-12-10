@@ -6,11 +6,12 @@ use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use chrono::{DateTime, Utc};
 pub use port::schemas::{AuthPayloadBody as AuthPayload, DeviceInputBody as DeviceInput};
-use rb_kernel_core::{AppError, FieldError};
+use rb_kernel_core::AppError;
 use rb_kernel_http::{HttpError, MemberAuth, RequestContext};
 use rb_mod_auth_port as port;
 use serde::Serialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
 use crate::app::UseCases;
 use crate::domain::clip_user_agent;
@@ -52,11 +53,6 @@ pub fn client_meta(ctx: &RequestContext) -> port::ClientMeta {
     }
 }
 
-/// A 422 for one refused field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
-
 pub use rb_kernel_http::OkOutputBody;
 
 // The response of an operation that opens or refreshes a session.
@@ -76,22 +72,6 @@ impl From<port::AuthPayload> for SessionOutputBody {
 pub fn rate_limited(wait: std::time::Duration) -> axum::response::Response {
     use axum::response::IntoResponse;
     HttpError(AppError::rate_limited_for(wait)).into_response()
-}
-
-/// A 422 when `value` has more than `max` characters (`maxLength`).
-pub fn check_max(location: &str, value: &str, max: usize) -> Result<(), AppError> {
-    if value.chars().count() > max {
-        return Err(invalid(location, &format!("expected length <= {max}")));
-    }
-    Ok(())
-}
-
-/// A 422 when `value` is not a uuid (`format: uuid`).
-pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
-    if !rb_kernel_core::ids::valid(value) {
-        return Err(invalid(location, "expected string to be RFC 4122 uuid"));
-    }
-    Ok(())
 }
 
 // The language of a code message.
@@ -131,92 +111,68 @@ impl From<port::OtpChallenge> for OtpChallenge {
     }
 }
 
-/// Checks the fields of a device and maps it to the port's device.
-pub trait DeviceInputExt {
-    fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError>;
-}
-
-impl DeviceInputExt for DeviceInput {
-    fn into_port(self, at: &str) -> Result<port::DeviceInput, AppError> {
-        check_uuid(&format!("{at}.deviceId"), &self.device_id)?;
-        if let Some(n) = &self.device_name {
-            check_max(&format!("{at}.deviceName"), n, 120)?;
-        }
-        if let Some(v) = &self.app_version {
-            check_max(&format!("{at}.appVersion"), v, 32)?;
-        }
-        Ok(port::DeviceInput {
-            device_id: self.device_id,
-            platform: self.platform.as_str().to_owned(),
-            device_name: self.device_name,
-            app_version: self.app_version,
-        })
-    }
-}
-
 // The Terms and Privacy versions accepted with a sign-up.
-#[derive(Debug, serde::Deserialize, ToSchema)]
+#[derive(Debug, serde::Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConsentInput {
     #[schema(max_length = 32)]
+    #[validate(length(max = 32))]
     terms_version: String,
     #[schema(max_length = 32)]
+    #[validate(length(max = 32))]
     privacy_version: String,
 }
 
-impl ConsentInput {
-    /// Checks the fields and maps to the versions.
-    pub fn into_versions(self, at: &str) -> Result<crate::app::LegalVersions, AppError> {
-        check_max(&format!("{at}.termsVersion"), &self.terms_version, 32)?;
-        check_max(&format!("{at}.privacyVersion"), &self.privacy_version, 32)?;
-        Ok(crate::app::LegalVersions {
-            terms: self.terms_version,
-            privacy: self.privacy_version,
-        })
+impl From<ConsentInput> for crate::app::LegalVersions {
+    fn from(c: ConsentInput) -> Self {
+        Self {
+            terms: c.terms_version,
+            privacy: c.privacy_version,
+        }
     }
 }
 
 // Signs in with a code.
-#[derive(Debug, serde::Deserialize, ToSchema)]
+#[derive(Debug, serde::Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VerifyOtpInput {
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     pub challenge_id: String,
     #[schema(max_length = 16)]
+    #[validate(length(max = 16))]
     pub code: String,
     #[schema(nullable = false)]
+    #[validate(nested)]
     pub consent: Option<ConsentInput>,
+    #[validate(nested)]
     pub device: DeviceInput,
 }
 
 impl VerifyOtpInput {
-    /// The checked challenge id, code and sign-in context.
-    pub fn into_parts(
-        self,
-        ctx: &RequestContext,
-    ) -> Result<(String, String, crate::app::SignInContext), AppError> {
-        check_uuid("body.challengeId", &self.challenge_id)?;
-        check_max("body.code", &self.code, 16)?;
-        let sc = sign_in_context(self.consent, self.device, ctx)?;
-        Ok((self.challenge_id, self.code, sc))
+    /// The challenge id, code and sign-in context.
+    pub fn into_parts(self, ctx: &RequestContext) -> (String, String, crate::app::SignInContext) {
+        let sc = sign_in_context(self.consent, self.device, ctx);
+        (self.challenge_id, self.code, sc)
     }
 }
 
-/// The checked consent and device of a sign-in body with the request's client.
+/// The consent and device of a sign-in body with the request's client.
 pub fn sign_in_context(
     consent: Option<ConsentInput>,
     device: DeviceInput,
     ctx: &RequestContext,
-) -> Result<crate::app::SignInContext, AppError> {
-    let consent = consent
-        .map(|c| c.into_versions("body.consent"))
-        .transpose()?;
-    let device = device.into_port("body.device")?;
-    Ok(crate::app::SignInContext {
-        consent,
-        device,
+) -> crate::app::SignInContext {
+    crate::app::SignInContext {
+        consent: consent.map(Into::into),
+        device: port::DeviceInput {
+            device_id: device.device_id,
+            platform: device.platform.as_str().to_owned(),
+            device_name: device.device_name,
+            app_version: device.app_version,
+        },
         meta: client_meta(ctx),
-    })
+    }
 }
 
 // The response of a code request.

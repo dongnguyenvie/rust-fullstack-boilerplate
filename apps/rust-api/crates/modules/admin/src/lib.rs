@@ -38,6 +38,12 @@ use crate::domain::jobs::{
 /// The module name: the tag of its operations and its job lane.
 pub const NAME: &str = "admin";
 
+/// The sqlx stores for the HTTP tests, which wire a router and may not name `infra` (ENG-582).
+#[cfg(test)]
+fn stores() -> (Arc<infra::PgStore>, Arc<infra::PgDailyMetrics>) {
+    (Arc::new(infra::PgStore), Arc::new(infra::PgDailyMetrics))
+}
+
 /// The use cases alone, without binding the staff validator into the guards.
 fn build_cases(deps: &Deps, consumers: Consumers) -> Arc<UseCases> {
     Arc::new(UseCases::new(Components {

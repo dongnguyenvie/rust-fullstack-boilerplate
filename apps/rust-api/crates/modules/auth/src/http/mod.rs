@@ -15,6 +15,8 @@ mod sign_in_with_facebook;
 mod sign_in_with_google;
 mod sign_out;
 mod sign_out_everywhere;
+#[cfg(test)]
+mod validation_tests;
 mod verify_email_otp;
 mod verify_phone_otp;
 

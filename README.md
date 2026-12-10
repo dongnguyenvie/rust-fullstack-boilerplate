@@ -86,11 +86,12 @@ Every API variable is documented in [`apps/rust-api/.env.example`](apps/rust-api
 ### Object storage (shared dev MinIO)
 
 Photos, chat media, report evidence and data exports go to the
-shared dev MinIO at `https://s3.example.com`, bucket `your-bucket` (private:
-everything is read through signed URLs). In `apps/rust-api/.env`:
+team's shared dev MinIO (a private bucket: everything is read through signed URLs). The
+endpoint and bucket below are placeholders; get the real values and the access keys from the team
+lead. In `apps/rust-api/.env`:
 
 ```bash
-S3_BUCKET=your-bucket
+S3_BUCKET=<your-bucket>
 S3_ACCESS_KEY_ID=<ask the team lead>        # never commit, never paste in tickets or chat
 S3_SECRET_ACCESS_KEY=<ask the team lead>
 S3_REGION=us-east-1
@@ -110,7 +111,7 @@ simulators without extra setup.
 Offline fallback: start the local MinIO with
 `docker compose -f docker-compose.dev.yml --profile local-s3 up -d` (S3 on `localhost:9000`,
 console `localhost:9001`, `minioadmin` / `minioadmin`; the `minio-init` job creates the
-bucket) and set `S3_ACCESS_KEY_ID=minioadmin`, `S3_SECRET_ACCESS_KEY=minioadmin`,
+`boilerplate-photos` bucket) and set `S3_BUCKET=boilerplate-photos`, `S3_ACCESS_KEY_ID=minioadmin`, `S3_SECRET_ACCESS_KEY=minioadmin`,
 `S3_ENDPOINT=http://localhost:9000`, `S3_PUBLIC_URL=` and `S3_KEY_PREFIX=`. A physical
 phone cannot reach `localhost:9000`, so use the shared MinIO when testing on a device.
 
@@ -119,10 +120,26 @@ phone cannot reach `localhost:9000`, so use the shared MinIO when testing on a d
 ```bash
 pnpm dev                         # all apps
 
-pnpm --filter api dev            # :7001, API docs at /docs, contract at /openapi.yaml
+pnpm --filter rust-api dev       # API (:7001, docs at /docs, contract at /openapi.yaml) + worker
 pnpm --filter web dev            # :3001
 pnpm --filter mobile dev         # Expo dev server
 pnpm --filter @repo/specs dev    # :3002 spec hub
+```
+
+`pnpm dev` and `pnpm --filter rust-api dev` run the API and the worker binary side by side, their
+lines prefixed `[api]` and `[worker]`; when one stops, the other stops. The two share jobs and
+realtime through Redis, so while `REDIS_URL` (default `redis://localhost:6379/0`, started by
+`docker-compose.dev.yml`) answers, both run on the redis drivers (`QUEUE_DRIVER=postgres` is
+kept). Without Redis, only `[api]` starts and runs the workers itself. `JOBS_WORKERS=off` always
+starts both, on the drivers in `apps/rust-api/.env` (ENG-584).
+
+List every route (method, path, operation id, auth), read from the OpenAPI document built in
+process, no database needed:
+
+```bash
+pnpm --filter rust-api routes                     # all, sorted by path
+pnpm --filter rust-api routes --filter admin      # rows containing "admin"
+pnpm --filter rust-api routes --json              # as JSON
 ```
 
 ## Checks
@@ -140,8 +157,44 @@ pnpm lint:names                  # kebab-case file and folder names
 
 Which other gate a change needs (i18n, spec, docs, generators): [`docs/workflow.md`](docs/workflow.md).
 
-## Deploy
+## Deploy (production)
 
-`docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` runs the API image built from
-`apps/rust-api/Dockerfile` (a `migrate` service applies the sqlx migrations first) with Postgres and
-Redis (e.g. as a Portainer stack). The production hosting decision belongs to the launch milestone.
+One image holds the three binaries: `api` (the entrypoint, port 7001), `worker` and `cli`. Build it
+from the repository root:
+
+```bash
+docker build -f apps/rust-api/Dockerfile -t my-api .
+```
+
+Run in this order, with the same env file for each:
+
+```bash
+docker run --rm --env-file prod.env --entrypoint /usr/local/bin/cli my-api migrate up   # first, on every release
+docker run -d --env-file prod.env -p 7001:7001 my-api --worker=false                   # HTTP
+docker run -d --env-file prod.env --entrypoint /usr/local/bin/worker my-api            # jobs and schedules
+```
+
+Required in `prod.env` (`APP_ENV=production` refuses to boot and names what is missing):
+
+| Variable | Value |
+| -------- | ----- |
+| `APP_ENV` | `production` |
+| `DATABASE_URL` | Postgres URL |
+| `JWT_PRIVATE_KEY`, `JWT_PUBLIC_KEY` | your own RS256 pair, base64 PEM |
+| `AUTH_OTP_SECRET`, `APP_ENCRYPTION_KEY`, `MARKETING_UNSUBSCRIBE_SECRET`, `BAN_LIST_SECRET` | `openssl rand -base64 32`, one each |
+| `SMTP_HOST` | your mail provider (plus `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) |
+| `SMS_PROVIDER` | `twilio` (plus the `TWILIO_*` variables) |
+| `DEPLOY_MODE` | `cluster` |
+| `CACHE_DRIVER`, `PUBSUB_DRIVER`, `QUEUE_DRIVER` | `redis` |
+| `REDIS_URL` | Redis URL |
+
+Also set `CORS_ALLOWED_ORIGINS`, `PUBLIC_WEB_URL`, `PUBLIC_API_URL`, the `S3_*` variables (file
+uploads) and `TRUST_PROXY_HOPS` (behind a proxy). For one process instead of two, use
+`DEPLOY_MODE=single`, drop `--worker=false` and the `worker` container; Redis is then optional.
+Every variable is documented in [`apps/rust-api/.env.example`](apps/rust-api/.env.example).
+
+Health check: `GET /up` answers 200 while the process serves; `GET /up?deep=1` answers 503 when the
+database does not; `GET /readyz` (database and cache, 503 during shutdown) is for load balancers.
+
+`docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` runs the same services with
+Postgres and Redis (e.g. as a Portainer stack).

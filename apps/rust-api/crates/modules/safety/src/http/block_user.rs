@@ -3,20 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_core::{AppError, ids};
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SafetyOkOutputBody, uuid_error};
+use super::schemas::SafetyOkOutputBody;
 use crate::app::UseCases;
 
 // The member to block.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = BlockUserInput)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct BlockUserInputBody {
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     user_id: String,
 }
 
@@ -28,16 +29,13 @@ pub struct BlockUserInputBody {
     summary = "Blocks a member; idempotent, no unblock (SAF-1..7)",
     request_body = BlockUserInputBody,
     security(("memberBearer" = [])),
-    responses((status = 200, description = "OK", body = SafetyOkOutputBody))
+    responses((status = 200, description = "OK", body = SafetyOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn block_user(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(m): MemberAuth,
-    Json(body): Json<BlockUserInputBody>,
+    Valid(Json(body)): Valid<Json<BlockUserInputBody>>,
 ) -> HttpResult<Json<SafetyOkOutputBody>> {
-    if !ids::valid(&body.user_id) {
-        return Err(AppError::validation([uuid_error("body.userId")]).into());
-    }
     cases.block_user(&m.user_id, &body.user_id).await?;
     Ok(Json(SafetyOkOutputBody::new()))
 }

@@ -4,16 +4,17 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use rb_kernel_core::enums::{MemberStatus, SubscriptionTier};
-use rb_kernel_core::{AppError, FieldError, PageInput};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext};
+use rb_kernel_core::PageInput;
+use rb_kernel_core::enums::{MemberStatus, PermissionKey, SubscriptionTier};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, ValidationFailed, validate_in,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::schemas::caller;
 use crate::app::{UseCases, UserListItem, UserSearch};
-
-const FIRST_MAX: i64 = 100;
 
 // `MemberStatus` on the wire.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
@@ -82,12 +83,13 @@ impl FlagChoice {
 }
 
 // The query of `adminUsers`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminUsersQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -179,7 +181,7 @@ fn status_choice(s: MemberStatus) -> MemberStatusChoice {
     summary = "Search members (user:read); the email is masked without user:read_private",
     security(("adminBearer" = [])),
     params(AdminUsersQuery),
-    responses((status = 200, description = "OK", body = PageUserListItem))
+    responses((status = 200, description = "OK", body = PageUserListItem), ValidationFailed)
 )]
 pub(super) async fn admin_users(
     State(cases): State<Arc<UseCases>>,
@@ -187,16 +189,15 @@ pub(super) async fn admin_users(
     AdminAuth(admin): AdminAuth,
     Query(q): Query<AdminUsersQuery>,
 ) -> HttpResult<Json<PageUserListItem>> {
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(AppError::validation([FieldError::new(
-            "query.first",
-            "expected number between 1 and 100",
-        )])
-        .into());
-    }
+    let caller = caller(&ctx);
+    cases
+        .permit(&caller, &admin, "adminUsers", PermissionKey::UserRead)
+        .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("query", &q)?;
     let page = cases
         .admin_users(
-            &caller(&ctx),
+            &caller,
             &admin,
             UserSearch {
                 query: q.query.unwrap_or_default(),

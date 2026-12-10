@@ -5,6 +5,8 @@
 mod confirm_file_upload;
 mod create_presigned_upload;
 mod schemas;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

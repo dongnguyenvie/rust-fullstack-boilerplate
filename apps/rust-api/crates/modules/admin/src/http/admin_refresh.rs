@@ -4,18 +4,20 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_http::{Json, RequestContext, ValidationFailed, validate_in};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SessionBody, caller, check_len, limited, respond};
+use super::schemas::{SessionBody, caller, limited, respond};
 use crate::app::{RateKey, UseCases};
 
 // The refresh token of the session.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RefreshBody {
     #[schema(min_length = 1)]
+    #[validate(length(min = 1))]
     refresh_token: String,
 }
 
@@ -26,7 +28,7 @@ pub struct RefreshBody {
     tag = "admin-auth",
     summary = "Rotate the refresh token (the session end does not move)",
     request_body = RefreshBody,
-    responses((status = 200, description = "OK", body = SessionBody))
+    responses((status = 200, description = "OK", body = SessionBody), ValidationFailed)
 )]
 pub(super) async fn admin_refresh(
     State(cases): State<Arc<UseCases>>,
@@ -36,8 +38,8 @@ pub(super) async fn admin_refresh(
     if let Some(res) = limited(&cases, RateKey::Refresh, &ctx).await {
         return res;
     }
-    if let Err(e) = check_len("body.refreshToken", &body.refresh_token, 1, None) {
-        return HttpError(e).into_response();
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let out = cases
         .admin_refresh(&caller(&ctx), &body.refresh_token)

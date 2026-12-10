@@ -3,20 +3,23 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, RequestContext};
+use rb_kernel_http::{HttpResult, Json, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{ConsentedMember, ContactChangeOutputBody, OtpLocaleInput, invalid};
+use super::schemas::{ConsentedMember, ContactChangeOutputBody, OtpLocaleInput, empty_or_two};
 use crate::app::UseCases;
 
-// The new number; `country` is used when it has no `+`.
-#[derive(Debug, Deserialize, ToSchema)]
+// The new number; `country` is used when it has no `+` (an empty one is none).
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RequestPhoneChangeInput {
     #[schema(max_length = 32)]
+    #[validate(length(max = 32))]
     new_phone: String,
     #[schema(min_length = 2, max_length = 2, nullable = false)]
+    #[validate(custom(function = "empty_or_two"))]
     country: Option<String>,
     #[schema(inline, nullable = false)]
     locale: Option<OtpLocaleInput>,
@@ -30,21 +33,15 @@ pub struct RequestPhoneChangeInput {
     summary = "Send a code to a new phone number",
     security(("memberBearer" = [])),
     request_body = RequestPhoneChangeInput,
-    responses((status = 200, description = "OK", body = ContactChangeOutputBody))
+    responses((status = 200, description = "OK", body = ContactChangeOutputBody), ValidationFailed)
 )]
 pub(super) async fn request_phone_change(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
     ctx: RequestContext,
-    Json(body): Json<RequestPhoneChangeInput>,
+    Valid(Json(body)): Valid<Json<RequestPhoneChangeInput>>,
 ) -> HttpResult<Json<ContactChangeOutputBody>> {
-    if body.new_phone.chars().count() > 32 {
-        return Err(invalid("body.newPhone", "expected length <= 32").into());
-    }
     let country = body.country.unwrap_or_default();
-    if !country.is_empty() && country.chars().count() != 2 {
-        return Err(invalid("body.country", "expected length 2").into());
-    }
     let r = cases
         .request_phone_change(
             &member.user_id,

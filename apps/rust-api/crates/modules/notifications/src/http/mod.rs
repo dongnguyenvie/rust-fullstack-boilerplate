@@ -13,12 +13,16 @@ mod admin_test_send_campaign;
 mod admin_update_campaign;
 mod marketing_email_consent;
 mod notification_preferences;
+#[cfg(test)]
+mod permission_tests;
 mod register_push_token;
 mod schemas;
 mod set_marketing_email_opt_in;
 mod unregister_push_token;
 mod unsubscribe_marketing_email;
 mod update_notification_preferences;
+#[cfg(test)]
+mod validation_tests;
 mod webhooks;
 
 use std::sync::Arc;

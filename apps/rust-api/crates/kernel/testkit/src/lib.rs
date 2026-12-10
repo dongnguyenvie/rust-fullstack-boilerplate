@@ -1,14 +1,26 @@
-//! `rb_kernel_testkit`: builders for the Postgres suites (RB-3.10). A suite reads
-//! `TEST_DATABASE_URL` through [`db`] (a database migrated by `pnpm --filter rust-api db:migrate`)
-//! or [`migrated_db`] (runs the embedded sqlx migrations, `rb_kernel_db::MIGRATOR`, once per test
-//! process) and is skipped when it is not set. Every builder uses a fresh
-//! UUID v7 and a unique address, so suites never clean up and never collide.
+//! `rb_kernel_testkit`: what the tests share (ENG-440).
+//!
+//! - Databases, all from `TEST_DATABASE_URL` (a suite is skipped when it is not set):
+//!   [`TestDb`] gives one test a migrated database of its own; [`db`] and [`migrated_db`] share
+//!   the one the URL names. The row builders use a fresh UUID v7 and a unique address, so suites
+//!   on the shared database never clean up and never collide.
+//! - [`TestClient`] / [`TestResponse`]: in-process requests with fluent assertions.
+//! - [`Fakes`]: [`CaptureMailer`], [`FakeQueue`], [`FakeEvents`], [`MemoryStore`], [`FakePush`]
+//!   and [`TestClock`], put into `Deps` with one call.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod clock;
+mod database;
 mod doubles;
+mod fakes;
+mod http;
 
+pub use clock::TestClock;
+pub use database::TestDb;
 pub use doubles::{CaptureMailer, FakePush, MemoryStore};
+pub use fakes::{FakeEvents, FakeQueue, Fakes, Pushed};
+pub use http::{TestClient, TestRequest, TestResponse};
 
 use chrono::{DateTime, Duration, Utc};
 use rb_kernel_core::ids;

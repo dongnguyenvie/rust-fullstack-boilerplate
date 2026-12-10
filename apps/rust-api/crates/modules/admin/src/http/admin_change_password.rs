@@ -4,20 +4,23 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, RequestContext};
+use rb_kernel_http::{HttpResult, Json, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{OkBody, SignedIn, caller, check_len};
+use super::schemas::{OkBody, SignedIn, caller};
 use crate::app::{AdminChangePasswordInput, UseCases};
 
 // The current and the new password.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ChangePasswordBody {
     #[schema(min_length = 1, max_length = 256)]
+    #[validate(length(min = 1, max = 256))]
     current_password: String,
     #[schema(min_length = 12, max_length = 256)]
+    #[validate(length(min = 12, max = 256))]
     new_password: String,
 }
 
@@ -29,16 +32,14 @@ pub struct ChangePasswordBody {
     summary = "Change the password; ends every other session",
     security(("adminBearer" = [])),
     request_body = ChangePasswordBody,
-    responses((status = 200, description = "OK", body = OkBody))
+    responses((status = 200, description = "OK", body = OkBody), ValidationFailed)
 )]
 pub(super) async fn admin_change_password(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     SignedIn(me): SignedIn,
-    Json(body): Json<ChangePasswordBody>,
+    Valid(Json(body)): Valid<Json<ChangePasswordBody>>,
 ) -> HttpResult<Json<OkBody>> {
-    check_len("body.currentPassword", &body.current_password, 1, Some(256))?;
-    check_len("body.newPassword", &body.new_password, 12, Some(256))?;
     let input = AdminChangePasswordInput {
         current_password: body.current_password,
         new_password: body.new_password,

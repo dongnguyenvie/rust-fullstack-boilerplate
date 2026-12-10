@@ -493,7 +493,7 @@ Write each phase's *Gates* from this table (the template only names the generic 
 | ACM-1.4 mobile | §3.8 (mobile `orval.config.ts`), §3.9 for mobile | §3.9 mobile gate |
 | ACM-1.5 infra | §3.10 | §3.10 gate |
 | ACM-1.6 docs | §3.11 docs part | `pnpm check:docs`, `pnpm check:strip docs` |
-| ACM-1.7 test | `pnpm verify`, `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter rust-api dev` and the worker (`cargo run -p rb_bin_worker` in `apps/rust-api`) | each bug: `pnpm task fix ACM-1.7 "<wrong behaviour>" --area <area>` |
+| ACM-1.7 test | `pnpm verify`, `pnpm gen:check`, `pnpm e2e:web`; boot `pnpm --filter rust-api dev` (API and worker) | each bug: `pnpm task fix ACM-1.7 "<wrong behaviour>" --area <area>` |
 
 An app not built (§0) changes its phase, not the plan's shape: the mobile phase becomes "Mobile:
 remove the app" and the web phase "Web: remove the app", both on §3.9 *An app not built* and its

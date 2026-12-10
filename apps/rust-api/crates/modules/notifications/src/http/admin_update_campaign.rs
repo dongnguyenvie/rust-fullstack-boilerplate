@@ -6,7 +6,9 @@ use super::schemas::{AdminCampaignOutputBody, CampaignContent};
 use crate::app::{AdminMeta, UseCases};
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
@@ -27,7 +29,7 @@ pub struct AdminUpdateCampaignPath {
     security(("adminBearer" = [])),
     params(AdminUpdateCampaignPath),
     request_body = CampaignContent,
-    responses((status = 200, description = "OK", body = AdminCampaignOutputBody))
+    responses((status = 200, description = "OK", body = AdminCampaignOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_update_campaign(
     State(cases): State<Arc<UseCases>>,
@@ -49,7 +51,8 @@ pub(super) async fn admin_update_campaign(
             &meta,
         )
         .await?;
-    let content = body.into_domain()?;
+    validate_in("body", &body)?;
+    let content = body.into_domain();
     let view = cases
         .admin_update_campaign(&admin.admin_id, &path.id, content, meta)
         .await?;

@@ -9,14 +9,7 @@ use rb_kernel_core::enums::{DevicePlatform, LegalDocumentType, Locale};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use rb_kernel_core::{AppError, FieldError};
-
 use crate::domain::{self, Maintenance as DomainMaintenance};
-
-/// A 422 for one refused field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
 
 // `DevicePlatform` on the wire.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]

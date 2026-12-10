@@ -5,6 +5,7 @@ use rb_kernel_core::enums::{ModerationActionType, ReportDecision};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use utoipa::ToSchema;
+use validator::Validate;
 
 use super::schemas::{ActionBody, ReportStatusChoice};
 use crate::app::{
@@ -27,13 +28,14 @@ impl QueueItemTypeChoice {
 }
 
 // The body of `adminClaimQueueItem` and `adminReleaseQueueItem`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = ClaimInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct ClaimInputBody {
     #[schema(inline)]
     pub r#type: QueueItemTypeChoice,
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     pub id: String,
 }
 
@@ -521,7 +523,7 @@ impl DismissReasonChoice {
 }
 
 // The action of an ACTION decision.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = SanctionInput)]
 #[serde(deny_unknown_fields)]
 pub struct SanctionInputBody {
@@ -529,6 +531,7 @@ pub struct SanctionInputBody {
     pub r#type: super::schemas::ActionTypeChoice,
     /// Reason key (MOD-16)
     #[schema(max_length = 64)]
+    #[validate(length(max = 64))]
     pub reason: String,
     /// Suspension length, 1 to 90 days
     #[serde(default)]

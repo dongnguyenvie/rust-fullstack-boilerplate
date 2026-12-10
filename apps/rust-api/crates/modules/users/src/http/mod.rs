@@ -23,6 +23,8 @@ mod schemas;
 mod unlink_identity;
 mod update_locale;
 mod update_onboarding;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

@@ -4,16 +4,17 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use rb_kernel_core::enums::{Locale, PermissionKey};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext};
+use rb_kernel_core::enums::{Locale, PermissionKey, ValidationRule};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, ValidationFailed, validate_in};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::{Validate, ValidationError};
 
-use super::schemas::{LegalDocument, LegalType, invalid, meta};
+use super::schemas::{LegalDocument, LegalType, meta};
 use crate::app::{PublishInput, UseCases};
 
 // The body of `adminPublishLegalDocument`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct AdminPublishLegalDocumentInputBody {
     #[serde(rename = "type")]
@@ -22,9 +23,19 @@ pub struct AdminPublishLegalDocumentInputBody {
     #[schema(inline)]
     locale: PublishLocale,
     #[schema(pattern = r"^[A-Za-z0-9._-]{1,32}$", examples("2026-11-01"))]
+    #[validate(custom(function = "legal_version"))]
     version: String,
     #[schema(min_length = 1, max_length = 200000)]
+    #[validate(length(min = 1, max = 200000))]
     content: String,
+}
+
+fn legal_version(v: &str) -> Result<(), ValidationError> {
+    if crate::domain::is_legal_version(v) {
+        Ok(())
+    } else {
+        Err(ValidationError::new(ValidationRule::Pattern.as_str()))
+    }
 }
 
 // `Locale` in the publish body (no default: the locale is required).
@@ -60,7 +71,10 @@ pub struct AdminPublishLegalDocumentOutputBody {
     summary = "Publish a legal document version",
     security(("adminBearer" = [])),
     request_body = AdminPublishLegalDocumentInputBody,
-    responses((status = 201, description = "Created", body = AdminPublishLegalDocumentOutputBody))
+    responses(
+        (status = 201, description = "Created", body = AdminPublishLegalDocumentOutputBody),
+        ValidationFailed
+    )
 )]
 pub(super) async fn admin_publish_legal_document(
     State(cases): State<Arc<UseCases>>,
@@ -77,12 +91,8 @@ pub(super) async fn admin_publish_legal_document(
             PermissionKey::AppConfigWrite,
         )
         .await?;
-    if body.content.is_empty() || body.content.chars().count() > 200_000 {
-        return Err(invalid("body.content", "expected length 1..200000").into());
-    }
-    if !crate::domain::is_legal_version(&body.version) {
-        return Err(invalid("body.version", "expected string to match pattern").into());
-    }
+    // A staff member without the permission is refused (and audited) before the body is judged.
+    validate_in("body", &body)?;
     let doc = cases
         .publish_legal_document(
             &admin.admin_id,

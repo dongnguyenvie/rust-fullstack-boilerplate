@@ -17,7 +17,7 @@ use crate::context::{HEADER_REQUEST_ID, RequestContext};
 use crate::error::{problem_response, quiet_problem_response};
 
 /// The probes the access log skips.
-const PROBES: [&str; 2] = ["/healthz", "/readyz"];
+const PROBES: [&str; 3] = ["/healthz", "/readyz", "/up"];
 
 /// One line per request, the probes skipped: a 503 (a request past its deadline or a dependency
 /// down) at WARN, any other 5xx at ERROR, the rest at INFO.

@@ -4,46 +4,52 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use chrono::{DateTime, Utc};
-use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::{AppError, PageInput};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext};
-use serde::{Deserialize, Serialize};
+use rb_kernel_core::PageInput;
+use rb_kernel_core::enums::{PermissionKey, ValidationRule};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, ValidationFailed, validate_in,
+};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 use utoipa::{IntoParams, ToSchema};
+use validator::{Validate, ValidationError};
 
-use super::schemas::{caller, check_len, invalid};
-use super::staff_schemas::check_uuid;
+use super::schemas::caller;
 use crate::app::{AuditFilter, AuditRow, UseCases};
 
-const FIRST_MAX: i64 = 100;
-
 // The query of `adminAuditLog`; an empty string is no filter.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminAuditLogQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
     after: Option<String>,
-    #[serde(default, rename = "actorId")]
-    #[param(format = Uuid)]
+    #[serde(default, rename = "actorId", deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     actor_id: Option<String>,
-    #[serde(default, rename = "targetUserId")]
-    #[param(format = Uuid)]
+    #[serde(default, rename = "targetUserId", deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     target_user_id: Option<String>,
-    #[serde(default)]
-    #[param(max_length = 100)]
+    #[serde(default, deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, max_length = 100)]
+    #[validate(length(max = 100))]
     action: Option<String>,
     /// RFC 3339, inclusive
-    #[serde(default)]
-    #[param(format = DateTime)]
+    #[serde(default, deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = DateTime)]
+    #[validate(custom(function = "rfc3339"))]
     from: Option<String>,
     /// RFC 3339, exclusive
-    #[serde(default)]
-    #[param(format = DateTime)]
+    #[serde(default, deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = DateTime)]
+    #[validate(custom(function = "rfc3339"))]
     to: Option<String>,
 }
 
@@ -105,19 +111,23 @@ pub struct PageAuditEntryBody {
     page_info: PageInfoBody,
 }
 
-/// A filter given and not empty.
-fn given(v: Option<String>) -> Option<String> {
-    v.filter(|s| !s.is_empty())
+/// An empty string is no filter.
+fn non_empty<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.filter(|s| !s.is_empty()))
 }
 
-fn instant(location: &str, v: Option<String>) -> Result<Option<DateTime<Utc>>, AppError> {
-    given(v)
-        .map(|s| {
-            DateTime::parse_from_rfc3339(&s)
-                .map(|t| t.with_timezone(&Utc))
-                .map_err(|_| invalid(location, "expected string to be RFC 3339 date-time"))
-        })
-        .transpose()
+fn instant(s: &str) -> Option<DateTime<Utc>> {
+    DateTime::parse_from_rfc3339(s)
+        .ok()
+        .map(|t| t.with_timezone(&Utc))
+}
+
+fn rfc3339(s: &str) -> Result<(), ValidationError> {
+    match instant(s) {
+        Some(_) => Ok(()),
+        None => Err(ValidationError::new(ValidationRule::Type.as_str())
+            .with_message("expected string to be RFC 3339 date-time".into())),
+    }
 }
 
 #[utoipa::path(
@@ -128,7 +138,7 @@ fn instant(location: &str, v: Option<String>) -> Result<Option<DateTime<Utc>>, A
     summary = "Audit log, newest first",
     security(("adminBearer" = [])),
     params(AdminAuditLogQuery),
-    responses((status = 200, description = "OK", body = PageAuditEntryBody))
+    responses((status = 200, description = "OK", body = PageAuditEntryBody), ValidationFailed)
 )]
 pub(super) async fn admin_audit_log(
     State(cases): State<Arc<UseCases>>,
@@ -144,27 +154,14 @@ pub(super) async fn admin_audit_log(
             PermissionKey::AuditRead,
         )
         .await?;
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 100").into());
-    }
-    let actor_id = given(q.actor_id);
-    if let Some(id) = &actor_id {
-        check_uuid("query.actorId", id)?;
-    }
-    let target_user_id = given(q.target_user_id);
-    if let Some(id) = &target_user_id {
-        check_uuid("query.targetUserId", id)?;
-    }
-    let action = given(q.action);
-    if let Some(a) = &action {
-        check_len("query.action", a, 0, Some(100))?;
-    }
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("query", &q)?;
     let filter = AuditFilter {
-        actor_id,
-        target_user_id,
-        action,
-        from: instant("query.from", q.from)?,
-        to: instant("query.to", q.to)?,
+        actor_id: q.actor_id,
+        target_user_id: q.target_user_id,
+        action: q.action,
+        from: q.from.as_deref().and_then(instant),
+        to: q.to.as_deref().and_then(instant),
     };
     let page = cases
         .admin_audit_log(

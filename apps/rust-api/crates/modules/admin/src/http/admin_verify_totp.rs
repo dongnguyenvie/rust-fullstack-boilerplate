@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_http::{Json, RequestContext, ValidationFailed, validate_in};
 
 use super::admin_confirm_totp::CodeBody;
 use super::schemas::{SessionBody, caller, limited, respond};
@@ -17,7 +17,7 @@ use crate::app::{AdminVerifyTotpInput, RateKey, UseCases};
     tag = "admin-auth",
     summary = "Staff sign-in, step 2: authenticator or recovery code",
     request_body = CodeBody,
-    responses((status = 200, description = "OK", body = SessionBody))
+    responses((status = 200, description = "OK", body = SessionBody), ValidationFailed)
 )]
 pub(super) async fn admin_verify_totp(
     State(cases): State<Arc<UseCases>>,
@@ -27,8 +27,8 @@ pub(super) async fn admin_verify_totp(
     if let Some(res) = limited(&cases, RateKey::VerifyTotp, &ctx).await {
         return res;
     }
-    if let Err(e) = body.check() {
-        return HttpError(e).into_response();
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let input = AdminVerifyTotpInput {
         challenge_id: body.challenge_id,

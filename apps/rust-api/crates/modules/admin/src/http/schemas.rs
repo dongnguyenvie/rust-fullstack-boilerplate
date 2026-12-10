@@ -1,5 +1,5 @@
 //! Shapes shared by several operations: the staff profile, the session, the caller of a request,
-//! the rate limit refusal, the allow-temporary staff extractor and the 422 field checks.
+//! the rate limit refusal, the allow-temporary staff extractor and the staff email rule.
 
 use std::sync::Arc;
 
@@ -8,10 +8,12 @@ use axum::http::header;
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
 use chrono::{DateTime, Utc};
-use rb_kernel_core::{AppError, FieldError};
+use rb_kernel_core::AppError;
+use rb_kernel_core::enums::ValidationRule;
 use rb_kernel_http::{HttpError, Json, RequestContext};
 use serde::Serialize;
 use utoipa::ToSchema;
+use validator::ValidationError;
 
 use crate::app::{RateKey, UseCases};
 use crate::domain::{Caller, IssuedSession, Me, StaffToken};
@@ -112,44 +114,19 @@ pub fn respond<T: Serialize>(out: Result<T, AppError>) -> Response {
     }
 }
 
-/// A 422 for one refused field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
-
-/// A 422 when `value` is shorter than `min` or longer than `max` characters
-/// (`minLength` / `maxLength`).
-pub fn check_len(
-    location: &str,
-    value: &str,
-    min: usize,
-    max: Option<usize>,
-) -> Result<(), AppError> {
-    let n = value.chars().count();
-    if n < min {
-        return Err(invalid(location, &format!("expected length >= {min}")));
+/// A staff address as sign-in and invite accept it (`EMAIL`): one `@` with text on both sides, no
+/// white space inside; the surrounding white space is trimmed later. `adminCreateAccount` still
+/// answers `INVALID_EMAIL` for what this lets through and the use case refuses.
+pub fn staff_email(value: &str) -> Result<(), ValidationError> {
+    let value = value.trim();
+    let ok = value.rsplit_once('@').is_some_and(|(local, domain)| {
+        !local.is_empty() && !domain.is_empty() && !value.contains(char::is_whitespace)
+    });
+    if ok {
+        Ok(())
+    } else {
+        Err(ValidationError::new(ValidationRule::Email.as_str()))
     }
-    if let Some(max) = max
-        && n > max
-    {
-        return Err(invalid(location, &format!("expected length <= {max}")));
-    }
-    Ok(())
-}
-
-/// A 422 when `value` is not an address (`format: email`); a best-effort check: one
-/// `@` with text on both sides and no whitespace.
-pub fn check_email(location: &str, value: &str) -> Result<(), AppError> {
-    let ok = match value.trim().rsplit_once('@') {
-        Some((local, domain)) => {
-            !local.is_empty() && !domain.is_empty() && !value.trim().contains(char::is_whitespace)
-        }
-        None => false,
-    };
-    if !ok {
-        return Err(invalid(location, "expected string to be RFC 5322 email"));
-    }
-    Ok(())
 }
 
 /// The signed-in staff account, also while it must still change its password (me, sign-out and

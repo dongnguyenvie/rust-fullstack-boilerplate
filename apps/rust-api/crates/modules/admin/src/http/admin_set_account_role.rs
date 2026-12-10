@@ -4,19 +4,23 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::schemas::caller;
-use super::staff_schemas::{AccountBody, RoleChoice, check_uuid};
+use super::staff_schemas::{AccountBody, RoleChoice};
 use crate::app::UseCases;
 
 // The path of `adminSetAccountRole`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminSetAccountRolePath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -37,7 +41,7 @@ pub struct SetRoleBody {
     security(("adminBearer" = [])),
     params(AdminSetAccountRolePath),
     request_body = SetRoleBody,
-    responses((status = 200, description = "OK", body = AccountBody))
+    responses((status = 200, description = "OK", body = AccountBody), ValidationFailed)
 )]
 pub(super) async fn admin_set_account_role(
     State(cases): State<Arc<UseCases>>,
@@ -55,7 +59,8 @@ pub(super) async fn admin_set_account_role(
             PermissionKey::AdminWrite,
         )
         .await?;
-    check_uuid("path.id", &path.id)?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("path", &path)?;
     let account = cases
         .admin_set_account_role(&caller, &admin.admin_id, &path.id, body.role.into())
         .await?;

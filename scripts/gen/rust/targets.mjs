@@ -157,6 +157,8 @@ export function rustOperation(plan, [m, op, method, path]) {
   };
   plan.createNew(files.app, templates.operationApp(spec));
   plan.createNew(files.http, templates.operationHttp(spec));
+  const validated = spec.body || params.length > 0;
+  if (validated) addDep(plan, `${MODULES}/${m}/Cargo.toml`, 'validator.workspace = true');
   plan.edit(`${MODULES}/${m}/src/app/mod.rs`, (t) => {
     const out = addMod(t, `mod ${s};`, 'use std::sync::Arc;');
     return addUse(out, `pub use ${s}::{${spec.P}${spec.body ? `, ${spec.P}Input` : ''}};`);
@@ -174,6 +176,11 @@ export function rustOperation(plan, [m, op, method, path]) {
     return out.replace('        // gen:operations\n', `${line}        // gen:operations\n`);
   });
   plan.next(`write ${s} in app/${s}.rs (it answers NOT_FOUND until then) and its spec lines (ENG-531)`);
+  if (validated)
+    plan.next(
+      `replace the placeholder rules of http/${s}.rs (docs/code-standards.md, Request validation, ENG-604)`,
+    );
+  if (validated) plan.next('cargo check (updates Cargo.lock if validator is new to the module; commit it)');
   if (admin)
     plan.next(
       'a staff operation needs the admin guard and RequirePermission once the auth module lands (ENG-62)',

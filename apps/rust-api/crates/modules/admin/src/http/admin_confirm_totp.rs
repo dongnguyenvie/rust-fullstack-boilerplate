@@ -5,31 +5,26 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_http::{Json, RequestContext, ValidationFailed, validate_in};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SessionBody, caller, check_len, limited, respond};
+use super::schemas::{SessionBody, caller, limited, respond};
 use crate::app::{AdminConfirmTotpInput, RateKey, UseCases};
 
 // The challenge and an authenticator code.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CodeBody {
     /// From signIn
     #[schema(min_length = 1)]
+    #[validate(length(min = 1))]
     pub(super) challenge_id: String,
     /// Authenticator code, or a recovery code
     #[schema(min_length = 6, max_length = 16)]
+    #[validate(length(min = 6, max = 16))]
     pub(super) code: String,
-}
-
-impl CodeBody {
-    /// The field checks of the body.
-    pub(super) fn check(&self) -> Result<(), rb_kernel_core::AppError> {
-        check_len("body.challengeId", &self.challenge_id, 1, None)?;
-        check_len("body.code", &self.code, 6, Some(16))
-    }
 }
 
 #[utoipa::path(
@@ -40,7 +35,7 @@ impl CodeBody {
     summary = "First sign-in: confirms the authenticator",
     description = "Returns the session and the recovery codes (shown once).",
     request_body = CodeBody,
-    responses((status = 200, description = "OK", body = SessionBody))
+    responses((status = 200, description = "OK", body = SessionBody), ValidationFailed)
 )]
 pub(super) async fn admin_confirm_totp(
     State(cases): State<Arc<UseCases>>,
@@ -50,8 +45,8 @@ pub(super) async fn admin_confirm_totp(
     if let Some(res) = limited(&cases, RateKey::TotpConfirm, &ctx).await {
         return res;
     }
-    if let Err(e) = body.check() {
-        return HttpError(e).into_response();
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let input = AdminConfirmTotpInput {
         challenge_id: body.challenge_id,

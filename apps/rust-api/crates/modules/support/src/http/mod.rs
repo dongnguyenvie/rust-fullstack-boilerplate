@@ -7,8 +7,12 @@ mod admin_support_request;
 mod admin_support_requests;
 mod confirm_support_screenshot_upload;
 mod create_support_screenshot_upload;
+#[cfg(test)]
+mod permission_tests;
 mod schemas;
 mod submit_support_request;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

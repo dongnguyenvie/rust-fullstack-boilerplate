@@ -3,18 +3,19 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::check_uuid;
 use crate::app::UseCases;
 
 // The path of `deletePhoto`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct DeletePhotoPath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -33,14 +34,13 @@ pub struct DeletePhotoOutput {
     summary = "Deletes one of the member's photos (PHO-7)",
     security(("memberBearer" = [])),
     params(DeletePhotoPath),
-    responses((status = 200, description = "OK", body = DeletePhotoOutput))
+    responses((status = 200, description = "OK", body = DeletePhotoOutput), ValidationFailed)
 )]
 pub(super) async fn delete_photo(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<DeletePhotoPath>,
+    Valid(Path(path)): Valid<Path<DeletePhotoPath>>,
 ) -> HttpResult<Json<DeletePhotoOutput>> {
-    check_uuid("path.id", &path.id)?;
     let out = cases.delete_photo(&member.user_id, &path.id).await?;
     Ok(Json(DeletePhotoOutput { ok: out.ok }))
 }

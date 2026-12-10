@@ -19,12 +19,16 @@ mod admin_report;
 mod admin_report_queue;
 mod admin_resolve_report;
 mod my_moderation_notices;
+#[cfg(test)]
+mod permission_tests;
 mod queue_schemas;
 mod schemas;
 pub(crate) mod sections;
 mod submit_ban_appeal;
 #[cfg(test)]
 pub(crate) mod testcall;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

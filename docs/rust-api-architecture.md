@@ -29,9 +29,9 @@ apps/rust-api/
 | `rb_kernel_core` | `AppError`, `codes`, problem+json, ids (UUID v7), `paging`, `Clock`, validation, `enums` |
 | `rb_kernel_config` | `Config`, read once from env (ENG-591) |
 | `rb_kernel_db` | `Db` pool, `Tx`, `Conn`, `in_tx` (ENG-586) |
-| `rb_kernel_http` | axum helpers, extractors, middleware, OpenAPI assembly, `ModuleRouter` |
+| `rb_kernel_http` | axum helpers, extractors (`Valid<…>`, `Sometimes<T>`), middleware, OpenAPI assembly, `ModuleRouter` |
 | `rb_kernel_platform` | `Deps` and the `Module` trait |
-| `rb_kernel_testkit` | test boot, builders, fakes (a `[dev-dependencies]` entry only) |
+| `rb_kernel_testkit` | per-test database, HTTP test client, builders, fakes, test clock (a `[dev-dependencies]` entry only; see *Testing*) |
 
 ## Dependency rules (ENG-581)
 
@@ -108,8 +108,11 @@ Every client-visible refusal is `rb_kernel_core::AppError` built by a constructo
 `domain/errors.rs` over the shared `codes` (the same strings as `@repo/core` `ErrorCode`, checked by
 `check:enums`). The body is the `Problem` shape (`title` is the HTTP status text, `code` is what
 clients branch on, field details under `errors`, code-specific members under `extra`). A request the
-schema refuses is 422 `VALIDATION_FAILED`; anything unexpected is 500 `INTERNAL` with the request
-id.
+schema or the DTO's rules refuse is 422 `VALIDATION_FAILED` with one `errors[]` member
+`{ code, location, message }` per broken rule (ENG-604: `#[derive(Validate)]` on the DTO,
+`Valid<Json<T>>` in the handler, `Violations` in the use case; the pattern is in
+[`code-standards.md`](code-standards.md) *Request validation*); anything unexpected is 500
+`INTERNAL` with the request id.
 
 ## Jobs and events (ENG-588, ENG-589)
 
@@ -137,6 +140,60 @@ migrations in `apps/rust-api/migrations` (one baseline, then one file per change
 `pnpm --filter rust-api db:migrate` (`rb_bin_cli migrate up`) and seeded by
 `pnpm --filter rust-api seed` (ENG-400, ENG-550).
 
+## Testing (ENG-440, ENG-441)
+
+An HTTP or flow test boots the real modules with `TestApp`
+([`crates/app/tests/common`](../apps/rust-api/crates/app/tests/common/mod.rs)), on a database of its
+own and with fakes for everything that leaves the process.
+[`testing_examples.rs`](../apps/rust-api/crates/app/tests/testing_examples.rs) is the reference.
+
+```rust
+mod common;
+use common::TestApp;
+
+#[tokio::test]
+async fn a_visitor_can_ask_for_help() {
+    // None when TEST_DATABASE_URL is unset: the test is skipped.
+    let Some(app) = TestApp::new().await else { return };
+
+    app.post("/v1/support-requests")
+        .json(&json!({"category": "BUG", "message": "the photo grid never loads",
+            "email": "visitor@example.test"}))
+        .send()
+        .await
+        .assert_created()
+        .assert_json_present("request.id");
+
+    app.fakes.queue.assert_pushed("support.mail");
+    app.fakes.mail.assert_nothing_sent();
+}
+```
+
+```sh
+# Any Postgres whose role may create databases.
+TEST_DATABASE_URL=postgres://user:pass@127.0.0.1:5432/postgres \
+  cargo test -p rb_app --test testing_examples
+```
+
+| Need | Use |
+|---|---|
+| a clean database | each `TestApp` has one; without an app, `TestDb::create()`. It is a copy of a template that is migrated once per set of migrations (`rb_template_<checksum>`, safe to drop), and is dropped with the value |
+| requests | `app.get(path)`, `.post`, `.put`, `.patch`, `.delete`, then `.bearer(token)`, `.header(k, v)`, `.json(&body)`, `.send().await` |
+| assertions | `.assert_status(n)`, `.assert_ok()`, `.assert_created()`, `.assert_problem(status, code)`, `.assert_json("data.0.id", v)`, `.assert_json_present(path)`, `.assert_header(k, v)`; `.string(path)` reads a value |
+| who is calling | `app.member().await`, `app.staff("admin").await` |
+| config | `TestApp::builder().env("SUPPORT_INBOX_EMAIL", "…").build()` |
+| mail | `app.fakes.mail`: `assert_sent_to`, `assert_sent_times`, `assert_not_sent_to`, `assert_nothing_sent` |
+| jobs | `app.fakes.queue`: `assert_pushed`, `assert_pushed_times`, `assert_not_pushed`, `assert_nothing_pushed`. Nothing runs |
+| domain events | `app.fakes.events`: `assert_published`, `assert_not_published`, `assert_nothing_published`. Nothing is delivered |
+| jobs and listeners that do run | `.run_jobs()` on the builder (real in-memory queue and relay, the queue and event fakes stay empty), `eventually(..)` to wait, `app.shutdown().await` at the end |
+| files | `app.fakes.storage`: `upload` (what the client does with the presigned URL), `assert_stored`, `assert_missing`, `assert_deleted` |
+| push | `app.fakes.push`: `assert_sent_to`, `assert_nothing_sent` |
+| time | `app.fakes.clock`: `freeze()`, `freeze_at(t)`, `travel(duration)`, `reset()`. It moves what reads `Deps::clock` (session expiry, for one), not Postgres `now()` or the `exp` of an access token |
+
+A use-case unit test inside a module keeps its in-memory harness (`app/testing.rs`) and takes the
+same fakes from `rb_kernel_testkit`. The older HTTP suites share one migrated database
+(`rb_kernel_testkit::migrated_db`); a new test uses `TestApp`.
+
 ## Checks and gates (ENG-594)
 
 | Command | What |
@@ -159,7 +216,7 @@ Set `CARGO_TARGET_DIR` to a shared folder when several worktrees build on one ma
 | Command | Writes |
 |---|---|
 | `pnpm gen rust:module <name>` | the crate `modules/<name>` with the layers, its `rb_app` registration file and list line |
-| `pnpm gen rust:operation <module> <fooBar> <method> </path>` | `app/<foo_bar>.rs` (use case) and `http/<foo_bar>.rs` (DTOs, `#[utoipa::path]`, handler) |
+| `pnpm gen rust:operation <module> <fooBar> <method> </path>` | `app/<foo_bar>.rs` (use case) and `http/<foo_bar>.rs` (DTOs, `#[utoipa::path]`, handler); a path or body DTO derives `Validate` with placeholder rules and is taken as `Valid<…>` (ENG-604) |
 | `pnpm gen rust:job <module> <job-name> [--cron "<spec>"]` | job name and payload, `app/<job_name>_job.rs`, the handler at the `// gen:jobs` marker |
 | `pnpm gen rust:event <module> <pastTenseCamel> [--listen <module>]` | topic and payload in the `_port` crate, `publish_<name>`, optional listener |
 | `pnpm gen rust:component <name> <driver>` | `infra/<name>`: trait, error, driver behind a feature, `contract` suite |

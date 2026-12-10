@@ -28,6 +28,7 @@ tracing.workspace = true
 utoipa.workspace = true
 rb_mod_subscriptions_port = { path = "../subscriptions_port" }
 rb_mod_users_port = { path = "../users_port" }
+validator.workspace = true
 
 [dev-dependencies]
 rb_kernel_testkit = { path = "../../kernel/testkit" }

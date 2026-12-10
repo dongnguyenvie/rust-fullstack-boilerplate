@@ -3,19 +3,20 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::check_uuid;
 use crate::app::UseCases;
 
 // The path of `setTyping`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct SetTypingPath {
     #[serde(rename = "conversationId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: String,
 }
 
@@ -43,15 +44,14 @@ pub struct ChatOkOutputBody {
     security(("memberBearer" = [])),
     params(SetTypingPath),
     request_body = SetTypingInputBody,
-    responses((status = 200, description = "OK", body = ChatOkOutputBody))
+    responses((status = 200, description = "OK", body = ChatOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn set_typing(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<SetTypingPath>,
+    Valid(Path(path)): Valid<Path<SetTypingPath>>,
     Json(body): Json<SetTypingInputBody>,
 ) -> HttpResult<Json<ChatOkOutputBody>> {
-    check_uuid("path.conversationId", &path.conversation_id)?;
     cases
         .set_typing(&member.user_id, &path.conversation_id, body.is_typing)
         .await?;

@@ -4,24 +4,22 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::PageInput;
-use rb_kernel_http::{HttpResult, Json, PageInfoBody, Query};
+use rb_kernel_http::{HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{ConsentedMember, MemberCard, invalid};
+use super::schemas::{ConsentedMember, MemberCard};
 use crate::app::UseCases;
 
-/// At most 50 on `first`, at most 100 characters on `query`.
-const FIRST_MAX: i64 = 50;
-const QUERY_MAX: usize = 100;
-
 // The query of `members`: first / after (ACC-191) and an optional name filter.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct MembersQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 50, default = 20)]
+    #[validate(range(min = 1, max = 50))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -29,6 +27,7 @@ pub struct MembersQuery {
     /// Keeps the members whose first name contains it
     #[serde(default)]
     #[param(max_length = 100)]
+    #[validate(length(max = 100))]
     query: Option<String>,
 }
 
@@ -53,20 +52,14 @@ pub struct MemberDirectoryResponse {
     summary = "Member directory",
     security(("memberBearer" = [])),
     params(MembersQuery),
-    responses((status = 200, description = "OK", body = MemberDirectoryResponse))
+    responses((status = 200, description = "OK", body = MemberDirectoryResponse), ValidationFailed)
 )]
 pub(super) async fn members(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
-    Query(q): Query<MembersQuery>,
+    Valid(Query(q)): Valid<Query<MembersQuery>>,
 ) -> HttpResult<Json<MemberDirectoryResponse>> {
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 50").into());
-    }
     let text = q.query.unwrap_or_default();
-    if text.chars().count() > QUERY_MAX {
-        return Err(invalid("query.query", "expected length <= 100").into());
-    }
     let page = cases
         .members(
             &member.user_id,

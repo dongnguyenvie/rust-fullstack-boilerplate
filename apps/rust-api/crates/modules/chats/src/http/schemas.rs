@@ -1,9 +1,10 @@
 //! The objects several operations answer.
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::{AppError, FieldError};
+use rb_kernel_core::validate::rule;
 use serde::Serialize;
 use utoipa::ToSchema;
+use validator::ValidationError;
 
 use crate::app::{ConversationView, MemberSummary as MemberView, MessageView};
 
@@ -133,25 +134,7 @@ impl From<ConversationView> for ChatConversation {
     }
 }
 
-/// A 422 on one field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
-
-/// Refuses a malformed `format: uuid` value.
-pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
-    if rb_kernel_core::ids::valid(value) {
-        Ok(())
-    } else {
-        Err(invalid(location, "expected string to be RFC 9562 UUID"))
-    }
-}
-
-/// Refuses a `first` outside 1..=100.
-pub fn check_first(first: Option<i64>, default: i64) -> Result<i64, AppError> {
-    match first {
-        None => Ok(default),
-        Some(n) if (1..=100).contains(&n) => Ok(n),
-        Some(_) => Err(invalid("query.first", "expected number between 1 and 100")),
-    }
+/// A UUID, or empty (read as none): `UUID`.
+pub fn empty_or_uuid(s: &str) -> Result<(), ValidationError> {
+    if s.is_empty() { Ok(()) } else { rule::uuid(s) }
 }

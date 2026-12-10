@@ -28,6 +28,7 @@ async-trait.workspace = true
 chrono.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
+validator.workspace = true
 
 [dev-dependencies]
 rb_kernel_testkit = { path = "../../kernel/testkit" }

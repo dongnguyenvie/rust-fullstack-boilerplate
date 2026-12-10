@@ -10,4 +10,5 @@ Crate names are `rb_<group>_<name>`: `rb_bin_*` (bins), `rb_kernel_*`, `rb_infra
 Commands (from the repo root): `pnpm check:rust` (fmt, clippy, check), `pnpm gates:rust`.
 Checks: `pnpm check:rust-contract`, `pnpm --filter rust-api check:enums`,
 `pnpm --filter rust-api check:schema-names`, `pnpm --filter rust-api check:structure`.
-Run: `pnpm --filter rust-api dev` (memory drivers), `pnpm --filter rust-api openapi`.
+Run: `pnpm --filter rust-api dev` (API + worker, root `README.md` *Development*), `pnpm --filter rust-api openapi`,
+`pnpm --filter rust-api routes`.

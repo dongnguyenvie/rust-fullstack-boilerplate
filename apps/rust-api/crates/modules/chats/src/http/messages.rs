@@ -3,38 +3,45 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, PageInfoBody, Path, Query};
+use rb_kernel_http::{
+    HttpResult, Json, MemberAuth, PageInfoBody, Path, Query, Valid, ValidationFailed,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{ChatMessage, check_first, check_uuid};
+use super::schemas::{ChatMessage, empty_or_uuid};
 use crate::app::{MessagesInput, UseCases};
 use crate::domain::MESSAGES_PAGE_SIZE;
 
 // The path of `messages`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct MessagesPath {
     #[serde(rename = "conversationId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: String,
 }
 
 // The query of `messages`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct MessagesQuery {
     /// Page size
     #[serde(default)]
     #[param(minimum = 1, maximum = 100)]
+    #[validate(range(min = 1, max = 100))]
     first: Option<i64>,
     /// Messages older than this message id (history)
     #[serde(default)]
     #[param(format = Uuid)]
+    #[validate(custom(function = "empty_or_uuid"))]
     before: Option<String>,
     /// Messages newer than this message id (catch up)
     #[serde(default)]
     #[param(format = Uuid)]
+    #[validate(custom(function = "empty_or_uuid"))]
     after: Option<String>,
 }
 
@@ -56,22 +63,15 @@ pub struct PageChatMessage {
     summary = "CHA-23, CHA-15: messages newest first; before for history, after to catch up",
     security(("memberBearer" = [])),
     params(MessagesPath, MessagesQuery),
-    responses((status = 200, description = "OK", body = PageChatMessage))
+    responses((status = 200, description = "OK", body = PageChatMessage), ValidationFailed)
 )]
 pub(super) async fn messages(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<MessagesPath>,
-    Query(q): Query<MessagesQuery>,
+    Valid(Path(path)): Valid<Path<MessagesPath>>,
+    Valid(Query(q)): Valid<Query<MessagesQuery>>,
 ) -> HttpResult<Json<PageChatMessage>> {
-    check_uuid("path.conversationId", &path.conversation_id)?;
-    let first = check_first(q.first, MESSAGES_PAGE_SIZE)?;
-    if let Some(b) = q.before.as_deref().filter(|b| !b.is_empty()) {
-        check_uuid("query.before", b)?;
-    }
-    if let Some(a) = q.after.as_deref().filter(|a| !a.is_empty()) {
-        check_uuid("query.after", a)?;
-    }
+    let first = q.first.unwrap_or(MESSAGES_PAGE_SIZE);
     let page = cases
         .messages(
             &member.user_id,

@@ -5,22 +5,24 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, ValidationFailed, validate_in,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{BanEntryBody, invalid};
+use super::schemas::BanEntryBody;
 use crate::app::UseCases;
 
-const FIRST_MAX: i64 = 100;
-
 // The query of `adminBanEntries`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminBanEntriesQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -49,7 +51,7 @@ pub struct PageBanEntryBody {
     summary = "The ban list: hash prefixes only, newest first (MOD-21)",
     security(("adminBearer" = [])),
     params(AdminBanEntriesQuery),
-    responses((status = 200, description = "OK", body = PageBanEntryBody))
+    responses((status = 200, description = "OK", body = PageBanEntryBody), ValidationFailed)
 )]
 pub(super) async fn admin_ban_entries(
     State(cases): State<Arc<UseCases>>,
@@ -57,9 +59,7 @@ pub(super) async fn admin_ban_entries(
     Query(q): Query<AdminBanEntriesQuery>,
 ) -> HttpResult<Json<PageBanEntryBody>> {
     cases.require(&admin, PermissionKey::BanListRead)?;
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 100").into());
-    }
+    validate_in("query", &q)?;
     let page = cases
         .admin_ban_entries(PageInput {
             first: q.first,

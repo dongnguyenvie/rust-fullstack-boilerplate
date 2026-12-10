@@ -3,6 +3,9 @@
 //! - `openapi`: prints the OpenAPI 3.1 document of every module as YAML. The app is built on the
 //!   offline runtime (memory drivers, lazy pool): no database, no network (`pnpm --filter rust-api
 //!   openapi` writes it to `openapi.yaml`).
+//! - `routes`: lists every operation of that document on one line, `METHOD PATH OPERATION ID
+//!   AUTH`, sorted; `--filter <substr>` narrows the list and `--json` prints it as JSON
+//!   (`pnpm --filter rust-api routes`).
 //! - `migrate up|status|new`: the sqlx migrations of `apps/rust-api/migrations` (ENG-400):
 //!   `pnpm --filter rust-api db:migrate` / `db:new <module>_<what>`.
 //! - `seed`: the reference data every environment needs (placeholder legal documents, the default
@@ -10,13 +13,14 @@
 //!   seeder in module order; idempotent (`pnpm --filter rust-api seed`).
 
 mod migrate;
+mod routes;
 mod seed;
 
 use std::io::Write;
 
 use anyhow::Context;
 
-const USAGE: &str = "usage: rb_bin_cli <command>\n\ncommands:\n  openapi                      print the OpenAPI document (YAML)\n  migrate up                   run every pending migration\n  migrate status               list every migration and its state\n  migrate new <module>_<what>  write migrations/<UTC timestamp>_<module>_<what>.sql\n  seed                         write the reference data, run every module's seeder";
+const USAGE: &str = "usage: rb_bin_cli <command>\n\ncommands:\n  openapi                      print the OpenAPI document (YAML)\n  routes [--filter <substr>]   list every route: METHOD, path, operation id and auth (--json)\n  migrate up                   run every pending migration\n  migrate status               list every migration and its state\n  migrate new <module>_<what>  write migrations/<UTC timestamp>_<module>_<what>.sql\n  seed                         write the reference data, run every module's seeder";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -24,6 +28,13 @@ async fn main() -> anyhow::Result<()> {
     let arg = |i: usize| args.get(i).map(String::as_str).unwrap_or_default();
     match (arg(0), arg(1)) {
         ("openapi", _) => openapi(),
+        ("routes", _) => match routes::options(&args[1..]) {
+            Ok(options) => routes::run(options),
+            Err(e) => {
+                eprintln!("routes: {e}\n\n{USAGE}");
+                std::process::exit(2);
+            }
+        },
         ("migrate", "up") => migrate::up(&config()?).await,
         ("migrate", "status") => migrate::status(&config()?).await,
         ("migrate", "new") => migrate::new(arg(2)),

@@ -218,37 +218,50 @@ mod tests {
 
   operationHttp: ({ op, s, P, method, path, params, body, tag }) => {
     const hasPath = params.length > 0;
-    const extractors = ['HttpResult', 'Json', ...(hasPath ? ['Path'] : [])].sort();
+    // A request with a path or a body has rules (ENG-604): `Valid<…>` runs them and the 422 is listed.
+    const validated = hasPath || body;
+    const extractors = [
+      'HttpResult',
+      'Json',
+      ...(hasPath ? ['Path'] : []),
+      ...(validated ? ['Valid', 'ValidationFailed'] : []),
+    ].sort();
     const fields = params
-      .map(
-        (p) => `${pathSnake(p) === p ? '' : `    #[serde(rename = "${p}")]\n`}    ${pathSnake(p)}: String,`,
-      )
+      .map((p) => {
+        const rename = pathSnake(p) === p ? '' : `    #[serde(rename = "${p}")]\n`;
+        const rules = /^id$|Id$/.test(p)
+          ? `    #[param(format = Uuid)]\n    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]\n`
+          : `    // TODO: the real rule, the same bound in \`#[param]\` and \`#[validate]\`.\n    #[param(max_length = 100)]\n    #[validate(length(max = 100))]\n`;
+        return `${rename}${rules}    ${pathSnake(p)}: String,`;
+      })
       .join('\n');
     const args = [
       '    State(cases): State<Arc<UseCases>>,',
-      ...(hasPath ? [`    Path(path): Path<${P}Path>,`] : []),
-      ...(body ? [`    Json(body): Json<${P}InputBody>,`] : []),
+      ...(hasPath ? [`    Valid(Path(path)): Valid<Path<${P}Path>>,`] : []),
+      ...(body ? [`    Valid(Json(body)): Valid<Json<${P}InputBody>>,`] : []),
     ];
     const callArgs = [
       ...params.map((p) => `&path.${pathSnake(p)}`),
       ...(body ? [`${P}Input { name: body.name }`] : []),
     ];
     const paramsAttr = hasPath ? `    params(${P}Path),\n` : '';
+    const ok = `(status = 200, description = "OK", body = ${P}OutputBody)`;
+    const responses = validated ? `${ok}, ValidationFailed` : ok;
     return `//! \`${op}\`: \`${method.toUpperCase()} /v1${path}\`.
 
 use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_http::{${extractors.join(', ')}};
-use serde::{${body ? 'Deserialize, ' : hasPath ? 'Deserialize, ' : ''}Serialize};
+use serde::{${validated ? 'Deserialize, ' : ''}Serialize};
 use utoipa::{${hasPath ? 'IntoParams, ' : ''}ToSchema};
-
+${validated ? 'use validator::Validate;\n' : ''}
 use crate::app::{${[...(body ? [`${P}Input`] : []), 'UseCases'].join(', ')}};
 ${
   hasPath
     ? `
 // The path of \`${op}\`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct ${P}Path {
 ${fields}
@@ -259,9 +272,12 @@ ${fields}
       body
         ? `
 // The body of \`${op}\`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ${P}InputBody {
+    // TODO: the real fields and rules, the same bound in \`#[schema]\` and \`#[validate]\`.
+    #[schema(min_length = 1, max_length = 100)]
+    #[validate(length(min = 1, max = 100))]
     name: String,
 }
 `
@@ -280,7 +296,7 @@ pub struct ${P}OutputBody {
     operation_id = "${op}",
     tag = "${tag}",
     summary = "${sentence(op)} (TODO: one line for the contract)",
-${paramsAttr}${body ? `    request_body = ${P}InputBody,\n` : ''}    responses((status = 200, description = "OK", body = ${P}OutputBody))
+${paramsAttr}${body ? `    request_body = ${P}InputBody,\n` : ''}    responses(${responses})
 )]
 pub(super) async fn ${s}(
 ${args.join('\n')}

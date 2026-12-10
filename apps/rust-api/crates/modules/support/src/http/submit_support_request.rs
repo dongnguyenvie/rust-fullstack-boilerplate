@@ -5,30 +5,34 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
-use rb_kernel_core::{AppError, ids};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_core::AppError;
+use rb_kernel_core::enums::ValidationRule;
+use rb_kernel_http::{HttpError, Json, RequestContext, ValidationFailed, validate_in};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::{Validate, ValidationError};
 
-use super::schemas::{
-    CategoryChoice, PlatformChoice, SupportLocaleChoice, SupportRequest, invalid,
-};
+use super::schemas::{CategoryChoice, PlatformChoice, SupportLocaleChoice, SupportRequest};
 use crate::app::{SubmitSupportRequestInput, UseCases};
+use crate::domain::{MESSAGE_MAX, MESSAGE_MIN};
 
 // The body of `submitSupportRequest`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct SubmitSupportRequestInputBody {
     #[schema(inline)]
     category: CategoryChoice,
     /// 10 to 2000 characters after trimming
+    #[validate(custom(function = "message_length"))]
     message: String,
     /// Required when not signed in
     #[serde(default)]
     #[schema(max_length = 254, nullable = false)]
+    #[validate(length(max = 254))]
     email: Option<String>,
     #[serde(default)]
     #[schema(max_length = 32, nullable = false)]
+    #[validate(length(max = 32))]
     app_version: Option<String>,
     #[serde(default)]
     #[schema(inline, nullable = false)]
@@ -39,7 +43,21 @@ pub struct SubmitSupportRequestInputBody {
     /// A confirmed SUPPORT_SCREENSHOT upload of the signed-in member
     #[serde(default)]
     #[schema(format = Uuid, nullable = false)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     attachment_file_id: Option<String>,
+}
+
+/// The message bounds of APP-15 hold for the trimmed text (`LENGTH`).
+fn message_length(message: &str) -> Result<(), ValidationError> {
+    if (MESSAGE_MIN..=MESSAGE_MAX).contains(&message.trim().chars().count()) {
+        Ok(())
+    } else {
+        Err(
+            ValidationError::new(ValidationRule::Length.as_str()).with_message(
+                format!("expected length between {MESSAGE_MIN} and {MESSAGE_MAX}").into(),
+            ),
+        )
+    }
 }
 
 // The response of `submitSupportRequest`.
@@ -56,7 +74,7 @@ pub struct SubmitSupportRequestOutputBody {
     tag = "support",
     summary = "Send a support or feedback request (signed in or anonymous)",
     request_body = SubmitSupportRequestInputBody,
-    responses((status = 201, description = "Created", body = SubmitSupportRequestOutputBody))
+    responses((status = 201, description = "Created", body = SubmitSupportRequestOutputBody), ValidationFailed)
 )]
 pub(super) async fn submit_support_request(
     State(cases): State<Arc<UseCases>>,
@@ -74,6 +92,10 @@ pub(super) async fn submit_support_request(
     {
         return HttpError(AppError::rate_limited_for(wait)).into_response();
     }
+    // Every attempt counts against the limit, a malformed one too: the rules run after it.
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
+    }
     match run(&cases, user_id, body).await {
         Ok(out) => (StatusCode::CREATED, Json(out)).into_response(),
         Err(e) => HttpError(e).into_response(),
@@ -85,24 +107,6 @@ async fn run(
     user_id: Option<String>,
     body: SubmitSupportRequestInputBody,
 ) -> Result<SubmitSupportRequestOutputBody, AppError> {
-    if let Some(e) = &body.email
-        && e.chars().count() > 254
-    {
-        return Err(invalid("body.email", "expected length <= 254"));
-    }
-    if let Some(v) = &body.app_version
-        && v.chars().count() > 32
-    {
-        return Err(invalid("body.appVersion", "expected length <= 32"));
-    }
-    if let Some(f) = &body.attachment_file_id
-        && !ids::valid(f)
-    {
-        return Err(invalid(
-            "body.attachmentFileId",
-            "expected string to be RFC 4122 uuid",
-        ));
-    }
     let row = cases
         .submit_support_request(
             user_id.as_deref(),

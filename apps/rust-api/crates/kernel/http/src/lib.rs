@@ -4,12 +4,14 @@
 //! - [`error`]: [`HttpError`] (an [`AppError`](rb_kernel_core::AppError) as an
 //!   `application/problem+json` response).
 //! - [`extract`]: [`Json`], [`Query`], [`Path`] whose rejections are problems (422
-//!   `VALIDATION_FAILED` with `errors`, or the transport code of the status).
+//!   `VALIDATION_FAILED` with `errors`, or the transport code of the status), and [`Valid`], which
+//!   also runs the DTO's `validator` rules (ENG-604).
+//! - [`sometimes`]: [`Sometimes`], the absent / null / value field of a PATCH body.
 //! - [`guard`]: [`MemberAuth`] / [`AdminAuth`] extractors over [`Guards`], whose validators are
 //!   bound after the modules are built.
 //! - [`context`]: [`RequestContext`] (request id, client IP, user agent) and its middleware.
 //! - [`middleware`]: access log, request deadline, panic catch, CORS, the 404 / 405 fallbacks.
-//! - [`health`]: `/healthz` (in the contract) and `/readyz` ([`Readiness`], outside it).
+//! - [`health`]: `/healthz` and `/up` (in the contract) and `/readyz` ([`Readiness`], outside it).
 //! - [`openapi`]: the base document (info, security schemes, `Problem`) and its assembly.
 //! - [`router`]: [`build`] (module routers under `/v1` plus the probes and the middleware stack).
 //! - [`server`]: [`serve`] with the HTTP steps of the ENG-575 shutdown, and [`shutdown_signal`].
@@ -25,19 +27,22 @@ pub mod openapi;
 pub mod page_info;
 pub mod router;
 pub mod server;
+pub mod sometimes;
 
 pub use ack::{OkAckOutputBody, OkOutputBody};
 pub use context::{Client, HEADER_REQUEST_ID, RequestContext};
 pub use error::{HttpError, HttpResult};
-pub use extract::{Json, Path, Query};
+pub use extract::{Json, Path, Query, Valid, ValidJson, ValidPath, ValidQuery, validate_in};
 pub use guard::{
     AdminAuth, AdminPrincipal, AdminValidator, AlreadyBound, GuardState, Guards, MemberAuth,
     MemberPrincipal, MemberValidator, ValidateFuture,
 };
 pub use health::{CheckFuture, Readiness, ReadyCheck};
+pub use openapi::ValidationFailed;
 pub use page_info::PageInfoBody;
 pub use router::{BASE_PATH, HttpSettings, ModuleRouter, build};
 pub use server::{ShutdownBudget, serve, shutdown_signal};
+pub use sometimes::Sometimes;
 
 /// Re-exported so module crates name one OpenAPI router type and the `routes!` macro.
 pub use utoipa_axum::{router::OpenApiRouter, routes};

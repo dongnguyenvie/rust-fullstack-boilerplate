@@ -164,6 +164,7 @@ pub mod schemas {
     use chrono::{DateTime, Utc};
     use serde::{Deserialize, Serialize};
     use utoipa::ToSchema;
+    use validator::Validate;
 
     use super::AuthPayload;
 
@@ -189,18 +190,21 @@ pub mod schemas {
     }
 
     // The device a session is opened on.
-    #[derive(Debug, Deserialize, ToSchema)]
+    #[derive(Debug, Deserialize, ToSchema, Validate)]
     #[schema(as = DeviceInput)]
     #[serde(rename_all = "camelCase", deny_unknown_fields)]
     pub struct DeviceInputBody {
         /// UUID generated and persisted by the client
         #[schema(format = Uuid)]
+        #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
         pub device_id: String,
         #[schema(inline)]
         pub platform: DevicePlatformInput,
         #[schema(max_length = 120, nullable = false)]
+        #[validate(length(max = 120))]
         pub device_name: Option<String>,
         #[schema(max_length = 32, nullable = false)]
+        #[validate(length(max = 32))]
         pub app_version: Option<String>,
     }
 

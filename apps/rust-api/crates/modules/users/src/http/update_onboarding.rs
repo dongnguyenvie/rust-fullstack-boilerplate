@@ -3,22 +3,22 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json};
+use rb_kernel_http::{HttpResult, Json, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{ConsentedMember, MeOutputBody, invalid};
+use super::schemas::{ConsentedMember, MeOutputBody};
 use crate::app::UseCases;
 
-/// At most 100 characters on `firstName`.
-const FIRST_NAME_WIRE_MAX: usize = 100;
-
-// The body of `updateOnboarding`.
-#[derive(Debug, Deserialize, ToSchema)]
+// The body of `updateOnboarding`. The wire bound is 100; the first-name rules (ACC-80) are the
+// domain's.
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct UpdateOnboardingInput {
     #[schema(max_length = 100, nullable = false)]
-    first_name: Option<String>,
+    #[validate(length(max = 100))]
+    pub(super) first_name: Option<String>,
 }
 
 #[utoipa::path(
@@ -29,20 +29,13 @@ pub struct UpdateOnboardingInput {
     summary = "Save the first name",
     security(("memberBearer" = [])),
     request_body = UpdateOnboardingInput,
-    responses((status = 200, description = "OK", body = MeOutputBody))
+    responses((status = 200, description = "OK", body = MeOutputBody), ValidationFailed)
 )]
 pub(super) async fn update_onboarding(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
-    Json(body): Json<UpdateOnboardingInput>,
+    Valid(Json(body)): Valid<Json<UpdateOnboardingInput>>,
 ) -> HttpResult<Json<MeOutputBody>> {
-    if body
-        .first_name
-        .as_deref()
-        .is_some_and(|n| n.chars().count() > FIRST_NAME_WIRE_MAX)
-    {
-        return Err(invalid("body.firstName", "expected length <= 100").into());
-    }
     let me = cases
         .update_onboarding(&member.user_id, body.first_name.as_deref())
         .await?;

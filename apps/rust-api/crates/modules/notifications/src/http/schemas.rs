@@ -1,10 +1,10 @@
 //! DTOs shared by the operations of the module.
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::enums::{CampaignSegment, CampaignStatus};
-use rb_kernel_core::{AppError, FieldError};
+use rb_kernel_core::enums::{CampaignSegment, CampaignStatus, ValidationRule};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::{Validate, ValidationError};
 
 use crate::domain::Preferences;
 use crate::domain::campaign::{CampaignContent as Content, CampaignStats as Stats, CampaignView};
@@ -31,10 +31,6 @@ impl From<Preferences> for NotificationPreferencesOutputBody {
             },
         }
     }
-}
-
-fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
 }
 
 /// `CampaignSegment` on the wire.
@@ -100,35 +96,45 @@ impl From<CampaignStatus> for CampaignStatusChoice {
 }
 
 /// The content of a campaign (MKT-7).
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CampaignContent {
     #[schema(min_length = 1, max_length = 120)]
+    #[validate(length(min = 1, max = 120))]
     name: String,
     #[schema(inline)]
     segment: SegmentChoice,
     #[schema(min_length = 1, max_length = 150)]
+    #[validate(length(min = 1, max = 150))]
     subject_en: String,
     #[schema(min_length = 1, max_length = 150)]
+    #[validate(length(min = 1, max = 150))]
     subject_vi: String,
     #[serde(default)]
     #[schema(max_length = 200, nullable = false)]
+    #[validate(length(max = 200))]
     preview_en: Option<String>,
     #[serde(default)]
     #[schema(max_length = 200, nullable = false)]
+    #[validate(length(max = 200))]
     preview_vi: Option<String>,
     #[schema(min_length = 1, max_length = 5000)]
+    #[validate(length(min = 1, max = 5000))]
     body_en: String,
     #[schema(min_length = 1, max_length = 5000)]
+    #[validate(length(min = 1, max = 5000))]
     body_vi: String,
     #[serde(default)]
     #[schema(max_length = 40, nullable = false)]
+    #[validate(length(max = 40))]
     cta_label_en: Option<String>,
     #[serde(default)]
     #[schema(max_length = 40, nullable = false)]
+    #[validate(length(max = 40))]
     cta_label_vi: Option<String>,
     #[serde(default)]
     #[schema(schema_with = cta_url_schema)]
+    #[validate(length(max = 500), custom(function = "empty_or_uri"))]
     cta_url: Option<String>,
 }
 
@@ -140,17 +146,6 @@ fn cta_url_schema() -> utoipa::openapi::Object {
         .format(Some(SchemaFormat::Custom("uri".to_string())))
         .max_length(Some(500))
         .build()
-}
-
-fn len_between(loc: &str, v: &str, min: usize, max: usize) -> Result<(), AppError> {
-    let n = v.chars().count();
-    if n < min {
-        return Err(invalid(loc, &format!("expected length >= {min}")));
-    }
-    if n > max {
-        return Err(invalid(loc, &format!("expected length <= {max}")));
-    }
-    Ok(())
 }
 
 fn is_uri(v: &str) -> bool {
@@ -170,36 +165,31 @@ fn is_uri(v: &str) -> bool {
     }
 }
 
+/// An empty `ctaUrl` is none; anything else is a URI.
+fn empty_or_uri(v: &str) -> Result<(), ValidationError> {
+    if v.is_empty() || is_uri(v) {
+        Ok(())
+    } else {
+        Err(ValidationError::new(ValidationRule::Url.as_str()))
+    }
+}
+
 impl CampaignContent {
-    /// Checks the limits of the contract; the first failure is the answer.
-    pub fn into_domain(self) -> Result<Content, AppError> {
-        len_between("body.name", &self.name, 1, 120)?;
-        len_between("body.subjectEn", &self.subject_en, 1, 150)?;
-        len_between("body.subjectVi", &self.subject_vi, 1, 150)?;
-        len_between("body.bodyEn", &self.body_en, 1, 5000)?;
-        len_between("body.bodyVi", &self.body_vi, 1, 5000)?;
-        let opt = |loc: &str, v: Option<String>, max: usize| -> Result<String, AppError> {
-            let v = v.unwrap_or_default();
-            len_between(loc, &v, 0, max)?;
-            Ok(v)
-        };
-        let cta_url = opt("body.ctaUrl", self.cta_url, 500)?;
-        if !cta_url.is_empty() && !is_uri(&cta_url) {
-            return Err(invalid("body.ctaUrl", "expected string to be RFC 3986 uri"));
-        }
-        Ok(Content {
+    /// The content, a field left out as the empty string.
+    pub fn into_domain(self) -> Content {
+        Content {
             name: self.name,
             segment: self.segment.into(),
             subject_en: self.subject_en,
             subject_vi: self.subject_vi,
-            preview_en: opt("body.previewEn", self.preview_en, 200)?,
-            preview_vi: opt("body.previewVi", self.preview_vi, 200)?,
+            preview_en: self.preview_en.unwrap_or_default(),
+            preview_vi: self.preview_vi.unwrap_or_default(),
             body_en: self.body_en,
             body_vi: self.body_vi,
-            cta_label_en: opt("body.ctaLabelEn", self.cta_label_en, 40)?,
-            cta_label_vi: opt("body.ctaLabelVi", self.cta_label_vi, 40)?,
-            cta_url,
-        })
+            cta_label_en: self.cta_label_en.unwrap_or_default(),
+            cta_label_vi: self.cta_label_vi.unwrap_or_default(),
+            cta_url: self.cta_url.unwrap_or_default(),
+        }
     }
 }
 

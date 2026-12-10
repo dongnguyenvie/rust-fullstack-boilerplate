@@ -3,19 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{ChatConversation, check_uuid};
+use super::schemas::ChatConversation;
 use crate::app::UseCases;
 
 // The body of `createConversation`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateConversationInputBody {
     /// The member to talk to
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     member_id: String,
 }
 
@@ -35,14 +37,13 @@ pub struct CreateConversationOutput {
     summary = "CHA-123..126: opens or returns the 1-1 conversation with a member; INVALID_TARGET for oneself, NOT_FOUND for an unknown or inactive member, CHAT_NOT_ALLOWED when the conversation gate refuses, RATE_LIMITED",
     security(("memberBearer" = [])),
     request_body = CreateConversationInputBody,
-    responses((status = 200, description = "OK", body = CreateConversationOutput))
+    responses((status = 200, description = "OK", body = CreateConversationOutput), ValidationFailed)
 )]
 pub(super) async fn create_conversation(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<CreateConversationInputBody>,
+    Valid(Json(body)): Valid<Json<CreateConversationInputBody>>,
 ) -> HttpResult<Json<CreateConversationOutput>> {
-    check_uuid("body.memberId", &body.member_id)?;
     let c = cases
         .create_conversation(&member.user_id, &body.member_id)
         .await?;

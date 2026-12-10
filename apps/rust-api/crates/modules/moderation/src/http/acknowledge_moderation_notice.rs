@@ -3,19 +3,20 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_core::ids;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
-use super::schemas::{ModerationOkOutputBody, invalid};
+use super::schemas::ModerationOkOutputBody;
 use crate::app::UseCases;
 
 // The path of `acknowledgeModerationNotice`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AcknowledgeModerationNoticePath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -27,16 +28,13 @@ pub struct AcknowledgeModerationNoticePath {
     summary = "The member's OK on a notice (MOD-37)",
     params(AcknowledgeModerationNoticePath),
     security(("memberBearer" = [])),
-    responses((status = 200, description = "OK", body = ModerationOkOutputBody))
+    responses((status = 200, description = "OK", body = ModerationOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn acknowledge_moderation_notice(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(m): MemberAuth,
-    Path(path): Path<AcknowledgeModerationNoticePath>,
+    Valid(Path(path)): Valid<Path<AcknowledgeModerationNoticePath>>,
 ) -> HttpResult<Json<ModerationOkOutputBody>> {
-    if !ids::valid(&path.id) {
-        return Err(invalid("path.id", "expected string to be RFC 9562 UUID").into());
-    }
     cases
         .acknowledge_moderation_notice(&m.user_id, &path.id)
         .await?;
