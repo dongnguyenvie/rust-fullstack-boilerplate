@@ -216,7 +216,7 @@ Set `CARGO_TARGET_DIR` to a shared folder when several worktrees build on one ma
 | Command | Writes |
 |---|---|
 | `pnpm gen rust:module <name>` | the crate `modules/<name>` with the layers, its `rb_app` registration file and list line |
-| `pnpm gen rust:operation <module> <fooBar> <method> </path>` | `app/<foo_bar>.rs` (use case) and `http/<foo_bar>.rs` (DTOs, `#[utoipa::path]`, handler) |
+| `pnpm gen rust:operation <module> <fooBar> <method> </path>` | `app/<foo_bar>.rs` (use case) and `http/<foo_bar>.rs` (DTOs, `#[utoipa::path]`, handler); a path or body DTO derives `Validate` with placeholder rules and is taken as `Valid<…>` (ENG-604) |
 | `pnpm gen rust:job <module> <job-name> [--cron "<spec>"]` | job name and payload, `app/<job_name>_job.rs`, the handler at the `// gen:jobs` marker |
 | `pnpm gen rust:event <module> <pastTenseCamel> [--listen <module>]` | topic and payload in the `_port` crate, `publish_<name>`, optional listener |
 | `pnpm gen rust:component <name> <driver>` | `infra/<name>`: trait, error, driver behind a feature, `contract` suite |

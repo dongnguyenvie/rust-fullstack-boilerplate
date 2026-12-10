@@ -55,6 +55,7 @@ const RUST_SAMPLES = [
   ['rust:operation', 'rsamples', 'updateRsample', 'patch', '/rsamples/{id}'],
   ['rust:operation', 'rsamples', 'rsampleSettings', 'get', '/rsample-settings'],
   ['rust:operation', 'rsamples', 'adminRsample', 'get', '/admin/rsamples/{id}'],
+  ['rust:operation', 'rsamples', 'rsampleByKind', 'get', '/rsample-kinds/{kind}'],
   ['rust:job', 'rsamples', 'nightly-recount', '--cron', '0 3 * * *'],
   ['rust:job', 'rsamples', 'send-digest'],
   ['rust:event', 'rsamples', 'rsampleCreated', '--listen', 'rsamples'],
