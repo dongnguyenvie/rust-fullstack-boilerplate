@@ -5,7 +5,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::{AdminMetric, DevicePlatform, PermissionKey};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Query, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpError, HttpResult, Json, Query, ValidationFailed, validate_in,
+};
 use rb_mod_admin_port::require_permissions;
 use serde::de::IntoDeserializer;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -255,10 +257,13 @@ fn aggregation_str(a: rb_kernel_core::enums::MetricAggregation) -> &'static str 
 pub(super) async fn admin_metrics(
     State(cases): State<Arc<Metrics>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminMetricsQuery>>,
+    query: Result<Query<AdminMetricsQuery>, HttpError>,
 ) -> HttpResult<Json<MetricsReportBody>> {
     require_permissions(&admin.role, "adminMetrics", &[PermissionKey::MetricsRead])
         .map_err(|d| d.error())?;
+    // A staff member without the permission is refused before the query is read or judged.
+    let Query(q) = query?;
+    validate_in("query", &q)?;
     let report = cases.report_metrics(&admin.role, q.into()).await?;
     Ok(Json(report.into()))
 }

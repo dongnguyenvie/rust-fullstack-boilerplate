@@ -20,6 +20,8 @@ mod admin_sign_out;
 mod admin_user;
 mod admin_users;
 mod admin_verify_totp;
+#[cfg(test)]
+mod permission_tests;
 mod schemas;
 mod staff_schemas;
 mod user_sections;

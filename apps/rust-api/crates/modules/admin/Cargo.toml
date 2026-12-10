@@ -35,6 +35,7 @@ uuid.workspace = true
 validator.workspace = true
 
 [dev-dependencies]
+rb_infra_cache = { path = "../../infra/cache", default-features = false }
 tower.workspace = true
 rb_kernel_testkit = { path = "../../kernel/testkit" }
 tokio = { workspace = true, features = ["test-util"] }

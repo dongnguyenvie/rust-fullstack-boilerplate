@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -45,7 +47,7 @@ pub(super) async fn admin_set_account_role(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Path(path)): Valid<Path<AdminSetAccountRolePath>>,
+    Path(path): Path<AdminSetAccountRolePath>,
     Json(body): Json<SetRoleBody>,
 ) -> HttpResult<Json<AccountBody>> {
     let caller = caller(&ctx);
@@ -57,6 +59,8 @@ pub(super) async fn admin_set_account_role(
             PermissionKey::AdminWrite,
         )
         .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("path", &path)?;
     let account = cases
         .admin_set_account_role(&caller, &admin.admin_id, &path.id, body.role.into())
         .await?;

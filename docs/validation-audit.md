@@ -78,17 +78,18 @@ Kept in the use cases on purpose (domain codes, see below): `INVALID_EMAIL`
 ### `admin` (migrated)
 
 All 25 rows are done. `adminSignIn`, `adminRefresh`, `adminSetupTotp`, `adminConfirmTotp` and
-`adminVerifyTotp` call `validate_in` after their rate limit; `adminChangePassword`,
-`adminCreateAccount`, `adminDisableAccount`, `adminEnableAccount`, `adminResetTotp`,
-`adminSetAccountRole`, `adminAuditLog`, `adminUsers` and `adminMetrics` take `Valid<…>`, so their
-rules now run before the permission check. The 422 bodies are tested in
+`adminVerifyTotp` call `validate_in` after their rate limit; `adminCreateAccount`,
+`adminDisableAccount`, `adminEnableAccount`, `adminResetTotp`, `adminSetAccountRole`,
+`adminAuditLog`, `adminUsers` and `adminMetrics` call it after their permission check, so staff
+without the permission get 403 whatever the input (`admin/src/http/permission_tests.rs`);
+`adminChangePassword` needs no permission and takes `Valid<…>`. The 422 bodies are tested in
 `admin/src/http/validation_tests.rs`. The `invalid`, `check_len`, `check_email` and `check_uuid`
 helpers and `CodeBody::check` are gone.
 
 - `body.email` (`adminSignIn`, `adminCreateAccount`) declares `staff_email` (`admin/src/http/schemas.rs`),
   not `rule::email`: it accepts what the hand check accepted (surrounding white space included), so
   `INVALID_EMAIL` stays the use case's answer.
-- `adminMetrics` takes `Valid<Query<AdminMetricsQuery>>` instead of reading the raw query string. An
+- `adminMetrics` reads `Query<AdminMetricsQuery>` instead of the raw query string. An
   unknown `platform` or metric is `ENUM`, a missing `from` / `to` is `REQUIRED`; a date that does
   not parse stays 400 `INVALID_RANGE`. A repeated query key is now refused (422); before, the first
   `metrics` won.
@@ -267,9 +268,9 @@ those before the change). The 422 bodies are tested in `subscriptions/src/http/v
 
 ### `support` (migrated)
 
-All 7 rows and both use-case 400s are done: `createSupportScreenshotUpload`, `adminSupportRequests`
-and `adminCloseSupportRequest` take `Valid<…>`; `submitSupportRequest` calls `validate_in` after its
-rate limit. `message` (10..2000 after trimming) and `note` (at most 2000) answer 422 with field
+All 7 rows and both use-case 400s are done: `createSupportScreenshotUpload` takes `Valid<…>`;
+`submitSupportRequest` calls `validate_in` after its rate limit, `adminSupportRequests` and
+`adminCloseSupportRequest` after their permission check (`support/src/http/permission_tests.rs`). `message` (10..2000 after trimming) and `note` (at most 2000) answer 422 with field
 details. `query.first` is bounded 1..100, what the handler accepted and the contract says (its old
 message said 50). The attachment keeps `INVALID_ATTACHMENT`. The 422 bodies are tested in
 `support/src/http/validation_tests.rs`; the `invalid` helper is gone.
@@ -331,11 +332,6 @@ still decides).
 
 ## Inconsistencies found
 
-- `notifications/src/http/schemas.rs:175` (`CampaignContent::into_domain`) stops at the first broken
-  field; the extractor reports all of them.
-- The moderation and notifications `query.first` checks (and, before it migrated, `check_first` of
-  chats) repeat the page bound of ENG-61 per module: one `range(min = 1, max = 100)` (50 for users
-  `members`) on each query DTO.
 - `ids::valid` in `app/` and `infra/` (for example `chats/src/app/provider.rs:27`,
   `photos/src/app/delete_photo.rs:42`, `safety/src/app/report_user.rs:44`,
   `moderation/src/app/admin_remove_ban_entry.rs:23`, `users/src/app/admin_directory.rs:196`) guards

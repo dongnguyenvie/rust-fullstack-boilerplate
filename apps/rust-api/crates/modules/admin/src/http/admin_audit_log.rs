@@ -7,7 +7,7 @@ use chrono::{DateTime, Utc};
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::{PermissionKey, ValidationRule};
 use rb_kernel_http::{
-    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, Valid, ValidationFailed,
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, ValidationFailed, validate_in,
 };
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -144,7 +144,7 @@ pub(super) async fn admin_audit_log(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminAuditLogQuery>>,
+    Query(q): Query<AdminAuditLogQuery>,
 ) -> HttpResult<Json<PageAuditEntryBody>> {
     cases
         .require(
@@ -154,6 +154,8 @@ pub(super) async fn admin_audit_log(
             PermissionKey::AuditRead,
         )
         .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("query", &q)?;
     let filter = AuditFilter {
         actor_id: q.actor_id,
         target_user_id: q.target_user_id,

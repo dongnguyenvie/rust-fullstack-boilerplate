@@ -5,9 +5,9 @@ use std::sync::Arc;
 use axum::extract::State;
 use chrono::{DateTime, Utc};
 use rb_kernel_core::PageInput;
-use rb_kernel_core::enums::{MemberStatus, SubscriptionTier};
+use rb_kernel_core::enums::{MemberStatus, PermissionKey, SubscriptionTier};
 use rb_kernel_http::{
-    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, Valid, ValidationFailed,
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, ValidationFailed, validate_in,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -187,11 +187,17 @@ pub(super) async fn admin_users(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminUsersQuery>>,
+    Query(q): Query<AdminUsersQuery>,
 ) -> HttpResult<Json<PageUserListItem>> {
+    let caller = caller(&ctx);
+    cases
+        .permit(&caller, &admin, "adminUsers", PermissionKey::UserRead)
+        .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("query", &q)?;
     let page = cases
         .admin_users(
-            &caller(&ctx),
+            &caller,
             &admin,
             UserSearch {
                 query: q.query.unwrap_or_default(),

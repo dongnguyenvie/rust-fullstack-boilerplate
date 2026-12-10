@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
@@ -36,7 +38,7 @@ pub(super) async fn admin_disable_account(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Path(path)): Valid<Path<AdminDisableAccountPath>>,
+    Path(path): Path<AdminDisableAccountPath>,
 ) -> HttpResult<Json<AccountBody>> {
     let caller = caller(&ctx);
     cases
@@ -47,6 +49,8 @@ pub(super) async fn admin_disable_account(
             PermissionKey::AdminWrite,
         )
         .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("path", &path)?;
     let account = cases
         .admin_disable_account(&caller, &admin.admin_id, &path.id)
         .await?;

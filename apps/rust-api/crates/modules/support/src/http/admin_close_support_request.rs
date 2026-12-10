@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -53,9 +55,11 @@ pub(super) async fn admin_close_support_request(
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
     Path(path): Path<AdminCloseSupportRequestPath>,
-    Valid(Json(body)): Valid<Json<AdminCloseSupportRequestInputBody>>,
+    Json(body): Json<AdminCloseSupportRequestInputBody>,
 ) -> HttpResult<Json<AdminSupportRequestOutputBody>> {
     cases.require(&admin, PermissionKey::SupportReply)?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("body", &body)?;
     let note = body.note.unwrap_or_default();
     let row = cases
         .admin_close_support_request(

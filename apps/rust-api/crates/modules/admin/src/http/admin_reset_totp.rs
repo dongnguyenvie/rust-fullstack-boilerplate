@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
@@ -36,12 +38,14 @@ pub(super) async fn admin_reset_totp(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Path(path)): Valid<Path<AdminResetTotpPath>>,
+    Path(path): Path<AdminResetTotpPath>,
 ) -> HttpResult<Json<AccountBody>> {
     let caller = caller(&ctx);
     cases
         .require(&admin, &caller, "adminResetTotp", PermissionKey::AdminWrite)
         .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("path", &path)?;
     let account = cases
         .admin_reset_totp(&caller, &admin.admin_id, &path.id)
         .await?;

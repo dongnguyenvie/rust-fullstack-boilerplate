@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, ValidationFailed, validate_in};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use validator::Validate;
@@ -49,7 +49,7 @@ pub(super) async fn admin_create_account(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Valid(Json(body)): Valid<Json<CreateAccountBody>>,
+    Json(body): Json<CreateAccountBody>,
 ) -> HttpResult<(StatusCode, Json<Invitation>)> {
     let caller = caller(&ctx);
     cases
@@ -60,6 +60,8 @@ pub(super) async fn admin_create_account(
             PermissionKey::AdminWrite,
         )
         .await?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("body", &body)?;
     let out = cases
         .admin_create_account(&caller, &admin.admin_id, &body.email, body.role.into())
         .await?;

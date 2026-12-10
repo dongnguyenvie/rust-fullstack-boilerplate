@@ -5,7 +5,9 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, ValidationFailed, validate_in,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -62,9 +64,11 @@ pub struct AdminSupportRequestsOutputBody {
 pub(super) async fn admin_support_requests(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminSupportRequestsQuery>>,
+    Query(q): Query<AdminSupportRequestsQuery>,
 ) -> HttpResult<Json<AdminSupportRequestsOutputBody>> {
     cases.require(&admin, PermissionKey::SupportRead)?;
+    // A staff member without the permission is refused before the input is judged.
+    validate_in("query", &q)?;
     let page = cases
         .admin_support_requests(RequestsPageInput {
             filter: ListFilter {
