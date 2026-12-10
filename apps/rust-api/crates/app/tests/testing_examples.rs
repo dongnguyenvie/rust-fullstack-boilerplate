@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use chrono::Utc;
 use common::{TestApp, eventually};
-use rb_kernel_testkit::{email, fetch_string, seed_session, seed_user};
+use rb_kernel_testkit::{email, fetch_i64, fetch_string, seed_session, seed_user};
 use serde_json::json;
 
 const DAY: Duration = Duration::from_secs(86_400);
@@ -141,6 +141,44 @@ async fn support_request_mails_the_inbox_and_the_requester_and_the_close_reply()
     eventually("reply mailed", || mail.to(&member.email).len() == 2).await;
     mail.assert_sent_times(INBOX, 1);
     app.shutdown().await;
+}
+
+#[tokio::test]
+async fn campaign_test_send_goes_to_the_admins_own_address() {
+    let Some(app) = TestApp::new().await else {
+        return;
+    };
+    let admin = app.staff("admin").await;
+    let id = app
+        .post("/v1/admin/campaigns")
+        .bearer(&admin.token)
+        .json(
+            &json!({"name": "test-send", "segment": "ALL_OPTED_IN", "subjectEn": "Hello",
+            "subjectVi": "Xin chào", "bodyEn": "Body {firstName}",
+            "bodyVi": "Nội dung {firstName}"}),
+        )
+        .send()
+        .await
+        .assert_created()
+        .string("campaign.id");
+
+    app.post(&format!("/v1/admin/campaigns/{id}/test-send"))
+        .bearer(&admin.token)
+        .json(&json!({"locale": "en"}))
+        .send()
+        .await
+        .assert_ok();
+
+    // the admin provider answered the address; the subject is marked and nothing counts as a delivery
+    let mail = app.fakes.mail.assert_sent_times(&admin.email, 1);
+    assert!(mail[0].subject.starts_with("[TEST]"), "{}", mail[0].subject);
+    let deliveries = fetch_i64(
+        app.db(),
+        "SELECT count(*) FROM campaign_deliveries WHERE campaign_id=$1::uuid",
+        &[(&id).into()],
+    )
+    .await;
+    assert_eq!(deliveries, 0);
 }
 
 #[tokio::test]

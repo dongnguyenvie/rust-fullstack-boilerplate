@@ -1,6 +1,6 @@
 //! Flow tests of files, support and notifications (RB-5.7): upload refusals and cleanup, the email
-//! webhooks, campaigns, push delivery and the listeners (the upload happy path and support mail
-//! are in `testing_examples.rs`). The real modules on a
+//! webhooks, campaigns, push delivery and the listeners (the upload happy path, support mail and
+//! the campaign test send are in `testing_examples.rs`). The real modules on a
 //! Postgres migrated by `rb_bin_cli migrate` (`TEST_DATABASE_URL`, skipped when unset), the object
 //! store, the push sender and the mailer replaced by the testkit doubles, driven in process.
 
@@ -1163,39 +1163,4 @@ async fn stale_tokens_are_purged_after_90_days() {
     }
     assert!(!p.exists(&old).await);
     assert!(p.exists(&fresh).await);
-}
-
-// ---- campaign test send ---------------------------------------------------------------------
-
-#[tokio::test]
-async fn campaign_test_send_goes_to_the_admins_own_address() {
-    let r = rig!();
-    let admin = r.staff("admin").await;
-    let to: String =
-        sqlx::query_scalar("SELECT email FROM admin_accounts ORDER BY created_at DESC LIMIT 1")
-            .fetch_one(r.rt.deps.db.pool())
-            .await
-            .unwrap();
-    let id = r.campaign(&admin, "test-send").await;
-    let resp = r
-        .call(
-            "POST",
-            &format!("/v1/admin/campaigns/{id}/test-send"),
-            Some(&admin),
-            Some(json!({"locale": "en"})),
-        )
-        .await;
-    assert_eq!(resp.status, 200, "{:?}", resp.body);
-    // the admin provider answered the address; the subject is marked and nothing counts as a delivery
-    let mail = r.mailer.to(&to);
-    assert_eq!(mail.len(), 1);
-    assert!(mail[0].subject.starts_with("[TEST]"), "{}", mail[0].subject);
-    assert_eq!(
-        r.scalar(
-            "SELECT count(*) FROM campaign_deliveries WHERE campaign_id=$1::uuid",
-            &id
-        )
-        .await,
-        0
-    );
 }
