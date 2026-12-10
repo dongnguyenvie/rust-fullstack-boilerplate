@@ -5,19 +5,21 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{caller, check_email, check_len};
+use super::schemas::{caller, staff_email};
 use super::staff_schemas::{AccountBody, RoleChoice};
 use crate::app::UseCases;
 
 // The body of `adminCreateAccount`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct CreateAccountBody {
     #[schema(format = "email", max_length = 254)]
+    #[validate(length(max = 254), custom(function = "staff_email"))]
     email: String,
     #[schema(inline)]
     role: RoleChoice,
@@ -41,13 +43,13 @@ pub struct Invitation {
     summary = "Invite a staff member with a temporary password",
     security(("adminBearer" = [])),
     request_body = CreateAccountBody,
-    responses((status = 201, description = "Created", body = Invitation))
+    responses((status = 201, description = "Created", body = Invitation), ValidationFailed)
 )]
 pub(super) async fn admin_create_account(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Json(body): Json<CreateAccountBody>,
+    Valid(Json(body)): Valid<Json<CreateAccountBody>>,
 ) -> HttpResult<(StatusCode, Json<Invitation>)> {
     let caller = caller(&ctx);
     cases
@@ -58,8 +60,6 @@ pub(super) async fn admin_create_account(
             PermissionKey::AdminWrite,
         )
         .await?;
-    check_email("body.email", &body.email)?;
-    check_len("body.email", &body.email, 0, Some(254))?;
     let out = cases
         .admin_create_account(&caller, &admin.admin_id, &body.email, body.role.into())
         .await?;

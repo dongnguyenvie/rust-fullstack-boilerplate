@@ -9,6 +9,8 @@ mod confirm_support_screenshot_upload;
 mod create_support_screenshot_upload;
 mod schemas;
 mod submit_support_request;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

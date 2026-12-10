@@ -4,20 +4,23 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_http::{Json, RequestContext, ValidationFailed, validate_in};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{caller, check_email, check_len, limited, respond};
+use super::schemas::{caller, limited, respond, staff_email};
 use crate::app::{RateKey, UseCases};
 
 // Staff email and password.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct SignInBody {
     #[schema(format = Email, max_length = 254)]
+    #[validate(length(max = 254), custom(function = "staff_email"))]
     email: String,
     #[schema(min_length = 1, max_length = 256)]
+    #[validate(length(min = 1, max = 256))]
     password: String,
 }
 
@@ -42,7 +45,7 @@ pub struct SignInResult {
     summary = "Staff sign-in, step 1: email and password",
     description = "Returns a five-minute challenge for the TOTP step (or for enrolment on the first sign-in).",
     request_body = SignInBody,
-    responses((status = 200, description = "OK", body = SignInResult))
+    responses((status = 200, description = "OK", body = SignInResult), ValidationFailed)
 )]
 pub(super) async fn admin_sign_in(
     State(cases): State<Arc<UseCases>>,
@@ -52,11 +55,8 @@ pub(super) async fn admin_sign_in(
     if let Some(res) = limited(&cases, RateKey::SignIn, &ctx).await {
         return res;
     }
-    let checked = check_len("body.email", &body.email, 0, Some(254))
-        .and_then(|()| check_email("body.email", &body.email))
-        .and_then(|()| check_len("body.password", &body.password, 1, Some(256)));
-    if let Err(e) = checked {
-        return HttpError(e).into_response();
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let out = cases
         .admin_sign_in(&caller(&ctx), &body.email, &body.password)

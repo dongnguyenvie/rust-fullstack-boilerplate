@@ -4,13 +4,16 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::http::StatusCode;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{UploadStruct, invalid};
+use super::schemas::UploadStruct;
 use crate::app::{ScreenshotUploadInput, UseCases};
 use crate::domain::SCREENSHOT_MAX_BYTES;
+
+const _: () = assert!(SCREENSHOT_MAX_BYTES == 5242880);
 
 // The content types a screenshot may have.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
@@ -37,15 +40,17 @@ impl ContentTypeChoice {
 }
 
 // The body of `createSupportScreenshotUpload`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct CreateSupportScreenshotUploadInputBody {
     #[schema(min_length = 1, max_length = 255)]
+    #[validate(length(min = 1, max = 255))]
     filename: String,
     #[schema(inline)]
     content_type: ContentTypeChoice,
     /// Bytes, at most 5 MB
     #[schema(format = Int64, minimum = 1, maximum = 5242880)]
+    #[validate(range(min = 1, max = 5242880))]
     file_size: i64,
 }
 
@@ -64,26 +69,13 @@ pub struct CreateSupportScreenshotUploadOutputBody {
     summary = "Presign a private screenshot upload",
     security(("memberBearer" = [])),
     request_body = CreateSupportScreenshotUploadInputBody,
-    responses((status = 201, description = "Created", body = CreateSupportScreenshotUploadOutputBody))
+    responses((status = 201, description = "Created", body = CreateSupportScreenshotUploadOutputBody), ValidationFailed)
 )]
 pub(super) async fn create_support_screenshot_upload(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<CreateSupportScreenshotUploadInputBody>,
+    Valid(Json(body)): Valid<Json<CreateSupportScreenshotUploadInputBody>>,
 ) -> HttpResult<(StatusCode, Json<CreateSupportScreenshotUploadOutputBody>)> {
-    let n = body.filename.chars().count();
-    if n < 1 {
-        return Err(invalid("body.filename", "expected length >= 1").into());
-    }
-    if n > 255 {
-        return Err(invalid("body.filename", "expected length <= 255").into());
-    }
-    if body.file_size < 1 {
-        return Err(invalid("body.fileSize", "expected number >= 1").into());
-    }
-    if body.file_size > SCREENSHOT_MAX_BYTES {
-        return Err(invalid("body.fileSize", "expected number <= 5242880").into());
-    }
     let u = cases
         .create_support_screenshot_upload(
             &member.user_id,

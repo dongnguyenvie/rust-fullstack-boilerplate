@@ -2,17 +2,11 @@
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::{DevicePlatform, Locale, SupportCategory, SupportRequestStatus};
-use rb_kernel_core::{AppError, FieldError};
 use rb_mod_files_port::{FileRef, UploadRef};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use crate::app::Row;
-
-/// A 422 for one refused field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
 
 // `SupportCategory` on the wire.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]

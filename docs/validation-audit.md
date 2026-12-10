@@ -31,7 +31,7 @@ commit, so look for the code if a file has moved since.
 | Module | Hand checks (rows below) | Status |
 |---|---|---|
 | `users` | 0 | **Migrated** (reference, this change) |
-| `admin` | 25 | to do; 5 operations rate-limit first |
+| `admin` | 0 | **Migrated** |
 | `appconfig` | 0 | **Migrated**, PATCH tri-state included |
 | `auth` | 0 | **Migrated**; every public sign-in operation rate-limits first |
 | `chats` | 0 | **Migrated** |
@@ -41,7 +41,7 @@ commit, so look for the code if a file has moved since.
 | `photos` | 0 | **Migrated** |
 | `safety` | 0 | **Migrated** |
 | `subscriptions` | 0 | **Migrated** |
-| `support` | 7 (+ 2 use-case 400s, see *Inconsistencies*) | to do; `submitSupportRequest` rate-limits first |
+| `support` | 0 | **Migrated** |
 | `realtime` | 0 | nothing to do |
 
 ### Operations that check a rate limit before the body
@@ -75,39 +75,23 @@ Kept in the use cases on purpose (domain codes, see below): `INVALID_EMAIL`
 
 ## Field rules to declare, by module
 
-### `admin`
+### `admin` (migrated)
 
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `admin/src/http/admin_audit_log.rs:118` | `query.from`, `query.to` | TYPE: RFC 3339 date-time, `DateTime<Utc>` fields or a `custom` rule | `invalid` |
-| `admin/src/http/admin_audit_log.rs:148` | `query.first` | RANGE: `range(min = 1, max = 100)` | `invalid` |
-| `admin/src/http/admin_audit_log.rs:152` | `query.actorId` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_audit_log.rs:156` | `query.targetUserId` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_audit_log.rs:160` | `query.action` | LENGTH: `length(max = 100)` | `check_len` |
-| `admin/src/http/admin_change_password.rs:40` | `body.currentPassword` | LENGTH: `length(min = 1, max = 256)` | `check_len` |
-| `admin/src/http/admin_change_password.rs:41` | `body.newPassword` | LENGTH: `length(min = 12, max = 256)` | `check_len` |
-| `admin/src/http/admin_confirm_totp.rs:30` | `body.challengeId` (`CodeBody`, also `adminVerifyTotp`) | LENGTH: `length(min = 1)` | `CodeBody::check` |
-| `admin/src/http/admin_confirm_totp.rs:31` | `body.code` (`CodeBody`) | LENGTH: `length(min = 6, max = 16)` | `CodeBody::check` |
-| `admin/src/http/admin_create_account.rs:61` | `body.email` | EMAIL: `rule::email` | `check_email` |
-| `admin/src/http/admin_create_account.rs:62` | `body.email` | LENGTH: `length(max = 254)` | `check_len` |
-| `admin/src/http/admin_disable_account.rs:48` | `path.id` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_enable_account.rs:48` | `path.id` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_metrics.rs:209` | `query.platform` | ENUM: a serde enum DTO (rejected by the reader, code `ENUM`) | `invalid` |
-| `admin/src/http/admin_metrics.rs:224` | `query.metrics` | ENUM: a serde enum DTO (rejected by the reader, code `ENUM`) | `invalid` |
-| `admin/src/http/admin_metrics.rs:233` | `query.from`, `query.to` | REQUIRED / TYPE: `NaiveDate` fields (the reader refuses) or a `custom` date rule | `invalid` |
-| `admin/src/http/admin_metrics.rs:239` | `query.metrics` | LENGTH: `length(min = 1)` on the list | `invalid` |
-| `admin/src/http/admin_refresh.rs:39` | `body.refreshToken` | LENGTH: `length(min = 1)` | `check_len` |
-| `admin/src/http/admin_reset_totp.rs:43` | `path.id` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_set_account_role.rs:58` | `path.id` | UUID: `rule::uuid` | `check_uuid` |
-| `admin/src/http/admin_setup_totp.rs:48` | `body.challengeId` | LENGTH: `length(min = 1)` | `check_len` |
-| `admin/src/http/admin_sign_in.rs:55` | `body.email` | LENGTH: `length(max = 254)` | `check_len` |
-| `admin/src/http/admin_sign_in.rs:56` | `body.email` | EMAIL: `rule::email` | `check_email` |
-| `admin/src/http/admin_sign_in.rs:57` | `body.password` | LENGTH: `length(min = 1, max = 256)` | `check_len` |
-| `admin/src/http/admin_users.rs:191` | `query.first` | RANGE: `range(min = 1, max = 100)` | `AppError::validation` |
+All 25 rows are done. `adminSignIn`, `adminRefresh`, `adminSetupTotp`, `adminConfirmTotp` and
+`adminVerifyTotp` call `validate_in` after their rate limit; `adminChangePassword`,
+`adminCreateAccount`, `adminDisableAccount`, `adminEnableAccount`, `adminResetTotp`,
+`adminSetAccountRole`, `adminAuditLog`, `adminUsers` and `adminMetrics` take `Valid<…>`, so their
+rules now run before the permission check. The 422 bodies are tested in
+`admin/src/http/validation_tests.rs`. The `invalid`, `check_len`, `check_email` and `check_uuid`
+helpers and `CodeBody::check` are gone.
 
-`adminMetrics` reads the raw query string (`admin_metrics.rs:182`, `parse_query`, repeated
-`metrics` keys), so it cannot take `Valid<Query<…>>`: parse into the DTO, then
-`validate_in("query", &q)`.
+- `body.email` (`adminSignIn`, `adminCreateAccount`) declares `staff_email` (`admin/src/http/schemas.rs`),
+  not `rule::email`: it accepts what the hand check accepted (surrounding white space included), so
+  `INVALID_EMAIL` stays the use case's answer.
+- `adminMetrics` takes `Valid<Query<AdminMetricsQuery>>` instead of reading the raw query string. An
+  unknown `platform` or metric is `ENUM`, a missing `from` / `to` is `REQUIRED`; a date that does
+  not parse stays 400 `INVALID_RANGE`. A repeated query key is now refused (422); before, the first
+  `metrics` won.
 
 ### `appconfig` (migrated)
 
@@ -281,17 +265,14 @@ those before the change). The 422 bodies are tested in `subscriptions/src/http/v
 | `subscriptions/src/http/verify_play_purchase.rs:39` | `body.productId` | LENGTH: `length(min = 1, max = 200)` | `check_len` |
 | `subscriptions/src/http/verify_play_purchase.rs:40` | `body.purchaseToken` | LENGTH: `length(min = 1, max = 4000)` | `check_len` |
 
-### `support`
+### `support` (migrated)
 
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `support/src/http/admin_close_support_request.rs:58` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `support/src/http/admin_support_requests.rs:69` | `query.first` | RANGE: `range(min = 1, max = 50)` | `invalid` |
-| `support/src/http/create_support_screenshot_upload.rs:76` | `body.filename` | LENGTH: `length(min = 1, max = 255)` | `invalid` |
-| `support/src/http/create_support_screenshot_upload.rs:82` | `body.fileSize` | RANGE: `range(min = 1, max = 5242880)` | `invalid` |
-| `support/src/http/submit_support_request.rs:91` | `body.email` | LENGTH: `length(max = 254)` | `invalid` |
-| `support/src/http/submit_support_request.rs:96` | `body.appVersion` | LENGTH: `length(max = 32)` | `invalid` |
-| `support/src/http/submit_support_request.rs:101` | `body.attachmentFileId` | UUID: `rule::uuid` | `invalid` |
+All 7 rows and both use-case 400s are done: `createSupportScreenshotUpload`, `adminSupportRequests`
+and `adminCloseSupportRequest` take `Valid<…>`; `submitSupportRequest` calls `validate_in` after its
+rate limit. `message` (10..2000 after trimming) and `note` (at most 2000) answer 422 with field
+details. `query.first` is bounded 1..100, what the handler accepted and the contract says (its old
+message said 50). The attachment keeps `INVALID_ATTACHMENT`. The 422 bodies are tested in
+`support/src/http/validation_tests.rs`; the `invalid` helper is gone.
 
 ## Rules that stay in the use case
 
@@ -350,16 +331,11 @@ still decides).
 
 ## Inconsistencies found
 
-- `support/src/app/submit_support_request.rs:44` and `support/src/app/admin_close_support_request.rs:51`
-  answer `VALIDATION_FAILED` with status **400** and no `errors` (`message` 10..2000, `note` ≤ 2000
-  after trim). Every other `VALIDATION_FAILED` is 422 with field details: move both to
-  `#[validate(length(…))]` on the DTO (they trim first: a `custom` rule over the trimmed length) and
-  drop the use-case check, or keep a domain code; decide in the support spec.
-- `notifications/src/http/schemas.rs:175` (`CampaignContent::into_domain`) and the admin
-  `CodeBody::check` stop at the first broken field; the extractor reports all of them.
-- The moderation, admin, notifications and support `query.first` checks (and, before it migrated,
-  `check_first` of chats) repeat the page bound of ENG-61 per module: one
-  `range(min = 1, max = 100)` (50 for users `members` and support) on each query DTO.
+- `notifications/src/http/schemas.rs:175` (`CampaignContent::into_domain`) stops at the first broken
+  field; the extractor reports all of them.
+- The moderation and notifications `query.first` checks (and, before it migrated, `check_first` of
+  chats) repeat the page bound of ENG-61 per module: one `range(min = 1, max = 100)` (50 for users
+  `members`) on each query DTO.
 - `ids::valid` in `app/` and `infra/` (for example `chats/src/app/provider.rs:27`,
   `photos/src/app/delete_photo.rs:42`, `safety/src/app/report_user.rs:44`,
   `moderation/src/app/admin_remove_ban_entry.rs:23`, `users/src/app/admin_directory.rs:196`) guards

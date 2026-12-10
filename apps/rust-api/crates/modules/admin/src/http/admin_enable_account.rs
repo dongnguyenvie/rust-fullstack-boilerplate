@@ -4,19 +4,21 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
 use super::schemas::caller;
-use super::staff_schemas::{AccountBody, check_uuid};
+use super::staff_schemas::AccountBody;
 use crate::app::UseCases;
 
 // The path of `adminEnableAccount`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminEnableAccountPath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -28,13 +30,13 @@ pub struct AdminEnableAccountPath {
     summary = "Enable a disabled account",
     security(("adminBearer" = [])),
     params(AdminEnableAccountPath),
-    responses((status = 200, description = "OK", body = AccountBody))
+    responses((status = 200, description = "OK", body = AccountBody), ValidationFailed)
 )]
 pub(super) async fn admin_enable_account(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     AdminAuth(admin): AdminAuth,
-    Path(path): Path<AdminEnableAccountPath>,
+    Valid(Path(path)): Valid<Path<AdminEnableAccountPath>>,
 ) -> HttpResult<Json<AccountBody>> {
     let caller = caller(&ctx);
     cases
@@ -45,7 +47,6 @@ pub(super) async fn admin_enable_account(
             PermissionKey::AdminWrite,
         )
         .await?;
-    check_uuid("path.id", &path.id)?;
     let account = cases
         .admin_enable_account(&caller, &admin.admin_id, &path.id)
         .await?;

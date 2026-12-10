@@ -3,18 +3,19 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use axum::extract::{RawQuery, State};
+use axum::extract::State;
 use rb_kernel_core::enums::{AdminMetric, DevicePlatform, PermissionKey};
-use rb_kernel_core::{AppError, FieldError};
-use rb_kernel_http::{AdminAuth, HttpResult, Json};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Query, Valid, ValidationFailed};
 use rb_mod_admin_port::require_permissions;
-use serde::{Deserialize, Serialize};
+use serde::de::IntoDeserializer;
+use serde::{Deserialize, Deserializer, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use crate::app::{Metrics, MetricsQuery, MetricsReport};
 
 // `AdminMetric` on the wire.
-#[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
 pub enum MetricChoice {
     #[serde(rename = "DAU")]
     Dau,
@@ -40,6 +41,24 @@ pub enum MetricChoice {
     Revenue,
 }
 
+impl From<MetricChoice> for AdminMetric {
+    fn from(m: MetricChoice) -> Self {
+        match m {
+            MetricChoice::Dau => Self::Dau,
+            MetricChoice::Wau => Self::Wau,
+            MetricChoice::Mau => Self::Mau,
+            MetricChoice::SignUps => Self::SignUps,
+            MetricChoice::OnboardingCompletions => Self::OnboardingCompletions,
+            MetricChoice::FirstMessages => Self::FirstMessages,
+            MetricChoice::Messages => Self::Messages,
+            MetricChoice::Reports => Self::Reports,
+            MetricChoice::Bans => Self::Bans,
+            MetricChoice::ActiveSubscriptions => Self::ActiveSubscriptions,
+            MetricChoice::Revenue => Self::Revenue,
+        }
+    }
+}
+
 // `DevicePlatform` on the wire.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
 pub enum MetricsPlatformChoice {
@@ -51,24 +70,72 @@ pub enum MetricsPlatformChoice {
     Web,
 }
 
-// The query of `adminMetrics`. `metrics` is a comma list (explode:false; only the first key is
-// read), so the handler reads the raw query string; this type is the contract.
-#[derive(Debug, Deserialize, IntoParams)]
+impl From<MetricsPlatformChoice> for DevicePlatform {
+    fn from(p: MetricsPlatformChoice) -> Self {
+        match p {
+            MetricsPlatformChoice::Ios => Self::Ios,
+            MetricsPlatformChoice::Android => Self::Android,
+            MetricsPlatformChoice::Web => Self::Web,
+        }
+    }
+}
+
+// The query of `adminMetrics`. An empty value reads as left out; `metrics` is one comma list
+// (explode:false). Whether `from` and `to` make a range is the use case's answer (`INVALID_RANGE`).
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
-#[allow(dead_code)]
 pub struct AdminMetricsQuery {
     /// First business day, inclusive (ADM-40)
-    #[param(format = Date, explode = false)]
+    #[serde(default, deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = Date, explode = false)]
+    #[validate(required)]
     from: Option<String>,
     /// Last business day, inclusive; not after today
-    #[param(format = Date, explode = false)]
+    #[serde(default, deserialize_with = "non_empty")]
+    #[param(value_type = Option<String>, format = Date, explode = false)]
+    #[validate(required)]
     to: Option<String>,
     /// Comma separated list of metrics
-    #[param(inline, min_items = 1, explode = false, nullable = true)]
-    metrics: Option<Vec<MetricChoice>>,
+    #[serde(default, deserialize_with = "comma_list")]
+    #[param(value_type = Option<Vec<MetricChoice>>, inline, min_items = 1, explode = false, nullable = true)]
+    #[validate(length(min = 1))]
+    metrics: Vec<MetricChoice>,
     /// Applies to DAU and sign-ups only (ADM-45)
-    #[param(inline, explode = false)]
+    #[serde(default, deserialize_with = "platform_choice")]
+    #[param(value_type = Option<MetricsPlatformChoice>, inline, explode = false)]
     platform: Option<MetricsPlatformChoice>,
+}
+
+fn non_empty<'de, D: Deserializer<'de>>(d: D) -> Result<Option<String>, D::Error> {
+    Ok(Option::<String>::deserialize(d)?.filter(|s| !s.is_empty()))
+}
+
+/// A comma list of metrics, empty items skipped.
+fn comma_list<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<MetricChoice>, D::Error> {
+    String::deserialize(d)?
+        .split(',')
+        .filter(|v| !v.is_empty())
+        .map(|v| MetricChoice::deserialize(v.into_deserializer()))
+        .collect()
+}
+
+fn platform_choice<'de, D: Deserializer<'de>>(
+    d: D,
+) -> Result<Option<MetricsPlatformChoice>, D::Error> {
+    non_empty(d)?
+        .map(|v| MetricsPlatformChoice::deserialize(v.as_str().into_deserializer()))
+        .transpose()
+}
+
+impl From<AdminMetricsQuery> for MetricsQuery {
+    fn from(q: AdminMetricsQuery) -> Self {
+        Self {
+            from: q.from.unwrap_or_default(),
+            to: q.to.unwrap_or_default(),
+            metrics: q.metrics.into_iter().map(Into::into).collect(),
+            platform: q.platform.map(Into::into),
+        }
+    }
 }
 
 // One day of a series.
@@ -174,78 +241,6 @@ fn aggregation_str(a: rb_kernel_core::enums::MetricAggregation) -> &'static str 
     }
 }
 
-fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
-
-/// Reads the query: `metrics` as a comma list in its first key only (later keys ignored), empty values skipped.
-fn parse_query(raw: Option<&str>) -> Result<MetricsQuery, AppError> {
-    let (mut from, mut to, mut platform) = (String::new(), String::new(), None);
-    let mut metrics: Vec<AdminMetric> = Vec::new();
-    let mut metrics_seen = false;
-    for pair in raw.unwrap_or_default().split('&') {
-        let (name, value) = pair.split_once('=').unwrap_or((pair, ""));
-        let value = value.replace("%2C", ",").replace("%2c", ",");
-        // `metrics` is read with explode:false: only the first key counts, as a comma list.
-        if name == "metrics" {
-            if metrics_seen {
-                continue;
-            }
-            metrics_seen = true;
-        }
-        if value.is_empty() {
-            continue;
-        }
-        match name {
-            "from" => from = value,
-            "to" => to = value,
-            "platform" => {
-                platform = Some(
-                    DevicePlatform::ALL
-                        .iter()
-                        .copied()
-                        .find(|p| p.as_str() == value)
-                        .ok_or_else(|| {
-                            invalid(
-                                "query.platform",
-                                "expected value to be one of IOS, ANDROID, WEB",
-                            )
-                        })?,
-                );
-            }
-            "metrics" => {
-                for item in value.split(',').filter(|v| !v.is_empty()) {
-                    metrics.push(
-                        AdminMetric::ALL
-                            .iter()
-                            .copied()
-                            .find(|m| m.as_str() == item)
-                            .ok_or_else(|| {
-                                invalid("query.metrics", "expected value to be one of the metrics")
-                            })?,
-                    );
-                }
-            }
-            _ => {}
-        }
-    }
-    if from.is_empty() || to.is_empty() {
-        return Err(invalid(
-            "query.from",
-            "from and to are required dates (YYYY-MM-DD)",
-        ));
-    }
-    if metrics.is_empty() {
-        return Err(invalid("query.metrics", "expected array length >= 1"));
-    }
-    Ok(MetricsQuery {
-        from,
-        to,
-        metrics,
-        platform,
-    })
-}
-
 #[utoipa::path(
     get,
     path = "/admin/metrics",
@@ -255,16 +250,15 @@ fn parse_query(raw: Option<&str>) -> Result<MetricsQuery, AppError> {
     description = "Reads the nightly daily_metrics rows for the range and the equally long range before it.",
     security(("adminBearer" = [])),
     params(AdminMetricsQuery),
-    responses((status = 200, description = "OK", body = MetricsReportBody))
+    responses((status = 200, description = "OK", body = MetricsReportBody), ValidationFailed)
 )]
 pub(super) async fn admin_metrics(
     State(cases): State<Arc<Metrics>>,
     AdminAuth(admin): AdminAuth,
-    RawQuery(raw): RawQuery,
+    Valid(Query(q)): Valid<Query<AdminMetricsQuery>>,
 ) -> HttpResult<Json<MetricsReportBody>> {
     require_permissions(&admin.role, "adminMetrics", &[PermissionKey::MetricsRead])
         .map_err(|d| d.error())?;
-    let q = parse_query(raw.as_deref())?;
-    let report = cases.report_metrics(&admin.role, q).await?;
+    let report = cases.report_metrics(&admin.role, q.into()).await?;
     Ok(Json(report.into()))
 }

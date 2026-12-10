@@ -4,14 +4,16 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::admin_support_request::AdminSupportRequestOutputBody;
-use super::schemas::invalid;
 use crate::app::{AdminCloseSupportRequestInput, Meta, UseCases};
 use crate::domain::NOTE_MAX;
+
+const _: () = assert!(NOTE_MAX == 2000);
 
 // The path of `adminCloseSupportRequest`.
 #[derive(Debug, Deserialize, IntoParams)]
@@ -22,11 +24,12 @@ pub struct AdminCloseSupportRequestPath {
 }
 
 // The body of `adminCloseSupportRequest`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct AdminCloseSupportRequestInputBody {
     #[serde(default)]
     #[schema(max_length = 2000, nullable = false)]
+    #[validate(length(max = 2000))]
     note: Option<String>,
     /// Email the note to the requester in their language; needs a note
     #[serde(default)]
@@ -43,20 +46,17 @@ pub struct AdminCloseSupportRequestInputBody {
     security(("adminBearer" = [])),
     params(AdminCloseSupportRequestPath),
     request_body = AdminCloseSupportRequestInputBody,
-    responses((status = 200, description = "OK", body = AdminSupportRequestOutputBody))
+    responses((status = 200, description = "OK", body = AdminSupportRequestOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_close_support_request(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
     Path(path): Path<AdminCloseSupportRequestPath>,
-    Json(body): Json<AdminCloseSupportRequestInputBody>,
+    Valid(Json(body)): Valid<Json<AdminCloseSupportRequestInputBody>>,
 ) -> HttpResult<Json<AdminSupportRequestOutputBody>> {
     cases.require(&admin, PermissionKey::SupportReply)?;
     let note = body.note.unwrap_or_default();
-    if note.chars().count() > NOTE_MAX {
-        return Err(invalid("body.note", "expected length <= 2000").into());
-    }
     let row = cases
         .admin_close_support_request(
             &admin.admin_id,

@@ -23,6 +23,8 @@ mod admin_verify_totp;
 mod schemas;
 mod staff_schemas;
 mod user_sections;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

@@ -1,13 +1,13 @@
 use rb_infra_audit::AuditEvent;
+use rb_kernel_core::AppError;
 use rb_kernel_core::enums::SupportRequestStatus;
-use rb_kernel_core::{AppError, codes};
 use serde_json::json;
 use uuid::Uuid;
 
 use super::{Row, UseCases};
 use crate::domain::{
-    AUDIT_ACTION_CLOSE, AUDIT_ENTITY_SUPPORT_REQUEST, NOTE_MAX, already_closed, no_recipient,
-    not_found, note_required,
+    AUDIT_ACTION_CLOSE, AUDIT_ENTITY_SUPPORT_REQUEST, already_closed, no_recipient, not_found,
+    note_required,
 };
 
 /// What `adminCloseSupportRequest` takes.
@@ -46,12 +46,6 @@ impl UseCases {
             return Err(already_closed());
         }
         let note = input.note.trim().to_owned();
-        if note.chars().count() > NOTE_MAX {
-            return Err(AppError::bad_request(
-                codes::VALIDATION_FAILED,
-                "note is too long",
-            ));
-        }
         let mut reply_to = String::new();
         if input.reply_to_member {
             if note.is_empty() {
@@ -185,15 +179,6 @@ mod tests {
             .await
             .unwrap_err();
         assert_eq!((e.status(), e.code()), (400, codes::NO_RECIPIENT));
-        let e = c
-            .admin_close_support_request(
-                &admin,
-                input(&anon.id, &"n".repeat(2001), false),
-                Meta::default(),
-            )
-            .await
-            .unwrap_err();
-        assert_eq!(e.code(), codes::VALIDATION_FAILED);
         assert_eq!(
             h.repo.rows.lock().unwrap()[0].status,
             SupportRequestStatus::Open,

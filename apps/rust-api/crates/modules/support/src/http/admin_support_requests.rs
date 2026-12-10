@@ -5,23 +5,23 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{CategoryChoice, SupportRequest, SupportStatusChoice, invalid};
+use super::schemas::{CategoryChoice, SupportRequest, SupportStatusChoice};
 use crate::app::{RequestsPageInput, UseCases};
 use crate::domain::ListFilter;
 
-const FIRST_MAX: i64 = 100;
-
 // The query of `adminSupportRequests`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminSupportRequestsQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -57,17 +57,14 @@ pub struct AdminSupportRequestsOutputBody {
     summary = "Support inbox: SAFETY first, then oldest first",
     security(("adminBearer" = [])),
     params(AdminSupportRequestsQuery),
-    responses((status = 200, description = "OK", body = AdminSupportRequestsOutputBody))
+    responses((status = 200, description = "OK", body = AdminSupportRequestsOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_support_requests(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Query(q): Query<AdminSupportRequestsQuery>,
+    Valid(Query(q)): Valid<Query<AdminSupportRequestsQuery>>,
 ) -> HttpResult<Json<AdminSupportRequestsOutputBody>> {
     cases.require(&admin, PermissionKey::SupportRead)?;
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 50").into());
-    }
     let page = cases
         .admin_support_requests(RequestsPageInput {
             filter: ListFilter {

@@ -32,7 +32,9 @@ tokio.workspace = true
 tracing.workspace = true
 utoipa.workspace = true
 uuid.workspace = true
+validator.workspace = true
 
 [dev-dependencies]
+tower.workspace = true
 rb_kernel_testkit = { path = "../../kernel/testkit" }
 tokio = { workspace = true, features = ["test-util"] }

@@ -1,13 +1,11 @@
-//! Shapes shared by the account and audit operations: the staff account, the role choice, the
-//! uuid checks and `pageInfo`.
+//! Shapes shared by the account and audit operations: the staff account, the role choice and
+//! `pageInfo`.
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::AppError;
 use rb_kernel_core::enums::RoleName;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
-use super::schemas::invalid;
 use crate::domain::Account;
 
 // A staff account as the console lists it.
@@ -60,12 +58,4 @@ impl From<RoleChoice> for RoleName {
             RoleChoice::Admin => RoleName::Admin,
         }
     }
-}
-
-/// A 422 when `value` is not a uuid (`format: uuid`).
-pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
-    if value.parse::<uuid::Uuid>().is_err() {
-        return Err(invalid(location, "expected string to be RFC 4122 uuid"));
-    }
-    Ok(())
 }

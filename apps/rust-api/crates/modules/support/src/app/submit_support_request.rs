@@ -4,7 +4,7 @@ use rb_kernel_core::enums::{
 use rb_kernel_core::{AppError, codes, ids, validate};
 
 use super::{Row, UseCases};
-use crate::domain::{MESSAGE_MAX, MESSAGE_MIN, Request, email_required, invalid_attachment};
+use crate::domain::{Request, email_required, invalid_attachment};
 
 /// What `submitSupportRequest` takes.
 #[derive(Debug, Clone, PartialEq)]
@@ -38,13 +38,6 @@ impl UseCases {
             return Err(AppError::bad_request(codes::INVALID_EMAIL, ""));
         }
         let msg = input.message.trim().to_owned();
-        let n = msg.chars().count();
-        if !(MESSAGE_MIN..=MESSAGE_MAX).contains(&n) {
-            return Err(AppError::bad_request(
-                codes::VALIDATION_FAILED,
-                "message must be 10 to 2000 characters",
-            ));
-        }
 
         let mut r = Request {
             id: ids::new_string(),
@@ -151,20 +144,7 @@ mod tests {
             ),
             (400, codes::INVALID_EMAIL)
         );
-        // message 10..2000 characters after trimming
-        assert_eq!(
-            c.submit_support_request(None, input("a@b.dev", "  short  "))
-                .await
-                .unwrap_err()
-                .code(),
-            codes::VALIDATION_FAILED
-        );
-        let long = "x".repeat(2001);
-        assert!(
-            c.submit_support_request(None, input("a@b.dev", &long))
-                .await
-                .is_err()
-        );
+        // the longest message the DTO lets through
         let edge = "é".repeat(2000);
         assert!(
             c.submit_support_request(None, input("a@b.dev", &edge))

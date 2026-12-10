@@ -3852,9 +3852,11 @@ dependencies = [
  "sha1 0.11.0",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
  "uuid",
+ "validator",
 ]
 
 [[package]]
@@ -4280,9 +4282,11 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
  "uuid",
+ "validator",
 ]
 
 [[package]]
