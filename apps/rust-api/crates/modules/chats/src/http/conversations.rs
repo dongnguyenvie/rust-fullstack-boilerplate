@@ -4,21 +4,23 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::PageInput;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, PageInfoBody, Query};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, PageInfoBody, Query, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{ChatConversation, check_first};
+use super::schemas::ChatConversation;
 use crate::app::UseCases;
 use crate::domain::CONVERSATIONS_PAGE_SIZE;
 
 // The query of `conversations`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct ConversationsQuery {
     /// Page size
     #[serde(default)]
     #[param(minimum = 1, maximum = 100)]
+    #[validate(range(min = 1, max = 100))]
     first: Option<i64>,
     /// endCursor of the previous page
     #[serde(default)]
@@ -43,14 +45,14 @@ pub struct PageChatConversation {
     summary = "CHA-21..23: open conversations with a message, latest first",
     security(("memberBearer" = [])),
     params(ConversationsQuery),
-    responses((status = 200, description = "OK", body = PageChatConversation))
+    responses((status = 200, description = "OK", body = PageChatConversation), ValidationFailed)
 )]
 pub(super) async fn conversations(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Query(q): Query<ConversationsQuery>,
+    Valid(Query(q)): Valid<Query<ConversationsQuery>>,
 ) -> HttpResult<Json<PageChatConversation>> {
-    let first = check_first(q.first, CONVERSATIONS_PAGE_SIZE)?;
+    let first = q.first.unwrap_or(CONVERSATIONS_PAGE_SIZE);
     let page = cases
         .conversations(
             &member.user_id,

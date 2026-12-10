@@ -3,20 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
-use super::schemas::check_uuid;
 use super::send_message::ChatMessageOutputBody;
 use crate::app::UseCases;
 
 // The path of `unsendMessage`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct UnsendMessagePath {
     #[serde(rename = "messageId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     message_id: String,
 }
 
@@ -28,14 +29,13 @@ pub struct UnsendMessagePath {
     summary = "CHA-90..92: own message, within 15 minutes; UNSEND_EXPIRED after",
     security(("memberBearer" = [])),
     params(UnsendMessagePath),
-    responses((status = 200, description = "OK", body = ChatMessageOutputBody))
+    responses((status = 200, description = "OK", body = ChatMessageOutputBody), ValidationFailed)
 )]
 pub(super) async fn unsend_message(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<UnsendMessagePath>,
+    Valid(Path(path)): Valid<Path<UnsendMessagePath>>,
 ) -> HttpResult<Json<ChatMessageOutputBody>> {
-    check_uuid("path.messageId", &path.message_id)?;
     let m = cases
         .unsend_message(&member.user_id, &path.message_id)
         .await?;

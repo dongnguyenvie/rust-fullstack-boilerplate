@@ -3,19 +3,21 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth, Path};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Path, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{ChatConversation, check_uuid};
+use super::schemas::ChatConversation;
 use crate::app::UseCases;
 
 // The path of `conversation`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct ConversationPath {
     #[serde(rename = "conversationId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: String,
 }
 
@@ -35,14 +37,13 @@ pub struct ChatConversationOutputBody {
     summary = "One open conversation; NOT_FOUND when closed, foreign or blocked (CHA-29)",
     security(("memberBearer" = [])),
     params(ConversationPath),
-    responses((status = 200, description = "OK", body = ChatConversationOutputBody))
+    responses((status = 200, description = "OK", body = ChatConversationOutputBody), ValidationFailed)
 )]
 pub(super) async fn conversation(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Path(path): Path<ConversationPath>,
+    Valid(Path(path)): Valid<Path<ConversationPath>>,
 ) -> HttpResult<Json<ChatConversationOutputBody>> {
-    check_uuid("path.conversationId", &path.conversation_id)?;
     let c = cases
         .conversation(&member.user_id, &path.conversation_id)
         .await?;

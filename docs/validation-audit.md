@@ -34,11 +34,11 @@ commit, so look for the code if a file has moved since.
 | `admin` | 25 | to do; 5 operations rate-limit first |
 | `appconfig` | 0 | **Migrated**, PATCH tri-state included |
 | `auth` | 0 | **Migrated**; every public sign-in operation rate-limits first |
-| `chats` | 16 | to do |
-| `files` | 4 | to do |
+| `chats` | 0 | **Migrated** |
+| `files` | 0 | **Migrated** |
 | `moderation` | 24 | to do |
 | `notifications` | 14 | to do; `unsubscribeMarketingEmail` rate-limits first |
-| `photos` | 9 | to do |
+| `photos` | 0 | **Migrated** |
 | `safety` | 4 | to do |
 | `subscriptions` | 5 | to do |
 | `support` | 7 (+ 2 use-case 400s, see *Inconsistencies*) | to do; `submitSupportRequest` rate-limits first |
@@ -143,7 +143,12 @@ the permission still gets 403 (audited) whatever the body holds. The 422 bodies 
 `acceptConsent` takes `Valid<Json<…>>`; the eight rate-limited operations call `validate_in` after
 the limit. The 422 bodies are tested in `auth/src/http/validation_tests.rs`.
 
-### `chats`
+### `chats` (migrated)
+
+Done: every operation below takes `Valid<…>` and lists `ValidationFailed`; the 422 bodies are
+tested in `chats/src/http/validation_tests.rs`. `before`, `after` and `photoUploadId` still read `""`
+as none (`empty_or_uuid` in `chats/src/http/schemas.rs`). The `invalid`, `check_uuid` and
+`check_first` helpers are gone.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -164,7 +169,11 @@ the limit. The 422 bodies are tested in `auth/src/http/validation_tests.rs`.
 | `chats/src/http/set_typing.rs:54` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
 | `chats/src/http/unsend_message.rs:38` | `path.messageId` | UUID: `rule::uuid` | `check_uuid` |
 
-### `files`
+### `files` (migrated)
+
+Done: `createPresignedUpload` takes `Valid<Json<…>>` and lists `ValidationFailed`; the 422 body is
+tested in `files/src/http/validation_tests.rs`. The `invalid` and `folder_ok` helpers are gone.
+`confirmFileUpload` has no field rule: a malformed `id` stays 404 `NOT_FOUND` (ENG-56).
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -221,7 +230,13 @@ the limit. The 422 bodies are tested in `auth/src/http/validation_tests.rs`.
 | `notifications/src/http/unregister_push_token.rs:39` | `query.token` | LENGTH: `length(max = 300)` (`TOKEN_MAX`) | `AppError::validation` |
 | `notifications/src/http/unsubscribe_marketing_email.rs:42` | `body.token` | LENGTH: `length(min = 1, max = 200)` (`app::TOKEN_MAX`); after the rate limit: `validate_in` | `AppError::validation` |
 
-### `photos`
+### `photos` (migrated)
+
+Done: every operation below takes `Valid<…>` and lists `ValidationFailed`; the 422 bodies are
+tested in `photos/src/http/validation_tests.rs`. `contentType` is a `custom` rule with code `ENUM`
+rather than a serde enum, so the 422 still names `body.contentType`. The repeated ids of
+`reorderPhotos` are reported through `Violations` (`unique_ids`), one per `body.ids[{i}]`. The
+`invalid` and `check_uuid` helpers are gone.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -330,8 +345,8 @@ still decides).
   drop the use-case check, or keep a domain code; decide in the support spec.
 - `notifications/src/http/schemas.rs:175` (`CampaignContent::into_domain`) and the admin
   `CodeBody::check` stop at the first broken field; the extractor reports all of them.
-- `chats/src/http/schemas.rs:151` `check_first` and the moderation, admin, notifications and
-  support `query.first` checks repeat the page bound of ENG-61 per module: one
+- The moderation, admin, notifications and support `query.first` checks (and, before it migrated,
+  `check_first` of chats) repeat the page bound of ENG-61 per module: one
   `range(min = 1, max = 100)` (50 for users `members` and support) on each query DTO.
 - `ids::valid` in `app/` and `infra/` (for example `chats/src/app/provider.rs:27`,
   `photos/src/app/delete_photo.rs:42`, `safety/src/app/report_user.rs:44`,

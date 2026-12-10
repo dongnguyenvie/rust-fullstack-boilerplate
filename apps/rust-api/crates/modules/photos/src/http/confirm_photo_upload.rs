@@ -3,29 +3,38 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{Photo, check_uuid, invalid};
+use super::schemas::Photo;
 use crate::app::{ConfirmPhotoUploadInput as ConfirmCase, UseCases};
+use crate::domain::{MAX_DIMENSION_PX, PHOTOS_MAX};
 
 // The body of `confirmPhotoUpload`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ConfirmPhotoUploadInput {
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     upload_id: String,
     #[schema(format = Int64, minimum = 1, maximum = 20000)]
+    #[validate(range(min = 1, max = 20000))]
     width: i64,
     #[schema(format = Int64, minimum = 1, maximum = 20000)]
+    #[validate(range(min = 1, max = 20000))]
     height: i64,
     /// Intended 0-based slot; later photos shift down. Omitted or too large means last, so
     /// parallel uploads keep their order
     #[serde(default)]
     #[schema(format = Int64, minimum = 0, maximum = 8, nullable = false)]
+    #[validate(range(min = 0, max = 8))]
     position: Option<i64>,
 }
+
+// The rules and the schema above spell the domain's bounds (`validator` takes literals).
+const _: () = assert!(MAX_DIMENSION_PX == 20000 && PHOTOS_MAX - 1 == 8);
 
 // The response of `confirmPhotoUpload`.
 #[derive(Debug, Serialize, ToSchema)]
@@ -42,30 +51,13 @@ pub struct PhotoOutput {
     summary = "Step 2: after the PUT, creates the photo at its slot. Idempotent",
     security(("memberBearer" = [])),
     request_body = ConfirmPhotoUploadInput,
-    responses((status = 200, description = "OK", body = PhotoOutput))
+    responses((status = 200, description = "OK", body = PhotoOutput), ValidationFailed)
 )]
 pub(super) async fn confirm_photo_upload(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<ConfirmPhotoUploadInput>,
+    Valid(Json(body)): Valid<Json<ConfirmPhotoUploadInput>>,
 ) -> HttpResult<Json<PhotoOutput>> {
-    check_uuid("body.uploadId", &body.upload_id)?;
-    for (name, v) in [("width", body.width), ("height", body.height)] {
-        if v < 1 {
-            return Err(invalid(&format!("body.{name}"), "expected number >= 1").into());
-        }
-        if v > 20000 {
-            return Err(invalid(&format!("body.{name}"), "expected number <= 20000").into());
-        }
-    }
-    if let Some(p) = body.position {
-        if p < 0 {
-            return Err(invalid("body.position", "expected number >= 0").into());
-        }
-        if p > 8 {
-            return Err(invalid("body.position", "expected number <= 8").into());
-        }
-    }
     let photo = cases
         .confirm_photo_upload(
             &member.user_id,

@@ -25,8 +25,11 @@ async-trait.workspace = true
 chrono.workspace = true
 sqlx.workspace = true
 tracing.workspace = true
+validator.workspace = true
+regex.workspace = true
 
 [dev-dependencies]
 rb_kernel_testkit = { path = "../../kernel/testkit" }
 rb_infra_cache = { path = "../../infra/cache", features = ["memory"] }
 tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true

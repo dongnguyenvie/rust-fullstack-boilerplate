@@ -1,7 +1,6 @@
 //! The objects several operations answer.
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::{AppError, FieldError};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -51,19 +50,5 @@ impl PhotosOutput {
         Self {
             data: rows.into_iter().map(Photo::from).collect(),
         }
-    }
-}
-
-/// A 422 on one field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
-
-/// Refuses a malformed `format: uuid` value.
-pub fn check_uuid(location: &str, value: &str) -> Result<(), AppError> {
-    if rb_kernel_core::ids::valid(value) {
-        Ok(())
-    } else {
-        Err(invalid(location, "expected string to be RFC 9562 UUID"))
     }
 }
