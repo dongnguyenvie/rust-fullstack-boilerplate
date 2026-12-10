@@ -59,8 +59,9 @@ const TESTKIT_MAY_USE = ['kernel', 'infra'];
 const PLATFORM = 'rb_kernel_platform';
 const PLATFORM_MAY_USE = ['kernel', 'infra'];
 
-// External crates a *_port may use besides kernel (ENG-583: DTOs and topics, no logic, no I/O).
-const PORT_EXTERNAL_ALLOWED = ['serde', 'serde_json', 'uuid', 'chrono', 'utoipa'];
+// External crates a *_port may use besides kernel (ENG-583: DTOs and topics, no logic, no I/O;
+// `validator` for the declared rules of a request DTO, ENG-604).
+const PORT_EXTERNAL_ALLOWED = ['serde', 'serde_json', 'uuid', 'chrono', 'utoipa', 'validator'];
 
 // Module src/ layout (ENG-582).
 const MODULE_LAYERS = ['domain', 'app', 'infra', 'http'];

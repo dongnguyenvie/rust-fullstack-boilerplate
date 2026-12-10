@@ -9,10 +9,15 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use crate::codes;
+use crate::enums::ValidationRule;
 
 /// Explains one failing field or value (the `errors` members of a problem body).
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct FieldError {
+    /// The rule the field broke (`@repo/core` `ValidationRule`); clients branch on it, with
+    /// `location`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<ValidationRule>,
     /// What is wrong.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
@@ -28,10 +33,27 @@ impl FieldError {
     /// A detail with a message and a location.
     pub fn new(location: impl Into<String>, message: impl Into<String>) -> Self {
         Self {
+            code: None,
             message: Some(message.into()),
             location: Some(location.into()),
             value: None,
         }
+    }
+
+    /// A detail with its rule code, location and message: what [`crate::validate`] builds.
+    pub fn rule(
+        location: impl Into<String>,
+        code: ValidationRule,
+        message: impl Into<String>,
+    ) -> Self {
+        Self::new(location, message).with_code(code)
+    }
+
+    /// Sets the rule code.
+    #[must_use]
+    pub fn with_code(mut self, code: ValidationRule) -> Self {
+        self.code = Some(code);
+        self
     }
 
     /// Attaches the offending value.

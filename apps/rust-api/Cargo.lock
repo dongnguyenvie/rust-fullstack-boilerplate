@@ -3735,8 +3735,10 @@ version = "0.0.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "regex",
  "serde",
  "serde_json",
+ "tokio",
  "uuid",
  "validator",
 ]
@@ -3770,6 +3772,7 @@ dependencies = [
  "tracing-subscriber",
  "utoipa",
  "utoipa-axum",
+ "validator",
 ]
 
 [[package]]
@@ -3932,8 +3935,10 @@ name = "rb_mod_auth_port"
 version = "0.0.0"
 dependencies = [
  "chrono",
+ "rb_kernel_core",
  "serde",
  "utoipa",
+ "validator",
 ]
 
 [[package]]
@@ -4292,9 +4297,11 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "unicode-normalization",
  "utoipa",
+ "validator",
  "zip",
 ]
 

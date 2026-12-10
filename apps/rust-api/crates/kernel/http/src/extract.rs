@@ -2,16 +2,22 @@
 //! [`axum::extract::Query`] and [`axum::extract::Path`] with the status axum picks and the
 //! transport code of that status: a body or parameter the schema refuses is 422 `VALIDATION_FAILED`
 //! (RB-1 Decisions), bad JSON syntax 400 `BAD_REQUEST`, a missing JSON content type 415, a body
-//! over the limit 413; the rejection text goes in `errors[0]` with its location.
+//! over the limit 413; the rejection text goes in `errors[0]` with its location and rule code
+//! (`TYPE`, `REQUIRED`, `ENUM`).
+//!
+//! [`Valid`] wraps one of them and then runs the DTO's `validator` rules (ENG-604): a broken rule
+//! is the same 422 with one `errors[]` member `{ code, location, message }` per rule.
 
 use axum::extract::path::ErrorKind;
 use axum::extract::rejection::{JsonRejection, PathRejection, QueryRejection};
 use axum::extract::{FromRequest, FromRequestParts, Request};
 use axum::http::request::Parts;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_core::{AppError, FieldError, problem};
+use rb_kernel_core::enums::ValidationRule;
+use rb_kernel_core::{AppError, FieldError, problem, validate};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
+use validator::Validate;
 
 use crate::error::HttpError;
 
@@ -78,6 +84,80 @@ where
     }
 }
 
+/// A [`Json`], [`Query`] or [`Path`] whose value passed its `validator` rules (ENG-604):
+/// `Valid(Json(body)): Valid<Json<UpdateThingInput>>`. A broken rule is 422 `VALIDATION_FAILED`
+/// located under `body`, `query` or `path`. Rules that need I/O run in the use case
+/// ([`rb_kernel_core::validate::Violations`]).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Valid<E>(pub E);
+
+/// A validated JSON body.
+pub type ValidJson<T> = Valid<Json<T>>;
+/// A validated query string.
+pub type ValidQuery<T> = Valid<Query<T>>;
+/// Validated path parameters.
+pub type ValidPath<T> = Valid<Path<T>>;
+
+/// Runs the `validator` rules of `v`, found in `place` (`body`, `query`, `path`): what [`Valid`]
+/// does, for a handler that must check something first (a rate limit that counts every attempt).
+pub fn validate_in<T: Validate>(place: &str, v: &T) -> Result<(), HttpError> {
+    v.validate()
+        .map_err(|e| HttpError(validate::problem(place, &e)))
+}
+
+impl<T, S> FromRequest<S> for Valid<Json<T>>
+where
+    T: DeserializeOwned + Validate,
+    S: Send + Sync,
+{
+    type Rejection = HttpError;
+
+    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let Json(v) = Json::<T>::from_request(req, state).await?;
+        validate_in("body", &v)?;
+        Ok(Self(Json(v)))
+    }
+}
+
+impl<T, S> FromRequestParts<S> for Valid<Query<T>>
+where
+    T: DeserializeOwned + Validate,
+    S: Send + Sync,
+{
+    type Rejection = HttpError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Query(v) = Query::<T>::from_request_parts(parts, state).await?;
+        validate_in("query", &v)?;
+        Ok(Self(Query(v)))
+    }
+}
+
+impl<T, S> FromRequestParts<S> for Valid<Path<T>>
+where
+    T: DeserializeOwned + Validate + Send,
+    S: Send + Sync,
+{
+    type Rejection = HttpError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &S) -> Result<Self, Self::Rejection> {
+        let Path(v) = Path::<T>::from_request_parts(parts, state).await?;
+        validate_in("path", &v)?;
+        Ok(Self(Path(v)))
+    }
+}
+
+/// The rule of a serde data error: a missing field, a value outside an enum, else a wrong type.
+fn serde_rule(text: &str) -> ValidationRule {
+    if text.contains("missing field `") {
+        ValidationRule::Required
+    } else if text.contains("unknown variant `") {
+        ValidationRule::Enum
+    } else {
+        ValidationRule::Type
+    }
+}
+
 fn json_rejection(e: &JsonRejection) -> HttpError {
     rejection(e.status().as_u16(), "body", e.body_text())
 }
@@ -133,8 +213,9 @@ fn enum_error(place: &str, name: Option<&str>, msg: &str) -> Option<HttpError> {
         Some(n) => format!("{place}.{n}"),
         None => place.to_owned(),
     };
-    let field = FieldError::new(
+    let field = FieldError::rule(
         location,
+        ValidationRule::Enum,
         format!("expected value to be one of {}", values.join(", ")),
     )
     .with_value(value);
@@ -144,18 +225,19 @@ fn enum_error(place: &str, name: Option<&str>, msg: &str) -> Option<HttpError> {
 }
 
 fn validation(location: &str, text: String) -> HttpError {
+    let rule = serde_rule(&text);
     HttpError(
         AppError::new(422, problem::transport_code(422), "validation failed")
-            .with_details([FieldError::new(location, text)]),
+            .with_details([FieldError::rule(location, rule, text)]),
     )
 }
 
 fn rejection(status: u16, location: &str, text: String) -> HttpError {
     let err = AppError::new(status, problem::transport_code(status), text.clone());
-    let err = if status < 500 {
-        err.with_details([FieldError::new(location, text)])
-    } else {
-        err
+    let err = match status {
+        422 => err.with_details([FieldError::rule(location, serde_rule(&text), text)]),
+        s if s < 500 => err.with_details([FieldError::new(location, text)]),
+        _ => err,
     };
     HttpError(err)
 }
@@ -178,6 +260,7 @@ mod tests {
                 "expected value to be one of TERMS, PRIVACY"
             );
             assert_eq!(body[0]["value"], "bogus");
+            assert_eq!(body[0]["code"], "ENUM");
         }
         assert!(enum_error("path", Some("x"), "invalid digit found in string").is_none());
     }
@@ -191,6 +274,7 @@ mod tests {
         assert_eq!(h["content-type"], "application/problem+json");
         assert_eq!(body["code"], "VALIDATION_FAILED");
         assert_eq!(body["errors"][0]["location"], "body");
+        assert_eq!(body["errors"][0]["code"], "TYPE");
         let (status, _, body) = json_of(call(&app, json_req("POST", "/v1/echo", "{}")).await).await;
         assert_eq!(
             (status.as_u16(), &body["code"]),
@@ -224,6 +308,62 @@ mod tests {
         let (status, _, body) = json_of(call(&app, json_req("POST", "/v1/echo", &big)).await).await;
         assert_eq!(status, 413);
         assert_eq!(body["code"], "PAYLOAD_TOO_LARGE");
+    }
+
+    #[tokio::test]
+    async fn valid_extractor_422_body() {
+        let app = app();
+        let (status, h, body) = json_of(
+            call(
+                &app,
+                json_req("POST", "/v1/valid", r#"{"firstName":"","age":0}"#),
+            )
+            .await,
+        )
+        .await;
+        assert_eq!(status, 422);
+        assert_eq!(h["content-type"], "application/problem+json");
+        assert_eq!(body["code"], "VALIDATION_FAILED");
+        assert_eq!(body["title"], "Unprocessable Entity");
+        assert_eq!(
+            body["errors"],
+            serde_json::json!([
+                {"code": "RANGE", "location": "body.age", "message": "expected number between 1 and 150"},
+                {"code": "LENGTH", "location": "body.firstName", "message": "expected length between 1 and 5"},
+            ])
+        );
+        let (status, _, body) = json_of(
+            call(
+                &app,
+                json_req("POST", "/v1/valid", r#"{"firstName":"Ann","age":30}"#),
+            )
+            .await,
+        )
+        .await;
+        assert_eq!((status.as_u16(), &body["firstName"]), (200, &"Ann".into()));
+
+        // a body that does not deserialise is refused before the rules, with its rule code
+        let (status, _, body) =
+            json_of(call(&app, json_req("POST", "/v1/valid", r#"{"age":30}"#)).await).await;
+        assert_eq!(status, 422);
+        assert_eq!(body["errors"][0]["code"], "REQUIRED");
+
+        let (status, _, body) = json_of(call(&app, get_req("/v1/vq?first=0")).await).await;
+        assert_eq!(status, 422);
+        assert_eq!(body["errors"][0]["location"], "query.first");
+        assert_eq!(body["errors"][0]["code"], "RANGE");
+        let (status, _, _) = json_of(call(&app, get_req("/v1/vq?first=5")).await).await;
+        assert_eq!(status, 200);
+
+        let (status, _, body) = json_of(call(&app, get_req("/v1/vp/nope")).await).await;
+        assert_eq!(status, 422);
+        assert_eq!(
+            body["errors"][0],
+            serde_json::json!({"code": "UUID", "location": "path.id", "message": "expected string to be RFC 9562 UUID"})
+        );
+        let id = rb_kernel_core::ids::new_string();
+        let (status, _, _) = json_of(call(&app, get_req(&format!("/v1/vp/{id}"))).await).await;
+        assert_eq!(status, 200);
     }
 
     #[tokio::test]

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json};
+use rb_kernel_http::{HttpResult, Json, Valid, ValidationFailed};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -25,14 +25,15 @@ pub struct ConfirmEmailChangeOutputBody {
     summary = "Confirm the new email",
     security(("memberBearer" = [])),
     request_body = ConfirmCodeInput,
-    responses((status = 200, description = "OK", body = ConfirmEmailChangeOutputBody))
+    responses((status = 200, description = "OK", body = ConfirmEmailChangeOutputBody), ValidationFailed)
 )]
 pub(super) async fn confirm_email_change(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
-    Json(body): Json<ConfirmCodeInput>,
+    Valid(Json(body)): Valid<Json<ConfirmCodeInput>>,
 ) -> HttpResult<Json<ConfirmEmailChangeOutputBody>> {
-    let code = body.checked()?;
-    let email = cases.confirm_email_change(&member.user_id, &code).await?;
+    let email = cases
+        .confirm_email_change(&member.user_id, &body.code)
+        .await?;
     Ok(Json(ConfirmEmailChangeOutputBody { email }))
 }

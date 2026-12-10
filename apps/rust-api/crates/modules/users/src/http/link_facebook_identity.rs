@@ -4,11 +4,12 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::FacebookTokenKind;
-use rb_kernel_http::{HttpResult, Json};
+use rb_kernel_http::{HttpResult, Json, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{ConsentedMember, IdentityOutputBody, invalid};
+use super::schemas::{ConsentedMember, IdentityOutputBody};
 use crate::app::UseCases;
 
 // The kind of a Facebook token.
@@ -30,14 +31,16 @@ impl From<LinkFacebookTokenKind> for FacebookTokenKind {
 }
 
 // A Graph access token or a Limited Login token with its nonce.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct LinkFacebookIdentityInput {
     #[schema(max_length = 4096)]
+    #[validate(length(max = 4096))]
     token: String,
     #[schema(inline)]
     kind: LinkFacebookTokenKind,
     #[schema(max_length = 128, nullable = false)]
+    #[validate(length(max = 128))]
     nonce: Option<String>,
 }
 
@@ -49,20 +52,14 @@ pub struct LinkFacebookIdentityInput {
     summary = "Link Facebook",
     security(("memberBearer" = [])),
     request_body = LinkFacebookIdentityInput,
-    responses((status = 200, description = "OK", body = IdentityOutputBody))
+    responses((status = 200, description = "OK", body = IdentityOutputBody), ValidationFailed)
 )]
 pub(super) async fn link_facebook_identity(
     State(cases): State<Arc<UseCases>>,
     member: ConsentedMember,
-    Json(body): Json<LinkFacebookIdentityInput>,
+    Valid(Json(body)): Valid<Json<LinkFacebookIdentityInput>>,
 ) -> HttpResult<Json<IdentityOutputBody>> {
     let nonce = body.nonce.unwrap_or_default();
-    if body.token.chars().count() > 4096 {
-        return Err(invalid("body.token", "expected length <= 4096").into());
-    }
-    if nonce.chars().count() > 128 {
-        return Err(invalid("body.nonce", "expected length <= 128").into());
-    }
     let i = cases
         .link_facebook_identity(&member.user_id, &body.token, body.kind.into(), &nonce)
         .await?;

@@ -1,15 +1,17 @@
-//! Shapes shared by several operations, the consent extractor and the manual validation.
+//! Shapes shared by several operations and the consent extractor. Request rules are declared on
+//! the DTOs and checked by `rb_kernel_http::Valid` (ENG-604).
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use axum::extract::FromRequestParts;
 use axum::http::request::Parts;
 use chrono::{DateTime, Utc};
-use rb_kernel_core::enums::Locale;
-use rb_kernel_core::{AppError, FieldError};
+use rb_kernel_core::enums::{Locale, ValidationRule};
 use rb_kernel_http::{HttpError, MemberAuth};
+use regex::Regex;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::{Validate, ValidationError};
 
 use crate::app::{
     ContactChangeRequest as ContactChange, Me, MemberIdentity as IdentityRow, MemberRow, UseCases,
@@ -32,11 +34,6 @@ impl FromRequestParts<Arc<UseCases>> for ConsentedMember {
         state.require_consent(&m.user_id).await?;
         Ok(Self { user_id: m.user_id })
     }
-}
-
-/// A 422 for one refused field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
 }
 
 // The onboarding status of an account.
@@ -201,26 +198,31 @@ impl From<ContactChange> for ContactChangeOutputBody {
     }
 }
 
+/// The 6-digit code, blanks around it allowed (the `pattern` of `ConfirmCodeInput.code`).
+static CONFIRM_CODE: LazyLock<Regex> = LazyLock::new(|| {
+    #[allow(clippy::expect_used)]
+    Regex::new(r"^\s*\d{6}\s*$").expect("a valid pattern")
+});
+
 // The 6-digit code.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct ConfirmCodeInput {
     #[schema(pattern = r"^\s*\d{6}\s*$")]
+    #[validate(regex(
+        path = *CONFIRM_CODE,
+        message = r"expected string to match pattern ^\s*\d{6}\s*$"
+    ))]
     pub code: String,
 }
 
-impl ConfirmCodeInput {
-    /// The code, or a 422 for a `pattern` mismatch.
-    pub fn checked(self) -> Result<String, AppError> {
-        let t = self.code.trim();
-        if t.len() == 6 && t.bytes().all(|b| b.is_ascii_digit()) {
-            Ok(self.code)
-        } else {
-            Err(invalid(
-                "body.code",
-                "expected string to match pattern ^\\s*\\d{6}\\s*$",
-            ))
-        }
+/// A country code of two letters, or empty (read as none): `LENGTH`.
+pub fn empty_or_two(s: &str) -> Result<(), ValidationError> {
+    if s.is_empty() || s.chars().count() == 2 {
+        Ok(())
+    } else {
+        Err(ValidationError::new(ValidationRule::Length.as_str())
+            .with_message("expected length 2".into()))
     }
 }
 

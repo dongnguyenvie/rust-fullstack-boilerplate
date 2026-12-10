@@ -11,9 +11,10 @@ use rb_kernel_core::{AppError, FieldError};
 use serde::Deserialize;
 use serde_json::Value;
 use tower::ServiceExt;
+use validator::Validate;
 
 use crate::router::{HttpSettings, ModuleRouter, build, no_deadline_paths};
-use crate::{HttpError, Json, OpenApiRouter, Path, Query, Readiness};
+use crate::{HttpError, Json, OpenApiRouter, Path, Query, Readiness, Valid};
 
 #[derive(Debug, Deserialize)]
 pub(crate) struct Echo {
@@ -25,6 +26,27 @@ pub(crate) struct Num {
     pub(crate) n: u32,
 }
 
+#[derive(Debug, Deserialize, Validate)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct Person {
+    #[validate(length(min = 1, max = 5))]
+    pub(crate) first_name: String,
+    #[validate(range(min = 1, max = 150))]
+    pub(crate) age: u8,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub(crate) struct Page {
+    #[validate(range(min = 1, max = 50))]
+    pub(crate) first: i64,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub(crate) struct ById {
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
+    pub(crate) id: String,
+}
+
 /// The module router the tests serve (mounted under `/v1`).
 pub(crate) fn module() -> ModuleRouter {
     OpenApiRouter::new()
@@ -32,6 +54,24 @@ pub(crate) fn module() -> ModuleRouter {
         .route(
             "/echo",
             post(|Json(e): Json<Echo>| async move { Json(serde_json::json!({ "name": e.name })) }),
+        )
+        .route(
+            "/valid",
+            post(|Valid(Json(p)): Valid<Json<Person>>| async move {
+                Json(serde_json::json!({ "firstName": p.first_name, "age": p.age }))
+            }),
+        )
+        .route(
+            "/vq",
+            get(|Valid(Query(q)): Valid<Query<Page>>| async move {
+                Json(serde_json::json!({ "first": q.first }))
+            }),
+        )
+        .route(
+            "/vp/{id}",
+            get(|Valid(Path(p)): Valid<Path<ById>>| async move {
+                Json(serde_json::json!({ "id": p.id }))
+            }),
         )
         .route(
             "/q",

@@ -29,7 +29,7 @@ apps/rust-api/
 | `rb_kernel_core` | `AppError`, `codes`, problem+json, ids (UUID v7), `paging`, `Clock`, validation, `enums` |
 | `rb_kernel_config` | `Config`, read once from env (ENG-591) |
 | `rb_kernel_db` | `Db` pool, `Tx`, `Conn`, `in_tx` (ENG-586) |
-| `rb_kernel_http` | axum helpers, extractors, middleware, OpenAPI assembly, `ModuleRouter` |
+| `rb_kernel_http` | axum helpers, extractors (`Valid<…>`, `Sometimes<T>`), middleware, OpenAPI assembly, `ModuleRouter` |
 | `rb_kernel_platform` | `Deps` and the `Module` trait |
 | `rb_kernel_testkit` | per-test database, HTTP test client, builders, fakes, test clock (a `[dev-dependencies]` entry only; see *Testing*) |
 
@@ -108,8 +108,11 @@ Every client-visible refusal is `rb_kernel_core::AppError` built by a constructo
 `domain/errors.rs` over the shared `codes` (the same strings as `@repo/core` `ErrorCode`, checked by
 `check:enums`). The body is the `Problem` shape (`title` is the HTTP status text, `code` is what
 clients branch on, field details under `errors`, code-specific members under `extra`). A request the
-schema refuses is 422 `VALIDATION_FAILED`; anything unexpected is 500 `INTERNAL` with the request
-id.
+schema or the DTO's rules refuse is 422 `VALIDATION_FAILED` with one `errors[]` member
+`{ code, location, message }` per broken rule (ENG-604: `#[derive(Validate)]` on the DTO,
+`Valid<Json<T>>` in the handler, `Violations` in the use case; the pattern is in
+[`code-standards.md`](code-standards.md) *Request validation*); anything unexpected is 500
+`INTERNAL` with the request id.
 
 ## Jobs and events (ENG-588, ENG-589)
 
