@@ -11,7 +11,7 @@
 //!   bound after the modules are built.
 //! - [`context`]: [`RequestContext`] (request id, client IP, user agent) and its middleware.
 //! - [`middleware`]: access log, request deadline, panic catch, CORS, the 404 / 405 fallbacks.
-//! - [`health`]: `/healthz` (in the contract) and `/readyz` ([`Readiness`], outside it).
+//! - [`health`]: `/healthz` and `/up` (in the contract) and `/readyz` ([`Readiness`], outside it).
 //! - [`openapi`]: the base document (info, security schemes, `Problem`) and its assembly.
 //! - [`router`]: [`build`] (module routers under `/v1` plus the probes and the middleware stack).
 //! - [`server`]: [`serve`] with the HTTP steps of the ENG-575 shutdown, and [`shutdown_signal`].

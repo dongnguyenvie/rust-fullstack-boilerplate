@@ -1,7 +1,8 @@
-//! The probes, outside `/v1` (ENG-58, ENG-575, ENG-599): `/healthz` is liveness and in the contract
-//! (operation `healthz`, tag `health`); `/readyz` is readiness, a plain route outside the contract:
-//! 200 when every [`ReadyCheck`] answers within a second, 503 otherwise and from the moment the
-//! shutdown starts.
+//! The probes, outside `/v1` (ENG-58, ENG-599): `/healthz` is liveness and in the contract
+//! (operation `healthz`, tag `health`); `/up` is the same answer for hosts that probe that path
+//! (operation `up`), and with `?deep=1` it also pings the database; `/readyz` is readiness, a plain
+//! route outside the contract: 200 when every [`ReadyCheck`] answers within a second, 503 otherwise
+//! and from the moment the shutdown starts.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -9,16 +10,16 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use axum::Router;
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use axum::{Extension, Router};
 use rb_kernel_core::{AppError, codes};
 use serde::{Deserialize, Serialize};
-use utoipa::ToSchema;
+use utoipa::{IntoParams, ToSchema};
 
 use crate::error::quiet_problem_response;
-use crate::extract::Json;
+use crate::extract::{Json, Query};
 
 // The liveness body (a plain comment: the component has no description).
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -45,12 +46,46 @@ pub async fn healthz() -> Json<HealthzResponse> {
     })
 }
 
+#[derive(Debug, Deserialize, IntoParams)]
+#[into_params(parameter_in = Query)]
+pub struct UpParams {
+    /// `1` or `true` also pings the database
+    deep: Option<String>,
+}
+
+/// Health check: liveness, plus a database ping with `deep=1`.
+#[utoipa::path(
+    get,
+    path = "/up",
+    operation_id = "up",
+    tag = "health",
+    summary = "Health check",
+    params(UpParams),
+    responses((status = 200, description = "OK", body = HealthzResponse))
+)]
+pub async fn up(Extension(rd): Extension<Readiness>, Query(params): Query<UpParams>) -> Response {
+    if matches!(params.deep.as_deref(), Some("1" | "true"))
+        && let Err(err) = rd.check_one(DATABASE_CHECK).await
+    {
+        tracing::warn!(err = %err, "database down");
+        return quiet_problem_response(&AppError::new(
+            503,
+            codes::TEMPORARILY_UNAVAILABLE,
+            "database unavailable",
+        ));
+    }
+    healthz().await.into_response()
+}
+
 /// What one ping returns: `Err` with the reason when the dependency does not answer.
 pub type CheckFuture<'a> = Pin<Box<dyn Future<Output = Result<(), String>> + Send + 'a>>;
 
+/// The [`ReadyCheck::name`] of the database, the one `/up?deep=1` pings.
+pub const DATABASE_CHECK: &str = "db";
+
 /// A dependency `/readyz` pings (the database, the cache); `rb_app` adapts each component to it.
 pub trait ReadyCheck: Send + Sync {
-    /// Name in the log line (`database`, `cache`).
+    /// Name in the log line (`db`, `cache`).
     fn name(&self) -> &'static str;
     /// One ping; a cache miss is an answer, only an error is not ready.
     fn ping(&self) -> CheckFuture<'_>;
@@ -113,10 +148,8 @@ impl Readiness {
     pub async fn check(&self) -> Result<(), String> {
         let mut errs = Vec::new();
         for c in &self.inner.checks {
-            match tokio::time::timeout(READY_CHECK_TIMEOUT, c.ping()).await {
-                Ok(Ok(())) => {}
-                Ok(Err(e)) => errs.push(format!("{}: {e}", c.name())),
-                Err(_) => errs.push(format!("{}: no answer within 1s", c.name())),
+            if let Err(e) = ping(c.as_ref()).await {
+                errs.push(e);
             }
         }
         if errs.is_empty() {
@@ -126,11 +159,28 @@ impl Readiness {
         }
     }
 
+    /// Pings the check called `name` within a second; ok when there is none.
+    async fn check_one(&self, name: &str) -> Result<(), String> {
+        match self.inner.checks.iter().find(|c| c.name() == name) {
+            Some(c) => ping(c.as_ref()).await,
+            None => Ok(()),
+        }
+    }
+
     /// `GET /readyz`.
     pub(crate) fn router(&self) -> Router {
         Router::new()
             .route("/readyz", get(readyz))
             .with_state(self.clone())
+    }
+}
+
+/// One bounded ping; the error names the check.
+async fn ping(c: &dyn ReadyCheck) -> Result<(), String> {
+    match tokio::time::timeout(READY_CHECK_TIMEOUT, c.ping()).await {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(e)) => Err(format!("{}: {e}", c.name())),
+        Err(_) => Err(format!("{}: no answer within 1s", c.name())),
     }
 }
 
@@ -206,6 +256,27 @@ mod tests {
         let (status, _, body) = json_of(call(&app(), get_req("/healthz")).await).await;
         assert_eq!(status, 200);
         assert_eq!(body, serde_json::json!({ "status": "ok" }));
+    }
+
+    #[tokio::test]
+    async fn up_shallow_and_deep() {
+        let (db, db_ok) = check("db", true, false);
+        let (cache, _) = check("cache", false, false);
+        let app = app_with(&settings(), &Readiness::new(vec![db, cache]));
+        // `deep` pings the database only: the cache being down does not matter.
+        for path in ["/up", "/up?deep=1", "/up?deep=true"] {
+            let (status, _, body) = json_of(call(&app, get_req(path)).await).await;
+            assert_eq!(status, 200, "{path}");
+            assert_eq!(body, serde_json::json!({ "status": "ok" }));
+        }
+
+        db_ok.store(false, Ordering::SeqCst);
+        assert_eq!(call(&app, get_req("/up")).await.status(), 200);
+        assert_eq!(call(&app, get_req("/up?deep=0")).await.status(), 200);
+        let (status, h, body) = json_of(call(&app, get_req("/up?deep=1")).await).await;
+        assert_eq!(status, 503);
+        assert_eq!(h["content-type"], "application/problem+json");
+        assert_eq!(body["code"], "TEMPORARILY_UNAVAILABLE");
     }
 
     #[tokio::test(start_paused = true)]

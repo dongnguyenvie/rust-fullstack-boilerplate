@@ -4,11 +4,11 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::Router;
 use axum::extract::DefaultBodyLimit;
 use axum::http::{HeaderValue, header};
 use axum::response::IntoResponse;
 use axum::routing::get;
+use axum::{Extension, Router};
 use tower::ServiceBuilder;
 use tower_http::catch_panic::CatchPanicLayer;
 use utoipa::openapi::OpenApi;
@@ -70,7 +70,7 @@ impl HttpSettings {
     }
 }
 
-/// The contract alone: the base document, `/healthz` and every module under `/v1`, with the
+/// The contract alone: the base document, `/healthz`, `/up` and every module under `/v1`, with the
 /// default problem responses. No database, no network (`rb_bin_cli openapi`).
 pub fn document(modules: Vec<ModuleRouter>) -> OpenApi {
     let (_, doc) = assemble(modules).split_for_parts();
@@ -83,6 +83,7 @@ fn assemble(modules: Vec<ModuleRouter>) -> ModuleRouter {
         .fold(OpenApiRouter::new(), OpenApiRouter::merge);
     OpenApiRouter::with_openapi(openapi::base())
         .routes(routes!(health::healthz))
+        .routes(routes!(health::up))
         .nest(BASE_PATH, v1)
 }
 
@@ -102,6 +103,7 @@ pub fn build(
     let doc = finish(doc);
 
     let mut router = router
+        .layer(Extension(readiness.clone()))
         .merge(readiness.router())
         .fallback(mw::not_found)
         .method_not_allowed_fallback(mw::method_not_allowed);
@@ -217,6 +219,8 @@ mod tests {
         assert_eq!(status, 404);
         assert_eq!(body["code"], "NOT_FOUND");
         assert!(doc.paths.paths.contains_key("/healthz"));
+        assert_eq!(call(&app, get_req("/up")).await.status(), 200);
+        assert!(doc.paths.paths.contains_key("/up"));
         assert!(
             !doc.paths.paths.contains_key("/readyz"),
             "/readyz is outside the contract"
