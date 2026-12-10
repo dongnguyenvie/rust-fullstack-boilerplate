@@ -5,7 +5,9 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, ValidationFailed, validate_in,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -54,9 +56,10 @@ pub struct PageBanEntryBody {
 pub(super) async fn admin_ban_entries(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminBanEntriesQuery>>,
+    Query(q): Query<AdminBanEntriesQuery>,
 ) -> HttpResult<Json<PageBanEntryBody>> {
     cases.require(&admin, PermissionKey::BanListRead)?;
+    validate_in("query", &q)?;
     let page = cases
         .admin_ban_entries(PageInput {
             first: q.first,

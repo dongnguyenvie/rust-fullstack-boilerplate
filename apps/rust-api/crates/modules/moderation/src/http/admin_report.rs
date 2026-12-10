@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
@@ -36,9 +38,10 @@ pub(super) async fn admin_report(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminReportPath>>,
+    Path(path): Path<AdminReportPath>,
 ) -> HttpResult<Json<ReportOutputBody>> {
     cases.require(&admin, PermissionKey::ReportRead)?;
+    validate_in("path", &path)?;
     let can_evidence = cases.require(&admin, PermissionKey::EvidenceRead).is_ok();
     let detail = cases
         .admin_report(&admin.admin_id, &path.id, can_evidence, &meta(&ctx))

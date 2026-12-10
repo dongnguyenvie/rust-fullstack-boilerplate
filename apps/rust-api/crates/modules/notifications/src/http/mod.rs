@@ -13,6 +13,8 @@ mod admin_test_send_campaign;
 mod admin_update_campaign;
 mod marketing_email_consent;
 mod notification_preferences;
+#[cfg(test)]
+mod permission_tests;
 mod register_push_token;
 mod schemas;
 mod set_marketing_email_opt_in;

@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, Valid, ValidationFailed};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, ValidationFailed, validate_in};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
@@ -35,9 +35,10 @@ pub struct AdminModerationActionsPath {
 pub(super) async fn admin_moderation_actions(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Path(path)): Valid<Path<AdminModerationActionsPath>>,
+    Path(path): Path<AdminModerationActionsPath>,
 ) -> HttpResult<Json<ActionsOutputBody>> {
     cases.require(&admin, PermissionKey::UserRead)?;
+    validate_in("path", &path)?;
     let rows = cases.admin_moderation_actions(&path.user_id).await?;
     Ok(Json(ActionsOutputBody {
         actions: rows.into_iter().map(Into::into).collect(),

@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -47,10 +49,12 @@ pub(super) async fn admin_remove_ban_entry(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminRemoveBanEntryPath>>,
-    Valid(Json(body)): Valid<Json<AdminRemoveBanEntryInputBody>>,
+    Path(path): Path<AdminRemoveBanEntryPath>,
+    Json(body): Json<AdminRemoveBanEntryInputBody>,
 ) -> HttpResult<Json<ModerationOkOutputBody>> {
     cases.require(&admin, PermissionKey::BanListWrite)?;
+    validate_in("path", &path)?;
+    validate_in("body", &body)?;
     cases
         .admin_remove_ban_entry(&admin.admin_id, &path.id, &body.note, &meta(&ctx))
         .await?;

@@ -6,7 +6,7 @@ use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
 use rb_kernel_http::{
-    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, Valid, ValidationFailed,
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, ValidationFailed, validate_in,
 };
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
@@ -56,7 +56,7 @@ pub(super) async fn admin_campaigns(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Query(q)): Valid<Query<AdminCampaignsQuery>>,
+    Query(q): Query<AdminCampaignsQuery>,
 ) -> HttpResult<Json<PageCampaign>> {
     cases
         .permit(
@@ -70,6 +70,7 @@ pub(super) async fn admin_campaigns(
             },
         )
         .await?;
+    validate_in("query", &q)?;
     let page = cases
         .admin_campaigns(PageInput {
             first: q.first,

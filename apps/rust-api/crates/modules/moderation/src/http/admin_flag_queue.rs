@@ -5,7 +5,9 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, ValidationFailed, validate_in,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -65,9 +67,10 @@ pub struct PageFlagItemBody {
 pub(super) async fn admin_flag_queue(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Query(q)): Valid<Query<AdminFlagQueueQuery>>,
+    Query(q): Query<AdminFlagQueueQuery>,
 ) -> HttpResult<Json<PageFlagItemBody>> {
     cases.require(&admin, PermissionKey::FlagReview)?;
+    validate_in("query", &q)?;
     let page = cases
         .admin_flag_queue(
             q.r#type.map_or("", FlagTypeChoice::as_str),

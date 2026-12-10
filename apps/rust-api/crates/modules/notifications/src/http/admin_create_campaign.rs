@@ -5,7 +5,7 @@ use std::sync::Arc;
 use axum::extract::State;
 use axum::http::StatusCode;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, ValidationFailed, validate_in};
 
 use super::schemas::{AdminCampaignOutputBody, CampaignContent};
 use crate::app::{AdminMeta, UseCases};
@@ -24,7 +24,7 @@ pub(super) async fn admin_create_campaign(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Json(body)): Valid<Json<CampaignContent>>,
+    Json(body): Json<CampaignContent>,
 ) -> HttpResult<(StatusCode, Json<AdminCampaignOutputBody>)> {
     let meta = AdminMeta {
         ip: ctx.client.ip,
@@ -39,6 +39,7 @@ pub(super) async fn admin_create_campaign(
             &meta,
         )
         .await?;
+    validate_in("body", &body)?;
     let content = body.into_domain();
     let view = cases
         .admin_create_campaign(&admin.admin_id, content, meta)

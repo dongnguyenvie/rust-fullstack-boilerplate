@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Valid, ValidationFailed};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, ValidationFailed, validate_in};
 
 use super::queue_schemas::{ClaimInputBody, ClaimOutputBody};
 use crate::app::UseCases;
@@ -22,9 +22,10 @@ use crate::app::UseCases;
 pub(super) async fn admin_claim_queue_item(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Valid(Json(body)): Valid<Json<ClaimInputBody>>,
+    Json(body): Json<ClaimInputBody>,
 ) -> HttpResult<Json<ClaimOutputBody>> {
     cases.require(&admin, PermissionKey::ReportResolve)?;
+    validate_in("body", &body)?;
     let claim = cases
         .admin_claim_queue_item(&admin.admin_id, body.r#type.as_str(), &body.id)
         .await?;

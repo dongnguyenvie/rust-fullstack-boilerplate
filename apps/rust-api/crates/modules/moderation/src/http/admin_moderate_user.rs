@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::{ModerationActionType, PermissionKey};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -58,8 +60,8 @@ pub(super) async fn admin_moderate_user(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminModerateUserPath>>,
-    Valid(Json(body)): Valid<Json<AdminModerateUserInputBody>>,
+    Path(path): Path<AdminModerateUserPath>,
+    Json(body): Json<AdminModerateUserInputBody>,
 ) -> HttpResult<Json<ActionOutputBody>> {
     let kind: ModerationActionType = body.r#type.into();
     cases.require(
@@ -71,6 +73,8 @@ pub(super) async fn admin_moderate_user(
             ModerationActionType::Restore => PermissionKey::UserRestore,
         },
     )?;
+    validate_in("path", &path)?;
+    validate_in("body", &body)?;
     let action = cases
         .admin_moderate_user(
             &admin.admin_id,

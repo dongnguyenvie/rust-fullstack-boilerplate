@@ -3,8 +3,12 @@
 use std::sync::Arc;
 
 use axum::extract::State;
+use rb_kernel_core::AppError;
 use rb_kernel_core::enums::{ModerationActionType, PermissionKey, ReportDecision};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_core::validate::Violations;
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -40,7 +44,6 @@ pub struct AdminResolveReportInputBody {
     note: String,
     #[serde(default)]
     #[schema(nullable = false)]
-    #[validate(nested)]
     action: Option<SanctionInputBody>,
 }
 
@@ -51,6 +54,23 @@ fn sanction_permission(kind: ModerationActionType) -> PermissionKey {
         ModerationActionType::Ban => PermissionKey::UserBan,
         ModerationActionType::Restore => PermissionKey::UserRestore,
     }
+}
+
+/// The rules of the body and of the sanction it carries, reported together.
+fn check_body(
+    body: &AdminResolveReportInputBody,
+    sanction: Option<&SanctionInputBody>,
+) -> Result<(), AppError> {
+    let mut v = Violations::new();
+    if let Err(e) = body.validate() {
+        v.extend("body", &e);
+    }
+    if let Some(a) = sanction
+        && let Err(e) = a.validate()
+    {
+        v.extend("body.action", &e);
+    }
+    v.into_result()
 }
 
 #[utoipa::path(
@@ -68,22 +88,26 @@ pub(super) async fn admin_resolve_report(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminResolveReportPath>>,
-    Valid(Json(body)): Valid<Json<AdminResolveReportInputBody>>,
+    Path(path): Path<AdminResolveReportPath>,
+    Json(body): Json<AdminResolveReportInputBody>,
 ) -> HttpResult<Json<ReportItemOutputBody>> {
     cases.require(&admin, PermissionKey::ReportResolve)?;
     let decision: ReportDecision = body.decision.into();
-    let mut action = None;
-    if decision == ReportDecision::Action
-        && let Some(a) = body.action
-    {
+    // Only an ACTION decision carries a sanction: any other ignores `action`, its rules too.
+    let sanction = body
+        .action
+        .as_ref()
+        .filter(|_| decision == ReportDecision::Action);
+    if let Some(a) = sanction {
         cases.require(&admin, sanction_permission(a.kind()))?;
-        action = Some(SanctionInput {
-            kind: a.kind(),
-            reason: a.reason,
-            days: a.days,
-        });
     }
+    validate_in("path", &path)?;
+    check_body(&body, sanction)?;
+    let action = sanction.map(|a| SanctionInput {
+        kind: a.kind(),
+        reason: a.reason.clone(),
+        days: a.days,
+    });
     let item = cases
         .admin_resolve_report(
             &admin.admin_id,

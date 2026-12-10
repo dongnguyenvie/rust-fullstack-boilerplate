@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 use validator::Validate;
@@ -36,9 +38,10 @@ pub(super) async fn admin_dismiss_flag(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminDismissFlagPath>>,
+    Path(path): Path<AdminDismissFlagPath>,
 ) -> HttpResult<Json<FlagOutputBody>> {
     cases.require(&admin, PermissionKey::FlagReview)?;
+    validate_in("path", &path)?;
     let flag = cases
         .admin_dismiss_flag(&admin.admin_id, &path.id, &meta(&ctx))
         .await?;

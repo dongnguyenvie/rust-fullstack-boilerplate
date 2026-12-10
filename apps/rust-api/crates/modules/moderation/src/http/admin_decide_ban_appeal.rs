@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
 use validator::Validate;
@@ -58,14 +60,16 @@ pub(super) async fn admin_decide_ban_appeal(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Valid(Path(path)): Valid<Path<AdminDecideBanAppealPath>>,
-    Valid(Json(body)): Valid<Json<AdminDecideBanAppealInputBody>>,
+    Path(path): Path<AdminDecideBanAppealPath>,
+    Json(body): Json<AdminDecideBanAppealInputBody>,
 ) -> HttpResult<Json<AppealOutputBody>> {
     cases.require(&admin, PermissionKey::ReportResolve)?;
     let overturn = matches!(body.decision, DecisionChoice::Overturn);
     if overturn {
         cases.require(&admin, PermissionKey::UserRestore)?;
     }
+    validate_in("path", &path)?;
+    validate_in("body", &body)?;
     let item = cases
         .admin_decide_ban_appeal(&admin.admin_id, &path.id, overturn, &body.note, &meta(&ctx))
         .await?;

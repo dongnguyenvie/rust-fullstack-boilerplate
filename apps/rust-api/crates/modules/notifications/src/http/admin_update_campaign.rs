@@ -6,7 +6,9 @@ use super::schemas::{AdminCampaignOutputBody, CampaignContent};
 use crate::app::{AdminMeta, UseCases};
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, Path, RequestContext, ValidationFailed, validate_in,
+};
 use serde::Deserialize;
 use utoipa::IntoParams;
 
@@ -34,7 +36,7 @@ pub(super) async fn admin_update_campaign(
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
     Path(path): Path<AdminUpdateCampaignPath>,
-    Valid(Json(body)): Valid<Json<CampaignContent>>,
+    Json(body): Json<CampaignContent>,
 ) -> HttpResult<Json<AdminCampaignOutputBody>> {
     let meta = AdminMeta {
         ip: ctx.client.ip,
@@ -49,6 +51,7 @@ pub(super) async fn admin_update_campaign(
             &meta,
         )
         .await?;
+    validate_in("body", &body)?;
     let content = body.into_domain();
     let view = cases
         .admin_update_campaign(&admin.admin_id, &path.id, content, meta)

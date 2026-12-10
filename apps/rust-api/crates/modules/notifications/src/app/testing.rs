@@ -266,11 +266,10 @@ impl Harness {
     }
 
     pub fn offline_with(m: Marketing) -> Self {
-        let db = Db::connect_lazy(&rb_kernel_db::DbOptions::new(
-            "postgres://u:p@127.0.0.1:1/none",
-        ))
-        .unwrap();
-        Self::build(db, m)
+        let mut opts = rb_kernel_db::DbOptions::new("postgres://u:p@127.0.0.1:1/none");
+        // A best-effort write (the audit row of a denial) gives up at once.
+        opts.acquire_timeout = std::time::Duration::from_millis(100);
+        Self::build(Db::connect_lazy(&opts).unwrap(), m)
     }
 
     fn build(db: Db, marketing: Marketing) -> Self {

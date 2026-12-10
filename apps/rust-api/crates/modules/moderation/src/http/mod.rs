@@ -19,6 +19,8 @@ mod admin_report;
 mod admin_report_queue;
 mod admin_resolve_report;
 mod my_moderation_notices;
+#[cfg(test)]
+mod permission_tests;
 mod queue_schemas;
 mod schemas;
 pub(crate) mod sections;

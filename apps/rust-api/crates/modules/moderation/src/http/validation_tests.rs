@@ -212,20 +212,15 @@ async fn sanctions_422() {
     );
 }
 
+/// `action` is not among the body's own rules: the handler judges it for an ACTION decision
+/// (`permission_tests`).
 #[tokio::test]
-async fn resolve_report_nested_action_422() {
-    let body = json!({
-        "decision": "ACTION",
-        "note": "n".repeat(2001),
-        "action": { "type": "WARN", "reason": "r".repeat(65) },
-    });
+async fn resolve_report_422() {
+    let body = json!({ "decision": "ACTION", "note": "n".repeat(2001) });
     let e = errors("POST", "/resolve", Some(body)).await;
     assert_eq!(
         e,
-        json!([
-            err("LENGTH", "body.action.reason", "expected length <= 64"),
-            err("LENGTH", "body.note", "expected length <= 2000"),
-        ])
+        json!([err("LENGTH", "body.note", "expected length <= 2000")])
     );
 }
 
