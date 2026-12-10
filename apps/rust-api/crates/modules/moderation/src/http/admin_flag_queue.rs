@@ -5,23 +5,22 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::queue_schemas::{FlagItemBody, FlagTypeChoice};
-use super::schemas::invalid;
 use crate::app::UseCases;
 
-const FIRST_MAX: i64 = 100;
-
 // The query of `adminFlagQueue`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminFlagQueueQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -61,17 +60,14 @@ pub struct PageFlagItemBody {
     summary = "Unresolved automatic flags, urgent first (MOD-39)",
     security(("adminBearer" = [])),
     params(AdminFlagQueueQuery),
-    responses((status = 200, description = "OK", body = PageFlagItemBody))
+    responses((status = 200, description = "OK", body = PageFlagItemBody), ValidationFailed)
 )]
 pub(super) async fn admin_flag_queue(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Query(q): Query<AdminFlagQueueQuery>,
+    Valid(Query(q)): Valid<Query<AdminFlagQueueQuery>>,
 ) -> HttpResult<Json<PageFlagItemBody>> {
     cases.require(&admin, PermissionKey::FlagReview)?;
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 100").into());
-    }
     let page = cases
         .admin_flag_queue(
             q.r#type.map_or("", FlagTypeChoice::as_str),

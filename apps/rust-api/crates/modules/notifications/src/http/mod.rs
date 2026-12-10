@@ -19,6 +19,8 @@ mod set_marketing_email_opt_in;
 mod unregister_push_token;
 mod unsubscribe_marketing_email;
 mod update_notification_preferences;
+#[cfg(test)]
+mod validation_tests;
 mod webhooks;
 
 use std::sync::Arc;

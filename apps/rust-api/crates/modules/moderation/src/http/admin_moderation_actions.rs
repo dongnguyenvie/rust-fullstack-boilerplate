@@ -4,20 +4,21 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
-use super::schemas::{ActionsOutputBody, invalid};
+use super::schemas::ActionsOutputBody;
 use crate::app::UseCases;
 
 // The path of `adminModerationActions`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminModerationActionsPath {
     #[serde(rename = "userId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     user_id: String,
 }
 
@@ -29,17 +30,14 @@ pub struct AdminModerationActionsPath {
     summary = "A member's action history, newest first",
     params(AdminModerationActionsPath),
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = ActionsOutputBody))
+    responses((status = 200, description = "OK", body = ActionsOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_moderation_actions(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Path(path): Path<AdminModerationActionsPath>,
+    Valid(Path(path)): Valid<Path<AdminModerationActionsPath>>,
 ) -> HttpResult<Json<ActionsOutputBody>> {
     cases.require(&admin, PermissionKey::UserRead)?;
-    if !ids::valid(&path.user_id) {
-        return Err(invalid("path.userId", "expected string to be RFC 9562 UUID").into());
-    }
     let rows = cases.admin_moderation_actions(&path.user_id).await?;
     Ok(Json(ActionsOutputBody {
         actions: rows.into_iter().map(Into::into).collect(),

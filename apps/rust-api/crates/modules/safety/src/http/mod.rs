@@ -7,6 +7,8 @@ mod report_user;
 mod schemas;
 #[cfg(test)]
 pub(crate) mod testcall;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

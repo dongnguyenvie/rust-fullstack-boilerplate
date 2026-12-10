@@ -3,20 +3,23 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SubscriptionBody, check_len, validated};
+use super::schemas::SubscriptionBody;
 use crate::app::UseCases;
 
 // The body of `verifyPlayPurchase`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VerifyPlayPurchaseInput {
     #[schema(min_length = 1, max_length = 200)]
+    #[validate(length(min = 1, max = 200))]
     product_id: String,
     #[schema(min_length = 1, max_length = 4000)]
+    #[validate(length(min = 1, max = 4000))]
     purchase_token: String,
 }
 
@@ -28,17 +31,13 @@ pub struct VerifyPlayPurchaseInput {
     summary = "Verify, bind and acknowledge a Google Play subscription (SUB-7); the app finishes the purchase after this",
     security(("memberBearer" = [])),
     request_body = VerifyPlayPurchaseInput,
-    responses((status = 200, description = "OK", body = SubscriptionBody))
+    responses((status = 200, description = "OK", body = SubscriptionBody), ValidationFailed)
 )]
 pub(super) async fn verify_play_purchase(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<VerifyPlayPurchaseInput>,
+    Valid(Json(body)): Valid<Json<VerifyPlayPurchaseInput>>,
 ) -> HttpResult<Json<SubscriptionBody>> {
-    let mut errs = Vec::new();
-    check_len(&mut errs, "body.productId", &body.product_id, 200);
-    check_len(&mut errs, "body.purchaseToken", &body.purchase_token, 4000);
-    validated(errs)?;
     let s = cases
         .verify_play_purchase(&member.user_id, &body.product_id, &body.purchase_token)
         .await?;

@@ -4,19 +4,20 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{AppealOutputBody, invalid, meta};
+use super::schemas::{AppealOutputBody, meta};
 use crate::app::UseCases;
 
 // The path of `adminDecideBanAppeal`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminDecideBanAppealPath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -30,7 +31,7 @@ pub enum DecisionChoice {
 }
 
 // The body of `adminDecideBanAppeal`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = DecideBanAppealInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminDecideBanAppealInputBody {
@@ -38,6 +39,7 @@ pub struct AdminDecideBanAppealInputBody {
     decision: DecisionChoice,
     /// At least 10 characters, internal
     #[schema(max_length = 2000)]
+    #[validate(length(max = 2000))]
     note: String,
 }
 
@@ -50,25 +52,19 @@ pub struct AdminDecideBanAppealInputBody {
     params(AdminDecideBanAppealPath),
     request_body = AdminDecideBanAppealInputBody,
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = AppealOutputBody))
+    responses((status = 200, description = "OK", body = AppealOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_decide_ban_appeal(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Path(path): Path<AdminDecideBanAppealPath>,
-    Json(body): Json<AdminDecideBanAppealInputBody>,
+    Valid(Path(path)): Valid<Path<AdminDecideBanAppealPath>>,
+    Valid(Json(body)): Valid<Json<AdminDecideBanAppealInputBody>>,
 ) -> HttpResult<Json<AppealOutputBody>> {
     cases.require(&admin, PermissionKey::ReportResolve)?;
     let overturn = matches!(body.decision, DecisionChoice::Overturn);
     if overturn {
         cases.require(&admin, PermissionKey::UserRestore)?;
-    }
-    if !ids::valid(&path.id) {
-        return Err(invalid("path.id", "expected string to be RFC 9562 UUID").into());
-    }
-    if body.note.chars().count() > 2000 {
-        return Err(invalid("body.note", "expected length <= 2000").into());
     }
     let item = cases
         .admin_decide_ban_appeal(&admin.admin_id, &path.id, overturn, &body.note, &meta(&ctx))

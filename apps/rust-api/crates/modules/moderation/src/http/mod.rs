@@ -25,6 +25,8 @@ pub(crate) mod sections;
 mod submit_ban_appeal;
 #[cfg(test)]
 pub(crate) mod testcall;
+#[cfg(test)]
+mod validation_tests;
 
 use std::sync::Arc;
 

@@ -1,7 +1,6 @@
 //! The DTOs the operations share.
 
 use chrono::{DateTime, Utc};
-use rb_kernel_core::{AppError, FieldError};
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -51,27 +50,5 @@ impl SubscriptionBody {
                 source: s.source,
             },
         }
-    }
-}
-
-/// Pushes the length errors of a `minLength: 1` / `maxLength: max` string.
-pub fn check_len(errs: &mut Vec<FieldError>, location: &str, v: &str, max: usize) {
-    let n = v.chars().count();
-    if n < 1 {
-        errs.push(FieldError::new(location, "expected length >= 1"));
-    } else if n > max {
-        errs.push(FieldError::new(
-            location,
-            format!("expected length <= {max}"),
-        ));
-    }
-}
-
-/// The validation problem of `errs`, if any.
-pub fn validated(errs: Vec<FieldError>) -> Result<(), AppError> {
-    if errs.is_empty() {
-        Ok(())
-    } else {
-        Err(AppError::validation(errs))
     }
 }

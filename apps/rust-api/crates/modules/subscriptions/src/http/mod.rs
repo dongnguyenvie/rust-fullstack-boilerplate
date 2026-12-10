@@ -8,6 +8,8 @@ mod schemas;
 mod subscription_products;
 #[cfg(test)]
 pub(crate) mod testcall;
+#[cfg(test)]
+mod validation_tests;
 mod verify_app_store_purchase;
 mod verify_play_purchase;
 mod webhooks;

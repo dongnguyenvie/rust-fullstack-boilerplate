@@ -4,25 +4,26 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::{ModerationActionType, PermissionKey};
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{ActionOutputBody, ActionTypeChoice, invalid, meta};
+use super::schemas::{ActionOutputBody, ActionTypeChoice, meta};
 use crate::app::{ModerateUserInput, UseCases};
 
 // The path of `adminModerateUser`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminModerateUserPath {
     #[serde(rename = "userId")]
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     user_id: String,
 }
 
 // The body of `adminModerateUser`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = ModerateUserInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminModerateUserInputBody {
@@ -30,9 +31,11 @@ pub struct AdminModerateUserInputBody {
     r#type: ActionTypeChoice,
     /// Reason key (MOD-16)
     #[schema(max_length = 64)]
+    #[validate(length(max = 64))]
     reason: String,
     /// At least 10 characters, internal (MOD-16)
     #[schema(max_length = 2000)]
+    #[validate(length(max = 2000))]
     note: String,
     /// Suspension length, 1 to 90 days
     #[serde(default)]
@@ -49,14 +52,14 @@ pub struct AdminModerateUserInputBody {
     params(AdminModerateUserPath),
     request_body = AdminModerateUserInputBody,
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = ActionOutputBody))
+    responses((status = 200, description = "OK", body = ActionOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_moderate_user(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Path(path): Path<AdminModerateUserPath>,
-    Json(body): Json<AdminModerateUserInputBody>,
+    Valid(Path(path)): Valid<Path<AdminModerateUserPath>>,
+    Valid(Json(body)): Valid<Json<AdminModerateUserInputBody>>,
 ) -> HttpResult<Json<ActionOutputBody>> {
     let kind: ModerationActionType = body.r#type.into();
     cases.require(
@@ -68,15 +71,6 @@ pub(super) async fn admin_moderate_user(
             ModerationActionType::Restore => PermissionKey::UserRestore,
         },
     )?;
-    if !ids::valid(&path.user_id) {
-        return Err(invalid("path.userId", "expected string to be RFC 9562 UUID").into());
-    }
-    if body.reason.chars().count() > 64 {
-        return Err(invalid("body.reason", "expected length <= 64").into());
-    }
-    if body.note.chars().count() > 2000 {
-        return Err(invalid("body.note", "expected length <= 2000").into());
-    }
     let action = cases
         .admin_moderate_user(
             &admin.admin_id,

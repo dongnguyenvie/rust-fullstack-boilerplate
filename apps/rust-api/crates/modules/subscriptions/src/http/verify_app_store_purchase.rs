@@ -3,18 +3,20 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SubscriptionBody, check_len, validated};
+use super::schemas::SubscriptionBody;
 use crate::app::UseCases;
 
 // The body of `verifyAppStorePurchase`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct VerifyAppStorePurchaseInput {
     #[schema(min_length = 1, max_length = 20000)]
+    #[validate(length(min = 1, max = 20000))]
     signed_transaction: String,
 }
 
@@ -26,21 +28,13 @@ pub struct VerifyAppStorePurchaseInput {
     summary = "Verify a signed App Store transaction and grant its plan (SUB-7); the app finishes the transaction after this",
     security(("memberBearer" = [])),
     request_body = VerifyAppStorePurchaseInput,
-    responses((status = 200, description = "OK", body = SubscriptionBody))
+    responses((status = 200, description = "OK", body = SubscriptionBody), ValidationFailed)
 )]
 pub(super) async fn verify_app_store_purchase(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<VerifyAppStorePurchaseInput>,
+    Valid(Json(body)): Valid<Json<VerifyAppStorePurchaseInput>>,
 ) -> HttpResult<Json<SubscriptionBody>> {
-    let mut errs = Vec::new();
-    check_len(
-        &mut errs,
-        "body.signedTransaction",
-        &body.signed_transaction,
-        20000,
-    );
-    validated(errs)?;
     let s = cases
         .verify_app_store_purchase(&member.user_id, &body.signed_transaction)
         .await?;

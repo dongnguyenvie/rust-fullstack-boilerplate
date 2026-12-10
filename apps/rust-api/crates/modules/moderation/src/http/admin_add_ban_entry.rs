@@ -4,15 +4,16 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{BanEntryOutputBody, BanKindChoice, invalid, meta};
+use super::schemas::{BanEntryOutputBody, BanKindChoice, meta};
 use crate::app::{AddBanEntryInput, UseCases};
 
 // The body of `adminAddBanEntry`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = AddBanEntryInputBody)]
 #[serde(deny_unknown_fields)]
 pub struct AdminAddBanEntryInputBody {
@@ -20,11 +21,14 @@ pub struct AdminAddBanEntryInputBody {
     kind: BanKindChoice,
     /// Hashed on the way in, never stored
     #[schema(min_length = 1, max_length = 320)]
+    #[validate(length(min = 1, max = 320))]
     value: String,
     #[schema(max_length = 64)]
+    #[validate(length(max = 64))]
     reason: String,
     /// At least 10 characters
     #[schema(max_length = 2000)]
+    #[validate(length(max = 2000))]
     note: String,
 }
 
@@ -36,25 +40,15 @@ pub struct AdminAddBanEntryInputBody {
     summary = "Lists a value by hand (MOD-23)",
     request_body = AdminAddBanEntryInputBody,
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = BanEntryOutputBody))
+    responses((status = 200, description = "OK", body = BanEntryOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_add_ban_entry(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Json(body): Json<AdminAddBanEntryInputBody>,
+    Valid(Json(body)): Valid<Json<AdminAddBanEntryInputBody>>,
 ) -> HttpResult<Json<BanEntryOutputBody>> {
     cases.require(&admin, PermissionKey::BanListWrite)?;
-    let n = body.value.chars().count();
-    if !(1..=320).contains(&n) {
-        return Err(invalid("body.value", "expected length between 1 and 320").into());
-    }
-    if body.reason.chars().count() > 64 {
-        return Err(invalid("body.reason", "expected length <= 64").into());
-    }
-    if body.note.chars().count() > 2000 {
-        return Err(invalid("body.note", "expected length <= 2000").into());
-    }
     let entry = cases
         .admin_add_ban_entry(
             &admin.admin_id,

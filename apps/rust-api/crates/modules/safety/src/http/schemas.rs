@@ -1,6 +1,5 @@
 //! DTOs shared by the operations of the module.
 
-use rb_kernel_core::FieldError;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -16,9 +15,4 @@ impl SafetyOkOutputBody {
     pub fn new() -> Self {
         Self { ok: true }
     }
-}
-
-/// The uuid check of a body field.
-pub fn uuid_error(location: &str) -> FieldError {
-    FieldError::new(location, "expected string to be RFC 9562 UUID")
 }

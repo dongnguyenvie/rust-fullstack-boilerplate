@@ -5,22 +5,22 @@ use std::sync::Arc;
 use axum::extract::State;
 use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, Valid, ValidationFailed};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
-use super::schemas::{AppealItemBody, AppealStatusChoice, invalid};
+use super::schemas::{AppealItemBody, AppealStatusChoice};
 use crate::app::UseCases;
 
-const FIRST_MAX: i64 = 100;
-
 // The query of `adminAppealQueue`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminAppealQueueQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -62,17 +62,14 @@ pub struct PageAppealItemBody {
     summary = "The appeal queue, oldest pending first (MOD-84)",
     security(("adminBearer" = [])),
     params(AdminAppealQueueQuery),
-    responses((status = 200, description = "OK", body = PageAppealItemBody))
+    responses((status = 200, description = "OK", body = PageAppealItemBody), ValidationFailed)
 )]
 pub(super) async fn admin_appeal_queue(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
-    Query(q): Query<AdminAppealQueueQuery>,
+    Valid(Query(q)): Valid<Query<AdminAppealQueueQuery>>,
 ) -> HttpResult<Json<PageAppealItemBody>> {
     cases.require(&admin, PermissionKey::ReportRead)?;
-    if !(1..=FIRST_MAX).contains(&q.first) {
-        return Err(invalid("query.first", "expected number between 1 and 100").into());
-    }
     let status = q.status.map_or("PENDING", AppealStatusChoice::as_str);
     let page = cases
         .admin_appeal_queue(

@@ -4,20 +4,21 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::ids;
-use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext};
+use rb_kernel_http::{AdminAuth, HttpResult, Json, Path, RequestContext, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::IntoParams;
+use validator::Validate;
 
 use super::queue_schemas::ReportOutputBody;
-use super::schemas::{invalid, meta};
+use super::schemas::meta;
 use crate::app::UseCases;
 
 // The path of `adminReport`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Path)]
 pub struct AdminReportPath {
     #[param(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     id: String,
 }
 
@@ -29,18 +30,15 @@ pub struct AdminReportPath {
     summary = "A report with its evidence; logs evidence.view (MOD-14, MOD-27)",
     params(AdminReportPath),
     security(("adminBearer" = [])),
-    responses((status = 200, description = "OK", body = ReportOutputBody))
+    responses((status = 200, description = "OK", body = ReportOutputBody), ValidationFailed)
 )]
 pub(super) async fn admin_report(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Path(path): Path<AdminReportPath>,
+    Valid(Path(path)): Valid<Path<AdminReportPath>>,
 ) -> HttpResult<Json<ReportOutputBody>> {
     cases.require(&admin, PermissionKey::ReportRead)?;
-    if !ids::valid(&path.id) {
-        return Err(invalid("path.id", "expected string to be RFC 9562 UUID").into());
-    }
     let can_evidence = cases.require(&admin, PermissionKey::EvidenceRead).is_ok();
     let detail = cases
         .admin_report(&admin.admin_id, &path.id, can_evidence, &meta(&ctx))

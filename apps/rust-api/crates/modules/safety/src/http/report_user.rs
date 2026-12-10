@@ -4,14 +4,17 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use rb_kernel_core::enums::{ReportContext, ReportReason};
-use rb_kernel_core::{AppError, ids};
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SafetyOkOutputBody, uuid_error};
+use super::schemas::SafetyOkOutputBody;
 use crate::app::{ReportUserInput, UseCases};
 use crate::domain::constants::DETAILS_MAX;
+
+// `validator` takes a literal: the contract and the domain limit stay the same.
+const _: () = assert!(DETAILS_MAX == 500);
 
 // The reasons of a report.
 #[derive(Debug, Clone, Copy, Deserialize, ToSchema)]
@@ -68,20 +71,23 @@ impl From<ReportContextInput> for ReportContext {
 }
 
 // The member to report and why.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[schema(as = ReportUserInput)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct ReportUserInputBody {
     #[schema(format = Uuid)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     user_id: String,
     #[schema(inline)]
     reason: ReportReasonInput,
     /// Required for OTHER
     #[schema(max_length = 500, nullable = false)]
+    #[validate(length(max = 500))]
     details: Option<String>,
     #[schema(inline)]
     context: ReportContextInput,
     #[schema(format = Uuid, nullable = false)]
+    #[validate(custom(function = "rb_kernel_core::validate::rule::uuid"))]
     conversation_id: Option<String>,
 }
 
@@ -93,33 +99,13 @@ pub struct ReportUserInputBody {
     summary = "Reports a member and blocks them (SAF-9..17)",
     request_body = ReportUserInputBody,
     security(("memberBearer" = [])),
-    responses((status = 200, description = "OK", body = SafetyOkOutputBody))
+    responses((status = 200, description = "OK", body = SafetyOkOutputBody), ValidationFailed)
 )]
 pub(super) async fn report_user(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(m): MemberAuth,
-    Json(body): Json<ReportUserInputBody>,
+    Valid(Json(body)): Valid<Json<ReportUserInputBody>>,
 ) -> HttpResult<Json<SafetyOkOutputBody>> {
-    let mut errs = Vec::new();
-    if !ids::valid(&body.user_id) {
-        errs.push(uuid_error("body.userId"));
-    }
-    if let Some(d) = &body.details
-        && d.chars().count() > DETAILS_MAX
-    {
-        errs.push(rb_kernel_core::FieldError::new(
-            "body.details",
-            format!("expected length <= {DETAILS_MAX}"),
-        ));
-    }
-    if let Some(c) = &body.conversation_id
-        && !ids::valid(c)
-    {
-        errs.push(uuid_error("body.conversationId"));
-    }
-    if !errs.is_empty() {
-        return Err(AppError::validation(errs).into());
-    }
     cases
         .report_user(
             &m.user_id,

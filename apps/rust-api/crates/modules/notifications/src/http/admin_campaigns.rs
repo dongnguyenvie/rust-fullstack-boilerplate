@@ -3,22 +3,26 @@
 use std::sync::Arc;
 
 use axum::extract::State;
+use rb_kernel_core::PageInput;
 use rb_kernel_core::enums::PermissionKey;
-use rb_kernel_core::{AppError, FieldError, PageInput};
-use rb_kernel_http::{AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext};
+use rb_kernel_http::{
+    AdminAuth, HttpResult, Json, PageInfoBody, Query, RequestContext, Valid, ValidationFailed,
+};
 use serde::{Deserialize, Serialize};
 use utoipa::{IntoParams, ToSchema};
+use validator::Validate;
 
 use super::schemas::Campaign;
 use crate::app::{AdminMeta, UseCases};
 
 // The query of `adminCampaigns`.
-#[derive(Debug, Deserialize, IntoParams)]
+#[derive(Debug, Deserialize, IntoParams, Validate)]
 #[into_params(parameter_in = Query)]
 pub struct AdminCampaignsQuery {
     /// Page size
     #[serde(default = "default_first")]
     #[param(minimum = 1, maximum = 100, default = 20)]
+    #[validate(range(min = 1, max = 100))]
     first: i64,
     /// endCursor of the previous page
     #[serde(default)]
@@ -46,13 +50,13 @@ pub struct PageCampaign {
     summary = "Campaigns, newest first",
     security(("adminBearer" = [])),
     params(AdminCampaignsQuery),
-    responses((status = 200, description = "OK", body = PageCampaign))
+    responses((status = 200, description = "OK", body = PageCampaign), ValidationFailed)
 )]
 pub(super) async fn admin_campaigns(
     State(cases): State<Arc<UseCases>>,
     AdminAuth(admin): AdminAuth,
     ctx: RequestContext,
-    Query(q): Query<AdminCampaignsQuery>,
+    Valid(Query(q)): Valid<Query<AdminCampaignsQuery>>,
 ) -> HttpResult<Json<PageCampaign>> {
     cases
         .permit(
@@ -66,13 +70,6 @@ pub(super) async fn admin_campaigns(
             },
         )
         .await?;
-    if !(1..=100).contains(&q.first) {
-        return Err(AppError::validation([FieldError::new(
-            "query.first",
-            "expected number between 1 and 100",
-        )])
-        .into());
-    }
     let page = cases
         .admin_campaigns(PageInput {
             first: q.first,

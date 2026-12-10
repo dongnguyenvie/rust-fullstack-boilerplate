@@ -3,17 +3,19 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use rb_kernel_core::FieldError;
 use rb_kernel_core::enums::SubscriptionStore;
-use rb_kernel_http::{HttpResult, Json, MemberAuth};
+use rb_kernel_http::{HttpResult, Json, MemberAuth, Valid, ValidationFailed};
 use serde::Deserialize;
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{SubscriptionBody, validated};
+use super::schemas::SubscriptionBody;
 use crate::app::UseCases;
 
 /// Caps each list of `restorePurchases`.
 const RESTORE_LIST_MAX: usize = 100;
+// `validator` takes a literal: the contract and the check stay the same.
+const _: () = assert!(RESTORE_LIST_MAX == 100);
 
 fn strings_schema(description: &str) -> utoipa::openapi::Array {
     use utoipa::openapi::schema::SchemaType;
@@ -43,16 +45,18 @@ pub enum StoreInput {
 }
 
 // The body of `restorePurchases`.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RestorePurchasesInput {
     #[schema(inline)]
     store: StoreInput,
     #[schema(schema_with = signed_schema)]
     #[serde(default)]
+    #[validate(length(max = 100, message = "expected array length <= 100"))]
     signed_transactions: Option<Vec<String>>,
     #[schema(schema_with = tokens_schema)]
     #[serde(default)]
+    #[validate(length(max = 100, message = "expected array length <= 100"))]
     purchase_tokens: Option<Vec<String>>,
 }
 
@@ -64,24 +68,15 @@ pub struct RestorePurchasesInput {
     summary = "Settings > Restore purchases (SUB-10): purchases that fail or belong to someone else are skipped",
     security(("memberBearer" = [])),
     request_body = RestorePurchasesInput,
-    responses((status = 200, description = "OK", body = SubscriptionBody))
+    responses((status = 200, description = "OK", body = SubscriptionBody), ValidationFailed)
 )]
 pub(super) async fn restore_purchases(
     State(cases): State<Arc<UseCases>>,
     MemberAuth(member): MemberAuth,
-    Json(body): Json<RestorePurchasesInput>,
+    Valid(Json(body)): Valid<Json<RestorePurchasesInput>>,
 ) -> HttpResult<Json<SubscriptionBody>> {
     let signed = body.signed_transactions.unwrap_or_default();
     let tokens = body.purchase_tokens.unwrap_or_default();
-    let mut errs = Vec::new();
-    let too_long = format!("expected array length <= {RESTORE_LIST_MAX}");
-    if signed.len() > RESTORE_LIST_MAX {
-        errs.push(FieldError::new("body.signedTransactions", &too_long));
-    }
-    if tokens.len() > RESTORE_LIST_MAX {
-        errs.push(FieldError::new("body.purchaseTokens", &too_long));
-    }
-    validated(errs)?;
     let store = match body.store {
         StoreInput::AppStore => SubscriptionStore::AppStore,
         StoreInput::PlayStore => SubscriptionStore::PlayStore,

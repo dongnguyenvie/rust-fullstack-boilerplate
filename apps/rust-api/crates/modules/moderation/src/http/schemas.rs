@@ -2,7 +2,6 @@
 
 use chrono::{DateTime, Utc};
 use rb_kernel_core::enums::ModerationActionType;
-use rb_kernel_core::{AppError, FieldError};
 use rb_kernel_http::RequestContext;
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -10,11 +9,6 @@ use utoipa::ToSchema;
 use crate::app::{AppealAction, AppealItem, BanEntryView, Meta};
 use crate::domain::Action as ActionRow;
 use crate::domain::ReportSummary;
-
-/// The 422 validation error of a field.
-pub fn invalid(location: &str, message: &str) -> AppError {
-    AppError::validation([FieldError::new(location, message)])
-}
 
 /// Where the request came from, for the audit row.
 pub fn meta(ctx: &RequestContext) -> Meta {

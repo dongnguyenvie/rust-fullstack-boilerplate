@@ -36,11 +36,11 @@ commit, so look for the code if a file has moved since.
 | `auth` | 0 | **Migrated**; every public sign-in operation rate-limits first |
 | `chats` | 0 | **Migrated** |
 | `files` | 0 | **Migrated** |
-| `moderation` | 24 | to do |
-| `notifications` | 14 | to do; `unsubscribeMarketingEmail` rate-limits first |
+| `moderation` | 0 | **Migrated** |
+| `notifications` | 0 | **Migrated**; `unsubscribeMarketingEmail` validates after its rate limit |
 | `photos` | 0 | **Migrated** |
-| `safety` | 4 | to do |
-| `subscriptions` | 5 | to do |
+| `safety` | 0 | **Migrated** |
+| `subscriptions` | 0 | **Migrated** |
 | `support` | 7 (+ 2 use-case 400s, see *Inconsistencies*) | to do; `submitSupportRequest` rate-limits first |
 | `realtime` | 0 | nothing to do |
 
@@ -182,7 +182,10 @@ tested in `files/src/http/validation_tests.rs`. The `invalid` and `folder_ok` he
 | `files/src/http/create_presigned_upload.rs:106` | `body.fileSize` | RANGE: `range(min = 1, max = 20971520)` | `invalid` |
 | `files/src/http/create_presigned_upload.rs:114` | `body.expiresIn` | RANGE: `range(min = 60, max = 3600)` | `invalid` |
 
-### `moderation`
+### `moderation` (migrated)
+
+**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
+those before the change). The 422 bodies are tested in `moderation/src/http/validation_tests.rs`.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -211,7 +214,10 @@ tested in `files/src/http/validation_tests.rs`. The `invalid` and `folder_ok` he
 | `moderation/src/http/admin_resolve_report.rs:84` | `body.action.reason` | LENGTH: `length(max = 64)` | `invalid` |
 | `moderation/src/http/submit_ban_appeal.rs:89` | `body.appealToken` | LENGTH: `length(min = 1, max = 200)` | `invalid` |
 
-### `notifications`
+### `notifications` (migrated)
+
+**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
+those before the change). The 422 bodies are tested in `notifications/src/http/validation_tests.rs`.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -250,7 +256,10 @@ rather than a serde enum, so the 422 still names `body.contentType`. The repeate
 | `photos/src/http/reorder_photos.rs:51` | `body.ids` | LENGTH: `length(max = 9)` on the list | `invalid` |
 | `photos/src/http/reorder_photos.rs:56` | `body.ids[{i}]` | UNIQUE: `custom` over the list (or `Violations::check`) | `invalid` |
 
-### `safety`
+### `safety` (migrated)
+
+**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
+those before the change). The 422 bodies are tested in `safety/src/http/validation_tests.rs`.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
@@ -259,7 +268,10 @@ rather than a serde enum, so the 422 still names `body.contentType`. The repeate
 | `safety/src/http/report_user.rs:107` | `body.details` | LENGTH: `length(max = 500)` (`DETAILS_MAX`) | `FieldError::new` |
 | `safety/src/http/report_user.rs:118` | `body.conversationId` | UUID: `rule::uuid` | `uuid_error` |
 
-### `subscriptions`
+### `subscriptions` (migrated)
+
+**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
+those before the change). The 422 bodies are tested in `subscriptions/src/http/validation_tests.rs`.
 
 | Where | Field | Rule → declaration | Today |
 |---|---|---|---|
