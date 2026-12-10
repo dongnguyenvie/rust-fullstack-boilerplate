@@ -22,8 +22,9 @@ commit, so look for the code if a file has moved since.
   (most handlers stop at the first today), members are sorted by location, each carries `code`, and
   the UUID message is `expected string to be RFC 9562 UUID` everywhere (auth, users and support say
   `RFC 4122 uuid` today). Status, `code: VALIDATION_FAILED` and `location` stay the same.
-- An `Option<String>` that reads `""` as "none" today (users and auth `country`) needs a custom rule
-  that lets the empty string through (users `empty_or_two`): `length(equal = 2)` would refuse it.
+- An `Option<String>` that reads `""` as "none" (users `country`) needs a custom rule that lets the
+  empty string through (users `empty_or_two`): `length(equal = 2)` would refuse it. Auth
+  `requestPhoneOtp` refuses `""`, so it declares `length(equal = 2)`.
 
 ## Summary
 
@@ -31,8 +32,8 @@ commit, so look for the code if a file has moved since.
 |---|---|---|
 | `users` | 0 | **Migrated** (reference, this change) |
 | `admin` | 25 | to do; 5 operations rate-limit first |
-| `appconfig` | 2 (+ the PATCH tri-state) | to do |
-| `auth` | 15 | to do; every public sign-in operation rate-limits first |
+| `appconfig` | 0 | **Migrated**, PATCH tri-state included |
+| `auth` | 0 | **Migrated**; every public sign-in operation rate-limits first |
 | `chats` | 16 | to do |
 | `files` | 4 | to do |
 | `moderation` | 24 | to do |
@@ -108,32 +109,39 @@ Kept in the use cases on purpose (domain codes, see below): `INVALID_EMAIL`
 `metrics` keys), so it cannot take `Valid<Query<…>>`: parse into the DTO, then
 `validate_in("query", &q)`.
 
-### `appconfig`
+### `appconfig` (migrated)
 
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `appconfig/src/http/admin_publish_legal_document.rs:81` | `body.content` | LENGTH: `length(min = 1, max = 200000)` | `invalid` |
-| `appconfig/src/http/admin_publish_legal_document.rs:84` | `body.version` | PATTERN: a `custom` rule over `is_legal_version` (the use case also refuses `INVALID_VERSION`, see below) | `invalid` |
+| Where | Field | Rule → declaration | Today | Done |
+|---|---|---|---|---|
+| `appconfig/src/http/admin_publish_legal_document.rs:81` | `body.content` | LENGTH: `length(min = 1, max = 200000)` | `invalid` | ✅ |
+| `appconfig/src/http/admin_publish_legal_document.rs:84` | `body.version` | PATTERN: a `custom` rule over `is_legal_version` (the use case also refuses `INVALID_VERSION`, see below) | `invalid` | ✅ |
 
-### `auth`
+`adminPublishLegalDocument` calls `validate_in` after its permission check, so a staff member without
+the permission still gets 403 (audited) whatever the body holds. The 422 bodies are tested in
+`appconfig/src/http/validation_tests.rs`.
 
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `auth/src/http/accept_consent.rs:43` | `body.termsVersion` | LENGTH: `length(max = 32)` | `invalid` |
-| `auth/src/http/accept_consent.rs:46` | `body.privacyVersion` | LENGTH: `length(max = 32)` | `invalid` |
-| `auth/src/http/refresh_session.rs:43` | `body.deviceId` | UUID: `rule::uuid` | `invalid` |
-| `auth/src/http/request_email_otp.rs:46` | `body.email` | LENGTH: `length(max = 320)` | `check_max` |
-| `auth/src/http/request_phone_otp.rs:38` | `body.phone` | LENGTH: `length(max = 32)` | `check_max` |
-| `auth/src/http/request_phone_otp.rs:42` | `body.country` | LENGTH: exactly 2 when present and not empty: `custom` like users `empty_or_two` (check the empty case first) | `invalid` + `check_max` |
-| `auth/src/http/schemas.rs:141` | `body.device.*` (`DeviceInputExt::into_port`) | already declared on `rb_mod_auth_port::schemas::DeviceInputBody` (`deviceId` UUID, `deviceName` ≤ 120, `appVersion` ≤ 32): `#[validate(nested)]` on the `device` field and delete the trait | `check_uuid`, `check_max` |
-| `auth/src/http/schemas.rs:170` | `body.consent.termsVersion`, `body.consent.privacyVersion` (`ConsentInput::into_versions`) | LENGTH: `length(max = 32)`, `#[validate(nested)]` on `consent` | `check_max` |
-| `auth/src/http/schemas.rs:198` | `body.challengeId` (`VerifyOtpInput::into_parts`) | UUID: `rule::uuid` | `check_uuid` |
-| `auth/src/http/schemas.rs:199` | `body.code` (`VerifyOtpInput`) | LENGTH: `length(max = 16)` | `check_max` |
-| `auth/src/http/sign_in_with_apple.rs:54` | `body.fullName.givenName` | LENGTH: `length(max = 100)` | `check_max` |
-| `auth/src/http/sign_in_with_apple.rs:55` | `body.fullName.familyName` | LENGTH: `length(max = 100)` | `check_max` |
-| `auth/src/http/sign_in_with_apple.rs:57` | `body.authorizationCode` | LENGTH: `length(max = 512)` | `check_max` |
-| `auth/src/http/sign_in_with_facebook.rs:73` | `body.token` | LENGTH: `length(max = 4096)` | `check_max` |
-| `auth/src/http/sign_in_with_facebook.rs:74` | `body.nonce` | LENGTH: `length(max = 128)` | `check_max` |
+### `auth` (migrated)
+
+| Where | Field | Rule → declaration | Today | Done |
+|---|---|---|---|---|
+| `auth/src/http/accept_consent.rs:43` | `body.termsVersion` | LENGTH: `length(max = 32)` | `invalid` | ✅ |
+| `auth/src/http/accept_consent.rs:46` | `body.privacyVersion` | LENGTH: `length(max = 32)` | `invalid` | ✅ |
+| `auth/src/http/refresh_session.rs:43` | `body.deviceId` | UUID: `rule::uuid` | `invalid` | ✅ |
+| `auth/src/http/request_email_otp.rs:46` | `body.email` | LENGTH: `length(max = 320)` | `check_max` | ✅ |
+| `auth/src/http/request_phone_otp.rs:38` | `body.phone` | LENGTH: `length(max = 32)` | `check_max` | ✅ |
+| `auth/src/http/request_phone_otp.rs:42` | `body.country` | LENGTH: exactly 2 when present and not empty: `custom` like users `empty_or_two` (check the empty case first); done as `length(equal = 2)`, `""` was already refused | `invalid` + `check_max` | ✅ |
+| `auth/src/http/schemas.rs:141` | `body.device.*` (`DeviceInputExt::into_port`) | already declared on `rb_mod_auth_port::schemas::DeviceInputBody` (`deviceId` UUID, `deviceName` ≤ 120, `appVersion` ≤ 32): `#[validate(nested)]` on the `device` field and delete the trait | `check_uuid`, `check_max` | ✅ |
+| `auth/src/http/schemas.rs:170` | `body.consent.termsVersion`, `body.consent.privacyVersion` (`ConsentInput::into_versions`) | LENGTH: `length(max = 32)`, `#[validate(nested)]` on `consent` | `check_max` | ✅ |
+| `auth/src/http/schemas.rs:198` | `body.challengeId` (`VerifyOtpInput::into_parts`) | UUID: `rule::uuid` | `check_uuid` | ✅ |
+| `auth/src/http/schemas.rs:199` | `body.code` (`VerifyOtpInput`) | LENGTH: `length(max = 16)` | `check_max` | ✅ |
+| `auth/src/http/sign_in_with_apple.rs:54` | `body.fullName.givenName` | LENGTH: `length(max = 100)` | `check_max` | ✅ |
+| `auth/src/http/sign_in_with_apple.rs:55` | `body.fullName.familyName` | LENGTH: `length(max = 100)` | `check_max` | ✅ |
+| `auth/src/http/sign_in_with_apple.rs:57` | `body.authorizationCode` | LENGTH: `length(max = 512)` | `check_max` | ✅ |
+| `auth/src/http/sign_in_with_facebook.rs:73` | `body.token` | LENGTH: `length(max = 4096)` | `check_max` | ✅ |
+| `auth/src/http/sign_in_with_facebook.rs:74` | `body.nonce` | LENGTH: `length(max = 128)` | `check_max` | ✅ |
+
+`acceptConsent` takes `Valid<Json<…>>`; the eight rate-limited operations call `validate_in` after
+the limit. The 422 bodies are tested in `auth/src/http/validation_tests.rs`.
 
 ### `chats`
 
@@ -304,7 +312,7 @@ still decides).
 
 ## PATCH bodies (absent / null / value)
 
-- `appconfig/src/http/admin_update_app_config.rs:17`: the local `present` deserializer and
+- ✅ Done: `appconfig/src/http/admin_update_app_config.rs:17`: the local `present` deserializer and
   `Option<Option<T>>` fields with `#[schema(value_type = Option<…>)]`. Move to
   `rb_kernel_http::Sometimes<T>` (`#[serde(default)]`, same `value_type`) and pass `into_patch()`
   to `SettingsChanges`; the semver check of `domain/changes.rs:40` can then also be a

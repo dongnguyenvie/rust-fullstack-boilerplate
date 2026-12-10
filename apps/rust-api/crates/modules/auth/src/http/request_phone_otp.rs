@@ -5,21 +5,23 @@ use std::sync::Arc;
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
-use rb_kernel_core::AppError;
-use rb_kernel_http::{HttpError, Json, RequestContext};
+use rb_kernel_http::{HttpError, Json, RequestContext, ValidationFailed, validate_in};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
+use validator::Validate;
 
-use super::schemas::{OtpChallenge, OtpLocale, check_max, client_meta, invalid, rate_limited};
+use super::schemas::{OtpChallenge, OtpLocale, client_meta, rate_limited};
 use crate::app::UseCases;
 
 // Texts a sign-in code to the number.
-#[derive(Debug, Deserialize, ToSchema)]
+#[derive(Debug, Deserialize, ToSchema, Validate)]
 #[serde(deny_unknown_fields)]
 pub struct RequestPhoneOtpInput {
     #[schema(max_length = 32)]
+    #[validate(length(max = 32))]
     phone: String,
     #[schema(min_length = 2, max_length = 2, nullable = false)]
+    #[validate(length(equal = 2))]
     country: Option<String>,
     #[serde(default)]
     #[schema(inline)]
@@ -34,18 +36,6 @@ pub struct RequestPhoneOtpOutputBody {
     phone: String,
 }
 
-fn check(body: &RequestPhoneOtpInput) -> Result<(), AppError> {
-    check_max("body.phone", &body.phone, 32)?;
-    if let Some(c) = &body.country {
-        let n = c.chars().count();
-        if n < 2 {
-            return Err(invalid("body.country", "expected length >= 2"));
-        }
-        check_max("body.country", c, 2)?;
-    }
-    Ok(())
-}
-
 #[utoipa::path(
     post,
     path = "/auth/phone-otp",
@@ -53,21 +43,22 @@ fn check(body: &RequestPhoneOtpInput) -> Result<(), AppError> {
     tag = "auth",
     summary = "Text a sign-in code",
     request_body = RequestPhoneOtpInput,
-    responses((status = 200, description = "OK", body = RequestPhoneOtpOutputBody))
+    responses((status = 200, description = "OK", body = RequestPhoneOtpOutputBody), ValidationFailed)
 )]
 pub(super) async fn request_phone_otp(
     State(cases): State<Arc<UseCases>>,
     ctx: RequestContext,
     Json(body): Json<RequestPhoneOtpInput>,
 ) -> Response {
+    // Every attempt counts against the limit, a malformed one too: the rules run after it.
     if let Some(wait) = cases
         .public_retry_after("requestPhoneOtp", &ctx.client.ip)
         .await
     {
         return rate_limited(wait);
     }
-    if let Err(e) = check(&body) {
-        return HttpError(e).into_response();
+    if let Err(e) = validate_in("body", &body) {
+        return e.into_response();
     }
     let ip = client_meta(&ctx).ip;
     let country = body.country.unwrap_or_default();

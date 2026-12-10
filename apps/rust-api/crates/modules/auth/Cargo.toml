@@ -18,6 +18,7 @@ axum.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 utoipa.workspace = true
+validator.workspace = true
 rb_mod_auth_port = { path = "../auth_port" }
 async-trait.workspace = true
 base64.workspace = true
@@ -38,6 +39,7 @@ rb_infra_observability = { path = "../../infra/observability" }
 phonenumber.workspace = true
 
 [dev-dependencies]
+tower.workspace = true
 rb_kernel_testkit = { path = "../../kernel/testkit" }
 rb_infra_cache = { path = "../../infra/cache", features = ["memory"] }
 tokio = { workspace = true, features = ["test-util"] }

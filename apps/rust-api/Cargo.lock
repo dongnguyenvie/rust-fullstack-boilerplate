@@ -3885,6 +3885,7 @@ dependencies = [
  "tracing",
  "utoipa",
  "uuid",
+ "validator",
 ]
 
 [[package]]
@@ -3926,8 +3927,10 @@ dependencies = [
  "serde_json",
  "sqlx",
  "tokio",
+ "tower",
  "tracing",
  "utoipa",
+ "validator",
 ]
 
 [[package]]
