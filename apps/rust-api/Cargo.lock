@@ -3481,9 +3481,11 @@ dependencies = [
  "rb_kernel_core",
  "rb_kernel_db",
  "rb_kernel_http",
+ "serde_json",
  "sqlx",
  "tokio",
  "tracing",
+ "utoipa",
 ]
 
 [[package]]

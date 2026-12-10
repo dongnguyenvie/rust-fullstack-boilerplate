@@ -120,10 +120,26 @@ phone cannot reach `localhost:9000`, so use the shared MinIO when testing on a d
 ```bash
 pnpm dev                         # all apps
 
-pnpm --filter api dev            # :7001, API docs at /docs, contract at /openapi.yaml
+pnpm --filter rust-api dev       # API (:7001, docs at /docs, contract at /openapi.yaml) + worker
 pnpm --filter web dev            # :3001
 pnpm --filter mobile dev         # Expo dev server
 pnpm --filter @repo/specs dev    # :3002 spec hub
+```
+
+`pnpm dev` and `pnpm --filter rust-api dev` run the API and the worker binary side by side, their
+lines prefixed `[api]` and `[worker]`; when one stops, the other stops. The two share jobs and
+realtime through Redis, so while `REDIS_URL` (default `redis://localhost:6379/0`, started by
+`docker-compose.dev.yml`) answers, both run on the redis drivers (`QUEUE_DRIVER=postgres` is
+kept). Without Redis, only `[api]` starts and runs the workers itself. `JOBS_WORKERS=off` always
+starts both, on the drivers in `apps/rust-api/.env` (ENG-584).
+
+List every route (method, path, operation id, auth), read from the OpenAPI document built in
+process, no database needed:
+
+```bash
+pnpm --filter rust-api routes                     # all, sorted by path
+pnpm --filter rust-api routes --filter admin      # rows containing "admin"
+pnpm --filter rust-api routes --json              # as JSON
 ```
 
 ## Checks
