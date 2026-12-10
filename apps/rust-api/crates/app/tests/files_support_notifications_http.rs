@@ -367,7 +367,7 @@ async fn support_submit_screenshot_and_refusals() {
             )),
         )
         .await;
-    assert_eq!(r.status, 400, "{:?}", r.body);
+    refused(&r, 422, "VALIDATION_FAILED");
     // anonymous success
     let r = app
         .call(

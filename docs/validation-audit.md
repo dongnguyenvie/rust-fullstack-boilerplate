@@ -1,279 +1,64 @@
 # Request validation audit
 
-Every place a handler or use case checks request input by hand, module by module, so each module can
-move to the declarative rules of ENG-604 (`apps/specs/specs/boilerplate/engineering.md`; how to
-write them: [`code-standards.md`](code-standards.md) *Request validation*). Taken on 2026-12-11 from
-`wave/dx-validation` by grepping `apps/rust-api/crates/modules/*/src` for the hand-written
-helpers (`invalid`, `check_len`, `check_max`, `check_uuid`, `check_email`, `check_first`,
-`len_between`, `uuid_error`, `validated`, `FieldError::new`, `AppError::validation`,
-`validate::*`, `ids::valid`) and for length and emptiness tests in `app/` and `domain/`, then read
-call by call. Paths are relative to `apps/rust-api/crates/modules/`; line numbers are those of that
-commit, so look for the code if a file has moved since.
+**Complete** (checked on 2026-12-11): every module takes its request rules from the DTO
+(ENG-604, `apps/specs/specs/boilerplate/engineering.md`; how to write them:
+[`code-standards.md`](code-standards.md) *Request validation*). No handler checks a field by hand.
+What is listed below stays outside `#[validate]` on purpose.
 
-## How to read it
-
-- **Where**: the first line of the check. **Field**: the `location` the 422 names today (the wire
-  name). **Rule → declaration**: the `ValidationRule` code the field gets and the `#[validate]` that
-  replaces the check (`rule::uuid` is `custom(function = "rb_kernel_core::validate::rule::uuid")`).
-  **Today**: the helper that does it now.
-- A migrated module deletes its `invalid` / `check_*` helpers in `http/schemas.rs` once nothing calls
-  them, and lists `rb_kernel_http::ValidationFailed` in the `responses` of every operation with rules.
-- Behaviour that changes on purpose when a module migrates: every broken rule is reported at once
-  (most handlers stop at the first today), members are sorted by location, each carries `code`, and
-  the UUID message is `expected string to be RFC 9562 UUID` everywhere (auth, users and support say
-  `RFC 4122 uuid` today). Status, `code: VALIDATION_FAILED` and `location` stay the same.
-- An `Option<String>` that reads `""` as "none" (users `country`) needs a custom rule that lets the
-  empty string through (users `empty_or_two`): `length(equal = 2)` would refuse it. Auth
-  `requestPhoneOtp` refuses `""`, so it declares `length(equal = 2)`.
-
-## Summary
-
-| Module | Hand checks (rows below) | Status |
+| Module | Status | 422 bodies tested in |
 |---|---|---|
-| `users` | 0 | **Migrated** (reference, this change) |
-| `admin` | 0 | **Migrated** |
-| `appconfig` | 0 | **Migrated**, PATCH tri-state included |
-| `auth` | 0 | **Migrated**; every public sign-in operation rate-limits first |
-| `chats` | 0 | **Migrated** |
-| `files` | 0 | **Migrated** |
-| `moderation` | 0 | **Migrated** |
-| `notifications` | 0 | **Migrated**; `unsubscribeMarketingEmail` validates after its rate limit |
-| `photos` | 0 | **Migrated** |
-| `safety` | 0 | **Migrated** |
-| `subscriptions` | 0 | **Migrated** |
-| `support` | 0 | **Migrated** |
-| `realtime` | 0 | nothing to do |
+| `admin` | Migrated | `admin/src/http/validation_tests.rs` |
+| `appconfig` | Migrated | `appconfig/src/http/validation_tests.rs` |
+| `auth` | Migrated | `auth/src/http/validation_tests.rs` |
+| `chats` | Migrated | `chats/src/http/validation_tests.rs` |
+| `files` | Migrated | `files/src/http/validation_tests.rs` |
+| `moderation` | Migrated | `moderation/src/http/validation_tests.rs` |
+| `notifications` | Migrated | `notifications/src/http/validation_tests.rs` |
+| `photos` | Migrated | `photos/src/http/validation_tests.rs` |
+| `safety` | Migrated | `safety/src/http/validation_tests.rs` |
+| `subscriptions` | Migrated | `subscriptions/src/http/validation_tests.rs` |
+| `support` | Migrated | `support/src/http/validation_tests.rs` |
+| `users` | Migrated | `users/src/http/validation_tests.rs` |
+| `realtime` | No request rules | |
 
-### Operations that check a rate limit before the body
+Paths are relative to `apps/rust-api/crates/modules/`.
+
+## What runs before the rules
+
+### Rate limit
 
 A limiter that counts every attempt must keep counting a malformed one: these handlers keep their
 `Json` extractor and call `rb_kernel_http::validate_in("body", &body)` after the limit, like users
-`restoreAccount` (`users/src/http/restore_account.rs`). All others take `Valid<…>`.
+`restoreAccount`.
 
-- admin: `adminSignIn` (`admin_sign_in.rs:52`), `adminRefresh` (`admin_refresh.rs:36`),
-  `adminSetupTotp` (`admin_setup_totp.rs:45`), `adminConfirmTotp` (`admin_confirm_totp.rs:50`),
-  `adminVerifyTotp` (`admin_verify_totp.rs:27`).
+- admin: `adminSignIn`, `adminRefresh`, `adminSetupTotp`, `adminConfirmTotp`, `adminVerifyTotp`.
 - auth: `requestEmailOtp`, `requestPhoneOtp`, `verifyEmailOtp`, `verifyPhoneOtp`,
   `signInWithApple`, `signInWithFacebook`, `signInWithGoogle`, `refreshSession`.
 - notifications: `unsubscribeMarketingEmail`. support: `submitSupportRequest`.
 
-## `users` (migrated)
+### Staff permission
 
-Every operation with rules takes `Valid<Json<…>>`, `Valid<Query<…>>` or `Valid<Path<…>>`
-(`restoreAccount`: `validate_in` after its rate limit) and lists `ValidationFailed`:
-`updateOnboarding`, `requestEmailChange`, `requestPhoneChange`, `confirmEmailChange`,
-`confirmPhoneChange`, `deleteAccount`, `restoreAccount` (nested `device`), `linkAppleIdentity`,
-`linkFacebookIdentity`, `members` (query), `unlinkIdentity` (path). The 422 bodies are tested in
-`users/src/http/validation_tests.rs`. The `invalid` helper and `ConfirmCodeInput::checked` are gone.
-`rb_mod_auth_port::schemas::DeviceInputBody` now declares its rules (shared with auth).
+A staff operation with a permission checks it first and calls `validate_in` after, so staff without
+it get 403 whatever rule their input breaks (`http/permission_tests.rs` in `admin`, `moderation`,
+`notifications` and `support`; `appconfig/src/http/validation_tests.rs`). The operations without a
+permission are the ones ENG-71 names: `adminSignOut`, `adminMe`, `adminChangePassword`,
+`adminModerationQueueCounts` and `adminReleaseQueueItem` (it only drops the caller's own claim).
 
-Kept in the use cases on purpose (domain codes, see below): `INVALID_EMAIL`
-(`users/src/app/request_email_change.rs:19`), `INVALID_FIRST_NAME` and `TEXT_CONTACT_INFO`
-(`users/src/domain/first_name.rs:56`), `IDENTITY_IN_USE` (`users/src/app/contact_change.rs:53`,
-`:100`, `:120`, `users/src/app/link_identity.rs:80`), `LAST_IDENTITY`
-(`users/src/app/unlink_identity.rs:42`).
+An input that does not deserialise (wrong type, unknown enum value, missing or unknown field) is
+refused by the extractor, 422, before the handler and so before the permission check. Only
+`adminMetrics` reads its query after the check.
 
-## Field rules to declare, by module
+## Behaviour to know
 
-### `admin` (migrated)
-
-All 25 rows are done. `adminSignIn`, `adminRefresh`, `adminSetupTotp`, `adminConfirmTotp` and
-`adminVerifyTotp` call `validate_in` after their rate limit; `adminCreateAccount`,
-`adminDisableAccount`, `adminEnableAccount`, `adminResetTotp`, `adminSetAccountRole`,
-`adminAuditLog`, `adminUsers` and `adminMetrics` call it after their permission check, so staff
-without the permission get 403 whatever the input (`admin/src/http/permission_tests.rs`);
-`adminChangePassword` needs no permission and takes `Valid<…>`. The 422 bodies are tested in
-`admin/src/http/validation_tests.rs`. The `invalid`, `check_len`, `check_email` and `check_uuid`
-helpers and `CodeBody::check` are gone.
-
-- `body.email` (`adminSignIn`, `adminCreateAccount`) declares `staff_email` (`admin/src/http/schemas.rs`),
-  not `rule::email`: it accepts what the hand check accepted (surrounding white space included), so
-  `INVALID_EMAIL` stays the use case's answer.
-- `adminMetrics` reads `Query<AdminMetricsQuery>` instead of the raw query string. An
-  unknown `platform` or metric is `ENUM`, a missing `from` / `to` is `REQUIRED`; a date that does
-  not parse stays 400 `INVALID_RANGE`. A repeated query key is now refused (422); before, the first
-  `metrics` won.
-
-### `appconfig` (migrated)
-
-| Where | Field | Rule → declaration | Today | Done |
-|---|---|---|---|---|
-| `appconfig/src/http/admin_publish_legal_document.rs:81` | `body.content` | LENGTH: `length(min = 1, max = 200000)` | `invalid` | ✅ |
-| `appconfig/src/http/admin_publish_legal_document.rs:84` | `body.version` | PATTERN: a `custom` rule over `is_legal_version` (the use case also refuses `INVALID_VERSION`, see below) | `invalid` | ✅ |
-
-`adminPublishLegalDocument` calls `validate_in` after its permission check, so a staff member without
-the permission still gets 403 (audited) whatever the body holds. The 422 bodies are tested in
-`appconfig/src/http/validation_tests.rs`.
-
-### `auth` (migrated)
-
-| Where | Field | Rule → declaration | Today | Done |
-|---|---|---|---|---|
-| `auth/src/http/accept_consent.rs:43` | `body.termsVersion` | LENGTH: `length(max = 32)` | `invalid` | ✅ |
-| `auth/src/http/accept_consent.rs:46` | `body.privacyVersion` | LENGTH: `length(max = 32)` | `invalid` | ✅ |
-| `auth/src/http/refresh_session.rs:43` | `body.deviceId` | UUID: `rule::uuid` | `invalid` | ✅ |
-| `auth/src/http/request_email_otp.rs:46` | `body.email` | LENGTH: `length(max = 320)` | `check_max` | ✅ |
-| `auth/src/http/request_phone_otp.rs:38` | `body.phone` | LENGTH: `length(max = 32)` | `check_max` | ✅ |
-| `auth/src/http/request_phone_otp.rs:42` | `body.country` | LENGTH: exactly 2 when present and not empty: `custom` like users `empty_or_two` (check the empty case first); done as `length(equal = 2)`, `""` was already refused | `invalid` + `check_max` | ✅ |
-| `auth/src/http/schemas.rs:141` | `body.device.*` (`DeviceInputExt::into_port`) | already declared on `rb_mod_auth_port::schemas::DeviceInputBody` (`deviceId` UUID, `deviceName` ≤ 120, `appVersion` ≤ 32): `#[validate(nested)]` on the `device` field and delete the trait | `check_uuid`, `check_max` | ✅ |
-| `auth/src/http/schemas.rs:170` | `body.consent.termsVersion`, `body.consent.privacyVersion` (`ConsentInput::into_versions`) | LENGTH: `length(max = 32)`, `#[validate(nested)]` on `consent` | `check_max` | ✅ |
-| `auth/src/http/schemas.rs:198` | `body.challengeId` (`VerifyOtpInput::into_parts`) | UUID: `rule::uuid` | `check_uuid` | ✅ |
-| `auth/src/http/schemas.rs:199` | `body.code` (`VerifyOtpInput`) | LENGTH: `length(max = 16)` | `check_max` | ✅ |
-| `auth/src/http/sign_in_with_apple.rs:54` | `body.fullName.givenName` | LENGTH: `length(max = 100)` | `check_max` | ✅ |
-| `auth/src/http/sign_in_with_apple.rs:55` | `body.fullName.familyName` | LENGTH: `length(max = 100)` | `check_max` | ✅ |
-| `auth/src/http/sign_in_with_apple.rs:57` | `body.authorizationCode` | LENGTH: `length(max = 512)` | `check_max` | ✅ |
-| `auth/src/http/sign_in_with_facebook.rs:73` | `body.token` | LENGTH: `length(max = 4096)` | `check_max` | ✅ |
-| `auth/src/http/sign_in_with_facebook.rs:74` | `body.nonce` | LENGTH: `length(max = 128)` | `check_max` | ✅ |
-
-`acceptConsent` takes `Valid<Json<…>>`; the eight rate-limited operations call `validate_in` after
-the limit. The 422 bodies are tested in `auth/src/http/validation_tests.rs`.
-
-### `chats` (migrated)
-
-Done: every operation below takes `Valid<…>` and lists `ValidationFailed`; the 422 bodies are
-tested in `chats/src/http/validation_tests.rs`. `before`, `after` and `photoUploadId` still read `""`
-as none (`empty_or_uuid` in `chats/src/http/schemas.rs`). The `invalid`, `check_uuid` and
-`check_first` helpers are gone.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `chats/src/http/conversation.rs:45` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/conversations.rs:53` | `query.first` | RANGE: `range(min = 1, max = 100)` (default `CONVERSATIONS_PAGE_SIZE`) | `check_first` (`schemas.rs:151`) |
-| `chats/src/http/create_chat_photo_upload.rs:51` | `body.sizeBytes` | RANGE: `range(min = 1)` | `invalid` |
-| `chats/src/http/create_conversation.rs:45` | `body.memberId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/mark_conversation_read.rs:56` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/mark_conversation_read.rs:57` | `body.messageId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/messages.rs:67` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/messages.rs:68` | `query.first` | RANGE: `range(min = 1, max = 100)` (default `MESSAGES_PAGE_SIZE`) | `check_first` (`schemas.rs:151`) |
-| `chats/src/http/messages.rs:70` | `query.before` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/messages.rs:73` | `query.after` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/send_message.rs:64` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/send_message.rs:67` | `body.clientMessageId` | LENGTH: `length(min = 1, max = 64)` | `invalid` |
-| `chats/src/http/send_message.rs:73` | `body.photoUploadId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/set_conversation_viewing.rs:48` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/set_typing.rs:54` | `path.conversationId` | UUID: `rule::uuid` | `check_uuid` |
-| `chats/src/http/unsend_message.rs:38` | `path.messageId` | UUID: `rule::uuid` | `check_uuid` |
-
-### `files` (migrated)
-
-Done: `createPresignedUpload` takes `Valid<Json<…>>` and lists `ValidationFailed`; the 422 body is
-tested in `files/src/http/validation_tests.rs`. The `invalid` and `folder_ok` helpers are gone.
-`confirmFileUpload` has no field rule: a malformed `id` stays 404 `NOT_FOUND` (ENG-56).
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `files/src/http/create_presigned_upload.rs:91` | `body.filename` | LENGTH: `length(min = 1, max = 255)` | `invalid` |
-| `files/src/http/create_presigned_upload.rs:99` | `body.folder` | PATTERN: `regex` `^[a-zA-Z0-9/_-]{1,100}$` (keep the message) | `invalid` |
-| `files/src/http/create_presigned_upload.rs:106` | `body.fileSize` | RANGE: `range(min = 1, max = 20971520)` | `invalid` |
-| `files/src/http/create_presigned_upload.rs:114` | `body.expiresIn` | RANGE: `range(min = 60, max = 3600)` | `invalid` |
-
-### `moderation` (migrated)
-
-**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
-those before the change). The 422 bodies are tested in `moderation/src/http/validation_tests.rs`.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `moderation/src/http/acknowledge_moderation_notice.rs:38` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_add_ban_entry.rs:50` | `body.value` | LENGTH: `length(min = 1, max = 320)` | `invalid` |
-| `moderation/src/http/admin_add_ban_entry.rs:53` | `body.reason` | LENGTH: `length(max = 64)` | `invalid` |
-| `moderation/src/http/admin_add_ban_entry.rs:56` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `moderation/src/http/admin_appeal_queue.rs:74` | `query.first` | RANGE: `range(min = 1, max = 100)` | `invalid` |
-| `moderation/src/http/admin_ban_entries.rs:61` | `query.first` | RANGE: `range(min = 1, max = 100)` | `invalid` |
-| `moderation/src/http/admin_claim_queue_item.rs:31` | `body.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_decide_ban_appeal.rs:68` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_decide_ban_appeal.rs:71` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `moderation/src/http/admin_dismiss_flag.rs:42` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_flag_queue.rs:73` | `query.first` | RANGE: `range(min = 1, max = 100)` | `invalid` |
-| `moderation/src/http/admin_moderate_user.rs:72` | `path.userId` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_moderate_user.rs:75` | `body.reason` | LENGTH: `length(max = 64)` | `invalid` |
-| `moderation/src/http/admin_moderate_user.rs:78` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `moderation/src/http/admin_moderation_actions.rs:41` | `path.userId` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_release_queue_item.rs:29` | `body.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_remove_ban_entry.rs:53` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_remove_ban_entry.rs:56` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `moderation/src/http/admin_report.rs:42` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_report_queue.rs:95` | `query.first` | RANGE: `range(min = 1, max = 100)` | `invalid` |
-| `moderation/src/http/admin_resolve_report.rs:73` | `path.id` | UUID: `rule::uuid` | `invalid` |
-| `moderation/src/http/admin_resolve_report.rs:76` | `body.note` | LENGTH: `length(max = 2000)` | `invalid` |
-| `moderation/src/http/admin_resolve_report.rs:84` | `body.action.reason` | LENGTH: `length(max = 64)` | `invalid` |
-| `moderation/src/http/submit_ban_appeal.rs:89` | `body.appealToken` | LENGTH: `length(min = 1, max = 200)` | `invalid` |
-
-### `notifications` (migrated)
-
-**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
-those before the change). The 422 bodies are tested in `notifications/src/http/validation_tests.rs`.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `notifications/src/http/admin_campaigns.rs:70` | `query.first` | RANGE: `range(min = 1, max = 100)` | `AppError::validation` |
-| `notifications/src/http/register_push_token.rs:57` | `body.token` | LENGTH: `length(min = 1, max = 300)` (`TOKEN_MAX`) | `check_len` (local) |
-| `notifications/src/http/register_push_token.rs:58` | `body.deviceId` | LENGTH: `length(min = 1, max = 200)` (`DEVICE_ID_MAX`) | `check_len` (local) |
-| `notifications/src/http/schemas.rs:176` | `body.name` | LENGTH: `length(min = 1, max = 120)` | `len_between` |
-| `notifications/src/http/schemas.rs:177` | `body.subjectEn` | LENGTH: `length(min = 1, max = 150)` | `len_between` |
-| `notifications/src/http/schemas.rs:178` | `body.subjectVi` | LENGTH: `length(min = 1, max = 150)` | `len_between` |
-| `notifications/src/http/schemas.rs:179` | `body.bodyEn` | LENGTH: `length(min = 1, max = 5000)` | `len_between` |
-| `notifications/src/http/schemas.rs:180` | `body.bodyVi` | LENGTH: `length(min = 1, max = 5000)` | `len_between` |
-| `notifications/src/http/schemas.rs:186` | `body.ctaUrl` | LENGTH: `length(max = 500)` | `opt` → `len_between` |
-| `notifications/src/http/schemas.rs:195` | `body.previewEn`, `body.previewVi` | LENGTH: `length(max = 200)` | `opt` → `len_between` |
-| `notifications/src/http/schemas.rs:199` | `body.ctaLabelEn`, `body.ctaLabelVi` | LENGTH: `length(max = 40)` | `opt` → `len_between` |
-| `notifications/src/http/schemas.rs:187` | `body.ctaUrl` | URL: a `custom` fn over `is_uri` (empty allowed) | `invalid` |
-| `notifications/src/http/unregister_push_token.rs:39` | `query.token` | LENGTH: `length(max = 300)` (`TOKEN_MAX`) | `AppError::validation` |
-| `notifications/src/http/unsubscribe_marketing_email.rs:42` | `body.token` | LENGTH: `length(min = 1, max = 200)` (`app::TOKEN_MAX`); after the rate limit: `validate_in` | `AppError::validation` |
-
-### `photos` (migrated)
-
-Done: every operation below takes `Valid<…>` and lists `ValidationFailed`; the 422 bodies are
-tested in `photos/src/http/validation_tests.rs`. `contentType` is a `custom` rule with code `ENUM`
-rather than a serde enum, so the 422 still names `body.contentType`. The repeated ids of
-`reorderPhotos` are reported through `Violations` (`unique_ids`), one per `body.ids[{i}]`. The
-`invalid` and `check_uuid` helpers are gone.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `photos/src/http/confirm_photo_upload.rs:52` | `body.uploadId` | UUID: `rule::uuid` | `check_uuid` |
-| `photos/src/http/confirm_photo_upload.rs:55` | `body.width`, `body.height` | RANGE: `range(min = 1, max = 20000)` | `invalid` (loop) |
-| `photos/src/http/confirm_photo_upload.rs:63` | `body.position` | RANGE: `range(min = 0, max = 8)` | `invalid` |
-| `photos/src/http/create_photo_upload.rs:74` | `body.contentType` | ENUM: a serde enum DTO (rejected by the reader, code `ENUM`) | `invalid` |
-| `photos/src/http/create_photo_upload.rs:81` | `body.sizeBytes` | RANGE: `range(min = 1, max = 10485760)` | `invalid` |
-| `photos/src/http/delete_photo.rs:43` | `path.id` | UUID: `rule::uuid` | `check_uuid` |
-| `photos/src/http/member_photos.rs:37` | `path.memberId` | UUID: `rule::uuid` | `check_uuid` |
-| `photos/src/http/reorder_photos.rs:51` | `body.ids` | LENGTH: `length(max = 9)` on the list | `invalid` |
-| `photos/src/http/reorder_photos.rs:56` | `body.ids[{i}]` | UNIQUE: `custom` over the list (or `Violations::check`) | `invalid` |
-
-### `safety` (migrated)
-
-**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
-those before the change). The 422 bodies are tested in `safety/src/http/validation_tests.rs`.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `safety/src/http/block_user.rs:39` | `body.userId` | UUID: `rule::uuid` | `AppError::validation` |
-| `safety/src/http/report_user.rs:105` | `body.userId` | UUID: `rule::uuid` | `uuid_error` |
-| `safety/src/http/report_user.rs:107` | `body.details` | LENGTH: `length(max = 500)` (`DETAILS_MAX`) | `FieldError::new` |
-| `safety/src/http/report_user.rs:118` | `body.conversationId` | UUID: `rule::uuid` | `uuid_error` |
-
-### `subscriptions` (migrated)
-
-**Migrated**: every row below is declared on its DTO and the hand check is gone (line numbers are
-those before the change). The 422 bodies are tested in `subscriptions/src/http/validation_tests.rs`.
-
-| Where | Field | Rule → declaration | Today |
-|---|---|---|---|
-| `subscriptions/src/http/restore_purchases.rs:78` | `body.signedTransactions` | LENGTH: `length(max = 100)` on the list (`RESTORE_LIST_MAX`) | `FieldError::new` |
-| `subscriptions/src/http/restore_purchases.rs:81` | `body.purchaseTokens` | LENGTH: `length(max = 100)` on the list (`RESTORE_LIST_MAX`) | `FieldError::new` |
-| `subscriptions/src/http/verify_app_store_purchase.rs:37` | `body.signedTransaction` | LENGTH: `length(min = 1, max = 20000)` | `check_len` (collects all) |
-| `subscriptions/src/http/verify_play_purchase.rs:39` | `body.productId` | LENGTH: `length(min = 1, max = 200)` | `check_len` |
-| `subscriptions/src/http/verify_play_purchase.rs:40` | `body.purchaseToken` | LENGTH: `length(min = 1, max = 4000)` | `check_len` |
-
-### `support` (migrated)
-
-All 7 rows and both use-case 400s are done: `createSupportScreenshotUpload` takes `Valid<…>`;
-`submitSupportRequest` calls `validate_in` after its rate limit, `adminSupportRequests` and
-`adminCloseSupportRequest` after their permission check (`support/src/http/permission_tests.rs`). `message` (10..2000 after trimming) and `note` (at most 2000) answer 422 with field
-details. `query.first` is bounded 1..100, what the handler accepted and the contract says (its old
-message said 50). The attachment keeps `INVALID_ATTACHMENT`. The 422 bodies are tested in
-`support/src/http/validation_tests.rs`; the `invalid` helper is gone.
+- `body.email` of `adminSignIn` and `adminCreateAccount` declares `staff_email`, not `rule::email`:
+  surrounding white space passes, and `INVALID_EMAIL` stays the use case's answer.
+- `adminMetrics`: an unknown `platform` or metric is `ENUM`, a missing `from` / `to` is `REQUIRED`;
+  a date that does not parse stays 400 `INVALID_RANGE`. A repeated query key is refused.
+- An `Option<String>` that reads `""` as "none" (users `country`; chats `before`, `after`,
+  `photoUploadId`) needs a custom rule that lets the empty string through.
+- `confirmFileUpload` has no field rule: a malformed `id` is 404 `NOT_FOUND` (ENG-56).
+- A PATCH field that tells "left out" from "null" is `rb_kernel_http::Sometimes<T>`; only
+  `adminUpdateAppConfig` has such fields.
 
 ## Rules that stay in the use case
 
@@ -283,57 +68,48 @@ bound to its DTO as well (a `length(max)` the domain also checks), but the domai
 
 | Where | Rule | Answer |
 |---|---|---|
-| `admin/src/app/create_account.rs:30` | email format | 400 `INVALID_EMAIL` |
-| `admin/src/app/admin_change_password.rs:37` | password strength (`domain/mod.rs:214`, `PASSWORD_MIN_LENGTH`) | `WEAK_PASSWORD` |
-| `admin/src/app/report_metrics.rs:35`, `:40` | date range (empty, future, > 366 days) | 400 `INVALID_RANGE` |
-| `appconfig/src/app/update_app_config.rs:23` | versions are semver (`domain/changes.rs:40`) | 400 `INVALID_VERSION` |
-| `appconfig/src/app/publish_legal_document.rs:29` | legal version format | 400 `INVALID_VERSION` |
-| `auth/src/app/request_email_otp.rs:33` | email format | 400 `INVALID_EMAIL` |
-| `auth/src/app/phone_countries.rs:52`..`:63` | phone parses, allowed country | 400 `INVALID_PHONE`, `PHONE_COUNTRY_NOT_ALLOWED` |
-| `chats/src/app/send_message.rs:48`, `:51` | text not empty, at most `TEXT_MAX` (1000) without a photo | 400 `MESSAGE_EMPTY`, `MESSAGE_TOO_LONG` |
-| `chats/src/app/create_conversation.rs:16` | not with yourself | 400 `INVALID_TARGET` |
-| `moderation/src/app/submit_ban_appeal.rs:46` | message 20..2000 after trim | 400 `MESSAGE_LENGTH` |
-| `moderation/src/app/resolve_report.rs:52`, `admin_add_ban_entry.rs:30`, `admin_remove_ban_entry.rs:21`, `admin_decide_ban_appeal.rs:32`, `act.rs:133` | note of at least `NOTE_MIN` (10) after trim | 400 `NOTE_REQUIRED` |
-| `moderation/src/app/act.rs:96`, `:144` | target state, duration | 400 `INVALID_TARGET`, `INVALID_DURATION` |
-| `notifications/src/app/register_push_token.rs:25` | token shape per platform | 400 `INVALID_PUSH_TOKEN` |
-| `notifications/src/app/schedule_campaign.rs:32` | send time window | 400 `INVALID_SCHEDULE` |
-| `photos/src/app/reorder_photos.rs:46`, `:51` | the order lists every photo once | 400 `INVALID_ORDER` |
-| `safety/src/app/report_user.rs:42` | details required for reason `OTHER` | 400 `DETAILS_REQUIRED` |
-| `safety/src/app/block_user.rs:44` | not yourself | 400 `INVALID_TARGET` |
-| `support/src/app/submit_support_request.rs:35`, `:38` | email required when signed out, format | 400 `EMAIL_REQUIRED`, `INVALID_EMAIL` |
-| `support/src/app/admin_close_support_request.rs:57` | note required to reply | 400 `NOTE_REQUIRED` |
-| `users/…` | see *`users` (migrated)* | |
+| `admin/src/app/create_account.rs` | email format | 400 `INVALID_EMAIL` |
+| `admin/src/app/admin_change_password.rs` | password strength (`domain/mod.rs`, `PASSWORD_MIN_LENGTH`) | `WEAK_PASSWORD` |
+| `admin/src/app/report_metrics.rs` | date range (empty, future, > 366 days) | 400 `INVALID_RANGE` |
+| `appconfig/src/app/update_app_config.rs` | versions are semver (`domain/changes.rs`) | 400 `INVALID_VERSION` |
+| `appconfig/src/app/publish_legal_document.rs` | legal version format | 400 `INVALID_VERSION` |
+| `auth/src/app/request_email_otp.rs` | email format | 400 `INVALID_EMAIL` |
+| `auth/src/app/phone_countries.rs` | phone parses, allowed country | 400 `INVALID_PHONE`, `PHONE_COUNTRY_NOT_ALLOWED` |
+| `chats/src/app/send_message.rs` | text not empty, at most `TEXT_MAX` (1000) without a photo | 400 `MESSAGE_EMPTY`, `MESSAGE_TOO_LONG` |
+| `chats/src/app/create_conversation.rs` | not with yourself | 400 `INVALID_TARGET` |
+| `moderation/src/app/submit_ban_appeal.rs` | message 20..2000 after trim | 400 `MESSAGE_LENGTH` |
+| `moderation/src/app/resolve_report.rs`, `admin_add_ban_entry.rs`, `admin_remove_ban_entry.rs`, `admin_decide_ban_appeal.rs`, `act.rs` | note of at least `NOTE_MIN` (10) after trim | 400 `NOTE_REQUIRED` |
+| `moderation/src/app/act.rs` | target state, duration | 400 `INVALID_TARGET`, `INVALID_DURATION` |
+| `notifications/src/app/register_push_token.rs` | token shape per platform | 400 `INVALID_PUSH_TOKEN` |
+| `notifications/src/app/schedule_campaign.rs` | send time window | 400 `INVALID_SCHEDULE` |
+| `photos/src/app/reorder_photos.rs` | the order lists every photo once | 400 `INVALID_ORDER` |
+| `safety/src/app/report_user.rs` | details required for reason `OTHER` | 400 `DETAILS_REQUIRED` |
+| `safety/src/app/block_user.rs` | not yourself | 400 `INVALID_TARGET` |
+| `support/src/app/submit_support_request.rs` | email required when signed out, format | 400 `EMAIL_REQUIRED`, `INVALID_EMAIL` |
+| `support/src/app/admin_close_support_request.rs` | note required to reply | 400 `NOTE_REQUIRED` |
+| `users/src/app/request_email_change.rs` | email format | `INVALID_EMAIL` |
+| `users/src/domain/first_name.rs` | first name, no contact details | `INVALID_FIRST_NAME`, `TEXT_CONTACT_INFO` |
+| `users/src/app/unlink_identity.rs` | keep one sign-in identity | `LAST_IDENTITY` |
 
 ## Uniqueness and existence
 
-Today every "already taken" is the database's unique constraint mapped to a domain 409/400 inside
+Every "already taken" is the database's unique constraint mapped to a domain 409/400 inside
 the transaction, which is race-free; keep it. `Violations::unique` / `Violations::exists` are for a
 new rule that has no domain code yet and wants the 422 field shape (a pre-check; the constraint
 still decides).
 
-| Where | What | Answer today |
+| Where | What | Answer |
 |---|---|---|
-| `admin/src/app/create_account.rs:62` | staff email (`admin_accounts_email_key`) | 409 `EMAIL_IN_USE` |
-| `appconfig/src/app/publish_legal_document.rs:45` | legal document version | 400 `VERSION_EXISTS` |
-| `auth/src/app/sign_in.rs:124`, `:178`, `auth/src/app/accounts.rs:177` | identity owned by another member | 409 `IDENTITY_IN_USE` |
-| `users/src/app/contact_change.rs:53`, `:100`, `:120`, `users/src/app/link_identity.rs:80` | email / phone / provider identity in use | 409 `IDENTITY_IN_USE` |
-| `support/src/http/submit_support_request.rs:99` + use case | the attachment exists and is the member's | 400 `INVALID_ATTACHMENT` |
+| `admin/src/app/create_account.rs` | staff email (`admin_accounts_email_key`) | 409 `EMAIL_IN_USE` |
+| `appconfig/src/app/publish_legal_document.rs` | legal document version | 400 `VERSION_EXISTS` |
+| `auth/src/app/sign_in.rs`, `auth/src/app/accounts.rs` | identity owned by another member | 409 `IDENTITY_IN_USE` |
+| `users/src/app/contact_change.rs`, `users/src/app/link_identity.rs` | email / phone / provider identity in use | 409 `IDENTITY_IN_USE` |
+| `support/src/http/submit_support_request.rs` + use case | the attachment exists and is the member's | 400 `INVALID_ATTACHMENT` |
 
-## PATCH bodies (absent / null / value)
+## Id guards below the handlers
 
-- ✅ Done: `appconfig/src/http/admin_update_app_config.rs:17`: the local `present` deserializer and
-  `Option<Option<T>>` fields with `#[schema(value_type = Option<…>)]`. Move to
-  `rb_kernel_http::Sometimes<T>` (`#[serde(default)]`, same `value_type`) and pass `into_patch()`
-  to `SettingsChanges`; the semver check of `domain/changes.rs:40` can then also be a
-  `custom(function = "rb_kernel_core::validate::rule::version")` on the four version fields (it
-  answers 400 `INVALID_VERSION` today: keep that code unless the spec changes it).
-- No other operation tells "left out" from "null" today; users `updateOnboarding` takes
-  `firstName` as a plain optional (null = left out) and stays so.
-
-## Inconsistencies found
-
-- `ids::valid` in `app/` and `infra/` (for example `chats/src/app/provider.rs:27`,
-  `photos/src/app/delete_photo.rs:42`, `safety/src/app/report_user.rs:44`,
-  `moderation/src/app/admin_remove_ban_entry.rs:23`, `users/src/app/admin_directory.rs:196`) guards
+- `ids::valid` in `app/` and `infra/` (for example `chats/src/app/provider.rs`,
+  `photos/src/app/delete_photo.rs`, `safety/src/app/report_user.rs`,
+  `moderation/src/app/admin_remove_ban_entry.rs`, `users/src/app/admin_directory.rs`) guards
   a query against a malformed id and answers `NOT_FOUND` or an empty result: defence in depth, not
   request validation. Leave them.

@@ -43,8 +43,8 @@ The enum rules are the ones agents most often get wrong, so here is the path thr
 ## Request validation
 
 The rule is ENG-604; this is the pattern. The reference is the users module
-(`apps/rust-api/crates/modules/users/src/http/`, tests in `http/validation_tests.rs`); what is still
-checked by hand elsewhere is listed in [`validation-audit.md`](validation-audit.md).
+(`apps/rust-api/crates/modules/users/src/http/`, tests in `http/validation_tests.rs`); what stays
+outside the declared rules on purpose is listed in [`validation-audit.md`](validation-audit.md).
 
 1. **Declare the rules on the DTO**, next to the same bound in `#[schema]` / `#[param]` (the
    contract and the check must agree; `validator` takes a `u64` literal, so pin a domain constant with
