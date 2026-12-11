@@ -4,7 +4,7 @@
   "private": true,
   "description": "Rust full-stack boilerplate: axum API, Nuxt web and admin, Expo mobile, spec hub",
   "author": "dongnguyenvie",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",

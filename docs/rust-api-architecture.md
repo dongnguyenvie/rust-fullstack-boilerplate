@@ -35,6 +35,19 @@ apps/rust-api/
 
 ## Dependency rules (ENG-581)
 
+```mermaid
+flowchart TD
+  bins["bins/* (api, worker, cli)"] --> app["app (wiring, adapters)"]
+  app --> mods["modules/&lt;m&gt;"]
+  mods --> ports["modules/&lt;other&gt;_port<br/>DTOs and event payloads only"]
+  mods --> infra["infra/*"]
+  mods --> kernel["kernel/*"]
+  app --> infra
+  infra --> kernel
+  ports --> kernel
+```
+
+
 `bins/*` → `app` → `modules/<m>` → `modules/<other>_port`, `infra/*`, `kernel/*`. A module never
 depends on another module's crate; `kernel/*` and `infra/*` never depend on `modules/*`.
 `kernel/platform` is the one kernel crate that also depends on `infra/*` (`Deps` holds their
