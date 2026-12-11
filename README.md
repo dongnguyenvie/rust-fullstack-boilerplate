@@ -1,9 +1,25 @@
 # Rust Fullstack Boilerplate
 
-A Rust full-stack boilerplate (axum API, Nuxt web, Expo mobile): REST API, web app, admin console, mobile app and a spec hub.
-It ships the foundation (auth, users, admin, files, appconfig, support, realtime,
-notifications, cache / pub/sub / queue / outbox) and five demo modules a fork can keep or
-remove: chats, photos, safety, moderation and store subscriptions. The API is Rust (`apps/rust-api`).
+[![Rust](https://img.shields.io/badge/Rust-stable-000000?logo=rust)](https://www.rust-lang.org)
+[![Axum](https://img.shields.io/badge/API-Axum-6f42c1)](https://github.com/tokio-rs/axum)
+[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1-6BA539?logo=openapiinitiative&logoColor=white)](https://www.openapis.org)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-SQLx-4169E1?logo=postgresql&logoColor=white)](https://github.com/launchbadge/sqlx)
+[![Nuxt](https://img.shields.io/badge/Web-Nuxt%204-00DC82?logo=nuxt&logoColor=white)](https://nuxt.com)
+[![Expo](https://img.shields.io/badge/Mobile-Expo-000020?logo=expo&logoColor=white)](https://expo.dev)
+[![Turborepo](https://img.shields.io/badge/Monorepo-Turborepo-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+**A production-ready Rust full-stack boilerplate and starter kit**: an Axum REST API (OpenAPI 3.1,
+SQLx, PostgreSQL, Redis), a Nuxt 4 web app with an admin dashboard, and an Expo React Native mobile
+app, in one Turborepo monorepo with typed clients generated from the API contract.
+
+Use it to start a SaaS, a social or community app, or any product that needs a web app, a mobile
+app and an admin console on one Rust backend. Click **Use this template** to begin.
+
+It ships the foundation (auth with email / phone OTP and Google / Apple / Facebook sign-in, RBAC, users, admin console,
+file uploads to S3, app config, support, realtime over WebSocket, push / email notifications,
+cache / pub/sub / queue / outbox) and five demo modules a fork can keep or remove: chats, photos,
+safety, moderation and store subscriptions. The API is Rust (`apps/rust-api`).
 
 - Product scope, MVP vs later, and business-logic principles: [`SUMMARY.md`](SUMMARY.md)
 - Business spec: [`apps/specs/specs/boilerplate/_index.md`](apps/specs/specs/boilerplate/_index.md)
