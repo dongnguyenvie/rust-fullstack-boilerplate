@@ -22,6 +22,34 @@ remove: chats, photos, safety, moderation and store subscriptions. The API is Ru
 | Storage  | S3-compatible object storage for files (MinIO in dev)                      |
 | Monorepo | Turborepo · pnpm workspaces                                                 |
 
+## Architecture
+
+```mermaid
+flowchart LR
+  web["Web + admin<br/>Nuxt 4"] -- "Orval client<br/>REST + WebSocket" --> api
+  mobile["Mobile<br/>Expo"] -- "Orval client<br/>REST + WebSocket" --> api
+
+  subgraph rust["apps/rust-api (Cargo workspace)"]
+    api["bins/api<br/>axum, OpenAPI 3.1"]
+    worker["bins/worker<br/>jobs, outbox relay, schedules"]
+    cli["bins/cli<br/>openapi, routes, seed"]
+    modules["modules/*<br/>auth, users, admin, files,<br/>chats, photos, notifications, ..."]
+    infra["infra/*<br/>cache, queue, pubsub, storage,<br/>mailer, push, realtime, ..."]
+    api --> modules
+    worker --> modules
+    modules --> infra
+  end
+
+  infra --> pg[(PostgreSQL)]
+  infra --> redis[(Redis)]
+  infra --> s3[(S3 / MinIO)]
+  infra --> smtp[SMTP, push, SMS]
+```
+
+`openapi.yaml` is generated from the Rust code and feeds the web and mobile clients. Redis is
+optional in development (in-memory drivers). Crate layers and dependency rules:
+[`docs/rust-api-architecture.md`](docs/rust-api-architecture.md).
+
 ## Structure
 
 ```
@@ -198,3 +226,7 @@ database does not; `GET /readyz` (database and cache, 503 during shutdown) is fo
 
 `docker-compose.full-dev-deploy.yaml` with `.env.deploy.example` runs the same services with
 Postgres and Redis (e.g. as a Portainer stack).
+
+## License
+
+[MIT](LICENSE)
