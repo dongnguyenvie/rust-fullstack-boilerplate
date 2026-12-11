@@ -30,7 +30,7 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: go-ts-postgres
+    container_name: rfb-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: user
@@ -43,7 +43,7 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: go-ts-redis
+    container_name: rfb-redis
     restart: unless-stopped
     ports:
       - '6379:6379'
@@ -52,7 +52,7 @@ services:
 
   minio:
     image: pgsty/minio:latest
-    container_name: go-ts-minio
+    container_name: rfb-minio
     profiles: ['local-s3']
     restart: unless-stopped
     command: server /data --console-address ":9001"
@@ -72,7 +72,7 @@ services:
 
   minio-init:
     image: pgsty/mc:latest
-    container_name: go-ts-minio-init
+    container_name: rfb-minio-init
     profiles: ['local-s3']
     depends_on:
       minio:
@@ -83,7 +83,7 @@ services:
     restart: 'no'
   mailpit:
     image: axllent/mailpit:latest
-    container_name: go-ts-mailpit
+    container_name: rfb-mailpit
     restart: unless-stopped
     ports:
       - '1025:1025'

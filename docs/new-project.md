@@ -223,9 +223,9 @@ of `CLAUDE.md` and `SUMMARY.md` changes in 3.3, on `master`, before any agent wo
 Fresh history (default):
 
 ```sh
-git clone --depth 1 https://github.com/dongnguyenvie/go-ts-boilerplate.git acme-platform
+git clone --depth 1 https://github.com/dongnguyenvie/rust-fullstack-boilerplate.git acme-platform
 cd acme-platform && git rev-parse --short HEAD     # note the source commit
-rm -rf .git && git init -b master && git add -A && git commit -m "chore: start from go-ts-boilerplate <sha>"
+rm -rf .git && git init -b master && git add -A && git commit -m "chore: start from rust-fullstack-boilerplate <sha>"
 gh repo create <owner>/acme-platform --private --source . --remote origin --push
 ```
 
@@ -551,7 +551,7 @@ the Boilerplate itself and its demo modules, so it fails here by design:
 
 | Group | Finds | Fails |
 |---|---|---|
-| `names` | `go-ts-boilerplate`, `com.example.boilerplate`, `specs/boilerplate`, `BP-` task ids, in contents and paths | yes |
+| `names` | `go-ts-boilerplate`, `rust-ts-boilerplate`, `rust-fullstack-boilerplate`, `com.example.boilerplate`, `specs/boilerplate`, `BP-` task ids, in contents and paths | yes |
 | `prefixes` | rule prefixes `CHA`, `PHO`, `SAF`, `MOD`, `SUB` cited in `apps`, `packages`, `scripts` | yes |
 | `terms` | the demo modules' vocabulary, as words or identifier parts (`gallery` hits `GalleryGrid`, `GALLERY_LIMIT`) | yes |
 | `review` | generic words other products also use (`demo`, `sandbox`, `safety`, `reports`) | no, review every hit |

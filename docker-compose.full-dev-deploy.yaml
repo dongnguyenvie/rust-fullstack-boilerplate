@@ -52,7 +52,7 @@ services:
   # ── Rust API (apps/rust-api/Dockerfile: rb_bin_api, rb_bin_worker, rb_bin_cli) ────
   # One-shot: applies the sqlx migrations (embedded in rb_bin_cli), then the API starts.
   migrate:
-    image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
+    image: ${DOCKER_HUB_USERNAME}/rust-fullstack-boilerplate-api:${TAG:-latest}
     build:
       context: .
       dockerfile: apps/rust-api/Dockerfile
@@ -65,11 +65,11 @@ services:
     environment:
       DATABASE_URL: ${DATABASE_URL}
     networks:
-      - go-ts-net
+      - rfb-net
 
   # HTTP only (rb_bin_api --worker=false): enqueues jobs on Redis, never runs them.
   api:
-    image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
+    image: ${DOCKER_HUB_USERNAME}/rust-fullstack-boilerplate-api:${TAG:-latest}
     restart: unless-stopped
     depends_on:
       migrate:
@@ -83,12 +83,12 @@ services:
     ports:
       - '${API_PORT:-7001}:7001'
     networks:
-      - go-ts-net
+      - rfb-net
 
   # Queue workers, the events relay and the schedules (rb_bin_worker), no HTTP server. Each schedule
   # tick runs once however many workers run (ENG-486).
   worker:
-    image: ${DOCKER_HUB_USERNAME}/go-ts-boilerplate-api:${TAG:-latest}
+    image: ${DOCKER_HUB_USERNAME}/rust-fullstack-boilerplate-api:${TAG:-latest}
     restart: unless-stopped
     depends_on:
       migrate:
@@ -99,7 +99,7 @@ services:
     environment:
       <<: *api-env
     networks:
-      - go-ts-net
+      - rfb-net
 
   # ── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
@@ -117,7 +117,7 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - go-ts-net
+      - rfb-net
 
   # ── Redis ──────────────────────────────────────────────────────────────────
   redis:
@@ -133,12 +133,12 @@ services:
       timeout: 5s
       retries: 5
     networks:
-      - go-ts-net
+      - rfb-net
 
 volumes:
   postgres_data:
   redis_data:
 
 networks:
-  go-ts-net:
+  rfb-net:
     driver: bridge
