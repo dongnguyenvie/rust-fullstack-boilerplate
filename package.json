@@ -1,8 +1,8 @@
 {
-  "name": "rust-ts-boilerplate",
+  "name": "rust-fullstack-boilerplate",
   "version": "0.0.0",
   "private": true,
-  "description": "Rust + TypeScript boilerplate (API, web, mobile, spec); the API is being ported from Go to Rust",
+  "description": "Rust full-stack boilerplate: axum API, Nuxt web and admin, Expo mobile, spec hub",
   "author": "dongnguyenvie",
   "license": "UNLICENSED",
   "scripts": {

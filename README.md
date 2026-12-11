@@ -1,6 +1,6 @@
-# Rust Boilerplate
+# Rust Fullstack Boilerplate
 
-A Rust + TypeScript boilerplate: REST API, web app, admin console, mobile app and a spec hub.
+A Rust full-stack boilerplate (axum API, Nuxt web, Expo mobile): REST API, web app, admin console, mobile app and a spec hub.
 It ships the foundation (auth, users, admin, files, appconfig, support, realtime,
 notifications, cache / pub/sub / queue / outbox) and five demo modules a fork can keep or
 remove: chats, photos, safety, moderation and store subscriptions. The API is Rust (`apps/rust-api`).

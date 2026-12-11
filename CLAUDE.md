@@ -1,6 +1,6 @@
 # Boilerplate monorepo
 
-Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); the API is Rust (`apps/rust-api`). Product scope and business-logic principles: `SUMMARY.md`. Business spec:
+Rust full-stack boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions); the API is Rust (`apps/rust-api`). Product scope and business-logic principles: `SUMMARY.md`. Business spec:
 `apps/specs/specs/boilerplate/` (start at `_index.md`); engineering rules (`ENG-<n>`):
 `apps/specs/specs/boilerplate/engineering.md`. Tasks: in the repo, `apps/specs/specs/tasks/`
 (`pnpm task`, board at `/tasks` in the spec hub, ENG-538); plan with the `task-plan` skill, work a

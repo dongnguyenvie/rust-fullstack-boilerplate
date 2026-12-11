@@ -1,6 +1,6 @@
 # Boilerplate
 
-A Rust + TypeScript boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions).
+A Rust full-stack boilerplate (API, web, admin, mobile) with auth, realtime, files, notifications, admin console and demo modules (chats, photos, safety, moderation, store subscriptions).
 
 This file says **what the boilerplate gives a new project** and **how we work**. Detailed business
 logic lives in the spec (see [Spec](#spec)); tasks live in the repo (`apps/specs/specs/tasks/`,
