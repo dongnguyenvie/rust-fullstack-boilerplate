@@ -8,13 +8,15 @@
 [![Expo](https://img.shields.io/badge/Mobile-Expo-000020?logo=expo&logoColor=white)](https://expo.dev)
 [![Turborepo](https://img.shields.io/badge/Monorepo-Turborepo-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Vibe coding ready](https://img.shields.io/badge/vibe%20coding-ready-8A2BE2)](#built-for-vibe-coding-and-ai-agents)
+[![AGENTS.md](https://img.shields.io/badge/AGENTS.md-included-blue)](AGENTS.md)
 
 **A production-ready Rust full-stack boilerplate and starter kit**: an Axum REST API (OpenAPI 3.1,
 SQLx, PostgreSQL, Redis), a Nuxt 4 web app with an admin dashboard, and an Expo React Native mobile
 app, in one Turborepo monorepo with typed clients generated from the API contract.
 
 Use it to start a SaaS, a social or community app, or any product that needs a web app, a mobile
-app and an admin console on one Rust backend. Click **Use this template** to begin.
+app and an admin console on one Rust backend. It is ready for vibe coding with AI agents. Click **Use this template** to begin.
 
 It ships the foundation (auth with email / phone OTP and Google / Apple / Facebook sign-in, RBAC, users, admin console,
 file uploads to S3, app config, support, realtime over WebSocket, push / email notifications,
@@ -26,6 +28,15 @@ safety, moderation and store subscriptions. The API is Rust (`apps/rust-api`).
 - Conventions (agent entry point): [`CLAUDE.md`](CLAUDE.md); other agents: [`AGENTS.md`](AGENTS.md)
 - How to work (setup, spec first, generators, gates, commits): [`docs/workflow.md`](docs/workflow.md)
 - Where to find what: [`docs/codebase-summary.md`](docs/codebase-summary.md)
+
+## Built for vibe coding and AI agents
+
+Made to be built with Claude Code, Cursor, Codex, Copilot or any coding agent:
+
+- [`CLAUDE.md`](CLAUDE.md) / [`AGENTS.md`](AGENTS.md): conventions, layout and rules the agent reads first
+- Spec first: business rules live in the spec hub with IDs that the code cites
+- Gates catch what an agent gets wrong (format, lint, types, structure, contract, i18n)
+- Generators and the OpenAPI contract keep the API, web and mobile clients in sync
 
 ## Stack
 
